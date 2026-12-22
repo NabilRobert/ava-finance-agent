@@ -1,4 +1,5 @@
-// English, the About page's words (AboutPage). The same keys as ../id/about.ts, checked by its type.
+// English, the About pages: the one inside the app (AboutPage) and the public one the
+// sign-in email links to (PublicAboutPage). The same keys as ../id/about.ts, checked by its type.
 import type aboutId from '../id/about'
 
 const about: typeof aboutId = {
@@ -9,7 +10,7 @@ const about: typeof aboutId = {
     how: 'How it works',
     steps: {
       write: 'Write it, or send a receipt',
-      writeNote: 'On the web or Telegram, in your own words.',
+      writeNote: 'On Telegram, WhatsApp or the web, in your own words.',
       draft: 'Yosan prepares a draft',
       draftNote: 'Name, amount, category and date, ready to check.',
       save: 'You save it',
@@ -26,6 +27,14 @@ const about: typeof aboutId = {
     },
     madeBy: 'Made by',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
+    // The public About (PublicAboutPage), which the sign-in email links to.
+    public: {
+      kicker: 'What is Yosan?', // the sign-in email's link says the same words
+      head: 'A helper for your money records',
+      intro:
+        'Yosan is on Telegram, WhatsApp and the web. Tell it what you spent or earned, the way you’d tell a friend, or send a receipt. Ask any time, and Yosan answers from your own entries.',
+      signIn: 'Sign in',
+    },
   },
 }
 

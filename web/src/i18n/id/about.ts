@@ -1,4 +1,5 @@
-// Indonesian, the About page's words (AboutPage).
+// Indonesian, the About pages: the one inside the app (AboutPage) and the public one the
+// sign-in email links to (PublicAboutPage).
 export default {
   about: {
     lead: 'Yosan adalah buku catatan uang yang kamu isi lewat chat. Tulis seperti cerita ke teman, {example}, dan Yosan mencatatnya. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',
@@ -7,7 +8,7 @@ export default {
     how: 'Cara kerja',
     steps: {
       write: 'Tulis atau kirim struk',
-      writeNote: 'Di web atau Telegram, dengan kata-katamu sendiri.',
+      writeNote: 'Di Telegram, WhatsApp, atau web, dengan kata-katamu sendiri.',
       draft: 'Yosan menyiapkan draf',
       draftNote: 'Nama, jumlah, kategori dan tanggal, siap dicek.',
       save: 'Kamu yang menyimpan',
@@ -24,5 +25,13 @@ export default {
     },
     madeBy: 'Dibuat oleh',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
+    // The public About (PublicAboutPage), which the sign-in email links to.
+    public: {
+      kicker: 'Apa itu Yosan?', // the sign-in email's link says the same words
+      head: 'Pembantu catatan keuanganmu',
+      intro:
+        'Yosan ada di Telegram, WhatsApp, dan web. Ceritakan pengeluaran atau pemasukanmu seperti cerita ke teman, atau kirim struk. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',
+      signIn: 'Masuk',
+    },
   },
 }

@@ -1,22 +1,18 @@
 <script setup lang="ts">
 // About Yosan (board About): what it is on a brand card with the wordmark and the version,
 // its three promises as a card of rows, and who made it. A desktop (no board) adds how an
-// entry gets saved beside the card.
+// entry gets saved beside the card. Shown to people with Yosan's pages; anyone else who
+// opens /about gets PublicAboutPage.
 import { FileText, Lock, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import StepList from '@/components/ui/StepList.vue'
-
-const MAKER = 'Nabil Robert'
+import { useAboutSteps } from '@/lib/about'
+import { MAKER } from '@/lib/maker'
 
 const { t } = useI18n()
-const steps = computed(() =>
-  (['write', 'draft', 'save'] as const).map((step) => ({
-    title: t(`about.steps.${step}`),
-    note: t(`about.steps.${step}Note`),
-  })),
-)
+const steps = useAboutSteps()
 // Each promise's icon on a category tint, as drawn: blue, gold, red.
 const promises = computed(() => [
   {
@@ -102,7 +98,7 @@ const promises = computed(() => [
       >
       <span class="flex flex-col gap-px">
         <span class="kicker">{{ $t('about.madeBy') }}</span>
-        <span class="font-display text-xl">{{ MAKER }}</span>
+        <span class="font-display text-xl">{{ MAKER.name }}</span>
         <span class="text-[13px] text-muted">{{ $t('about.maker') }}</span>
       </span>
     </section>
