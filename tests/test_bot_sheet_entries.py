@@ -15,8 +15,8 @@ from sqlalchemy import select
 from ava.api import sheet_entries as api_sheet_entries
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import Feature
+from ava.notices.sheet_entries import NOTICE_VERSION
 from ava.rate_limits import HourlyLimit
-from ava.sheet_entries_notice import NOTICE_VERSION
 from bot.replies import lines_for
 from bot.sheet_lines import EN
 from tests.bot_conversation import Conversation

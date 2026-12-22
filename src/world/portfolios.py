@@ -21,7 +21,6 @@ from datetime import UTC, date, datetime
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.assets_notice import NOTICE_VERSION
 from ava.content.asset_tables import (
     custom_holding_kinds,
     feature_choices,
@@ -29,6 +28,7 @@ from ava.content.asset_tables import (
     holdings,
 )
 from ava.metadata.vocabulary import AgreementChannel, Feature, HoldingKind, HoldingSide
+from ava.notices.assets import NOTICE_VERSION
 from ava.owner_scope import owner_for, scope_to
 from world.population import seeded_uuid
 

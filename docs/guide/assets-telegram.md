@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 1. **Switching on.** `/aset` with assets off shows the notice
-   (`src/ava/assets_notice/texts/`) and a switch that carries its version
+   (`src/ava/notices/texts/assets/`) and a switch that carries its version
    (`bot/asset_cards.py: switch_buttons`). `POST /v1/people/{id}/assets` refuses a
    stale version (409) and records the choice in `feature_choices`
    (`src/ava/api/assets.py`).

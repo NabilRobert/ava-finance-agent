@@ -11,9 +11,9 @@ from ava.api.sheet_entries import SWITCHES_PER_HOUR
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.metadata.vocabulary import Feature
+from ava.notices.sheet_entries import NOTICE_VERSION, notice_text
 from ava.sheet.render import render_parts
 from ava.sheet.update import update_sheet
-from ava.sheet_entries_notice import NOTICE_VERSION, notice_text
 from tests.conftest import Databases
 from tests.sheet_api_client import (
     CALLER,

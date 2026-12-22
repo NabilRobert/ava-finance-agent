@@ -7,7 +7,7 @@ import pytest
 
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections, sheet_link_codes, sheet_updates
-from ava.sheet_notice import NOTICE_VERSION, notice_text
+from ava.notices.sheet import NOTICE_VERSION, notice_text
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.holding_api import SWITCH_ON

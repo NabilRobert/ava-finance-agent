@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.api.app import create_app
 from ava.content.sheet_tables import SheetTheme
+from ava.notices.sheet import NOTICE_VERSION
 from ava.settings import AvaSettings
 from ava.sheet.services import SheetServices
-from ava.sheet_notice import NOTICE_VERSION
 from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person
 from tests.conftest import Databases
 from tests.holding_api import SWITCH_ON

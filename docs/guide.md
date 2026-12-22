@@ -283,7 +283,7 @@ them, it reports what it finds.
 | Price freshness | The share of a day the latest worked price of a group was at most 6 hours old; a day is measured until midnight or the warehouse's newest row, so a stopped fetch job shows as stale prices | `transform/models/marts/mart_price_freshness.sql` |
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/holdings/worth.py`, `src/ava/holdings/worth_store.py` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
-| Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/assets_notice/` |
+| Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/notices/assets.py` |
 | Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py` |
 | Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card, plate and certificate numbers like the name (`parsing/identifiers.py`, AS3), in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
 | Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holding_amounts.py`, `src/ava/parsing/holdings_corpus/` |
@@ -407,7 +407,7 @@ them, it reports what it finds.
 - **Add a route to the web's Assets page:** the Yosan route in
   `src/ava/api/holding_edits.py` (a change goes through `_edited`, a recorded save
   through `_saved`), then its passthrough in `src/web/routes/assets.py`.
-- **Change the assets notice:** edit `src/ava/assets_notice/texts/v<N>.*.md` as a new
+- **Change the assets notice:** edit `src/ava/notices/texts/assets/v<N>.*.md` as a new
   version and raise `NOTICE_VERSION`; everyone switching on reads the new one.
 - **Change what the bot says about assets:** `src/bot/asset_lines.py` (the switch,
   cards and total) or `src/bot/holding_deletion_lines.py` (switching off and the five

@@ -17,11 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.feature_choice import Choice, save_choice
 from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import AgreementChannel, Feature
+from ava.notices.sheet import NOTICE_VERSION
+from ava.notices.sheet_entries import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
 from ava.sheet.restore import SHEET_TABLES
 from ava.sheet.services import SheetServices
 from ava.sheet.stopped import StoppedSheet, stopped_sheet
-from ava.sheet_entries_notice import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
-from ava.sheet_notice import NOTICE_VERSION
 
 
 async def disconnect(

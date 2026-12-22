@@ -39,11 +39,11 @@ from ava.fields import NoticeVersion
 from ava.gates import RefusedError
 from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
+from ava.notices.sheet_entries import NOTICE_VERSION, notice_text
 from ava.rate_limits import HourlyLimit
 from ava.sheet.due import make_due
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
 from ava.sheet.templates import ENTRIES_INDEX
-from ava.sheet_entries_notice import NOTICE_VERSION, notice_text
 
 router = APIRouter()
 CONFLICT = 409

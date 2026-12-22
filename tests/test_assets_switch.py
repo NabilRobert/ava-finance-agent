@@ -8,8 +8,8 @@ from datetime import datetime
 import pytest
 from sqlalchemy import func, select
 
-from ava.assets_notice import NOTICE_VERSION, notice_text
 from ava.content.asset_tables import feature_choices
+from ava.notices.assets import NOTICE_VERSION, notice_text
 from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases
 
