@@ -183,7 +183,7 @@ async def attach(
     engine: AsyncEngine, request: AttachRequest, keys: AttachKeys, files: FileStore
 ) -> dict[str, object]:
     """Returns the result as JSON: AttachedResponse's fields, the first copy's result for a
-    repeat, or a refusal as {"status": "refused", "reason": ...} (ava/recorded.py).
+    repeat, or a refusal as {"status": "refused", "reason": ...} (ava/request/recorded.py).
 
     Typed as `dict[str, object]`, the shape the shared gate and recorder hand back, since
     the repeat and refusal results know no route's fields."""
