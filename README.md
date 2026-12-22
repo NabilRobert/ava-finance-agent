@@ -23,6 +23,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/ava/signin/`, `src/ava/whatsapp/` | Sign-in (web links, email codes, passwords, web sessions, Connect Telegram); Yosan's side of WhatsApp |
 | `src/ava/people/`, `src/ava/activity/`, `src/ava/deletion/` | Approvals, businesses and first setup; the admin's activity dashboard; deletion, the purge and the deletion list |
 | `src/ava/agreement/`, `notices/`, `content/`, `metadata/`, `parsing/` | The user agreement; the notices shown before a feature is switched on; the content and metadata tables; reading money out of a message |
+| `src/ava/reports/` | Reports and ideas people send, the admin's inbox and its fixed replies (D98); off unless `REPORTS_ON` |
 | `src/ava/sheet/` | The Google Sheet (D62): connecting a shared sheet, drawing its tabs, and the paced queue that keeps it current; off unless a Google key is set |
 | `web/src/components/` | The Vue components: `ui/` holds the shared building blocks (fields, panels, states, switches), `brand/` the logo and mascot, and every other folder one feature's pieces |
 | `src/bot/` | Yosan's Telegram bot (aiogram): a client of Yosan's API, with the agreement, drafts, holdings (`/aset`), questions, photos, invite links and deletion |

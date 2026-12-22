@@ -1,0 +1,66 @@
+# The flow of a report: from "Laporkan / Usulkan" to a fixed reply (D98)
+
+Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains the words.
+
+Someone tells Yosan about a problem, or suggests an idea, from the web, Telegram or
+WhatsApp. The admin reads it on Admin → Reports and answers with one fixed reply, which
+reaches the person in their own language. No model is called anywhere. Everything here is
+off until `REPORTS_ON` is set, which waits for agreement v8.
+
+```mermaid
+flowchart LR
+    form["Web: header flag or Account row<br/>ReportDialog.vue"] --> webroute["POST /api/reports<br/>src/web/routes/reports.py: send_report"]
+    tg["Telegram /lapor<br/>src/bot/reports.py"] --> client
+    wa["WhatsApp lapor<br/>src/whatsapp/reporting.py"] --> client
+    webroute --> ava
+    client["src/ava_client/reports.py: send_report"] --> ava["POST /v1/people/{id}/reports<br/>src/ava/api/reports.py: send"]
+    ava --> keep["send_report: sensitive check,<br/>row lock, 5 a day, insert"]
+    keep --> alert["tell_admin, after the answer<br/>src/ava/reports/alert.py"]
+    keep --> inbox["Admin → Reports<br/>ReportsPage.vue"]
+    inbox --> reply["POST /api/admin/reports/{id}/reply<br/>src/ava/reports/inbox.py: answer_report"]
+    reply --> told["Telegram now (web back end),<br/>or WhatsApp's next reply"]
+```
+
+1. **Asking.** On the web, the flag in the header (every signed-in page) or the row on
+   Account opens `web/src/components/reports/ReportDialog.vue`: problem or idea, the text
+   counted to 2,000, then Kirim. The page's path goes with it, never its query. On Telegram,
+   `/lapor` asks with buttons, then waits for the text (`src/bot/reports.py`; the wait is in
+   `bot/typed_waits.py`, so any tap ends it). On WhatsApp, `lapor` asks for 1 or 2, then the
+   text, then `ya` or `batal` (`src/whatsapp/reporting.py`). Each question stays open 10
+   minutes (`whatsapp/chat_state.py: take_report_question`), and any other message closes
+   it and is answered as usual.
+2. **Sending.** The web back end adds the person's id from the session and the web channel
+   (`src/web/routes/reports.py: send_report`); the chats call
+   `src/ava_client/reports.py: send_report` with their own channel. Only someone let in
+   reaches this: Ava's gates refuse the others (`request/gates.py: refusal_of`).
+3. **Keeping it.** `src/ava/reports/sending.py: send_report` refuses a text that looks like a
+   card or account number (`parsing/sensitive.py: looks_sensitive`, the entries' own check),
+   then locks the person's `users` row, so two reports at once can't both be the fifth, and
+   counts today's from their own midnight (`limits/rate_limits.py: local_midnight`). The
+   sixth is refused (429). The row gets Ava's `APP_VERSION` and the time.
+4. **The alert.** After answering, Ava tells the admin on Telegram: the kind, the channel, a
+   short tag and how many are new, never the text (`src/ava/reports/alert.py: alert_text`).
+   It runs as a background task, so a slow Telegram never slows the answer, and a failure is
+   logged by its type only.
+5. **The inbox.** `web/src/pages/ReportsPage.vue` lists them newest first
+   (`src/ava/reports/inbox.py: list_reports`), filtered by kind and status, and the sidebar
+   counts the new ones (`count_new`). Each card (`ReportCard.vue`) changes the status (new,
+   seen, done) or the private note (`change_report`). Done stamps `closed_at`; reopening
+   clears it.
+6. **The reply.** The admin picks one of the replies that fit the kind
+   (`src/ava/reports/vocabulary.py: REPLIES_FOR`). `answer_report` keeps it once (a second
+   is 409), marks the report done (or seen, for "need more detail"), and says who to tell.
+   Someone with Telegram is told at once by the web back end, through the bot
+   (`src/web/routes/reports.py: _tell_person`), in their language
+   (`src/bot/report_lines.py: reply_notice`). Someone on WhatsApp alone has it marked
+   `whatsapp_due`, and their next message brings it (`src/ava/reports/notices.py:
+   take_due_replies`, shown by `whatsapp/conversation.py: _due_notices`).
+7. **Forgetting.** `ava purge` deletes a report 90 days after it was done
+   (`src/ava/deletion/retention.py: forget_closed_reports`). All of a person's reports go
+   with their account: the rows cascade from `users`.
+
+**The switch.** `REPORTS_ON` is read by Ava (`src/ava/settings.py`), the web
+(`src/web/settings.py`, and `/api/me` says `reports`), the bot (`src/bot/settings.py`) and
+WhatsApp (`src/whatsapp/settings.py`). Off, Ava's and the web's routes answer 404, the page
+shows no flag or Reports item, the bot has no `/lapor`, and `lapor` on WhatsApp is an
+ordinary message.

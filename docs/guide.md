@@ -70,6 +70,7 @@ at each step.
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91) |
+| [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.
@@ -172,6 +173,9 @@ them, it reports what it finds.
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/signin/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
+| Report | A problem or an idea someone sends from the web, `/lapor` or `lapor` (D98): its kind, text, channel, page, Yosan's version and the time, five a day per person, kept until 90 days after it is done | `src/ava/reports/`, `src/ava/content/report_tables.py` |
+| Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
+| Reports switch | `REPORTS_ON`: whether reports exist at all, read by Ava, the web, the bot and WhatsApp alike. Off until agreement v8 is live (D98) | `src/ava/settings.py`, `src/web/settings.py`, `src/bot/settings.py`, `src/whatsapp/settings.py` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
@@ -352,6 +356,15 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Change reports (D98):** the limits are `MAX_REPORT_CHARS` in
+  `src/ava/content/report_tables.py`, `REPORTS_PER_DAY` and `DONE_RETENTION` in
+  `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
+  To add a fixed reply, add it to `ReplyKey` and `REPLIES_FOR` there, its words to
+  `replies` in `src/bot/report_lines.py` and to `reports.replies` in
+  `web/src/i18n/*/reports.ts`, and its name to the Literals in `src/ava_client/reports.py`,
+  `src/web/routes/reports.py` and `web/src/lib/reports.ts`. The chat words are
+  `src/bot/report_lines.py` (and WhatsApp's typed answers `src/whatsapp/report_lines.py`);
+  the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
   `src/whatsapp/lines.py`, and sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`.

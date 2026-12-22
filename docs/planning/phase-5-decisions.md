@@ -3088,7 +3088,7 @@ few days) and **non-liquid** (the rest).
 - A card of its own: the page already has the tiles and the breakdown to reuse.
 
 
-## D98: Reports and ideas go to an Admin inbox, answered with fixed replies (proposed 2026-12-22)
+## D98: Reports and ideas go to an Admin inbox, answered with fixed replies (settled 2026-12-22)
 
 People can tell the operator about a bug or suggest a feature from the web, from `/lapor`
 on Telegram and from `lapor` on WhatsApp. The reports land in a new Admin page. The operator
@@ -3133,7 +3133,7 @@ anywhere and nothing costs money.
   doesn't sit open while v8's lawyer items are settled, and it can be tested on localhost.
 - Migration 0060: the `reports` table.
 
-**The fixed replies** (proposed; the admin sees only the ones that fit the kind):
+**The fixed replies** (approved 2026-12-22; the admin sees only the ones that fit the kind):
 
 | Key | For | English |
 |---|---|---|
@@ -3159,6 +3159,10 @@ anywhere and nothing costs money.
   translation, and a model costs money. Both were ruled out when the feature was settled.
 - Holding the merge until v8 instead of a switch: the branch would sit open beside the other
   Yosan branches for as long as v8 takes.
+
+Approved with the plan: one reply per report, closing it except "need more detail"; the
+alert carries no text; the web's entry is a flag in the header plus a row on Account (the
+phone's way in, since some phone pages draw no header).
 
 So Yosan builds only the glue: one table, a few routes, three small chat flows and one Admin
 page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
