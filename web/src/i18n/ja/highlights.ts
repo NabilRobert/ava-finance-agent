@@ -20,9 +20,6 @@ const highlights: typeof highlightsId = {
     totalVsYearAgo: '前年比 {pct}%',
     kept: '収入の{pct}%を残せた',
     stats: {
-      biggestChange: '最も変わった額',
-      entries: '記録',
-      noCategory: 'カテゴリーなし{n}件',
       topCategory: 'いちばん大きいカテゴリー',
       biggest: { spending: 'いちばん大きい支出', income: 'いちばん大きい収入' },
     },

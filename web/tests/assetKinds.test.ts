@@ -15,9 +15,30 @@ import CategoryManager from '@/components/categories/CategoryManager.vue'
 import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
 
 const t = i18n.global.t as (key: string, params?: Record<string, unknown>) => string
-const SAHAM: CustomKind = { kind_id: 'k1', name: 'Saham', side: 'owned', colour: 'blue', icon: 'trending-up' }
-const KRIPTO: CustomKind = { kind_id: 'k2', name: 'Kripto', side: 'owned', colour: 'gold', icon: 'bitcoin' }
-const PAYLATER: CustomKind = { kind_id: 'k3', name: 'Paylater', side: 'owed', colour: 'red', icon: 'credit-card' }
+const SAHAM: CustomKind = {
+  kind_id: 'k1',
+  name: 'Saham',
+  side: 'owned',
+  colour: 'blue',
+  icon: 'trending-up',
+  is_liquid: false,
+}
+const KRIPTO: CustomKind = {
+  kind_id: 'k2',
+  name: 'Kripto',
+  side: 'owned',
+  colour: 'gold',
+  icon: 'bitcoin',
+  is_liquid: false,
+}
+const PAYLATER: CustomKind = {
+  kind_id: 'k3',
+  name: 'Paylater',
+  side: 'owed',
+  colour: 'red',
+  icon: 'credit-card',
+  is_liquid: false,
+}
 const FIXED = {
   owned: [
     'cash',
@@ -81,7 +102,7 @@ describe('your asset kinds on Account', () => {
     await flushPromises()
     expect(post.mock.calls[0]).toEqual([
       '/api/assets/kinds',
-      { name: 'Reksa Dana', side: 'owed', colour: 'gold', icon: 'tag' },
+      { name: 'Reksa Dana', side: 'owed', colour: 'gold', icon: 'tag', is_liquid: false },
     ])
   })
 
@@ -155,7 +176,13 @@ describe('making a kind from a picker', () => {
     await picker.get('[data-test=quick-category] input').setValue('paylater')
     await picker.get('[data-test=quick-category-add]').trigger('click')
     await flushPromises()
-    expect(post.mock.calls[0]![1]).toEqual({ name: 'paylater', side: 'owed', colour: 'blue', icon: 'tag' })
+    expect(post.mock.calls[0]![1]).toEqual({
+      name: 'paylater',
+      side: 'owed',
+      colour: 'blue',
+      icon: 'tag',
+      is_liquid: false,
+    })
     expect(picker.emitted('added')).toEqual([['k3']])
   })
 
@@ -185,5 +212,40 @@ describe("Yosan's refusals about a holding's kind", () => {
       field: 'kind',
       message: 'That kind is for the other side. Pick one for this side.',
     })
+  })
+})
+
+describe('whether an own kind is liquid (D95)', () => {
+  it('asks an owned kind, off at first, and sends the answer', async () => {
+    const post = vi.spyOn(api, 'postJson').mockResolvedValue({ kind: SAHAM })
+    const shown = manager([])
+    await shown.get('[data-test=new-category]').trigger('click')
+    await shown.get('[data-test=category-editor] input').setValue('saham')
+    const toggle = shown.get('[data-test=own-switch] [role=switch]')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    await toggle.trigger('click')
+    await shown.get('[data-test=category-editor]').trigger('submit')
+    await flushPromises()
+    expect(post.mock.calls[0]![1]).toMatchObject({ name: 'Saham', side: 'owned', is_liquid: true })
+  })
+
+  it('asks an owed kind nothing, as a debt is never liquid', async () => {
+    const shown = manager([])
+    await shown.get('[data-test=new-category]').trigger('click')
+    await shown.findAll('[data-test=category-editor] [role=radio]')[1]!.trigger('click') // Owed
+    expect(shown.find('[data-test=own-switch]').exists()).toBe(false)
+  })
+
+  it('changes an existing kind to liquid', async () => {
+    const patch = vi.spyOn(api, 'patchJson').mockResolvedValue({ kind: { ...SAHAM, is_liquid: true } })
+    const shown = manager()
+    await shown.get(`[aria-label="${t('categories.edit', { name: 'Saham' })}"]`).trigger('click')
+    await shown.get('[data-test=own-switch] [role=switch]').trigger('click')
+    await shown.get('[data-test=category-editor]').trigger('submit')
+    await flushPromises()
+    expect(patch.mock.calls[0]).toEqual([
+      '/api/assets/kinds/k1',
+      { name: 'Saham', colour: 'blue', icon: 'trending-up', is_liquid: true },
+    ])
   })
 })

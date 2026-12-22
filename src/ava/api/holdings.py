@@ -169,6 +169,8 @@ def _worth_answer(worth: Worth, kinds: list[CustomKind]) -> WorthResponse:
         owed=worth.owed,
         net=worth.net,
         excluded=worth.excluded,
+        liquid=worth.liquid,
+        not_liquid=worth.not_liquid,
         lines=[WorthLineResponse.of(line) for line in worth.lines],
         custom_kinds=[CustomKindLookResponse.of(kind) for kind in kinds],
         price_credit=PRICE_CREDIT,

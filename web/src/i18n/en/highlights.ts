@@ -21,9 +21,6 @@ const highlights: typeof highlightsId = {
     totalVsYearAgo: '{pct}% vs a year ago',
     kept: 'Kept {pct}% of income',
     stats: {
-      biggestChange: 'Biggest change',
-      entries: 'Entries',
-      noCategory: '{n} without a category',
       topCategory: 'Biggest category',
       biggest: { spending: 'Biggest expense', income: 'Biggest income' },
     },

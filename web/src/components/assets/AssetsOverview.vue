@@ -1,13 +1,17 @@
 <script setup lang="ts">
-// The Assets page with holdings (boards Aset, DesktopAset): the net worth card, the share of
+// The Assets page with holdings (boards Aset, DesktopAset): the net worth card, the liquid and
+// non-liquid totals under it as two stat tiles (D95, once something is owned), the share of
 // each kind, the history line, what is owned and what is owed, and where prices come from.
 // A phone stacks them in the board's order; a wide screen puts the card and the lists on the
 // left and the breakdown and history on the right (each column `contents` on a phone, so
 // `order` sets the stack). The page's own row about the holdings (the way to the Google Sheet) fills
 // `beside`: under the net worth card on a phone, under the history on a wide screen.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Worth, WorthHistory, WorthLine } from '@/lib/assets'
-import { linesOn } from '@/lib/holdingLines'
+import { linesOn, liquidParts } from '@/lib/holdingLines'
+import { formatMoney } from '@/lib/money'
+import StatTiles, { type StatTile } from '@/components/StatTiles.vue'
 import HoldingList from './HoldingList.vue'
 import KindBreakdown from './KindBreakdown.vue'
 import NetWorthCard from './NetWorthCard.vue'
@@ -18,6 +22,15 @@ const props = defineProps<{ worth: Worth; history: WorthHistory; newId?: string 
 const emit = defineEmits<{ open: [line: WorthLine] }>()
 const owned = computed(() => linesOn(props.worth, 'owned'))
 const owed = computed(() => linesOn(props.worth, 'owed'))
+const { t } = useI18n()
+const liquidTiles = computed<StatTile[]>(() =>
+  liquidParts(props.worth).map((part) => ({
+    key: part.key,
+    label: t(`assets.liquid.${part.key}`),
+    value: formatMoney(part.value, props.worth.home_currency),
+    note: t('assets.liquid.share', { pct: part.percent }),
+  })),
+)
 </script>
 
 <template>
@@ -32,6 +45,7 @@ const owed = computed(() => linesOn(props.worth, 'owed'))
         :excluded="worth.excluded"
         :currency="worth.home_currency"
       />
+      <StatTiles v-if="worth.owned > 0" class="order-2" :tiles="liquidTiles" />
       <HoldingList
         v-if="owned.length"
         class="order-4"

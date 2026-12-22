@@ -28,8 +28,11 @@ flowchart LR
    characters dropped, except the joiner inside an emoji like 👨‍👩‍👧) and refused when it's a fixed kind's in id, en or ja
    (`ava/holdings/kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
    another of theirs, or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
-   is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
-   `holding_count`, and the choices.
+   is the next colour and the tag. An owned kind also takes `is_liquid` (D95, off unless
+   switched on; Account's editor shows the switch through the own-list adapter's
+   `switchFor`, `web/src/lib/assetKindList.ts`). An owed kind is always stored as not
+   liquid, whatever is sent: a debt is never liquid. `GET` lists the fixed kinds by side,
+   theirs with a `holding_count` and `is_liquid`, and the choices.
 2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
    (`ava/holdings/fields.py`). `ava/holdings/kind_choice.py: settle_kind` makes the kind `other`;
    a fixed kind sent without one clears it. `check_custom_kind` refuses another

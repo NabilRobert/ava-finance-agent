@@ -105,11 +105,14 @@ class NewKindFields(BaseModel):
     side: HoldingSide
     colour: str | None = Field(default=None, max_length=20)
     icon: str | None = Field(default=None, max_length=30)
+    is_liquid: bool = False  # off until chosen; an owed kind is never liquid (D95)
 
 
 class KindChangeFields(BaseModel):
-    """A new name, colour or icon; a field left out stays. The side never changes."""
+    """A new name, colour, icon or liquid answer; a field left out stays. The side never
+    changes."""
 
     name: KindName | None = None
     colour: str | None = Field(default=None, max_length=20)
     icon: str | None = Field(default=None, max_length=30)
+    is_liquid: bool | None = None  # None: stays as it is
