@@ -445,12 +445,12 @@ flowchart TD
     span to suit the grain (`dateRange.ts: rangeForGrain`): Bulan shows at least a year.
 18. **Wawasan's highlights:** the span or bar in focus also gets
     `GET /api/entries/highlights` → `src/ava/api/entry_totals.py: highlights_for_range`,
-    which counts in SQL (`src/ava/entries/highlights.py`): entries and those with no
-    category (`entry_counts`), the five biggest per direction and currency
+    which counts in SQL (`src/ava/entries/highlights.py`): entries with no category
+    (`entry_counts`), the five biggest per direction and currency
     (`biggest_entries`), and money per weekday (`weekday_totals`). The page lays it out
     in `components/insights/`: `SpanSummary.vue` (Home's card, `MonthCard`, with its
-    change and the share kept, and `StatTiles`, led by the category that changed most,
-    `highlights.ts: biggestChange`), `SpanChart.vue` (with the span's
+    change and the share kept, and two `StatTiles`: the biggest category and the
+    biggest entry), `SpanChart.vue` (with the span's
     total), `SpanCategories.vue`,
     `SpanWeekdays.vue`, the biggest entries (`EntryRows`) and `UncategorisedNote`. The
     figures are worked out in `web/src/lib/highlights.ts`. A span that is a whole year

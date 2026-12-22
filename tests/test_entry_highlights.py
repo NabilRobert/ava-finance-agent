@@ -48,15 +48,15 @@ async def _highlights(databases: Databases, user_id: uuid.UUID, **params: str) -
     return response
 
 
-async def test_entries_and_those_without_a_category_are_counted(databases: Databases) -> None:
+async def test_entries_without_a_category_are_counted(databases: Databases) -> None:
     me = await add_person(databases.app)
     await _add(databases, me, Made(date(2026, 11, 2), 10_000))
     await _add(databases, me, Made(date(2026, 11, 3), 20_000, category=None))
     await _add(databases, me, Made(date(2026, 11, 4), 900, currency="JPY", category=None))
     await _add(databases, me, Made(date(2026, 10, 31), 5_000, category=None))  # before the range
     counts = (await _highlights(databases, me, **NOVEMBER)).json()["counts"]
-    by_currency = {row["currency"]: (row["entries"], row["uncategorised"]) for row in counts}
-    assert by_currency == {"IDR": (2, 1), "JPY": (1, 1)}
+    by_currency = {row["currency"]: row["uncategorised"] for row in counts}
+    assert by_currency == {"IDR": 1, "JPY": 1}
 
 
 async def test_the_five_biggest_come_largest_first_per_direction(databases: Databases) -> None:

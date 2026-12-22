@@ -3018,7 +3018,7 @@ never opens an account.
 - **The blocked list keeps the email too** (bug 86, found by the bug hunter; chosen
   2026-12-21). Otherwise a purged blocked person's email could sign up again with a new
   chat. The purge also fingerprints the email's key (`email_key`, so Gmail's aliases match),
-  migration 0056 lets `identifier_kind` be "email", and `/v1/email-signups` refuses a
+  migration 0058 lets `identifier_kind` be "email", and `/v1/email-signups` refuses a
   listed email with the 410 of a used code (`is_blocked_email`). Asking for and typing a
   code answer as for anyone, so they still reveal nothing; only the inbox's holder, at the
   last step, learns it. Adding an email to an account checks it too (chosen the same day):
@@ -3049,3 +3049,41 @@ never opens an account.
 - Telling the admin at sign-up: there's only an email to show, and most of what the admin
   decides on (a chat to reach, a name) arrives with Connect.
 - Email notices (D88): the clause promises the email is for codes only.
+
+## D95: The Assets page splits what is owned into liquid and non-liquid (settled 2026-12-21)
+
+People wanted to see how much of what they own they could actually use soon, not only the
+net worth. Yosan now splits what is owned into **liquid** (spendable now, or sold within a
+few days) and **non-liquid** (the rest).
+
+- **The fixed kinds:** liquid are cash, savings, e-wallet, foreign currency, gold and silver;
+  non-liquid are property, vehicle, owed to me and other (`worth.py: LIQUID_KINDS`). Gold and
+  silver count as liquid: they take a trip or a few days to sell, but they sell readily, as
+  most finance apps count them. What is owed (loans, own owed kinds) is never liquid.
+- **People's own kinds (D61):** a "Liquid" switch when making or changing an owned kind, off
+  by default, so a kind Yosan knows nothing about never overstates what can be spent.
+  Stored as `custom_holding_kinds.is_liquid` (migration 0057); an owed kind is stored false
+  whatever is sent. The quick "+ New kind" in a picker makes it off; Account changes it.
+- **Worked out with the worth (D54):** `worth.py: is_liquid` and `Worth.liquid`, so every
+  screen that shows the split later takes the same numbers. A holding with no price yet is
+  in neither total, as it is in no total.
+- **What the page shows, with no new card:** two stat tiles under the net worth card
+  (liquid and non-liquid, each with its share), and "By kind" grouped under the two, liquid
+  kinds first, with one line on what liquid means. Each share is **of what is owned**, not
+  of net worth: debts can make net worth smaller than either part, and the shares would add
+  up past 100% or turn negative. The liquid share is rounded and the other is what is left,
+  so the two always make 100%.
+- **Web only for now.** Telegram's `/aset`, the Google Sheet and Ask can follow.
+
+**Considered:**
+
+- Gold and silver as non-liquid (liquid means spendable today): stricter, but it would show
+  most savers in gold as having almost nothing liquid.
+- Three groups (ready now, sellable in days, hard to sell): more exact, but three totals to
+  read where two answer the question.
+- Own kinds liquid by default (stocks, crypto and funds often are): it would count a kind
+  like "Tanah" as liquid until someone noticed. No switch at all: someone's stocks would
+  always read as non-liquid.
+- Shares of net worth: they read against the big number, but go past 100% with debts.
+- A card of its own: the page already has the tiles and the breakdown to reuse.
+

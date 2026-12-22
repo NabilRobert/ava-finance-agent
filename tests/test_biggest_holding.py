@@ -31,7 +31,7 @@ def _line(holding_id: uuid.UUID, side: HoldingSide, value: int | None, is_estima
 def _worth(lines: list[Line]) -> Worth:
     owned = sum(line.value or 0 for line in lines if line.holding.side == HoldingSide.OWNED)
     owed = sum(line.value or 0 for line in lines if line.holding.side == HoldingSide.OWED)
-    return Worth(TODAY, "IDR", lines, owned, owed, excluded=0)
+    return Worth(TODAY, "IDR", lines, owned, owed, excluded=0, liquid=0)  # not read here
 
 
 def test_an_estimated_house_worth_more_than_priced_stocks_is_the_biggest_holding() -> None:

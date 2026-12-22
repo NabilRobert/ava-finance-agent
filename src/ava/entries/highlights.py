@@ -1,7 +1,7 @@
 """Wawasan's highlights for a range of days, beside the totals in entries/totals.py: how many
-entries there are and how many still have no category, the biggest ones, and money per
-weekday. All in SQL, so a year of entries never reaches the browser to be counted, and
-per currency, never mixed (D39). Only the owner's entries (entries.py: owned_by).
+entries still have no category, the biggest ones, and money per weekday. All in SQL, so a
+year of entries never reaches the browser to be counted, and per currency, never mixed (D39).
+Only the owner's entries (entries.py: owned_by).
 """
 
 from sqlalchemy import func, select
@@ -18,13 +18,12 @@ BIGGEST_SHOWN = 5  # the biggest entries Wawasan lists, per direction and curren
 async def entry_counts(
     connection: AsyncConnection, owner: Owner, days: DayRange
 ) -> list[dict[str, object]]:
-    """How many entries per direction and currency, and how many of them have no category."""
+    """How many entries per direction and currency have no category."""
     has_no_category = ledger_entries.c.category.is_(None)
     result = await connection.execute(
         select(
             ledger_entries.c.direction,
             ledger_entries.c.currency,
-            func.count(),
             func.count().filter(has_no_category),
         )
         .where(owned_by(owner), *in_range(days))
@@ -34,10 +33,9 @@ async def entry_counts(
         {
             "direction": str(direction),
             "currency": currency,
-            "entries": int(entries),
             "uncategorised": int(uncategorised),
         }
-        for direction, currency, entries, uncategorised in result.all()
+        for direction, currency, uncategorised in result.all()
     ]
 
 

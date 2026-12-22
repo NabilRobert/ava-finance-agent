@@ -49,8 +49,8 @@ async function run(work: () => Promise<unknown>): Promise<void> {
 
 function save(item: OwnItem | undefined, fields: OwnFields): Promise<void> {
   if (!item) return run(() => list.value.add(fields))
-  const { name, colour, icon } = fields
-  return run(() => list.value.change(item.id, { name, colour, icon }))
+  const { name, colour, icon, isSwitchedOn } = fields
+  return run(() => list.value.change(item.id, { name, colour, icon, isSwitchedOn }))
 }
 
 function askToDelete(item: OwnItem): void {

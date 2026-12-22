@@ -2,6 +2,7 @@
 // and own amount, the price used with its time and source, the marks (an estimate from the
 // person's own rate, a stale price, no price yet), and the "by kind" breakdown. Yosan works
 // out every value (D54); this only words them, so the page, /aset and Ask can't disagree.
+// Yosan also says which holdings are liquid (D95); the breakdown groups by it.
 import type { HoldingDetail, Worth, WorthLine } from './assets'
 import { familyLook } from './categories'
 import { choiceOf, customKindOf, kindName, type CustomKind } from './customKinds'
@@ -26,6 +27,7 @@ export const CREDIT_URL = 'https://goldprice.dev'
 export const FETCH_EVERY_HOURS = 6 // the price fetch's schedule (D53)
 const DAY_MS = 86_400_000
 const BASIS_POINTS = 100 // in a percent
+const WHOLE_PERCENT = 100
 
 export function sourceName(source: string | null): string {
   return source ? (PRICE_SOURCES[source] ?? source) : ''
@@ -125,6 +127,16 @@ export interface KindShare {
   percent: number | null // of what is owned; none for what is owed
   width: number // the bar's exact share, in percent
   colour: string
+  isLiquid: boolean // grouped under "Liquid" (D95); false for what is owed
+}
+
+export type LiquidKey = 'liquid' | 'notLiquid'
+
+// One side of the owned total's split (D95): its value and its share of what is owned.
+export interface LiquidPart {
+  key: LiquidKey
+  value: number
+  percent: number
 }
 
 interface KindTotal {
@@ -159,14 +171,33 @@ function shareOf(total: KindTotal, kinds: readonly CustomKind[]): Omit<KindShare
     customKind,
     side: line.side,
     value: line.side === 'owed' ? -value : value,
+    isLiquid: line.is_liquid,
   }
 }
 
-// What is owned, by kind, biggest first, each with its share of the owned total; then what
-// is owed, by kind, below zero and without a share (board Aset, "Menurut jenis"). Custom
+// Liquid kinds before the rest, so each group's rows sit together; biggest first in each.
+function liquidFirstThenBiggest(a: KindTotal, b: KindTotal): number {
+  if (a.line.is_liquid !== b.line.is_liquid) return a.line.is_liquid ? -1 : 1
+  return b.value - a.value
+}
+
+// What is owned, split into liquid and not (D95), each with its share of what is owned (not
+// of net worth, which debts can make smaller than either). The liquid share is rounded and
+// the other is what is left, so the two always make 100%.
+export function liquidParts(worth: Worth): LiquidPart[] {
+  const liquidPercent = worth.owned > 0 ? Math.round((worth.liquid / worth.owned) * WHOLE_PERCENT) : 0
+  const notLiquidPercent = worth.owned > 0 ? WHOLE_PERCENT - liquidPercent : 0
+  return [
+    { key: 'liquid', value: worth.liquid, percent: liquidPercent },
+    { key: 'notLiquid', value: worth.not_liquid, percent: notLiquidPercent },
+  ]
+}
+
+// What is owned, by kind, liquid kinds first and biggest first within each (D95), each with
+// its share of the owned total; then what is owed, by kind, below zero and without a share (board Aset, "Menurut jenis"). Custom
 // kinds are kinds of their own here, not folded into `other`.
 export function kindShares(worth: Worth): KindShare[] {
-  const owned = totalsByKind(linesOn(worth, 'owned')).sort((a, b) => b.value - a.value)
+  const owned = totalsByKind(linesOn(worth, 'owned')).sort(liquidFirstThenBiggest)
   const ownedTotal = owned.reduce((sum, total) => sum + total.value, 0)
   const shares: KindShare[] = owned.map((total, rank) => {
     const share = shareOf(total, worth.custom_kinds)

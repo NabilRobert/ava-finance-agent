@@ -147,7 +147,6 @@ export interface RangeTotals {
 export interface EntryCount {
   direction: string
   currency: string
-  entries: number
   uncategorised: number
 }
 

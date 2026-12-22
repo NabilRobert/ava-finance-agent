@@ -26,11 +26,6 @@ export function percentChange(now: number, before: number): number | null {
   return Math.round(((now - before) / Math.abs(before)) * 100)
 }
 
-// Entries in the currency shown, both directions together.
-export function entriesIn(counts: EntryCount[], currency: string): number {
-  return counts.filter((row) => row.currency === currency).reduce((sum, row) => sum + row.entries, 0)
-}
-
 // Entries with no category in any currency: each one needs sorting, whatever its money.
 export function uncategorisedIn(counts: EntryCount[]): number {
   return counts.reduce((sum, row) => sum + row.uncategorised, 0)
@@ -53,21 +48,6 @@ export function weekdaySeries(rows: WeekdayTotal[], direction: Entry['direction'
 export function busiestDay(series: number[]): number | null {
   const most = Math.max(0, ...series)
   return most > 0 ? series.indexOf(most) : null
-}
-
-// The category whose money moved most against the span compared with, and by how much
-// (below zero when it fell); null when nothing moved. It says what drove the difference,
-// where a per-day average only restated the total.
-export function biggestChange(
-  now: Map<string, number>,
-  before: Map<string, number>,
-): { category: string; change: number } | null {
-  let biggest: { category: string; change: number } | null = null
-  for (const category of new Set([...now.keys(), ...before.keys()])) {
-    const change = (now.get(category) ?? 0) - (before.get(category) ?? 0)
-    if (change !== 0 && Math.abs(change) > Math.abs(biggest?.change ?? 0)) biggest = { category, change }
-  }
-  return biggest
 }
 
 // One entry's share of all of them, in whole percent: the busiest weekday's share of the

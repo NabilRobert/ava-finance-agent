@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// A row of small figures, each a label, a value and an optional note under it: Wawasan's
-// quick stats for a span, two across (component sheet: StatTiles). Values roll like an
-// odometer; while isLoading they show as zeros (OdometerAmount) and roll in once loaded.
+// A row of small figures, each a label, a value and an optional note under it, two across
+// (component sheet: StatTiles): Wawasan's quick stats for a span, and the Assets page's
+// liquid and non-liquid totals (D95). Values roll like an odometer; while isLoading they show
+// as zeros (OdometerAmount) and roll in once loaded.
 import type { Component } from 'vue'
 import OdometerAmount from './OdometerAmount.vue'
 
@@ -12,7 +13,6 @@ export interface StatTile {
   note?: string
   tone?: 'pos' | 'neg' // the value in the income or spending colour
   icon?: Component // Home's tiles: a round icon on the tone's tint, and a bigger value
-  isNoteAlert?: boolean // a note that needs doing ("1 tanpa kategori"), in the spending colour
 }
 
 defineProps<{ tiles: StatTile[]; isLoading?: boolean }>()
@@ -34,11 +34,7 @@ defineProps<{ tiles: StatTile[]; isLoading?: boolean }>()
       >
         <OdometerAmount :text="tile.value" :is-loading="isLoading" />
       </dd>
-      <dd
-        v-if="tile.note"
-        class="m-0 truncate text-[13px]"
-        :class="tile.isNoteAlert ? 'font-semibold text-neg' : 'text-muted'"
-      >
+      <dd v-if="tile.note" class="m-0 truncate text-[13px] text-muted">
         {{ tile.note }}
       </dd>
     </div>

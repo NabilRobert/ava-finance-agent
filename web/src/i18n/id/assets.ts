@@ -37,6 +37,14 @@ export default {
       excluded: 'Tidak termasuk {n} aset: belum ada harga',
       empty: 'Belum ada aset. Angka ini terisi sendiri begitu kamu menambah yang kamu miliki atau utang.',
     },
+    liquid: {
+      liquid: 'Likuid',
+      share: '{pct}% dari aset',
+      notLiquid: 'Tidak likuid',
+      note: 'Likuid berarti uang yang bisa dipakai sekarang, atau dijual dalam beberapa hari. Persentasenya dari yang dimiliki.',
+      switch: 'Likuid',
+      switchNote: 'Bisa dipakai sekarang, atau dijual dalam beberapa hari',
+    },
     byKind: { title: 'Menurut jenis', label: 'Bagian tiap jenis dari yang dimiliki' },
     history: {
       title: 'Riwayat',

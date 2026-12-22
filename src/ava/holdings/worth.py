@@ -12,6 +12,9 @@ Everything is Decimal (AS10). Each line is rounded once, half up, to whole home-
 units; the totals are the sum of the lines, so they always match. A holding with no price
 yet has no value and is counted in `excluded` (AS11). A price more than 3 days older than
 the day is marked stale.
+
+What is owned is also split into liquid (spendable now, or sold within a few days) and the
+rest (D95): the fixed kinds by LIQUID_KINDS, a person's own kind by their own answer.
 """
 
 import calendar
@@ -27,6 +30,18 @@ STALE_AFTER_DAYS = 3  # AS11
 BASIS_POINTS = 10_000
 MONTHS_PER_YEAR = 12
 WORKING_DIGITS = 40  # well past any amount times any price, so only the final round rounds
+# Money that can be spent now, or sold within a few days (D95). Property, vehicles, money
+# owed to the person and `other` are not; a loan is owed, so never liquid.
+LIQUID_KINDS = frozenset(
+    {
+        HoldingKind.CASH,
+        HoldingKind.SAVINGS,
+        HoldingKind.E_WALLET,
+        HoldingKind.FOREIGN_CURRENCY,
+        HoldingKind.GOLD,
+        HoldingKind.SILVER,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -49,6 +64,7 @@ class Holding:
     # One of the person's own kinds (D61): `kind` is then `other`, valued as any typed one.
     custom_kind_id: object | None = None
     custom_kind_name: str | None = None
+    is_custom_kind_liquid: bool = False  # the person's answer for their own kind (D95)
     # The person's own note (A6), for the drawer and the export; Ask never sends it.
     description: str | None = None
 
@@ -83,10 +99,25 @@ class Worth:
     owned: int
     owed: int
     excluded: int  # holdings left out for want of a price
+    liquid: int  # of `owned`, the liquid holdings' values (D95)
 
     @property
     def net(self) -> int:
         return self.owned - self.owed
+
+    @property
+    def not_liquid(self) -> int:
+        return self.owned - self.liquid
+
+
+def is_liquid(holding: Holding) -> bool:
+    """Whether it counts as liquid (D95): owned, and a liquid fixed kind or an own kind the
+    person marked liquid. What is owed never is."""
+    if holding.side != HoldingSide.OWNED:
+        return False
+    if holding.custom_kind_id is not None:
+        return holding.is_custom_kind_liquid
+    return holding.kind in LIQUID_KINDS
 
 
 def _amount_on(holding: Holding, day: date) -> tuple[date, int] | None:
@@ -146,7 +177,8 @@ def worth_on(holdings: list[Holding], book: PriceBook, home: str, day: date) -> 
     owned = sum(line.value or 0 for line in lines if line.holding.side == HoldingSide.OWNED)
     owed = sum(line.value or 0 for line in lines if line.holding.side == HoldingSide.OWED)
     excluded = sum(1 for line in lines if line.value is None)
-    return Worth(day, home, lines, owned, owed, excluded)
+    liquid = sum(line.value or 0 for line in lines if is_liquid(line.holding))
+    return Worth(day, home, lines, owned, owed, excluded, liquid)
 
 
 def month_ends(first: date, today: date) -> list[date]:

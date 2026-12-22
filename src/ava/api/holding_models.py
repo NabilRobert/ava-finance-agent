@@ -20,7 +20,7 @@ from typing import Literal, Self
 from pydantic import BaseModel
 
 from ava.holdings.custom_holding_kinds import CountedKind, CustomKind
-from ava.holdings.worth import Line, Worth
+from ava.holdings.worth import Line, Worth, is_liquid
 from ava.json_types import JsonObject
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
@@ -37,6 +37,7 @@ class CustomKindLookResponse(BaseModel):
     side: HoldingSide
     colour: str
     icon: str
+    is_liquid: bool  # counted as liquid on the Assets page (D95); false for an owed kind
 
     @classmethod
     def of(cls, kind: CustomKind) -> Self:
@@ -46,6 +47,7 @@ class CustomKindLookResponse(BaseModel):
             side=kind.side,
             colour=kind.colour,
             icon=kind.icon,
+            is_liquid=kind.is_liquid,
         )
 
 
@@ -104,6 +106,7 @@ class WorthLineResponse(BaseModel):
     yearly_rate_bps: int | None  # None: no rate set
     is_stale: bool
     custom_kind_id: str | None  # None: a fixed kind
+    is_liquid: bool  # counted as liquid (D95); false for what is owed
 
     @classmethod
     def of(cls, line: Line) -> Self:
@@ -125,6 +128,7 @@ class WorthLineResponse(BaseModel):
             yearly_rate_bps=holding.yearly_rate_bps,
             is_stale=line.is_stale,
             custom_kind_id=None if holding.custom_kind_id is None else str(holding.custom_kind_id),
+            is_liquid=is_liquid(holding),
         )
 
 
@@ -138,6 +142,8 @@ class WorthResponse(BaseModel):
     owed: int
     net: int
     excluded: int  # holdings left out for want of a price
+    liquid: int  # of `owned`, what can be spent now or sold within days (D95)
+    not_liquid: int  # the rest of `owned`
     lines: list[WorthLineResponse]
     custom_kinds: list[CustomKindLookResponse]
     price_credit: str  # whose prices these are: its link must show with them (D53)

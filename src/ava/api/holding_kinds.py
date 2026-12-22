@@ -4,7 +4,8 @@ GET    /v1/people/{user_id}/holdings/kinds            the fixed kinds by side, t
                                                       own, and the colours and icons a new
                                                       one may take
 POST   /v1/people/{user_id}/holdings/kinds            add one (201; its name is capitalised)
-PATCH  /v1/people/{user_id}/holdings/kinds/{kind_id}  rename, recolour or change its icon
+PATCH  /v1/people/{user_id}/holdings/kinds/{kind_id}  rename, recolour, change its icon or
+                                                      whether it is liquid (D95)
 DELETE /v1/people/{user_id}/holdings/kinds/{kind_id}  delete it, moving its holdings to
                                                       `move_to` (a fixed kind or a kind id)
 
@@ -94,7 +95,7 @@ async def read_kinds(
 async def add(
     request: Request, user_id: uuid.UUID, body: NewKindFields, caller_key: CallerKey = None
 ) -> JSONResponse:
-    new = NewKind(body.name, body.side, body.colour, body.icon)
+    new = NewKind(body.name, body.side, body.colour, body.icon, body.is_liquid)
 
     async def work(connection: AsyncConnection) -> KindResponse:
         return KindResponse(
@@ -112,7 +113,7 @@ async def change(
     body: KindChangeFields,
     caller_key: CallerKey = None,
 ) -> JSONResponse:
-    changes = KindChanges(body.name, body.colour, body.icon)
+    changes = KindChanges(body.name, body.colour, body.icon, body.is_liquid)
 
     async def work(connection: AsyncConnection) -> KindResponse:
         changed = await change_kind(connection, user_id, kind_id, changes)

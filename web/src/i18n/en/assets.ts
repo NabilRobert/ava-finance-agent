@@ -38,6 +38,14 @@ export default {
       excluded: 'Excluding {n} holding: no price yet | Excluding {n} holdings: no price yet',
       empty: 'No holdings yet. This fills in by itself as soon as you add what you own or owe.',
     },
+    liquid: {
+      liquid: 'Liquid',
+      share: '{pct}% of assets',
+      notLiquid: 'Non-liquid',
+      note: 'Liquid means money you can use now, or sell within a few days. The shares are of what you own.',
+      switch: 'Liquid',
+      switchNote: 'Can be used now, or sold within a few days',
+    },
     byKind: { title: 'By kind', label: 'Each kind’s share of what you own' },
     history: {
       title: 'History',

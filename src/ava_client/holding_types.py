@@ -149,6 +149,7 @@ class CustomKindLookResponse(TypedDict):
     side: str
     colour: str
     icon: str
+    is_liquid: bool  # counted as liquid on the Assets page (D95)
 
 
 class CustomKindResponse(CustomKindLookResponse):
@@ -191,6 +192,7 @@ class WorthLineResponse(TypedDict):
     yearly_rate_bps: int | None
     is_stale: bool
     custom_kind_id: str | None
+    is_liquid: bool  # counted as liquid (D95); false for what is owed
 
 
 class WorthResponse(TypedDict):
@@ -202,6 +204,8 @@ class WorthResponse(TypedDict):
     owed: int
     net: int
     excluded: int  # holdings left out for want of a price
+    liquid: int  # of `owned`, what can be spent now or sold within days (D95)
+    not_liquid: int  # the rest of `owned`
     lines: list[WorthLineResponse]
     custom_kinds: list[CustomKindLookResponse]
     price_credit: str

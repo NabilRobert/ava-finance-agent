@@ -1,5 +1,5 @@
 """The blocked list's table (D91, migration 0052): keyed fingerprints of the chat identifiers
-and email (bug 86, migration 0056) of blocked people the purge deleted. No name, no Yosan
+and email (bug 86, migration 0058) of blocked people the purge deleted. No name, no Yosan
 id: nothing leads back to the person, so it sits outside row-level security. The owner's
 login writes it; Ava's login only reads it and deletes what the admin removes."""
 

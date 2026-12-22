@@ -1,18 +1,45 @@
 <script setup lang="ts">
 // "Menurut jenis" (board Aset): what is owned, by kind, as one bar of shares that grows in
 // (chart-motion.css: cs-grow), then each kind with its value and its share of the owned
-// total; what is owed follows under a line, below zero and in the danger colour. A custom
-// kind (D61) is its own row, by its name and in its own colour.
+// total, grouped under "Liquid" and "Non-liquid" with each group's total and share (D95), and
+// a line on what liquid means; what is owed follows under a line, below zero and in the
+// danger colour. A custom kind (D61) is its own row, by its name and in its own colour.
 import { computed } from 'vue'
 import type { Worth } from '@/lib/assets'
-import { kindShares } from '@/lib/holdingLines'
+import { kindShares, liquidParts, type KindShare, type LiquidPart } from '@/lib/holdingLines'
 import { formatMoney } from '@/lib/money'
+
+// One row of the list: a group's heading (part) or a kind (share). isFirstOwed draws the
+// line above what is owed.
+interface Row {
+  key: string
+  part?: LiquidPart
+  share?: KindShare
+  isFirstOwed?: boolean
+}
 
 const MIN_SEGMENT_PX = 3 // a tiny share still shows as a sliver
 
 const props = defineProps<{ worth: Worth }>()
 const shares = computed(() => kindShares(props.worth))
 const ownedShares = computed(() => shares.value.filter((share) => share.side === 'owned'))
+const owedShares = computed(() => shares.value.filter((share) => share.side === 'owed'))
+
+// Each group with kinds in it, its heading first; then what is owed.
+const rows = computed<Row[]>(() => {
+  const listed: Row[] = []
+  for (const part of liquidParts(props.worth)) {
+    const isLiquid = part.key === 'liquid'
+    const inGroup = ownedShares.value.filter((share) => share.isLiquid === isLiquid)
+    if (!inGroup.length) continue
+    listed.push({ key: `group-${part.key}`, part })
+    for (const share of inGroup) listed.push({ key: `owned-${share.key}`, share })
+  }
+  owedShares.value.forEach((share, index) => {
+    listed.push({ key: `owed-${share.key}`, share, isFirstOwed: index === 0 && listed.length > 0 })
+  })
+  return listed
+})
 </script>
 
 <template>
@@ -36,20 +63,33 @@ const ownedShares = computed(() => shares.value.filter((share) => share.side ===
       />
     </div>
     <ul class="m-0 flex list-none flex-col p-0 text-sm">
-      <li
-        v-for="(share, index) in shares"
-        :key="`${share.side}-${share.key}`"
-        class="grid h-[30px] grid-cols-[10px_minmax(0,1fr)_auto_40px] items-center gap-2.5"
-        :class="share.side === 'owed' && shares[index - 1]?.side === 'owned' ? 'mt-1 border-t border-line pt-1' : ''"
-        :data-test="`kind-${share.key}`"
-      >
-        <span class="size-2.5 rounded-[3px]" :style="{ background: share.colour }" />
-        <span class="truncate">{{ share.customKind?.name ?? $t(`assets.kinds.${share.kind}`) }}</span>
-        <span class="font-semibold" :class="share.side === 'owed' ? 'text-neg' : ''">{{
-          formatMoney(share.value, worth.home_currency)
-        }}</span>
-        <span class="text-right text-muted">{{ share.percent === null ? '' : `${share.percent}%` }}</span>
-      </li>
+      <template v-for="row in rows" :key="row.key">
+        <li
+          v-if="row.part"
+          class="grid h-[30px] grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-2.5 font-semibold"
+          :data-test="`group-${row.part.key}`"
+        >
+          <span class="truncate">{{ $t(`assets.liquid.${row.part.key}`) }}</span>
+          <span>{{ formatMoney(row.part.value, worth.home_currency) }}</span>
+          <span class="text-right text-muted">{{ row.part.percent }}%</span>
+        </li>
+        <li
+          v-else-if="row.share"
+          class="grid h-[30px] grid-cols-[10px_minmax(0,1fr)_auto_40px] items-center gap-2.5"
+          :class="row.isFirstOwed ? 'mt-1 border-t border-line pt-1' : ''"
+          :data-test="`kind-${row.share.key}`"
+        >
+          <span class="size-2.5 rounded-[3px]" :style="{ background: row.share.colour }" />
+          <span class="truncate">{{ row.share.customKind?.name ?? $t(`assets.kinds.${row.share.kind}`) }}</span>
+          <span class="font-semibold" :class="row.share.side === 'owed' ? 'text-neg' : ''">{{
+            formatMoney(row.share.value, worth.home_currency)
+          }}</span>
+          <span class="text-right text-muted">{{ row.share.percent === null ? '' : `${row.share.percent}%` }}</span>
+        </li>
+      </template>
     </ul>
+    <p v-if="ownedShares.length" class="m-0 text-[13px] leading-[1.45] text-muted" data-test="liquid-note">
+      {{ $t('assets.liquid.note') }}
+    </p>
   </section>
 </template>
