@@ -96,6 +96,21 @@ flowchart TD
    remove_password_after_not_me`): every session ends and the password goes, the email
    stays. A WhatsApp-only person's notice waits for their next reply
    (`queue_password_notice`, read with `take_password_notice`).
+   **Report it (D97):** each code email ends "Didn't ask for a code? Report it". Just
+   before the send, `ava/api/code_reports.py: code_email` saves a one-time report token
+   (`signin/code_reports.py: save_report_token`: 256 random bits, a week, only its keyed
+   hash kept) and the link is `AVA_WEB_URL/report#<token>` (`email_words.py:
+   report_url`), never the code. The token sits after `#`, so no server log or Referer
+   sees it. `web/src/pages/ReportPage.vue` takes it off the address bar and posts it
+   (`lib/codeReport.ts: reportCode`) to `POST /api/code-reports`
+   (`src/web/routes/code_report.py`), which calls `POST /v1/email-code-reports`
+   (`signin/code_reports.py: report_code`): the token is deleted, the inbox's live code
+   ends and its codes pause for a day (`email_codes.paused_until`). The web then tells
+   the admin on Telegram (`bot/replies.py: code_report_notice`), after the answer. A
+   used, expired or made-up token changes nothing and gets the same thanks. While
+   paused, asking for a code there still gets a counted code row and the same 202
+   (`issue_email_code` sets `is_paused`), and nothing is sent, so the answer is like any
+   other inbox's (bug 80). Account's add-email to a paused inbox answers as sent too.
    **The email screens (D82):** the page shows them only when `/api/me` says
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
    exists (`src/web/routes/account.py: me`; the page reads it with

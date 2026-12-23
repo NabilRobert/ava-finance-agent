@@ -3131,11 +3131,11 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
   `inputmode="numeric"`, so iOS offers the code from Mail above the keyboard, and a paste
   fills every box (`web/tests/codeInput.test.ts`). The proposed `OTP-Token` header is
   left out: an early draft no client reads yet.
-- **Reporting a code nobody asked for** (decided 2026-12-22, built next on its own
-  branch): "Report it" beside "Didn't ask for a code?", through a one-time report token
-  that is never the code, tells the admin on Telegram and pauses codes to that inbox for
-  24 hours. Only the inbox's owner has the email, so only they can pause their own
-  address. Until then the line says to ignore the email.
+- **Reporting a code nobody asked for** (decided 2026-12-22, built as D97): "Report it"
+  beside "Didn't ask for a code?", through a one-time report token that is never the
+  code, tells the admin on Telegram and pauses codes to that inbox for 24 hours. Only the
+  inbox's owner has the email, so only they can pause their own address. The footer's
+  "What is Yosan?" is then one of two links, both in the small print.
 - **Email-safe HTML.** A table layout, inline styles, at most 600 px wide, no web fonts.
   Gmail's dark mode recolours the card and text itself; the logo PNG keeps its cream
   background, so it reads as a badge there.
@@ -3152,3 +3152,52 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
   or images are blocked, and it tells our server when each email is opened.
 - A "Sign in" button with a one-time link: one tap instead of typing, but it trains people
   to click links in code emails, and the code is already on its page.
+
+## D97: "Report it" in the code email pauses codes to that inbox for a day (proposed 2026-12-22)
+
+**Context.** D96 built the code email and planned a way to report a code nobody asked
+for. A stranger who types someone's address on the sign-in page can mail them codes,
+3 every 15 minutes. The owner can't stop that, and the admin doesn't hear of it.
+
+**Decision.** Builds D96's plan; migration 0059.
+- **The link.** Each code email ends "Didn't ask for a code? Report it", in id, en and
+  ja (`email_words.py`). The link is `AVA_WEB_URL/report#<token>`. The token is 256
+  random bits (`secrets.token_urlsafe(32)`), saved just before each send
+  (`ava/api/code_reports.py: code_email`) and never the code: a code in a link would be
+  a magic link (D86) and would sit in the browser's history. The token sits after `#`,
+  so the browser never sends it to a server or in a Referer; the page posts it.
+- **What is kept.** `email_code_reports` holds only the token's keyed hash, the
+  address's keyed hash and when it ends, as `email_codes` does for codes. A copy of the
+  database names nobody and holds no working token. Tokens last a week
+  (`REPORT_TOKEN_LIFETIME`): a stray email may be read days later. The daily clean-up
+  forgets old ones.
+- **Using it.** `POST /api/code-reports` (web) calls `POST /v1/email-code-reports`
+  (Ava). The token is deleted, so it works once. The inbox's live code ends, and
+  `email_codes.paused_until` is set a day ahead (`REPORT_PAUSE`). The web then tells the
+  admin on Telegram (`bot/replies.py: code_report_notice`), after the answer. The alert
+  has no address: Yosan keeps only a hash of it.
+- **Who can report.** Only the inbox's owner has the email, so only they can pause their
+  own address. No sign-in and no Turnstile: a made-up token does nothing.
+- **It reveals nothing.** A used, expired or made-up token gets the same answer and the
+  same thanks page ("Thanks: we've paused codes to this address for a day."). While
+  paused, asking for a code there still gets a counted code row and the same 202 in the
+  same time, as for any inbox (bug 80), and nothing is sent. Account's add-email to a
+  paused inbox answers as sent and sends nothing too, so a signed-in stranger can't keep
+  mailing it.
+- **The page.** `/report` is public, like `/terms` (`web/src/pages/ReportPage.vue`). It
+  takes the token off the address bar at once, posts it and thanks. Only Yosan being out
+  of reach shows something else, with a retry. The route answers even while
+  `EMAIL_SIGNIN_ON` is off, since emails sent before still carry links.
+
+**Considered.**
+- The token in the path or a query (`/report/<token>`): simpler, but it lands in the
+  proxy's access log and in a Referer.
+- A token kept in the `email_codes` row: no new table, but that row goes 15 minutes after
+  the code, so the link would die long before the email is read.
+- Pausing every request for the inbox, or answering "paused": the asker would learn that
+  the inbox's owner reported them, which breaks the never-reveal rule.
+- A button on the page before reporting: it guards against mail scanners that open links
+  and run the page's script. Left out because the decision was that opening the link is
+  the report. Most scanners only fetch the page and never post, but a scanner that runs
+  scripts would pause a real person's codes for a day. This needs a recheck before email
+  sign-in is switched on.

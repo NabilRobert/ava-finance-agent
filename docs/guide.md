@@ -171,6 +171,7 @@ them, it reports what it finds.
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/ui/CodeInput.vue` |
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/signin/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
+| Report token | The one-time token in a code email's "Report it" link, never the code: a week long, kept only as a keyed hash. Using it pauses codes to that inbox for a day and tells the admin (D97) | `src/ava/signin/code_reports.py`, `web/src/pages/ReportPage.vue` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
@@ -689,7 +690,11 @@ them, it reports what it finds.
   Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
   The code email's words are in `src/ava/signin/email_words.py`, its layout in
   `email_code.html` and its colours in `email_html.py: COLOURS`; the logo is
-  `email_logo.png`, remade by `scripts/render_email_logo.py`. The send timeout is
+  `email_logo.png`, remade by `scripts/render_email_logo.py`. How long a report pauses
+  codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME` in
+  `src/ava/signin/code_reports.py`; the page's words are in
+  `web/src/i18n/<language>/report.ts`, and the admin's alert is
+  `bot/replies.py: code_report_notice` (D97). The send timeout is
   `SEND_TIMEOUT` in `src/ava/signin/resend_sender.py`. The screens' words are in
   `web/src/i18n/<language>/email.ts`; the pause before "send again" is
   `RESEND_WAIT_SECONDS` in `web/src/components/signin/EmailCode.vue`, and how often
