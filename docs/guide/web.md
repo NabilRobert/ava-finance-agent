@@ -39,7 +39,9 @@ flowchart TD
    page, a sign-in link, the agreement, setup, Connect Telegram), which pass
    `hides-about-link`; on a phone, "What is Yosan?" takes the privacy line's place, so the
    foot stays two lines and the sign-in page fits a 390×844 screen in every language. The emailed-code step is kept for the tab
-   (`web/src/lib/codeStep.ts`), so a look at the agreement and back finds the code page;
+   (`web/src/lib/codeStep.ts`), so a look at the agreement and back finds the code page,
+   only while its code still works, and forgotten whenever `/api/me` says signed in, so a
+   sign-in from another tab never leaves the old address behind;
    **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour

@@ -2,7 +2,7 @@
 // agreement, setup and Connect Telegram, in their own tests), and the emailed-code step is kept for the tab (lib/codeStep.ts), so the
 // agreement's link and Back find the code page again instead of asking for a second code.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, type Router } from 'vue-router'
 import * as api from '@/lib/api'
 import { keepCodeStep, keptCodeStep } from '@/lib/codeStep'
@@ -104,6 +104,46 @@ describe('the code page', () => {
 })
 
 describe('the kept code step', () => {
+  const RINA_STEP = { email: 'rina@example.com', sent: { minutes: 5, code_digits: 6 }, isReset: false }
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks() // the blocked-storage spies
+  })
+
+  // Tab A kept a step; the code was typed in tab B, so tab A is signed in by the shared cookie
+  // without SignIn ever clearing it. A later sign-out there must not name the old address.
+  it('is forgotten once the server says this browser is signed in', async () => {
+    keepCodeStep(RINA_STEP)
+    await openApp({ signed_in: true, status: 'pending', has_telegram: true })
+    expect(keptCodeStep()).toBeNull()
+  })
+
+  it('is none once its code has run out', () => {
+    vi.useFakeTimers()
+    keepCodeStep(RINA_STEP)
+    vi.advanceTimersByTime(4 * 60_000)
+    expect(keptCodeStep()).toEqual(RINA_STEP)
+    vi.advanceTimersByTime(60_000)
+    expect(keptCodeStep()).toBeNull()
+  })
+
+  // A private window or blocked storage throws on every read and write: the sign-in page
+  // must still open, just without a kept step.
+  it('is none, and keeping one is a no-op, when the storage is blocked', () => {
+    const blocked = (): never => {
+      throw new DOMException('blocked', 'SecurityError')
+    }
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+    expect(() => keepCodeStep(RINA_STEP)).not.toThrow()
+    expect(keptCodeStep()).toBeNull()
+  })
+
+  it.each([0, 5_000, 6.5])('is none when it says the code has %s digits', (digits) => {
+    keepCodeStep({ ...RINA_STEP, sent: { minutes: 5, code_digits: digits } })
+    expect(keptCodeStep()).toBeNull()
+  })
+
   it('is none when what the tab keeps under its name is not one', () => {
     sessionStorage.setItem('yosan-code-step', '{"email": 5}')
     expect(keptCodeStep()).toBeNull()

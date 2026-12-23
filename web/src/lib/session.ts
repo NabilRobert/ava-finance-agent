@@ -3,6 +3,7 @@
 import { reactive } from 'vue'
 import { switchLang } from '@/i18n'
 import { getJson, postJson, setCsrfToken } from './api'
+import { keepCodeStep } from './codeStep'
 import type { Currency } from './money'
 import { hasSavedLang } from './preferences'
 import type { Business, Me } from './types'
@@ -35,7 +36,11 @@ function forgetThePerson(): void {
 export async function loadMe(): Promise<void> {
   const me = await getJson<Me>('/api/me')
   session.me = me
-  if (!me.signed_in) forgetThePerson() // signed out elsewhere, or the session ran out
+  if (!me.signed_in)
+    forgetThePerson() // signed out elsewhere, or the session ran out
+  // Signed in, maybe from another tab: a code step this tab kept would reopen on a later
+  // sign-out, naming the old address to whoever uses the tab next (bug 99).
+  else keepCodeStep(null)
   if (me.csrf_token) setCsrfToken(me.csrf_token)
   // A language chosen in the setup on Telegram (D43) is used here too, unless this browser
   // already has one of its own.
