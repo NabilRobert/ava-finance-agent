@@ -161,6 +161,13 @@ def test_a_grouped_number_right_after_an_account_word_is_caught(message: str) ->
         "tf ke rek bni 0123 456789",
         "rekening 98765 43210",
         "tf ke rek bca 12345 67890 500rb",
+        # A year or a lone digit first, but the groups after it don't end like amounts.
+        "tf ke rek bca 2001 234567",
+        "norek 1998 765432",
+        "rek 2001 2345678",
+        "norek 2 0012 3456 7",
+        "norek 7 0123 4567 8",
+        "tf ke rek 3 4500 7812",  # one group ending in "00" isn't enough
     ],
 )
 def test_an_account_number_split_by_spaces_after_an_account_word_is_caught(message: str) -> None:
@@ -176,12 +183,12 @@ def test_spaced_numbers_short_of_an_account_number_are_not_refused(message: str)
 
 @pytest.mark.parametrize("message", ["rek 2024 350000", "tf ke rek bni 2024 1500000"])
 def test_a_year_then_an_amount_after_an_account_word_is_not_an_account_number(message: str) -> None:
-    """A year and one amount; a year before more groups still counts as an account number."""
+    """A year and one amount in hundreds; a year before more groups still counts as an account number."""
     assert not looks_sensitive(message)
 
 
 def test_a_lone_digit_before_spaced_numbers_is_not_an_account_number() -> None:
-    """A one-digit first group is a count or an item number, not the start of an account."""
+    """A count or an item number before amounts in hundreds, not the start of an account."""
     assert not looks_sensitive("tf ke rek 3 4500 7800")
 
 
