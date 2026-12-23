@@ -179,10 +179,11 @@ them, it reports what it finds.
 | Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
 | Reports switch | `REPORTS_ON`: whether reports exist at all, read by Ava, the web, the bot and WhatsApp alike. Off until agreement v8 is live (D98) | `src/ava/settings.py`, `src/web/settings.py`, `src/bot/settings.py`, `src/whatsapp/settings.py` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
-| Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
+| Email sender | Ava's way of mailing a sign-in code, and the one welcome email after a web sign-up (D99): Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Web sign-up switch | `WEB_SIGNUP_ON`, read by Ava and the web: whether an email on no account may open one (D94). Off by default and in no server file; it needs `EMAIL_SIGNIN_ON` too. Off, email never opens an account | `src/ava/settings.py`, `src/web/settings.py`, `src/ava/api/email_signup.py` |
 | Newcomer by email | Someone whose code proved an inbox on no account, while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
+| Welcome email | The one email a web sign-up gets when accepting opens its account: the step left (connect a chat within 7 days), in the page's language and theme, sent after the account is committed and never twice; a refused send is only logged (D99) | `src/ava/signin/welcome_email.py`, `src/ava/api/email_signup.py: _send_welcome` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/signin/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/deletion/unconnected.py` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
@@ -706,8 +707,9 @@ them, it reports what it finds.
   `RESEND_API_KEY` and `AVA_EMAIL_FROM`, check a code reaches a real inbox, and only then
   set `EMAIL_SIGNIN_ON=true` (D82, D86). On the server the web refuses to start with
   Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
-  The code email's words are in `src/ava/signin/email_words.py`, its layout in
-  `email_code.html`, and each theme's colours in `email_themes.json` (written by
+  The code email's words are in `src/ava/signin/email_words.py` and the welcome email's
+  in `welcome_email.py` (D99); both share the frame `email_frame.html`, with their own
+  rows in `email_code_rows.html` and `email_welcome_rows.html`, and each theme's colours in `email_themes.json` (written by
   `web/scripts/make_themes.py`, read by `email_themes.py`); each theme's logo is
   `email_logo_<theme>.png`, remade by `scripts/render_email_logo.py`. How long a report
   pauses codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME`

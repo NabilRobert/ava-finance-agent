@@ -1,6 +1,8 @@
-// The code email takes the look of the theme this browser shows (D96): both code requests
-// send it, and a browser that never picked one sends the default theme.
+// Yosan's emails take the look of the theme this browser shows: both code requests send it
+// (D96), so does accepting the agreement, for a web sign-up's welcome email (D99), and a
+// browser that never picked one sends the default theme.
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { acceptAgreement } from '@/lib/agreement'
 import * as api from '@/lib/api'
 import { askAddEmailCode, askEmailCode } from '@/lib/emailSignin'
 import { DEFAULT_STYLE } from '@/lib/preferences'
@@ -29,6 +31,12 @@ describe('the code email theme', () => {
     window.localStorage.setItem(PICKED_KEY, 'dun')
     await askAddEmailCode('rina@example.com', 'en', 'token-1', 1)
     expect(api.postJson).toHaveBeenCalledWith('/api/account/email/code', expect.objectContaining({ style: 'dun' }))
+  })
+
+  it('sends the picked theme when accepting the agreement', async () => {
+    window.localStorage.setItem(PICKED_KEY, 'mot')
+    await acceptAgreement(8)
+    expect(api.postJson).toHaveBeenCalledWith('/api/agreement', { version: 8, style: 'mot' })
   })
 
   it('sends the default theme from a browser that never picked one', async () => {

@@ -10,6 +10,7 @@ import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import { createAvaRouter } from '@/router'
 import { i18n } from '@/i18n'
 import type { Me } from '@/lib/types'
+import { DEFAULT_STYLE } from '@/lib/preferences'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -166,7 +167,8 @@ describe('accepting and declining', () => {
     const view = await screen(true)
     await view.get('[data-test=accept]').trigger('click')
     await flushPromises()
-    expect(api.postJson).toHaveBeenCalledWith('/api/agreement', { version: 1 })
+    // with the theme too, for a web sign-up's welcome email (D99): the default, as none was picked
+    expect(api.postJson).toHaveBeenCalledWith('/api/agreement', { version: 1, style: DEFAULT_STYLE })
     expect(view.emitted('done')).toHaveLength(1)
   })
 

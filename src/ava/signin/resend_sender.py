@@ -1,7 +1,9 @@
-"""The real sign-in code sender: one POST to Resend's email API (D86).
+"""The real email sender: one POST to Resend's email API per email (D86).
 
 Each email has a plain-text part and an HTML part, with the logo inside it as an inline
-attachment (D96: `email_words.py` and `email_html.py`).
+attachment (D96: `email_words.py` and `email_html.py`). The welcome email (D99:
+`welcome_email.py`) goes the same way, and ends the same three ways; Ava only logs a
+refused one, since the account is open by then.
 
 Resend's free plan sends 100 emails a day and 3,000 a month, shared with the account's other
 domains, so it will sometimes refuse. Each send ends in one of three ways, and Ava
@@ -27,9 +29,15 @@ from typing import TypedDict, cast
 import httpx
 
 from ava.settings import AvaSettings
-from ava.signin.email_html import ResendAttachment, code_email_html, logo_attachment
-from ava.signin.email_sender import CodeEmail, SendingRefused
+from ava.signin.email_html import (
+    ResendAttachment,
+    code_email_html,
+    logo_attachment,
+    welcome_email_html,
+)
+from ava.signin.email_sender import CodeEmail, SendingRefused, WelcomeEmail
 from ava.signin.email_words import code_email_parts
+from ava.signin.welcome_email import welcome_email_parts
 
 RESEND_EMAILS_URL = "https://api.resend.com/emails"
 # Seconds: connecting should take well under a second; Resend usually answers in under one.
@@ -60,25 +68,44 @@ def resend_email(email: CodeEmail, web_url: str) -> ResendEmail:
     )
 
 
+def resend_welcome(email: WelcomeEmail, web_url: str) -> ResendEmail:
+    """What Resend is asked to send for the welcome email, without the from-address."""
+    parts = welcome_email_parts(email, web_url)
+    return ResendEmail(
+        to=[email.to],
+        subject=parts.subject,
+        text=parts.text,
+        html=welcome_email_html(parts),
+        attachments=[logo_attachment(parts.theme)],
+    )
+
+
 @dataclass(frozen=True)
 class ResendSender:
     api_key: str
     from_address: str
-    web_url: str  # AVA_WEB_URL, for the footer's "What is Yosan?" link
+    web_url: str  # AVA_WEB_URL, for the emails' links
     transport: httpx.AsyncBaseTransport | None = None  # tests pass an httpx.MockTransport
 
     async def send_code(self, email: CodeEmail) -> None:
+        await self._send(resend_email(email, self.web_url))
+
+    async def send_welcome(self, email: WelcomeEmail) -> None:
+        await self._send(resend_welcome(email, self.web_url))
+
+    async def _send(self, email: ResendEmail) -> None:
+        """One POST; raises SendingRefused when the email surely didn't go."""
         # "from" is a Python keyword, so it can't be a TypedDict field; it's added here.
-        payload = {"from": self.from_address, **resend_email(email, self.web_url)}
+        payload = {"from": self.from_address, **email}
         headers = {"Authorization": f"Bearer {self.api_key}"}
         try:
             async with httpx.AsyncClient(timeout=SEND_TIMEOUT, transport=self.transport) as http:
                 response = await http.post(RESEND_EMAILS_URL, json=payload, headers=headers)
         except (httpx.ConnectError, httpx.ConnectTimeout) as error:
-            log.warning("Resend unreachable, so no code was sent (%s)", type(error).__name__)
+            log.warning("Resend unreachable, so no email was sent (%s)", type(error).__name__)
             raise SendingRefused from error
         except httpx.HTTPError as error:
-            log.warning("Resend didn't answer; the code may arrive (%s)", type(error).__name__)
+            log.warning("Resend didn't answer; the email may arrive (%s)", type(error).__name__)
             return
         _act_on(response)
 
@@ -95,9 +122,9 @@ def _act_on(response: httpx.Response) -> None:
                 response.status_code,
             )
         else:
-            log.warning("Resend refused a code email: %s %s", response.status_code, _name(response))
+            log.warning("Resend refused an email: %s %s", response.status_code, _name(response))
         raise SendingRefused
-    log.warning("Resend answered %s; the code may not arrive", response.status_code)
+    log.warning("Resend answered %s; the email may not arrive", response.status_code)
 
 
 def _name(response: httpx.Response) -> str:

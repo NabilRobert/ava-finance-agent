@@ -67,7 +67,7 @@ flowchart TD
    email goes out through `AvaState.email_sender` with no transaction open:
    `resend_sender.py: ResendSender`, one POST to Resend with a 5-second timeout, in the
    page's language: a plain-text part and an HTML part built from the same words
-   (`email_words.py`), laid out in `email_code.html` with the logo attached inside the
+   (`email_words.py`), laid out in `email_frame.html` and `email_code_rows.html` with the logo attached inside the
    email (`email_html.py`, D96). The page sends its theme as `style`
    (`emailSignin.ts`), and the email takes that theme's colours and logo
    (`email_themes.py: theme_named`, FF4 for a name it doesn't know). A refused sign-in code (any 4xx,
@@ -156,7 +156,12 @@ flowchart TD
    (`src/ava/api/email_signup.py: sign_up`), which opens the pending account with the
    email, the acceptance and the email clause in one transaction
    (`src/ava/signin/email_signup.py: sign_up_by_email`), and the browser gets a real
-   session. The account then connects a chat, below.
+   session. The request that opened the account then sends one welcome email, after
+   its transaction ends (D99, `src/ava/api/email_signup.py: _send_welcome`, words in
+   `src/ava/signin/welcome_email.py`): the step left, to connect a chat within 7 days,
+   in the language and theme the page showed (`agreement.ts: acceptAgreement` sends
+   `style`). A retry or a second tab sends none, and a refused send is only logged. The
+   account then connects a chat, below.
    **Connect Telegram (D73):** an email account stays pending until it has a chat (a web
    sign-up, or one opened before D92).
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/signin/chat_connect.py`) and

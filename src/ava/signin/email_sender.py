@@ -1,4 +1,7 @@
-"""How a sign-in code reaches an inbox (D74): one small interface, and a fake for tests.
+"""How Yosan's emails reach an inbox (D74): one small interface, and a fake for tests.
+
+Two kinds: a sign-in code (D86, D96), and the one welcome email after a web sign-up opens
+an account (D99).
 
 The real sender is `resend_sender.py: ResendSender` (D86), made only when RESEND_API_KEY
 and AVA_EMAIL_FROM are both set. Until then Ava has no sender, `AvaState.email_sender` is
@@ -32,6 +35,16 @@ class CodeEmail:
     report_token: str | None
 
 
+@dataclass(frozen=True)
+class WelcomeEmail:
+    """The welcome email after a web sign-up opened an account (D99)."""
+
+    to: str  # the address the code proved
+    language: str  # the page's language at sign-up, as the account keeps it
+    theme: SheetTheme  # the web theme the page showed when the agreement was accepted
+    is_whatsapp_on: bool  # Yosan has a WhatsApp number, so the email names it too
+
+
 class SendingRefused(Exception):
     """The provider won't send right now (its rate limit or daily quota)."""
 
@@ -39,16 +52,24 @@ class SendingRefused(Exception):
 class EmailSender(Protocol):
     async def send_code(self, email: CodeEmail) -> None: ...
 
+    async def send_welcome(self, email: WelcomeEmail) -> None: ...
+
 
 @dataclass
 class FakeEmailSender:
     sent: list[CodeEmail] = field(default_factory=list[CodeEmail])
+    welcomed: list[WelcomeEmail] = field(default_factory=list[WelcomeEmail])
     is_refusing: bool = False  # as Resend does once the day's quota is spent
 
     async def send_code(self, email: CodeEmail) -> None:
         if self.is_refusing:
             raise SendingRefused
         self.sent.append(email)
+
+    async def send_welcome(self, email: WelcomeEmail) -> None:
+        if self.is_refusing:
+            raise SendingRefused
+        self.welcomed.append(email)
 
     def last_code_to(self, address: str) -> str:
         """The latest code sent to `address`, as a test reads it from the inbox."""

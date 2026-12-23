@@ -3345,3 +3345,51 @@ phone's way in, since some phone pages draw no header).
 So Yosan builds only the glue: one table, a few routes, three small chat flows and one Admin
 page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
 paths.
+
+## D99: One welcome email after a web sign-up (proposed 2026-12-24)
+
+**Context.** A web sign-up (D94) opens a pending account that has a week to connect a chat
+(`ava/deletion/unconnected.py`), but nothing tells the newcomer that once they leave the
+page. They need one reminder of the one step left, in an email that looks like the code
+email they just used.
+
+**Decision.** Builds on D94 and D96. Only under `WEB_SIGNUP_ON`, which stays off.
+- **When.** Once, when accepting the agreement opens the account
+  (`api/email_signup.py: sign_up`). `sign_up_by_email` now says whether this request
+  opened it (`SignedUp.is_new_account`). The send is queued only after the transaction
+  ends, so a rolled-back opening sends nothing. A retried or double-clicked accept finds
+  the account open and takes the other tab's path, so it sends none. Adding an email to an
+  existing account, and a proof that can't sign into an older account, send nothing.
+- **What.** "Welcome to Yosan" and the one step left: connect Telegram within 7 days
+  (`UNCONNECTED_LIFETIME`), or the account and its email are deleted. WhatsApp is named
+  too only while Yosan has a WhatsApp number, the rule the web uses for its WhatsApp row.
+  Then a plain link to the web app (`AVA_WEB_URL`) and the code email's footer: what Yosan
+  is, "What is Yosan?", and that Yosan never asks for a sign-in code, worded for codes in
+  general since this email has none. No code, no report link, no button, nothing that
+  tracks. Words in id, en and ja in `src/ava/signin/welcome_email.py`; the footer's words
+  come from the code email's, so the two can't drift.
+- **Its look.** The page's language and theme, as the code email's. The page sends
+  `style` with its acceptance (`agreement.ts: acceptAgreement`), and the web passes it on.
+  One frame serves both emails (`email_frame.html`: logo, headline, footer), and each
+  fills its middle with its own rows (`email_code_rows.html`, `email_welcome_rows.html`),
+  built by `email_html.py`. Every code email renders byte for byte as before the split.
+- **How it's sent.** The `EmailSender` interface gains `send_welcome`. `ResendSender`
+  sends both kinds through one POST, so refusals and timeouts end the same three ways
+  (D86), and `FakeEmailSender` keeps the welcomes in `welcomed`.
+- **When it fails.** The send runs after the answer, in the background. A refusal is only
+  logged, without the address, and nothing retries. The account stays open, and the page
+  already shows how to connect a chat.
+- **The agreement.** v8's email line says the address is used only for sign-in codes and
+  one welcome email after a web sign-up (the v8 draft's own change).
+
+**Considered.**
+- Sending inside the transaction: a rollback after the send would leave a welcome to an
+  account that doesn't exist.
+- A reminder before the 7 days run out: a second email for each sign-up, with a schedule
+  and the quota to share. One email says it once.
+- A copy of the code email's template for the welcome: two layouts to keep in step. The
+  frame is shared instead.
+- The theme saved on the account: a person on no account has none to keep, and the page
+  already knows the theme it shows.
+- A retry after a refusal: Resend's quota is small, and a retry after an unsure send could
+  deliver twice (D86).
