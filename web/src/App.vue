@@ -61,7 +61,9 @@ async function dropSigninLinkIfSignedIn(): Promise<void> {
   if (session.me?.signed_in && signinTokenFrom(route.hash)) await router.replace({ hash: '' })
 }
 
-const PAGES_WHILE_DELETING = ['account', TERMS]
+// While a deletion waits, only Account (where the undo is), the agreement and /report (the code
+// email's "Report it", which uses no one's data, D97) stay open; every other page goes to Account.
+const PAGES_WHILE_DELETING = ['account', TERMS, REPORT]
 
 function keepToAllowedPages(): void {
   if (!session.me?.signed_in || !hasPages.value) return
