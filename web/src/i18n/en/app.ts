@@ -30,7 +30,7 @@ const app: typeof appId = {
     telegram: 'Connected through Telegram',
     viaTelegram: 'through Telegram',
   },
-  money: { units: { big: 'm', small: 'k' } }, // short rupiah words (lib/money.ts formatCompact)
+  money: { units: { big: 'm', small: 'k', bigger: 'bn', biggest: 'tn' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
     codeDigit: 'Digit {index} of {length}', // CodeInput's box, read out
     nothingLost: 'Your entries are safe; nothing is lost.',

@@ -30,7 +30,7 @@ const app: typeof appId = {
     telegram: 'Telegram で連携中',
     viaTelegram: 'Telegram 経由',
   },
-  money: { units: { big: '万', small: '千' } }, // short rupiah words (lib/money.ts formatCompact)
+  money: { units: { big: '万', small: '千', bigger: '億', biggest: '兆' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
     codeDigit: '{length}桁中{index}桁目', // CodeInput's box, read out
     nothingLost: '記録は安全です。何も失われていません。',

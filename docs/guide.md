@@ -397,6 +397,10 @@ them, it reports what it finds.
 - **Change which fixed kinds count as liquid (D95):** `LIQUID_KINDS` in
   `src/ava/holdings/worth.py`, and its cases in `tests/ava/holdings/test_liquid_assets.py`. The web only
   lays out what Yosan sends; a new fixed kind is not liquid until it is added there.
+- **Change how big amounts are shortened ("Rp4,25 jt", "Rp19,9 M", "Rp199億"):**
+  `COMPACT_STEPS` in `web/src/lib/money.ts` for the sizes, and `money.units` in
+  `web/src/i18n/<lang>/app.ts` for the words; `web/tests/chartLargeNumbers.test.ts`
+  checks them.
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
   and `KIND_ICONS` in `src/ava/holdings/custom_holding_kinds.py` (colours are `own_lists.COLOURS`);
   the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in

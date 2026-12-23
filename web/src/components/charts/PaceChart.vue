@@ -5,13 +5,26 @@
 // A line hidden from HomePace's legend fades out; the axis stays put, so the other line
 // doesn't jump (an SVG path can't animate a rescale). `compact` is a phone's shape: about as
 // wide as the screen in pixels, so its text stays readable, with fewer day labels.
+// Any size of total fits: the axis always reaches the highest day (lib/chart.ts axisStep),
+// the left margin widens to the longest axis label, and today's total turns to the left of
+// its dot when it would run past the right edge; when it would then sit on last month's total,
+// the lower of the two goes under its point (lib/chart.ts apartBaselines). Both totals are
+// drawn last, with a halo in the card's colour, so a line passing behind never covers them.
 import { computed } from 'vue'
-import { formatCompact, formatMoney } from '@/lib/money'
+import { apartBaselines, axisStep, textWidth, type PointLabel } from '@/lib/chart'
+import { currencySymbol, formatCompact, formatMoney } from '@/lib/money'
 
 const WIDTH = 1000
 const COMPACT_WIDTH = 360
 const HEIGHT = 190
-const LEFT = 44 // room for the axis labels
+const LEFT = 44 // the least room for the axis labels; longer labels get more
+const AXIS_GAP = 8 // between an axis label and the plot
+const TOTAL_GAP = 10 // between today's dot and its total
+const NOW_RISE = 8 // today's total sits this far over its dot
+const LAST_RISE = 10 // last month's total, over its line's end
+const LAST_INSET = 4 // last month's total, in from the right edge
+// A ring of the card's colour round a total's letters, drawn under them.
+const HALO = { 'paint-order': 'stroke', stroke: 'var(--card)', 'stroke-width': 3, 'stroke-linejoin': 'round' } as const
 const RIGHT = 8
 const TOP = 8
 const BOTTOM = 166 // the baseline; the day labels sit under it
@@ -36,17 +49,48 @@ const axisFont = computed(() => (props.compact ? 13 : 11))
 const totalFont = computed(() => (props.compact ? 14 : 12))
 
 const top = computed(() => Math.max(1, ...props.thisMonth, ...props.lastMonth))
-const step = computed(() => niceStep(top.value / (GRID_LINES - 1)))
+const step = computed(() => axisStep(top.value, GRID_LINES))
 const scaleTop = computed(() => step.value * (GRID_LINES - 1) * 1.08)
+const grid = computed(() => Array.from({ length: GRID_LINES }, (_, index) => index * step.value))
+// The axis in short figures without the symbol ("5 jt", "1,2 M"); yen stays in full.
+const axisLabels = computed(() =>
+  grid.value.map((value) =>
+    value ? formatCompact(value, props.currency).replace(currencySymbol(props.currency), '') : '0',
+  ),
+)
+const left = computed(() =>
+  Math.max(LEFT, ...axisLabels.value.map((label) => textWidth(label, axisFont.value) + AXIS_GAP)),
+)
 const x = (day: number): number =>
-  LEFT + ((day - 1) / Math.max(1, props.daysInMonth - 1)) * (width.value - LEFT - RIGHT)
+  left.value + ((day - 1) / Math.max(1, props.daysInMonth - 1)) * (width.value - left.value - RIGHT)
 const y = (value: number): number => BOTTOM - (value / scaleTop.value) * (BOTTOM - TOP)
 const path = (values: number[]): string =>
   values.map((value, index) => `${x(index + 1).toFixed(1)},${y(value).toFixed(1)}`).join(' L')
 const today = computed(() => props.thisMonth.length)
 const nowValue = computed(() => props.thisMonth.at(-1) ?? 0)
 const lastTotal = computed(() => props.lastMonth.at(-1) ?? 0)
-const grid = computed(() => Array.from({ length: GRID_LINES }, (_, index) => index * step.value))
+const nowText = computed(() => formatMoney(nowValue.value, props.currency))
+const isNowTextLeft = computed(
+  () => x(today.value) + TOTAL_GAP + textWidth(nowText.value, totalFont.value) > width.value - RIGHT,
+)
+// Both totals' boxes, and their baselines once moved apart if they would overlap.
+const nowLabel = computed<PointLabel>(() => {
+  const dotX = x(today.value)
+  const textLength = textWidth(nowText.value, totalFont.value)
+  const left = isNowTextLeft.value ? dotX - TOTAL_GAP - textLength : dotX + TOTAL_GAP
+  const pointY = y(nowValue.value)
+  return { left, right: left + textLength, baseline: pointY - NOW_RISE, pointY }
+})
+const lastText = computed(() => formatMoney(lastTotal.value, props.currency))
+const lastLabel = computed<PointLabel>(() => {
+  const right = width.value - RIGHT - LAST_INSET
+  const pointY = y(lastTotal.value)
+  return { left: right - textWidth(lastText.value, totalFont.value), right, baseline: pointY - LAST_RISE, pointY }
+})
+const baselines = computed(() => {
+  if (!props.lastMonth.length || !props.thisMonth.length) return [nowLabel.value.baseline, lastLabel.value.baseline]
+  return apartBaselines(nowLabel.value, lastLabel.value, totalFont.value, BOTTOM)
+})
 const ticks = computed(() =>
   [
     ...new Set([
@@ -55,21 +99,14 @@ const ticks = computed(() =>
     ]),
   ].sort((a, b) => a - b),
 )
-
-// A round step for the axis: 1, 2 or 5 times a power of ten.
-function niceStep(raw: number): number {
-  const power = 10 ** Math.floor(Math.log10(Math.max(raw, 1)))
-  const scaled = raw / power
-  return (scaled <= 1 ? 1 : scaled <= 2 ? 2 : 5) * power
-}
 </script>
 
 <template>
   <svg class="cs-reveal w-full" :viewBox="`0 0 ${width} ${HEIGHT}`" role="img" :aria-label="label">
-    <g v-for="value in grid" :key="value">
-      <line :x1="LEFT" :x2="width - RIGHT" :y1="y(value)" :y2="y(value)" stroke="var(--line)" />
-      <text :x="LEFT - 8" :y="y(value) + 4" text-anchor="end" :font-size="axisFont" fill="var(--muted)">
-        {{ value ? formatCompact(value, currency).replace(/^Rp|^¥/, '') : '0' }}
+    <g v-for="(value, index) in grid" :key="value" data-test="pace-axis">
+      <line :x1="left" :x2="width - RIGHT" :y1="y(value)" :y2="y(value)" stroke="var(--line)" />
+      <text :x="left - AXIS_GAP" :y="y(value) + 4" text-anchor="end" :font-size="axisFont" fill="var(--muted)">
+        {{ axisLabels[index] }}
       </text>
     </g>
     <text
@@ -94,21 +131,11 @@ function niceStep(raw: number): number {
         stroke-linecap="round"
         stroke-linejoin="round"
       />
-      <text
-        :x="width - RIGHT - 4"
-        :y="y(lastTotal) - 10"
-        text-anchor="end"
-        :font-size="totalFont"
-        font-weight="700"
-        fill="var(--neg)"
-      >
-        {{ formatMoney(lastTotal, currency) }}
-      </text>
     </g>
     <g v-if="thisMonth.length" class="cs-line" :class="{ 'opacity-0': isThisMonthHidden }" data-test="pace-this">
       <path
         class="cs-area"
-        :d="`M${path(thisMonth)} L${x(today)},${BOTTOM} L${LEFT},${BOTTOM} Z`"
+        :d="`M${path(thisMonth)} L${x(today)},${BOTTOM} L${left},${BOTTOM} Z`"
         fill="var(--pace-line)"
         fill-opacity="0.1"
       />
@@ -122,8 +149,31 @@ function niceStep(raw: number): number {
         stroke-linejoin="round"
       />
       <circle :cx="x(today)" :cy="y(nowValue)" r="5" fill="var(--pace-line)" stroke="var(--card)" stroke-width="2.5" />
-      <text :x="x(today) + 10" :y="y(nowValue) - 8" :font-size="totalFont" font-weight="700" fill="var(--neg)">
-        {{ formatMoney(nowValue, currency) }}
+      <text
+        :x="isNowTextLeft ? x(today) - TOTAL_GAP : x(today) + TOTAL_GAP"
+        :y="baselines[0]"
+        :text-anchor="isNowTextLeft ? 'end' : 'start'"
+        :font-size="totalFont"
+        font-weight="700"
+        fill="var(--neg)"
+        v-bind="HALO"
+        data-test="pace-now"
+      >
+        {{ nowText }}
+      </text>
+    </g>
+    <g v-if="lastMonth.length" class="cs-line" :class="{ 'opacity-0': isLastMonthHidden }">
+      <text
+        :x="lastLabel.right"
+        :y="baselines[1]"
+        text-anchor="end"
+        :font-size="totalFont"
+        font-weight="700"
+        fill="var(--neg)"
+        v-bind="HALO"
+        data-test="pace-last-total"
+      >
+        {{ lastText }}
       </text>
     </g>
   </svg>

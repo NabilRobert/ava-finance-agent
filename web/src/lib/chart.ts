@@ -77,3 +77,70 @@ export function runningTotals(totals: PeriodTotal[], month: string, lastDay: num
   }
   return running
 }
+
+// Round steps for a chart's grid: 1, 2 or 5 times a power of ten, else the next power.
+const ROUND_MULTIPLES = [1, 2, 5]
+
+// The grid's step, so that `lines` grid lines from zero reach `highest`: the line never runs
+// above the chart. A round step below the need (5 for a top of 20 in three steps) would stop
+// the grid at 15 and cut the line off; the step is never below 1 (whole rupiah or yen).
+export function axisStep(highest: number, lines: number): number {
+  const needed = Math.max(highest, 1) / Math.max(lines - 1, 1)
+  const power = 10 ** Math.max(0, Math.floor(Math.log10(needed)))
+  for (const multiple of ROUND_MULTIPLES) {
+    if (multiple * power >= needed) return multiple * power
+  }
+  return 10 * power
+}
+
+// A character's average width as a share of the font size, for digits and "Rp" in semibold:
+// the donut's middle, where an average over a long amount is close enough (CategoryDonut).
+export const AMOUNT_GLYPH = 0.62
+
+// A character's widest likely width as a share of the font size, so a chart label never runs
+// out of its room: a CJK character (万, 億, 兆) is a full em, and digits, Latin and
+// punctuation stay under 0.75 (a 0 is 0.73 em in Plus Jakarta Sans, the app's font).
+const CJK_GLYPH = 1
+const NARROW_GLYPH = 0.75
+const CJK = /[\u3000-\u9fff]/
+
+// How wide `text` can be at `fontSize`, in the same units as the font size (PaceChart).
+export function textWidth(text: string, fontSize: number): number {
+  let ems = 0
+  for (const character of text) ems += CJK.test(character) ? CJK_GLYPH : NARROW_GLYPH
+  return ems * fontSize
+}
+
+// A label beside a point on a chart: its box across, its text's baseline, and the point's
+// height, all in the chart's own units (y grows downwards, as in SVG).
+export interface PointLabel {
+  left: number
+  right: number
+  baseline: number
+  pointY: number
+}
+
+const LABEL_GAP = 4 // the least space between two labels, above and below
+const UNDER_POINT_GAP = 8 // from a point to the top of a label put under it
+
+// Two labels' baselines, moved apart when their boxes would overlap (two totals near the
+// month's end, say): the lower point's label goes under its point, or, with no room under it
+// above `bottom`, the higher point's label goes up over the other.
+export function apartBaselines(
+  first: PointLabel,
+  second: PointLabel,
+  fontSize: number,
+  bottom: number,
+): [number, number] {
+  const isAcross = first.left < second.right && second.left < first.right
+  const isLevel = Math.abs(first.baseline - second.baseline) < fontSize + LABEL_GAP
+  if (!isAcross || !isLevel) return [first.baseline, second.baseline]
+  const isFirstLower = first.pointY >= second.pointY
+  const lower = isFirstLower ? first : second
+  const higher = isFirstLower ? second : first
+  const underLower = lower.pointY + UNDER_POINT_GAP + fontSize
+  const lowerBaseline = underLower <= bottom ? underLower : lower.baseline
+  const higherBaseline =
+    underLower <= bottom ? higher.baseline : Math.max(fontSize, lower.baseline - fontSize - LABEL_GAP)
+  return isFirstLower ? [lowerBaseline, higherBaseline] : [higherBaseline, lowerBaseline]
+}

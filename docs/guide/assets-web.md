@@ -62,5 +62,6 @@ flowchart LR
    debts never push the shares past 100%): two `StatTiles` under the net worth card
    (`components/assets/AssetsOverview.vue`), and "By kind" grouped under a Liquid and a
    Non-liquid heading, liquid kinds first on the bar, with a line on what liquid means
-   (`components/assets/KindBreakdown.vue`). Telegram's `/aset`, the Google Sheet and Ask
-   don't show the split yet.
+   (`components/assets/KindBreakdown.vue`). Every share there is a whole percent from
+   `shownPercent`: only nothing is 0% and only all of it is 100%, so 995 of 1,000 reads
+   99% and 1%. Telegram's `/aset`, the Google Sheet and Ask don't show the split yet.

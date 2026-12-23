@@ -265,7 +265,10 @@ flowchart TD
    `charts/TrendChart.vue`) and this month's pace against last month
    (`HomePace.vue`, `charts/PaceChart.vue`, whose `compact` shape fits a phone,
    from `lib/chart.ts: runningTotals`
-   over `GET /api/entries/totals` by day).
+   over `GET /api/entries/totals` by day). Its axis always reaches the highest
+   day (`lib/chart.ts: axisStep`) and its labels get the room they need
+   (`textWidth`), so a total in the billions is never cut off; big figures read
+   short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`).
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the

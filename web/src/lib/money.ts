@@ -102,30 +102,39 @@ export function countableAmount(amount: number): number | null {
 }
 
 // How each language shortens big round rupiah, biggest step first: the step's size, the
-// smallest amount it applies to, and its unit word (i18n money.units.big or .small).
-// Indonesian says "Rp4,25 jt" and "Rp850 rb", English "Rp4.25m" and "Rp850k"; Japanese
-// counts in 万 (ten thousands) alone: "Rp425万", "Rp85万". Smaller amounts are in full.
+// smallest amount it applies to, and its unit word (i18n money.units).
+// Indonesian says "Rp4,25 jt" and "Rp850 rb", English "Rp4.25m" and "Rp850k"; billions and
+// trillions are "Rp1,2 M" / "Rp1.2bn" and "Rp3 T" / "Rp3tn", so a big total stays short on a
+// chart's axis. Japanese counts in 万 (ten thousands), 億 (a hundred million) and 兆 (a
+// trillion): "Rp425万", "Rp199億". Smaller amounts are in full.
 interface CompactStep {
   unit: string
   size: number
   from: number
 }
+const TRILLION: CompactStep = { unit: 'biggest', size: 1_000_000_000_000, from: 1_000_000_000_000 }
+const BILLION: CompactStep = { unit: 'bigger', size: 1_000_000_000, from: 1_000_000_000 }
 const MILLION: CompactStep = { unit: 'big', size: 1_000_000, from: 1_000_000 }
 const THOUSAND: CompactStep = { unit: 'small', size: 1_000, from: 100_000 }
+const OKU: CompactStep = { unit: 'bigger', size: 100_000_000, from: 100_000_000 } // 億
 const COMPACT_STEPS: Record<Lang, CompactStep[]> = {
-  id: [MILLION, THOUSAND],
-  en: [MILLION, THOUSAND],
-  ja: [{ unit: 'big', size: 10_000, from: 100_000 }],
+  id: [TRILLION, BILLION, MILLION, THOUSAND],
+  en: [TRILLION, BILLION, MILLION, THOUSAND],
+  ja: [TRILLION, OKU, { unit: 'big', size: 10_000, from: 100_000 }],
 }
 const MOST_DECIMALS = 2
 
-// A figure in a step's units: thousands are whole ("850k"), bigger steps keep decimals.
+// A figure in a step's units, rounded as it is shown: thousands are whole ("850k"), bigger
+// steps keep two decimals, so 999.996 million is said "Rp1bn", not "Rp1,000m". It divides by
+// a whole number of rupiah (a hundredth of the step) before rounding, so a half stays exact:
+// 1.005 * 100 is 100.4999… in floating point, which would round 1,005,000 down to "Rp1m".
 function scaledTo(step: CompactStep, whole: number): number {
-  return step === THOUSAND ? Math.round(whole / step.size) : whole / step.size
+  const places = step === THOUSAND ? 1 : 10 ** MOST_DECIMALS
+  return Math.round(whole / (step.size / places)) / places
 }
 
-// The biggest step a figure reaches, or none. Rounding to whole thousands can reach the
-// step above: 999,600 is a thousand thousands, said "Rp1m", not "Rp1,000k".
+// The biggest step a figure reaches, or none. Rounding can reach the step above: 999,600 is
+// a thousand thousands, said "Rp1m", not "Rp1,000k".
 function compactStepOf(whole: number, lang: Lang): CompactStep | undefined {
   const steps = COMPACT_STEPS[lang]
   const index = steps.findIndex((candidate) => whole >= candidate.from)
