@@ -58,10 +58,11 @@ _AFTER_ACCOUNT_WORD: Final = (
     rf"\b(?:rekening|rek|norek)\b{_BILL_AFTER}(?:[^0-9a-z]+[a-z]{{2,8}})?[^0-9a-z]{{0,3}}"
 )
 _GROUPED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(rf"{_AFTER_ACCOUNT_WORD}([0-9][0-9.,]*)")
-# Spaces alone split one there too, in groups of any size: "rek bca 1234 5678 90". The last
-# group has no unit glued on, so "rek 12345 500rb" stays a short number and a price.
+# Spaces alone split one there too: "rek bca 1234 5678 90". The first group has 2 digits or
+# more and the last at most 4, with no unit glued on, so a year and an amount ("rek 2024
+# 350000"), a lone digit before an amount and "rek 12345 500rb" stay numbers and prices.
 _SPACED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(
-    rf"{_AFTER_ACCOUNT_WORD}([0-9]+(?:[ ][0-9]+)+)(?![0-9]*[a-z])"
+    rf"{_AFTER_ACCOUNT_WORD}([0-9]{{2,}}(?:[ ][0-9]+)*[ ][0-9]{{1,4}})(?![0-9a-z])"
 )
 # A PIN, CVV or one-time code is short, so a number of 3 or more digits counts after the
 # word, "pinnya" too, even with up to three words between ("pin atm bca saya 0123").

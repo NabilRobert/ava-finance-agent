@@ -168,6 +168,17 @@ def test_spaced_numbers_short_of_an_account_number_are_not_refused(message: str)
     assert not looks_sensitive(message)
 
 
+@pytest.mark.parametrize("message", ["rek 2024 350000", "tf ke rek bni 2024 1500000"])
+def test_a_year_then_an_amount_after_an_account_word_is_not_an_account_number(message: str) -> None:
+    """An account number's last group is at most 4 digits; an amount after a year is longer."""
+    assert not looks_sensitive(message)
+
+
+def test_a_lone_digit_before_spaced_numbers_is_not_an_account_number() -> None:
+    """An account number's first group is 2 digits or more."""
+    assert not looks_sensitive("tf ke rek 3 4500 7800")
+
+
 def test_a_phone_number_in_groups_beside_a_bare_price_is_refused() -> None:
     """The groups join with the price into a card-length number. Safe: "50rb" goes through."""
     assert looks_sensitive("pulsa 0812 3456 7890 50000")
