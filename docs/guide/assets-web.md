@@ -69,4 +69,5 @@ flowchart LR
    those the kinds add up to 100 (largest remainder), so 995 of 1,000 reads 99% and
    "<1%". Each heading is its group's own share rounded: the sum of its rows when none
    reads "<1%", and still counting those that do, so eight liquid kinds of 0.44% read
-   "<1%" each under a Liquid heading of 4%. Telegram's `/aset`, the Google Sheet and Ask don't show the split yet.
+   "<1%" each under a Liquid heading of 4%. The rows round to the heading as shown, so
+   under a heading capped at 99% they make 99, never 100. Telegram's `/aset`, the Google Sheet and Ask don't show the split yet.

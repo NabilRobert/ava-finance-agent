@@ -77,14 +77,17 @@ export function sharePercents(parts: readonly SharePart[]): SharePercents {
   const groups = new Map<string, ShownPercent>()
   keys.forEach((key, group) => {
     const indexes = members[group] ?? []
+    // The heading as shown, capped at 99 short of all of it, is what the rows make (bug 98):
+    // rounded to the uncapped 100, they would sit over "99%".
+    const heading = shownAs(headings[group] ?? 0, groupExacts[group] ?? 0)
     const rows = groupRows(
       indexes.map((index) => exactOf(values[index] ?? 0)),
-      headings[group] ?? 0,
+      heading === 'underOne' ? 0 : heading,
     )
     indexes.forEach((index, row) => {
       shown[index] = rows[row] ?? 0
     })
-    groups.set(key, shownAs(headings[group] ?? 0, groupExacts[group] ?? 0))
+    groups.set(key, heading)
   })
   return { parts: shown, groups }
 }

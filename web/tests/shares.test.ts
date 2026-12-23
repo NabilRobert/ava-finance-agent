@@ -79,6 +79,13 @@ describe('a group’s heading', () => {
     expect([...groups.values()]).toEqual(['underOne', 99])
   })
 
+  // Non-liquid 60.3% + 39.4% beside liquid 0.3%: the heading reads 99%, not 100% (bug 98).
+  it('is never less than its rows make, when it is capped at 99%', () => {
+    const { parts, groups } = sharePercents(liquidAndNot([30], [6_030, 3_940]))
+    expect(parts).toEqual(['underOne', 60, 39])
+    expect([...groups.values()]).toEqual(['underOne', 99])
+  })
+
   it('reads 100% only when its group is all of the whole', () => {
     expect([...sharePercents(liquidAndNot([995, 5], [])).groups.values()]).toEqual([100])
   })
