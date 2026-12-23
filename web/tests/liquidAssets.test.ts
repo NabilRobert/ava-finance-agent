@@ -25,6 +25,28 @@ describe('the liquid and non-liquid shares', () => {
   it('are none when nothing is owned', () => {
     expect(liquidParts(aWorth([LOAN])).map((part) => part.percent)).toEqual([0, 0])
   })
+
+  // 995 of 1,000 rounds to 100%, which would say nothing is non-liquid beside a total of Rp5.
+  it('never show a part as 0% or 100%', () => {
+    const nearlyAll = aLine({ holding_id: 'a', kind: 'savings', value: 995 })
+    const sliver = aLine({ holding_id: 'b', kind: 'vehicle', value: 5, is_liquid: false })
+    expect(liquidParts(aWorth([nearlyAll, sliver])).map((part) => part.percent)).toEqual([99, 1])
+    expect(liquidParts(aWorth([sliver, { ...nearlyAll, is_liquid: false }])).map((part) => part.percent)).toEqual([
+      0, 100,
+    ])
+  })
+})
+
+describe('each kind’s share', () => {
+  it('shows a sliver as 1%, never 0%', () => {
+    const silver = aLine({ holding_id: 'g', kind: 'silver', value: 1_295_001 })
+    const house = aLine({ holding_id: 'h', kind: 'property', value: 400_000_000, is_liquid: false })
+    expect(kindShares(aWorth([silver, house])).map((share) => share.percent)).toEqual([1, 99])
+  })
+
+  it('shows a kind that is all of what is owned as 100%', () => {
+    expect(kindShares(aWorth([SAVINGS, LOAN])).map((share) => share.percent)).toEqual([100, null])
+  })
 })
 
 describe('the liquid tiles under net worth', () => {
