@@ -54,4 +54,12 @@ describe('the foot of the sign-in screens', () => {
     expect(link.text()).toBe(MAKER.name)
     expect(link.attributes()).toMatchObject({ href: MAKER.url, target: '_blank', rel: 'noopener noreferrer' })
   })
+
+  it('links to What is Yosan, the page the sign-in email points to', async () => {
+    const router = createAvaRouter(createMemoryHistory())
+    const foot = mount(WelcomeFooter, { global: { plugins: [router] } })
+    await router.isReady()
+    expect(foot.get('[data-test=about-link]').attributes('href')).toBe('/about')
+    expect(foot.get('[data-test=about-link]').text()).toBe('What is Yosan?')
+  })
 })

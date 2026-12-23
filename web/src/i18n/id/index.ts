@@ -1,4 +1,5 @@
-// Indonesian, the first language: every message, from its nineteen files.
+// Indonesian, the first language: every message, from its twenty files.
+import about from './about'
 import activity from './activity'
 import adminPeople from './adminPeople'
 import agreement from './agreement'
@@ -23,6 +24,7 @@ export default {
   ...app,
   ...home,
   ...pages,
+  ...about,
   ...records,
   ...activity,
   ...agreement,

@@ -25,7 +25,8 @@ import WelcomeFooter from './WelcomeFooter.vue'
 
 // `scrolls`: the card may shrink to the screen, as a box inside it scrolls (the agreement).
 // Otherwise a card that can't fit pushes the page down rather than spill over the foot.
-defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boolean }>()
+// `hidesAboutLink`: the public About itself, whose foot has no link to it.
+defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boolean; hidesAboutLink?: boolean }>()
 </script>
 
 <template>
@@ -107,7 +108,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
           </div>
           <slot />
         </div>
-        <WelcomeFooter />
+        <WelcomeFooter :hides-about-link="hidesAboutLink" />
       </section>
       <section
         class="flex min-w-0 flex-col gap-6 rounded-[32px] bg-pattern-brand px-10 py-9 short:py-6 text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.12)] max-md:hidden"
