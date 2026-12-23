@@ -7,9 +7,10 @@
 // wide as the screen in pixels, so its text stays readable, with fewer day labels.
 // Any size of total fits: the axis always reaches the highest day (lib/chart.ts axisStep),
 // the left margin widens to the longest axis label, and today's total turns to the left of
-// its dot when it would run past the right edge.
+// its dot when it would run past the right edge; when it would then sit on last month's total,
+// the lower of the two goes under its point (lib/chart.ts apartBaselines).
 import { computed } from 'vue'
-import { axisStep, textWidth } from '@/lib/chart'
+import { apartBaselines, axisStep, textWidth, type PointLabel } from '@/lib/chart'
 import { currencySymbol, formatCompact, formatMoney } from '@/lib/money'
 
 const WIDTH = 1000
@@ -18,6 +19,9 @@ const HEIGHT = 190
 const LEFT = 44 // the least room for the axis labels; longer labels get more
 const AXIS_GAP = 8 // between an axis label and the plot
 const TOTAL_GAP = 10 // between today's dot and its total
+const NOW_RISE = 8 // today's total sits this far over its dot
+const LAST_RISE = 10 // last month's total, over its line's end
+const LAST_INSET = 4 // last month's total, in from the right edge
 const RIGHT = 8
 const TOP = 8
 const BOTTOM = 166 // the baseline; the day labels sit under it
@@ -66,6 +70,24 @@ const nowText = computed(() => formatMoney(nowValue.value, props.currency))
 const isNowTextLeft = computed(
   () => x(today.value) + TOTAL_GAP + textWidth(nowText.value, totalFont.value) > width.value - RIGHT,
 )
+// Both totals' boxes, and their baselines once moved apart if they would overlap.
+const nowLabel = computed<PointLabel>(() => {
+  const dotX = x(today.value)
+  const textLength = textWidth(nowText.value, totalFont.value)
+  const left = isNowTextLeft.value ? dotX - TOTAL_GAP - textLength : dotX + TOTAL_GAP
+  const pointY = y(nowValue.value)
+  return { left, right: left + textLength, baseline: pointY - NOW_RISE, pointY }
+})
+const lastText = computed(() => formatMoney(lastTotal.value, props.currency))
+const lastLabel = computed<PointLabel>(() => {
+  const right = width.value - RIGHT - LAST_INSET
+  const pointY = y(lastTotal.value)
+  return { left: right - textWidth(lastText.value, totalFont.value), right, baseline: pointY - LAST_RISE, pointY }
+})
+const baselines = computed(() => {
+  if (!props.lastMonth.length || !props.thisMonth.length) return [nowLabel.value.baseline, lastLabel.value.baseline]
+  return apartBaselines(nowLabel.value, lastLabel.value, totalFont.value, BOTTOM)
+})
 const ticks = computed(() =>
   [
     ...new Set([
@@ -107,14 +129,15 @@ const ticks = computed(() =>
         stroke-linejoin="round"
       />
       <text
-        :x="width - RIGHT - 4"
-        :y="y(lastTotal) - 10"
+        :x="lastLabel.right"
+        :y="baselines[1]"
         text-anchor="end"
         :font-size="totalFont"
         font-weight="700"
         fill="var(--neg)"
+        data-test="pace-last-total"
       >
-        {{ formatMoney(lastTotal, currency) }}
+        {{ lastText }}
       </text>
     </g>
     <g v-if="thisMonth.length" class="cs-line" :class="{ 'opacity-0': isThisMonthHidden }" data-test="pace-this">
@@ -136,7 +159,7 @@ const ticks = computed(() =>
       <circle :cx="x(today)" :cy="y(nowValue)" r="5" fill="var(--pace-line)" stroke="var(--card)" stroke-width="2.5" />
       <text
         :x="isNowTextLeft ? x(today) - TOTAL_GAP : x(today) + TOTAL_GAP"
-        :y="y(nowValue) - 8"
+        :y="baselines[0]"
         :text-anchor="isNowTextLeft ? 'end' : 'start'"
         :font-size="totalFont"
         font-weight="700"

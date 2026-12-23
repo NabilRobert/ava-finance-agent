@@ -125,10 +125,12 @@ const COMPACT_STEPS: Record<Lang, CompactStep[]> = {
 const MOST_DECIMALS = 2
 
 // A figure in a step's units, rounded as it is shown: thousands are whole ("850k"), bigger
-// steps keep two decimals, so 999.996 million is said "Rp1bn", not "Rp1,000m".
+// steps keep two decimals, so 999.996 million is said "Rp1bn", not "Rp1,000m". It divides by
+// a whole number of rupiah (a hundredth of the step) before rounding, so a half stays exact:
+// 1.005 * 100 is 100.4999… in floating point, which would round 1,005,000 down to "Rp1m".
 function scaledTo(step: CompactStep, whole: number): number {
   const places = step === THOUSAND ? 1 : 10 ** MOST_DECIMALS
-  return Math.round((whole / step.size) * places) / places
+  return Math.round(whole / (step.size / places)) / places
 }
 
 // The biggest step a figure reaches, or none. Rounding can reach the step above: 999,600 is
