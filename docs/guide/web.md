@@ -32,7 +32,9 @@ flowchart TD
    the screen's height (`100dvh`), so it fits with no page scroll on a phone or a
    laptop. Short screens get a smaller hero and tighter spacing (the `mid` and `short`
    variants in `web/src/style.css`), and the agreement's text scrolls inside its own
-   box so its buttons stay in view. Its foot (`WelcomeFooter.vue`) credits the maker;
+   box so its buttons stay in view. The bot's brand panel shows only where it fits beside
+   the card (1064px and wider, the `stacked` variant); a narrower screen shows the card
+   alone, so the panel never covers its buttons. Its foot (`WelcomeFooter.vue`) credits the maker;
    **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
