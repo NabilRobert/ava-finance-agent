@@ -3,7 +3,7 @@
 // means. Yosan says which holdings are liquid; the page only lays the totals out.
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { kindShares, liquidParts } from '@/lib/holdingLines'
+import { kindShares, liquidParts, shownPercents } from '@/lib/holdingLines'
 import AssetsOverview from '@/components/assets/AssetsOverview.vue'
 import KindBreakdown from '@/components/assets/KindBreakdown.vue'
 import { aLine, aWorth } from './assetsFixtures'
@@ -12,6 +12,26 @@ const SAVINGS = aLine({ holding_id: 's', kind: 'savings', value: 1_000_000 })
 const CAR = aLine({ holding_id: 'c', kind: 'vehicle', value: 2_000_000, is_liquid: false })
 const LOAN = aLine({ holding_id: 'l', side: 'owed', kind: 'loan', value: 500_000, is_liquid: false })
 const HISTORY = { home_currency: 'IDR' as const, points: [] }
+
+// A house at 96% of what is owned beside a sliver of every other owned kind: rounded one by
+// one these read 96% and nine 1%s, 105% in all. The car is the one non-liquid sliver.
+const SLIVER_KINDS = [
+  'cash',
+  'savings',
+  'e_wallet',
+  'foreign_currency',
+  'gold',
+  'silver',
+  'owed_to_me',
+  'other',
+] as const
+const HOUSE_AND_SLIVERS = [
+  aLine({ holding_id: 'house', kind: 'property', value: 9_600_000, is_liquid: false }),
+  aLine({ holding_id: 'car', kind: 'vehicle', value: 44_444, is_liquid: false }),
+  ...SLIVER_KINDS.map((kind) => aLine({ holding_id: kind, kind, value: 44_444 })),
+]
+const sumOf = (percents: (number | null)[]): number =>
+  percents.reduce<number>((sum, percent) => sum + (percent ?? 0), 0)
 
 describe('the liquid and non-liquid shares', () => {
   it('are of what is owned, and always make 100% together', () => {
@@ -46,6 +66,33 @@ describe('each kind’s share', () => {
 
   it('shows a kind that is all of what is owned as 100%', () => {
     expect(kindShares(aWorth([SAVINGS, LOAN])).map((share) => share.percent)).toEqual([100, null])
+  })
+})
+
+describe('shares rounded together', () => {
+  it('add up to exactly 100% beside many slivers', () => {
+    const percents = kindShares(aWorth(HOUSE_AND_SLIVERS)).map((share) => share.percent)
+    expect(sumOf(percents)).toBe(100)
+    expect(percents).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 91, 1])
+  })
+
+  // Three thirds each round to 33%, 99% in all; the one left over goes to a part, not nowhere.
+  it('give what rounding loses to the parts that lost most', () => {
+    expect(shownPercents([1, 1, 1])).toEqual([34, 33, 33])
+    expect(shownPercents([125, 250, 625])).toEqual([12, 25, 63]) // 12.5 and 62.5 tie: the bigger part gets it
+  })
+
+  it('are none when there is nothing', () => {
+    expect(shownPercents([0, 0])).toEqual([0, 0])
+    expect(shownPercents([])).toEqual([])
+  })
+
+  it('head each group with the sum of its rows', () => {
+    const parts = liquidParts(aWorth(HOUSE_AND_SLIVERS))
+    expect(parts.map((part) => part.percent)).toEqual([8, 92])
+    const breakdown = mount(KindBreakdown, { props: { worth: aWorth(HOUSE_AND_SLIVERS) } })
+    expect(breakdown.get('[data-test=group-liquid]').text()).toContain('8%')
+    expect(breakdown.get('[data-test=group-notLiquid]').text()).toContain('92%')
   })
 })
 
