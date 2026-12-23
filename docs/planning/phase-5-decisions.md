@@ -3294,7 +3294,9 @@ anywhere and nothing costs money.
   i18n files in id, en and ja, in the person's language. One reply per report. It goes
   through the existing notice paths: the bot on Telegram, or WhatsApp's next-reply queue for
   a WhatsApp-only person (as the admin's entry fixes do, D89). A reply marks the report
-  done, except "need more detail", which marks it seen.
+  done, except "need more detail", which marks it seen. One exception, added by D97: a
+  sign-in code report is approved or rejected with a reason the admin types, shown as
+  written under the fixed line.
 - **Retention.** A report marked done is deleted 90 days after it was closed, by `ava purge`.
   Reopening it clears the date. All of a person's reports go when their account is deleted:
   the rows cascade from `users`, so every deletion path (their own, the admin's, Block)

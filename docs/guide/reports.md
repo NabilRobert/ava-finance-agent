@@ -4,7 +4,8 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 Someone tells Yosan about a problem, or suggests an idea, from the web, Telegram or
 WhatsApp. The admin reads it on Admin → Reports and answers with one fixed reply, which
-reaches the person in their own language. No model is called anywhere. Everything here is
+reaches the person in their own language (a sign-in code report's decision also carries
+the admin's typed reason, D97). No model is called anywhere. Everything here is
 off until `REPORTS_ON` is set, which waits for agreement v8.
 
 ```mermaid
