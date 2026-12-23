@@ -70,7 +70,7 @@ async function leave(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout :kicker="$t('agreement.kicker')" :head="$t('agreement.head')" compact scrolls>
+  <WelcomeLayout hides-about-link :kicker="$t('agreement.kicker')" :head="$t('agreement.head')" compact scrolls>
     <template v-if="hasDeclined">
       <GateNote kind="declined" :text="$t(isNewcomer ? 'agreement.declinedNewcomer' : 'agreement.declinedUser')" />
       <button v-if="isNewcomer" class="btn btn-primary w-fit" @click="emit('done')">

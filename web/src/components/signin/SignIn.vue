@@ -12,7 +12,7 @@ import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '@/lib/api'
-import type { CodeSent } from '@/lib/emailSignin'
+import { keepCodeStep, keptCodeStep, type CodeStep } from '@/lib/codeStep'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
 import StepList from '../ui/StepList.vue'
@@ -37,8 +37,10 @@ const isReady = ref(Boolean(window.Telegram))
 const route = useRoute()
 const router = useRouter()
 const linkToken = ref<string | null>(null) // from the bot's /web link, until signed in or left
-// An emailed code's page; `isReset` when it was asked for by "Forgot password?" (D92).
-const codeFor = ref<{ email: string; sent: CodeSent; isReset: boolean } | null>(null)
+// An emailed code's page; `isReset` when it was asked for by "Forgot password?" (D92). Kept
+// for the tab (lib/codeStep.ts), so a look at the agreement and back still finds it.
+const codeFor = ref<CodeStep | null>(keptCodeStep())
+watch(codeFor, keepCodeStep)
 const lastEmail = ref('') // back from the code page, the form keeps the address
 const isBotHelpOpen = ref(false) // "Already use the bot?" unfolded, with email on
 const isBotHelpShown = computed(() => !props.emailSiteKey || isBotHelpOpen.value)
@@ -86,10 +88,15 @@ async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   if (!user) return // the person closed the popup
   try {
     await login(user)
-    emit('signed-in')
+    signedIn()
   } catch {
     problem.value = t('signin.refused')
   }
+}
+
+function signedIn(): void {
+  keepCodeStep(null) // a later sign-out starts at the form again
+  emit('signed-in')
 }
 
 function backToEmail(): void {
@@ -109,7 +116,7 @@ function signIn(): void {
     :key="linkToken"
     :token="linkToken"
     :bot-username="botUsername"
-    @signed-in="emit('signed-in')"
+    @signed-in="signedIn"
     @leave="linkToken = null"
   />
   <EmailCode
@@ -119,7 +126,7 @@ function signIn(): void {
     :is-reset="codeFor.isReset"
     :site-key="emailSiteKey"
     :is-sign-up-on="isSignUpOn"
-    @signed-in="emit('signed-in')"
+    @signed-in="signedIn"
     @change-email="backToEmail"
   />
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
@@ -129,7 +136,7 @@ function signIn(): void {
           :site-key="emailSiteKey"
           :start-email="lastEmail"
           @code-sent="(email, sent, isReset) => (codeFor = { email, sent, isReset })"
-          @signed-in="emit('signed-in')"
+          @signed-in="signedIn"
         />
         <div class="flex items-center gap-3 text-sm text-muted">
           <span class="h-px flex-1 bg-line" />{{ $t('email.start.or') }}<span class="h-px flex-1 bg-line" />

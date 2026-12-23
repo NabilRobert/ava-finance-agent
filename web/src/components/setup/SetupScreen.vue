@@ -88,13 +88,13 @@ async function skip(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout v-if="isSaved" :kicker="$t('setup.kicker')" :head="$t('setup.doneHead')" compact>
+  <WelcomeLayout v-if="isSaved" hides-about-link :kicker="$t('setup.kicker')" :head="$t('setup.doneHead')" compact>
     <template #steps><SetupSteps is-done /></template>
     <template #head-after><ConfettiBurst class="top-1/2 -right-6" /></template>
     <p class="sr-only" role="status">{{ $t('setup.doneHead') }}</p>
     <SetupDone :answers="answersShown" @open="emit('done')" />
   </WelcomeLayout>
-  <WelcomeLayout v-else :kicker="$t('setup.kicker')" :head="$t('setup.head')" compact>
+  <WelcomeLayout v-else hides-about-link :kicker="$t('setup.kicker')" :head="$t('setup.head')" compact>
     <template #steps><SetupSteps /></template>
     <p class="m-0 text-sm leading-normal text-muted">{{ $t('setup.intro') }}</p>
     <div class="card flex flex-col rounded-[22px] px-4 py-3.5 md:shadow-none md:p-0" data-test="setup">

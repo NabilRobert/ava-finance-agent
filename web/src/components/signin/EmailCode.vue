@@ -126,7 +126,12 @@ async function sendAgain(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout compact :kicker="$t('email.code.kicker')" :head="$t(isReset ? 'email.reset.head' : 'email.code.head')">
+  <WelcomeLayout
+    hides-about-link
+    compact
+    :kicker="$t('email.code.kicker')"
+    :head="$t(isReset ? 'email.reset.head' : 'email.code.head')"
+  >
     <div class="flex flex-col gap-3.5">
       <template v-if="isExpired">
         <GateNote kind="gone" :text="$t('email.code.expired')" data-test="code-expired" />

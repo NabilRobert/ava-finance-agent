@@ -12,3 +12,7 @@ config.global.plugins = [i18n]
 // answer is an async chunk) would otherwise mount after the file's page is torn down and fail
 // with "window is not defined": a flaky CI run. Unmounted, Vue drops the late chunk.
 enableAutoUnmount(afterEach)
+
+// Each test starts with an empty tab: SignIn keeps its code step in sessionStorage
+// (lib/codeStep.ts), which would otherwise open the next test on a code page.
+afterEach(() => sessionStorage.clear())

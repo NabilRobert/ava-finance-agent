@@ -81,7 +81,7 @@ async function signIn(): Promise<void> {
       </button>
     </div>
   </WelcomeLayout>
-  <WelcomeLayout v-else compact :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
+  <WelcomeLayout v-else hides-about-link compact :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
     <form v-if="whose" class="flex flex-col gap-3.5" @submit.prevent="signIn">
       <div v-if="whose.display_name" class="card flex items-center gap-3.5 rounded-[18px] p-4" data-test="link-person">
         <PersonAvatar :name="whose.display_name" />

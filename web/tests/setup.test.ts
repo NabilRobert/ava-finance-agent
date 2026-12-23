@@ -62,6 +62,12 @@ describe('the first setup', () => {
     expect(app.find('nav').exists()).toBe(false)
   })
 
+  // Leaving for "What is Yosan?" mid setup would lose the choices made (bug 95).
+  it('has no "What is Yosan?" in its foot', async () => {
+    const app = await openApp({ ...APPROVED, needs_setup: true })
+    expect(app.find('[data-test=about-link]').exists()).toBe(false)
+  })
+
   it('is not shown once answered', async () => {
     const app = await openApp({ ...APPROVED, needs_setup: false })
     expect(app.find('[data-test=setup]').exists()).toBe(false)

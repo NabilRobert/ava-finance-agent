@@ -1,0 +1,121 @@
+// A look away mid sign-in (bug 95): "What is Yosan?" is left out of the code page (and of the
+// agreement, setup and Connect Telegram, in their own tests), and the emailed-code step is kept for the tab (lib/codeStep.ts), so the
+// agreement's link and Back find the code page again instead of asking for a second code.
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, type Router } from 'vue-router'
+import * as api from '@/lib/api'
+import { keepCodeStep, keptCodeStep } from '@/lib/codeStep'
+import * as email from '@/lib/emailSignin'
+import type { Me } from '@/lib/types'
+import App from '@/App.vue'
+import { createAvaRouter } from '@/router'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+}))
+vi.mock('@/lib/emailSignin', async (original) => ({
+  ...(await original<typeof import('@/lib/emailSignin')>()),
+  askEmailCode: vi.fn(),
+}))
+
+const SIGNED_OUT: Partial<Me> = { signed_in: false, email_signin: true, turnstile_site_key: 'site-key' }
+const SENT = { status: 'sent', minutes: 5, code_digits: 6 } as const
+const AGREEMENT = { version: 1, language: 'en', text: '# Terms\n\nOnly you read your records.' }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  window.turnstile = {
+    render: (_element, given) => {
+      given.callback('token-1') // Cloudflare's always-pass test key
+      return 'widget'
+    },
+    reset: () => undefined,
+    remove: () => undefined,
+  }
+  vi.mocked(email.askEmailCode).mockResolvedValue(SENT)
+})
+
+async function openApp(me: Partial<Me>, path = '/'): Promise<{ app: VueWrapper; router: Router }> {
+  vi.mocked(api.getJson).mockImplementation(async (asked: string) => {
+    if (asked === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
+    if (asked === '/api/agreement') return AGREEMENT
+    return {}
+  })
+  const router = createAvaRouter(createMemoryHistory())
+  await router.push(path)
+  const app = mount(App, { global: { plugins: [router] } })
+  await settle()
+  return { app, router }
+}
+
+async function settle(): Promise<void> {
+  await flushPromises()
+  await vi.dynamicImportSettled() // pages load on demand
+  await flushPromises()
+}
+
+async function reachCodePage(app: VueWrapper): Promise<void> {
+  await app.get('input[type=email]').setValue('rina@example.com')
+  await app.get('[data-test=email-start]').trigger('submit')
+  await flushPromises()
+}
+
+const isCodePage = (app: VueWrapper): boolean => app.findAll('[role=group] input').length === SENT.code_digits
+const hasAboutLink = (app: VueWrapper): boolean => app.find('[data-test=about-link]').exists()
+
+describe('"What is Yosan?" in the foot', () => {
+  it('is on the first sign-in screen and the waiting note', async () => {
+    expect(hasAboutLink((await openApp(SIGNED_OUT)).app)).toBe(true)
+    expect(hasAboutLink((await openApp({ signed_in: true, status: 'pending', has_telegram: true })).app)).toBe(true)
+  })
+
+  it('is left out of the code page', async () => {
+    const { app } = await openApp(SIGNED_OUT)
+    await reachCodePage(app)
+    expect(isCodePage(app)).toBe(true)
+    expect(hasAboutLink(app)).toBe(false)
+  })
+})
+
+describe('the code page', () => {
+  it('is still there after a look at the agreement and Back', async () => {
+    const { app, router } = await openApp(SIGNED_OUT)
+    await reachCodePage(app)
+    await router.push('/terms')
+    await settle()
+    router.back()
+    await new Promise((resolve) => setTimeout(resolve, 20)) // the memory history's Back is async
+    await settle()
+    expect(isCodePage(app)).toBe(true)
+    expect(vi.mocked(email.askEmailCode)).toHaveBeenCalledTimes(1)
+  })
+
+  it('is forgotten on going back to change the address', async () => {
+    const { app } = await openApp(SIGNED_OUT)
+    await reachCodePage(app)
+    const changeEmail = app.findAll('button').find((button) => button.text() === 'Change email')
+    await changeEmail?.trigger('click')
+    await flushPromises()
+    expect(keptCodeStep()).toBeNull()
+  })
+})
+
+describe('the kept code step', () => {
+  it('is none when what the tab keeps under its name is not one', () => {
+    sessionStorage.setItem('yosan-code-step', '{"email": 5}')
+    expect(keptCodeStep()).toBeNull()
+    sessionStorage.setItem('yosan-code-step', '{"email": "rina@example.com", "isReset": false, "sent": {}}')
+    expect(keptCodeStep()).toBeNull()
+    sessionStorage.setItem('yosan-code-step', 'not json')
+    expect(keptCodeStep()).toBeNull()
+  })
+
+  it('reads back what was kept', () => {
+    const step = { email: 'rina@example.com', sent: { minutes: 5, code_digits: 6 }, isReset: false }
+    keepCodeStep(step)
+    expect(keptCodeStep()).toEqual(step)
+  })
+})

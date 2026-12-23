@@ -34,7 +34,11 @@ flowchart TD
    variants in `web/src/style.css`), and the agreement's text scrolls inside its own
    box so its buttons stay in view. The bot's brand panel shows only where it fits beside
    the card (1064px and wider, the `stacked` variant); a narrower screen shows the card
-   alone, so the panel never covers its buttons. Its foot (`WelcomeFooter.vue`) credits the maker;
+   alone, so the panel never covers its buttons. Its foot (`WelcomeFooter.vue`) credits the maker
+   and links to "What is Yosan?", except on screens where a step is under way (the code
+   page, a sign-in link, the agreement, setup, Connect Telegram), which pass
+   `hides-about-link`. The emailed-code step is kept for the tab
+   (`web/src/lib/codeStep.ts`), so a look at the agreement and back finds the code page;
    **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
