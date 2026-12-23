@@ -270,7 +270,8 @@ flowchart TD
    (`textWidth`), so a total in the billions is never cut off; big figures read
    short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`). Its days span
    the longer of the two months, so after March February's line ends short of the
-   right edge and March is drawn whole, each day at one place for both lines.
+   right edge and March is drawn whole, each day at one place for both lines. Today's
+   day always has a label; on a phone a fixed day label that would touch it is left out.
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the
