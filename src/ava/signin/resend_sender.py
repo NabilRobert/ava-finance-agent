@@ -1,5 +1,8 @@
 """The real sign-in code sender: one POST to Resend's email API (D86).
 
+Each email has a plain-text part and an HTML part, with the logo inside it as an inline
+attachment (D96: `email_words.py` and `email_html.py`).
+
 Resend's free plan sends 100 emails a day and 3,000 a month, shared with the account's other
 domains, so it will sometimes refuse. Each send ends in one of three ways, and Ava
 (`api/email.py`) acts on them:
@@ -19,13 +22,14 @@ address and the code are never logged; only Resend's error name (`daily_quota_ex
 
 import logging
 from dataclasses import dataclass
-from typing import cast
+from typing import TypedDict, cast
 
 import httpx
 
 from ava.settings import AvaSettings
+from ava.signin.email_html import ResendAttachment, code_email_html, logo_attachment
 from ava.signin.email_sender import CodeEmail, SendingRefused
-from ava.signin.email_words import code_email_text
+from ava.signin.email_words import code_email_parts
 
 RESEND_EMAILS_URL = "https://api.resend.com/emails"
 # Seconds: connecting should take well under a second; Resend usually answers in under one.
@@ -34,15 +38,38 @@ SEND_TIMEOUT = httpx.Timeout(5.0, connect=3.0)
 log = logging.getLogger(__name__)
 
 
+class ResendEmail(TypedDict):
+    """The body of a POST to Resend's /emails."""
+
+    to: list[str]
+    subject: str
+    text: str
+    html: str
+    attachments: list[ResendAttachment]
+
+
+def resend_email(email: CodeEmail, web_url: str) -> ResendEmail:
+    """What Resend is asked to send for `email`, without the from-address."""
+    parts = code_email_parts(email, web_url)
+    return ResendEmail(
+        to=[email.to],
+        subject=parts.subject,
+        text=parts.text,
+        html=code_email_html(parts),
+        attachments=[logo_attachment(parts.theme)],
+    )
+
+
 @dataclass(frozen=True)
 class ResendSender:
     api_key: str
     from_address: str
+    web_url: str  # AVA_WEB_URL, for the footer's "What is Yosan?" link
     transport: httpx.AsyncBaseTransport | None = None  # tests pass an httpx.MockTransport
 
     async def send_code(self, email: CodeEmail) -> None:
-        subject, text = code_email_text(email)
-        payload = {"from": self.from_address, "to": [email.to], "subject": subject, "text": text}
+        # "from" is a Python keyword, so it can't be a TypedDict field; it's added here.
+        payload = {"from": self.from_address, **resend_email(email, self.web_url)}
         headers = {"Authorization": f"Bearer {self.api_key}"}
         try:
             async with httpx.AsyncClient(timeout=SEND_TIMEOUT, transport=self.transport) as http:
@@ -89,4 +116,4 @@ def sender_from(settings: AvaSettings) -> ResendSender | None:
     """The sender when both settings are set; None means no sender, and codes answer 503."""
     if settings.resend_api_key is None or settings.email_from is None:
         return None
-    return ResendSender(settings.resend_api_key, settings.email_from)
+    return ResendSender(settings.resend_api_key, settings.email_from, settings.web_url)

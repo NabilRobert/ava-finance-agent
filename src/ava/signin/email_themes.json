@@ -1,0 +1,78 @@
+{
+  "mot": {
+    "page": "#f6eecb",
+    "card": "#fffdf4",
+    "line": "#e9dfb4",
+    "ink": "#1c2452",
+    "muted": "#5a6084",
+    "highlight": "#fbe6b5",
+    "logo": {
+      "sun": "#f0b84c",
+      "stripe": "#dc1e44",
+      "inner": "#2d3a7a"
+    },
+    "display_font": "Alfa Slab One",
+    "mark_font": "Bangers",
+    "mark_style": "italic",
+    "mark_size": "1.2em",
+    "mark_tracking": "0.03em",
+    "mark_case": "none"
+  },
+  "dun": {
+    "page": "#ecdfc8",
+    "card": "#fbf5ea",
+    "line": "#e3d3b8",
+    "ink": "#2b1d1a",
+    "muted": "#6e5a48",
+    "highlight": "#f5dcb8",
+    "logo": {
+      "sun": "#e07b3c",
+      "stripe": "#a54a2b",
+      "inner": "#2b1d1a"
+    },
+    "display_font": "Michroma",
+    "mark_font": "Michroma",
+    "mark_style": "normal",
+    "mark_size": "1em",
+    "mark_tracking": "0.14em",
+    "mark_case": "uppercase"
+  },
+  "ddo": {
+    "page": "#e1e8de",
+    "card": "#fafcf8",
+    "line": "#cfdacb",
+    "ink": "#0b1d11",
+    "muted": "#46584b",
+    "highlight": "#f1e6c8",
+    "logo": {
+      "sun": "#c09854",
+      "stripe": "#35ca54",
+      "inner": "#0b1d11"
+    },
+    "display_font": "Cinzel",
+    "mark_font": "UnifrakturMaguntia",
+    "mark_style": "normal",
+    "mark_size": "1.15em",
+    "mark_tracking": "0",
+    "mark_case": "none"
+  },
+  "ff4": {
+    "page": "#f6e6c3",
+    "card": "#fffaf0",
+    "line": "#ead3a2",
+    "ink": "#023859",
+    "muted": "#3d6683",
+    "highlight": "#fbe2c2",
+    "logo": {
+      "sun": "#e59135",
+      "stripe": "#d6662a",
+      "inner": "#023859"
+    },
+    "display_font": "Shrikhand",
+    "mark_font": "Yellowtail",
+    "mark_style": "normal",
+    "mark_size": "1.25em",
+    "mark_tracking": "0",
+    "mark_case": "none"
+  }
+}

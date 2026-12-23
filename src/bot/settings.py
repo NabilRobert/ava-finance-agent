@@ -23,6 +23,9 @@ class BotSettings(BaseSettings):
     # Whether /aset lets people switch assets on (D51). Off until slice A3 ships the web
     # side, so assets open on Telegram and the web together (the assets slice plan).
     assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")
+    # Whether /lapor sends reports and ideas (D98); Ava, the web and WhatsApp read the same
+    # REPORTS_ON. Off until agreement v8, which names reports, is live.
+    reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
     # The reply cap (D67, reply_limit.py): in total and in one chat, per second.
     replies_per_second: int = Field(
         default=REPLIES_PER_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_SECOND"

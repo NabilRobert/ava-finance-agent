@@ -18,7 +18,8 @@ alike, and a right code for an inbox on no account answers "unregistered": only 
 holding that inbox's code learns it has no account, and nothing is kept until they accept
 the agreement (D94). A wrong password and an unknown email answer the same 401. Forgot
 password uses the same code, asked for the same way, so it has the same limits and the
-same answer for everyone.
+same answer for everyone. An inbox whose owner reported a code (D97) is paused for a day:
+it answers and counts like any other, and nothing is sent.
 """
 
 import logging
@@ -32,6 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
+from ava.api.code_emails import CodeToSend, code_email
 from ava.api.shared import AvaState, state_of
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.email_accounts import (
@@ -51,7 +53,8 @@ from ava.signin.email_codes import (
     spend_email_code,
     withdraw_email_code,
 )
-from ava.signin.email_sender import CodeEmail, EmailSender, SendingRefused
+from ava.signin.email_sender import EmailSender, SendingRefused
+from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
 from ava.signin.passwords import (
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
@@ -80,6 +83,9 @@ class CodeRequestBody(BaseModel):
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     language: Language = "id"
+    # The web theme the page shows, for the email's look (D96); one Ava doesn't know gets
+    # the default theme, so a newer page never stops a code.
+    style: str = Field(default="", max_length=MAX_THEME_TYPED)
 
 
 class CodeAnswerBody(BaseModel):
@@ -194,11 +200,13 @@ def signed_in_response(person: SignedInPerson) -> SignedInResponse:
     )
 
 
-async def _send_after_answering(sender: EmailSender, email: CodeEmail) -> None:
+async def _send_after_answering(state: AvaState, sender: EmailSender, sending: CodeToSend) -> None:
     """A sign-in code's send, after the answer went: a refusal can't change what the asker
     sees, which would tell a known inbox apart. Only the log says so. The code stays
     counted: giving it back, as Account's add-email does, would let a known inbox ask more
-    often than an unknown one while the sender refuses, which tells them apart too (bug 80)."""
+    often than an unknown one while the sender refuses, which tells them apart too (bug 80).
+    Its report token is saved here too, so the answer never waits on it (D97)."""
+    email = await code_email(state, sending, code_minutes())
     try:
         await sender.send_code(email)
     except SendingRefused:
@@ -216,10 +224,12 @@ async def send_email_code(
     if isinstance(issued, TooManyCodes):
         return too_many(issued)
     async with state.engine.connect() as connection:
-        is_on_an_account = await account_of(connection, address) is not None
-    if is_on_an_account or state.is_web_signup_on:
-        email = CodeEmail(address, issued.code, code_minutes(), body.language)
-        background.add_task(_send_after_answering, sender, email)
+        user_id = await account_of(connection, address)
+    is_wanted = user_id is not None or state.is_web_signup_on
+    if is_wanted and not issued.is_paused:
+        theme = theme_named(body.style)
+        sending = CodeToSend(address, user_id, issued.code, body.language, theme)
+        background.add_task(_send_after_answering, state, sender, sending)
     return code_sent()
 
 

@@ -94,6 +94,7 @@ class MeResponse(BotSettingsResponse):
     delete_after: str | None  # ISO time their asked-for deletion happens; None if none
     is_admin: bool
     has_telegram: bool
+    reports: bool  # REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
     csrf_token: str
 
 
@@ -196,6 +197,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         delete_after=await _pending_deletion(request, person),
         is_admin=telegram_user_id is not None and settings.admin_telegram_id == telegram_user_id,
         has_telegram=telegram_user_id is not None,
+        reports=settings.reports_on,
         csrf_token=request.session["csrf_token"],
         **bot.model_dump(),
     )

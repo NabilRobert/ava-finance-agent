@@ -11,6 +11,7 @@ from typing import Literal, NotRequired, Protocol, TypedDict, TypeGuard
 from ava_client import AvaClient
 from ava_client.email import PersonStatus
 from ava_client.people import DaySummaryJson
+from ava_client.reports import RepliedKindName, ReplyKeyName
 
 
 class AnsweredJson(TypedDict):
@@ -102,11 +103,21 @@ class DueFixJson(TypedDict):
     changes: dict[str, FieldChangeJson]
 
 
+class DueReplyJson(TypedDict):
+    """The admin's fixed reply to one of the person's reports (Ava's DueReplyResponse, D98)."""
+
+    reference: str  # names the report, as the admin's inbox does
+    kind: RepliedKindName
+    reply: ReplyKeyName
+    reason: str | None  # the admin's own words on a code report (D97); None on the others
+
+
 class WhatsAppNoticesJson(TypedDict):
     """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse)."""
 
     fixes: list[DueFixJson]
     password_changed_at: str | None  # ISO time of a password change on the web; None if none
+    report_replies: list[DueReplyJson]
 
 
 class SignUpShown(Protocol):

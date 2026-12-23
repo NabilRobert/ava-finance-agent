@@ -2598,7 +2598,8 @@ issued it, holding the inbox's row lock for the whole HTTP call, and a timeout a
 had delivered would roll the code back and answer 500, leaving a dead code in the inbox.
 
 **Decision.**
-- `src/ava/signin/resend_sender.py: ResendSender` posts one plain-text email to Resend's `/emails`
+- `src/ava/signin/resend_sender.py: ResendSender` posts one email to Resend's `/emails` (plain text
+  then; D96 adds an HTML part)
   with `httpx` (already a dependency): a 5-second timeout (3 to connect), the words in the
   page's language (`email_words.py`). It is made only when `RESEND_API_KEY` and
   `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
@@ -3087,3 +3088,260 @@ few days) and **non-liquid** (the rest).
 - Shares of net worth: they read against the big number, but go past 100% with debts.
 - A card of its own: the page already has the tiles and the breakdown to reuse.
 
+
+## D96: The code email gets an HTML part with the logo, still no button (proposed 2026-12-22)
+
+**Context.** D86 sends the sign-in code as plain text. A real test showed it bare: a
+grey block from Resend's test sender, with the code buried in a sentence. The goal is an
+email that looks like Yosan, and where the code is easy to copy on a phone.
+
+**Decision.** Updates D86; the sending, refusals and timeouts are unchanged.
+- **Two parts.** Resend gets `html` and `text` together. The plain text stays, for
+  clients that block HTML and for spam filters. Both are built from one set of words in
+  `src/ava/signin/email_words.py`, in id, en and ja, so they always say the same. The
+  layout is `src/ava/signin/email_code.html`, filled by `email_html.py: code_email_html`;
+  it holds no words of its own.
+- **Copyable code.** The code is one text node in its own cell, large and monospace on a
+  soft highlight, spaced with CSS `letter-spacing`. A long-press or double-click copies
+  exactly the digits; a span per digit or real spaces would not. It stays in the subject.
+- **The logo.** The kite and "Yosan" wordmark, as a PNG per theme
+  (`src/ava/signin/email_logo_<theme>.png`, 3x for phones). Gmail shows neither SVG nor
+  `data:` images, so the PNG travels inside the email as an inline attachment (Resend's
+  `content_id`; the HTML says `cid:yosan-logo`). The email then needs nothing from our
+  server and isn't held back by image blocking. `scripts/render_email_logo.py` makes the
+  PNGs from `AvaKite.vue`'s own path and each theme's wordmark font, so they can't drift
+  apart.
+- **The page's theme** (added 2026-12-22). The page sends `style`, the theme it shows
+  (`preferences.ts: savedStyle`), with both code requests, as it sends its language. Ava
+  checks it against `SheetTheme`, the one list it keeps of the web's themes, and uses
+  FF4, the web's default, for a missing or unknown name, so a newer page never stops a
+  code (`email_themes.py: theme_named`). The theme sets the logo and the colours: the
+  card, line, ink and muted text, the gold tint behind the code, and the sunk colour
+  around the card. These come from `src/ava/signin/email_themes.json`, which
+  `web/scripts/make_themes.py` writes from the themes' table, as it writes the sheet's
+  colours. One template serves all four themes.
+- **Fonts.** No email client in common use loads the web's fonts: Gmail strips
+  `@font-face`, and the others only show a face that's installed on the device. So the
+  headline names the theme's display face first and falls back to the system sans, which
+  is what nearly everyone sees, and the theme's own lettering is carried by the logo
+  image. The backgrounds' patterns are left out: Gmail drops CSS background images in
+  many of its apps, so a pattern would show for some people and not others.
+- **No button.** D74 and D86 left the button out because a code email with a sign-in
+  button looks like phishing, and the code is typed on the page that asked for it. The
+  code box takes the button's place.
+- **A footer.** What Yosan is (v7's own words), and that Yosan never asks for the code in
+  a chat, a call or an email: the usual way a code is tricked out of someone. The
+  footer's "What is Yosan?" is the email's only link, to `AVA_WEB_URL` + `/about`
+  (`email_words.py: about_url`), a public page built separately (decided 2026-12-22, after
+  the no-button decision). A
+  plain link in the small print isn't the phishing risk a sign-in button is. Until that
+  page ships, the web app sends unknown paths to its front page, so the link still lands
+  on Yosan.
+- **Copying in one tap.** Email apps run no JavaScript, so a Copy button can't reach the
+  clipboard, and a link with the code in it would be a magic link (D86). Instead:
+  Gmail's own "Copy code" pill (Android and iOS apps, in the inbox list; not the web yet)
+  finds codes by unpublished heuristics, so the email gives it every usual sign: the code
+  in the subject, "code" right beside it in the plain text, and the code as one 6-digit
+  token in both parts. A double-click or long-press selects just the digits. On the page,
+  `CodeInput.vue`'s first box has `autocomplete="one-time-code"` and
+  `inputmode="numeric"`, so iOS offers the code from Mail above the keyboard, and a paste
+  fills every box (`web/tests/codeInput.test.ts`). The proposed `OTP-Token` header is
+  left out: an early draft no client reads yet.
+- **Reporting a code nobody asked for** (decided 2026-12-22, built as D97): "Report it"
+  beside "Didn't ask for a code?", through a one-time report token that is never the
+  code, files a code report the admin reviews (reworked with D97 on 2026-12-23) and pauses
+  codes to that inbox for 24 hours meanwhile. Only the
+  inbox's owner has the email, so only they can pause their own address. The footer's
+  "What is Yosan?" is then one of two links, both in the small print.
+- **Email-safe HTML.** A table layout, inline styles, at most 600 px wide, no web fonts.
+  Every theme uses its light palette and says `color-scheme: light`. Gmail's dark mode
+  recolours the card and text itself, keeping light text on a dark card, so the code
+  stays readable; the logo PNG keeps its cream background, so it reads as a badge there.
+  The real test email is where this gets checked on a phone.
+
+**Considered.**
+- Jinja2: installed already (Dagster needs it), but adding it as Ava's dependency for one
+  fixed page is more than the page needs. The standard library's `string.Template`, with
+  every inserted word escaped by `html.escape`, does the job in a few lines.
+- MJML: the usual tool for responsive email, but it needs Node at runtime or a build step
+  for one small layout.
+- premailer: inlines a stylesheet into style attributes, but brings lxml and cssutils for
+  styles that are short enough to write inline.
+- The logo by URL from our server: smaller emails, but it breaks when the server is down
+  or images are blocked, and it tells our server when each email is opened.
+- A "Sign in" button with a one-time link: one tap instead of typing, but it trains people
+  to click links in code emails, and the code is already on its page.
+- A template per theme: free to differ, but four copies of one layout to keep in step.
+  The themes differ only in colours and logo, which are data.
+- The theme from the account instead of the page: an email to an inbox on no account (web
+  sign-up) has no account to read it from, and the page always knows what it shows.
+- Web fonts by `@font-face` from our server: Apple Mail would show them, Gmail wouldn't,
+  and the email would again depend on our server.
+
+## D97: "Report it" in the code email: a code report the admin reviews, codes paused meanwhile (proposed 2026-12-22, reworked 2026-12-23)
+
+**Context.** D96 built the code email and planned a way to report a code nobody asked
+for. A stranger who types someone's address on the sign-in page can mail them codes,
+3 every 15 minutes. The owner can't stop that, and the admin doesn't hear of it. A
+first build paused codes the moment the link was opened. On review (2026-12-23) the
+decision changed: the owner says what happened, the admin verifies each report in the
+reports inbox (D98) and approves or rejects it with a reason, and the owner hears the
+decision in their Yosan chat.
+
+**Decision.** Migration 0061, after the reports inbox's 0060 (D98). All of it sits behind
+D98's `REPORTS_ON`, so it waits for agreement v8, which needs a line on code reports: the
+description is new data.
+- **Accounts only.** Only an inbox on a Yosan account can report: its code email ends
+  "Didn't ask for a code? Report it", in id, en and ja (`email_words.py`), and the token
+  names that account. Every other email (reports off, or an inbox on no account, as from
+  Account's add-email to a new address) keeps D96's "You can ignore this email".
+- **The link.** The link is `AVA_WEB_URL/report#<token>`. The token is 256 random
+  bits (`secrets.token_urlsafe(32)`), saved just before each send
+  (`ava/api/code_emails.py: code_email`), and never the code: a code in a link would be a
+  magic link (D86) and would sit in the browser's history. The token sits after `#`, so
+  the browser never sends it to a server or in a Referer; the page posts it.
+- **What is kept.** `email_code_reports` holds only the token's keyed hash, the address's
+  keyed hash, the account the inbox is on and when it ends, as `email_codes`
+  does for codes. A copy of the database names no address and holds no working token.
+  Tokens last a week (`REPORT_TOKEN_LIFETIME`): a stray email may be read days later. The
+  daily clean-up forgets old ones, and deleting the account deletes its tokens.
+- **The page.** `/report` is public, like `/terms` (`web/src/pages/ReportPage.vue`). It
+  takes the token off the address bar at once and asks "What happened?" (up to 2,000
+  characters, as other reports). Opening the link does nothing by itself, so a mail
+  scanner that opens links can't pause anyone.
+- **Sending.** `POST /api/code-reports` (web) calls `POST /v1/email-code-reports` (Ava). A
+  text that looks like a card or account number is refused (422) before the token is
+  looked at. Then the token is deleted, so it works once; the inbox's live code ends;
+  `email_codes.paused_until` is set a day ahead (`REPORT_PAUSE`); and a report of kind
+  `code`, channel `email`, waits in Admin → Reports with the text, the account and the
+  inbox's keyed hash. The admin gets D98's alert, which names the kind and the
+  reference, never the text or the address. No daily count: each report spends its own
+  email's token.
+- **A reference to track it.** Every report, of any kind, gets a reference such as
+  `#3F2A6C` when it is filed, kept in its own unique column (`reports.reference`), drawn
+  at random from letters and digits that can't be mixed up (no 0, O, 1, I), and drawn
+  again on a clash (`reports/reference.py: file_report`). The thanks page shows it, the
+  admin's card and alert show it, the decision message names it, and Admin → Reports finds
+  a report by it, typed with or without the `#`. It is random, so it says nothing about the
+  report's id or how many there are.
+- **The review.** The admin approves (the pause runs its day) or rejects (the pause lifts
+  at once) on the report's card, and must type a reason (up to 500 characters). This is
+  the one reply that carries the admin's own words; D98's other replies stay fixed, and
+  Ava refuses a reason on them.
+- **Who hears it.** The account the inbox was on when the email went: on Telegram at once,
+  or with their next WhatsApp message (D89), in their language: "About your report about a
+  sign-in code #3F2A6C", the fixed line, then "Reason: …". For add-email, the token names
+  the inbox's own account, never the person who asked, so a stranger never hears about
+  someone else's report.
+- **It reveals nothing about addresses.** A used, expired or made-up token changes nothing
+  and the page says the link is gone (410). That tells its holder only about the token,
+  which nobody types, never about an address. While paused,
+  asking for a code there still gets a counted code row and the same 202 in the same
+  time, as for any inbox (bug 80), and nothing is sent. Account's add-email to a paused
+  inbox answers as sent and sends nothing too.
+
+**Considered.**
+- The token in the path or a query (`/report/<token>`): simpler, but it lands in the
+  proxy's access log and in a Referer.
+- A token kept in the `email_codes` row: no new table, but that row goes 15 minutes after
+  the code, so the link would die long before the email is read.
+- Pausing every request for the inbox, or answering "paused": the asker would learn that
+  the inbox's owner reported them, which breaks the never-reveal rule.
+- Pausing only once the admin approves: the owner would keep getting codes until then.
+  Pausing at once, with rejection lifting it, protects them sooner.
+- A separate admin page for code reports: the reports inbox already has the alert, the
+  reply lock and the WhatsApp queue, so code reports are one more kind there.
+- A fixed list of reasons, like D98's replies: safer, but too rigid for telling someone
+  why their report was turned down.
+- Telling the reporter by email: it would need the address in clear, which Yosan never
+  keeps; the account's own chat already exists.
+- Reports from inboxes on no account: nobody could hear the decision or quote a
+  reference to a chat, and a report can't be tied to anyone.
+- The reference as the start of the report's id: nothing new to store, but it can't be
+  searched by an index and would let ids be guessed from it. A stored random one can.
+- The same thanks for every token, as first built: kept nothing from anyone that matters,
+  but a used link would show a reference it never had.
+
+## D98: Reports and ideas go to an Admin inbox, answered with fixed replies (settled 2026-12-22)
+
+People can tell the operator about a bug or suggest a feature from the web, from `/lapor`
+on Telegram and from `lapor` on WhatsApp. The reports land in a new Admin page. The operator
+answers by picking one fixed reply, which reaches the person's chat. No model is called
+anywhere and nothing costs money.
+
+- **What a report holds:** bug or idea, the text (at most 2,000 characters), the person's
+  Yosan id, the channel, the web page they were on (web only: the path, never its query,
+  which can hold a sign-in token), the app version and the time. No screenshots. The text
+  goes through the same check as an entry (`parsing/sensitive.py: looks_sensitive`): one
+  that looks like a card, account or ID number is refused, and nothing is kept.
+- **The app version** is Ava's own, `APP_VERSION` (the deployed commit, set by the deploy;
+  `dev` on a laptop), stamped by Ava on every report, so no channel has to send one.
+- **Five a day per person,** counted in Postgres from the person's own midnight, like the 30
+  questions a day (D66, `limits/rate_limits.py`), so a restart can't reset it. The sixth
+  gets "You can send more tomorrow".
+- **The chat flows** ask three things: bug or idea, then the text, then send or cancel.
+  Telegram uses buttons and one typed wait (ended by any tap, as the other waits are,
+  `bot/typed_waits.py`). WhatsApp uses numbered choices and "ya"/"batal", remembered in
+  memory for 10 minutes (`whatsapp/chat_state.py`). The web has one form, opened from a
+  small button on every signed-in page and from Account.
+- **On submit,** a fixed "Thanks, we got it". The admin gets one Telegram alert per report,
+  through the shared alert sender (`pipeline/alerts.py`), naming the kind, the channel and a
+  short tag, not the text: the text stays in Yosan's database.
+- **The inbox** (Admin → Reports): newest first, filtered by kind and status. Status is new,
+  seen or done, with an optional private note only the admin sees. A badge counts the new
+  ones. Admin routes use the admin key and the admin's session, as the other admin routes do.
+- **Fixed replies only.** The admin picks one of a fixed set (below); its words are in the
+  i18n files in id, en and ja, in the person's language. One reply per report. It goes
+  through the existing notice paths: the bot on Telegram, or WhatsApp's next-reply queue for
+  a WhatsApp-only person (as the admin's entry fixes do, D89). A reply marks the report
+  done, except "need more detail", which marks it seen. One exception, added by D97: a
+  sign-in code report is approved or rejected with a reason the admin types, shown as
+  written under the fixed line.
+- **Retention.** A report marked done is deleted 90 days after it was closed, by `ava purge`.
+  Reopening it clears the date. All of a person's reports go when their account is deleted:
+  the rows cascade from `users`, so every deletion path (their own, the admin's, Block)
+  covers them.
+- **Behind `REPORTS_ON`, off by default** until agreement v8 is live, since reports are new
+  data and v8 carries their clause. Ava, the web back end, the bot and the WhatsApp service
+  read the same switch, like `WEB_SIGNUP_ON` (D94). While it's off, Ava's report routes
+  answer 404, the web hides the button, the bot doesn't know `/lapor`, and WhatsApp reads
+  `lapor` as an ordinary message. A switch rather than holding the merge, so the branch
+  doesn't sit open while v8's lawyer items are settled, and it can be tested on localhost.
+- Migration 0060: the `reports` table.
+
+**The fixed replies** (approved 2026-12-22; the admin sees only the ones that fit the kind):
+
+| Key | For | English |
+|---|---|---|
+| `fixed` | bug | Fixed: the problem you reported is fixed. Thanks for telling us. |
+| `already_known` | bug | Already known: we know about this one and are working on it. |
+| `works_as_intended` | bug | This is how Yosan is meant to work for now. Thanks for checking. |
+| `planned` | idea | Planned: we'll build this. Thanks for the idea. |
+| `not_planned` | idea | Not planned for now: thanks, but we won't build this soon. |
+| `need_detail` | both | We need a bit more detail. Please send a new report saying what you did and what you saw. |
+
+**Considered:**
+
+- A hosted feedback service (Canny, Featurebase, Userback, Sentry's user feedback): none
+  reaches people in Telegram or WhatsApp, which is where most of them are; each would send
+  their words to a third party outside Indonesia that v8 doesn't name; most free tiers are
+  limited or cost money.
+- A self-hosted board (Fider, Formbricks): another container and database on the small
+  shared server, a separate sign-in, and still no chat flows. Fider is AGPL.
+- GitHub Issues: public, so people's words and ids would be published.
+- Forwarding each report to the admin's Telegram, with no inbox: no status, no filter and no
+  reply, and every web and WhatsApp report's text would sit in Telegram.
+- Free-text replies, or replies written by a model: free text would need its own checks and
+  translation, and a model costs money. Both were ruled out when the feature was settled.
+  D97 later added one exception: a sign-in code report's decision carries the admin's
+  typed reason, shown as written under the fixed line.
+- Holding the merge until v8 instead of a switch: the branch would sit open beside the other
+  Yosan branches for as long as v8 takes.
+
+Approved with the plan: one reply per report, closing it except "need more detail"; the
+alert carries no text; the web's entry is a flag in the header plus a row on Account (the
+phone's way in, since some phone pages draw no header).
+
+So Yosan builds only the glue: one table, a few routes, three small chat flows and one Admin
+page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
+paths.

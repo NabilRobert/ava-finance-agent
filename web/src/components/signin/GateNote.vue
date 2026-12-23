@@ -1,26 +1,34 @@
 <script setup lang="ts">
 // What the sign-in page says when there's no way in yet, the design's gate cards (board
-// SignInUnreachable): a thank-you card while an account waits for approval; an alert card that
+// SignInUnreachable): a thank-you card while an account waits for approval, or once a code
+// is reported (`reported`, D97); an alert card that
 // rises in, its icon settling with a ring, for an account Yosan isn't for or Yosan being out of
 // reach (with "Coba lagi" when `canRetry`), or a sign-in link that can't be used any more
 // (`gone`, board LinkGone); a quiet line for a used sign-in link, which sits inside the
 // sign-in form.
-import { Ban, CloudOff, Hourglass, Link2Off, RotateCw } from 'lucide-vue-next'
+import { Ban, CloudOff, Hourglass, Link2Off, RotateCw, ShieldCheck } from 'lucide-vue-next'
 
-type Kind = 'waiting' | 'link' | 'declined' | 'unreachable' | 'gone'
-const ICONS = { waiting: Hourglass, link: Link2Off, declined: Ban, unreachable: CloudOff, gone: Link2Off }
+type Kind = 'waiting' | 'reported' | 'link' | 'declined' | 'unreachable' | 'gone'
+const ICONS = {
+  waiting: Hourglass,
+  reported: ShieldCheck,
+  link: Link2Off,
+  declined: Ban,
+  unreachable: CloudOff,
+  gone: Link2Off,
+}
 
 defineProps<{ kind: Kind; text: string; title?: string; canRetry?: boolean }>()
 defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <section v-if="kind === 'waiting'" class="card flex gap-3.5 rounded-3xl p-6" role="status">
+  <section v-if="kind === 'waiting' || kind === 'reported'" class="card flex gap-3.5 rounded-3xl p-6" role="status">
     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-(--cat-gold-tint) text-(--cat-gold-ink)">
-      <Hourglass class="size-6" aria-hidden="true" />
+      <component :is="ICONS[kind]" class="size-6" aria-hidden="true" />
     </span>
     <span class="flex flex-col gap-1.5">
-      <span class="text-xl font-bold">{{ title }}</span>
+      <span v-if="title" class="text-xl font-bold">{{ title }}</span>
       <span class="text-base leading-normal">{{ text }}</span>
     </span>
   </section>

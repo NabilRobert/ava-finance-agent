@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // What a visitor sees: sign in, the agreement (D35), Connect Telegram for an email sign-up
 // with no chat yet (D73), a "waiting for approval" note, the first setup once approved
-// (D43), or Ava's pages; /terms shows the agreement to anyone, and /about says what Yosan
-// is to anyone without the pages (the sign-in email links there).
+// (D43), or Ava's pages; /terms shows the agreement to anyone, /report takes the code
+// email's "Report it" (D97) from anyone, and /about says what Yosan is to anyone without
+// the pages (the sign-in email links there).
 // The admin also gets the Admin page, even while their own account waits, so they
 // can approve themselves (D23). A page someone may not open sends them to their landing.
 // While their deletion is pending, Yosan uses none of their data, so every page but
@@ -19,8 +20,9 @@ import SignIn from '@/components/signin/SignIn.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import SetupScreen from '@/components/setup/SetupScreen.vue'
 import PublicAboutPage from '@/pages/PublicAboutPage.vue'
+import ReportPage from '@/pages/ReportPage.vue'
 import TermsPage from '@/pages/TermsPage.vue'
-import { TERMS } from '@/router'
+import { REPORT, TERMS } from '@/router'
 import ConnectTelegram from '@/components/signin/ConnectTelegram.vue'
 import GateNote from '@/components/signin/GateNote.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
@@ -32,6 +34,7 @@ const loadFailed = ref(false)
 const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
+  hasReports: session.me?.reports === true,
 }))
 const hasPages = computed(() => viewer.value.isApproved || viewer.value.isAdmin)
 // Once we know who's visiting (or that Yosan can't be reached), /about is public for anyone
@@ -85,6 +88,7 @@ watch(
 <template>
   <TermsPage v-if="route.name === TERMS" />
   <PublicAboutPage v-else-if="isPublicAbout" :is-signed-in="session.me?.signed_in === true" />
+  <ReportPage v-else-if="route.name === REPORT" />
   <WelcomeLayout v-else-if="loadFailed"
     ><GateNote kind="unreachable" :text="$t('common.unreachable')" can-retry @retry="refresh"
   /></WelcomeLayout>

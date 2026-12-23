@@ -47,11 +47,13 @@ from web.routes import (
     business,
     categories,
     chat,
+    code_report,
     email,
     entries,
     entry_fixes,
     health,
     receipts,
+    reports,
     sheet,
     signin,
     whatsapp,
@@ -106,6 +108,7 @@ ROUTE_MODULES = (
     account,
     signin,
     email,
+    code_report,
     agreement,
     entries,
     categories,
@@ -117,6 +120,7 @@ ROUTE_MODULES = (
     assets,
     sheet,
     whatsapp,
+    reports,
 )
 
 

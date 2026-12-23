@@ -32,6 +32,7 @@ const viewer = computed(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
   hasAssets: isAssetsOn.value,
+  hasReports: session.me?.reports === true,
 }))
 const pages = computed(() => listedFor(viewer.value, MORE))
 const netWorth = ref('') // the Assets row's note, once on
@@ -44,6 +45,7 @@ const FIXED_NOTES: Record<string, string> = {
   insights: 'more.insightsNote',
   about: 'more.aboutNote',
   activity: 'activity.moreNote',
+  reports: 'reports.moreNote',
 }
 
 function businessesNote(): string {
