@@ -3159,7 +3159,7 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
 for. A stranger who types someone's address on the sign-in page can mail them codes,
 3 every 15 minutes. The owner can't stop that, and the admin doesn't hear of it.
 
-**Decision.** Builds D96's plan; migration 0059.
+**Decision.** Builds D96's plan; migration 0061, after the reports inbox's 0060 (D98).
 - **The link.** Each code email ends "Didn't ask for a code? Report it", in id, en and
   ja (`email_words.py`). The link is `AVA_WEB_URL/report#<token>`. The token is 256
   random bits (`secrets.token_urlsafe(32)`), saved just before each send
@@ -3201,3 +3201,83 @@ for. A stranger who types someone's address on the sign-in page can mail them co
   the report. Most scanners only fetch the page and never post, but a scanner that runs
   scripts would pause a real person's codes for a day. This needs a recheck before email
   sign-in is switched on.
+
+## D98: Reports and ideas go to an Admin inbox, answered with fixed replies (settled 2026-12-22)
+
+People can tell the operator about a bug or suggest a feature from the web, from `/lapor`
+on Telegram and from `lapor` on WhatsApp. The reports land in a new Admin page. The operator
+answers by picking one fixed reply, which reaches the person's chat. No model is called
+anywhere and nothing costs money.
+
+- **What a report holds:** bug or idea, the text (at most 2,000 characters), the person's
+  Yosan id, the channel, the web page they were on (web only: the path, never its query,
+  which can hold a sign-in token), the app version and the time. No screenshots. The text
+  goes through the same check as an entry (`parsing/sensitive.py: looks_sensitive`): one
+  that looks like a card, account or ID number is refused, and nothing is kept.
+- **The app version** is Ava's own, `APP_VERSION` (the deployed commit, set by the deploy;
+  `dev` on a laptop), stamped by Ava on every report, so no channel has to send one.
+- **Five a day per person,** counted in Postgres from the person's own midnight, like the 30
+  questions a day (D66, `limits/rate_limits.py`), so a restart can't reset it. The sixth
+  gets "You can send more tomorrow".
+- **The chat flows** ask three things: bug or idea, then the text, then send or cancel.
+  Telegram uses buttons and one typed wait (ended by any tap, as the other waits are,
+  `bot/typed_waits.py`). WhatsApp uses numbered choices and "ya"/"batal", remembered in
+  memory for 10 minutes (`whatsapp/chat_state.py`). The web has one form, opened from a
+  small button on every signed-in page and from Account.
+- **On submit,** a fixed "Thanks, we got it". The admin gets one Telegram alert per report,
+  through the shared alert sender (`pipeline/alerts.py`), naming the kind, the channel and a
+  short tag, not the text: the text stays in Yosan's database.
+- **The inbox** (Admin → Reports): newest first, filtered by kind and status. Status is new,
+  seen or done, with an optional private note only the admin sees. A badge counts the new
+  ones. Admin routes use the admin key and the admin's session, as the other admin routes do.
+- **Fixed replies only.** The admin picks one of a fixed set (below); its words are in the
+  i18n files in id, en and ja, in the person's language. One reply per report. It goes
+  through the existing notice paths: the bot on Telegram, or WhatsApp's next-reply queue for
+  a WhatsApp-only person (as the admin's entry fixes do, D89). A reply marks the report
+  done, except "need more detail", which marks it seen.
+- **Retention.** A report marked done is deleted 90 days after it was closed, by `ava purge`.
+  Reopening it clears the date. All of a person's reports go when their account is deleted:
+  the rows cascade from `users`, so every deletion path (their own, the admin's, Block)
+  covers them.
+- **Behind `REPORTS_ON`, off by default** until agreement v8 is live, since reports are new
+  data and v8 carries their clause. Ava, the web back end, the bot and the WhatsApp service
+  read the same switch, like `WEB_SIGNUP_ON` (D94). While it's off, Ava's report routes
+  answer 404, the web hides the button, the bot doesn't know `/lapor`, and WhatsApp reads
+  `lapor` as an ordinary message. A switch rather than holding the merge, so the branch
+  doesn't sit open while v8's lawyer items are settled, and it can be tested on localhost.
+- Migration 0060: the `reports` table.
+
+**The fixed replies** (approved 2026-12-22; the admin sees only the ones that fit the kind):
+
+| Key | For | English |
+|---|---|---|
+| `fixed` | bug | Fixed: the problem you reported is fixed. Thanks for telling us. |
+| `already_known` | bug | Already known: we know about this one and are working on it. |
+| `works_as_intended` | bug | This is how Yosan is meant to work for now. Thanks for checking. |
+| `planned` | idea | Planned: we'll build this. Thanks for the idea. |
+| `not_planned` | idea | Not planned for now: thanks, but we won't build this soon. |
+| `need_detail` | both | We need a bit more detail. Please send a new report saying what you did and what you saw. |
+
+**Considered:**
+
+- A hosted feedback service (Canny, Featurebase, Userback, Sentry's user feedback): none
+  reaches people in Telegram or WhatsApp, which is where most of them are; each would send
+  their words to a third party outside Indonesia that v8 doesn't name; most free tiers are
+  limited or cost money.
+- A self-hosted board (Fider, Formbricks): another container and database on the small
+  shared server, a separate sign-in, and still no chat flows. Fider is AGPL.
+- GitHub Issues: public, so people's words and ids would be published.
+- Forwarding each report to the admin's Telegram, with no inbox: no status, no filter and no
+  reply, and every web and WhatsApp report's text would sit in Telegram.
+- Free-text replies, or replies written by a model: free text would need its own checks and
+  translation, and a model costs money. Both were ruled out when the feature was settled.
+- Holding the merge until v8 instead of a switch: the branch would sit open beside the other
+  Yosan branches for as long as v8 takes.
+
+Approved with the plan: one reply per report, closing it except "need more detail"; the
+alert carries no text; the web's entry is a flag in the header plus a row on Account (the
+phone's way in, since some phone pages draw no header).
+
+So Yosan builds only the glue: one table, a few routes, three small chat flows and one Admin
+page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
+paths.

@@ -13,6 +13,7 @@ const app: typeof appId = {
     businesses: '事業',
     admin: '管理',
     activity: 'Yosan の稼働状況',
+    reports: '報告',
     account: 'アカウント',
     businessEntries: '事業の記録',
     more: 'その他',

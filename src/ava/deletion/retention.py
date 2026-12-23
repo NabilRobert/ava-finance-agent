@@ -10,7 +10,8 @@ mattered for a while:
 - a sign-in link or an invite link past its expiry, and a cached answer past its hour;
 - an Ask message older than 90 days (D37, `chat.py: forget_old_messages`);
 - an email code past its window and a Connect Telegram link past its expiry (D74, D73);
-- an email sign-up that never connected Telegram, 7 days on (`unconnected.py`, plan Q13).
+- an email sign-up that never connected Telegram, 7 days on (`unconnected.py`, plan Q13);
+- a report or idea marked done, 90 days after it closed (D98, agreement v8).
 
 It also closes, as failed, a request still `running` an hour after it started: a question
 whose caller left before its answer began, or whose stream broke on a database error,
@@ -27,10 +28,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.ask.chat import forget_old_messages
 from ava.content.account_tables import chat_connect_codes
 from ava.content.cache_tables import answer_cache
+from ava.content.report_tables import reports
 from ava.content.tables import business_invites, entry_drafts, idempotency_keys, web_signin_tokens
 from ava.deletion.unconnected import forget_unconnected_accounts
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestStatus
+from ava.reports.vocabulary import DONE_RETENTION
 from ava.signin.code_reports import forget_old_report_tokens
 from ava.signin.email_codes import forget_old_codes
 
@@ -59,6 +62,7 @@ class PurgeResult:
     chat_messages: int
     stale_requests: int
     sign_ups: SignUpLeftovers
+    closed_reports: int
 
 
 async def forget_sign_up_leftovers(connection: AsyncConnection, now: datetime) -> SignUpLeftovers:
@@ -95,6 +99,7 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         chat_messages = await forget_old_messages(connection, now)
         stale_requests = await close_stale_requests(connection, now)
         sign_ups = await forget_sign_up_leftovers(connection, now)
+        closed_reports = await forget_closed_reports(connection, now)
     return PurgeResult(
         drafts.rowcount,
         keys.rowcount,
@@ -104,7 +109,16 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         chat_messages,
         stale_requests,
         sign_ups,
+        closed_reports,
     )
+
+
+async def forget_closed_reports(connection: AsyncConnection, now: datetime) -> int:
+    """Deletes the reports marked done more than DONE_RETENTION ago."""
+    forgotten = await connection.execute(
+        delete(reports).where(reports.c.closed_at < now - DONE_RETENTION)
+    )
+    return forgotten.rowcount
 
 
 async def close_stale_requests(connection: AsyncConnection, now: datetime) -> int:

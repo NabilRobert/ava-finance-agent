@@ -36,6 +36,7 @@ from .ava_client import (
     OPERATOR_NAME,
     headers,
 )
+from .report_fakes import reports_on
 from .scripted_model import failing_model, services_with
 from .whatsapp_fixtures import (
     FakeWaha,
@@ -106,10 +107,14 @@ class Talk:
 
 @asynccontextmanager
 async def talk(
-    engine: AsyncEngine, model: FunctionModel | None = None, is_web_signup_on: bool = False
+    engine: AsyncEngine,
+    model: FunctionModel | None = None,
+    is_web_signup_on: bool = False,
+    is_reports_on: bool = False,
 ) -> AsyncGenerator[Talk]:
     """The service and Ava wired together. `model` answers questions; by default it fails.
-    Web sign-up's switch is off, as in production until it is tested (D94)."""
+    Web sign-up's switch is off, as in production until it is tested (D94), and so is
+    reports' (D98) unless `is_reports_on`."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -122,10 +127,17 @@ async def talk(
             web_signup_on=is_web_signup_on,
         )
         ava_app = create_app(settings, engine, services_with(model or failing_model()))
+        ava_app.state.ava = replace(
+            ava_app.state.ava, reports=reports_on() if is_reports_on else None
+        )
         ava_transport = httpx.ASGITransport(app=ava_app)
         waha, alerts, newcomers = FakeWaha(), RecordedAlerts(), RecordedNewcomers()
         service_app = create_whatsapp_app(
-            replace(checked_settings(CALLER_KEY), is_web_signup_on=is_web_signup_on),
+            replace(
+                checked_settings(CALLER_KEY),
+                is_web_signup_on=is_web_signup_on,
+                is_reports_on=is_reports_on,
+            ),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,
             alerts=alerts,

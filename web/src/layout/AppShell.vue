@@ -6,8 +6,10 @@
 // A page may put a kicker over its desktop title in place of the date, and a link to a
 // related page at the header's right (board DesktopAdmin), or its own buttons there
 // (PAGE_ACTIONS, filled by the page: Assets' "Tambah"). After an update, "what's new" opens
-// once (WhatsNew). The Assets item shows once assets are switched on (D58).
-import { ArrowLeft } from 'lucide-vue-next'
+// once (WhatsNew). The Assets item shows once assets are switched on (D58). While reports are
+// on (D98), the header's flag opens "Laporkan / Usulkan" with the page's path, and the
+// admin's sidebar counts the new ones beside Reports.
+import { ArrowLeft, Flag } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -15,6 +17,7 @@ import { greetingKey, longDate } from '@/lib/dates'
 import { assetsState, loadAssetsChoice } from '@/lib/assets'
 import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
+import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
 import BottomNav from './BottomNav.vue'
@@ -23,10 +26,11 @@ import SideNav from './SideNav.vue'
 
 // Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
 const WhatsNew = defineAsyncComponent(() => import('@/components/ui/WhatsNew.vue'))
+const ReportDialog = defineAsyncComponent(() => import('@/components/reports/ReportDialog.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").
-const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin', activity: 'nav.admin' }
+const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin', activity: 'nav.admin', reports: 'nav.admin' }
 // A page's link to a related page, at its desktop header's right (Admin → Proses Yosan).
 const HEADER_LINKS: Record<string, string> = { admin: 'activity' }
 // Pages whose phone design has no page title (Home, Ask and Proses Yosan draw their own).
@@ -53,14 +57,21 @@ function greeting(): string {
   return name ? t('home.greetingNamed', { greeting: timeOfDay, name }) : timeOfDay
 }
 
+// Only someone let in may send one: Yosan refuses the others (D98).
+const canReport = computed(() => props.viewer.isApproved && props.viewer.hasReports === true)
+const badges = computed(() => ({ reports: reportsState.newCount }))
+
 onMounted(() => {
   showIfNew()
   if (props.viewer.isApproved) void loadAssetsChoice()
+  // The badge is a nicety: a failed count leaves it hidden, and Reports itself says why.
+  if (props.viewer.isAdmin && props.viewer.hasReports) void loadNewCount().catch(() => undefined)
 })
 
 const isUnderMore = computed(() => MORE.includes(String(route.name)))
 // Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
-const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet'] // a person's own holdings only (D51)
+// Assets and the Sheet are a person's own holdings only (D51); Reports is everyone's (D98).
+const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet', 'reports']
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const routeName = computed(() => String(route.name ?? ''))
 const kicker = computed(() => KICKER_KEYS[routeName.value])
@@ -78,7 +89,7 @@ const title = computed(() => {
 
 <template>
   <div class="flex min-h-dvh">
-    <SideNav :pages="sidebarPages" :show-scope="viewer.isApproved" @signed-out="emit('signed-out')" />
+    <SideNav :pages="sidebarPages" :show-scope="viewer.isApproved" :badges="badges" @signed-out="emit('signed-out')" />
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
@@ -101,6 +112,17 @@ const title = computed(() => {
         </div>
         <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
         <div :id="PAGE_ACTIONS" class="flex shrink-0 items-center gap-2 empty:hidden" />
+        <button
+          v-if="canReport"
+          type="button"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink shadow-[0_2px_8px_rgb(0_0_0/0.08)]"
+          :aria-label="$t('reports.open')"
+          :title="$t('reports.open')"
+          data-test="open-report"
+          @click="openReportForm"
+        >
+          <Flag class="size-5" aria-hidden="true" />
+        </button>
         <RouterLink
           v-if="headerLink"
           :to="headerLink.path"
@@ -119,5 +141,6 @@ const title = computed(() => {
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
+    <ReportDialog v-if="reportsState.isFormOpen" :page="route.path" @close="closeReportForm" />
   </div>
 </template>

@@ -90,6 +90,7 @@ def purge() -> None:
         f"{sign_ups.unconnected_accounts} email accounts never connected to Telegram, "
         f"{sign_ups.report_tokens} code report tokens"
     )
+    typer.echo(f"purged {result.closed_reports} reports done more than 90 days ago")
 
 
 @app.command(name="deletions-reapply")

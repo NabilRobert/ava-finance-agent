@@ -66,6 +66,9 @@ class WebSettings(BaseSettings):
     # the server's files until WhatsApp is live and the sign-up was tested by hand. It needs
     # EMAIL_SIGNIN_ON too, and Ava reads the same WEB_SIGNUP_ON and refuses on its own.
     web_signup_on: bool = Field(default=False, validation_alias="WEB_SIGNUP_ON")
+    # Whether the page offers "Laporkan / Usulkan" and the admin's inbox (D98); Ava, the bot
+    # and WhatsApp read the same REPORTS_ON. Off until agreement v8 is live.
+    reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
 
     @model_validator(mode="after")
     def refuse_test_turnstile_on_server(self) -> Self:

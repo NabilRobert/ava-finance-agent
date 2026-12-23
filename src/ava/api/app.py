@@ -8,7 +8,7 @@ api/people_telegram.py. The entries' routes are in api/entries.py, attaching, op
 deleting receipts in api/receipts.py, businesses and approvals in api/people.py, and the
 admin's activity dashboard in api/activity.py, the Ask conversation's thread in
 api/chat.py, the user agreement in api/agreement.py, and a person's home currency in
-api/currency.py.
+api/currency.py, and reports and the admin's inbox of them in api/reports.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -56,6 +56,9 @@ from ava.api.people_list import router as people_list_router
 from ava.api.people_telegram import router as people_telegram_router
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
+from ava.api.reports import admin_router as report_inbox_router
+from ava.api.reports import reports_setup
+from ava.api.reports import router as reports_router
 from ava.api.saved_entries import router as saved_entries_router
 from ava.api.setup import router as setup_router
 from ava.api.shared import (
@@ -175,6 +178,8 @@ ROUTERS = (
     sheet_manage_router,
     sheet_entries_router,
     whatsapp_router,
+    reports_router,
+    report_inbox_router,
 )
 
 
@@ -219,6 +224,7 @@ def create_app(
         whatsapp_number=settings.whatsapp_number,
         email_sender=sender_from(settings),  # None until Resend's key and address are set (D86)
         is_web_signup_on=settings.web_signup_on,
+        reports=reports_setup(settings),
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))

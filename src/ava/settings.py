@@ -98,6 +98,11 @@ class AvaSettings(BaseSettings):
     # server's files until WhatsApp is live and the sign-up was tested by hand; the web back
     # end reads the same WEB_SIGNUP_ON, and Ava refuses on its own while it is off.
     web_signup_on: bool = Field(default=False, validation_alias="WEB_SIGNUP_ON")
+    # Whether people may send reports and ideas (D98). Off by default until agreement v8,
+    # which names them, is live; the web, the bot and WhatsApp read the same REPORTS_ON.
+    reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # The deployed commit, stamped on each report (D98); the deploy sets it.
+    app_version: str = Field(default="dev", validation_alias="APP_VERSION", max_length=40)
 
     @field_validator("model_base_url", "embedding_base_url")
     @classmethod

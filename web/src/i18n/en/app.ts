@@ -13,6 +13,7 @@ const app: typeof appId = {
     businesses: 'Businesses',
     admin: 'Admin',
     activity: 'Yosan at work',
+    reports: 'Reports',
     account: 'Account',
     businessEntries: 'Business entries',
     more: 'More',
