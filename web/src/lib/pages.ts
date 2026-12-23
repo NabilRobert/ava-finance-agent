@@ -36,6 +36,10 @@ function page(name: string, path: string, icon: Component, load: Page['load'], a
   return { name, path, label: `nav.${name}`, icon, audience, load }
 }
 
+// The About page's name: App.vue shows a public About to anyone without Yosan's pages,
+// as the sign-in email links here (its "What is Yosan?").
+export const ABOUT = 'about'
+
 export const PAGES: Page[] = [
   page('home', '/', House, () => import('@/pages/HomePage.vue')),
   page('entries', '/entries', List, () => import('@/pages/EntriesPage.vue')),
@@ -49,7 +53,7 @@ export const PAGES: Page[] = [
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
   page('reports', '/admin/reports', Inbox, () => import('@/pages/ReportsPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
-  page('about', '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
+  page(ABOUT, '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
   page('more', '/more', Ellipsis, () => import('@/pages/MorePage.vue')),
 ]
 

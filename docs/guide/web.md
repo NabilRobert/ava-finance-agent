@@ -462,6 +462,11 @@ flowchart TD
     as a newcomer signs out; anyone else keeps their data and may delete it.
     `/terms` (`web/src/pages/TermsPage.vue`) shows the text to anyone; the
     Markdown is read into blocks by `web/src/lib/agreement.ts`, never set as HTML.
+    `/about` is public too, because the sign-in code email's "What is Yosan?" links
+    there: `App.vue` shows `web/src/pages/PublicAboutPage.vue` (in the sign-in
+    screens' `WelcomeLayout`) to anyone without Yosan's pages, and `AboutPage.vue`
+    inside the app to everyone else. The sign-in screens' foot (`WelcomeFooter.vue`)
+    links to it too. Its words are in `web/src/i18n/*/about.ts`.
     From v5 the text says when people are asked again (D49): only for a new kind of
     data, a new recipient, or a new operator or country; any other change is told once,
     and a feature that uses data in a new way ships switched off.
