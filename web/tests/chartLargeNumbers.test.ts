@@ -122,6 +122,31 @@ describe('a month of very large spending', () => {
     expect(Math.max(now.y, last.y)).toBeLessThanOrEqual(HIGH)
   })
 
+  // A total moved under its point can sit across a line: it is drawn after both lines, ringed
+  // in the card's colour, so the line goes behind it.
+  it('draws both totals over the lines, each with a halo', () => {
+    const chart = paceChart(spiked)
+    const drawn = chart.findAll('path, text').map((element) => element.attributes('data-test') ?? '')
+    expect(drawn.indexOf('pace-last-total')).toBeGreaterThan(drawn.lastIndexOf(''))
+    for (const total of ['pace-now', 'pace-last-total']) {
+      expect(chart.get(`[data-test=${total}]`).attributes('paint-order')).toBe('stroke')
+    }
+  })
+
+  it('hides last month’s total with its line', () => {
+    const chart = mount(PaceChart, {
+      props: {
+        thisMonth: spiked,
+        lastMonth: runningMonth(30, 400_000_000, 0, 0),
+        daysInMonth: 31,
+        currency: 'IDR',
+        label: 'pace',
+        isLastMonthHidden: true,
+      },
+    })
+    expect(chart.get('[data-test=pace-last-total]').element.parentElement?.classList).toContain('opacity-0')
+  })
+
   it('keeps today’s total to the right of its dot early in the month', () => {
     const total = paceChart(spiked).get('[data-test=pace-now]')
     expect(total.attributes('text-anchor')).toBe('start')
