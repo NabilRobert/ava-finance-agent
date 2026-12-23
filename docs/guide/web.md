@@ -37,7 +37,8 @@ flowchart TD
    alone, so the panel never covers its buttons. Its foot (`WelcomeFooter.vue`) credits the maker
    and links to "What is Yosan?", except on screens where a step is under way (the code
    page, a sign-in link, the agreement, setup, Connect Telegram), which pass
-   `hides-about-link`. The emailed-code step is kept for the tab
+   `hides-about-link`; on a phone, "What is Yosan?" takes the privacy line's place, so the
+   foot stays two lines and the sign-in page fits a 390×844 screen in every language. The emailed-code step is kept for the tab
    (`web/src/lib/codeStep.ts`), so a look at the agreement and back finds the code page;
    **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
