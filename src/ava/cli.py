@@ -87,7 +87,8 @@ def purge() -> None:
     sign_ups = result.sign_ups
     typer.echo(
         f"purged {sign_ups.email_codes} email codes, {sign_ups.connect_links} connect links, "
-        f"{sign_ups.unconnected_accounts} email accounts never connected to Telegram"
+        f"{sign_ups.unconnected_accounts} email accounts never connected to Telegram, "
+        f"{sign_ups.report_tokens} code report tokens"
     )
 
 

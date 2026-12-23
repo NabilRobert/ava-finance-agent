@@ -8,9 +8,9 @@ fetched from our server, which would make the email depend on it and on image bl
 
 The code is one text node, spaced with CSS letter-spacing: a long-press or a double-click
 copies exactly the digits. A span per digit or spaces between them would break copying.
-No button, and one link: "What is Yosan?" in the small print (D96). The layout is
-`email_code.html`; the words come only from `CodeEmailParts`, and this file escapes every
-word it inserts. The colours are the default (MOT) theme's.
+No button, and two links in the small print: "Report it" (D97) and "What is Yosan?"
+(D96). The layout is `email_code.html`; the words come only from `CodeEmailParts`, and
+this file escapes every word it inserts. The colours are the default (MOT) theme's.
 """
 
 import base64
@@ -87,7 +87,9 @@ def code_email_html(parts: CodeEmailParts) -> str:
         headline_html=_headline_html(parts),
         code=html.escape(parts.code),
         note_html=_note_html(parts),
-        ignore=html.escape(parts.ignore),
+        not_asked=html.escape(parts.not_asked),
+        report_link=html.escape(parts.report_link),
+        report_url=html.escape(parts.report_url),
         about=html.escape(parts.about),
         about_link=html.escape(parts.about_link),
         about_url=html.escape(parts.about_url),

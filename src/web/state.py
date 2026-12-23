@@ -13,8 +13,8 @@ from web.settings import WebSettings
 from web.turnstile import REFUSE_EVERY_CHECK, TurnstileCheck
 
 # Sends one line to the admin's Telegram, and only to them (D23).
-# Every admin notice carries the admin's buttons (Block, or Approve and Decline).
-NotifyAdmin = Callable[[str, InlineKeyboardMarkup], Awaitable[None]]
+# Most carry the admin's buttons (Block, or Approve and Decline); None sends it without any.
+NotifyAdmin = Callable[[str, InlineKeyboardMarkup | None], Awaitable[None]]
 # Sends a newly approved person the first setup's first step on Telegram (D43): their
 # Telegram id and the language to ask in.
 StartSetup = Callable[[int, str | None], Awaitable[None]]

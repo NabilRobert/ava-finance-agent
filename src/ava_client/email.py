@@ -1,6 +1,6 @@
 """What Ava's email and account routes answer (D73, D74, D92), as the web back end and the bot
 read them. Each mirrors the Pydantic model of the same name in `ava/api/email.py`,
-`ava/api/account_email.py` or `ava/api/account_models.py`."""
+`ava/api/code_reports.py`, `ava/api/account_email.py` or `ava/api/account_models.py`."""
 
 from typing import Literal, TypedDict
 
@@ -14,6 +14,13 @@ class CodeSentResponse(TypedDict):
     status: Literal["sent"]
     minutes: int  # how long the code works
     code_digits: int
+
+
+class CodeReportResponse(TypedDict):
+    """A report link was used (D97), mirroring `ava/api/code_reports.py`."""
+
+    status: Literal["reported"]
+    paused_until: str | None  # None when the token did nothing: used, expired or made up
 
 
 class NewcomerByEmailResponse(TypedDict):

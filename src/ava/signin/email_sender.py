@@ -18,10 +18,13 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class CodeEmail:
+    """One sign-in code email, as the sender is asked to send it."""
+
     to: str  # the address as the person typed it
     code: str
     minutes: int  # how long the code works, said in the email
     language: str  # "id", "en" or "ja", the page's language when the code was asked for
+    report_token: str  # the one-time token of its "Report it" link, never the code (D97)
 
 
 class SendingRefused(Exception):

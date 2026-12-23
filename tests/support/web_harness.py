@@ -182,7 +182,7 @@ async def web_for(
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
 
-    async def record(text: str, _buttons: InlineKeyboardMarkup) -> None:
+    async def record(text: str, _buttons: InlineKeyboardMarkup | None) -> None:
         notices.append(text)
 
     async def record_setup(telegram_user_id: int, language: str | None) -> None:

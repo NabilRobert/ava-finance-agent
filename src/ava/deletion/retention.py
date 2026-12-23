@@ -31,6 +31,7 @@ from ava.content.tables import business_invites, entry_drafts, idempotency_keys,
 from ava.deletion.unconnected import forget_unconnected_accounts
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestStatus
+from ava.signin.code_reports import forget_old_report_tokens
 from ava.signin.email_codes import forget_old_codes
 
 DRAFT_RETENTION: Final = timedelta(days=7)  # its buttons in Telegram then say it's gone
@@ -45,6 +46,7 @@ class SignUpLeftovers:
     email_codes: int
     connect_links: int
     unconnected_accounts: int
+    report_tokens: int  # code emails' "Report it" tokens past their week (D97)
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,7 @@ async def forget_sign_up_leftovers(connection: AsyncConnection, now: datetime) -
         await forget_old_codes(connection, now),
         connect_links.rowcount,
         await forget_unconnected_accounts(connection, now),
+        await forget_old_report_tokens(connection, now),
     )
 
 

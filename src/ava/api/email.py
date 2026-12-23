@@ -18,7 +18,8 @@ alike, and a right code for an inbox on no account answers "unregistered": only 
 holding that inbox's code learns it has no account, and nothing is kept until they accept
 the agreement (D94). A wrong password and an unknown email answer the same 401. Forgot
 password uses the same code, asked for the same way, so it has the same limits and the
-same answer for everyone.
+same answer for everyone. An inbox whose owner reported a code (D97) is paused for a day:
+it answers and counts like any other, and nothing is sent.
 """
 
 import logging
@@ -32,6 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
+from ava.api.code_reports import code_email
 from ava.api.shared import AvaState, state_of
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.email_accounts import (
@@ -51,7 +53,7 @@ from ava.signin.email_codes import (
     spend_email_code,
     withdraw_email_code,
 )
-from ava.signin.email_sender import CodeEmail, EmailSender, SendingRefused
+from ava.signin.email_sender import EmailSender, SendingRefused
 from ava.signin.passwords import (
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
@@ -194,11 +196,15 @@ def signed_in_response(person: SignedInPerson) -> SignedInResponse:
     )
 
 
-async def _send_after_answering(sender: EmailSender, email: CodeEmail) -> None:
+async def _send_after_answering(
+    state: AvaState, sender: EmailSender, address: str, issued: IssuedCode, language: str
+) -> None:
     """A sign-in code's send, after the answer went: a refusal can't change what the asker
     sees, which would tell a known inbox apart. Only the log says so. The code stays
     counted: giving it back, as Account's add-email does, would let a known inbox ask more
-    often than an unknown one while the sender refuses, which tells them apart too (bug 80)."""
+    often than an unknown one while the sender refuses, which tells them apart too (bug 80).
+    Its report token is saved here too, so the answer never waits on it (D97)."""
+    email = await code_email(state, address, issued.code, code_minutes(), language)
     try:
         await sender.send_code(email)
     except SendingRefused:
@@ -217,9 +223,9 @@ async def send_email_code(
         return too_many(issued)
     async with state.engine.connect() as connection:
         is_on_an_account = await account_of(connection, address) is not None
-    if is_on_an_account or state.is_web_signup_on:
-        email = CodeEmail(address, issued.code, code_minutes(), body.language)
-        background.add_task(_send_after_answering, sender, email)
+    is_wanted = is_on_an_account or state.is_web_signup_on
+    if is_wanted and not issued.is_paused:
+        background.add_task(_send_after_answering, state, sender, address, issued, body.language)
     return code_sent()
 
 

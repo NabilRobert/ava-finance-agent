@@ -2,12 +2,14 @@
 
 One set of words makes both parts of the email: the plain text (for clients that block
 HTML, and for spam filters) and the HTML (`email_html.py`), so the two always say the same.
-There is no link and no button: the code is typed on the page that asked for it, and a
-code email with a sign-in button looks like phishing (D96). The code is in the subject too,
-so it shows in a phone's notification. Then what to do with an email nobody asked for,
-and a small footer: what Yosan is (in v7's own words) with a link to the web app's page
-about it, and that Yosan never asks for a code, the usual way a code is tricked out of
-someone. That link is the email's only one: plain small print, not a sign-in button.
+There is no button and no sign-in link: the code is typed on the page that asked for it,
+and a code email with a sign-in button looks like phishing (D96). The code is in the
+subject too, so it shows in a phone's notification. Then "Didn't ask for a code? Report
+it": a link with a one-time report token, never the code, that pauses codes to the
+address for a day (D97). The token sits after `#`, so browsers never send it to a server
+or in a Referer; the page posts it. Then a small footer: what Yosan is (in v7's own
+words) with a link to the web app's page about it, and that Yosan never asks for a code,
+the usual way a code is tricked out of someone. Both links are plain small print.
 
 `**two stars**` around words make them bold in the HTML; the plain text drops the stars.
 """
@@ -21,6 +23,7 @@ DEFAULT_LANGUAGE = "id"  # Yosan's first language, if a code is ever asked for i
 SIGN_OFF = "Yosan"  # the product's name, the same in every language
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 ABOUT_PATH = "/about"  # the web app's public "What is Yosan" page (D96)
+REPORT_PATH = "/report"  # the web app's public page that uses a report token (D97)
 
 
 @dataclass(frozen=True)
@@ -29,7 +32,8 @@ class CodeEmailWords:
     headline: str
     highlight: str  # the phrase of `headline` shown on a highlight, as in the design
     note: str  # how long the code works and where to type it; with {minutes}, and **bold**
-    ignore: str
+    not_asked: str  # "Didn't ask for a code?", before the report link
+    report_link: str  # the words of the report link
     about: str  # the footer: what Yosan is
     about_link: str  # the words of the link to the about page
     never_asks: str  # the footer: Yosan never asks for the code, so don't share it
@@ -43,7 +47,9 @@ class CodeEmailParts:
     highlight: str
     code: str
     note: str  # still marked with **bold**; email_html.py turns it into <strong>
-    ignore: str
+    not_asked: str
+    report_link: str
+    report_url: str  # with the one-time report token after the #
     about: str
     about_link: str
     about_url: str
@@ -58,7 +64,8 @@ CODE_EMAILS = {
         highlight="Kode masuk",
         note="Kode ini berlaku **{minutes} menit** dan hanya bisa dipakai **sekali**. "
         "Ketik di halaman yang memintanya.",
-        ignore="Tidak merasa meminta kode? Abaikan saja email ini.",
+        not_asked="Tidak merasa meminta kode?",
+        report_link="Laporkan",
         about="Yosan adalah pembantu catatan keuangan Anda, di Telegram, WhatsApp, dan web.",
         about_link="Apa itu Yosan?",
         never_asks="Yosan tidak pernah meminta kode ini lewat chat, telepon, atau email. "
@@ -69,7 +76,8 @@ CODE_EMAILS = {
         headline="Your Yosan sign-in code",
         highlight="sign-in code",
         note="It works for **{minutes} minutes**, **once**. Type it on the page that asked for it.",
-        ignore="Didn't ask for a code? You can ignore this email.",
+        not_asked="Didn't ask for a code?",
+        report_link="Report it",
         about="Yosan is a helper for your money records, on Telegram, WhatsApp and the web.",
         about_link="What is Yosan?",
         never_asks="Yosan never asks for this code in a chat, a call or an email. "
@@ -80,7 +88,8 @@ CODE_EMAILS = {
         headline="Yosan のサインインコード",
         highlight="サインインコード",
         note="**{minutes} 分間**、**1 回だけ**使えます。コードを求めたページに入力してください。",
-        ignore="心当たりがない場合は、このメールは無視してください。",
+        not_asked="心当たりがありませんか？",
+        report_link="報告する",
         about="Yosan は、Telegram、WhatsApp、ウェブで使える、お金の記録のためのアシスタントです。",
         about_link="Yosan とは？",
         never_asks="Yosan がチャット・電話・メールでこのコードを尋ねることはありません。"
@@ -99,6 +108,11 @@ def about_url(web_url: str) -> str:
     return f"{web_url.rstrip('/')}{ABOUT_PATH}"
 
 
+def report_url(web_url: str, token: str) -> str:
+    """The report page with `token` after the #, where no server log or Referer sees it."""
+    return f"{web_url.rstrip('/')}{REPORT_PATH}#{token}"
+
+
 def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
     """The subject, the plain text and the pieces of the HTML for `email`, in its language;
     `web_url` is the web app's address, for the footer's link."""
@@ -106,11 +120,12 @@ def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
     words = CODE_EMAILS[language]
     note = words.note.format(minutes=email.minutes)
     about_page = about_url(web_url)
+    report_page = report_url(web_url, email.report_token)
     text = "\n\n".join(
         [
             f"{words.headline}: {email.code}",
             plain(note),
-            words.ignore,
+            f"{words.not_asked} {words.report_link}: {report_page}",
             SIGN_OFF,
             "--",
             f"{words.about} {words.about_link} {about_page}\n{words.never_asks}",
@@ -123,7 +138,9 @@ def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
         highlight=words.highlight,
         code=email.code,
         note=note,
-        ignore=words.ignore,
+        not_asked=words.not_asked,
+        report_link=words.report_link,
+        report_url=report_page,
         about=words.about,
         about_link=words.about_link,
         about_url=about_page,

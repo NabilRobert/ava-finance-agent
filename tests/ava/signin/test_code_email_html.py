@@ -1,5 +1,7 @@
 """The sign-in code email's HTML part (D96): in each language, the code as one copyable
-string, the logo carried inside the email, and no link to click. Nothing is sent."""
+string, the logo carried inside the email, no button, and two small links: "Report it"
+with a one-time token that is never the code (D97), and "What is Yosan?". Nothing is
+sent."""
 
 import base64
 import html
@@ -17,10 +19,12 @@ LANGUAGES = sorted(CODE_EMAILS)
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 WEB_URL = "https://yosan.example.com/"  # a trailing slash, as a setting may have
 ABOUT_PAGE = "https://yosan.example.com/about"
+REPORT_TOKEN = "kH3v-made-up-report-token_9QxZ"  # noqa: S105 (a made-up test token)
+REPORT_PAGE = f"https://yosan.example.com/report#{REPORT_TOKEN}"
 
 
 def _email(language: str) -> CodeEmail:
-    return CodeEmail("rina@example.com", CODE, 10, language)
+    return CodeEmail("rina@example.com", CODE, 10, language, REPORT_TOKEN)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -29,8 +33,8 @@ def test_each_language_sends_an_html_part_beside_the_plain_text(language: str) -
     words = CODE_EMAILS[language]
     assert sent["html"].startswith("<!DOCTYPE html>")
     assert f'lang="{language}"' in sent["html"]
-    assert html.escape(words.ignore) in sent["html"]
-    assert words.ignore in sent["text"]
+    assert html.escape(words.not_asked) in sent["html"]
+    assert words.not_asked in sent["text"]
     assert "**" not in sent["text"]
 
 
@@ -43,13 +47,26 @@ def test_the_code_appears_once_as_one_unbroken_string(language: str) -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_only_link_is_what_is_yosan_and_there_is_no_button(language: str) -> None:
+def test_the_links_are_report_it_and_what_is_yosan_and_there_is_no_button(language: str) -> None:
     parts = code_email_parts(_email(language), WEB_URL)
     page = code_email_html(parts)
-    assert re.findall(r'href="([^"]*)"', page) == [ABOUT_PAGE]
+    assert re.findall(r'href="([^"]*)"', page) == [REPORT_PAGE, ABOUT_PAGE]
+    assert f">{html.escape(parts.report_link)}</a>" in page
     assert f">{html.escape(parts.about_link)}</a>" in page
     assert "<button" not in page
     assert f"{parts.about_link} {ABOUT_PAGE}" in parts.text
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_report_link_carries_its_token_and_never_the_code(language: str) -> None:
+    parts = code_email_parts(_email(language), WEB_URL)
+    report_links = [link for link in re.findall(r"https://\S+", parts.text) if "/report" in link]
+    assert report_links == [REPORT_PAGE]
+    for link in [*report_links, *re.findall(r'href="([^"]*)"', code_email_html(parts))]:
+        assert CODE not in link
+    # After the #, so the browser never sends the token to a server or in a Referer.
+    assert parts.report_url.endswith(f"/report#{REPORT_TOKEN}")
+    assert f"{parts.not_asked} {parts.report_link}: {REPORT_PAGE}" in parts.text
 
 
 def test_the_logo_is_attached_inline_and_shown_by_its_content_id() -> None:

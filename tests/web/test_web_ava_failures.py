@@ -30,7 +30,7 @@ async def browser_for(ava: AvaHandler) -> AsyncGenerator[httpx.AsyncClient]:
     """The web back end in front of a fake Ava; an unhandled error comes back as a 500."""
     ava_http = httpx.AsyncClient(transport=httpx.MockTransport(ava), base_url="http://ava")
 
-    async def ignore(_text: str, _buttons: InlineKeyboardMarkup) -> None:
+    async def ignore(_text: str, _buttons: InlineKeyboardMarkup | None) -> None:
         return None
 
     app = create_web_app(web_settings(), ava_http, ignore)

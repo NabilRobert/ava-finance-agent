@@ -18,6 +18,9 @@ goes; it is refused while the email is the account's only way in.
 An email on the blocked list (a blocked person the purge deleted, bug 86) can't be added
 back by a new account: the right code then answers 410 like a used one, and the code is
 spent. Sending the code is unchanged, so nothing shows that someone was blocked.
+
+An inbox whose owner reported a code (D97) is paused for a day: asking answers as sent and
+nothing goes, so a signed-in stranger can't keep mailing someone else's inbox.
 """
 
 import uuid
@@ -29,6 +32,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava.agreement import Language
+from ava.api.code_reports import code_email
 from ava.api.email import (
     CODE_GONE,
     MAX_EMAIL_TYPED,
@@ -52,7 +56,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.signin.email_accounts import has_chat, remove_email, set_email, set_password_hash
 from ava.signin.email_address import email_key
 from ava.signin.email_codes import TooManyCodes
-from ava.signin.email_sender import CodeEmail, SendingRefused
+from ava.signin.email_sender import SendingRefused
 from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.signin.password_notices import queue_password_notice, remove_password_after_not_me
 from ava.signin.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
@@ -129,8 +133,11 @@ async def send_add_email_code(
     if isinstance(issued, TooManyCodes):
         return too_many(issued)
     sent = code_sent()
+    if issued.is_paused:
+        return sent
+    email = await code_email(state, address, issued.code, sent.minutes, body.language)
     try:
-        await sender.send_code(CodeEmail(address, issued.code, sent.minutes, body.language))
+        await sender.send_code(email)
     except SendingRefused:
         await take_back_code(state, email_key(address), issued)
         return JSONResponse({"detail": SENDING_PAUSED, "reason": PAUSED_REASON}, 503)

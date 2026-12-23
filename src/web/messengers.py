@@ -33,7 +33,7 @@ NO_MESSENGERS = Messengers()
 def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyAdmin:
     """Messages the admin, and only the admin; a failed notice never fails the request."""
 
-    async def notify(text: str, buttons: InlineKeyboardMarkup) -> None:
+    async def notify(text: str, buttons: InlineKeyboardMarkup | None) -> None:
         if bot is None or admin_telegram_id is None:
             return
         try:
