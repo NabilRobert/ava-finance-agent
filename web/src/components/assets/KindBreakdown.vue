@@ -5,9 +5,11 @@
 // a line on what liquid means; what is owed follows under a line, below zero and in the
 // danger colour. A custom kind (D61) is its own row, by its name and in its own colour.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Worth } from '@/lib/assets'
 import { kindShares, liquidParts, type KindShare, type LiquidPart } from '@/lib/holdingLines'
 import { formatMoney } from '@/lib/money'
+import { percentText } from '@/lib/shares'
 
 // One row of the list: a group's heading (part) or a kind (share). isFirstOwed draws the
 // line above what is owed.
@@ -21,6 +23,7 @@ interface Row {
 const MIN_SEGMENT_PX = 3 // a tiny share still shows as a sliver
 
 const props = defineProps<{ worth: Worth }>()
+const { t } = useI18n()
 const shares = computed(() => kindShares(props.worth))
 const ownedShares = computed(() => shares.value.filter((share) => share.side === 'owned'))
 const owedShares = computed(() => shares.value.filter((share) => share.side === 'owed'))
@@ -71,7 +74,7 @@ const rows = computed<Row[]>(() => {
         >
           <span class="truncate">{{ $t(`assets.liquid.${row.part.key}`) }}</span>
           <span>{{ formatMoney(row.part.value, worth.home_currency) }}</span>
-          <span class="text-right text-muted">{{ row.part.percent }}%</span>
+          <span class="text-right text-muted">{{ percentText(row.part.percent, t) }}</span>
         </li>
         <li
           v-else-if="row.share"
@@ -84,7 +87,9 @@ const rows = computed<Row[]>(() => {
           <span class="font-semibold" :class="row.share.side === 'owed' ? 'text-neg' : ''">{{
             formatMoney(row.share.value, worth.home_currency)
           }}</span>
-          <span class="text-right text-muted">{{ row.share.percent === null ? '' : `${row.share.percent}%` }}</span>
+          <span class="text-right text-muted">{{
+            row.share.percent === null ? '' : percentText(row.share.percent, t)
+          }}</span>
         </li>
       </template>
     </ul>

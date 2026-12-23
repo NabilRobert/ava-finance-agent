@@ -39,7 +39,9 @@ export default {
     },
     liquid: {
       liquid: '流動資産',
-      share: '資産の{pct}%',
+      share: '資産の{pct}',
+      percent: '{pct}%',
+      underOne: '1%未満',
       notLiquid: '非流動資産',
       note: '流動資産とは、すぐに使えるか、数日以内に売れるお金です。割合は保有資産に対するものです。',
       switch: '流動資産',
