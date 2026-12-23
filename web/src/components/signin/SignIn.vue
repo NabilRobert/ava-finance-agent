@@ -99,6 +99,11 @@ function signedIn(): void {
   emit('signed-in')
 }
 
+// A new code from "Send again": kept as sent now, so its own minutes count (bug 102).
+function resent(sent: CodeStep['sent']): void {
+  if (codeFor.value) codeFor.value = { ...codeFor.value, sent }
+}
+
 function backToEmail(): void {
   lastEmail.value = codeFor.value?.email ?? ''
   codeFor.value = null
@@ -128,6 +133,7 @@ function signIn(): void {
     :is-sign-up-on="isSignUpOn"
     @signed-in="signedIn"
     @change-email="backToEmail"
+    @code-sent="resent"
   />
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
     <div class="flex flex-col gap-[22px] short:gap-3.5">

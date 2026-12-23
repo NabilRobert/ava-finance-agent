@@ -36,7 +36,8 @@ const props = defineProps<{
   isReset?: boolean
   isSignUpOn?: boolean // every address was sent a code, so the page can say so (D94)
 }>()
-const emit = defineEmits<{ 'signed-in': []; 'change-email': [] }>()
+// code-sent: "Send again" sent a new code, so SignIn keeps the step from now (bug 102).
+const emit = defineEmits<{ 'signed-in': []; 'change-email': []; 'code-sent': [sent: CodeSent] }>()
 const { locale, t } = useI18n()
 const current = ref<CodeSent>(props.sent) // a new code may come with new numbers
 const code = ref('')
@@ -118,6 +119,7 @@ async function sendAgain(): Promise<void> {
   const sent = await send(props.email)
   if (!sent) return
   current.value = sent
+  emit('code-sent', sent)
   isExpired.value = false
   triesLeft.value = null
   isResent.value = true

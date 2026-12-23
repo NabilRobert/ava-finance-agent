@@ -9,6 +9,7 @@ import { keepCodeStep, keptCodeStep } from '@/lib/codeStep'
 import * as email from '@/lib/emailSignin'
 import type { Me } from '@/lib/types'
 import App from '@/App.vue'
+import type { TurnstileOptions } from '@/lib/turnstile'
 import { createAvaRouter } from '@/router'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -23,6 +24,7 @@ vi.mock('@/lib/emailSignin', async (original) => ({
 
 const SIGNED_OUT: Partial<Me> = { signed_in: false, email_signin: true, turnstile_site_key: 'site-key' }
 const SENT = { status: 'sent', minutes: 5, code_digits: 6 } as const
+const MINUTE = 60_000
 const AGREEMENT = { version: 1, language: 'en', text: '# Terms\n\nOnly you read your records.' }
 
 beforeEach(() => {
@@ -81,6 +83,8 @@ describe('"What is Yosan?" in the foot', () => {
 })
 
 describe('the code page', () => {
+  afterEach(() => vi.useRealTimers())
+
   it('is still there after a look at the agreement and Back', async () => {
     const { app, router } = await openApp(SIGNED_OUT)
     await reachCodePage(app)
@@ -91,6 +95,34 @@ describe('the code page', () => {
     await settle()
     expect(isCodePage(app)).toBe(true)
     expect(vi.mocked(email.askEmailCode)).toHaveBeenCalledTimes(1)
+  })
+
+  // "Send again" at minute 4 gives a code that works until minute 9 (bug 102).
+  it('is still there after a resend, a look away and back, while the new code works', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    let widget: TurnstileOptions | null = null // a resend asks the widget for a fresh token
+    window.turnstile = {
+      render: (_element, given) => {
+        widget = given
+        given.callback('token-1')
+        return 'widget'
+      },
+      reset: () => widget?.callback('token-2'),
+      remove: () => undefined,
+    }
+    const { app, router } = await openApp(SIGNED_OUT)
+    await reachCodePage(app)
+    vi.advanceTimersByTime(4 * MINUTE)
+    await flushPromises() // the resend pause is over
+    await app.get('[data-test=resend]').trigger('click')
+    await flushPromises()
+    vi.setSystemTime(Date.now() + 2 * MINUTE)
+    await router.push('/terms')
+    await settle()
+    await router.push('/')
+    await settle()
+    expect(isCodePage(app)).toBe(true)
+    expect(vi.mocked(email.askEmailCode)).toHaveBeenCalledTimes(2)
   })
 
   it('is forgotten on going back to change the address', async () => {
