@@ -6,7 +6,7 @@ export default {
     rowNote: 'Ceritakan masalah, atau usulkan ide. Kami membaca semuanya.',
     title: 'Laporkan masalah atau usulkan ide',
     kindLabel: 'Ini tentang apa?',
-    kinds: { bug: 'Masalah', idea: 'Ide' },
+    kinds: { bug: 'Masalah', idea: 'Ide', code: 'Kode masuk' },
     textLabel: { bug: 'Apa yang salah?', idea: 'Apa idemu?' },
     textHint: {
       bug: 'Apa yang kamu lakukan, dan apa yang kamu lihat.',
@@ -28,7 +28,7 @@ export default {
     statusFilter: 'Status',
     all: 'Semua',
     statuses: { new: 'Baru', seen: 'Dilihat', done: 'Selesai' },
-    channels: { web: 'Web', telegram: 'Telegram', whatsapp: 'WhatsApp' },
+    channels: { web: 'Web', telegram: 'Telegram', whatsapp: 'WhatsApp', email: 'Email kode' },
     from: 'dari {who}',
     onPage: 'di {page}',
     version: 'versi {version}',
@@ -39,6 +39,11 @@ export default {
     replyNote: 'Satu balasan tetap. Mereka membacanya dalam bahasa mereka sendiri.',
     sendReply: 'Kirim balasan',
     replied: 'Dibalas {when}:',
+    referenceShown: '#{reference}',
+    findReference: 'Cari #nomor',
+    reason: 'Alasan',
+    reasonNote: 'Mereka membacanya persis seperti yang kamu tulis, di bawah keputusannya.',
+    reasonShown: 'Alasan: {reason}',
     empty: 'Belum ada apa-apa',
     emptyNote: 'Masalah dan ide yang dikirim orang muncul di sini.',
     loadFailed: 'Laporan tidak bisa dimuat',
@@ -51,6 +56,8 @@ export default {
       not_planned: 'Belum direncanakan: terima kasih, tapi belum akan kami buat dalam waktu dekat.',
       need_detail:
         'Kami perlu sedikit detail lagi. Kirim laporan baru yang menyebutkan apa yang kamu lakukan dan apa yang kamu lihat.',
+      approved: 'Disetujui: kode masuk ke emailmu tetap dihentikan selama sehari penuh.',
+      rejected: 'Tidak disetujui: kode masuk ke emailmu bisa dipakai lagi sekarang.',
     },
   },
 }

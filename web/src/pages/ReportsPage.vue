@@ -1,24 +1,25 @@
 <script setup lang="ts">
-// Admin → Reports (D98): the problems and ideas people sent, newest first, picked by kind
-// and status, with how many are new. Each card changes its status or note, or sends one
-// fixed reply; the list then loads again, so the badge and the order stay true. Shown only
-// while REPORTS_ON is on; for the admin only (pages.ts).
+// Admin → Reports (D98): the problems and ideas people sent, and the sign-in codes reported
+// from code emails (D97), newest first, picked by kind and status or found by the
+// reference a person quotes, with how many are new. Each card changes its status or note,
+// or sends one reply; the list then loads again, so the badge and the order stay true.
+// Shown only while REPORTS_ON is on; for the admin only (pages.ts).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { failureMessage } from '@/lib/failure'
 import type { Option } from '@/lib/options'
 import {
-  REPORT_KINDS,
+  INBOX_KINDS,
   REPORT_STATUSES,
   changeReport,
   loadInbox,
   replyToReport,
   type Inbox,
   type InboxFilter,
-  type ReplyKey,
+  type InboxKind,
   type ReportChange,
-  type ReportKind,
+  type ReportReply,
   type ReportStatus,
 } from '@/lib/reports'
 import ReportCard from '@/components/reports/ReportCard.vue'
@@ -29,22 +30,23 @@ import ProblemNote from '@/components/ui/ProblemNote.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 const { t } = useI18n()
-const kind = ref<ReportKind | ''>('')
+const kind = ref<InboxKind | ''>('')
 const status = ref<ReportStatus | ''>('')
+const reference = ref('') // set when the admin presses Enter or leaves the box, not per key
 const inbox = ref<Inbox | null>(null)
 const isLoading = ref(true)
 const hasFailed = ref(false)
 const { isBusy, problem, run } = useBusyAction(failureMessage)
 
-const kinds = computed<Option<ReportKind | ''>[]>(() => [
+const kinds = computed<Option<InboxKind | ''>[]>(() => [
   { value: '', label: t('reports.all') },
-  ...REPORT_KINDS.map((value) => ({ value, label: t(`reports.kinds.${value}`) })),
+  ...INBOX_KINDS.map((value) => ({ value, label: t(`reports.kinds.${value}`) })),
 ])
 const statuses = computed<Option<ReportStatus | ''>[]>(() => [
   { value: '', label: t('reports.all') },
   ...REPORT_STATUSES.map((value) => ({ value, label: t(`reports.statuses.${value}`) })),
 ])
-const filter = computed<InboxFilter>(() => ({ kind: kind.value, status: status.value }))
+const filter = computed<InboxFilter>(() => ({ kind: kind.value, status: status.value, reference: reference.value }))
 
 async function load(): Promise<void> {
   isLoading.value = true
@@ -62,8 +64,8 @@ async function change(reportId: string, reportChange: ReportChange): Promise<voi
   if (await run(() => changeReport(reportId, reportChange))) await load()
 }
 
-async function reply(reportId: string, key: ReplyKey): Promise<void> {
-  if (await run(() => replyToReport(reportId, key))) await load()
+async function reply(reportId: string, answer: ReportReply): Promise<void> {
+  if (await run(() => replyToReport(reportId, answer))) await load()
 }
 
 onMounted(load)
@@ -75,6 +77,14 @@ watch(filter, load)
     <div class="flex flex-wrap items-center gap-3">
       <SegmentedControl v-model="kind" :options="kinds" :label="$t('reports.kindFilter')" dense />
       <SegmentedControl v-model="status" :options="statuses" :label="$t('reports.statusFilter')" dense />
+      <input
+        v-model.lazy="reference"
+        type="search"
+        class="field h-10 w-40"
+        :aria-label="$t('reports.findReference')"
+        :placeholder="$t('reports.findReference')"
+        data-test="reference-filter"
+      />
       <span
         v-if="inbox && inbox.new_count > 0"
         class="rounded-full bg-brand px-3 py-1 text-[13px] font-bold text-on-brand"

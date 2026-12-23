@@ -9,12 +9,20 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import type { Option } from '@/lib/options'
-import { MAX_REPORT_CHARS, REPORT_KINDS, reportFailure, sendReport, type ReportKind } from '@/lib/reports'
+import {
+  MAX_REPORT_CHARS,
+  REPORT_KINDS,
+  isWithinLimit,
+  reportFailure,
+  sendReport,
+  type ReportKind,
+} from '@/lib/reports'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 import ProblemNote from '@/components/ui/ProblemNote.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import SheetHead from '@/components/ui/SheetHead.vue'
+import ReportTextField from './ReportTextField.vue'
 
 const props = defineProps<{ page: string }>() // the path the form was opened on
 const emit = defineEmits<{ close: [] }>()
@@ -27,9 +35,7 @@ const isSent = ref(false)
 const kinds = computed<Option<ReportKind>[]>(() =>
   REPORT_KINDS.map((value) => ({ value, label: t(`reports.kinds.${value}`) })),
 )
-const length = computed(() => text.value.trim().length)
-const isTooLong = computed(() => length.value > MAX_REPORT_CHARS)
-const canSend = computed(() => length.value > 0 && !isTooLong.value && !isBusy.value)
+const canSend = computed(() => isWithinLimit(text.value, MAX_REPORT_CHARS) && !isBusy.value)
 
 async function send(): Promise<void> {
   if (!canSend.value) return
@@ -48,28 +54,12 @@ async function send(): Promise<void> {
       </template>
       <form v-else class="flex flex-col gap-4" @submit.prevent="send">
         <SegmentedControl v-model="kind" :options="kinds" :label="$t('reports.kindLabel')" stretch />
-        <label class="flex flex-col gap-1.5">
-          <span class="text-[15px] font-semibold">{{ $t(`reports.textLabel.${kind}`) }}</span>
-          <textarea
-            v-model="text"
-            rows="5"
-            class="field min-h-32 resize-y py-3 leading-normal"
-            :placeholder="$t(`reports.textHint.${kind}`)"
-            :aria-invalid="isTooLong"
-            data-test="report-text"
-          />
-          <span
-            class="self-end text-[13px]"
-            :class="isTooLong ? 'font-semibold text-neg' : 'text-muted'"
-            data-test="report-count"
-          >
-            {{
-              isTooLong
-                ? $t('reports.tooLong', { limit: MAX_REPORT_CHARS })
-                : $t('reports.count', { n: length, limit: MAX_REPORT_CHARS })
-            }}
-          </span>
-        </label>
+        <ReportTextField
+          v-model="text"
+          :label="$t(`reports.textLabel.${kind}`)"
+          :placeholder="$t(`reports.textHint.${kind}`)"
+          :limit="MAX_REPORT_CHARS"
+        />
         <p class="m-0 text-[13px] leading-[1.45] text-muted">{{ $t('reports.privacy') }}</p>
         <ProblemNote v-if="problem" :text="problem" />
         <div class="flex flex-col gap-2.5">

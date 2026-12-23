@@ -1,7 +1,8 @@
 // "Report / Suggest" and the admin's inbox (D98): the form sends the kind, the text and the
 // page, counts to 2,000 and says Yosan's refusals in words; the inbox counts the new ones,
 // offers only the fixed replies that fit, and saves a status, a note or a reply, then loads
-// again; and Reports shows in the navigation only while REPORTS_ON is on.
+// again; a sign-in code report (D97) is approved or rejected only with a reason; and Reports
+// shows in the navigation only while REPORTS_ON is on.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
@@ -26,6 +27,7 @@ beforeEach(() => {
 
 const REPORT: InboxReport = {
   report_id: 'r1',
+  reference: '3F2A6C',
   user_id: 'u1',
   kind: 'bug',
   text: 'The summary chart is blank',
@@ -38,7 +40,21 @@ const REPORT: InboxReport = {
   note: null,
   reply: null,
   replied_at: null,
+  reason: null,
   replies: ['fixed', 'already_known', 'works_as_intended', 'need_detail'],
+  reasoned_replies: [],
+}
+
+const CODE_REPORT: InboxReport = {
+  ...REPORT,
+  report_id: 'c1',
+  reference: 'K7Q2MX',
+  kind: 'code',
+  text: "I wasn't signing in",
+  channel: 'email',
+  page: null,
+  replies: ['approved', 'rejected'],
+  reasoned_replies: ['approved', 'rejected'],
 }
 
 function dialog() {
@@ -106,7 +122,26 @@ describe('a report in the inbox', () => {
     expect(card.text()).toContain('Fixed: the problem you reported is fixed.')
     await options[0]!.setValue(true)
     await card.find('[data-test="send-reply"]').trigger('click')
-    expect(card.emitted('reply')).toEqual([['fixed']])
+    expect(card.emitted('reply')).toEqual([[{ reply: 'fixed' }]])
+    expect(card.find('[data-test="report-reason-field"]').exists()).toBe(false)
+  })
+
+  it("sends a code report's decision only with a reason, trimmed", async () => {
+    const card = mount(ReportCard, { props: { report: CODE_REPORT, isBusy: false } })
+    await card.findAll('input[type="radio"]')[1]!.setValue(true)
+    const send = card.find('[data-test="send-reply"]')
+    expect(send.attributes('disabled')).toBeDefined()
+    await card.find('[data-test="report-reason-field"]').setValue('  Many addresses from one place  ')
+    await send.trigger('click')
+    expect(card.emitted('reply')).toEqual([[{ reply: 'rejected', reason: 'Many addresses from one place' }]])
+  })
+
+  it('leads with its reference, and shows the reason once decided', () => {
+    const open = mount(ReportCard, { props: { report: CODE_REPORT, isBusy: false } })
+    expect(open.find('[data-test="report-reference"]').text()).toBe('#K7Q2MX')
+    const decided = { ...CODE_REPORT, reply: 'approved' as const, reason: 'Clearly not you', status: 'done' as const }
+    const card = mount(ReportCard, { props: { report: decided, isBusy: false } })
+    expect(card.find('[data-test="report-reason"]').text()).toBe('Reason: Clearly not you')
   })
 
   it('names the page it came from as the navigation does', () => {
@@ -163,7 +198,20 @@ describe('the inbox page', () => {
     const [kindFilter] = page.findAll('[role="radiogroup"]')
     await kindFilter!.findAll('[role="radio"]')[2]!.trigger('click')
     await flushPromises()
-    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/reports', { kind: 'idea', status: '' })
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/reports', { kind: 'idea', status: '', reference: '' })
+  })
+
+  it('finds a report by the reference a person quotes, once Enter is pressed', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(INBOX)
+    const page = mount(ReportsPage)
+    await flushPromises()
+    await page.find('[data-test="reference-filter"]').setValue(' #3f2a6c ')
+    await flushPromises()
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/reports', {
+      kind: '',
+      status: '',
+      reference: '#3f2a6c',
+    })
   })
 })
 
