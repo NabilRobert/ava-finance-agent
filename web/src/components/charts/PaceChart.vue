@@ -10,6 +10,7 @@
 // its dot when it would run past the right edge; when it would then sit on last month's total,
 // the lower of the two goes under its point (lib/chart.ts apartBaselines). Both totals are
 // drawn last, with a halo in the card's colour, so a line passing behind never covers them.
+// The days below span the longer of the two months, so a longer last month stays inside too.
 import { computed } from 'vue'
 import { apartBaselines, axisStep, textWidth, type PointLabel } from '@/lib/chart'
 import { currencySymbol, formatCompact, formatMoney } from '@/lib/money'
@@ -61,8 +62,13 @@ const axisLabels = computed(() =>
 const left = computed(() =>
   Math.max(LEFT, ...axisLabels.value.map((label) => textWidth(label, axisFont.value) + AXIS_GAP)),
 )
+// The days across cover the longer of the two months, so after a 31-day month February's line
+// ends short of the right edge: day 15 sits at one x for both lines, and last month is drawn
+// whole, its total at its true end. Squeezing last month into this month's days would move
+// its days; cutting it off would hide its last days and its real total.
+const axisDays = computed(() => Math.max(props.daysInMonth, props.lastMonth.length))
 const x = (day: number): number =>
-  left.value + ((day - 1) / Math.max(1, props.daysInMonth - 1)) * (width.value - left.value - RIGHT)
+  left.value + ((day - 1) / Math.max(1, axisDays.value - 1)) * (width.value - left.value - RIGHT)
 const y = (value: number): number => BOTTOM - (value / scaleTop.value) * (BOTTOM - TOP)
 const path = (values: number[]): string =>
   values.map((value, index) => `${x(index + 1).toFixed(1)},${y(value).toFixed(1)}`).join(' L')
@@ -94,7 +100,7 @@ const baselines = computed(() => {
 const ticks = computed(() =>
   [
     ...new Set([
-      ...(props.compact ? COMPACT_DAY_TICKS : DAY_TICKS).filter((day) => day <= props.daysInMonth),
+      ...(props.compact ? COMPACT_DAY_TICKS : DAY_TICKS).filter((day) => day <= axisDays.value),
       today.value,
     ]),
   ].sort((a, b) => a - b),

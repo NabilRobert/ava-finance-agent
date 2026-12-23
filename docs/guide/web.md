@@ -268,7 +268,9 @@ flowchart TD
    over `GET /api/entries/totals` by day). Its axis always reaches the highest
    day (`lib/chart.ts: axisStep`) and its labels get the room they need
    (`textWidth`), so a total in the billions is never cut off; big figures read
-   short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`).
+   short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`). Its days span
+   the longer of the two months, so after March February's line ends short of the
+   right edge and March is drawn whole, each day at one place for both lines.
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the
