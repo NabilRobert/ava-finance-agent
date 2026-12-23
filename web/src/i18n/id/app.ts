@@ -28,7 +28,7 @@ export default {
     telegram: 'Terhubung lewat Telegram',
     viaTelegram: 'lewat Telegram',
   },
-  money: { units: { big: ' jt', small: ' rb' } }, // short rupiah words (lib/money.ts formatCompact)
+  money: { units: { big: ' jt', small: ' rb', bigger: ' M', biggest: ' T' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
     codeDigit: 'Angka {index} dari {length}', // CodeInput's box, read out
     nothingLost: 'Catatanmu aman, tidak ada yang hilang.',

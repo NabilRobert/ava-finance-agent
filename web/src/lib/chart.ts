@@ -77,3 +77,27 @@ export function runningTotals(totals: PeriodTotal[], month: string, lastDay: num
   }
   return running
 }
+
+// Round steps for a chart's grid: 1, 2 or 5 times a power of ten, else the next power.
+const ROUND_MULTIPLES = [1, 2, 5]
+
+// The grid's step, so that `lines` grid lines from zero reach `highest`: the line never runs
+// above the chart. A round step below the need (5 for a top of 20 in three steps) would stop
+// the grid at 15 and cut the line off; the step is never below 1 (whole rupiah or yen).
+export function axisStep(highest: number, lines: number): number {
+  const needed = Math.max(highest, 1) / Math.max(lines - 1, 1)
+  const power = 10 ** Math.max(0, Math.floor(Math.log10(needed)))
+  for (const multiple of ROUND_MULTIPLES) {
+    if (multiple * power >= needed) return multiple * power
+  }
+  return 10 * power
+}
+
+// A character's average width as a share of the font size, for digits and "Rp" in semibold.
+// Generous, so a label sized with it errs towards fitting (CategoryDonut, PaceChart).
+export const AMOUNT_GLYPH = 0.62
+
+// About how wide `text` is at `fontSize`, in the same units as the font size.
+export function textWidth(text: string, fontSize: number): number {
+  return text.length * fontSize * AMOUNT_GLYPH
+}
