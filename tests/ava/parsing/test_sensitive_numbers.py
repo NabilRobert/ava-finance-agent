@@ -155,6 +155,12 @@ def test_a_grouped_number_right_after_an_account_word_is_caught(message: str) ->
         "tf 50rb ke rek bca 1234 5678 90",
         "tf 50rb ke rek 123456 7890",
         "tf 50rb ke rekening 1234 5678",
+        # 10 digits split 5-5 or 4-6, as BCA and BNI numbers are often written (bug 100).
+        "rek bca 12345 67890",
+        "tf ke rek bca 1234 567890",
+        "tf ke rek bni 0123 456789",
+        "rekening 98765 43210",
+        "tf ke rek bca 12345 67890 500rb",
     ],
 )
 def test_an_account_number_split_by_spaces_after_an_account_word_is_caught(message: str) -> None:
@@ -170,13 +176,17 @@ def test_spaced_numbers_short_of_an_account_number_are_not_refused(message: str)
 
 @pytest.mark.parametrize("message", ["rek 2024 350000", "tf ke rek bni 2024 1500000"])
 def test_a_year_then_an_amount_after_an_account_word_is_not_an_account_number(message: str) -> None:
-    """An account number's last group is at most 4 digits; an amount after a year is longer."""
+    """A year and one amount; a year before more groups still counts as an account number."""
     assert not looks_sensitive(message)
 
 
 def test_a_lone_digit_before_spaced_numbers_is_not_an_account_number() -> None:
-    """An account number's first group is 2 digits or more."""
+    """A one-digit first group is a count or an item number, not the start of an account."""
     assert not looks_sensitive("tf ke rek 3 4500 7800")
+
+
+def test_a_year_before_more_than_one_group_is_still_an_account_number() -> None:
+    assert looks_sensitive("rek bca 2024 5678 90")
 
 
 def test_a_phone_number_in_groups_beside_a_bare_price_is_refused() -> None:
