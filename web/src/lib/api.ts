@@ -98,8 +98,9 @@ export async function deleteJson<T>(path: string, query?: Query): Promise<T> {
 
 export type SignedIn = { status: string; csrf_token: string }
 
-// Signing in has no session yet, so no CSRF token: X-Requested-With proves it came from this page.
-export async function signIn<T = SignedIn>(path: string, body: unknown): Promise<T> {
+// Before a session there is no CSRF token: X-Requested-With proves it came from this page.
+// Signing in and reporting a code (D97) post this way.
+export async function postFromPage<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ava' },
@@ -108,6 +109,10 @@ export async function signIn<T = SignedIn>(path: string, body: unknown): Promise
   })
   if (!response.ok) throw await errorOf(response)
   return (await response.json()) as T
+}
+
+export function signIn<T = SignedIn>(path: string, body: unknown): Promise<T> {
+  return postFromPage<T>(path, body)
 }
 
 export function login(user: TelegramLoginUser): Promise<SignedIn> {
