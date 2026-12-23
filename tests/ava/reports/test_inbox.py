@@ -33,7 +33,7 @@ async def _sent(
 ) -> uuid.UUID:
     report = NewReport(user_id, kind, "Something to look at", ReportChannel.TELEGRAM, None)
     async with databases.app.begin() as connection:
-        return await send_report(connection, report, at, "dev")
+        return (await send_report(connection, report, at, "dev")).report_id
 
 
 async def _listed(databases: Databases, chosen: InboxFilter) -> list[uuid.UUID]:

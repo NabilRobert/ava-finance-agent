@@ -5,9 +5,11 @@ HTML, and for spam filters) and the HTML (`email_html.py`), so the two always sa
 There is no button and no sign-in link: the code is typed on the page that asked for it,
 and a code email with a sign-in button looks like phishing (D96). The code is in the
 subject too, so it shows in a phone's notification. Then "Didn't ask for a code? Report
-it": a link with a one-time report token, never the code, that pauses codes to the
-address for a day (D97). The token sits after `#`, so browsers never send it to a server
-or in a Referer; the page posts it. Then a small footer: what Yosan is (in v7's own
+it": a link with a one-time report token, never the code, to a page where the owner says
+what happened; codes to the address pause for a day while the admin looks (D97). The
+token sits after `#`, so browsers never send it to a server or in a Referer; the page
+posts it. While reports are off (REPORTS_ON) the email has no token and keeps D96's
+"You can ignore this email" instead. Then a small footer: what Yosan is (in v7's own
 words) with a link to the web app's page about it, and that Yosan never asks for a code,
 the usual way a code is tricked out of someone. Both links are plain small print.
 
@@ -32,6 +34,7 @@ class CodeEmailWords:
     headline: str
     highlight: str  # the phrase of `headline` shown on a highlight, as in the design
     note: str  # how long the code works and where to type it; with {minutes}, and **bold**
+    ignore: str  # "Didn't ask for a code? You can ignore this email.": reports are off
     not_asked: str  # "Didn't ask for a code?", before the report link
     report_link: str  # the words of the report link
     about: str  # the footer: what Yosan is
@@ -47,9 +50,10 @@ class CodeEmailParts:
     highlight: str
     code: str
     note: str  # still marked with **bold**; email_html.py turns it into <strong>
+    ignore: str
     not_asked: str
     report_link: str
-    report_url: str  # with the one-time report token after the #
+    report_url: str | None  # with the one-time token after the #; None: reports are off
     about: str
     about_link: str
     about_url: str
@@ -64,6 +68,7 @@ CODE_EMAILS = {
         highlight="Kode masuk",
         note="Kode ini berlaku **{minutes} menit** dan hanya bisa dipakai **sekali**. "
         "Ketik di halaman yang memintanya.",
+        ignore="Tidak merasa meminta kode? Abaikan saja email ini.",
         not_asked="Tidak merasa meminta kode?",
         report_link="Laporkan",
         about="Yosan adalah pembantu catatan keuangan Anda, di Telegram, WhatsApp, dan web.",
@@ -76,6 +81,7 @@ CODE_EMAILS = {
         headline="Your Yosan sign-in code",
         highlight="sign-in code",
         note="It works for **{minutes} minutes**, **once**. Type it on the page that asked for it.",
+        ignore="Didn't ask for a code? You can ignore this email.",
         not_asked="Didn't ask for a code?",
         report_link="Report it",
         about="Yosan is a helper for your money records, on Telegram, WhatsApp and the web.",
@@ -88,6 +94,7 @@ CODE_EMAILS = {
         headline="Yosan のサインインコード",
         highlight="サインインコード",
         note="**{minutes} 分間**、**1 回だけ**使えます。コードを求めたページに入力してください。",
+        ignore="心当たりがない場合は、このメールは無視してください。",
         not_asked="心当たりがありませんか？",
         report_link="報告する",
         about="Yosan は、Telegram、WhatsApp、ウェブで使える、お金の記録のためのアシスタントです。",
@@ -113,6 +120,14 @@ def report_url(web_url: str, token: str) -> str:
     return f"{web_url.rstrip('/')}{REPORT_PATH}#{token}"
 
 
+def stray_line(words: CodeEmailWords, report_page: str | None) -> str:
+    """The plain text's line for someone who didn't ask: the report link, or, while reports
+    are off, that they can ignore the email."""
+    if report_page is None:
+        return words.ignore
+    return f"{words.not_asked} {words.report_link}: {report_page}"
+
+
 def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
     """The subject, the plain text and the pieces of the HTML for `email`, in its language;
     `web_url` is the web app's address, for the footer's link."""
@@ -120,12 +135,12 @@ def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
     words = CODE_EMAILS[language]
     note = words.note.format(minutes=email.minutes)
     about_page = about_url(web_url)
-    report_page = report_url(web_url, email.report_token)
+    report_page = None if email.report_token is None else report_url(web_url, email.report_token)
     text = "\n\n".join(
         [
             f"{words.headline}: {email.code}",
             plain(note),
-            f"{words.not_asked} {words.report_link}: {report_page}",
+            stray_line(words, report_page),
             SIGN_OFF,
             "--",
             f"{words.about} {words.about_link} {about_page}\n{words.never_asks}",
@@ -138,6 +153,7 @@ def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
         highlight=words.highlight,
         code=email.code,
         note=note,
+        ignore=words.ignore,
         not_asked=words.not_asked,
         report_link=words.report_link,
         report_url=report_page,

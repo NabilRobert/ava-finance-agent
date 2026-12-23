@@ -8,6 +8,10 @@ per report, and closes it unless it asks for more detail.
 Answering returns who to tell and in which language. The caller tells them on Telegram;
 someone whose only chat is WhatsApp is marked `whatsapp_due` instead, and hears it with
 their next reply (`notices.py`), as the admin's entry fixes are (D89).
+
+A sign-in code report (D97) is approved or rejected, always with the admin's typed reason,
+which the person reads as written; no other reply takes one. Rejecting it lifts the
+inbox's pause at once.
 """
 
 import uuid
@@ -22,12 +26,14 @@ from ava.content.report_tables import reports
 from ava.content.tables import users
 from ava.reports.vocabulary import (
     OPEN_AFTER_REPLY,
+    REASONED_REPLIES,
     REPLIES_FOR,
     ReplyKey,
     ReportChannel,
     ReportKind,
     ReportStatus,
 )
+from ava.signin.code_reports import lift_pause
 from ava.whatsapp.notices import is_whatsapp_only
 
 MAX_LISTED = 200  # one screen's worth, newest first; older ones are reached by filtering
@@ -39,6 +45,7 @@ class InboxFilter:
 
     kind: ReportKind | None = None
     status: ReportStatus | None = None
+    reference: str | None = None  # as stored (reference.py: typed_reference); None: any
 
 
 @dataclass(frozen=True)
@@ -46,6 +53,7 @@ class InboxRow:
     """One report as the admin's inbox shows it."""
 
     report_id: uuid.UUID
+    reference: str  # how the person and the admin name it
     user_id: uuid.UUID
     kind: ReportKind
     text: str
@@ -58,6 +66,7 @@ class InboxRow:
     note: str | None  # None: the admin wrote none
     reply: ReplyKey | None  # None: not answered yet
     replied_at: datetime | None  # None: not answered yet
+    reason: str | None  # None: not a code report's decision
 
 
 @dataclass(frozen=True)
@@ -73,15 +82,32 @@ class ReplyTarget:
     """Who to tell about a fixed reply, and in which words."""
 
     user_id: uuid.UUID
+    reference: str  # names the report in the person's message
     kind: ReportKind
     reply: ReplyKey
+    reason: str | None  # None: a reply with fixed words only
     telegram_user_id: int | None  # None: no Telegram, so WhatsApp's queue tells them
     language: str | None  # None until they picked one
 
 
-ReplyProblem = Literal["no_such_report", "already_answered", "reply_does_not_fit"]
-"""Why a reply wasn't sent: an unknown id, a report answered before, or a reply meant for
-the other kind."""
+ReplyProblem = Literal[
+    "no_such_report", "already_answered", "reply_does_not_fit", "reason_needed", "reason_unused"
+]
+"""Why a reply wasn't sent: an unknown id, a report answered before, a reply meant for
+another kind, a code report's decision with no reason, or a reason on a reply that sends
+only fixed words."""
+
+
+@dataclass(frozen=True)
+class LockedReport:
+    """A report held for answering: its reference, person, kind, earlier reply and reported
+    inbox."""
+
+    reference: str
+    user_id: uuid.UUID
+    kind: ReportKind
+    reply: str | None  # None: not answered yet
+    address_hash: str | None  # None: not a code report
 
 
 class ReplyRefusedError(Exception):
@@ -98,6 +124,8 @@ def _listed(chosen: InboxFilter) -> Select[tuple[object, ...]]:
         query = query.where(reports.c.kind == chosen.kind)
     if chosen.status is not None:
         query = query.where(reports.c.status == chosen.status)
+    if chosen.reference is not None:
+        query = query.where(reports.c.reference == chosen.reference)
     return query
 
 
@@ -109,6 +137,7 @@ async def list_reports(connection: AsyncConnection, chosen: InboxFilter) -> list
         listed.append(
             InboxRow(
                 report_id=row["report_id"],
+                reference=row["reference"],
                 user_id=row["user_id"],
                 kind=ReportKind(row["kind"]),
                 text=row["text"],
@@ -121,6 +150,7 @@ async def list_reports(connection: AsyncConnection, chosen: InboxFilter) -> list
                 note=row["note"],
                 reply=ReplyKey(row["reply"]) if row["reply"] else None,
                 replied_at=row["replied_at"],
+                reason=row["reason"],
             )
         )
     return listed
@@ -161,51 +191,85 @@ async def change_report(
     return changed is not None
 
 
-async def _locked_report(
-    connection: AsyncConnection, report_id: uuid.UUID
-) -> tuple[uuid.UUID, ReportKind, str | None] | None:
-    """The report's owner, kind and reply so far, held until this transaction ends, so two
-    clicks can't both send a reply."""
+async def _locked_report(connection: AsyncConnection, report_id: uuid.UUID) -> LockedReport | None:
+    """The report, held until this transaction ends, so two clicks can't both send a reply."""
     row = (
         await connection.execute(
-            select(reports.c.user_id, reports.c.kind, reports.c.reply)
+            select(
+                reports.c.reference,
+                reports.c.user_id,
+                reports.c.kind,
+                reports.c.reply,
+                reports.c.address_hash,
+            )
             .where(reports.c.report_id == report_id)
             .with_for_update()
         )
     ).one_or_none()
     if row is None:
         return None
-    return row.user_id, ReportKind(row.kind), row.reply
+    return LockedReport(
+        row.reference, row.user_id, ReportKind(row.kind), row.reply, row.address_hash
+    )
+
+
+def _problem_with(found: LockedReport, reply: ReplyKey, reason: str | None) -> ReplyProblem | None:
+    """Why this reply can't go to this report; None when it can."""
+    if found.reply is not None:
+        return "already_answered"
+    if reply not in REPLIES_FOR[found.kind]:
+        return "reply_does_not_fit"
+    if reply in REASONED_REPLIES and reason is None:
+        return "reason_needed"
+    if reply not in REASONED_REPLIES and reason is not None:
+        return "reason_unused"
+    return None
 
 
 async def answer_report(
-    connection: AsyncConnection, report_id: uuid.UUID, reply: ReplyKey, now: datetime
+    connection: AsyncConnection,
+    report_id: uuid.UUID,
+    reply: ReplyKey,
+    now: datetime,
+    reason: str | None = None,
 ) -> ReplyTarget:
-    """Records the fixed reply and returns who to tell, or raises ReplyRefusedError."""
+    """Records the reply (with the admin's reason on a code report) and returns who to
+    tell, or raises ReplyRefusedError. Rejecting a code report lifts its inbox's pause."""
     found = await _locked_report(connection, report_id)
     if found is None:
         raise ReplyRefusedError("no_such_report")
-    user_id, kind, earlier_reply = found
-    if earlier_reply is not None:
-        raise ReplyRefusedError("already_answered")
-    if reply not in REPLIES_FOR[kind]:
-        raise ReplyRefusedError("reply_does_not_fit")
+    problem = _problem_with(found, reply, reason)
+    if problem is not None:
+        raise ReplyRefusedError(problem)
     status = ReportStatus.SEEN if reply in OPEN_AFTER_REPLY else ReportStatus.DONE
-    is_whatsapp_due = await is_whatsapp_only(connection, user_id)
+    is_whatsapp_due = await is_whatsapp_only(connection, found.user_id)
     await connection.execute(
         update(reports)
         .where(reports.c.report_id == report_id)
         .values(
             reply=reply,
             replied_at=now,
+            reason=reason,
             status=status,
             closed_at=_closed_at(status, now),
             whatsapp_due=is_whatsapp_due,
         )
     )
+    if reply is ReplyKey.REJECTED and found.address_hash is not None:
+        await lift_pause(connection, found.address_hash, now)
     person = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language).where(users.c.user_id == user_id)
+            select(users.c.telegram_user_id, users.c.language).where(
+                users.c.user_id == found.user_id
+            )
         )
     ).one()
-    return ReplyTarget(user_id, kind, reply, person.telegram_user_id, person.language)
+    return ReplyTarget(
+        found.user_id,
+        found.reference,
+        found.kind,
+        reply,
+        reason,
+        person.telegram_user_id,
+        person.language,
+    )

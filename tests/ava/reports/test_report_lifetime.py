@@ -35,7 +35,7 @@ async def _sent(
 ) -> uuid.UUID:
     report = NewReport(user_id, kind, "The total looks wrong", ReportChannel.WHATSAPP, None)
     async with databases.app.begin() as connection:
-        return await send_report(connection, report, NOW, "dev")
+        return (await send_report(connection, report, NOW, "dev")).report_id
 
 
 async def _taken(databases: Databases, user_id: uuid.UUID) -> list[DueReply]:
@@ -63,7 +63,9 @@ async def test_a_whatsapp_only_person_s_reply_waits_and_is_handed_over_once(
     async with databases.app.begin() as connection:
         target = await answer_report(connection, report_id, ReplyKey.ALREADY_KNOWN, NOW)
     assert target.telegram_user_id is None
-    assert await _taken(databases, user_id) == [DueReply(ReportKind.BUG, ReplyKey.ALREADY_KNOWN)]
+    assert await _taken(databases, user_id) == [
+        DueReply(target.reference, ReportKind.BUG, ReplyKey.ALREADY_KNOWN, None)
+    ]
     assert await _taken(databases, user_id) == []
 
 

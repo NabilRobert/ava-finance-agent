@@ -2,9 +2,12 @@
 inbox, both forwarded to Yosan.
 
 POST  /api/reports                       send one, from the page the person was on
-GET   /api/admin/reports?kind=&status=   the inbox and the count of new ones
+GET   /api/admin/reports?kind=&status=&reference=   the inbox and the count of new ones
 PATCH /api/admin/reports/{report_id}     the status and the private note
 POST  /api/admin/reports/{report_id}/reply  one fixed reply, then the person is told
+
+A sign-in code report (D97) arrives from the code email's own page (routes/code_report.py)
+and is answered here, approved or rejected with the admin's reason, which the person reads.
 
 The person's route adds their id from the session and the channel; the page sends only the
 kind, the text and its path. A fixed reply reaches someone with Telegram here, through the
@@ -28,10 +31,18 @@ from web.state import WebState, forwarded, web_state
 router = APIRouter()
 
 NOT_FOUND = 404
-ReportKindName = Literal["bug", "idea"]
+ReportKindName = Literal["bug", "idea"]  # what a person sends from the web
+ListedKindName = Literal["bug", "idea", "code"]  # what the inbox holds: code reports too (D97)
 ReportStatusName = Literal["new", "seen", "done"]
 ReplyKeyName = Literal[
-    "fixed", "already_known", "works_as_intended", "planned", "not_planned", "need_detail"
+    "fixed",
+    "already_known",
+    "works_as_intended",
+    "planned",
+    "not_planned",
+    "need_detail",
+    "approved",
+    "rejected",
 ]
 
 
@@ -51,15 +62,20 @@ class ReportChange(BaseModel):
 
 
 class ReplyChoice(BaseModel):
+    """The fixed reply, and on a code report the admin's reason; Yosan checks both."""
+
     reply: ReplyKeyName
+    reason: str | None = None  # None: a reply with fixed words only
 
 
 class ReplySentResponse(TypedDict):
     """The fields this route reads from Yosan's answer to a reply (ReplySentResponse in
     ava/api/report_models.py)."""
 
-    kind: ReportKindName
+    reference: str  # names the report in the person's message
+    kind: ListedKindName
     reply: ReplyKeyName
+    reason: str | None  # None: a reply with fixed words only
     telegram_user_id: int | None  # None: no Telegram, so WhatsApp's queue tells them
     language: str | None  # None until they picked one
 
@@ -82,13 +98,15 @@ async def send_report(request: Request, person: Change, form: ReportForm) -> JSO
 async def inbox(
     request: Request,
     person: Person,
-    kind: ReportKindName | None = None,
+    kind: ListedKindName | None = None,
     status: ReportStatusName | None = None,
+    reference: str | None = None,  # as a person quoted it; Yosan reads "#3f2a6c" too
 ) -> JSONResponse:
     admin_only(person)
     state = web_state(request)
     _reports_on(state)
-    params = {key: value for key, value in (("kind", kind), ("status", status)) if value}
+    chosen = (("kind", kind), ("status", status), ("reference", reference))
+    params = {key: value for key, value in chosen if value}
     response = await state.ava.call(
         "GET", "/v1/admin/reports", params=params, extra_headers=admin_headers(state)
     )
@@ -115,12 +133,16 @@ async def change(
 
 async def _tell_person(state: WebState, sent: ReplySentResponse) -> None:
     """The fixed reply on Telegram, in the person's own language; nothing here for someone
-    without Telegram, whose reply waits in WhatsApp's queue, or for the admin's own report."""
+    without Telegram, whose reply waits in WhatsApp's queue, for a code report with nobody
+    to tell, or for the admin's own report."""
     telegram_user_id = sent.get("telegram_user_id")
     if telegram_user_id is None or telegram_user_id == state.settings.admin_telegram_id:
         return
     lines = report_lines_in(sent.get("language"))
-    await state.tell_person(int(telegram_user_id), reply_notice(lines, sent["kind"], sent["reply"]))
+    await state.tell_person(
+        int(telegram_user_id),
+        reply_notice(lines, sent["reference"], sent["kind"], sent["reply"], sent.get("reason")),
+    )
 
 
 @router.post("/api/admin/reports/{report_id}/reply")
@@ -133,7 +155,7 @@ async def reply(
     response = await state.ava.call(
         "POST",
         f"/v1/admin/reports/{report_id}/reply",
-        body=body.model_dump(mode="json"),
+        body=body.model_dump(mode="json", exclude_none=True),
         extra_headers=admin_headers(state),
     )
     if response.is_success:

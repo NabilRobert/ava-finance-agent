@@ -10,14 +10,23 @@ from typing import Final, Literal
 from ava_client import AvaClient, json_object
 
 ReportKindName = Literal["bug", "idea"]
-"""A bug report or a feature idea (Ava's ReportKind)."""
+"""A bug report or a feature idea: the kinds a person sends from a chat."""
+RepliedKindName = Literal["bug", "idea", "code"]
+"""Any report a reply can answer (Ava's ReportKind), a sign-in code report (D97) included."""
 ChatChannel = Literal["telegram", "whatsapp"]
 """The chats a report can come from; the web sends its own."""
 ReportOutcome = Literal["sent", "sensitive_number", "daily_limit", "off", "refused"]
 """Kept; refused for a card number; the sixth today; REPORTS_ON is off; or turned away by
 the gates (pending, blocked, or owing the newest agreement)."""
 ReplyKeyName = Literal[
-    "fixed", "already_known", "works_as_intended", "planned", "not_planned", "need_detail"
+    "fixed",
+    "already_known",
+    "works_as_intended",
+    "planned",
+    "not_planned",
+    "need_detail",
+    "approved",
+    "rejected",
 ]
 """One of the fixed replies (Ava's ReplyKey)."""
 

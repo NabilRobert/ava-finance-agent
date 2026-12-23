@@ -134,13 +134,15 @@ async def test_help_names_lapor_while_reports_are_on(databases: Databases) -> No
     assert WHATSAPP_ID.help_line.format(report="lapor") in helped[-1]
 
 
-async def _answer_it(chat: Talk, databases: Databases, reply: str) -> None:
+async def _answer_it(chat: Talk, databases: Databases, reply: str) -> str:
+    """Answers the one report, and its reference."""
     async with databases.owner.connect() as connection:
         report_id = await connection.scalar(select(reports.c.report_id))
     answered = await chat.ava.post(
         f"/v1/admin/reports/{report_id}/reply", json={"reply": reply}, headers=admin_headers()
     )
     assert answered.status_code == 200, answered.text
+    return str(answered.json()["reference"])
 
 
 async def test_the_admin_s_fixed_reply_comes_first_with_the_next_message_once(
@@ -150,10 +152,10 @@ async def test_the_admin_s_fixed_reply_comes_first_with_the_next_message_once(
     async with talk(databases.app, is_reports_on=True) as chat:
         await _write(chat, lid)
         await chat.say(lid, "ya")
-        await _answer_it(chat, databases, "fixed")
+        reference = await _answer_it(chat, databases, "fixed")
         first = await chat.say(lid, "bantuan")
         second = await chat.say(lid, "bantuan")
-    told = reply_notice(REPORT_ID, "bug", "fixed")
+    told = reply_notice(REPORT_ID, reference, "bug", "fixed", None)
     assert first[0] == told
     assert told not in second
 

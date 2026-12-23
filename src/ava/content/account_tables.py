@@ -10,8 +10,9 @@ one-time codes that prove them (sign-up and sign-in plan, 2.2).
   address is kept only as a keyed hash, so a code asked for by someone who never accepts
   leaves no email behind. The code is a keyed hash too. A report pauses the address's
   codes for a day (`paused_until`, D97).
-- email_code_reports: the one-time "Report it" token each code email carries (D97), kept
-  as a keyed hash beside the address's keyed hash; using it deletes it.
+- email_code_reports: the one-time "Report it" token a code email carries (D97), kept as a
+  keyed hash beside the address's keyed hash and the account the inbox is on; using it
+  deletes it. Deleting the account deletes its tokens.
 - chat_connect_codes: the one-time token behind "Connect Telegram" (t.me/<bot>?start=…)
   and later WhatsApp's code. A chat claims it, then confirms; only then is it linked.
 """
@@ -66,6 +67,9 @@ email_code_reports = Table(
     metadata,
     Column("token_hash", String(KEYED_HASH_LENGTH), primary_key=True),
     Column("address_hash", String(KEYED_HASH_LENGTH), nullable=False),
+    # Who reported and hears the admin's decision: the account the inbox was on when the
+    # email went. An inbox on no account gets no report link.
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
 )
 

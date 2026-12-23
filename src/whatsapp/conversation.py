@@ -165,7 +165,8 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
     ]
     report_lines = report_lines_in(voice.language)
     answers = [
-        reply_notice(report_lines, each["kind"], each["reply"]) for each in due["report_replies"]
+        reply_notice(report_lines, each["reference"], each["kind"], each["reply"], each["reason"])
+        for each in due["report_replies"]
     ]
     return fixes + answers + password_notice.password_changed_lines(context, user_id, due, voice)
 

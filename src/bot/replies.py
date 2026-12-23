@@ -122,16 +122,6 @@ def blocked(delete_after: datetime) -> str:
     )
 
 
-def code_report_notice(paused_until: datetime) -> str:
-    """Someone reported a sign-in code they didn't ask for (D97). Yosan keeps only a keyed
-    hash of the address, so the notice can't say which one, and it shouldn't anyway."""
-    return (
-        "Someone reported a sign-in code email they didn't ask for. Codes to that address "
-        f"are paused until {paused_until:%Y-%m-%d %H:%M} UTC. Several reports close together "
-        "may mean someone is trying people's addresses."
-    )
-
-
 ALREADY_BLOCKED = "Already blocked, or no such person."
 ALREADY_DECIDED = "That was already decided."
 BUSINESS_APPROVED = "Business approved."

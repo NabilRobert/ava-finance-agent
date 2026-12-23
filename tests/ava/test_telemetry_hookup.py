@@ -55,7 +55,7 @@ def _fake_ava(status_code: int) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(answer), base_url="http://ava")
 
 
-async def _record(_text: str, _buttons: InlineKeyboardMarkup | None) -> None:
+async def _record(_text: str, _buttons: InlineKeyboardMarkup) -> None:
     return None
 
 

@@ -32,7 +32,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava.agreement import Language
-from ava.api.code_reports import code_email
+from ava.api.code_emails import CodeToSend, code_email
 from ava.api.email import (
     CODE_GONE,
     MAX_EMAIL_TYPED,
@@ -53,7 +53,13 @@ from ava.deletion.blocked_list import is_blocked_email
 from ava.deletion.owners import owner_exists
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.signin.email_accounts import has_chat, remove_email, set_email, set_password_hash
+from ava.signin.email_accounts import (
+    account_of,
+    has_chat,
+    remove_email,
+    set_email,
+    set_password_hash,
+)
 from ava.signin.email_address import email_key
 from ava.signin.email_codes import TooManyCodes
 from ava.signin.email_sender import SendingRefused
@@ -129,13 +135,16 @@ async def send_add_email_code(
     async with state.engine.connect() as connection:
         if not await owner_exists(connection, Owner(kind=OwnerKind.USER, owner_id=user_id)):
             raise HTTPException(status_code=404, detail=NO_PERSON)
+        # A report from this email tells the inbox's own account, never the asker (D97).
+        inbox_owner = await account_of(connection, address)
     issued = await issue_code(state, email_key(address))
     if isinstance(issued, TooManyCodes):
         return too_many(issued)
     sent = code_sent()
     if issued.is_paused:
         return sent
-    email = await code_email(state, address, issued.code, sent.minutes, body.language)
+    sending = CodeToSend(address, inbox_owner, issued.code, body.language)
+    email = await code_email(state, sending, sent.minutes)
     try:
         await sender.send_code(email)
     except SendingRefused:

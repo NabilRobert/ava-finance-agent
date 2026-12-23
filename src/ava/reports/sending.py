@@ -17,13 +17,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.report_tables import reports
 from ava.content.tables import users
 from ava.limits.rate_limits import local_midnight
 from ava.parsing.sensitive import looks_sensitive
+from ava.reports.reference import FiledReport, file_report
 from ava.reports.vocabulary import REPORTS_PER_DAY, ReportChannel, ReportKind
 
 ReportRefusal = Literal["sensitive_number", "daily_limit"]
@@ -61,8 +62,8 @@ async def reports_sent_today(connection: AsyncConnection, user_id: uuid.UUID, no
 
 async def send_report(
     connection: AsyncConnection, report: NewReport, now: datetime, app_version: str
-) -> uuid.UUID:
-    """Keeps the report and returns its id, or raises ReportRefusedError."""
+) -> FiledReport:
+    """Keeps the report and returns its id and reference, or raises ReportRefusedError."""
     if looks_sensitive(report.text):
         raise ReportRefusedError("sensitive_number")
     # Two reports sent at once would both count four and both be kept: holding the person's
@@ -72,17 +73,15 @@ async def send_report(
     )
     if await reports_sent_today(connection, report.user_id, now) >= REPORTS_PER_DAY:
         raise ReportRefusedError("daily_limit")
-    report_id = uuid.uuid4()
-    await connection.execute(
-        insert(reports).values(
-            report_id=report_id,
-            user_id=report.user_id,
-            kind=report.kind,
-            text=report.text,
-            channel=report.channel,
-            page=report.page,
-            app_version=app_version,
-            sent_at=now,
-        )
+    return await file_report(
+        connection,
+        {
+            "user_id": report.user_id,
+            "kind": report.kind,
+            "text": report.text,
+            "channel": report.channel,
+            "page": report.page,
+            "app_version": app_version,
+            "sent_at": now,
+        },
     )
-    return report_id

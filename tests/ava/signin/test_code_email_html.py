@@ -65,8 +65,22 @@ def test_the_report_link_carries_its_token_and_never_the_code(language: str) -> 
     for link in [*report_links, *re.findall(r'href="([^"]*)"', code_email_html(parts))]:
         assert CODE not in link
     # After the #, so the browser never sends the token to a server or in a Referer.
-    assert parts.report_url.endswith(f"/report#{REPORT_TOKEN}")
+    assert parts.report_url == REPORT_PAGE
     assert f"{parts.not_asked} {parts.report_link}: {REPORT_PAGE}" in parts.text
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_without_a_token_the_email_says_to_ignore_it_and_has_no_report_link(
+    language: str,
+) -> None:
+    """Reports are off (REPORTS_ON), so the email keeps D96's line instead."""
+    email = CodeEmail("rina@example.com", CODE, 10, language, None)
+    parts = code_email_parts(email, WEB_URL)
+    page = code_email_html(parts)
+    assert re.findall(r'href="([^"]*)"', page) == [ABOUT_PAGE]
+    assert html.escape(parts.ignore) in page
+    assert parts.ignore in parts.text
+    assert "/report" not in parts.text
 
 
 def test_the_logo_is_attached_inline_and_shown_by_its_content_id() -> None:

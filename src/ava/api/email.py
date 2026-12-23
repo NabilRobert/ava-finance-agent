@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
-from ava.api.code_reports import code_email
+from ava.api.code_emails import CodeToSend, code_email
 from ava.api.shared import AvaState, state_of
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.email_accounts import (
@@ -196,15 +196,13 @@ def signed_in_response(person: SignedInPerson) -> SignedInResponse:
     )
 
 
-async def _send_after_answering(
-    state: AvaState, sender: EmailSender, address: str, issued: IssuedCode, language: str
-) -> None:
+async def _send_after_answering(state: AvaState, sender: EmailSender, sending: CodeToSend) -> None:
     """A sign-in code's send, after the answer went: a refusal can't change what the asker
     sees, which would tell a known inbox apart. Only the log says so. The code stays
     counted: giving it back, as Account's add-email does, would let a known inbox ask more
     often than an unknown one while the sender refuses, which tells them apart too (bug 80).
     Its report token is saved here too, so the answer never waits on it (D97)."""
-    email = await code_email(state, address, issued.code, code_minutes(), language)
+    email = await code_email(state, sending, code_minutes())
     try:
         await sender.send_code(email)
     except SendingRefused:
@@ -222,10 +220,11 @@ async def send_email_code(
     if isinstance(issued, TooManyCodes):
         return too_many(issued)
     async with state.engine.connect() as connection:
-        is_on_an_account = await account_of(connection, address) is not None
-    is_wanted = is_on_an_account or state.is_web_signup_on
+        user_id = await account_of(connection, address)
+    is_wanted = user_id is not None or state.is_web_signup_on
     if is_wanted and not issued.is_paused:
-        background.add_task(_send_after_answering, state, sender, address, issued, body.language)
+        sending = CodeToSend(address, user_id, issued.code, body.language)
+        background.add_task(_send_after_answering, state, sender, sending)
     return code_sent()
 
 

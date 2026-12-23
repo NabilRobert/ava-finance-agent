@@ -8,9 +8,10 @@ fetched from our server, which would make the email depend on it and on image bl
 
 The code is one text node, spaced with CSS letter-spacing: a long-press or a double-click
 copies exactly the digits. A span per digit or spaces between them would break copying.
-No button, and two links in the small print: "Report it" (D97) and "What is Yosan?"
-(D96). The layout is `email_code.html`; the words come only from `CodeEmailParts`, and
-this file escapes every word it inserts. The colours are the default (MOT) theme's.
+No button, and two links in the small print: "Report it" (D97, only while reports are
+on) and "What is Yosan?" (D96). The layout is `email_code.html`; the words come only from
+`CodeEmailParts`, and this file escapes every word it inserts. The colours are the default
+(MOT) theme's.
 """
 
 import base64
@@ -78,6 +79,19 @@ def _note_html(parts: CodeEmailParts) -> str:
     return BOLD.sub(strong, html.escape(parts.note))
 
 
+def _stray_html(parts: CodeEmailParts) -> str:
+    """The line for someone who didn't ask, escaped: the report link, or, while reports are
+    off, that they can ignore the email."""
+    if parts.report_url is None:
+        return html.escape(parts.ignore)
+    link = (
+        f'<a href="{html.escape(parts.report_url)}" '
+        f'style="color:{COLOURS["ink"]};text-decoration:underline;">'
+        f"{html.escape(parts.report_link)}</a>"
+    )
+    return f"{html.escape(parts.not_asked)} {link}"
+
+
 def code_email_html(parts: CodeEmailParts) -> str:
     """The whole HTML body for `parts`; the logo it shows is `logo_attachment()`."""
     return PAGE.substitute(
@@ -87,9 +101,7 @@ def code_email_html(parts: CodeEmailParts) -> str:
         headline_html=_headline_html(parts),
         code=html.escape(parts.code),
         note_html=_note_html(parts),
-        not_asked=html.escape(parts.not_asked),
-        report_link=html.escape(parts.report_link),
-        report_url=html.escape(parts.report_url),
+        stray_html=_stray_html(parts),
         about=html.escape(parts.about),
         about_link=html.escape(parts.about_link),
         about_url=html.escape(parts.about_url),

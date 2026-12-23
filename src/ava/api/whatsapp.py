@@ -239,7 +239,12 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         password_changed_at = await take_password_notice(connection, user_id)
         replies = await take_due_replies(connection, user_id)
     due_fixes = [DueFixResponse.model_validate(fix) for fix in fixes]
-    due_replies = [DueReplyResponse(kind=each.kind, reply=each.reply) for each in replies]
+    due_replies = [
+        DueReplyResponse(
+            reference=each.reference, kind=each.kind, reply=each.reply, reason=each.reason
+        )
+        for each in replies
+    ]
     return WhatsAppNoticesResponse(
         fixes=due_fixes, password_changed_at=password_changed_at, report_replies=due_replies
     )

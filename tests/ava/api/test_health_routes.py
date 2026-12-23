@@ -118,5 +118,5 @@ async def test_web_ready_is_503_when_yosan_cannot_be_reached() -> None:
     assert (response.status_code, response.json()) == (503, {"status": "yosan unreachable"})
 
 
-async def _record(_text: str, _buttons: InlineKeyboardMarkup | None) -> None:
+async def _record(_text: str, _buttons: InlineKeyboardMarkup) -> None:
     return None

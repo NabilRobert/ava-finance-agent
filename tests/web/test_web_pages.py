@@ -13,7 +13,7 @@ from ..support.web_harness import web_settings
 INDEX = "<!doctype html><title>Ava</title>"
 
 
-async def _record(_text: str, _buttons: InlineKeyboardMarkup | None) -> None:
+async def _record(_text: str, _buttons: InlineKeyboardMarkup) -> None:
     return None
 
 

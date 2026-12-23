@@ -22,15 +22,23 @@ MAX_REPLIES_PER_MESSAGE = 5  # as for entry fixes; the rest come with the messag
 class DueReply:
     """A fixed reply to one of the person's reports."""
 
+    reference: str  # how the person and the admin name the report (reports/reference.py)
     kind: ReportKind
     reply: ReplyKey
+    reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
 async def take_due_replies(connection: AsyncConnection, user_id: uuid.UUID) -> list[DueReply]:
     """The oldest replies owed to this person, now marked told."""
     rows = (
         await connection.execute(
-            select(reports.c.report_id, reports.c.kind, reports.c.reply)
+            select(
+                reports.c.report_id,
+                reports.c.reference,
+                reports.c.kind,
+                reports.c.reply,
+                reports.c.reason,
+            )
             .where(reports.c.user_id == user_id, reports.c.whatsapp_due)
             .order_by(reports.c.replied_at)
             .limit(MAX_REPLIES_PER_MESSAGE)
@@ -42,4 +50,7 @@ async def take_due_replies(connection: AsyncConnection, user_id: uuid.UUID) -> l
     await connection.execute(
         update(reports).where(reports.c.report_id.in_(told)).values(whatsapp_due=False)
     )
-    return [DueReply(ReportKind(row.kind), ReplyKey(row.reply)) for row in rows]
+    return [
+        DueReply(row.reference, ReportKind(row.kind), ReplyKey(row.reply), row.reason)
+        for row in rows
+    ]

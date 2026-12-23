@@ -114,8 +114,10 @@ class DueFixResponse(BaseModel):
 class DueReplyResponse(BaseModel):
     """The admin's fixed reply to one of the person's reports (D98)."""
 
+    reference: str  # names the report, as the admin's inbox does
     kind: ReportKind
     reply: ReplyKey
+    reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
 class WhatsAppNoticesResponse(BaseModel):

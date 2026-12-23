@@ -2,7 +2,8 @@
 
 The bot's /lapor reads them, and so does WhatsApp's "lapor", which adds only its own typed
 answers (whatsapp/report_lines.py). The fixed replies are here once, keyed by Ava's
-ReplyKey, so a reply reads the same on Telegram and WhatsApp; the web's own words are in
+ReplyKey, so a reply reads the same on Telegram and WhatsApp. A sign-in code report's
+decision (D97) adds the admin's own reason under its fixed line; the web's own words are in
 web/src/i18n/*/reports.ts. One record per language, every field filled, so a line missing
 from one fails the type check. A native Japanese reader should check the ja lines (D41).
 """
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 
 from aiogram.types import User
 
-from ava_client.reports import ReplyKeyName, ReportKindName
+from ava_client.reports import RepliedKindName, ReplyKeyName
 from bot.language import Language, language_of
 
 
@@ -23,6 +24,7 @@ class ReportLines:
     idea: str
     bug_name: str  # the kind as a reply's heading names it
     idea_name: str
+    code_name: str  # a sign-in code report (D97), sent from the code email
     send: str  # the button that sends
     cancel: str  # the button that drops it
     ask_bug: str  # {limit}
@@ -33,11 +35,17 @@ class ReportLines:
     cancelled: str
     daily_limit: str  # {limit}
     gone: str  # a button from a report that no longer waits
-    reply_heading: str  # {kind}: over a fixed reply
+    reply_heading: str  # {kind} {reference}: over a fixed reply
+    reason_line: str  # {reason}: the admin's own words under a code report's decision
     replies: dict[ReplyKeyName, str]
 
-    def kind_name(self, kind: ReportKindName) -> str:
-        return self.bug_name if kind == "bug" else self.idea_name
+    def kind_name(self, kind: RepliedKindName) -> str:
+        names: dict[RepliedKindName, str] = {
+            "bug": self.bug_name,
+            "idea": self.idea_name,
+            "code": self.code_name,
+        }
+        return names[kind]
 
 
 EN = ReportLines(
@@ -47,6 +55,7 @@ EN = ReportLines(
     idea="💡 Idea",
     bug_name="problem report",
     idea_name="idea",
+    code_name="report about a sign-in code",
     send="✅ Send",
     cancel="✖️ Cancel",
     ask_bug="Tell us what went wrong: what you did, and what happened. (Up to {limit} characters.)",
@@ -57,7 +66,8 @@ EN = ReportLines(
     cancelled="OK, nothing was sent.",
     daily_limit="You've sent {limit} today. You can send more tomorrow.",
     gone="This one isn't waiting any more. Type /lapor to start again.",
-    reply_heading="💬 About your {kind}:",
+    reply_heading="💬 About your {kind} #{reference}:",
+    reason_line="Reason: {reason}",
     replies={
         "fixed": "Fixed: the problem you reported is fixed. Thanks for telling us.",
         "already_known": "Already known: we know about this one and are working on it.",
@@ -68,6 +78,8 @@ EN = ReportLines(
             "We need a bit more detail. Please send a new report saying what you did and "
             "what you saw."
         ),
+        "approved": "Approved: sign-in codes to your email stay paused for the full day.",
+        "rejected": "Not approved: sign-in codes to your email work again now.",
     },
 )
 
@@ -78,6 +90,7 @@ ID = ReportLines(
     idea="💡 Ide",
     bug_name="laporan masalah",
     idea_name="ide",
+    code_name="laporan kode masuk",
     send="✅ Kirim",
     cancel="✖️ Batal",
     ask_bug=(
@@ -91,7 +104,8 @@ ID = ReportLines(
     cancelled="Oke, tidak ada yang dikirim.",
     daily_limit="Kamu sudah mengirim {limit} hari ini. Besok bisa kirim lagi.",
     gone="Yang ini sudah tidak menunggu. Ketik /lapor untuk mulai lagi.",
-    reply_heading="💬 Tentang {kind} darimu:",
+    reply_heading="💬 Tentang {kind} darimu #{reference}:",
+    reason_line="Alasan: {reason}",
     replies={
         "fixed": (
             "Sudah diperbaiki: masalah yang kamu laporkan sudah beres. "
@@ -109,6 +123,8 @@ ID = ReportLines(
             "Kami perlu sedikit detail lagi. Kirim laporan baru yang menyebutkan apa yang kamu "
             "lakukan dan apa yang kamu lihat."
         ),
+        "approved": "Disetujui: kode masuk ke emailmu tetap dihentikan selama sehari penuh.",
+        "rejected": "Tidak disetujui: kode masuk ke emailmu bisa dipakai lagi sekarang.",
     },
 )
 
@@ -119,6 +135,7 @@ JA = ReportLines(
     idea="💡 アイデア",
     bug_name="問題の報告",
     idea_name="アイデア",
+    code_name="ログインコードの報告",
     send="✅ 送信",
     cancel="✖️ キャンセル",
     ask_bug="何が起きたか教えてください：何をして、どうなったか。（{limit}文字まで）",
@@ -129,7 +146,8 @@ JA = ReportLines(
     cancelled="わかりました。何も送っていません。",
     daily_limit="今日はすでに{limit}件送っています。明日また送れます。",
     gone="これはもう待っていません。/lapor でもう一度始めてください。",
-    reply_heading="💬 あなたの{kind}について：",
+    reply_heading="💬 あなたの{kind} #{reference} について：",
+    reason_line="理由：{reason}",
     replies={
         "fixed": "修正しました：ご報告の問題は直りました。教えていただきありがとうございます。",
         "already_known": "把握しています：この件は対応中です。",
@@ -143,6 +161,8 @@ JA = ReportLines(
         "need_detail": (
             "もう少し詳しく教えてください。何をして、何が見えたかを書いて、新しく報告を送ってください。"
         ),
+        "approved": "承認しました：メールへのログインコードは丸1日停止したままです。",
+        "rejected": "承認しませんでした：メールへのログインコードは今から再び使えます。",
     },
 )
 
@@ -162,7 +182,17 @@ def report_lines_in(language: str | None) -> ReportLines:
     return EN
 
 
-def reply_notice(lines: ReportLines, kind: ReportKindName, reply: ReplyKeyName) -> str:
-    """A fixed reply as the person reads it, under the kind it answers."""
-    heading = lines.reply_heading.format(kind=lines.kind_name(kind))
-    return f"{heading}\n{lines.replies[reply]}"
+def reply_notice(
+    lines: ReportLines,
+    reference: str,
+    kind: RepliedKindName,
+    reply: ReplyKeyName,
+    reason: str | None,
+) -> str:
+    """A fixed reply as the person reads it, under the kind and reference it answers, and
+    the admin's reason under it when there is one (a code report's decision, D97)."""
+    heading = lines.reply_heading.format(kind=lines.kind_name(kind), reference=reference)
+    notice = f"{heading}\n{lines.replies[reply]}"
+    if reason is None:
+        return notice
+    return f"{notice}\n{lines.reason_line.format(reason=reason)}"

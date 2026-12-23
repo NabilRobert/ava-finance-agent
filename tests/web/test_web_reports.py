@@ -36,6 +36,13 @@ async def _sent(someone: Web) -> str:
     return str(sent.json()["report_id"])
 
 
+async def _reference_of(console: Web, report_id: str) -> str:
+    [report] = [
+        each for each in (await _inbox(console))["reports"] if each["report_id"] == report_id
+    ]
+    return str(report["reference"])
+
+
 class InboxJson(TypedDict):
     """The fields these tests read from the inbox (InboxResponse in ava/api/report_models.py)."""
 
@@ -95,7 +102,9 @@ async def test_a_fixed_reply_reaches_the_person_on_telegram(pair: tuple[Web, Web
         headers=console.change_headers(),
     )
     assert replied.status_code == 200, replied.text
-    assert console.told == [(SOMEONE_TELEGRAM_ID, reply_notice(EN, "bug", "fixed"))]
+    reference = await _reference_of(console, report_id)
+    told = reply_notice(EN, reference, "bug", "fixed", None)
+    assert console.told == [(SOMEONE_TELEGRAM_ID, told)]
 
 
 async def test_a_second_reply_is_refused_and_tells_no_one(pair: tuple[Web, Web]) -> None:

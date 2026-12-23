@@ -26,7 +26,7 @@ def _report(user_id: uuid.UUID, text: str = "The Insights chart is empty") -> Ne
 
 async def _send(databases: Databases, report: NewReport, now: datetime = NOW) -> uuid.UUID:
     async with databases.app.begin() as connection:
-        return await send_report(connection, report, now, VERSION)
+        return (await send_report(connection, report, now, VERSION)).report_id
 
 
 async def _count(databases: Databases, user_id: uuid.UUID) -> int:
