@@ -41,6 +41,9 @@ class WhatsAppSettings(BaseSettings):
     # Web sign-up's switch (D94), the same line Yosan's API and the web read: while it is
     # on, a failed code's reply also points a web sign-up to the Connect page (D87).
     web_signup_on: bool = Field(default=False, validation_alias="WEB_SIGNUP_ON")
+    # Reports' switch (D98), the same line Ava, the web and the bot read: off, "lapor" is an
+    # ordinary message.
+    reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
 
     def checked(self) -> "CheckedSettings":
         """The settings once every one is present and safe; raises SettingsError otherwise."""
@@ -58,6 +61,7 @@ class WhatsAppSettings(BaseSettings):
             caller_key=_required(self.caller_key, "AVA_CALLER_KEY"),
             web_url=self.web_url,
             is_web_signup_on=self.web_signup_on,
+            is_reports_on=self.reports_on,
         )
 
 
@@ -73,6 +77,7 @@ class CheckedSettings:
     caller_key: str = field(repr=False)
     web_url: str
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94)
+    is_reports_on: bool = False  # REPORTS_ON (D98)
 
 
 def _required(value: str | None, name: str) -> str:

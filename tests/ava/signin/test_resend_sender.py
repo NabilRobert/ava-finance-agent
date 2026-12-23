@@ -7,17 +7,19 @@ import logging
 import httpx
 import pytest
 
+from ava.content.sheet_tables import SheetTheme
 from ava.settings import AvaSettings
 from ava.signin.email_sender import CodeEmail, SendingRefused
 from ava.signin.resend_sender import RESEND_EMAILS_URL, ResendSender, sender_from
 
-EMAIL = CodeEmail("rina@example.com", "482913", 5, "en")
+EMAIL = CodeEmail("rina@example.com", "482913", 5, "en", SheetTheme.FF4, "a-report-token")
 TEST_KEY = "re_test_not_a_real_key"
 FROM = "Yosan <masuk@example.com>"
+WEB_URL = "https://yosan.example.com"
 
 
 def _sender(handler: httpx.MockTransport) -> ResendSender:
-    return ResendSender(TEST_KEY, FROM, transport=handler)
+    return ResendSender(TEST_KEY, FROM, WEB_URL, transport=handler)
 
 
 def _answering(status: int, body: object | None = None) -> httpx.MockTransport:
@@ -31,7 +33,7 @@ def _raising(error: type[httpx.TransportError]) -> httpx.MockTransport:
     return httpx.MockTransport(handler)
 
 
-async def test_a_code_goes_as_one_plain_text_post_with_the_key() -> None:
+async def test_a_code_goes_as_one_post_with_the_key_in_text_and_html() -> None:
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -46,7 +48,7 @@ async def test_a_code_goes_as_one_plain_text_post_with_the_key() -> None:
     assert sent["to"] == ["rina@example.com"]
     assert "482913" in sent["subject"]
     assert "5 minutes" in sent["text"]
-    assert "html" not in sent
+    assert "482913" in sent["html"]
 
 
 async def test_the_email_is_in_the_language_the_code_was_asked_in() -> None:
@@ -56,7 +58,9 @@ async def test_the_email_is_in_the_language_the_code_was_asked_in() -> None:
         seen.append(json.loads(request.content))
         return httpx.Response(200, json={})
 
-    await _sender(httpx.MockTransport(handler)).send_code(CodeEmail("a@b.co", "1", 5, "id"))
+    await _sender(httpx.MockTransport(handler)).send_code(
+        CodeEmail("a@b.co", "1", 5, "id", SheetTheme.FF4, "a-report-token")
+    )
     assert "Kode masuk Yosan" in str(seen[0]["subject"])
 
 
@@ -107,4 +111,4 @@ def test_there_is_no_sender_until_both_settings_are_set(monkeypatch: pytest.Monk
     monkeypatch.setenv("AVA_EMAIL_FROM", FROM)
     both = AvaSettings(_env_file=None)  # pyright: ignore[reportCallIssue]
     assert sender_from(key_only) is None
-    assert sender_from(both) == ResendSender(TEST_KEY, FROM)
+    assert sender_from(both) == ResendSender(TEST_KEY, FROM, both.web_url)

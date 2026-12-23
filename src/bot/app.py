@@ -13,20 +13,25 @@ import typer
 from aiogram import Bot, Dispatcher, F
 from aiogram.enums import ChatType
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import BotCommand
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
 from bot import assets, buttons, connect_chat, decisions, handlers, replies, sheet, signin
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
+from bot.language import Language
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
+from bot.report_lines import REPORT_LINES
+from bot.reports import COMMAND, reports_router
 from bot.settings import BotSettings
 from bot.sheet_notices import run_lost_sheet_notices
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
 from bot.typed_waits import end_waits_on_a_tap
 
+OTHER_LANGUAGES: tuple[Language, ...] = ("id", "ja")  # English is the list without a code
 ANSWER_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 
 app = typer.Typer(no_args_is_help=True, help="Ava's Telegram bot.")
@@ -37,18 +42,25 @@ def main() -> None:
     """Without this, Typer makes a lone command the root, and `ava-bot run` fails."""
 
 
-async def publish_commands(bot: Bot) -> None:
+def _commands(language: Language, is_reports_on: bool) -> list[BotCommand]:
+    """The language's commands, with /lapor only while reports are on (D98)."""
+    commands = replies.bot_commands(replies.LINES[language])
+    if is_reports_on:
+        commands.append(BotCommand(command=COMMAND, description=REPORT_LINES[language].command))
+    return commands
+
+
+async def publish_commands(bot: Bot, is_reports_on: bool = False) -> None:
     """The list Telegram shows when someone types "/" in the chat, in each language (D41).
 
     The list without a language code is English, for every other Telegram language.
     """
-    await bot.set_my_commands(replies.bot_commands(replies.LINES["en"]))
-    for language in ("id", "ja"):
-        commands = replies.bot_commands(replies.LINES[language])
-        await bot.set_my_commands(commands, language_code=language)
+    await bot.set_my_commands(_commands("en", is_reports_on))
+    for language in OTHER_LANGUAGES:
+        await bot.set_my_commands(_commands(language, is_reports_on), language_code=language)
 
 
-def build_dispatcher(context: BotContext) -> Dispatcher:
+def build_dispatcher(context: BotContext, is_reports_on: bool = False) -> Dispatcher:
     """Buttons first: a corrected amount must reach its handler before the plain-text one.
 
     Private chats only. Everything the bot says is one person's: a sign-in link, their
@@ -66,8 +78,10 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
         connect_chat.connect_router(),
         assets.assets_router(),
         sheet.sheet_router(),  # its link wait before the plain-text handler
-        handlers.messages_router(),
     )
+    if is_reports_on:  # D98: /lapor and its text wait, before the plain-text handler
+        dispatcher.include_router(reports_router())
+    dispatcher.include_router(handlers.messages_router())
     dispatcher["context"] = context
     end_waits_on_a_tap(dispatcher)
     instrument_dispatcher(dispatcher)
@@ -115,8 +129,8 @@ async def _run(settings: BotSettings) -> None:
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62
         counts = _newcomer_counts(bot, context, settings)  # D78
         try:
-            dispatcher = build_dispatcher(context)
-            await publish_commands(bot)
+            dispatcher = build_dispatcher(context, settings.reports_on)
+            await publish_commands(bot, settings.reports_on)
             await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely
         finally:
             summaries.cancel()

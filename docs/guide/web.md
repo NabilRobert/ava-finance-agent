@@ -65,8 +65,12 @@ flowchart TD
    after the answer (`ava/api/email.py: _send_after_answering`), so neither the answer nor
    its time says whether the email is known, and an unknown one costs no email. The
    email goes out through `AvaState.email_sender` with no transaction open:
-   `resend_sender.py: ResendSender`, one plain-text POST to Resend with a 5-second
-   timeout, in the page's language (`email_words.py`). A refused sign-in code (any 4xx,
+   `resend_sender.py: ResendSender`, one POST to Resend with a 5-second timeout, in the
+   page's language: a plain-text part and an HTML part built from the same words
+   (`email_words.py`), laid out in `email_code.html` with the logo attached inside the
+   email (`email_html.py`, D96). The page sends its theme as `style`
+   (`emailSignin.ts`), and the email takes that theme's colours and logo
+   (`email_themes.py: theme_named`, FF4 for a name it doesn't know). A refused sign-in code (any 4xx,
    or no connection) stays counted and only the log says so: giving it back would let a
    known inbox ask more often than an unknown one, which tells them apart (bug 80).
    Account's add-email, which is signed in and says "try later", takes a refused code
@@ -94,6 +98,28 @@ flowchart TD
    remove_password_after_not_me`): every session ends and the password goes, the email
    stays. A WhatsApp-only person's notice waits for their next reply
    (`queue_password_notice`, read with `take_password_notice`).
+   **Report it (D97):** while `REPORTS_ON` is on, each code email to an inbox on an account
+   ends "Didn't ask for a code? Report it" (any other keeps "You can ignore this email"). Just before the send,
+   `ava/api/code_emails.py: code_email` saves a one-time report token
+   (`signin/code_reports.py: save_report_token`: 256 random bits, a week, only its keyed
+   hash kept, beside the account the inbox is on) and the link is
+   `AVA_WEB_URL/report#<token>` (`email_words.py: report_url`), never the code. The token
+   sits after `#`, so no server log or Referer sees it. `web/src/pages/ReportPage.vue`
+   takes it off the address bar and asks what happened; Send posts both
+   (`lib/codeReport.ts: reportCode`) to `POST /api/code-reports`
+   (`src/web/routes/code_report.py`), which calls `POST /v1/email-code-reports`
+   (`api/code_reports.py`, then `signin/code_reports.py: report_code`). A card or account
+   number is refused first, whatever the token. Then the token is deleted, the inbox's
+   live code ends, its codes pause for a day (`email_codes.paused_until`), and a code
+   report waits in Admin → Reports (D98, [reports.md](reports.md)) under a new reference
+   (`reports/reference.py: file_report`), which the thanks page shows, with an alert to
+   the admin after the answer. A used, expired or made-up token changes nothing and the
+   page says the link is gone (410). The admin approves it (the pause stays) or rejects it (`inbox.py:
+   answer_report` calls `lift_pause`), always with a typed reason, which reaches the
+   inbox's account in its Yosan chat, naming the reference. While
+   paused, asking for a code there still gets a counted code row and the same 202
+   (`issue_email_code` sets `is_paused`), and nothing is sent, so the answer is like any
+   other inbox's (bug 80). Account's add-email to a paused inbox answers as sent too.
    **The email screens (D82):** the page shows them only when `/api/me` says
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
    exists (`src/web/routes/account.py: me`; the page reads it with
@@ -239,7 +265,10 @@ flowchart TD
    `charts/TrendChart.vue`) and this month's pace against last month
    (`HomePace.vue`, `charts/PaceChart.vue`, whose `compact` shape fits a phone,
    from `lib/chart.ts: runningTotals`
-   over `GET /api/entries/totals` by day).
+   over `GET /api/entries/totals` by day). Its axis always reaches the highest
+   day (`lib/chart.ts: axisStep`) and its labels get the room they need
+   (`textWidth`), so a total in the billions is never cut off; big figures read
+   short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`).
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the

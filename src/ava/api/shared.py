@@ -18,6 +18,7 @@ from ava.request.gates import Admission, RefusedError, check_people
 from ava.request.json_types import JsonBody, json_fields
 from ava.sheet.services import SheetServices
 from ava.signin.email_sender import EmailSender
+from pipeline.alerts import Alerts
 
 # How each refusal reads over HTTP.
 REFUSAL_STATUS = {
@@ -88,6 +89,15 @@ class Operator:
 
 
 @dataclass(frozen=True)
+class ReportsSetup:
+    """What reports need while REPORTS_ON is on (D98): the version stamped on each one, and
+    where the admin's alert goes."""
+
+    app_version: str
+    alerts: Alerts
+
+
+@dataclass(frozen=True)
 class AvaState:
     engine: AsyncEngine
     keys: AttachKeys
@@ -99,6 +109,7 @@ class AvaState:
     email_sender: EmailSender | None = None  # None: no sending domain yet (D74)
     whatsapp_number: str | None = None  # None: WhatsApp is off (D70)
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON: an email on no account may open one (D94)
+    reports: ReportsSetup | None = None  # None: REPORTS_ON is off, so reports don't exist (D98)
 
 
 def state_of(request: Request) -> AvaState:

@@ -181,11 +181,20 @@ function liquidFirstThenBiggest(a: KindTotal, b: KindTotal): number {
   return b.value - a.value
 }
 
+// A share of a whole as a whole percent. Only nothing is 0% and only all of it is 100%: a
+// sliver rounds up to 1% and nearly all down to 99%, so 995 of 1,000 reads 99%, not 100%.
+export function shownPercent(part: number, whole: number): number {
+  if (whole <= 0 || part <= 0) return 0
+  if (part >= whole) return WHOLE_PERCENT
+  const rounded = Math.round((part / whole) * WHOLE_PERCENT)
+  return Math.min(WHOLE_PERCENT - 1, Math.max(1, rounded))
+}
+
 // What is owned, split into liquid and not (D95), each with its share of what is owned (not
-// of net worth, which debts can make smaller than either). The liquid share is rounded and
-// the other is what is left, so the two always make 100%.
+// of net worth, which debts can make smaller than either). The liquid share is rounded
+// (shownPercent) and the other is what is left, so the two always make 100%.
 export function liquidParts(worth: Worth): LiquidPart[] {
-  const liquidPercent = worth.owned > 0 ? Math.round((worth.liquid / worth.owned) * WHOLE_PERCENT) : 0
+  const liquidPercent = shownPercent(worth.liquid, worth.owned)
   const notLiquidPercent = worth.owned > 0 ? WHOLE_PERCENT - liquidPercent : 0
   return [
     { key: 'liquid', value: worth.liquid, percent: liquidPercent },
@@ -202,7 +211,8 @@ export function kindShares(worth: Worth): KindShare[] {
   const shares: KindShare[] = owned.map((total, rank) => {
     const share = shareOf(total, worth.custom_kinds)
     const width = ownedTotal > 0 ? (total.value / ownedTotal) * 100 : 0
-    return { ...share, percent: Math.round(width), width, colour: ownedColour(share.customKind, rank) }
+    const percent = shownPercent(total.value, ownedTotal)
+    return { ...share, percent, width, colour: ownedColour(share.customKind, rank) }
   })
   for (const total of totalsByKind(linesOn(worth, 'owed'))) {
     shares.push({ ...shareOf(total, worth.custom_kinds), percent: null, width: 0, colour: OWED_COLOUR })

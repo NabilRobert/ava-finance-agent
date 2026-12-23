@@ -6,6 +6,7 @@
 // the new total. It turns in and draws on arrival (chart-motion.css: .dn).
 import { computed } from 'vue'
 import { slicesOf, toggled } from '@/lib/categories'
+import { AMOUNT_GLYPH } from '@/lib/chart'
 import { formatCompact, formatMoney } from '@/lib/money'
 import OdometerAmount from '../ui/OdometerAmount.vue'
 
@@ -20,9 +21,8 @@ const CIRCLE_PX = { compact: 128, md: 150, lg: 200 } as const
 // long amount ("¥1,234,567") never runs over the ring on a phone.
 const HOLE_SHARE = (2 * (RADIUS - RING_WIDTH / 2)) / VIEW_BOX
 const TEXT_ROOM = 0.86
-// A character's average width as a share of the font size: digits and "Rp" in semibold,
-// and the label in regular. Generous, so the estimate errs towards fitting.
-const AMOUNT_GLYPH = 0.62
+// The label's average character width as a share of the font size, in regular; the
+// amount's, in semibold, is lib/chart.ts's AMOUNT_GLYPH. Generous, so both err towards fitting.
 const LABEL_GLYPH = 0.56
 const MIN_FONT_PX = 9
 

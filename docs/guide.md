@@ -70,6 +70,7 @@ at each step.
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91) |
+| [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.
@@ -171,7 +172,12 @@ them, it reports what it finds.
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/ui/CodeInput.vue` |
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/signin/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
+| Report reference | A report's short code, such as `#3F2A6C`: random, unique, kept with the report. The person sees it (a code report's thanks page, every reply) and the admin finds the report by it (D97) | `src/ava/reports/reference.py` |
+| Report token | The one-time token in a code email's "Report it" link, never the code: a week long, kept only as a keyed hash beside the inbox's account; only an inbox on an account gets one. Used with the owner's description, it pauses codes to that inbox for a day and files a code report in the reports inbox, where the admin approves or rejects it with a reason (D97) | `src/ava/signin/code_reports.py`, `web/src/pages/ReportPage.vue` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
+| Report | A problem or an idea someone sends from the web, `/lapor` or `lapor` (D98): its kind, text, channel, page, Yosan's version and the time, five a day per person, kept until 90 days after it is done | `src/ava/reports/`, `src/ava/content/report_tables.py` |
+| Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
+| Reports switch | `REPORTS_ON`: whether reports exist at all, read by Ava, the web, the bot and WhatsApp alike. Off until agreement v8 is live (D98) | `src/ava/settings.py`, `src/web/settings.py`, `src/bot/settings.py`, `src/whatsapp/settings.py` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
@@ -340,7 +346,7 @@ them, it reports what it finds.
 | Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
 | Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 | Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
-| Theme (style) | A whole set of token values: MOT, DUN, DDO or FF4. Separate from light or dark; each theme has both. Generated from one table | `web/scripts/make_themes.py`, `web/src/theme-*.css`, `web/src/lib/themes.ts` |
+| Theme (style) | A whole set of token values: MOT, DUN, DDO or FF4. Separate from light or dark; each theme has both. Generated from one table, which also colours the Google Sheet and the sign-in code email | `web/scripts/make_themes.py`, `web/src/theme-*.css`, `web/src/lib/themes.ts`, `src/ava/signin/email_themes.json` |
 | Board | One screen of the redesign, as drawn on the design canvas ("board SetupSuccess"); components name the boards they follow | the canvas; each component's header |
 | Loading zeros | A total still loading shows as ten rolling zeros, then rolls to its real figure | `web/src/components/ui/OdometerAmount.vue`, `web/src/lib/money.ts: loadingAmount` |
 | Quiet load | Loading a new filter or span while the old figures stay on screen, dimmed, so the page never looks reloaded | `web/src/lib/spanChart.ts`, `web/src/pages/EntriesPage.vue: load` |
@@ -352,6 +358,15 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Change reports (D98):** the limits are `MAX_REPORT_CHARS` in
+  `src/ava/content/report_tables.py`, `REPORTS_PER_DAY` and `DONE_RETENTION` in
+  `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
+  To add a fixed reply, add it to `ReplyKey` and `REPLIES_FOR` there, its words to
+  `replies` in `src/bot/report_lines.py` and to `reports.replies` in
+  `web/src/i18n/*/reports.ts`, and its name to the Literals in `src/ava_client/reports.py`,
+  `src/web/routes/reports.py` and `web/src/lib/reports.ts`. The chat words are
+  `src/bot/report_lines.py` (and WhatsApp's typed answers `src/whatsapp/report_lines.py`);
+  the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
   `src/whatsapp/lines.py`, and sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`.
@@ -382,6 +397,10 @@ them, it reports what it finds.
 - **Change which fixed kinds count as liquid (D95):** `LIQUID_KINDS` in
   `src/ava/holdings/worth.py`, and its cases in `tests/ava/holdings/test_liquid_assets.py`. The web only
   lays out what Yosan sends; a new fixed kind is not liquid until it is added there.
+- **Change how big amounts are shortened ("Rp4,25 jt", "Rp19,9 M", "Rp199億"):**
+  `COMPACT_STEPS` in `web/src/lib/money.ts` for the sizes, and `money.units` in
+  `web/src/i18n/<lang>/app.ts` for the words; `web/tests/chartLargeNumbers.test.ts`
+  checks them.
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
   and `KIND_ICONS` in `src/ava/holdings/custom_holding_kinds.py` (colours are `own_lists.COLOURS`);
   the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
@@ -687,7 +706,15 @@ them, it reports what it finds.
   `RESEND_API_KEY` and `AVA_EMAIL_FROM`, check a code reaches a real inbox, and only then
   set `EMAIL_SIGNIN_ON=true` (D82, D86). On the server the web refuses to start with
   Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
-  The code email's words are in `src/ava/signin/email_words.py`; the send timeout is
+  The code email's words are in `src/ava/signin/email_words.py`, its layout in
+  `email_code.html`, and each theme's colours in `email_themes.json` (written by
+  `web/scripts/make_themes.py`, read by `email_themes.py`); each theme's logo is
+  `email_logo_<theme>.png`, remade by `scripts/render_email_logo.py`. How long a report
+  pauses codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME`
+  in `src/ava/signin/code_reports.py`; the page's words are in
+  `web/src/i18n/<language>/report.ts`, the decision's words in
+  `src/bot/report_lines.py` (`approved`, `rejected`, `reason_line`) and the reason's limit
+  is `MAX_REASON_CHARS` in `src/ava/content/report_tables.py` (D97). The send timeout is
   `SEND_TIMEOUT` in `src/ava/signin/resend_sender.py`. The screens' words are in
   `web/src/i18n/<language>/email.ts`; the pause before "send again" is
   `RESEND_WAIT_SECONDS` in `web/src/components/signin/EmailCode.vue`, and how often

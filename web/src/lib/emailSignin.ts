@@ -11,7 +11,7 @@
 import { i18n } from '@/i18n'
 import { ApiError, deleteJson, getJson, postJson, putJson, signIn, type SignedIn } from './api'
 import { failureMessage } from './failure'
-import type { Lang } from './preferences'
+import { savedStyle, type Lang } from './preferences'
 import type { Me } from './types'
 
 export const WRONG = 401
@@ -48,7 +48,9 @@ export function emailSiteKeyOf(me: Me | null): string | null {
 
 // The same answer whether or not the address is on an account: the page can't tell (D92).
 export function askEmailCode(email: string, language: Lang, turnstileToken: string): Promise<CodeSent> {
-  return signIn<CodeSent>('/api/login/email/code', { email, language, turnstile_token: turnstileToken })
+  // The theme this browser shows goes too: the email takes its look (D96).
+  const body = { email, language, style: savedStyle(), turnstile_token: turnstileToken }
+  return signIn<CodeSent>('/api/login/email/code', body)
 }
 
 // A code to the address a signed-in person adds, once they accepted the email clause.
@@ -58,7 +60,13 @@ export function askAddEmailCode(
   turnstileToken: string,
   noticeVersion: number,
 ): Promise<CodeSent> {
-  const body = { email, language, turnstile_token: turnstileToken, accepted_notice_version: noticeVersion }
+  const body = {
+    email,
+    language,
+    style: savedStyle(),
+    turnstile_token: turnstileToken,
+    accepted_notice_version: noticeVersion,
+  }
   return postJson<CodeSent>('/api/account/email/code', body)
 }
 

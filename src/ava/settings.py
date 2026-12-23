@@ -91,10 +91,18 @@ class AvaSettings(BaseSettings):
     # with either unset Ava has no sender and asking for a code answers 503.
     resend_api_key: str | None = Field(default=None, validation_alias="RESEND_API_KEY")
     email_from: str | None = None  # AVA_EMAIL_FROM
+    # The web app's address (the bot's /web link reads the same setting, D30), for the code
+    # email's "What is Yosan?" link (D96): https://<domain> on the server.
+    web_url: str = Field(default="http://127.0.0.1:8080", validation_alias="AVA_WEB_URL")
     # Whether an email on no account may open one (D94). Off by default and absent from the
     # server's files until WhatsApp is live and the sign-up was tested by hand; the web back
     # end reads the same WEB_SIGNUP_ON, and Ava refuses on its own while it is off.
     web_signup_on: bool = Field(default=False, validation_alias="WEB_SIGNUP_ON")
+    # Whether people may send reports and ideas (D98). Off by default until agreement v8,
+    # which names them, is live; the web, the bot and WhatsApp read the same REPORTS_ON.
+    reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # The deployed commit, stamped on each report (D98); the deploy sets it.
+    app_version: str = Field(default="dev", validation_alias="APP_VERSION", max_length=40)
 
     @field_validator("model_base_url", "embedding_base_url")
     @classmethod

@@ -7,9 +7,11 @@
    declined person hears nothing; a pending one "still waiting"; one whose deletion waits
    how to undo it; someone who owes a newer agreement is shown it here.
 3. A WhatsApp-only person's message brings what the bot would have pushed: yesterday's
-   summary with the first message of the day (W6), and the admin's fixes (D89).
-4. Then the message itself: a typed word, a photo, a number picking an amount, an entry,
-   or a question (drafts.py, answers.py).
+   summary with the first message of the day (W6), the admin's fixes (D89) and fixed
+   replies to their reports (D98).
+4. Then the message itself: a report being written ("lapor", reporting.py, D98), a typed
+   word, a photo, a number picking an amount, an entry, or a question (drafts.py,
+   answers.py).
 
 `handle` returns the replies; only the webhook sends them, after an inbound message, so
 Yosan never starts a chat (W1).
@@ -23,7 +25,8 @@ from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
 from bot.fix_notice import fix_notice
-from whatsapp import commands, connecting, drafts, password_notice, signing_up
+from bot.report_lines import reply_notice, report_lines_in
+from whatsapp import commands, connecting, drafts, password_notice, reporting, signing_up
 from whatsapp.answers import answer
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -59,7 +62,9 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
-    answered = await _answer(context, user_id, message, typed, voice)
+    answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
+    if answered is None:
+        answered = await _answer(context, user_id, message, typed, voice)
     pushed = await _first_summary(context, person, voice) + await _due_notices(
         context, user_id, voice
     )
@@ -148,8 +153,9 @@ def _summary_footer(voice: Voice) -> str:
 
 
 async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
-    """The admin's fixes Ava kept for this person, in the bot's words, and a password
-    change (D92). Only a WhatsApp-only person has any: anyone with Telegram was told there."""
+    """The admin's fixes Ava kept for this person, in the bot's words, the admin's fixed
+    replies to their reports (D98), and a password change (D92). Only a WhatsApp-only
+    person has any: anyone with Telegram was told there."""
     if voice.has_web_link:
         return []
     due = await context.whatsapp.notices(user_id)
@@ -157,12 +163,19 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
         fix_notice(voice.bot, fix["transaction_name"], dict(fix["changes"]), fix["currency"])
         for fix in due["fixes"]
     ]
-    return fixes + password_notice.password_changed_lines(context, user_id, due, voice)
+    report_lines = report_lines_in(voice.language)
+    answers = [
+        reply_notice(report_lines, each["reference"], each["kind"], each["reply"], each["reason"])
+        for each in due["report_replies"]
+    ]
+    return fixes + answers + password_notice.password_changed_lines(context, user_id, due, voice)
 
 
 async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
+    if typed is not None and typed.word is Word.REPORT and not context.is_reports_on:
+        typed = None  # reports off (D98): "lapor" is read as any message, not as help
     if typed is not None:
         return await _word(context, user_id, typed.word, voice)
     if message.has_media:
@@ -206,10 +219,10 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
         return [await commands.switch_summary(context, user_id, word, voice)]
     if word is Word.NOT_ME:
         return await password_notice.remove_password_after_not_me(context, user_id, voice)
-    return [_help(voice)]
+    return [_help(voice, context.is_reports_on)]
 
 
-def _help(voice: Voice) -> str:
+def _help(voice: Voice, is_reports_on: bool) -> str:
     """The typed words; "web" for someone it can give a link to (bug 62's rule) or point to
     email sign-in (D87), and for anyone else, that the web needs Telegram (D89)."""
     words = {each.value: voice.word(each) for each in (Word.YES, Word.EDIT, Word.CANCEL)}
@@ -222,7 +235,10 @@ def _help(voice: Voice) -> str:
         web = voice.own.help_web_email.format(web=voice.word(Word.WEB))
     else:
         web = voice.sign_up.help_no_web
-    return "\n".join((voice.own.help.format(**words), leave, web))
+    lines = [voice.own.help.format(**words), leave, web]
+    if is_reports_on:
+        lines.append(reporting.help_line(voice))
+    return "\n".join(lines)
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:

@@ -71,7 +71,7 @@ class DeletedResponse(BaseModel):
 
 class AttachedResponse(BaseModel):
     """A receipt kept on its entry (entries/attach.py). A refusal or failure comes back as
-    the recorder writes it (ava/recorded.py), with the HTTP status its reason maps to."""
+    the recorder writes it (ava/request/recorded.py), with the HTTP status its reason maps to."""
 
     request_id: uuid.UUID
     attachment_id: uuid.UUID

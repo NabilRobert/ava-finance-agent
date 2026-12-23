@@ -57,6 +57,9 @@ MAX_EMAIL_TYPED = 320
 MAX_PASSWORD_LENGTH = 200
 MAX_TURNSTILE_TOKEN = 2048  # Cloudflare's tokens are about 1 KB
 LANGUAGE = Field(default="id", pattern="^(id|en|ja)$")
+# The page's theme, for the code email's look (D96). Ava checks the name and falls back to
+# its default, so the web only keeps it short.
+STYLE = Field(default="", max_length=16)
 CODE = Field(pattern="^[0-9]{6}$")
 TURNSTILE_REFUSED = "the check that you're a person didn't pass: try again"
 
@@ -64,6 +67,7 @@ TURNSTILE_REFUSED = "the check that you're a person didn't pass: try again"
 class CodeRequest(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     language: str = LANGUAGE
+    style: str = STYLE
     turnstile_token: str = Field(min_length=1, max_length=MAX_TURNSTILE_TOKEN)
 
 
@@ -165,7 +169,7 @@ async def send_code(request: Request, body: CodeRequest) -> JSONResponse:
     state = web_state(request)
     if not await state.check_turnstile(body.turnstile_token, _visitor(request)):
         raise HTTPException(status_code=403, detail=TURNSTILE_REFUSED)
-    code_request = {"email": body.email, "language": body.language}
+    code_request = {"email": body.email, "language": body.language, "style": body.style}
     return forwarded(await state.ava.call("POST", "/v1/email-codes", body=code_request))
 
 

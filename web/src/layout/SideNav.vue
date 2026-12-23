@@ -12,7 +12,8 @@ import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import LangSwitch from './LangSwitch.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 
-defineProps<{ pages: Page[]; showScope: boolean }>()
+// badges: a count beside a page's name (the admin's new reports, D98); none shows at 0.
+defineProps<{ pages: Page[]; showScope: boolean; badges?: Partial<Record<string, number>> }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
 
 async function leave(): Promise<void> {
@@ -41,6 +42,12 @@ async function leave(): Promise<void> {
       >
         <component :is="item.icon" class="size-5" aria-hidden="true" />
         {{ $t(item.label) }}
+        <span
+          v-if="badges?.[item.name]"
+          class="ml-auto rounded-full bg-neg px-2 py-0.5 text-[12px] font-bold text-card"
+          :data-test="`badge-${item.name}`"
+          >{{ badges[item.name] }}</span
+        >
       </RouterLink>
     </nav>
     <div class="mt-auto flex flex-col gap-3.5 px-1.5 text-sm text-muted">

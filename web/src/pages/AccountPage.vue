@@ -6,7 +6,7 @@
 // the person on a phone and beside the settings on a wide screen (AssetsAccountSection). The
 // Google Sheet's card is on the Aset page, beside the holdings it shows.
 import type { Option } from '@/lib/options'
-import { Download, LogOut } from 'lucide-vue-next'
+import { Download, Flag, LogOut } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
@@ -16,6 +16,7 @@ import { failureMessage } from '@/lib/failure'
 import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
+import { openReportForm } from '@/lib/reports'
 import { LANG_NAMES, LANGS, applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
@@ -152,6 +153,22 @@ onMounted(() => {
           >
             <Download class="size-4" aria-hidden="true" />{{ $t('receipt.download') }}
           </a>
+        </SettingRow>
+        <!-- The header's flag opens the same form; this row is how a phone finds it (D98). -->
+        <SettingRow
+          v-if="session.me?.reports && session.me.status === 'approved'"
+          :label="$t('reports.open')"
+          :note="$t('reports.rowNote')"
+          phone-note
+          data-test="report-row"
+        >
+          <button
+            type="button"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] border border-line bg-card px-3.5 text-[13px] font-bold text-ink"
+            @click="openReportForm"
+          >
+            <Flag class="size-4" aria-hidden="true" />{{ $t('reports.send') }}
+          </button>
         </SettingRow>
       </div>
       <SignInSecurity

@@ -9,6 +9,10 @@ Both the address and the code are kept as keyed hashes (HMAC with a key derived 
 master key): someone holding a copy of the database can neither read who asked for a code
 nor try the million codes against it. A spent code's row stays until its window ends, so
 signing in doesn't reset the 3-in-15-minutes limit; the daily clean-up removes old rows.
+
+A report of a code nobody asked for pauses the inbox for a day (`code_reports.py`, D97).
+A paused inbox still gets a code row and is counted like any other, so asking for a code
+answers the same, in the same time; the caller just doesn't send it.
 """
 
 import hashlib
@@ -16,7 +20,7 @@ import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -56,12 +60,16 @@ class CodeWindow:
     tries_left: int
     window_started_at: datetime  # the 15 minutes that CODES_PER_WINDOW counts within
     sent_in_window: int
+    paused_until: datetime | None  # None while no report has paused the inbox (D97)
 
 
 @dataclass(frozen=True)
 class IssuedCode:
+    """A new code, and whether its inbox is paused, when it must not be sent (D97)."""
+
     code: str  # to put in the email; only its keyed hash is stored
     replaced: ReplacedCode
+    is_paused: bool = False
 
 
 def email_code_key(master_key: bytes) -> bytes:
@@ -69,7 +77,8 @@ def email_code_key(master_key: bytes) -> bytes:
     return hmac.new(master_key, CODE_KEY_CONTEXT, hashlib.sha256).digest()
 
 
-def _address_hash(key: bytes, inbox: str) -> str:
+def address_hash_of(key: bytes, inbox: str) -> str:
+    """The inbox as `email_codes` and `email_code_reports` key it: a keyed hash, not the address."""
     return hmac.new(key, inbox.encode(), hashlib.sha256).hexdigest()
 
 
@@ -103,15 +112,21 @@ async def _locked_row(connection: AsyncConnection, address_hash: str, now: datet
         )
     ).one()
     return CodeWindow(
-        row.code_hash, row.expires_at, row.tries_left, row.window_started_at, row.sent_in_window
+        row.code_hash,
+        row.expires_at,
+        row.tries_left,
+        row.window_started_at,
+        row.sent_in_window,
+        row.paused_until,
     )
 
 
 async def issue_email_code(
     connection: AsyncConnection, key: bytes, inbox: str, now: datetime
 ) -> IssuedCode | TooManyCodes:
-    """A fresh code for `inbox` (its `email_key`), or how long until it may have one."""
-    address_hash = _address_hash(key, inbox)
+    """A fresh code for `inbox` (its `email_key`), or how long until it may have one. A
+    paused inbox gets one all the same (`is_paused`), so its answer is like any other's."""
+    address_hash = address_hash_of(key, inbox)
     window = await _locked_row(connection, address_hash, now)
     if now >= window.window_started_at + CODE_WINDOW:
         window_started_at, sent_in_window = now, 1
@@ -130,7 +145,9 @@ async def issue_email_code(
     await connection.execute(
         update(email_codes).where(email_codes.c.address_hash == address_hash).values(**values)
     )
-    return IssuedCode(code, ReplacedCode(window.code_hash, window.expires_at, window.tries_left))
+    replaced = ReplacedCode(window.code_hash, window.expires_at, window.tries_left)
+    is_paused = window.paused_until is not None and window.paused_until > now
+    return IssuedCode(code, replaced, is_paused)
 
 
 async def withdraw_email_code(
@@ -145,7 +162,7 @@ async def withdraw_email_code(
     earlier refused code, which nobody received, rather than the one in the inbox; the
     person asks again. Preventing it would mean holding a lock across the send. True if
     the code was undone."""
-    address_hash = _address_hash(key, inbox)
+    address_hash = address_hash_of(key, inbox)
     replaced = issued.replaced
     this_inbox = email_codes.c.address_hash == address_hash
     undone = await connection.execute(
@@ -170,7 +187,7 @@ async def spend_email_code(
 ) -> bool | WrongCode:
     """True for the right code (it stops working), a wrong code's tries left, or False when
     the inbox has no live code (none asked for, spent, expired or out of tries)."""
-    address_hash = _address_hash(key, inbox)
+    address_hash = address_hash_of(key, inbox)
     live = email_codes.c.address_hash == address_hash
     stored = await connection.scalar(
         select(email_codes.c.code_hash)
@@ -192,11 +209,12 @@ async def spend_email_code(
 
 
 async def forget_old_codes(connection: AsyncConnection, now: datetime) -> int:
-    """Rows whose code and window have both ended: nothing of the address is left."""
+    """Rows whose code, window and any pause have all ended: nothing of the address is left."""
     ended = await connection.execute(
         delete(email_codes).where(
             email_codes.c.expires_at <= now,
             email_codes.c.window_started_at + CODE_WINDOW <= now,
+            or_(email_codes.c.paused_until.is_(None), email_codes.c.paused_until <= now),
         )
     )
     return ended.rowcount

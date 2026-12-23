@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from ava.api.ledger_models import FieldChangeResponse
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.reports.vocabulary import ReplyKey, ReportKind
 from ava.whatsapp.connect import ClaimStatus
 from ava.whatsapp.signup import SignUpStatus
 
@@ -110,9 +111,19 @@ class DueFixResponse(BaseModel):
     changes: dict[str, FieldChangeResponse]
 
 
+class DueReplyResponse(BaseModel):
+    """The admin's fixed reply to one of the person's reports (D98)."""
+
+    reference: str  # names the report, as the admin's inbox does
+    kind: ReportKind
+    reply: ReplyKey
+    reason: str | None  # the admin's own words on a code report (D97); None on the others
+
+
 class WhatsAppNoticesResponse(BaseModel):
     """What a WhatsApp-only person is owed with their next reply, now marked told."""
 
     fixes: list[DueFixResponse]
     # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None
+    report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)

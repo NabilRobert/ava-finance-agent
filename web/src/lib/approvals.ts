@@ -23,7 +23,8 @@ export interface ApprovedList {
   block_grace_days: number // a Block's, before its deletion
 }
 
-function when(requestedAt: string): string {
+// "10 min ago", "yesterday" or the date, in the interface language: shared with the reports inbox.
+export function when(requestedAt: string): string {
   const { t, locale } = i18n.global
   const ago = timeAgo(locale.value as Lang, requestedAt)
   return ago.unit === 'date' ? ago.date : t(`admin.ago.${ago.unit}`, { n: ago.n })
