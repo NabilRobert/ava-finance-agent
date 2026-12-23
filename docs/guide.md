@@ -346,7 +346,7 @@ them, it reports what it finds.
 | Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
 | Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 | Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
-| Theme (style) | A whole set of token values: MOT, DUN, DDO or FF4. Separate from light or dark; each theme has both. Generated from one table | `web/scripts/make_themes.py`, `web/src/theme-*.css`, `web/src/lib/themes.ts` |
+| Theme (style) | A whole set of token values: MOT, DUN, DDO or FF4. Separate from light or dark; each theme has both. Generated from one table, which also colours the Google Sheet and the sign-in code email | `web/scripts/make_themes.py`, `web/src/theme-*.css`, `web/src/lib/themes.ts`, `src/ava/signin/email_themes.json` |
 | Board | One screen of the redesign, as drawn on the design canvas ("board SetupSuccess"); components name the boards they follow | the canvas; each component's header |
 | Loading zeros | A total still loading shows as ten rolling zeros, then rolls to its real figure | `web/src/components/ui/OdometerAmount.vue`, `web/src/lib/money.ts: loadingAmount` |
 | Quiet load | Loading a new filter or span while the old figures stay on screen, dimmed, so the page never looks reloaded | `web/src/lib/spanChart.ts`, `web/src/pages/EntriesPage.vue: load` |
@@ -703,10 +703,11 @@ them, it reports what it finds.
   set `EMAIL_SIGNIN_ON=true` (D82, D86). On the server the web refuses to start with
   Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
   The code email's words are in `src/ava/signin/email_words.py`, its layout in
-  `email_code.html` and its colours in `email_html.py: COLOURS`; the logo is
-  `email_logo.png`, remade by `scripts/render_email_logo.py`. How long a report pauses
-  codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME` in
-  `src/ava/signin/code_reports.py`; the page's words are in
+  `email_code.html`, and each theme's colours in `email_themes.json` (written by
+  `web/scripts/make_themes.py`, read by `email_themes.py`); each theme's logo is
+  `email_logo_<theme>.png`, remade by `scripts/render_email_logo.py`. How long a report
+  pauses codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME`
+  in `src/ava/signin/code_reports.py`; the page's words are in
   `web/src/i18n/<language>/report.ts`, the decision's words in
   `src/bot/report_lines.py` (`approved`, `rejected`, `reason_line`) and the reason's limit
   is `MAX_REASON_CHARS` in `src/ava/content/report_tables.py` (D97). The send timeout is

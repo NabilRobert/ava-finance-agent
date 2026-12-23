@@ -7,11 +7,12 @@ import logging
 import httpx
 import pytest
 
+from ava.content.sheet_tables import SheetTheme
 from ava.settings import AvaSettings
 from ava.signin.email_sender import CodeEmail, SendingRefused
 from ava.signin.resend_sender import RESEND_EMAILS_URL, ResendSender, sender_from
 
-EMAIL = CodeEmail("rina@example.com", "482913", 5, "en", "a-report-token")
+EMAIL = CodeEmail("rina@example.com", "482913", 5, "en", SheetTheme.FF4, "a-report-token")
 TEST_KEY = "re_test_not_a_real_key"
 FROM = "Yosan <masuk@example.com>"
 WEB_URL = "https://yosan.example.com"
@@ -58,7 +59,7 @@ async def test_the_email_is_in_the_language_the_code_was_asked_in() -> None:
         return httpx.Response(200, json={})
 
     await _sender(httpx.MockTransport(handler)).send_code(
-        CodeEmail("a@b.co", "1", 5, "id", "a-report-token")
+        CodeEmail("a@b.co", "1", 5, "id", SheetTheme.FF4, "a-report-token")
     )
     assert "Kode masuk Yosan" in str(seen[0]["subject"])
 

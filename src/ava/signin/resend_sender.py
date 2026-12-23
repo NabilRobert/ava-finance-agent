@@ -56,7 +56,7 @@ def resend_email(email: CodeEmail, web_url: str) -> ResendEmail:
         subject=parts.subject,
         text=parts.text,
         html=code_email_html(parts),
-        attachments=[logo_attachment()],
+        attachments=[logo_attachment(parts.theme)],
     )
 
 

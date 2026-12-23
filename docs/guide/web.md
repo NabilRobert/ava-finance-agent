@@ -68,7 +68,9 @@ flowchart TD
    `resend_sender.py: ResendSender`, one POST to Resend with a 5-second timeout, in the
    page's language: a plain-text part and an HTML part built from the same words
    (`email_words.py`), laid out in `email_code.html` with the logo attached inside the
-   email (`email_html.py`, D96). A refused sign-in code (any 4xx,
+   email (`email_html.py`, D96). The page sends its theme as `style`
+   (`emailSignin.ts`), and the email takes that theme's colours and logo
+   (`email_themes.py: theme_named`, FF4 for a name it doesn't know). A refused sign-in code (any 4xx,
    or no connection) stays counted and only the log says so: giving it back would let a
    known inbox ask more often than an unknown one, which tells them apart (bug 80).
    Account's add-email, which is signed in and says "try later", takes a refused code

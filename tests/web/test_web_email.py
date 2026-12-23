@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from ava.content.sheet_tables import SheetTheme
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.email_sender import FakeEmailSender
 
@@ -65,6 +66,13 @@ async def test_a_code_signs_into_the_existing_account(email_web: EmailWeb) -> No
     assert me["needs_agreement"] is False
     assert me["has_telegram"] is True
     assert me["is_admin"] is False
+
+
+async def test_the_pages_theme_reaches_the_code_email(email_web: EmailWeb) -> None:
+    """D96: the page sends its theme with the code request, and the web passes it on."""
+    body = {"email": RINA, "style": "mot", "turnstile_token": "token-from-the-widget"}
+    await email_web.web.browser.post("/api/login/email/code", json=body, headers=FROM_AVA)
+    assert email_web.sender.sent[-1].theme == SheetTheme.MOT
 
 
 async def test_an_unknown_email_signs_nobody_in(email_web: EmailWeb) -> None:

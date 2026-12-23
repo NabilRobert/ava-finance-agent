@@ -19,6 +19,7 @@ the usual way a code is tricked out of someone. Both links are plain small print
 import re
 from dataclasses import dataclass
 
+from ava.content.sheet_tables import SheetTheme
 from ava.signin.email_sender import CodeEmail
 
 DEFAULT_LANGUAGE = "id"  # Yosan's first language, if a code is ever asked for in another
@@ -45,6 +46,7 @@ class CodeEmailWords:
 @dataclass(frozen=True)
 class CodeEmailParts:
     language: str
+    theme: SheetTheme
     subject: str
     headline: str
     highlight: str
@@ -71,7 +73,7 @@ CODE_EMAILS = {
         ignore="Tidak merasa meminta kode? Abaikan saja email ini.",
         not_asked="Tidak merasa meminta kode?",
         report_link="Laporkan",
-        about="Yosan adalah pembantu catatan keuangan Anda, di Telegram, WhatsApp, dan web.",
+        about="Yosan adalah pembantu catatan keuangan Anda, di Telegram dan web.",
         about_link="Apa itu Yosan?",
         never_asks="Yosan tidak pernah meminta kode ini lewat chat, telepon, atau email. "
         "Jangan berikan kepada siapa pun.",
@@ -84,7 +86,7 @@ CODE_EMAILS = {
         ignore="Didn't ask for a code? You can ignore this email.",
         not_asked="Didn't ask for a code?",
         report_link="Report it",
-        about="Yosan is a helper for your money records, on Telegram, WhatsApp and the web.",
+        about="Yosan is a helper for your money records, on Telegram and the web.",
         about_link="What is Yosan?",
         never_asks="Yosan never asks for this code in a chat, a call or an email. "
         "Don't share it with anyone.",
@@ -97,7 +99,7 @@ CODE_EMAILS = {
         ignore="心当たりがない場合は、このメールは無視してください。",
         not_asked="心当たりがありませんか？",
         report_link="報告する",
-        about="Yosan は、Telegram、WhatsApp、ウェブで使える、お金の記録のためのアシスタントです。",
+        about="Yosan は、Telegram とウェブで使える、お金の記録のためのアシスタントです。",
         about_link="Yosan とは？",
         never_asks="Yosan がチャット・電話・メールでこのコードを尋ねることはありません。"
         "誰にも教えないでください。",
@@ -148,6 +150,7 @@ def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
     )
     return CodeEmailParts(
         language=language,
+        theme=email.theme,
         subject=words.subject.format(code=email.code),
         headline=words.headline,
         highlight=words.highlight,

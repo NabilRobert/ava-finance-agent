@@ -54,6 +54,7 @@ from ava.signin.email_codes import (
     withdraw_email_code,
 )
 from ava.signin.email_sender import EmailSender, SendingRefused
+from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
 from ava.signin.passwords import (
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
@@ -82,6 +83,9 @@ class CodeRequestBody(BaseModel):
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     language: Language = "id"
+    # The web theme the page shows, for the email's look (D96); one Ava doesn't know gets
+    # the default theme, so a newer page never stops a code.
+    style: str = Field(default="", max_length=MAX_THEME_TYPED)
 
 
 class CodeAnswerBody(BaseModel):
@@ -223,7 +227,8 @@ async def send_email_code(
         user_id = await account_of(connection, address)
     is_wanted = user_id is not None or state.is_web_signup_on
     if is_wanted and not issued.is_paused:
-        sending = CodeToSend(address, user_id, issued.code, body.language)
+        theme = theme_named(body.style)
+        sending = CodeToSend(address, user_id, issued.code, body.language, theme)
         background.add_task(_send_after_answering, state, sender, sending)
     return code_sent()
 

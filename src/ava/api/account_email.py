@@ -64,6 +64,7 @@ from ava.signin.email_address import email_key
 from ava.signin.email_codes import TooManyCodes
 from ava.signin.email_sender import SendingRefused
 from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
+from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
 from ava.signin.password_notices import queue_password_notice, remove_password_after_not_me
 from ava.signin.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
 from ava.signin.web_sessions import end_sessions, session_cut_off
@@ -85,6 +86,7 @@ class AddEmailCodeBody(BaseModel):
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     language: Language = "id"
+    style: str = Field(default="", max_length=MAX_THEME_TYPED)  # the email's look (D96)
     accepted_notice_version: int  # the email clause's version the page showed
 
 
@@ -143,7 +145,8 @@ async def send_add_email_code(
     sent = code_sent()
     if issued.is_paused:
         return sent
-    sending = CodeToSend(address, inbox_owner, issued.code, body.language)
+    theme = theme_named(body.style)
+    sending = CodeToSend(address, inbox_owner, issued.code, body.language, theme)
     email = await code_email(state, sending, sent.minutes)
     try:
         await sender.send_code(email)
