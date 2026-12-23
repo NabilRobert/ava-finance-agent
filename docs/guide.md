@@ -172,7 +172,8 @@ them, it reports what it finds.
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/ui/CodeInput.vue` |
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/signin/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
-| Report token | The one-time token in a code email's "Report it" link, never the code: a week long, kept only as a keyed hash. Using it pauses codes to that inbox for a day and tells the admin (D97) | `src/ava/signin/code_reports.py`, `web/src/pages/ReportPage.vue` |
+| Report reference | A report's short code, such as `#3F2A6C`: random, unique, kept with the report. The person sees it (a code report's thanks page, every reply) and the admin finds the report by it (D97) | `src/ava/reports/reference.py` |
+| Report token | The one-time token in a code email's "Report it" link, never the code: a week long, kept only as a keyed hash beside the inbox's account; only an inbox on an account gets one. Used with the owner's description, it pauses codes to that inbox for a day and files a code report in the reports inbox, where the admin approves or rejects it with a reason (D97) | `src/ava/signin/code_reports.py`, `web/src/pages/ReportPage.vue` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
 | Report | A problem or an idea someone sends from the web, `/lapor` or `lapor` (D98): its kind, text, channel, page, Yosan's version and the time, five a day per person, kept until 90 days after it is done | `src/ava/reports/`, `src/ava/content/report_tables.py` |
 | Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
@@ -706,8 +707,9 @@ them, it reports what it finds.
   `email_logo.png`, remade by `scripts/render_email_logo.py`. How long a report pauses
   codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME` in
   `src/ava/signin/code_reports.py`; the page's words are in
-  `web/src/i18n/<language>/report.ts`, and the admin's alert is
-  `bot/replies.py: code_report_notice` (D97). The send timeout is
+  `web/src/i18n/<language>/report.ts`, the decision's words in
+  `src/bot/report_lines.py` (`approved`, `rejected`, `reason_line`) and the reason's limit
+  is `MAX_REASON_CHARS` in `src/ava/content/report_tables.py` (D97). The send timeout is
   `SEND_TIMEOUT` in `src/ava/signin/resend_sender.py`. The screens' words are in
   `web/src/i18n/<language>/email.ts`; the pause before "send again" is
   `RESEND_WAIT_SECONDS` in `web/src/components/signin/EmailCode.vue`, and how often

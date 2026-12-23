@@ -96,18 +96,25 @@ flowchart TD
    remove_password_after_not_me`): every session ends and the password goes, the email
    stays. A WhatsApp-only person's notice waits for their next reply
    (`queue_password_notice`, read with `take_password_notice`).
-   **Report it (D97):** each code email ends "Didn't ask for a code? Report it". Just
-   before the send, `ava/api/code_reports.py: code_email` saves a one-time report token
+   **Report it (D97):** while `REPORTS_ON` is on, each code email to an inbox on an account
+   ends "Didn't ask for a code? Report it" (any other keeps "You can ignore this email"). Just before the send,
+   `ava/api/code_emails.py: code_email` saves a one-time report token
    (`signin/code_reports.py: save_report_token`: 256 random bits, a week, only its keyed
-   hash kept) and the link is `AVA_WEB_URL/report#<token>` (`email_words.py:
-   report_url`), never the code. The token sits after `#`, so no server log or Referer
-   sees it. `web/src/pages/ReportPage.vue` takes it off the address bar and posts it
+   hash kept, beside the account the inbox is on) and the link is
+   `AVA_WEB_URL/report#<token>` (`email_words.py: report_url`), never the code. The token
+   sits after `#`, so no server log or Referer sees it. `web/src/pages/ReportPage.vue`
+   takes it off the address bar and asks what happened; Send posts both
    (`lib/codeReport.ts: reportCode`) to `POST /api/code-reports`
    (`src/web/routes/code_report.py`), which calls `POST /v1/email-code-reports`
-   (`signin/code_reports.py: report_code`): the token is deleted, the inbox's live code
-   ends and its codes pause for a day (`email_codes.paused_until`). The web then tells
-   the admin on Telegram (`bot/replies.py: code_report_notice`), after the answer. A
-   used, expired or made-up token changes nothing and gets the same thanks. While
+   (`api/code_reports.py`, then `signin/code_reports.py: report_code`). A card or account
+   number is refused first, whatever the token. Then the token is deleted, the inbox's
+   live code ends, its codes pause for a day (`email_codes.paused_until`), and a code
+   report waits in Admin → Reports (D98, [reports.md](reports.md)) under a new reference
+   (`reports/reference.py: file_report`), which the thanks page shows, with an alert to
+   the admin after the answer. A used, expired or made-up token changes nothing and the
+   page says the link is gone (410). The admin approves it (the pause stays) or rejects it (`inbox.py:
+   answer_report` calls `lift_pause`), always with a typed reason, which reaches the
+   inbox's account in its Yosan chat, naming the reference. While
    paused, asking for a code there still gets a counted code row and the same 202
    (`issue_email_code` sets `is_paused`), and nothing is sent, so the answer is like any
    other inbox's (bug 80). Account's add-email to a paused inbox answers as sent too.

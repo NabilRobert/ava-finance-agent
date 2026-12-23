@@ -55,6 +55,23 @@ flowchart LR
    (`src/bot/report_lines.py: reply_notice`). Someone on WhatsApp alone has it marked
    `whatsapp_due`, and their next message brings it (`src/ava/reports/notices.py:
    take_due_replies`, shown by `whatsapp/conversation.py: _due_notices`).
+**A sign-in code report (D97)** comes from the code email's report page instead
+([web.md](web.md), "Report it"): kind `code`, channel `email`, the owner's description,
+and the reported inbox's keyed hash (`reports.address_hash`), filed by
+`src/ava/signin/code_reports.py: report_code`. Its person is the account the inbox was on
+when the email went: only an inbox on an account gets a report link. It has no daily count: each one spends its email's one-time
+token. The admin answers `approved` or `rejected` (`REPLIES_FOR[CODE]`), and both need a
+reason (`REASONED_REPLIES`; `answer_report` refuses one without, and refuses a reason on
+any other reply). The person reads the fixed line, then the reason as typed
+(`report_lines.py: reply_notice`). Rejecting lifts the inbox's pause at once
+(`code_reports.py: lift_pause`); approving leaves it to run out.
+
+**The reference.** Every report gets one when it is kept: six letters and digits such as
+`3F2A6C`, random, unique in `reports.reference` (`src/ava/reports/reference.py:
+file_report`, which draws again on a clash). The alert, the card, the code report's thanks
+page and every reply's heading show it as `#3F2A6C`, and Admin → Reports finds a report by
+it (`?reference=`, read by `typed_reference`, so `#3f2a6c` works too).
+
 7. **Forgetting.** `ava purge` deletes a report 90 days after it was done
    (`src/ava/deletion/retention.py: forget_closed_reports`). All of a person's reports go
    with their account: the rows cascade from `users`.

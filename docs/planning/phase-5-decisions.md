@@ -3133,7 +3133,8 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
   left out: an early draft no client reads yet.
 - **Reporting a code nobody asked for** (decided 2026-12-22, built as D97): "Report it"
   beside "Didn't ask for a code?", through a one-time report token that is never the
-  code, tells the admin on Telegram and pauses codes to that inbox for 24 hours. Only the
+  code, files a code report the admin reviews (reworked with D97 on 2026-12-23) and pauses
+  codes to that inbox for 24 hours meanwhile. Only the
   inbox's owner has the email, so only they can pause their own address. The footer's
   "What is Yosan?" is then one of two links, both in the small print.
 - **Email-safe HTML.** A table layout, inline styles, at most 600 px wide, no web fonts.
@@ -3153,41 +3154,67 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
 - A "Sign in" button with a one-time link: one tap instead of typing, but it trains people
   to click links in code emails, and the code is already on its page.
 
-## D97: "Report it" in the code email pauses codes to that inbox for a day (proposed 2026-12-22)
+## D97: "Report it" in the code email: a code report the admin reviews, codes paused meanwhile (proposed 2026-12-22, reworked 2026-12-23)
 
 **Context.** D96 built the code email and planned a way to report a code nobody asked
 for. A stranger who types someone's address on the sign-in page can mail them codes,
-3 every 15 minutes. The owner can't stop that, and the admin doesn't hear of it.
+3 every 15 minutes. The owner can't stop that, and the admin doesn't hear of it. A
+first build paused codes the moment the link was opened. On review (2026-12-23) the
+decision changed: the owner says what happened, the admin verifies each report in the
+reports inbox (D98) and approves or rejects it with a reason, and the owner hears the
+decision in their Yosan chat.
 
-**Decision.** Builds D96's plan; migration 0061, after the reports inbox's 0060 (D98).
-- **The link.** Each code email ends "Didn't ask for a code? Report it", in id, en and
-  ja (`email_words.py`). The link is `AVA_WEB_URL/report#<token>`. The token is 256
-  random bits (`secrets.token_urlsafe(32)`), saved just before each send
-  (`ava/api/code_reports.py: code_email`) and never the code: a code in a link would be
-  a magic link (D86) and would sit in the browser's history. The token sits after `#`,
-  so the browser never sends it to a server or in a Referer; the page posts it.
-- **What is kept.** `email_code_reports` holds only the token's keyed hash, the
-  address's keyed hash and when it ends, as `email_codes` does for codes. A copy of the
-  database names nobody and holds no working token. Tokens last a week
-  (`REPORT_TOKEN_LIFETIME`): a stray email may be read days later. The daily clean-up
-  forgets old ones.
-- **Using it.** `POST /api/code-reports` (web) calls `POST /v1/email-code-reports`
-  (Ava). The token is deleted, so it works once. The inbox's live code ends, and
-  `email_codes.paused_until` is set a day ahead (`REPORT_PAUSE`). The web then tells the
-  admin on Telegram (`bot/replies.py: code_report_notice`), after the answer. The alert
-  has no address: Yosan keeps only a hash of it.
-- **Who can report.** Only the inbox's owner has the email, so only they can pause their
-  own address. No sign-in and no Turnstile: a made-up token does nothing.
-- **It reveals nothing.** A used, expired or made-up token gets the same answer and the
-  same thanks page ("Thanks: we've paused codes to this address for a day."). While
-  paused, asking for a code there still gets a counted code row and the same 202 in the
-  same time, as for any inbox (bug 80), and nothing is sent. Account's add-email to a
-  paused inbox answers as sent and sends nothing too, so a signed-in stranger can't keep
-  mailing it.
+**Decision.** Migration 0061, after the reports inbox's 0060 (D98). All of it sits behind
+D98's `REPORTS_ON`, so it waits for agreement v8, which needs a line on code reports: the
+description is new data.
+- **Accounts only.** Only an inbox on a Yosan account can report: its code email ends
+  "Didn't ask for a code? Report it", in id, en and ja (`email_words.py`), and the token
+  names that account. Every other email (reports off, or an inbox on no account, as from
+  Account's add-email to a new address) keeps D96's "You can ignore this email".
+- **The link.** The link is `AVA_WEB_URL/report#<token>`. The token is 256 random
+  bits (`secrets.token_urlsafe(32)`), saved just before each send
+  (`ava/api/code_emails.py: code_email`), and never the code: a code in a link would be a
+  magic link (D86) and would sit in the browser's history. The token sits after `#`, so
+  the browser never sends it to a server or in a Referer; the page posts it.
+- **What is kept.** `email_code_reports` holds only the token's keyed hash, the address's
+  keyed hash, the account the inbox is on and when it ends, as `email_codes`
+  does for codes. A copy of the database names no address and holds no working token.
+  Tokens last a week (`REPORT_TOKEN_LIFETIME`): a stray email may be read days later. The
+  daily clean-up forgets old ones, and deleting the account deletes its tokens.
 - **The page.** `/report` is public, like `/terms` (`web/src/pages/ReportPage.vue`). It
-  takes the token off the address bar at once, posts it and thanks. Only Yosan being out
-  of reach shows something else, with a retry. The route answers even while
-  `EMAIL_SIGNIN_ON` is off, since emails sent before still carry links.
+  takes the token off the address bar at once and asks "What happened?" (up to 2,000
+  characters, as other reports). Opening the link does nothing by itself, so a mail
+  scanner that opens links can't pause anyone.
+- **Sending.** `POST /api/code-reports` (web) calls `POST /v1/email-code-reports` (Ava). A
+  text that looks like a card or account number is refused (422) before the token is
+  looked at. Then the token is deleted, so it works once; the inbox's live code ends;
+  `email_codes.paused_until` is set a day ahead (`REPORT_PAUSE`); and a report of kind
+  `code`, channel `email`, waits in Admin → Reports with the text, the account and the
+  inbox's keyed hash. The admin gets D98's alert, which names the kind and the
+  reference, never the text or the address.
+- **A reference to track it.** Every report, of any kind, gets a reference such as
+  `#3F2A6C` when it is filed, kept in its own unique column (`reports.reference`), drawn
+  at random from letters and digits that can't be mixed up (no 0, O, 1, I), and drawn
+  again on a clash (`reports/reference.py: file_report`). The thanks page shows it, the
+  admin's card and alert show it, the decision message names it, and Admin → Reports finds
+  a report by it, typed with or without the `#`. It is random, so it says nothing about the
+  report's id or how many there are.
+  No daily count: each report spends its own email's token.
+- **The review.** The admin approves (the pause runs its day) or rejects (the pause lifts
+  at once) on the report's card, and must type a reason (up to 500 characters). This is
+  the one reply that carries the admin's own words; D98's other replies stay fixed, and
+  Ava refuses a reason on them.
+- **Who hears it.** The account the inbox was on when the email went: on Telegram at once,
+  or with their next WhatsApp message (D89), in their language: "About your report about a
+  sign-in code #3F2A6C", the fixed line, then "Reason: …". For add-email, the token names
+  the inbox's own account, never the person who asked, so a stranger never hears about
+  someone else's report.
+- **It reveals nothing about addresses.** A used, expired or made-up token changes nothing
+  and the page says the link is gone (410). That tells its holder only about the token,
+  which nobody types, never about an address. While paused,
+  asking for a code there still gets a counted code row and the same 202 in the same
+  time, as for any inbox (bug 80), and nothing is sent. Account's add-email to a paused
+  inbox answers as sent and sends nothing too.
 
 **Considered.**
 - The token in the path or a query (`/report/<token>`): simpler, but it lands in the
@@ -3196,11 +3223,20 @@ for. A stranger who types someone's address on the sign-in page can mail them co
   the code, so the link would die long before the email is read.
 - Pausing every request for the inbox, or answering "paused": the asker would learn that
   the inbox's owner reported them, which breaks the never-reveal rule.
-- A button on the page before reporting: it guards against mail scanners that open links
-  and run the page's script. Left out because the decision was that opening the link is
-  the report. Most scanners only fetch the page and never post, but a scanner that runs
-  scripts would pause a real person's codes for a day. This needs a recheck before email
-  sign-in is switched on.
+- Pausing only once the admin approves: the owner would keep getting codes until then.
+  Pausing at once, with rejection lifting it, protects them sooner.
+- A separate admin page for code reports: the reports inbox already has the alert, the
+  reply lock and the WhatsApp queue, so code reports are one more kind there.
+- A fixed list of reasons, like D98's replies: safer, but too rigid for telling someone
+  why their report was turned down.
+- Telling the reporter by email: it would need the address in clear, which Yosan never
+  keeps; the account's own chat already exists.
+- Reports from inboxes on no account: nobody could hear the decision or quote a
+  reference to a chat, and a report can't be tied to anyone.
+- The reference as the start of the report's id: nothing new to store, but it can't be
+  searched by an index and would let ids be guessed from it. A stored random one can.
+- The same thanks for every token, as first built: kept nothing from anyone that matters,
+  but a used link would show a reference it never had.
 
 ## D98: Reports and ideas go to an Admin inbox, answered with fixed replies (settled 2026-12-22)
 
@@ -3271,6 +3307,8 @@ anywhere and nothing costs money.
   reply, and every web and WhatsApp report's text would sit in Telegram.
 - Free-text replies, or replies written by a model: free text would need its own checks and
   translation, and a model costs money. Both were ruled out when the feature was settled.
+  D97 later added one exception: a sign-in code report's decision carries the admin's
+  typed reason, shown as written under the fixed line.
 - Holding the merge until v8 instead of a switch: the branch would sit open beside the other
   Yosan branches for as long as v8 takes.
 
