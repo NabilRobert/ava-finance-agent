@@ -136,7 +136,7 @@ describe('the code page', () => {
 })
 
 describe('the kept code step', () => {
-  const RINA_STEP = { email: 'rina@example.com', sent: { minutes: 5, code_digits: 6 }, isReset: false }
+  const RINA_STEP = { email: 'rina@example.com', sent: { minutes: 5, code_digits: 6 }, isReset: false, isSignUp: false }
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks() // the blocked-storage spies
@@ -186,7 +186,7 @@ describe('the kept code step', () => {
   })
 
   it('reads back what was kept', () => {
-    const step = { email: 'rina@example.com', sent: { minutes: 5, code_digits: 6 }, isReset: false }
+    const step = { email: 'rina@example.com', sent: { minutes: 5, code_digits: 6 }, isReset: false, isSignUp: false }
     keepCodeStep(step)
     expect(keptCodeStep()).toEqual(step)
   })

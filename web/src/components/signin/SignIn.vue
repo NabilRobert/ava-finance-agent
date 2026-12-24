@@ -3,23 +3,29 @@
 // back data it signed; the server checks that signature and its age. A link from the
 // bot's /web (D77) opens LinkSignIn, where the code from the chat signs in.
 // With email sign-in on (D82, `emailSiteKey` set), the email form leads (D74) and Telegram
-// follows as the quiet way; until then the page shows only Telegram and the /web link.
-// With web sign-up on too (D94), an address on no account is sent a code like any other.
-// With email on, the bot's /web steps fold behind "Already use the bot?", so the page fits
-// the screen with no scroll; with Telegram the only way in, they stay open.
-import { ChevronDown, Send } from 'lucide-vue-next'
-import { computed, onMounted, ref, useId, watch } from 'vue'
+// follows as the quiet way; until then the page shows only Telegram and the /web link
+// (SignInWays draws both).
+// With web sign-up on too (D94), the page opens on a choice (SignInChoice): sign in, or create
+// an account. It used to open on a form that signed up any new address, so a person with an
+// account made a second one by mistake. The way picked is kept for the tab (lib/signInWay.ts),
+// like the code step, and the code page knows which way asked for its code (`isSignUp`).
+// Sign in never creates an account, by email or by Telegram: a Telegram login Yosan doesn't
+// know, from the Sign in way, opens the no-account screen (NoAccount), where Create uses the
+// login the server just verified. Without a choice, Telegram signs up as it always has (D35).
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { login } from '@/lib/api'
+import { login, signUpWithProvenTelegram } from '@/lib/api'
 import { keepCodeStep, keptCodeStep, type CodeStep } from '@/lib/codeStep'
+import { isNoAccount } from '@/lib/emailSignin'
 import { signinTokenFrom } from '@/lib/signin'
+import { keepSignInWay, keptSignInWay, type SignInWay } from '@/lib/signInWay'
 import type { TelegramLoginUser } from '@/lib/telegram'
-import StepList from '../ui/StepList.vue'
 import EmailCode from './EmailCode.vue'
-import EmailStart from './EmailStart.vue'
-import GateNote from './GateNote.vue'
 import LinkSignIn from './LinkSignIn.vue'
+import NoAccount from './NoAccount.vue'
+import SignInChoice from './SignInChoice.vue'
+import SignInWays from './SignInWays.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
 
 const TELEGRAM_SCRIPT = 'https://telegram.org/js/telegram-widget.js?22'
@@ -42,16 +48,17 @@ const linkToken = ref<string | null>(null) // from the bot's /web link, until si
 const codeFor = ref<CodeStep | null>(keptCodeStep())
 watch(codeFor, keepCodeStep)
 const lastEmail = ref('') // back from the code page, the form keeps the address
-const isBotHelpOpen = ref(false) // "Already use the bot?" unfolded, with email on
-const isBotHelpShown = computed(() => !props.emailSiteKey || isBotHelpOpen.value)
-// Shown and hidden, never removed, so the toggle's aria-controls always names it.
-const botHelpId = useId()
-const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
-const botSteps = computed(() => [
-  { title: t('signin.steps.open', { bot: bot.value }) },
-  { title: t('signin.steps.web') },
-  { title: t('signin.steps.tap') },
-])
+// Without sign-up there is nothing to choose: today's page, the Sign in way, with no Back.
+const hasChoice = computed(() => Boolean(props.emailSiteKey) && props.isSignUpOn === true)
+// A kept code step says which way asked for it, so "Change email" lands on that way's form.
+const way = ref<SignInWay>(codeFor.value ? wayOf(codeFor.value) : keptSignInWay())
+watch(way, keepSignInWay)
+const shownWay = computed<SignInWay>(() => (hasChoice.value ? way.value : 'sign-in'))
+const hasTelegramNoAccount = ref(false) // Sign in's Telegram login is on no account
+
+function wayOf(step: CodeStep): SignInWay {
+  return step.isSignUp ? 'sign-up' : 'sign-in'
+}
 
 // Read through the router once its first navigation is done; clearing the address
 // before that would be undone when it finishes.
@@ -87,16 +94,28 @@ watch(
 async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   if (!user) return // the person closed the popup
   try {
-    await login(user)
+    await login(user, shownWay.value === 'sign-up' || !hasChoice.value)
     signedIn()
-  } catch {
-    problem.value = t('signin.refused')
+  } catch (error) {
+    if (isNoAccount(error)) hasTelegramNoAccount.value = true
+    else problem.value = t('signin.refused')
   }
+}
+
+// "Back" from the no-account screen, or its kept login ran out (`gone`): Sign in again.
+function leaveTelegramNoAccount(): void {
+  hasTelegramNoAccount.value = false
+  way.value = 'sign-in'
 }
 
 function signedIn(): void {
   keepCodeStep(null) // a later sign-out starts at the form again
+  keepSignInWay('choose') // and at the choice, not the way this sign-in took
   emit('signed-in')
+}
+
+function codeSent(email: string, sent: CodeStep['sent'], isReset: boolean): void {
+  codeFor.value = { email, sent, isReset, isSignUp: shownWay.value === 'sign-up' }
 }
 
 // A new code from "Send again": kept as sent now, so its own minutes count (bug 102).
@@ -106,6 +125,7 @@ function resent(sent: CodeStep['sent']): void {
 
 function backToEmail(): void {
   lastEmail.value = codeFor.value?.email ?? ''
+  if (codeFor.value) way.value = wayOf(codeFor.value)
   codeFor.value = null
 }
 
@@ -129,68 +149,40 @@ function signIn(): void {
     :email="codeFor.email"
     :sent="codeFor.sent"
     :is-reset="codeFor.isReset"
+    :is-sign-up="codeFor.isSignUp"
     :site-key="emailSiteKey"
     :is-sign-up-on="isSignUpOn"
     @signed-in="signedIn"
     @change-email="backToEmail"
     @code-sent="resent"
   />
-  <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
-    <div class="flex flex-col gap-[22px] mid:gap-3.5">
-      <template v-if="emailSiteKey">
-        <EmailStart
-          :site-key="emailSiteKey"
-          :start-email="lastEmail"
-          @code-sent="(email, sent, isReset) => (codeFor = { email, sent, isReset })"
-          @signed-in="signedIn"
-        />
-        <div class="flex items-center gap-3 text-sm text-muted">
-          <span class="h-px flex-1 bg-line" />{{ $t('email.start.or') }}<span class="h-px flex-1 bg-line" />
-        </div>
-      </template>
-      <button
-        class="btn"
-        :class="emailSiteKey ? 'btn-quiet' : 'btn-primary'"
-        :disabled="!isReady || !botId"
-        data-test="telegram-sign-in"
-        @click="signIn"
-      >
-        <Send class="size-5" aria-hidden="true" />{{ $t(emailSiteKey ? 'email.start.telegram' : 'signin.telegram') }}
-      </button>
-      <p v-if="!botId" class="m-0 text-sm text-muted">{{ $t('signin.notSetUp') }}</p>
-      <button
-        v-if="emailSiteKey"
-        type="button"
-        class="flex w-fit items-center gap-1.5 text-[15px] font-bold"
-        :aria-expanded="isBotHelpOpen"
-        :aria-controls="botHelpId"
-        data-test="bot-help"
-        @click="isBotHelpOpen = !isBotHelpOpen"
-      >
-        {{ $t('email.start.alreadyBot') }}
-        <ChevronDown
-          class="size-4 transition-transform motion-reduce:transition-none"
-          :class="{ 'rotate-180': isBotHelpOpen }"
-          aria-hidden="true"
-        />
-      </button>
-      <div v-else class="flex items-center gap-3 text-sm text-muted">
-        <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
-      </div>
-      <div v-show="isBotHelpShown" :id="botHelpId" class="flex flex-col gap-[22px] mid:gap-3.5" data-test="bot-steps">
-        <StepList :steps="botSteps" quiet />
-        <a
-          v-if="botUsername"
-          :href="`https://t.me/${botUsername}`"
-          class="btn btn-quiet no-underline"
-          target="_blank"
-          rel="noopener"
-        >
-          {{ $t('signin.openBot', { bot }) }}
-        </a>
-        <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.newHere') }}</span>
-      </div>
-      <GateNote v-if="problem" kind="link" :text="problem" />
+  <WelcomeLayout v-else-if="hasTelegramNoAccount" :kicker="$t('signin.kicker')" :head="$t('email.way.noAccountHead')">
+    <div class="flex flex-col gap-3.5">
+      <NoAccount
+        :text="$t('email.way.noAccountTelegram')"
+        :other-label="$t('email.way.back')"
+        :sign-up="signUpWithProvenTelegram"
+        @signed-in="signedIn"
+        @other="leaveTelegramNoAccount"
+        @gone="leaveTelegramNoAccount"
+      />
     </div>
   </WelcomeLayout>
+  <SignInChoice v-else-if="shownWay === 'choose'" @choose="(chosen) => (way = chosen)" />
+  <SignInWays
+    v-else
+    :bot-id="botId"
+    :bot-username="botUsername"
+    :email-site-key="emailSiteKey"
+    :is-sign-up="shownWay === 'sign-up'"
+    :has-choice="hasChoice"
+    :is-telegram-ready="isReady"
+    :start-email="lastEmail"
+    :problem="problem"
+    @code-sent="codeSent"
+    @signed-in="signedIn"
+    @telegram="signIn"
+    @switch="(chosen) => (way = chosen)"
+    @back="way = 'choose'"
+  />
 </template>

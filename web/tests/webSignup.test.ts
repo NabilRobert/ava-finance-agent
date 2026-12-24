@@ -38,6 +38,8 @@ async function codePage(isSignUpOn: boolean): Promise<VueWrapper> {
     global: { plugins: [router] },
   })
   await flushPromises()
+  // With sign-up on the page opens on a choice (SignInChoice): this is the Create way.
+  if (isSignUpOn) await page.get('[data-test=choose-sign-up]').trigger('click')
   await page.get('input[type=email]').setValue(DEWI)
   await page.get('[data-test=email-start]').trigger('submit')
   await flushPromises()

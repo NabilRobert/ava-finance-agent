@@ -20,11 +20,11 @@ beforeEach(() => {
   window.turnstile = { render: () => 'widget', reset: () => undefined, remove: () => undefined }
 })
 
-async function signInPage(emailSiteKey: string | null): Promise<VueWrapper> {
+async function signInPage(emailSiteKey: string | null, isSignUpOn = false): Promise<VueWrapper> {
   const router = createAvaRouter(createMemoryHistory())
   await router.push('/')
   const page = mount(SignIn, {
-    props: { botId: '42', botUsername: 'ava_bot', emailSiteKey },
+    props: { botId: '42', botUsername: 'ava_bot', emailSiteKey, isSignUpOn },
     global: { plugins: [router] },
     attachTo: document.body, // isVisible reads the computed style, which needs the document
   })
@@ -139,6 +139,7 @@ describe('the sign-in page on a laptop', () => {
 // A 1280x690 window scrolled by 25px and an 800x600 one by 115px (both `short`): the headline
 // stayed, the column kept a phone's top padding, and an empty steps row took a gap.
 describe('the sign-in page on a short desktop', () => {
+  // Dropped from sight only: it stays for screen readers, so the step keeps its h1.
   it('drops the headline, as the card names the step', async () => {
     const page = await signInPage('site-key')
     expect(page.get('[data-test=welcome-headline]').classes()).toContain('short:sr-only')
@@ -177,5 +178,73 @@ describe('the sign-in page on a 375x812 phone', () => {
     const page = await signInPage('site-key')
     expect(page.get('[data-test=welcome-column]').classes()).toContain('mid:gap-5')
     expect(page.get('[data-test=welcome-card] > div:last-child').classes()).toContain('mid:gap-3.5')
+  })
+})
+
+// With sign-up on, the choice and the Create way come before the form (SignInChoice,
+// SignInWays). They sit in the same WelcomeLayout as the sign-in step, so the fit work above
+// covers them; these pin that they don't step outside it.
+describe('the choice and the Create way', () => {
+  // A height typed into a box (h-12, h-[150px]) would stop the card shrinking to the screen.
+  // `h-px` is a divider's one-pixel line; a field's own height (h-[52px]) is a control's size,
+  // so only the boxes that lay the card out are checked.
+  const FIXED_HEIGHT = /(?:^|:)(?:min-)?h-(?:\[|\d)/
+
+  async function stepOf(choice: string | null): Promise<VueWrapper> {
+    const page = await signInPage('site-key', true)
+    if (choice) await page.get(`[data-test=${choice}]`).trigger('click')
+    return page
+  }
+
+  // Measured in Chrome with the built CSS (id, en, ja, 5 themes, 23 sizes): the switch row
+  // made the Sign in way scroll on phones and at 800x600 until these two made room.
+  it.each([
+    ['the Create way', 'choose-sign-up'],
+    ['the Sign in way', 'choose-sign-in'],
+  ])('%s is compact after the choice, which showed the headline and the demo', async (_name, choice) => {
+    const page = await stepOf(choice)
+    expect(page.getComponent(WelcomeLayout).props('compact')).toBe(true)
+    expect(page.get('[data-test=or-line]').classes()).toContain('short:hidden')
+  })
+
+  it('keeps the headline and the demo on the choice itself', async () => {
+    const page = await stepOf(null)
+    expect(page.getComponent(WelcomeLayout).props('compact')).toBeFalsy()
+  })
+
+  it.each([
+    ['the choice', null],
+    ['the Create way', 'choose-sign-up'],
+    ['the Sign in way', 'choose-sign-in'],
+  ])('%s sits in the welcome layout, with its foot and no fixed heights', async (_name, choice) => {
+    const page = await stepOf(choice)
+    expect(page.findAllComponents(WelcomeLayout)).toHaveLength(1)
+    const foot = page.get('footer')
+    expect(foot.find('a[href="/terms"]').exists()).toBe(true)
+    expect(foot.find('[data-test=about-link]').exists()).toBe(true)
+    // the card names the step, so a short desktop drops the headline from sight, as before
+    expect(page.get('[data-test=welcome-headline]').classes()).toContain('short:sr-only')
+    const cardClasses = page
+      .get('[data-test=welcome-card]')
+      .findAll('div')
+      .flatMap((part) => part.classes())
+    expect(cardClasses.filter((name) => FIXED_HEIGHT.test(name))).toEqual([])
+  })
+
+  it.each(['choose-sign-up', 'choose-sign-in'])(
+    'tightens %s from mid height down, as the form does',
+    async (choice) => {
+      const page = await stepOf(choice)
+      expect(page.get('[data-test=welcome-card] > div:last-child').classes()).toContain('mid:gap-3.5')
+    },
+  )
+
+  // One row, wrapping only when it must, so the switch adds one line to the card, not two.
+  it('puts Back and the other way on one row', async () => {
+    const page = await stepOf('choose-sign-in')
+    const row = page.get('[data-test=way-switch]')
+    expect(row.classes()).toEqual(expect.arrayContaining(['flex', 'flex-wrap']))
+    expect(row.find('[data-test=way-back]').exists()).toBe(true)
+    expect(row.find('[data-test=to-sign-up]').exists()).toBe(true)
   })
 })

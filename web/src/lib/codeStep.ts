@@ -9,6 +9,7 @@ export interface CodeStep {
   email: string
   sent: CodeSent
   isReset: boolean // the code is for a new password, not a sign-in
+  isSignUp: boolean // asked for on the Create way, so a code for no account opens one
 }
 
 const STORAGE_KEY = 'yosan-code-step'
@@ -40,12 +41,17 @@ function hasStoredFields(value: object): value is StoredFields {
   return 'sentAt' in value && typeof value.sentAt === 'number'
 }
 
+// A step kept before the Create way had no `isSignUp`: it was a sign-in, the safe reading.
+function isSignUpOf(value: object): boolean {
+  return 'isSignUp' in value && value.isSignUp === true
+}
+
 // A step as stored, with the time it was kept, or null when what is stored isn't one.
 function keptStepOf(value: unknown): (CodeStep & { sentAt: number }) | null {
   if (typeof value !== 'object' || value === null || !hasStoredFields(value)) return null
   if (!('sent' in value) || !isCodeSent(value.sent)) return null
   const sent = { minutes: value.sent.minutes, code_digits: value.sent.code_digits }
-  return { email: value.email, sent, isReset: value.isReset, sentAt: value.sentAt }
+  return { email: value.email, sent, isReset: value.isReset, isSignUp: isSignUpOf(value), sentAt: value.sentAt }
 }
 
 function isStillWorking(sentAt: number, minutes: number): boolean {
@@ -66,7 +72,7 @@ export function keptCodeStep(): CodeStep | null {
   }
   const step = keptStepOf(parsed)
   if (step === null || !isStillWorking(step.sentAt, step.sent.minutes)) return null
-  return { email: step.email, sent: step.sent, isReset: step.isReset }
+  return { email: step.email, sent: step.sent, isReset: step.isReset, isSignUp: step.isSignUp }
 }
 
 // Keeps the step as sent now, or forgets it with null.

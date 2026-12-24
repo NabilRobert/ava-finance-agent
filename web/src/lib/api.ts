@@ -115,8 +115,18 @@ export function signIn<T = SignedIn>(path: string, body: unknown): Promise<T> {
   return postFromPage<T>(path, body)
 }
 
-export function login(user: TelegramLoginUser): Promise<SignedIn> {
-  return signIn('/api/login', user)
+// `isSignUp`: from Create an account (or a page with no choice, as before): a Telegram Yosan
+// doesn't know goes on to the agreement (D35). From Sign in it answers 404 `no_account`
+// (isNoAccount in lib/emailSignin.ts) and opens nothing. The flag rides in the query, since
+// Telegram's signature covers every field of the body.
+export function login(user: TelegramLoginUser, isSignUp = false): Promise<SignedIn> {
+  return signIn(`/api/login?sign_up=${String(isSignUp)}`, user)
+}
+
+// "Create an account" after Sign in found no account for this Telegram: the server kept the
+// login it verified, for a few minutes, so Telegram needn't be pressed again. 410: too late.
+export function signUpWithProvenTelegram(): Promise<SignedIn> {
+  return signIn('/api/login/telegram/sign-up', {})
 }
 
 // A one-time link from the bot's /web (D77): the token from the address with the code from

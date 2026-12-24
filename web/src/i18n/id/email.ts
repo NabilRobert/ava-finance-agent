@@ -3,6 +3,23 @@
 export default {
   email: {
     field: { label: 'Email', placeholder: "nama{'@'}email.com" },
+    // Pilihan sebelum masuk atau daftar, dan jalan kembali di tiap jalur (Masuk / Buat akun).
+    way: {
+      chooseKicker: 'Selamat datang',
+      chooseHead: 'Masuk, atau buat akun.',
+      signIn: 'Masuk',
+      create: 'Buat akun',
+      createKicker: 'Buat akun',
+      createHead: 'Mulai buku catatanmu.',
+      haveAccount: 'Sudah punya akun?',
+      newHere: 'Baru di Yosan?',
+      back: 'Kembali',
+      createTelegram: 'Mulai dengan Telegram',
+      noAccountHead: 'Belum ada akun',
+      noAccount: 'Belum ada akun Yosan yang memakai {email}.',
+      noAccountTelegram: 'Belum ada akun Yosan yang memakai Telegram ini.',
+      tryAnother: 'Coba email lain',
+    },
     start: {
       continue: 'Lanjut dengan email',
       usePassword: 'Pakai kata sandi',

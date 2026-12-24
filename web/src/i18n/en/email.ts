@@ -3,6 +3,23 @@
 export default {
   email: {
     field: { label: 'Email', placeholder: "name{'@'}email.com" },
+    // The choice before signing in or signing up, and each way's links back (Sign in / Create).
+    way: {
+      chooseKicker: 'Welcome',
+      chooseHead: 'Sign in, or create an account.',
+      signIn: 'Sign in',
+      create: 'Create an account',
+      createKicker: 'Create an account',
+      createHead: 'Start your notebook.',
+      haveAccount: 'Already have an account?',
+      newHere: 'New to Yosan?',
+      back: 'Back',
+      createTelegram: 'Start with Telegram',
+      noAccountHead: 'No account yet',
+      noAccount: 'No Yosan account uses {email}.',
+      noAccountTelegram: 'No Yosan account uses this Telegram.',
+      tryAnother: 'Try another email',
+    },
     start: {
       continue: 'Continue with email',
       usePassword: 'Use a password',
