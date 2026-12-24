@@ -1,5 +1,5 @@
-"""Migration 0064 (D103) undone and done again on a copy of the test database: what 0063's
-code can't read is put back the way 0063 kept it, bonds as Lainnya and a bonds draft's kind
+"""Migration 0065 (D103) undone and done again on a copy of the test database: what 0064's
+code can't read is put back the way 0064 kept it, bonds as Lainnya and a bonds draft's kind
 asked again, its saved changes included (bug 109)."""
 
 import asyncio
@@ -41,17 +41,17 @@ async def _run(database: str, statements: tuple[str, ...]) -> list[tuple[object,
     return rows
 
 
-def test_0064_undone_leaves_nothing_0063_cannot_read_and_applies_again(
+def test_0065_undone_leaves_nothing_0064_cannot_read_and_applies_again(
     template_database: str,
 ) -> None:
-    name = f"ava_0064_{uuid.uuid4().hex[:8]}"
+    name = f"ava_0065_{uuid.uuid4().hex[:8]}"
     create = f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner'
     asyncio.run(run_as_admin(create))
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     try:
         asyncio.run(_run(name, SEED))
-        command.downgrade(config, "0063")
+        command.downgrade(config, "0064")
         kinds, table_gone = asyncio.run(_run(name, AFTER_DOWNGRADE))
         assert kinds == ("other", {"name": "x"})
         assert table_gone == (True,)

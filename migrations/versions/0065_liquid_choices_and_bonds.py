@@ -7,8 +7,8 @@ changes: every holding counts as before until its owner flips a switch. The kind
 with a CHECK constraint listing the values, so a new value replaces that constraint, as
 0045 did for a refusal reason. Written by hand.
 
-Revision ID: 0064
-Revises: 0063
+Revision ID: 0065
+Revises: 0064
 """
 
 from collections.abc import Sequence
@@ -16,8 +16,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0064"
-down_revision: str | None = "0063"
+revision: str = "0065"
+down_revision: str | None = "0064"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -65,7 +65,7 @@ def downgrade() -> None:
     op.drop_table("kind_liquidity")
     op.drop_column("holdings", "is_liquid")
     # Bonds go back to Lainnya, valued by hand as before; a draft's kind is asked again,
-    # including one the person picked before ✅ (its saved changes), which 0063's code
+    # including one the person picked before ✅ (its saved changes), which 0064's code
     # would refuse to read.
     op.execute("UPDATE holdings SET kind = 'other' WHERE kind = 'bonds'")
     op.execute("UPDATE holding_drafts SET kind = NULL WHERE kind = 'bonds'")

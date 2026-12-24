@@ -55,7 +55,7 @@ flowchart LR
    is_liquid` decides per holding, taking the first answer there is: owed is never liquid;
    else the holding's own switch (`holdings.is_liquid`, the drawer's, loaded as
    `Holding.is_liquid_chosen`); else the person's answer for its kind (their own kind's
-   switch, migration 0057, or a fixed kind's row in `kind_liquidity`, migration 0064, both
+   switch, migration 0057, or a fixed kind's row in `kind_liquidity`, migration 0065, both
    loaded as `Holding.is_kind_liquid` by `worth_store.py: load_holdings`); else
    `LIQUID_KINDS` (cash, savings, bonds, e-wallet, foreign currency, gold, silver).
    Account sets a fixed kind's answer with `PUT .../holdings/kinds/fixed/{kind}`
