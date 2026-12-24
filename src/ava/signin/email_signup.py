@@ -13,6 +13,10 @@ is one account. But only an account opened since the proof, and not signed out e
 since (bug 85): otherwise a copied newcomer cookie would sign in again for its 30 minutes,
 after "sign out everywhere". Anything else answers like a used code, and a new code signs
 in the usual way.
+
+Only the request that opened the account is told so (`SignedUp.is_new_account`), and only
+it sends the welcome email (D99): a retried or double-clicked accept finds the account
+open already and takes the other tab's path, so the email goes once.
 """
 
 import uuid
@@ -33,6 +37,14 @@ from ava.signin.email_accounts import account_of
 from ava.signin.email_address import email_key
 from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.signin.web_signin import SignedInPerson, signed_in_person
+
+
+@dataclass(frozen=True)
+class SignedUp:
+    """Who accepting signed in, and whether this request opened their account."""
+
+    person: SignedInPerson
+    is_new_account: bool  # False: another tab or a retry opened it first
 
 
 @dataclass(frozen=True)
@@ -97,9 +109,17 @@ async def _is_fresh_since(
     return row.sessions_valid_after is None or row.sessions_valid_after <= proven_at
 
 
+async def _signed_up(
+    connection: AsyncConnection, user_id: uuid.UUID, *, is_new_account: bool
+) -> SignedUp | None:
+    """The person signing in, or None if they were deleted in the same moment."""
+    person = await signed_in_person(connection, user_id)
+    return None if person is None else SignedUp(person, is_new_account)
+
+
 async def sign_up_by_email(
     connection: AsyncConnection, sign_up: EmailSignUp, now: datetime
-) -> SignedInPerson | None:
+) -> SignedUp | None:
     """Who accepting signs in: the new pending account, or the one another tab opened since
     the proof. None when the inbox's account is older than the proof, was signed out
     everywhere since it (bug 85), or was deleted in the same moment."""
@@ -108,9 +128,9 @@ async def sign_up_by_email(
         user_id = await account_of(connection, sign_up.address)
         if user_id is None or not await _is_fresh_since(connection, user_id, sign_up.proven_at):
             return None
-        return await signed_in_person(connection, user_id)
+        return await _signed_up(connection, user_id, is_new_account=False)
     await record_acceptance(
         connection, user_id, sign_up.agreement_version, AgreementChannel.WEB, now
     )
     await accept_email_terms(connection, user_id, NOTICE_VERSION, now)
-    return await signed_in_person(connection, user_id)
+    return await _signed_up(connection, user_id, is_new_account=True)

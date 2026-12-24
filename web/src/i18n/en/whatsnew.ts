@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-24': {
+        terms: {
+          title: 'Terms, version 8',
+          note: "The terms now cover signing up on the web with an email, the welcome email, Cloudflare's check when you ask for an email code, and the reports you send. They also say how your data is protected, add rights, and say how a dispute is settled. There's nothing to accept again.",
+        },
+      },
       '2026-12-20': {
         terms: {
           title: 'Terms, version 7',

@@ -164,7 +164,7 @@ them, it reports what it finds.
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/password_notice.py`, `src/ava/signin/password_notices.py` |
 | Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
 | Password notice | The message after a password reset or change, with a "Not me" that ends every web session and removes the password. On Telegram at once; for a WhatsApp-only person kept as `users.password_notice_due_at` until their next reply (D92) | `src/ava/signin/password_notices.py`, `src/web/signin_notice.py`, `src/bot/signin.py` |
-| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7 | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v7.*.md`, `web/src/components/account/EmailChange.vue` |
+| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7; its version 2, in v8, adds the welcome email and Cloudflare Turnstile (D100) | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v8.*.md`, `web/src/components/account/EmailChange.vue` |
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
@@ -180,10 +180,11 @@ them, it reports what it finds.
 | Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
 | Reports switch | `REPORTS_ON`: whether reports exist at all, read by Ava, the web, the bot and WhatsApp alike. Off until agreement v8 is live (D98) | `src/ava/settings.py`, `src/web/settings.py`, `src/bot/settings.py`, `src/whatsapp/settings.py` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
-| Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
+| Email sender | Ava's way of mailing a sign-in code, and the one welcome email after a web sign-up (D99): Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Web sign-up switch | `WEB_SIGNUP_ON`, read by Ava and the web: whether an email on no account may open one (D94). Off by default and in no server file; it needs `EMAIL_SIGNIN_ON` too. Off, email never opens an account | `src/ava/settings.py`, `src/web/settings.py`, `src/ava/api/email_signup.py` |
 | Newcomer by email | Someone whose code proved an inbox on no account, while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
+| Welcome email | The one email a web sign-up gets when accepting opens its account: the step left (connect a chat within 7 days), in the page's language and theme, sent after the account is committed and never twice; a refused or failed send is only logged (D99) | `src/ava/signin/welcome_email.py`, `src/ava/api/email_signup.py: _send_welcome` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/signin/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/deletion/unconnected.py` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
@@ -706,8 +707,8 @@ them, it reports what it finds.
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
 - **Change the email clause:** its summary is `email.account.clause` in
-  `web/src/i18n/<language>/email.ts` and its full text is in agreement v7
-  (`src/ava/agreement/texts/v7.*.md`); when its meaning
+  `web/src/i18n/<language>/email.ts` and its full text is in agreement v8
+  (`src/ava/agreement/texts/v8.*.md`); when its meaning
   changes, raise `NOTICE_VERSION` in `src/ava/signin/email_terms.py`, and the page then asks
   anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email
@@ -715,8 +716,9 @@ them, it reports what it finds.
   `RESEND_API_KEY` and `AVA_EMAIL_FROM`, check a code reaches a real inbox, and only then
   set `EMAIL_SIGNIN_ON=true` (D82, D86). On the server the web refuses to start with
   Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
-  The code email's words are in `src/ava/signin/email_words.py`, its layout in
-  `email_code.html`, and each theme's colours in `email_themes.json` (written by
+  The code email's words are in `src/ava/signin/email_words.py` and the welcome email's
+  in `welcome_email.py` (D99); both share the frame `email_frame.html`, with their own
+  rows in `email_code_rows.html` and `email_welcome_rows.html`, and each theme's colours in `email_themes.json` (written by
   `web/scripts/make_themes.py`, read by `email_themes.py`); each theme's logo is
   `email_logo_<theme>.png`, remade by `scripts/render_email_logo.py`. How long a report
   pauses codes and how long its link works are `REPORT_PAUSE` and `REPORT_TOKEN_LIFETIME`

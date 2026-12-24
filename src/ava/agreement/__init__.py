@@ -55,6 +55,11 @@ VERSIONS = (
     # so nobody on Telegram or the web is asked again. Also the blocked list's fingerprints,
     # and no /undo for a blocked person (D91). Text approved 2026-12-20.
     AgreementVersion(7, needs_acceptance=False),
+    # Email on the web (D94, D99): signing up with an email, the welcome email, the 7-day
+    # clean-up, Cloudflare Turnstile, code reports (D97, D98), the protections, more rights, and
+    # disputes in Jakarta. All of it is new only for someone who uses an email or sends a
+    # report, and they accept it then, so nobody already in is asked again (D100).
+    AgreementVersion(8, needs_acceptance=False),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)

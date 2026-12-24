@@ -3346,6 +3346,113 @@ So Yosan builds only the glue: one table, a few routes, three small chat flows a
 page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
 paths.
 
+## D99: One welcome email after a web sign-up (proposed 2026-12-24)
+
+**Context.** A web sign-up (D94) opens a pending account that has a week to connect a chat
+(`ava/deletion/unconnected.py`), but nothing tells the newcomer that once they leave the
+page. They need one reminder of the one step left, in an email that looks like the code
+email they just used.
+
+**Decision.** Builds on D94 and D96. Only under `WEB_SIGNUP_ON`, which stays off.
+- **When.** Once, when accepting the agreement opens the account
+  (`api/email_signup.py: sign_up`). `sign_up_by_email` now says whether this request
+  opened it (`SignedUp.is_new_account`). The send is queued only after the transaction
+  ends, so a rolled-back opening sends nothing. A retried or double-clicked accept finds
+  the account open and takes the other tab's path, so it sends none. Adding an email to an
+  existing account, and a proof that can't sign into an older account, send nothing.
+- **What.** "Welcome to Yosan" and the one step left: connect Telegram within 7 days
+  (`UNCONNECTED_LIFETIME`), or the account and its email are deleted. WhatsApp is named
+  too only while Yosan has a WhatsApp number, the rule the web uses for its WhatsApp row.
+  Then a plain link to the web app (`AVA_WEB_URL`) and the code email's footer: what Yosan
+  is, "What is Yosan?", and that Yosan never asks for a sign-in code, worded for codes in
+  general since this email has none. No code, no report link, no button, nothing that
+  tracks. Words in id, en and ja in `src/ava/signin/welcome_email.py`; the footer's words
+  come from the code email's, so the two can't drift.
+- **Its look.** The page's language and theme, as the code email's. The page sends
+  `style` with its acceptance (`agreement.ts: acceptAgreement`), and the web passes it on.
+  One frame serves both emails (`email_frame.html`: logo, headline, footer), and each
+  fills its middle with its own rows (`email_code_rows.html`, `email_welcome_rows.html`),
+  built by `email_html.py`. Every code email renders byte for byte as before the split.
+- **How it's sent.** The `EmailSender` interface gains `send_welcome`. `ResendSender`
+  sends both kinds through one POST, so refusals and timeouts end the same three ways
+  (D86), and `FakeEmailSender` keeps the welcomes in `welcomed`.
+- **When it fails.** The send runs after the answer, in the background. A refusal is only
+  logged, without the address, and nothing retries. Any other error from the sender (a
+  bug) is caught too and logged by its type alone, since its message could hold the
+  address. The account stays open, and the page already shows how to connect a chat.
+- **The agreement.** v8's email line says the address is used only for sign-in codes and
+  one welcome email after a web sign-up (the v8 draft's own change).
+- **A known limit, left as is.** If `WEB_SIGNUP_ON` is turned off later, WhatsApp's "Ya" no
+  longer lets a pending web sign-up in, while connecting Telegram still does. So a welcome
+  email sent while the switch was on that names WhatsApp can point at a chat that can't
+  finish the step; Telegram still can. It's rare (WhatsApp on, then sign-up switched off
+  within someone's 7 days) and needs no code (bug hunt evidence 91).
+
+**Considered.**
+- Sending inside the transaction: a rollback after the send would leave a welcome to an
+  account that doesn't exist.
+- A reminder before the 7 days run out: a second email for each sign-up, with a schedule
+  and the quota to share. One email says it once.
+- A copy of the code email's template for the welcome: two layouts to keep in step. The
+  frame is shared instead.
+- The theme saved on the account: a person on no account has none to keep, and the page
+  already knows the theme it shows.
+- A retry after a refusal: Resend's quota is small, and a retry after an unsure send could
+  deliver twice (D86).
+
+## D100: Agreement v8, for email on the web; only new people accept it (settled 2026-12-24)
+
+**Context.** v7 doesn't cover what the web's email already does: Cloudflare Turnstile
+checks every email-code request and is sent the visitor's IP address (`src/web/turnstile.py`);
+a web sign-up gives its email to open the account (D94) and gets one welcome email (D99);
+and a sign-up with no chat after 7 days is deleted (`ava/deletion/unconnected.py`). Code
+reports and the reports inbox (D97, D98) are new data too, which is why `REPORTS_ON` waits
+for v8.
+
+**Decision.** v8 (`src/ava/agreement/texts/v8.{id,en,ja}.md`, Indonesian binding), in
+effect from 24 December 2026:
+- **The email clauses:** the address you sign up with or add, used only for sign-in codes
+  and one welcome email; the 7-day clean-up; Resend also sends the welcome; Cloudflare
+  Turnstile, outside Indonesia, gets technical signals including the IP address.
+- **Reports:** reports and ideas from the web, /lapor or lapor, and a reported sign-in code
+  (the day's pause, the operator's answer in the chat), each deleted 90 days after it's
+  dealt with.
+- **After the legal checklist:** what's known about SumoPod (PT Koding Kreasi Indonesia;
+  OpenAI's 30 days; SumoPod's own keeping unstated); the consumer protection law (UU 8 of
+  1999) unaffected by "no guarantees"; a part on how data is protected, with the data
+  stored in Indonesia and one sign-in cookie; three more rights (export, pause, the AI's
+  role); and disputes, after 30 days of talking, to the District Court in Jakarta.
+- **Who accepts it:** only new people. v8 is `needs_acceptance=False`, so `CURRENT_VERSION`
+  is 8 and `REQUIRED_VERSION` stays 5. Everything new applies only to someone who uses an
+  email or sends a report, and v7's own rule keeps new uses of data off until switched on.
+  People already in see it once in What's new.
+- **The email clause** becomes version 2 (`email_terms.NOTICE_VERSION`): it now names the
+  welcome email and Cloudflare, so the next person to add an email accepts that version.
+- **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
+  and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
+  summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **Run records:** v7's "records of use" item becomes "a record of what Yosan did with each
+  message, never what you wrote" (`ava/metadata/records.py`: kind, steps, timings, model
+  cost, checks, rating), says the operator can look through them (the admin's run history),
+  and says when they go: a person's with the account, a business's kept without their id
+  (`metadata/writer.py: delete_owner_metadata`). The summary card names it too.
+- **v7's approval lines made true:** since D78 nobody waits for the operator (a Telegram
+  newcomer, a WhatsApp sign-up, and a web sign-up once it connects a chat are let in at once),
+  so v8 says the operator sees who uses Yosan, can block someone or remove their access, and
+  approves each new business, and that a business's owner approves its members (D79). The
+  names item drops "while you wait for approval", and a block, not a decline, deletes the name.
+- Kept as approved: "a free test version, open by invitation" and the "free, invite-only
+  trial" card; no question to SumoPod first; a lawyer's read later.
+
+**Considered:**
+- Asking everyone to accept v8: the additions name no new data for someone who doesn't use
+  email or reports, and the rest is in the person's favour.
+- Naming a specific Jakarta court (Central or South): "a District Court in Jakarta" until
+  the lawyer's read says which.
+- Emailing SumoPod before publishing: v8 says only what's known instead.
+- A new email clause version only when the clause's summary changes: the clause's full
+  text names a new recipient, so its version follows the text.
+
 
 ## D101: A Logs page lists Yosan's runs at any age, a page at a time (settled 2026-12-24)
 

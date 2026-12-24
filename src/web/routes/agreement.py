@@ -23,6 +23,7 @@ from ava_client import Accepting
 from ava_client.email import SignedInResponse
 from bot.decisions import block_button
 from bot.replies import newcomer_notice
+from web.routes.email import STYLE
 from web.sessions import SIGNUP_LANGUAGE, LoginChange, proven_email, start_session
 from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
@@ -35,6 +36,7 @@ GONE = 410  # Ava: the proof can't sign into the inbox's account (bug 85)
 
 class AcceptanceBody(BaseModel):
     version: int = Field(gt=0)
+    style: str = STYLE  # the page's theme: a web sign-up's welcome email takes it (D99)
 
 
 class NewcomerJson(TypedDict):
@@ -77,7 +79,7 @@ async def accept(
         return forwarded(await state.ava.call("POST", path, body=acceptance))
     email = proven_email(request)
     if email is not None:
-        return await _sign_up_by_email(request, email, body.version)
+        return await _sign_up_by_email(request, email, body)
     assert telegram_user_id is not None  # checked_login: else it's a Telegram login
     try:
         person = await state.ava.person(
@@ -101,7 +103,7 @@ async def accept(
 
 
 async def _sign_up_by_email(
-    request: Request, email: str, version: int
+    request: Request, email: str, body: AcceptanceBody
 ) -> dict[str, str] | JSONResponse:
     """Ava opens the newcomer's pending account (or signs in the one another tab opened since
     the proof), and this browser's session becomes a real one. No sign-in notice: there is
@@ -110,8 +112,9 @@ async def _sign_up_by_email(
     everywhere" (410), and this session ends, so the page asks for a new code (bug 85)."""
     sign_up = {
         "email": email,
-        "agreement_version": version,
+        "agreement_version": body.version,
         "language": str(request.session.get(SIGNUP_LANGUAGE, "id")),
+        "style": body.style,
         "proven_at": request.session["signed_in_at"],  # proven_email checked it is an int
     }
     answer = await web_state(request).ava.call("POST", "/v1/email-signups", body=sign_up)

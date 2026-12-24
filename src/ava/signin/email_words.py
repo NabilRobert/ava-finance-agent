@@ -9,9 +9,9 @@ it": a link with a one-time report token, never the code, to a page where the ow
 what happened; codes to the address pause for a day while the admin looks (D97). The
 token sits after `#`, so browsers never send it to a server or in a Referer; the page
 posts it. While reports are off (REPORTS_ON) the email has no token and keeps D96's
-"You can ignore this email" instead. Then a small footer: what Yosan is (in v7's own
-words) with a link to the web app's page about it, and that Yosan never asks for a code,
-the usual way a code is tricked out of someone. Both links are plain small print.
+"You can ignore this email" instead. Then a small footer: what Yosan is (in the
+agreement's own words) with a link to the web app's page about it, and that Yosan never
+asks for a code, the usual way a code is tricked out of someone. Both links are plain small print.
 
 `**two stars**` around words make them bold in the HTML; the plain text drops the stars.
 """
