@@ -50,7 +50,8 @@ flowchart LR
    person's kind names for 5 minutes (`bot/known_kinds.py`,
    `bot/own_kinds.py: kinds_for_reading`). It asks whether assets are on first, so someone
    with them off makes no kinds call, and it keeps only Yosan's list, never a refusal, so
-   their kinds read again as soon as assets are back on (bug 122).
+   their kinds read again as soon as assets are back on (bug 122). A timeout or Yosan down
+   reads as no kinds, not kept, so the message still goes on as an entry.
 4. **On Telegram.** 🏷️ lists the fixed kinds of the draft's side (`ava/holdings/kind_names.py:
    fixed_kinds_for`, no loan on what is owned), then theirs for that side, then
    "➕ Jenis baru" (`bot/asset_cards.py: kind_buttons`). Theirs carry an index into

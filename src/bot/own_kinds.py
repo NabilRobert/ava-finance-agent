@@ -19,6 +19,7 @@ names read in messages.
 import time
 from typing import Final
 
+import httpx
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, User
@@ -69,15 +70,19 @@ async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
 
     Assets are checked first, so someone with them off makes no kinds call (Yosan would
     refuse it). Only Yosan's list itself is kept, never a refusal or an error: a kept empty
-    answer hid their kinds for minutes after assets were switched on again (bug 122)."""
+    answer hid their kinds for minutes after assets were switched on again (bug 122). Yosan
+    unreachable reads as none, not kept, so the message still goes on as an entry."""
     now = time.monotonic()
     known = context.own_kinds.get(user_id)
     if known is not None and known.is_fresh(now):
         return known.kinds
     holdings = Holdings(context.client)
-    if not await holdings.is_on(user_id):
+    try:
+        if not await holdings.is_on(user_id):
+            return ()
+        listed = await holdings.kinds(user_id)
+    except httpx.HTTPError:  # a timeout, or Yosan down: the entry needs no kinds
         return ()
-    listed = await holdings.kinds(user_id)
     if "custom" not in listed:  # a refusal or an error: nothing to keep
         return ()
     custom: list[CustomKindResponse] = listed["custom"]

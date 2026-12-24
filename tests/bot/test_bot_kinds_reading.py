@@ -1,16 +1,24 @@
 """Reading a message with the person's own kinds (bot/own_kinds.py: kinds_for_reading, bug 122).
 Someone with assets off makes no kinds call, and the bot keeps only Yosan's list itself, never
-a refusal, so their own kind reads in a message as soon as assets are on again."""
+a refusal or a failed call, so their own kind reads in a message as soon as assets are on
+again, and a timeout still lets the message become an entry."""
+
+from collections.abc import AsyncGenerator
+from pathlib import Path
 
 import httpx
+import pytest
 
 from ava.metadata.vocabulary import HoldingSide
 from ava_client import AvaClient
+from ava_client.holdings import Holdings
 from bot.own_kinds import kinds_for_reading
 from bot.people import BotContext
 
 from ..conftest import Databases
 from ..support.ava_client import CALLER_KEY, ava_client, headers
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 from ..support.holding_api import SWITCH_ON, add_kind, person_with_assets
 
 KINDS_PATH_END = "/holdings/kinds"
@@ -75,3 +83,30 @@ async def test_after_a_refusal_the_next_reading_asks_yosan_again() -> None:
         listed = await kinds_for_reading(context, "person")
     assert (refused, listed) == ((), (("Saham", HoldingSide.OWNED),))
     assert statuses == [403, 200]
+
+
+@pytest.fixture
+async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    async with talk_to_bot(databases, tmp_path, assets_open=True) as conversation:
+        await conversation.agree_and_set_up()
+        yield conversation
+
+
+async def test_a_timed_out_assets_check_still_makes_the_entry_and_the_next_asks_again(
+    talk: Conversation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str] = []
+    really_is_on = Holdings.is_on
+
+    async def times_out_once(self: Holdings, user_id: str) -> bool:
+        asked.append(user_id)
+        if len(asked) == 1:
+            raise httpx.ReadTimeout("Yosan took too long")
+        return await really_is_on(self, user_id)
+
+    monkeypatch.setattr(Holdings, "is_on", times_out_once)
+    await talk.person.say("kopi 25rb")
+    is_entry_draft = any(data.startswith("save:") for data in last_buttons(talk.session))
+    await talk.person.say("teh 10rb")
+    assert is_entry_draft  # the entry's own ✅
+    assert len(asked) == 2  # nothing was kept from the timeout
