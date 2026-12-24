@@ -31,6 +31,7 @@ from ava.sheet.render.summary_blocks import (
     FIRST_ROW,
     SHARE_PATTERN,
     Block,
+    Group,
     PlacedBlock,
     Sheet,
     a1,
@@ -41,7 +42,8 @@ from ava.sheet.render.view import SheetView
 from ava.sheet.render.words import METALS_SOURCE_URL, SheetWords
 
 OWNED_LEFT, OWED_LEFT = 1, 5  # columns B and F, as the statement template
-SIDE_COLUMN = 8  # I, hidden: one cell per side holds the side's word for the formulas
+SIDE_COLUMN = 8  # I, hidden: the words the formulas match, as _side_cells writes them
+HIDDEN_WORDS = 4  # owned, owed, liquid, non-liquid
 WIDTH = SIDE_COLUMN + 1
 COLUMN_CHARACTERS = (14, 30, 17, 9, 3, 24, 19, 22)  # the preview's widths, A to H
 NET_WORTH_POINTS = 12  # at 14 pt Google grows the row, which stretches the ASET row beside it
@@ -52,32 +54,33 @@ FOOTER_ROWS_DOWN = 7  # under ASET's total: past the indicators' heading, two li
 
 
 def _kinds_held(view: SheetView, side: HoldingSide) -> list[tuple[str, bool]]:
-    """Each kind with a value today, in the tab's order, and whether it is liquid."""
+    """Each kind with a value today and whether it is liquid, in the tab's order. A kind
+    whose holdings answer differently (D103) is listed once for each answer."""
     holdings = [line.holding for line in view.worth.lines if line.value is not None]
-    kinds: dict[str, bool] = {}
+    kinds: dict[tuple[str, bool], None] = {}
     for holding in sorted(holdings, key=sort_key):
         if holding.side == side:
-            kinds[kind_label(holding, view.language)] = is_liquid(holding)
-    return list(kinds.items())
+            kinds[(kind_label(holding, view.language), is_liquid(holding))] = None
+    return list(kinds)
 
 
 def _blocks(view: SheetView, words: SheetWords, palette: Palette) -> tuple[Block, Block]:
     """ASET with LIKUID then NON-LIKUID; UTANG with its kinds alone."""
     owned_kinds = _kinds_held(view, HoldingSide.OWNED)
-    liquid = [kind for kind, is_liquid in owned_kinds if is_liquid]
-    other = [kind for kind, is_liquid in owned_kinds if not is_liquid]
+    liquid = [kind for kind, counts_as_liquid in owned_kinds if counts_as_liquid]
+    other = [kind for kind, counts_as_liquid in owned_kinds if not counts_as_liquid]
     owed = [kind for kind, _ in _kinds_held(view, HoldingSide.OWED)]
-    owned_side, owed_side = (
-        a1(SIDE_COLUMN, FIRST_ROW, fixed=True),
-        a1(SIDE_COLUMN, FIRST_ROW + 1, fixed=True),
+    owned_side, owed_side, liquid_word, non_liquid_word = (
+        a1(SIDE_COLUMN, FIRST_ROW + offset, fixed=True) for offset in range(HIDDEN_WORDS)
     )
-    owned_groups: list[tuple[str | None, list[str]]] = [
-        (words.liquid, liquid),
-        (words.non_liquid, other),
+    owed_groups = [Group(None, owed)]
+    owned_groups = [
+        Group(words.liquid, liquid, liquid_word),
+        Group(words.non_liquid, other, non_liquid_word),
     ]
     return (
         Block(OWNED_LEFT, words.assets, palette.brand, palette.on_brand, owned_side, owned_groups),
-        Block(OWED_LEFT, words.debts, palette.accent, palette.on_accent, owed_side, [(None, owed)]),
+        Block(OWED_LEFT, words.debts, palette.accent, palette.on_accent, owed_side, owed_groups),
     )
 
 
@@ -86,10 +89,12 @@ def _cell(sheet: Sheet, row: int, column: int, look: SheetsJson) -> Request:
 
 
 def _side_cells(sheet: Sheet, words: SheetWords) -> list[Request]:
-    """The words the kind totals match column D on, in a hidden column."""
-    rows = (FIRST_ROW, FIRST_ROW + 2)
+    """The words the kind totals match on, in a hidden column: each side's (the holdings'
+    column D), then each owned group's (their column Q, D103)."""
+    rows = (FIRST_ROW, FIRST_ROW + HIDDEN_WORDS)
+    hidden = [words.owned, words.owed, words.liquid, words.non_liquid]
     return [
-        write(sheet.tab_id, FIRST_ROW, SIDE_COLUMN, [[Cell(words.owned)], [Cell(words.owed)]]),
+        write(sheet.tab_id, FIRST_ROW, SIDE_COLUMN, [[Cell(word)] for word in hidden]),
         repeat(area(sheet.tab_id, rows, (SIDE_COLUMN, WIDTH)), text_look(sheet.palette.ink)),
         size(sheet.tab_id, "COLUMNS", SIDE_COLUMN, PIXELS_PER_CHARACTER, hidden=True),
     ]
@@ -190,7 +195,7 @@ def summary_requests(view: SheetView, words: SheetWords, palette: Palette) -> li
     )
     requests += owned.requests + owed.requests
     requests += _net_worth(sheet, owned, owed, words)
-    liquid_kinds = owned_block.groups[0][1]
+    liquid_kinds = owned_block.groups[0].kinds
     requests += _indicators(sheet, owned, owed, words, liquid_kinds)
     requests += _footer(sheet, owned.total_row + FOOTER_ROWS_DOWN, words, view.worth.excluded)
     for column, characters in enumerate(COLUMN_CHARACTERS):

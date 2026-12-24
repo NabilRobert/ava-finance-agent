@@ -7,7 +7,7 @@ range, in an order where a later range wins over an earlier one.
 """
 
 from ava.holdings.asset_units import CURRENCY_SYMBOLS
-from ava.holdings.worth import Holding
+from ava.holdings.worth import Holding, is_liquid
 from ava.metadata.vocabulary import HoldingSide
 from ava.sheet.render.cells import (
     Cell,
@@ -29,6 +29,8 @@ from ava.sheet.render.holding_rows import (
     DATE_COLUMNS,
     FIRST_ROW,
     HEADER_ROW,
+    LIQUID_GROUP,
+    PIXELS_PER_CHARACTER,
     SIDE,
     VALUE,
     WRAPPED_COLUMNS,
@@ -100,6 +102,25 @@ def _state_looks(tab_id: int, holdings: list[Holding], palette: Palette) -> list
     return requests
 
 
+def _liquid_groups(
+    tab_id: int, holdings: list[Holding], words: SheetWords, palette: Palette
+) -> list[Request]:
+    """Column Q, hidden: each owned row's group word, which the summary's kind rows match;
+    blank for what is owed. Its own write, so A6b's row key in P is never touched."""
+    cells: list[list[Cell]] = []
+    for holding in holdings:
+        if holding.side == HoldingSide.OWED:
+            cells.append([Cell(None)])
+        else:
+            cells.append([Cell(words.liquid if is_liquid(holding) else words.non_liquid)])
+    rows = (FIRST_ROW, FIRST_ROW + len(holdings))
+    return [
+        write(tab_id, FIRST_ROW, LIQUID_GROUP, cells),
+        repeat(_column(tab_id, rows, LIQUID_GROUP), text_look(palette.ink)),
+        size(tab_id, "COLUMNS", LIQUID_GROUP, PIXELS_PER_CHARACTER, hidden=True),
+    ]
+
+
 def _sheet_tools(tab_id: int, last_row: int, widths: list[int]) -> list[Request]:
     """The filter over the header and rows, each column's width, and rows grown to fit."""
     requests: list[Request] = [
@@ -136,5 +157,6 @@ def holdings_requests(view: SheetView, words: SheetWords, palette: Palette) -> l
         requests += _date_looks(tab_id, span, words)
         requests += _state_looks(tab_id, holdings, palette)
         requests.append(borders(area(tab_id, span, ALL_COLUMNS), palette.line))
+        requests += _liquid_groups(tab_id, holdings, words, palette)
     widths = column_pixels(headers, rows, {VALUE: money_pattern(view.home)})
     return requests + _sheet_tools(tab_id, last_row, widths)

@@ -77,8 +77,8 @@ flowchart LR
    "<1%" each under a Liquid heading of 4%. The rows round to the heading as shown, so
    under a heading capped at 99% they make 99, never 100. A kind whose holdings answer
    differently (D103) has a row under each heading (`totalsByKind` keys by kind and
-   answer), so the headings always make the Liquid tile. Telegram's `/aset`, the Google
-   Sheet and Ask don't show the split yet.
+   answer), so the headings always make the Liquid tile. The Google Sheet splits the same
+   way (docs/guide/google-sheet.md); Telegram's `/aset` and Ask don't show the split yet.
 7. **A percent with every number.** Wherever an amount is part of a whole it shows its
    share, from `sharePercents` as above: each owed kind of what is owed (`kindShares`), each
    holding of its side (`holdingLines.ts: holdingShares`, in `HoldingList`), each part of

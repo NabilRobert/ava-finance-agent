@@ -3571,9 +3571,15 @@ bonds kind: one written in chat landed under Lainnya, counted non-liquid. And wh
   named like a fixed one stays, as names are only checked when made or renamed.
 - Both switches are settings, so a Freeze (D102) leaves them open. A holdings deletion
   takes the kind answers with the rest (`holdings/deletion.py`, `restore_list.py`).
-- **The Google Sheet keeps its own rule** (cash-like kinds only, from its design), since
-  following these answers needs a liquid column and new formulas there. Listed as a
-  follow-up.
+- **The Google Sheet follows the same rule.** Its summary asks `worth.is_liquid`, not the
+  cash-like list it had, and its note names the kinds liquid for that person. Aset &
+  Hutang gains a hidden column Q with each owned row's group word, which the summary's
+  kind rows also match, so a kind whose holdings answer differently has a row under each
+  heading, as on the Assets page. Q, not P, since P is A6b's row key. Each write clears
+  and redraws the tab, so existing sheets get Q on their next update, with no migration.
+  Considered: fixed values for a split kind's two rows (rejected: they wouldn't follow the
+  person's sheet edits in A6b), or putting a split kind under one heading (rejected: the
+  Liquid figure would disagree with the Assets page).
 
 **Considered.** A migration guessing which Lainnya holdings are bonds (rejected: it
 rewrites people's data on a guess); per kind only or per holding only (the person chose
