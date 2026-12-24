@@ -39,6 +39,7 @@ async def account(request: Request, user_id: uuid.UUID) -> AccountResponse:
                     users.c.display_name,
                     users.c.username,
                     users.c.telegram_user_id,
+                    users.c.frozen_at,
                     account_emails.c.email,
                     account_emails.c.password_hash,
                 )
@@ -65,4 +66,5 @@ async def account(request: Request, user_id: uuid.UUID) -> AccountResponse:
         needs_agreement=needs_agreement,
         needs_setup=setup["needs_setup"],
         chosen_language=setup["chosen_language"],
+        is_frozen=row.frozen_at is not None,
     )

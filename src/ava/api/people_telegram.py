@@ -20,6 +20,7 @@ from ava.api.people_models import FoundPersonResponse, TelegramPersonResponse
 from ava.api.shared import state_of
 from ava.metadata.vocabulary import AgreementChannel
 from ava.people.approvals import TelegramPerson, find_telegram_user
+from ava.people.freezing import is_frozen
 from ava.people.setup import setup_state
 from ava.request.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 
@@ -75,6 +76,7 @@ async def find_person(
             raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
         needs_agreement = not await has_accepted(connection, found.user_id)
         setup = await setup_state(connection, found.user_id)
+        frozen = await is_frozen(connection, found.user_id)
     return FoundPersonResponse(
         user_id=str(found.user_id),
         status=found.status.value,
@@ -83,4 +85,5 @@ async def find_person(
         needs_agreement=needs_agreement,
         needs_setup=setup["needs_setup"],
         chosen_language=setup["chosen_language"],
+        is_frozen=frozen,
     )

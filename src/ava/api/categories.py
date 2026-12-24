@@ -60,7 +60,7 @@ async def read_categories(
 ) -> CategoriesResponse | JSONResponse:
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         custom = await list_custom(connection, owner_of(admission))
@@ -80,7 +80,7 @@ async def add(
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     new = NewCategory(body.name, body.direction, body.colour, body.icon)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "record")
         if refusal is not None:
             return refusal
         added = await add_category(connection, owner_of(admission), new)
@@ -94,7 +94,7 @@ async def change(
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     changes = CategoryChanges(body.name, body.colour, body.icon)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "correct")
         if refusal is not None:
             return refusal
         changed = await change_category(connection, owner_of(admission), category_id, changes)
@@ -111,7 +111,7 @@ async def remove(
 ) -> CategoryDeletedResponse | JSONResponse:
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "correct")
         if refusal is not None:
             return refusal
         moved = await delete_category(connection, owner_of(admission), category_id, move_to)

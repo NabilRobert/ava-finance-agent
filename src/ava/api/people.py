@@ -106,7 +106,9 @@ async def new_business(
 ) -> NewBusinessResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, body.user_id, None), "record"
+        )
         if refusal is not None:
             return refusal
         business_id = await create_business(connection, body.user_id, body.name, datetime.now(UTC))
@@ -119,7 +121,7 @@ async def my_businesses(
 ) -> BusinessesResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
         if refusal is not None:
             return refusal
         found = await businesses_of(connection, user_id)
@@ -134,7 +136,9 @@ async def new_invite(
     async with state.engine.begin() as connection:
         # The owner's own gates first: someone who owes the new agreement, or is waiting
         # to be deleted, brings nobody in (G3, G4).
-        refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, body.user_id, None), "record"
+        )
         if refusal is not None:
             return refusal
         token = await create_invite(connection, body.user_id, business_id, datetime.now(UTC))
@@ -159,7 +163,7 @@ async def _owner_may_decide(
     connection: AsyncConnection, owner_id: uuid.UUID, business_id: uuid.UUID, caller_key: str | None
 ) -> JSONResponse | None:
     """The owner's own gates (G3), then ownership of this approved business."""
-    refusal = await refusal_of(connection, Admission(caller_key, None, owner_id, None))
+    refusal = await refusal_of(connection, Admission(caller_key, None, owner_id, None), "record")
     if refusal is not None:
         return refusal
     if not await owns_approved_business(connection, owner_id, business_id):

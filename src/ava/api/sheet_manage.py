@@ -91,7 +91,7 @@ async def refresh(
 ) -> SheetRefreshResponse | JSONResponse:
     sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
@@ -115,7 +115,7 @@ async def change_settings(
     sheet_services_of(request)
     changes = body.model_dump(exclude_none=True)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "correct")
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
@@ -149,7 +149,7 @@ async def retry(
     services = sheet_services_of(request)
     engine = state_of(request).engine
     async with engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal

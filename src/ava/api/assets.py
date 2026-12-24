@@ -80,7 +80,7 @@ async def read_choice(
 ) -> AssetsChoiceResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
         if refusal is not None:
             return refusal
         newest = await newest_choice(connection, user_id, Feature.ASSETS)
@@ -109,7 +109,9 @@ async def record_choice(
     state = state_of(request)
     stopped: StoppedSheet | None = None
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, user_id, None), "correct"
+        )
         if refusal is not None:
             return refusal
         if body.is_on:

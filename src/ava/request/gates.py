@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -27,6 +28,13 @@ from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
 from ava.parsing.amount import Currency
 from ava.request.json_types import JsonObject
+
+# What a request does with the person's data, for G3's Freeze check (D102). "record" adds
+# something new or reaches the model (an entry, a receipt, a holding, a question): refused
+# while frozen. "read" and "correct" (changing or deleting what they have, a report, a
+# setting) stay open, as they are the person's rights. Every caller says which, so no
+# route is left open by a default.
+type Use = Literal["read", "correct", "record"]
 
 
 class RefusedError(Exception):
@@ -97,8 +105,9 @@ def not_pending(kind: OwnerKind, owner_id: object) -> ColumnElement[bool]:
     )
 
 
-async def check_people(connection: AsyncConnection, admission: Admission) -> None:
-    """G3: the user exists, Arthur approved them, and they accepted the agreement (D35).
+async def check_people(connection: AsyncConnection, admission: Admission, use: Use) -> None:
+    """G3: the user exists, Arthur approved them, they accepted the agreement (D35), and
+    they aren't frozen if the request records (D102).
 
     G4: a business request comes from a member.
 
@@ -110,6 +119,7 @@ async def check_people(connection: AsyncConnection, admission: Admission) -> Non
             select(
                 users.c.approval_status,
                 users.c.telegram_user_id,
+                users.c.frozen_at,
                 accepted_required_version(users.c.user_id).label("has_accepted"),
             ).where(
                 users.c.user_id == admission.user_id,
@@ -125,6 +135,8 @@ async def check_people(connection: AsyncConnection, admission: Admission) -> Non
     # D35: a Telegram person must have accepted the newest agreement that needs it.
     if person.telegram_user_id is not None and not person.has_accepted:
         raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
+    if person.frozen_at is not None and use == "record":
+        raise RefusedError(RefusalReason.FROZEN)
     if admission.business_id is not None:
         await _check_membership(connection, admission.user_id, admission.business_id)
     # Past G3 and G4 the owner is known: row-level security shows only their rows (D38).
@@ -169,10 +181,10 @@ async def admit(
     connection: AsyncConnection, admission: Admission, caller_key: str, kind: RequestKind
 ) -> JsonObject | None:
     """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5);
-    None for a new key, so the request goes ahead."""
+    None for a new key, so the request goes ahead. Every kind here records or asks."""
     _check_keys(admission, caller_key)
     _check_transaction(admission)
-    await check_people(connection, admission)
+    await check_people(connection, admission, "record")
     return await _stored_response(connection, stored_key(admission, kind))
 
 

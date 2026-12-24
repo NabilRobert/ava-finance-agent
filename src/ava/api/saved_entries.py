@@ -48,7 +48,7 @@ async def change_saved(
         body.occurred_time,
     )
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "correct")
         if refusal is not None:
             return refusal
         try:
@@ -69,7 +69,7 @@ async def delete_saved(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "correct")
         if refusal is not None:
             return refusal
         try:

@@ -143,6 +143,8 @@ async def block_person(
             display_name=None,
             username=None,
             sessions_valid_after=now,
+            frozen_at=None,  # Block shuts the account: a Freeze has nothing left to pause
+            frozen_reason=None,
         )
     )
     if changed.rowcount == 0:

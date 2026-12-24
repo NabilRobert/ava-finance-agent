@@ -38,6 +38,7 @@ class FoundPersonResponse(ResponseModel):
     needs_agreement: bool
     needs_setup: bool
     chosen_language: str | None  # None: no language chosen in the setup
+    is_frozen: bool  # the admin froze the account at their request (D102): the web's banner
 
 
 class AgreementResponse(ResponseModel):

@@ -104,7 +104,7 @@ async def choose_entries(
     now = datetime.now(UTC)
     stopped: StoppedSheet | None = None
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal

@@ -14,7 +14,7 @@ from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import RefusalReason
 from ava.request.fields import MAX_IDEMPOTENCY_KEY_CHARS
-from ava.request.gates import Admission, RefusedError, check_people
+from ava.request.gates import Admission, RefusedError, Use, check_people
 from ava.request.json_types import JsonBody, json_fields
 from ava.sheet.services import SheetServices
 from ava.signin.email_sender import EmailSender
@@ -39,6 +39,7 @@ REFUSAL_STATUS = {
     RefusalReason.ENTRY_NOT_FOUND: 404,
     RefusalReason.ASSETS_OFF: 403,
     RefusalReason.TOO_MANY_HOLDINGS: 409,
+    RefusalReason.FROZEN: 403,
 }
 SERVICE_UNAVAILABLE = 503
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
@@ -143,13 +144,16 @@ def require_admin(state: AvaState, admin_key: str | None) -> None:
         raise HTTPException(status_code=401, detail="missing or wrong X-Admin-Key")
 
 
-async def refusal_of(connection: AsyncConnection, admission: Admission) -> JSONResponse | None:
-    """G3 and G4 for a read, as the refusal to return; None when the person may read.
+async def refusal_of(
+    connection: AsyncConnection, admission: Admission, use: Use
+) -> JSONResponse | None:
+    """G3 and G4 outside admit(), as the refusal to return; None when the person may go on.
+    `use` says what the route does with their data, for the Freeze (gates.py: Use).
 
-    Reads record nothing, so a refused read isn't counted as a refused request.
+    These record no request, so a refusal here isn't counted as a refused request.
     """
     try:
-        await check_people(connection, admission)
+        await check_people(connection, admission, use)
     except RefusedError as refusal:
         return refused_read(refusal)
     return None

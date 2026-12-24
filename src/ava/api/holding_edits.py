@@ -128,7 +128,9 @@ async def _edited(
 ) -> HoldingDetailResponse | JSONResponse:
     """The people gates, the assets switch, the edit (if any), then the holding as it reads."""
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, ref.user_id, None))
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, ref.user_id, None), "record"
+        )
         if refusal is not None:
             return refusal
         if not await is_switched_on(connection, ref.user_id, Feature.ASSETS):

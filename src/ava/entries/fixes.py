@@ -109,7 +109,8 @@ async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> EntryFixedRes
     EntryProblemError when the entry isn't theirs or the change doesn't fit.
     """
     admission = await _admission_for(connection, fix.request_id)
-    await check_people(connection, admission)  # also scopes row-level security (D38)
+    # The operator correcting an entry is a correction: a Freeze doesn't stop it (D102).
+    await check_people(connection, admission, "correct")  # also scopes row-level security
     owner = owner_of(admission)
     before = await saved_entry(connection, owner, fix.entry_id)
     if before is None:

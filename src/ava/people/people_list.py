@@ -48,6 +48,8 @@ _PEOPLE = (
         users.c.approval_status,
         pending_deletions.c.delete_after,
         pending_deletions.c.requested_by,
+        users.c.frozen_at,
+        users.c.frozen_reason,
     )
     .outerjoin(
         pending_deletions,
@@ -77,6 +79,8 @@ class ListedPerson:
     # Who asked for the pending deletion: the person's own has no Undo (bug 74). None while
     # none is pending.
     deletion_requested_by: DeletionRequester | None
+    frozen_at: datetime | None  # None while not frozen (D102)
+    frozen_reason: str | None  # the admin's own words; None while not frozen
 
 
 async def listed_people(
@@ -101,6 +105,8 @@ async def listed_people(
                 status=STATUS_SHOWN[ApprovalStatus(row.approval_status)],
                 delete_after=row.delete_after,
                 deletion_requested_by=requested_by,
+                frozen_at=row.frozen_at,
+                frozen_reason=row.frozen_reason,
             )
         )
     return listed
