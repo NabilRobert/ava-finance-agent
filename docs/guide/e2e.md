@@ -17,6 +17,9 @@ cd web && npm run e2e   # builds the page, then runs every journey
 E2E_ALL_BROWSERS=1 npm run e2e   # WebKit too (after `npx playwright install webkit`)
 ```
 
+Only `npm run e2e` rebuilds `web/dist`. A bare `npx playwright test -c e2e/playwright.config.ts`
+runs against the last build, so a stale build fails like a real bug: run `npm run build` first.
+
 ## The flow
 
 Synthetic example: the journey "an email code signs an account in".
