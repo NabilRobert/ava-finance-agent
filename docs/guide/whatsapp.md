@@ -88,4 +88,5 @@ flowchart LR
     through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
     checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the
     watcher alerts on that. On start the service refuses to run beside a WAHA that answers
-    without its API key (`app.py: require_locked_waha`).
+    without its API key (`app.py: require_locked_waha`). It waits up to 30 seconds for
+    WAHA to listen first, since compose starts the two together.

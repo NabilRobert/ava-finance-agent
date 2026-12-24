@@ -212,7 +212,10 @@ services:
       - /tmp
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 512m
+    # Measured on the server (2026-12-25): 414 MiB with no number linked yet, so 512m left
+    # little room, and GOWS has a reported memory leak (WAHA issue #1708). A kill restarts
+    # WAHA and reconnects the number; repeated reconnects are best not shown to WhatsApp.
+    mem_limit: 768m
 
   whatsapp:
     <<: *app
