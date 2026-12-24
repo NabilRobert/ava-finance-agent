@@ -190,6 +190,7 @@ them, it reports what it finds.
 | Newcomer by email | Someone whose code proved an inbox on no account, while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
 | Welcome email | The one email a web sign-up gets when accepting opens its account: the step left (connect a chat within 7 days), in the page's language and theme, sent after the account is committed and never twice; a refused or failed send is only logged (D99) | `src/ava/signin/welcome_email.py`, `src/ava/api/email_signup.py: _send_welcome` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/signin/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/deletion/unconnected.py` |
+| Changed-terms notice | A changed agreement that needs no acceptance, told once in chat (D106): `ava-bot tell-terms`, run by hand after a deploy, queues it for WhatsApp-only people's next reply and sends it on Telegram one a second; `--dry-run` only counts. `users.terms_told_version` keeps who was told | `src/ava/agreement/chat_notice.py`, `src/ava/api/terms_notice.py`, `src/bot/tell_terms.py` |
 | Cancel sign-up | Connect Telegram's way out (D104): the sign-up's email is freed and its sessions and connect codes end at once, and the next daily purge deletes the account. Adding that email to another account, with its code, cancels the sign-up the same way | `src/ava/signin/signup_cancel.py`, `web/src/components/signin/ConnectLeave.vue` |
 | Connect from another device | Connect Telegram's link for a computer without the app (D104, bug 113): a QR code, Copy link, Telegram Web, and `/start connect_<token>` to send by hand, folded behind "No Telegram on this device?" so the way out stays on screen (bug 115) | `web/src/components/signin/ConnectElsewhere.vue`, `src/bot/handlers.py: on_start` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
@@ -369,6 +370,12 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Tell a changed agreement in chat (D106):** the words are
+  `src/ava/notices/texts/terms_changed/v<version>.<language>.md` (the version told is the
+  agreement's current one, `TOLD_VERSION` in `src/ava/agreement/chat_notice.py`, which also
+  says who is owed it); the pace is `SECONDS_BETWEEN_SENDS` in `src/bot/tell_terms.py`. To
+  run it on the server: `ava-bot tell-terms --dry-run` for the counts, then
+  `ava-bot tell-terms`.
 - **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
   `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
