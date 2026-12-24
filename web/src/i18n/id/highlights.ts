@@ -20,6 +20,8 @@ const highlights = {
     legend: { now: 'Rentang ini', yearAgo: 'Setahun sebelumnya' },
     totalVsYearAgo: '{pct}% vs tahun lalu',
     kept: 'Tersisa {pct}% dari pemasukan',
+    spentOfIncome: '{pct}% dari pemasukan',
+    overBy: 'Melebihi pemasukan {pct}%',
     stats: {
       topCategory: 'Kategori terbesar',
       biggest: { spending: 'Pengeluaran terbesar', income: 'Pemasukan terbesar' },

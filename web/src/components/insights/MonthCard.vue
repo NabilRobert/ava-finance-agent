@@ -3,12 +3,13 @@
 // minus spending), or only what went out or came in, picked on the card's own switch (Total
 // by default). The figure is in the theme's display face, spending and income under it.
 // Wawasan also passes `previous`, the span it compares with, for the shown figure's change,
-// and `showKept`, for the share of income left over. `large` is Home's desktop card (board
+// and both pages pass `showShares`, for what was spent and what's left as shares of income
+// (lib/highlights.ts: incomeShareWords). `large` is Home's desktop card (board
 // Desktop): roomier, a 52px figure and the long heading ("Desember · sisa bulan ini").
 // isLoading: the figures show as zeros and roll in once the period has loaded.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keptShare, percentChange } from '@/lib/highlights'
+import { incomeShareWords, percentChange } from '@/lib/highlights'
 import { formatCompact, moneyText } from '@/lib/money'
 import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
@@ -28,7 +29,7 @@ const props = defineProps<{
   earned: number
   currency?: string
   previous?: ComparedSpan | null
-  showKept?: boolean
+  showShares?: boolean
   isLoading?: boolean
   large?: boolean
 }>()
@@ -40,7 +41,9 @@ const shown = computed(() => {
   if (figure.value === 'income') return `+${moneyText(props.earned, props.currency, props.isLoading)}`
   return moneyText(props.earned - props.spent, props.currency, props.isLoading)
 })
-const kept = computed(() => (props.showKept ? keptShare(props.earned, props.spent) : null))
+const shares = computed(() =>
+  props.showShares ? incomeShareWords(props.earned, props.spent, t) : { spent: null, outcome: null },
+)
 // The shown figure against the same figure in `previous`; spending going up is the bad way.
 const change = computed(() => {
   if (!props.previous) return null
@@ -123,6 +126,13 @@ function choiceLook(isChosen: boolean): string {
           :text="moneyText(spent, currency, isLoading)"
           :is-loading="isLoading"
         />
+        <span
+          v-if="shares.spent && !isLoading"
+          class="font-medium text-on-brand-muted"
+          :class="large ? 'text-sm' : 'text-[13px]'"
+          data-test="spent-share"
+          >{{ shares.spent }}</span
+        >
       </span>
       <span class="flex flex-col gap-0.5 text-mint">
         <span class="font-medium text-on-brand-muted" :class="large ? 'text-sm' : 'text-[13px]'">{{
@@ -132,14 +142,14 @@ function choiceLook(isChosen: boolean): string {
       </span>
     </div>
     <div
-      v-if="!isLoading && (change || kept !== null)"
+      v-if="!isLoading && (change || shares.outcome)"
       class="flex flex-wrap gap-x-5 gap-y-1 text-sm"
       data-test="card-notes"
     >
       <span v-if="change" :class="change.isWorse ? 'text-neg-on-brand' : 'text-mint'">
         {{ change.isUp ? '▲' : '▼' }} {{ change.text }}
       </span>
-      <span v-if="kept !== null" class="text-on-brand-muted">{{ $t('highlights.kept', { pct: kept }) }}</span>
+      <span v-if="shares.outcome" class="text-on-brand-muted" data-test="outcome-share">{{ shares.outcome }}</span>
     </div>
   </section>
 </template>

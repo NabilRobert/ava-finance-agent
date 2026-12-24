@@ -88,4 +88,9 @@ flowchart LR
    (`shares.ts: ratioPercent`, past 100% when it is more), the history's change since its
    first month (`worthHistory.ts: historySummary`) and Home's pace against the same day of
    last month (`components/home/HomePace.vue`), both from `highlights.ts: percentChange`
-   and none from a start of nothing.
+   and none from a start of nothing. Home's month, on the desktop card (`MonthCard` with
+   `showShares`, which Insights passes too) and the phone top (`HomePhoneTop`), gives
+   spending and what's left as shares of income (`highlights.ts: incomeShareWords`, reusing
+   `keptShare` for what's left): "64% of income", "Kept 36% of income", and "Over income by
+   12%" in words when spending passes it. Plain rounding, so either can pass 100%; with no
+   income there is none.

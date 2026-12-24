@@ -1,6 +1,7 @@
 // Wawasan's figures for a span, from what Yosan already summed (GET /api/entries/totals
 // and /api/entries/highlights): totals per direction, the share of income kept, money per
 // day and per weekday, and changes against another span. One currency at a time (D39).
+import type { Translate } from './holdingLines'
 import type { CategoryTotal, Entry, EntryCount, WeekdayTotal } from './types'
 
 export const WEEKDAYS = 7
@@ -18,6 +19,29 @@ export function directionTotal(rows: CategoryTotal[], direction: Entry['directio
 export function keptShare(income: number, spending: number): number | null {
   if (income <= 0) return null
   return Math.round(((income - spending) / income) * 100)
+}
+
+// How much of the income went out, as a whole percent (past 100 when spending is more); null
+// with no income to divide by.
+export function spentShare(income: number, spending: number): number | null {
+  if (income <= 0) return null
+  return Math.round((spending / income) * 100)
+}
+
+// The month's spending and what's left, each as words about a share of income: "64% of
+// income", "Kept 36% of income", or "Over income by 12%" in words rather than a minus sign.
+// Both null with no income, so nothing divides by zero.
+export interface IncomeShareWords {
+  spent: string | null
+  outcome: string | null
+}
+
+export function incomeShareWords(income: number, spending: number, t: Translate): IncomeShareWords {
+  const spent = spentShare(income, spending)
+  const kept = keptShare(income, spending)
+  if (spent === null || kept === null) return { spent: null, outcome: null }
+  const outcome = kept < 0 ? t('highlights.overBy', { pct: -kept }) : t('highlights.kept', { pct: kept })
+  return { spent: t('highlights.spentOfIncome', { pct: spent }), outcome }
 }
 
 // The change from `before` to `now` as a whole percent; null when there's nothing before.

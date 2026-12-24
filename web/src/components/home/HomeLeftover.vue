@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // What's left this month in Home's phone header (board Main): "Sisa Desember", the amount
-// rolling in, and how spending so far compares with the same days of last month. isLoading:
+// rolling in, what's left as a share of income (outcome, from lib/highlights.ts:
+// incomeShareWords; null with no income), and how spending so far compares with the same
+// days of last month. isLoading:
 // the amount shows as zeros and rolls in once the month has loaded.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,6 +16,7 @@ const props = defineProps<{
   leftover: number
   currency: string
   change: number | null
+  outcome?: string | null
   isLoading?: boolean
 }>()
 const { t } = useI18n()
@@ -32,6 +35,9 @@ const changeText = computed(() => {
       :text="moneyText(leftover, currency, isLoading)"
       :is-loading="isLoading"
     />
+    <span v-if="outcome" class="text-sm font-semibold text-on-brand-muted" data-test="outcome-share">{{
+      outcome
+    }}</span>
     <span v-if="changeText" class="mt-1 rounded-[14px] bg-gold/18 px-3 py-[5px] text-[13px] font-semibold text-gold">{{
       changeText
     }}</span>

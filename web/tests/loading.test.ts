@@ -9,6 +9,7 @@ import type { Entry, EntryList, RangeTotals } from '@/lib/types'
 import AskPage from '@/pages/AskPage.vue'
 import CategoryDonut from '@/components/categories/CategoryDonut.vue'
 import HomePace from '@/components/home/HomePace.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
 import HomePage from '@/pages/HomePage.vue'
 import InsightsPage from '@/pages/InsightsPage.vue'
 
@@ -92,6 +93,16 @@ describe('Home on a phone', () => {
     await flushPromises()
     expect(isHiddenOnPhone(page.findComponent(CategoryDonut).element)).toBe(false)
     expect(isHiddenOnPhone(page.findComponent(HomePace).element)).toBe(false)
+    page.unmount()
+  })
+})
+
+describe("Home's desktop card", () => {
+  it("shows spending and what's left as shares of income", async () => {
+    vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))
+    const page = mount(HomePage, STUBS)
+    await flushPromises()
+    expect(page.findComponent(MonthCard).props('showShares')).toBe(true)
     page.unmount()
   })
 })

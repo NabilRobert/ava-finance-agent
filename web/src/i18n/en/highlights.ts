@@ -21,6 +21,8 @@ const highlights: typeof highlightsId = {
     legend: { now: 'This span', yearAgo: 'A year earlier' },
     totalVsYearAgo: '{pct}% vs a year ago',
     kept: 'Kept {pct}% of income',
+    spentOfIncome: '{pct}% of income',
+    overBy: 'Over income by {pct}%',
     stats: {
       topCategory: 'Biggest category',
       biggest: { spending: 'Biggest expense', income: 'Biggest income' },

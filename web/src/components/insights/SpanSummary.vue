@@ -70,7 +70,7 @@ const tiles = computed<StatTile[]>(() => {
       :earned="earned"
       :currency="currency"
       :previous="previous"
-      show-kept
+      show-shares
       :is-loading="isLoading"
     />
     <StatTiles :tiles="tiles" :is-loading="isLoading" />
