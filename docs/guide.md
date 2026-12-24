@@ -69,7 +69,7 @@ at each step.
 | [A person's own asset kinds](guide/asset-kinds.md) | From "+ Jenis baru" to a moved holding (D61) |
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
-| [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91) |
+| [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
@@ -250,6 +250,7 @@ them, it reports what it finds.
 | Delete data (admin) | The admin starting someone's deletion because they asked: the usual 3-day grace with Undo, or sooner for a blocked person, with no Undo (D91) | `src/ava/api/people_list.py: delete_data` |
 | Who asked | Each pending deletion records whether the person, the admin or a Block asked for it. The person's own outranks the others: Unblock cancels only a Block's, the admin's Undo only the admin's, and the purge takes people's own first (D91) | `pending_deletions.requested_by`, `src/ava/deletion/owners.py: request_deletion` |
 | Blocked list | Keyed fingerprints (HMAC) of the chat identifiers and email of blocked people the purge deleted, so the same Telegram account, number or email can't sign up again. No name, no Yosan id; the admin can only count it and remove an entry by typing the id or email (D91, D94) | `src/ava/deletion/blocked_list.py`, `blocked_fingerprints` |
+| Freeze | The admin's pause of an approved person's data at their request, as agreement v8 offers: nothing new is recorded and nothing answered (G3 refuses a `record` use as `frozen`), while reading, the export, corrections and deletion still work; the daily jobs skip them. Unfreeze clears it (D102) | `src/ava/people/freezing.py`, `src/ava/request/gates.py: Use` |
 | actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api/people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/entries/drafts.py`, `confirm.py`, `recorded.py`, `ava/api/entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/entries/draft_changes.py`, `confirm.py: Corrections.over` |

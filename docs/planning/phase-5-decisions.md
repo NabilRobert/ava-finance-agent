@@ -3453,3 +3453,28 @@ effect from 24 December 2026:
 - A new email clause version only when the clause's summary changes: the clause's full
   text names a new recipient, so its version follows the text.
 
+
+## D102: The admin's Freeze, for agreement v8's pause (settled 2026-12-24)
+
+**Context.** Agreement v8 lists a right to "ask the operator to pause using your data.
+While it's paused, Yosan can't record or answer for you". Block (D91) shuts an account and
+deletes it, so it can't be that pause.
+
+**Decision.** A Freeze is its own flag on an approved account, beside `approval_status`:
+- `users.frozen_at` and `users.frozen_reason` (the admin's words, never shown to the
+  person, up to 200 characters). Unfreeze clears both; there's no history table.
+- G3 takes a typed use (`read`, `correct`, `record`); only `record` is refused, as
+  `frozen` (403). Reading, the export, correcting or deleting entries and holdings,
+  settings, reports, account deletion and Unfreeze keep working: they're the person's
+  rights. A sweep test holds every changing route to `record` unless listed as a correction.
+- The daily summary, sheet writes, the price refresh and sheet notices skip a frozen
+  person. The 90-day purges keep running; nothing is scheduled for deletion.
+- The person is told once at Freeze and once at Unfreeze on Telegram, sees one fixed line
+  in the chats, and a banner on the web with Add and Ask closed.
+- Pending or blocked accounts can't be frozen; Block clears a Freeze; the admin can't
+  freeze their own account.
+
+**Considered.** Reusing Block with no deletion (rejected: it ends sessions and forgets the
+name, which a pause mustn't); a history table of freezes (rejected for now: the admin's log
+line with the Yosan id is enough at this size); stopping the 90-day purges during a Freeze
+(rejected: a pause stops new use, not the agreed retention).

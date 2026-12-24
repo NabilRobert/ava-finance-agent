@@ -50,3 +50,34 @@ Delete data, for someone who asked, is `request_deletion` with the usual 3 days,
 is `DELETE /v1/admin/people/{id}/deletion`. For a blocked person it brings the deadline
 forward instead, and Undo answers 409: Unblock is their way back. Undo also answers 409 for
 a deletion the person asked for themselves; only their /undo takes that back.
+
+## Freeze: pausing someone's data at their request (D102)
+
+Agreement v8 lets a person "ask the operator to pause using your data". The admin's row
+menu offers **Freeze** for an approved person (asking for a reason of up to 200 characters,
+which only the admin sees) and **Unfreeze** for a frozen one; the row shows a Frozen chip,
+the day and the reason (`web/src/lib/adminPeople.ts: actionsFor`,
+`web/src/components/admin/ApprovedPeople.vue`).
+
+1. **The web back end** (`src/web/routes/freezing.py`) forwards it with the admin's id, as
+   Block does, then tells the person on Telegram once, in their language (the `frozen`
+   and `unfrozen` lines in `src/bot/lines.py`). Someone without Telegram hears it as the
+   reply to their next message.
+2. **Ava** (`src/ava/api/people_list.py: freeze`, `unfreeze`) sets or clears
+   `users.frozen_at` and `users.frozen_reason` (`src/ava/people/freezing.py`). Only an
+   approved person other than the admin can be frozen (409 otherwise); Unfreeze clears both
+   columns, so no history is kept. Block clears a Freeze too.
+3. **The gate.** `check_people` (G3, `src/ava/request/gates.py`) takes the request's `use`:
+   `"record"` (an entry, a receipt, a holding, a question, a new category) is refused with
+   `frozen` (403); `"read"` and `"correct"` (changing or deleting what they have, settings,
+   reports, export) go through. Every `refusal_of` call names its use, and
+   `tests/ava/request/test_freeze_sweep.py` fails if a changing route isn't `"record"` or
+   on its list of corrections.
+4. **The chats** answer `frozen` with the one paused line (`src/bot/handlers.py`,
+   `src/bot/answers.py: refusal_line`, `src/bot/layout.py: gone_card`, `src/whatsapp/drafts.py`).
+   **The web** shows a banner on every page and closes Add and Ask
+   (`web/src/lib/pages.ts: mayOpen`), from `/api/me`'s `is_frozen`.
+5. **The jobs** pass them by with `not_frozen`: no daily summary, no sheet write (the
+   sheet stays due for after Unfreeze), no price refresh, no sheet notice. The purges keep
+   running: the 90-day ones as usual, and the 7-day clean-up never reaches a frozen account,
+   which is always approved.
