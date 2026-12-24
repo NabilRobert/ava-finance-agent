@@ -3345,3 +3345,50 @@ phone's way in, since some phone pages draw no header).
 So Yosan builds only the glue: one table, a few routes, three small chat flows and one Admin
 page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
 paths.
+
+
+## D101: A Logs page lists Yosan's runs at any age, a page at a time (settled 2026-12-24)
+
+Yosan at work (Proses Yosan, D33) looks back a day or a week and shows at most 200
+requests. The metadata behind it is kept until its person or business is deleted, so the
+older runs were there with no way to see them. The admin asked for a page like Catatan,
+under Yosan at work, for the runs from before.
+
+- **Where:** a **Logs** button at Yosan at work's header (desktop), and a history icon in its
+  phone header, open `/admin/activity/logs`. It isn't in the navigation; its header links
+  back.
+- **What it lists:** every request, newest first, grouped by day on the admin's own clock,
+  each opening its steps, grades and trace link as on Yosan at work. Older days carry
+  their year. There's no summary or people block: those count a window, and over all time
+  they'd be slow and say little.
+- **Filters:** Yosan at work's own (kind, problems only, person, category, request id),
+  with a span of days, open at either end, in place of its window. The person list is
+  everyone let in or blocked (`/api/admin/people`), not only the people of a window.
+- **Paging is a keyset, not an offset:** each page asks for the requests that started
+  before the last one shown, by `(started_at, request_id)`. Requests that arrive meanwhile
+  can't shift the pages, and the database finds the place without counting rows. A page
+  holds 50 (`HISTORY_PAGE`). Reaching the foot loads the next one; a button does the same.
+- **An index, migration 0062:** `requests (started_at, request_id)`. There was no index on
+  `started_at`, so every page, and Yosan at work's window too, read the whole table.
+- **A category stays slow:** a category is content, not metadata, so it's found by reading
+  the details of requests that may show in full (D33). A page reads the next 200
+  (`CATEGORY_SCAN`) and lists what matched. A rare category can fill a page slowly, and the
+  foot says how far back the list reaches.
+- **Privacy is unchanged:** other people's runs are metadata only, the admin's own and
+  those of people on agreement v3 in full (`src/ava/activity/details.py`).
+- **Retention is unchanged, but now visible:** request metadata stays until its person is
+  deleted. A former member's business requests stay with the business, with no person,
+  until the business is deleted (`src/ava/metadata/writer.py: delete_owner_metadata`).
+  Agreement v8 names this in "What Yosan keeps" (D100).
+
+**Considered:**
+
+- Raising Yosan at work's window to a month or a year: one page, but its summary and
+  people counts would scan the whole range on every load, and a year of rows doesn't fit
+  in one list.
+- Offset paging (`?page=3`): simpler, but slower the further back it goes, and new runs
+  push rows onto the next page, so the same run shows twice.
+- A cursor as one opaque string: hides the shape, but needs encoding and decoding on both
+  ends for no gain here; the two plain fields are checked by Pydantic.
+- Reading from the warehouse's marts: they keep the history too, but they're an hour
+  behind and hold no details, so the admin's own runs couldn't show in full.

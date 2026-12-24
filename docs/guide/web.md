@@ -425,6 +425,8 @@ flowchart TD
     The list can be cut to one person, to one category (`src/ava/activity/category.py`:
     only among requests that may show in full), or to one request looked up by its id
     at any age, which brings its save along (`src/ava/activity/overview.py: _linked_saves`).
+    Older requests, a page at a time back to the first, are on the Logs page its header
+    links to ([the run logs](run-logs.md), D101).
     A story that ended in a saved entry of someone on agreement v4 has a "Fix entry"
     button: `components/entries/EntryFormPanel.vue` (reusable: the caller gives the
     entry, the words and what saving does) calls `PATCH /api/admin/entries/{id}`

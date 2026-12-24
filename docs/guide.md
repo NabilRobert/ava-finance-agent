@@ -71,6 +71,7 @@ at each step.
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
+| [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.
@@ -208,6 +209,8 @@ them, it reports what it finds.
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
 | Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Logs page | Every request Yosan handled, at any age, newest first and grouped by day; opened from Proses Yosan, which only looks back a day or a week (D101) | `web/src/pages/LogsPage.vue`, `src/ava/api/activity.py: history` |
+| Keyset page (cursor) | A page that starts after the last row of the page before, by `(started_at, request_id)`, rather than at a row number, so new rows can't shift it; `next_cursor` says where the next page starts | `src/ava/activity/overview.py: next_cursor`, migration 0062 |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/ask/graders.py`, `src/ava/ask/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/ask/judge.py` |
@@ -358,6 +361,12 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
+  `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
+  `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
+  in `src/web/routes/business.py` and in `web/src/lib/activity.ts`, and the kinds and
+  categories offered are `web/src/lib/runChoices.ts`. The words are `activity.logs` in
+  `web/src/i18n/*/activity.ts`.
 - **Change reports (D98):** the limits are `MAX_REPORT_CHARS` in
   `src/ava/content/report_tables.py`, `REPORTS_PER_DAY` and `DONE_RETENTION` in
   `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
