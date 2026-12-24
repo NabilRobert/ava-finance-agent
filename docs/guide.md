@@ -187,7 +187,9 @@ them, it reports what it finds.
 | Email sender | Ava's way of mailing a sign-in code, and the one welcome email after a web sign-up (D99): Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Web sign-up switch | `WEB_SIGNUP_ON`, read by Ava and the web: whether an email on no account may open one (D94). Off by default and in no server file; it needs `EMAIL_SIGNIN_ON` too. Off, email never opens an account | `src/ava/settings.py`, `src/web/settings.py`, `src/ava/api/email_signup.py` |
-| Newcomer by email | Someone whose code proved an inbox on no account, while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
+| Sign in / Create choice | The first screen while email sign-in and web sign-up are on (D107): two equal buttons. Sign in never opens an account; Create is the sign-up flow. Each way has Back and a link to the other, and the way is kept for the tab | `web/src/components/signin/SignInChoice.vue`, `SignInWays.vue`, `web/src/lib/signInWay.ts` |
+| No-account answer | A right Sign in code, or a Telegram login, for no account answers 404 `no_account` and opens nothing. The web keeps the proven inbox or login, signed out, for the sign-up window, so "Create an account" needs no second code or tap (D107) | `src/web/sessions.py: keep_no_account_email`, `src/web/routes/sign_up.py`, `web/src/components/signin/NoAccount.vue` |
+| Newcomer by email | Someone whose code proved an inbox on no account from Create an account (D107), while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
 | Welcome email | The one email a web sign-up gets when accepting opens its account: the step left (connect a chat within 7 days), in the page's language and theme, sent after the account is committed and never twice; a refused or failed send is only logged (D99) | `src/ava/signin/welcome_email.py`, `src/ava/api/email_signup.py: _send_welcome` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/signin/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/deletion/unconnected.py` |
 | Changed-terms notice | A changed agreement that needs no acceptance, told once in chat (D106): `ava-bot tell-terms`, run by hand after a deploy, queues it for WhatsApp-only people's next reply and sends it on Telegram one a second; `--dry-run` only counts. `users.terms_told_version` keeps who was told | `src/ava/agreement/chat_notice.py`, `src/ava/api/terms_notice.py`, `src/bot/tell_terms.py` |
@@ -370,6 +372,11 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Change the Sign in / Create choice (D107):** the words are `email.way` in
+  `web/src/i18n/*/email.ts`; whether it shows is `hasChoice` in
+  `web/src/components/signin/SignIn.vue`; the no-account answers are in
+  `src/web/routes/email.py: _no_account_yet` and `src/web/routes/account.py: _no_account_yet`,
+  and Create after one in `src/web/routes/sign_up.py`.
 - **Tell a changed agreement in chat (D106):** the words are
   `src/ava/notices/texts/terms_changed/v<version>.<language>.md` (the version told is the
   agreement's current one, `TOLD_VERSION` in `src/ava/agreement/chat_notice.py`, which also

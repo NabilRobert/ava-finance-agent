@@ -3752,3 +3752,39 @@ it. Someone who uses only Telegram or WhatsApp never hears of v8.
 have told everyone, and the text needs the operator's go); a scheduled job (rejected: one
 run is enough, and a re-run is safe); writing first on WhatsApp (rejected: D89); keeping
 the text in the bot's and WhatsApp's own lines (rejected: two copies of approved words).
+
+## D107: Sign in never creates an account; the page asks first (settled 2026-12-24)
+
+**Context.** The sign-in page led with the email form, and with web sign-up on (D94) a
+right code for an inbox on no account went straight to the agreement. Someone who meant
+to sign in could open an account without noticing; the owner did, with his own email,
+because the way to sign in was hard to see.
+
+**Decision** (owner, 2026-12-24: "sign in should never create an account, you get
+directed to the sign up instead"):
+- **A choice comes first,** while email sign-in and web sign-up are both on: two equal
+  buttons, "Sign in" and "Create an account", with nothing chosen. Each way has Back to the
+  choice and a link to the other way. With sign-up off there is nothing to choose, so the
+  page stays as it was. The way is kept for the tab, like the code step.
+- **Sign in opens nothing.** A right email code for an inbox on no account answers 404
+  `no_account`, and a Telegram login Yosan doesn't know answers the same. The page says "No
+  Yosan account uses this email" (or "this Telegram") and offers Create an account or
+  another way. The server keeps the proven inbox, or the verified Telegram login, in this
+  browser's session for the sign-up window, so Create needs no second code and no second
+  tap. A kept proof works once per cookie: a copied cookie could replay it, as a copied
+  newcomer cookie can, and Ava's proof-time check on accepting covers both (bug 85).
+  Nothing reaches Ava's database until the agreement is accepted (D35, D94).
+- **Create an account** is the old flow: an email code (no password, since there is no
+  account yet) or Telegram, then the agreement and Connect.
+- **Where sign-up stays as it is:** the bot's /start in chat is a sign-up by nature (D35,
+  D78), and so is WhatsApp's (D89). A /web link always has an account behind it.
+- **Never-reveal holds (D97).** Asking for a code answers the same for every address. Only
+  someone holding that inbox's right code learns it has no account, as before. Telegram's
+  answer comes only after Telegram's signature proves the account.
+- **Boards.** SignIn, DesktopSignIn and SignInPassword show no choice step. It is built from
+  the existing card, buttons and GateNote rather than a new look, until a board is drawn.
+
+**Considered.** A sign-up link under the sign-in form (rejected: it is the quiet default
+that caused this); asking for the email first and branching on whether it exists
+(rejected: that tells anyone which addresses have accounts, against D97); a second code
+for Create after "no account" (rejected: the inbox was just proven, and codes are limited).
