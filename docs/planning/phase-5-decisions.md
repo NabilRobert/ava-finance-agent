@@ -3585,6 +3585,21 @@ purge.
   passes the start payload to its Start button, read from its source (telegram-tt
   `Main.tsx`, `util/deeplink.ts`); Web K does too but may lose it through a fresh sign-in,
   so A is the one linked. A new link redraws the code; an expired one hides all of it.
+- **The way out stays on screen (bug 115).** Open, the other-device options pushed Sign
+  out and Cancel below the fold on most laptops and phones. They fold behind "No Telegram
+  on this device?", closed at first, with the QR code drawn only once it's opened. Sign out
+  and Cancel come before the words that explain them, and on a screen 760px high or less
+  (`short`) the step list gives way. Measured on the built page, the two buttons show with
+  no scroll at 1024x768 up to 1920x1080 and on 360x640 up to 414x896 phones, in id, en and
+  ja, every style, with WhatsApp offered or not.
+- **Races (bug 114).** A cancel locks the account's connect codes, then its row, and only
+  then checks that it is still unconnected. Both Yes paths (Telegram's confirm, WhatsApp's
+  YA) take the code before the account, so this order queues behind a Yes in flight. A
+  cancel then sees the account connected and refuses, and the opposite order would
+  deadlock. The Telegram Yes also refuses an account already marked cancelled (410).
+  WhatsApp's YA needs no such guard: it needs the code, which a cancel deletes. A second
+  tab still waiting on Connect Telegram after a cancel or sign out elsewhere stops asking
+  and goes back to sign-in (bug 116).
 - **The QR code** reuses `ui/QrCode.vue` and the `qrcode` package the WhatsApp step
   already ships (MIT, loaded only when a code is drawn, drawn as SVG in the browser and
   shown as a `data:` image, so the CSP needs nothing new). Never an online QR service: the
