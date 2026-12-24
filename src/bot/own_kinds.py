@@ -65,13 +65,22 @@ class NamingKind(StatesGroup):
 
 
 async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
-    """The person's own kinds' names and sides; none with assets off."""
+    """The person's own kinds' names and sides; none with assets off.
+
+    Assets are checked first, so someone with them off makes no kinds call (Yosan would
+    refuse it). Only Yosan's list itself is kept, never a refusal or an error: a kept empty
+    answer hid their kinds for minutes after assets were switched on again (bug 122)."""
     now = time.monotonic()
     known = context.own_kinds.get(user_id)
     if known is not None and known.is_fresh(now):
         return known.kinds
-    listed = await Holdings(context.client).kinds(user_id)
-    custom: list[CustomKindResponse] = listed.get("custom", [])
+    holdings = Holdings(context.client)
+    if not await holdings.is_on(user_id):
+        return ()
+    listed = await holdings.kinds(user_id)
+    if "custom" not in listed:  # a refusal or an error: nothing to keep
+        return ()
+    custom: list[CustomKindResponse] = listed["custom"]
     kinds = tuple((str(each["name"]), HoldingSide(each["side"])) for each in custom)
     keep_newest(context.own_kinds, user_id, KnownKinds(now, kinds), MAX_KEPT_PEOPLE)
     return kinds

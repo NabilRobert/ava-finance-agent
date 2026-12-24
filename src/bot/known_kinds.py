@@ -20,7 +20,7 @@ MAX_KEPT_PEOPLE: Final = 1000  # the oldest go first, like the bot's other kept 
 @dataclass(frozen=True)
 class KnownKinds:
     fetched_at: float  # time.monotonic() when fetched
-    kinds: OwnKinds  # (name, side); empty with assets off or no kinds of their own
+    kinds: OwnKinds  # (name, side); empty: no kinds of their own (a refusal is never kept)
 
     def is_fresh(self, now: float) -> bool:
         return now - self.fetched_at < FRESH_FOR_SECONDS
