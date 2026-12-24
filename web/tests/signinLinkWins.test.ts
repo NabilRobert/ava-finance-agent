@@ -1,7 +1,10 @@
 // A bot's /web link opened while signed in (bug 118): the link's code page shows instead of
 // the token being dropped, so a pending sign-up stuck on Connect Telegram can reach the main
 // account it names. Signing in replaces the session; leaving, or a dead link, keeps it as it
-// was. The token still comes off the address bar and the history (D30).
+// was. The token still comes off the address bar and the history (D30). The page says whose
+// session the code replaces and whose it opens, keeping the current one is the main button,
+// and the code waits for the switch button instead of signing in as its last box fills
+// (bug 120: a link and code passed on by someone else).
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
@@ -82,6 +85,12 @@ async function typeCode(app: ReturnType<typeof mount>, code: string): Promise<vo
   const boxes = app.findAll('[role=group] input')
   for (const [index, digit] of [...code].entries()) await boxes[index]?.setValue(digit)
   await flushPromises()
+}
+
+async function switchAccount(app: ReturnType<typeof mount>, code: string): Promise<void> {
+  await typeCode(app, code)
+  await app.get('[data-test=link-submit]').trigger('submit')
+  await flushPromises()
   await vi.dynamicImportSettled()
   await flushPromises()
 }
@@ -95,7 +104,7 @@ describe('a /web link opened while signed in', () => {
       me = APPROVED // the web back end started the main account's session
       return { status: 'approved', csrf_token: 'main-session' }
     })
-    await typeCode(app, '123456')
+    await switchAccount(app, '123456')
     expect(api.loginWithLink).toHaveBeenCalledWith('abcDEF123_-abcDEF123_-abcDEF12', '123456')
     expect(app.find('[data-test=connect-telegram]').exists()).toBe(false)
     expect(app.find('[data-test=link-person]').exists()).toBe(false)
@@ -105,9 +114,39 @@ describe('a /web link opened while signed in', () => {
   it('on an approved session, its own link signs in again with no error', async () => {
     vi.mocked(api.loginWithLink).mockResolvedValue({ status: 'approved', csrf_token: 'main-session' })
     const { app } = await openWith(APPROVED)
-    await typeCode(app, '123456')
+    await switchAccount(app, '123456')
     expect(app.find('[role=alert]').exists()).toBe(false)
     expect(app.find('nav[aria-label="Pages"]').exists()).toBe(true)
+  })
+
+  it("says whose sign-in the code replaces, and whose it opens, with each one's handle", async () => {
+    const { app } = await openWith({ ...APPROVED, display_name: 'Ari Pratama', username: 'aripra' })
+    expect(app.get('[data-test=switch-warning]').text()).toBe(
+      "You're signed in as Ari Pratama (@aripra). This code signs you in as Rina Wulandari (@rinawu) instead.",
+    )
+  })
+
+  it('says so when the current sign-in has no Telegram name', async () => {
+    const { app } = await openWith(PENDING_SIGNUP)
+    expect(app.get('[data-test=switch-warning]').text()).toBe(
+      "You're already signed in. This code signs you in as Rina Wulandari (@rinawu) instead.",
+    )
+  })
+
+  it('makes keeping the current sign-in the main button, and switching the quiet one', async () => {
+    const { app } = await openWith(APPROVED)
+    expect(app.get('[data-test=keep-session]').classes()).toContain('btn-primary')
+    expect(app.get('[data-test=link-submit]').classes()).toContain('btn-quiet')
+    expect(app.get('[data-test=link-submit]').text()).toBe('Switch to this account')
+  })
+
+  it('does not switch accounts as the last box fills, only on the switch button', async () => {
+    vi.mocked(api.loginWithLink).mockResolvedValue({ status: 'approved', csrf_token: 'main-session' })
+    const { app } = await openWith(APPROVED)
+    await typeCode(app, '123456')
+    expect(api.loginWithLink).not.toHaveBeenCalled()
+    await app.get('[data-test=link-submit]').trigger('submit')
+    expect(api.loginWithLink).toHaveBeenCalledWith('abcDEF123_-abcDEF123_-abcDEF12', '123456')
   })
 
   it('can be left, keeping the session as it was', async () => {

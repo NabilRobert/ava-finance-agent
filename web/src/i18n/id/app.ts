@@ -135,6 +135,11 @@ export default {
     madeBy: 'Dibuat oleh {name}', // {name} links to the maker's site (lib/maker.ts)
     botFallback: 'bot Yosan', // the bot, when the server gives no @username
     keepSession: 'Tetap masuk seperti sekarang', // leaving a /web link's page while signed in (bug 118)
+    // A /web link opened while signed in (bug 120): whose session it replaces.
+    switchWarning: 'Kamu sedang masuk sebagai {current}. Kode ini akan memindahkanmu ke akun {other}.',
+    switchWarningUnnamed: 'Kamu sudah masuk. Kode ini akan memindahkanmu ke akun {other}.',
+    anotherAccount: 'lain',
+    switchButton: 'Pindah ke akun ini',
     notYou: 'Bukan kamu? Masuk dengan akun lain',
     onlyYou: 'Hanya kamu yang membaca',
     freeTest: 'Gratis selama uji coba',

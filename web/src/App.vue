@@ -126,6 +126,8 @@ watch(
     :token="linkToken"
     :bot-username="session.me.bot_username"
     is-signed-in
+    :current-name="session.me.display_name ?? null"
+    :current-username="session.me.username ?? null"
     @signed-in="signedInByLink"
     @leave="linkToken = null"
   />

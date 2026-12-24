@@ -45,6 +45,13 @@ describe('a sign-in link from the bot', () => {
   })
 
   // The token is off the address bar, so leaving for "What is Yosan?" would lose it (bug 95).
+  it('signed out, warns of no switch and keeps its main button for signing in', async () => {
+    const { page } = await openLink()
+    expect(page.find('[data-test=switch-warning]').exists()).toBe(false)
+    expect(page.find('[data-test=keep-session]').exists()).toBe(false)
+    expect(page.get('[data-test=link-submit]').classes()).toContain('btn-primary')
+  })
+
   it('has no "What is Yosan?" in its foot', async () => {
     const { page } = await openLink()
     expect(page.find('[data-test=about-link]').exists()).toBe(false)
