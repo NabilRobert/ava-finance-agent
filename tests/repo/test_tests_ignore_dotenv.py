@@ -65,3 +65,33 @@ def test_the_next_test_starts_with_the_environment_as_it_was() -> None:
     now = {name: value for name, value in os.environ.items() if name != PYTEST_OWN_NAME}
     assert LEAKED_NAME not in now
     assert now == ENVIRONMENT_AT_START
+
+
+def _checkout_with_a_dotenv(root: Path) -> Path:
+    """A made-up checkout: a .env at its root and transform/ under it, as dagster-dbt sees it."""
+    (root / ".env").write_text(f"{LEAKED_NAME}={FAKE_VALUE}\n")
+    transform = root / "transform"
+    transform.mkdir()
+    return transform
+
+
+def test_dbt_inside_a_checkout_with_a_dotenv_leaves_the_environment_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # dagster-dbt runs dbt from transform/, and each dbt run starts by loading the .env it
+    # finds up from there (dbtRunner.invoke), so a chdir away from the checkout cannot stop it.
+    from dbt.cli.main import dbtRunner  # here, so collection still imports no dbt
+
+    monkeypatch.chdir(_checkout_with_a_dotenv(tmp_path))
+    dbtRunner().invoke(["--version"])  # pyright: ignore[reportUnknownMemberType] -- dbt leaves its **kwargs untyped
+    assert LEAKED_NAME not in os.environ
+
+
+def test_inspect_inside_a_checkout_with_a_dotenv_leaves_the_environment_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from inspect_ai._util.dotenv import init_dotenv  # what each eval calls first
+
+    monkeypatch.chdir(_checkout_with_a_dotenv(tmp_path))
+    init_dotenv()
+    assert LEAKED_NAME not in os.environ
