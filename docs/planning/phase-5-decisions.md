@@ -3532,10 +3532,10 @@ deletes it, so it can't be that pause.
   person, up to 200 characters). Unfreeze clears both; there's no history table.
 - G3 takes a typed use (`read`, `correct`, `record`); only `record` is refused, as
   `frozen` (403). Reading (holdings included), the export, correcting or deleting
-  entries, deleting all holdings, renaming or deleting a kind or category, settings,
-  switching the sheet off, reports, account deletion and Unfreeze keep working: they're
-  the person's rights. New holdings and edits to a holding wait, as the plan stops
-  holdings and their edits. A sweep test, reading Ava's routers, holds every changing
+  entries and holdings, renaming or deleting a kind or category, settings, switching the
+  sheet off, reports, account deletion and Unfreeze keep working: they're the person's
+  rights, as agreement v8 promises ("read, correct, download or delete"). New entries,
+  holdings, kinds and categories, and questions wait. A sweep test, reading Ava's routers, holds every changing
   route to `record` unless listed as a correction or an on/off switch.
 - The daily summary, sheet writes, the price refresh and sheet notices skip a frozen
   person. The 90-day purges keep running; nothing is scheduled for deletion.

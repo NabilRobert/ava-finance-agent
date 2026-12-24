@@ -127,7 +127,8 @@ async def _edited(
     request: Request, ref: HoldingRef, caller_key: str | None, use: Use, edit: Edit | None = None
 ) -> HoldingDetailResponse | JSONResponse:
     """The people gates, the assets switch, the edit (if any), then the holding as it reads.
-    `use`: "read" to show it, "record" for an edit, which a Freeze stops (D102)."""
+    `use`: "read" to show it, "correct" for an edit, which a Freeze leaves open (D102,
+    agreement v8: a frozen person may still correct or delete their data)."""
     async with state_of(request).engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, ref.user_id, None), use)
         if refusal is not None:
@@ -196,7 +197,7 @@ async def change(
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await change_holding(connection, ref, body, day)
 
-    return await _edited(request, ref, caller_key, use="record", edit=edit)
+    return await _edited(request, ref, caller_key, use="correct", edit=edit)
 
 
 @router.post(f"{HOLDING}/amounts", response_model=SavedHoldingResponse)
@@ -225,7 +226,7 @@ async def fix(
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await fix_amount(connection, ref, amount_id, body, day)
 
-    return await _edited(request, ref, caller_key, use="record", edit=edit)
+    return await _edited(request, ref, caller_key, use="correct", edit=edit)
 
 
 @router.delete(AMOUNT, response_model=HoldingDetailResponse)
@@ -235,7 +236,7 @@ async def delete_row(
     async def edit(connection: AsyncConnection, _day: PersonDay) -> None:
         await delete_amount(connection, ref, amount_id)
 
-    return await _edited(request, ref, caller_key, use="record", edit=edit)
+    return await _edited(request, ref, caller_key, use="correct", edit=edit)
 
 
 @router.post(f"{HOLDING}/close", response_model=HoldingDetailResponse)
@@ -245,4 +246,4 @@ async def close(
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await close_holding(connection, ref, body.closed_on, day)
 
-    return await _edited(request, ref, caller_key, use="record", edit=edit)
+    return await _edited(request, ref, caller_key, use="correct", edit=edit)

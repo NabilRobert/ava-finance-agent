@@ -1,6 +1,6 @@
-"""Holdings while frozen (D102): a frozen person still sees their holdings and kinds, and
-renames or deletes a kind like a category, but a new holding, a new kind or an edit to a
-holding waits for Unfreeze, as the approved plan stops holdings and their edits."""
+"""Holdings while frozen (D102): a frozen person still sees and corrects their holdings and
+kinds, as agreement v8 promises ("read, correct, download or delete"), but a new holding or
+a new kind waits for Unfreeze."""
 
 import uuid
 from datetime import UTC, datetime
@@ -59,13 +59,20 @@ async def test_a_frozen_person_still_renames_and_deletes_a_kind(databases: Datab
     assert deleted.status_code == 200
 
 
-async def test_a_frozen_person_adds_and_edits_no_holding_or_kind(databases: Databases) -> None:
+async def test_a_frozen_person_still_corrects_a_holding(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         user_id, holding_id, _ = await _ready(databases, client)
-        added = await add_holding(client, user_id)
-        new_kind = await add_kind(client, user_id, name="Kripto")
         edited = await client.patch(
             holding_path(user_id, holding_id), json={"name": "kebun"}, headers=headers()
         )
-    assert [added.status_code, new_kind.status_code, edited.status_code] == [403, 403, 403]
-    assert edited.json()["reason"] == "frozen"
+    assert edited.status_code == 200
+    assert edited.json()["name"] == "kebun"
+
+
+async def test_a_frozen_person_adds_no_holding_or_kind(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id, _, _ = await _ready(databases, client)
+        added = await add_holding(client, user_id)
+        new_kind = await add_kind(client, user_id, name="Kripto")
+    assert [added.status_code, new_kind.status_code] == [403, 403]
+    assert added.json()["reason"] == "frozen"
