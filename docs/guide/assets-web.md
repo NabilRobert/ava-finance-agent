@@ -79,6 +79,8 @@ flowchart LR
    differently (D103) has a row under each heading (`totalsByKind` keys by kind and
    answer), so the headings always make the Liquid tile. The Google Sheet splits the same
    way (docs/guide/google-sheet.md); Telegram's `/aset` and Ask don't show the split yet.
+   One run through both switches and the percents, step by step, is
+   [Liquid switches, bonds and percentages](liquid-bonds-percents.md).
 7. **A percent with every number.** Wherever an amount is part of a whole it shows its
    share, from `sharePercents` as above: each owed kind of what is owed (`kindShares`), each
    holding of its side (`holdingLines.ts: holdingShares`, in `HoldingList`), each part of
