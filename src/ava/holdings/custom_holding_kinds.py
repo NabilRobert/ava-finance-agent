@@ -242,6 +242,8 @@ async def change_kind(
         await _check_name(connection, user_id, name, renaming=kind_id)
     colour, icon = changes.colour or kind.colour, changes.icon or kind.icon
     check_look(colour, icon, KIND_ICONS)
+    # A rename keeps the kind's answer: D108's names only set where a new kind starts, so
+    # renaming "Portofolio" to "Saham" leaves it as the person had it.
     asked = kind.is_liquid if changes.is_liquid is None else changes.is_liquid
     is_liquid = asked and kind.side == HoldingSide.OWNED  # a debt is never liquid (D95)
     changed = await connection.execute(

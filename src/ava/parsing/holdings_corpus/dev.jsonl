@@ -81,3 +81,5 @@
 {"text": "aset bonds 2000000", "outcome": "holding", "side": "owned", "kind": "bonds", "unit": "IDR", "amount": 2000000, "note": "bonds counts after aset, as yen does"}
 {"text": "punya bond 5jt", "outcome": "holding", "side": "owned", "kind": "bonds", "unit": "IDR", "amount": 5000000}
 {"text": "dana pensiun 50jt", "outcome": "holding", "side": "owned", "kind": "other", "unit": "IDR", "amount": 50000000, "note": "a pension fund is locked until retirement: Other, not savings, and not the Dana wallet (D108)"}
+{"text": "dana haji 20jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 20000000, "note": "a savings goal, not the Dana wallet"}
+{"text": "dana pendidikan 30jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 30000000, "note": "a savings goal, not the Dana wallet"}

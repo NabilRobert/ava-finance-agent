@@ -13,13 +13,38 @@ import { customKinds, loadCustomKinds, startsLiquid, type CustomKind } from '@/l
 import CategoryManager from '@/components/categories/CategoryManager.vue'
 import HoldingDrawer from '@/components/assets/HoldingDrawer.vue'
 import KindLiquidityList from '@/components/assets/KindLiquidityList.vue'
+import namesTableText from './liquid_kind_names.json?raw'
 import { aDetail, aLine } from './assetsFixtures'
 
+// The names Yosan's own tests read too (tests/ava/holdings/test_liquid_definition.py).
+const NAMES_TABLE = namesTable(JSON.parse(namesTableText) as unknown)
 const t = i18n.global.t as (key: string, params?: Record<string, unknown>) => string
 const LIQUID_NAMES = ['saham', 'rdpu', 'reksa dana pasar uang']
 const MADE: CustomKind = { kind_id: 'k1', name: 'Saham', side: 'owned', colour: 'gold', icon: 'tag', is_liquid: true }
 
 afterEach(() => vi.restoreAllMocks())
+
+interface NamesTable {
+  liquid_names: string[]
+  starts_liquid: string[]
+  starts_not_liquid: string[]
+}
+
+function namesOf(table: Record<string, unknown>, key: keyof NamesTable): string[] {
+  const names = table[key]
+  if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) throw new Error(`${key}: not names`)
+  return names
+}
+
+function namesTable(read: unknown): NamesTable {
+  if (typeof read !== 'object' || read === null) throw new Error('liquid_kind_names.json: not an object')
+  const table = read as Record<string, unknown> // its keys are checked one by one
+  return {
+    liquid_names: namesOf(table, 'liquid_names'),
+    starts_liquid: namesOf(table, 'starts_liquid'),
+    starts_not_liquid: namesOf(table, 'starts_not_liquid'),
+  }
+}
 
 async function editorFor(name: string) {
   vi.spyOn(api, 'getJson').mockResolvedValue({ custom: [], liquid_names: LIQUID_NAMES })
@@ -40,10 +65,10 @@ async function sentBy(shown: Awaited<ReturnType<typeof editorFor>>) {
 }
 
 describe('a new kind starts as its name says', () => {
-  it('reads the whole name, spaces tidied and case ignored', () => {
-    customKinds.liquidNames = LIQUID_NAMES
-    expect(['Saham', '  RDPU ', 'reksa  dana PASAR uang'].map(startsLiquid)).toEqual([true, true, true])
-    expect(['Sahamku Warisan', 'Reksa Dana', ''].map(startsLiquid)).toEqual([false, false, false])
+  it('reads each name in the shared table as Yosan does', () => {
+    customKinds.liquidNames = NAMES_TABLE.liquid_names
+    expect(NAMES_TABLE.starts_liquid.filter((name) => !startsLiquid(name))).toEqual([])
+    expect(NAMES_TABLE.starts_not_liquid.filter(startsLiquid)).toEqual([])
   })
 
   it('learns the names from Yosan', async () => {
