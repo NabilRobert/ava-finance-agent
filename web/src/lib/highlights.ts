@@ -2,6 +2,7 @@
 // and /api/entries/highlights): totals per direction, the share of income kept, money per
 // day and per weekday, and changes against another span. One currency at a time (D39).
 import type { Translate } from './holdingLines'
+import { percentText, ratioPercent, sharePercents } from './shares'
 import type { CategoryTotal, Entry, EntryCount, WeekdayTotal } from './types'
 
 export const WEEKDAYS = 7
@@ -15,33 +16,36 @@ export function directionTotal(rows: CategoryTotal[], direction: Entry['directio
   return total
 }
 
-// How much of the income was left over, as a whole percent; null with no income to divide by.
-export function keptShare(income: number, spending: number): number | null {
-  if (income <= 0) return null
-  return Math.round(((income - spending) / income) * 100)
-}
-
-// How much of the income went out, as a whole percent (past 100 when spending is more); null
-// with no income to divide by.
-export function spentShare(income: number, spending: number): number | null {
-  if (income <= 0) return null
-  return Math.round((spending / income) * 100)
-}
-
 // The month's spending and what's left, each as words about a share of income: "64% of
-// income", "Kept 36% of income", or "Over income by 12%" in words rather than a minus sign.
-// Both null with no income, so nothing divides by zero.
+// income" and "Kept 36% of income". Within income the two are parts of it (lib/shares.ts),
+// so they make 100, a little spending reads "<1%", never 0%, and only spending nothing
+// keeps 100%. Past income, spending reads past 100% and the outcome says it in words,
+// "Over income by 12%", not with a minus sign. Both null with no income, so nothing
+// divides by zero.
 export interface IncomeShareWords {
   spent: string | null
   outcome: string | null
 }
 
 export function incomeShareWords(income: number, spending: number, t: Translate): IncomeShareWords {
-  const spent = spentShare(income, spending)
-  const kept = keptShare(income, spending)
-  if (spent === null || kept === null) return { spent: null, outcome: null }
-  const outcome = kept < 0 ? t('highlights.overBy', { pct: -kept }) : t('highlights.kept', { pct: kept })
-  return { spent: t('highlights.spentOfIncome', { pct: spent }), outcome }
+  if (income <= 0) return { spent: null, outcome: null }
+  if (spending > income) {
+    const spent = ratioPercent(spending, income) ?? 0
+    const over = ratioPercent(spending - income, income) ?? 0
+    return {
+      spent: t('highlights.spentOfIncome', { pct: percentText(spent, t) }),
+      outcome: t('highlights.overBy', { pct: percentText(over, t) }),
+    }
+  }
+  const parts = [
+    { value: spending, group: 'spent' },
+    { value: income - spending, group: 'kept' },
+  ]
+  const [spent = 0, kept = 0] = sharePercents(parts).parts
+  return {
+    spent: t('highlights.spentOfIncome', { pct: percentText(spent, t) }),
+    outcome: t('highlights.kept', { pct: percentText(kept, t) }),
+  }
 }
 
 // The change from `before` to `now` as a whole percent; null when there's nothing before.

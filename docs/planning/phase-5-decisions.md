@@ -3558,7 +3558,12 @@ bonds kind: one written in chat landed under Lainnya, counted non-liquid. And wh
 **Decision.**
 - **Bonds** (`bonds`: Obligasi, Bonds, 債券) join the fixed owned kinds, liquid by default
   (`LIQUID_KINDS`), valued by hand like savings. The chat reads "obligasi", "sukuk", "SBN",
-  "bond(s)", 債券 and 国債 as bonds (`parsing/holding_words.py`).
+  債券 and 国債 as bonds (`parsing/holding_words.py`), and "bond(s)" only after "aset" or a
+  have-word ("punya bond 5jt"), as yen: alone it is a film or paper ("nonton james bond
+  50rb" is spending).
+- **Yosan's kind is marked when one of the person's own has its name** ("Obligasi
+  (Yosan)"), in the bot's kind buttons and the web's pickers, lists and "By kind": an own
+  "Obligasi" made before D103 stays, as names are only checked when made or renamed.
 - **A switch per owned fixed kind,** in Account beside the person's own kinds' switch:
   `kind_liquidity`, one row per kind they changed (none keeps the default). A loan has no
   switch (`not_owned`, 422).
@@ -3566,7 +3571,8 @@ bonds kind: one written in chat landed under Lainnya, counted non-liquid. And wh
   It comes first, then the kind's answer, then the default; what is owed is never liquid,
   and an owed holding keeps no answer.
 - **Nothing stored changes.** Migration 0064 only adds the table, the column and `bonds` to
-  the kinds' CHECKs. A holding already under Lainnya, or under a person's own "Obligasi"
+  the kinds' CHECKs. Undone, it puts bonds back as Lainnya and asks a bonds draft's kind
+  again, the kind in its saved changes included (`tests/repo/test_migration_0064.py`). A holding already under Lainnya, or under a person's own "Obligasi"
   kind, counts as before until its owner moves it or flips a switch. A person's own kind
   named like a fixed one stays, as names are only checked when made or renamed.
 - Both switches are settings, so a Freeze (D102) leaves them open. A holdings deletion

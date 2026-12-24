@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { i18n } from '@/i18n'
 import HomePhoneTop from '@/components/home/HomePhoneTop.vue'
 import MonthCard from '@/components/insights/MonthCard.vue'
-import { incomeShareWords, spentShare } from '@/lib/highlights'
+import { incomeShareWords } from '@/lib/highlights'
 
 const t = i18n.global.t as (key: string, params?: Record<string, unknown>) => string
 
@@ -22,9 +22,25 @@ describe('the shares of income', () => {
     })
   })
 
+  it('make 100 between them, as shares of a whole do', () => {
+    // 12.5 and 87.5, rounded apart once read 13% and 88%; shares.ts breaks the tie.
+    expect(incomeShareWords(200, 25, t)).toEqual({ spent: '12% of income', outcome: 'Kept 88% of income' })
+  })
+
+  it('read a little spending as under 1%, never 0%, and never keep 100% with spending', () => {
+    expect(incomeShareWords(10_000_000, 30_000, t)).toEqual({ spent: '<1% of income', outcome: 'Kept 99% of income' })
+  })
+
+  it('keep all of it only when nothing was spent', () => {
+    expect(incomeShareWords(1_000_000, 0, t)).toEqual({ spent: '0% of income', outcome: 'Kept 100% of income' })
+  })
+
+  it('say going over by a little as under 1%, never 0%', () => {
+    expect(incomeShareWords(1_000_000, 1_003_000, t).outcome).toBe('Over income by <1%')
+  })
+
   it('are none with no income', () => {
     expect(incomeShareWords(0, 50_000, t)).toEqual({ spent: null, outcome: null })
-    expect(spentShare(0, 50_000)).toBeNull()
   })
 })
 

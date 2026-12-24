@@ -2,15 +2,7 @@
 // (lib/dateRange.ts): a year earlier, cut at today, and the same length as another.
 import { describe, expect, it } from 'vitest'
 import { cutAtToday, periodYearEarlier, sameLengthAs, yearEarlier } from '@/lib/dateRange'
-import {
-  busiestDay,
-  keptShare,
-  percentChange,
-  shareOf,
-  topCategory,
-  uncategorisedIn,
-  weekdaySeries,
-} from '@/lib/highlights'
+import { busiestDay, percentChange, shareOf, topCategory, uncategorisedIn, weekdaySeries } from '@/lib/highlights'
 
 describe('the span a year earlier', () => {
   it('moves each day back a year, and a leap day to the 28th', () => {
@@ -55,9 +47,7 @@ describe('the summary figures', () => {
     expect(shareOf([0, 0], 1)).toBe(0)
   })
 
-  it('has no share kept, and no change, with nothing to divide by', () => {
-    expect(keptShare(0, 50_000)).toBeNull()
-    expect(keptShare(1_000_000, 770_000)).toBe(23)
+  it('has no change with nothing to divide by', () => {
     expect(percentChange(120, 0)).toBeNull()
     expect(percentChange(-50, 100)).toBe(-150)
   })
