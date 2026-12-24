@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -53,7 +53,10 @@ class AdminAction(BaseModel):
 
 
 class FreezeAction(AdminAction):
-    reason: str = Field(min_length=1, max_length=FROZEN_REASON_MAX)  # the admin's own words
+    # The admin's own words; spaces alone aren't a reason.
+    reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=FROZEN_REASON_MAX)
+    ]
 
 
 class FrozenResponse(BaseModel):
@@ -233,6 +236,7 @@ async def freeze(request: Request, user_id: uuid.UUID, action: FreezeAction) -> 
 async def unfreeze(
     request: Request, user_id: uuid.UUID, action: AdminAction | None = None
 ) -> FrozenResponse:
+    """Ends a Freeze: Yosan records and answers for them again, and the reason is forgotten."""
     _refuse_own_account(user_id, action)
     async with state_of(request).engine.begin() as connection:
         change = await unfreeze_person(connection, user_id)

@@ -219,3 +219,12 @@ async def test_the_90_day_purge_still_forgets_a_frozen_persons_chat(
         await _freeze(client, person)
     result = await purge_expired(databases.owner, now)
     assert result.chat_messages == 1
+
+
+async def test_a_reason_of_only_spaces_is_refused(databases: Databases) -> None:
+    person = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        refused = await client.post(
+            f"/v1/admin/people/{person}/freeze", json={"reason": "   "}, headers=admin_headers()
+        )
+    assert refused.status_code == 422

@@ -65,7 +65,7 @@ from ava.holdings.saves import NewAmountRequest, NewHoldingRequest, add_amount, 
 from ava.holdings.worth import worth_on
 from ava.holdings.worth_store import is_switched_on, load_holdings, load_price_book
 from ava.metadata.vocabulary import Feature, RefusalReason
-from ava.request.gates import Admission, RefusedError
+from ava.request.gates import Admission, RefusedError, Use
 
 router = APIRouter()
 CREATED = 201
@@ -124,13 +124,12 @@ async def holding_detail(
 
 
 async def _edited(
-    request: Request, ref: HoldingRef, caller_key: str | None, edit: Edit | None = None
+    request: Request, ref: HoldingRef, caller_key: str | None, use: Use, edit: Edit | None = None
 ) -> HoldingDetailResponse | JSONResponse:
-    """The people gates, the assets switch, the edit (if any), then the holding as it reads."""
+    """The people gates, the assets switch, the edit (if any), then the holding as it reads.
+    `use`: "read" to show it, "record" for an edit, which a Freeze stops (D102)."""
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(
-            connection, Admission(caller_key, None, ref.user_id, None), "record"
-        )
+        refusal = await refusal_of(connection, Admission(caller_key, None, ref.user_id, None), use)
         if refusal is not None:
             return refusal
         if not await is_switched_on(connection, ref.user_id, Feature.ASSETS):
@@ -150,7 +149,7 @@ async def _saved(
     if saved.get("status") != "saved":
         return result_response(saved)
     ref = HoldingRef(admission.user_id, uuid.UUID(str(saved["holding_id"])))
-    shown = await _edited(request, ref, admission.caller_key)
+    shown = await _edited(request, ref, admission.caller_key, use="read")  # saved already
     if isinstance(shown, JSONResponse):
         return shown
     answer = SavedHoldingResponse(**shown.model_dump(), request_id=str(saved["request_id"]))
@@ -171,7 +170,7 @@ AMOUNT = f"{HOLDING}/amounts/{{amount_id}}"
 async def read_holding(
     request: Request, ref: Holding, caller_key: CallerKey = None
 ) -> HoldingDetailResponse | JSONResponse:
-    return await _edited(request, ref, caller_key)
+    return await _edited(request, ref, caller_key, use="read")
 
 
 @router.post(
@@ -197,7 +196,7 @@ async def change(
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await change_holding(connection, ref, body, day)
 
-    return await _edited(request, ref, caller_key, edit)
+    return await _edited(request, ref, caller_key, use="record", edit=edit)
 
 
 @router.post(f"{HOLDING}/amounts", response_model=SavedHoldingResponse)
@@ -226,7 +225,7 @@ async def fix(
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await fix_amount(connection, ref, amount_id, body, day)
 
-    return await _edited(request, ref, caller_key, edit)
+    return await _edited(request, ref, caller_key, use="record", edit=edit)
 
 
 @router.delete(AMOUNT, response_model=HoldingDetailResponse)
@@ -236,7 +235,7 @@ async def delete_row(
     async def edit(connection: AsyncConnection, _day: PersonDay) -> None:
         await delete_amount(connection, ref, amount_id)
 
-    return await _edited(request, ref, caller_key, edit)
+    return await _edited(request, ref, caller_key, use="record", edit=edit)
 
 
 @router.post(f"{HOLDING}/close", response_model=HoldingDetailResponse)
@@ -246,4 +245,4 @@ async def close(
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await close_holding(connection, ref, body.closed_on, day)
 
-    return await _edited(request, ref, caller_key, edit)
+    return await _edited(request, ref, caller_key, use="record", edit=edit)

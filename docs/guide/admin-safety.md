@@ -68,16 +68,18 @@ the day and the reason (`web/src/lib/adminPeople.ts: actionsFor`,
    approved person other than the admin can be frozen (409 otherwise); Unfreeze clears both
    columns, so no history is kept. Block clears a Freeze too.
 3. **The gate.** `check_people` (G3, `src/ava/request/gates.py`) takes the request's `use`:
-   `"record"` (an entry, a receipt, a holding, a question, a new category) is refused with
-   `frozen` (403); `"read"` and `"correct"` (changing or deleting what they have, settings,
-   reports, export) go through. Every `refusal_of` call names its use, and
-   `tests/ava/request/test_freeze_sweep.py` fails if a changing route isn't `"record"` or
-   on its list of corrections.
+   `"record"` (an entry, a receipt, a holding or an edit to one, a question, a new category
+   or kind) is refused with `frozen` (403); `"read"` and `"correct"` (reading, changing or
+   deleting entries, renaming or deleting a kind or category, settings, switching the
+   sheet off, reports, export) go through. Every `refusal_of` call names its use; helpers
+   take it as a `use` keyword. `tests/ava/request/test_freeze_sweep.py` reads Ava's routers
+   and fails if a changing route isn't `"record"`, a listed correction or an on/off switch.
 4. **The chats** answer `frozen` with the one paused line (`src/bot/handlers.py`,
    `src/bot/answers.py: refusal_line`, `src/bot/layout.py: gone_card`, `src/whatsapp/drafts.py`).
    **The web** shows a banner on every page and closes Add and Ask
    (`web/src/lib/pages.ts: mayOpen`), from `/api/me`'s `is_frozen`.
-5. **The jobs** pass them by with `not_frozen`: no daily summary, no sheet write (the
+5. **The jobs** pass them by with `not_frozen`: no daily summary (nor WhatsApp's
+   first-message one, `src/ava/whatsapp/people.py`), no sheet write (the
    sheet stays due for after Unfreeze), no price refresh, no sheet notice. The purges keep
    running: the 90-day ones as usual, and the 7-day clean-up never reaches a frozen account,
    which is always approved.
