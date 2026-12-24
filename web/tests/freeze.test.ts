@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import * as api from '@/lib/api'
 import App from '@/App.vue'
+import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
+import { failureMessage } from '@/lib/failure'
 import { PAGES, pagesFor } from '@/lib/pages'
 import type { ApprovedPerson, Me } from '@/lib/types'
 import AdminView from '@/pages/AdminPage.vue'
@@ -95,6 +97,16 @@ describe('a frozen person on the web', () => {
     await router.push('/entries')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/entries')
+  })
+
+  it('sees no Home shortcut into Add or Ask, only Insights', () => {
+    const stubs = { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }
+    const shortcuts = mount(HomeShortcuts, { props: { isBusiness: false, isFrozen: true }, global: { stubs } })
+    expect(shortcuts.findAll('a').map((link) => link.attributes('href'))).toEqual(['/insights'])
+  })
+
+  it('is told a refusal means the pause, not a code', () => {
+    expect(failureMessage(new api.ApiError(403, 'frozen'))).toContain('paused')
   })
 
   it('has Add and Ask closed, and only those', () => {

@@ -10,6 +10,7 @@ export function failureMessage(error: unknown, refusedKey = 'common.refused'): s
   if (error.reason === 'rate_limited') return t('common.slowDown') // the person's limit (D38)
   if (error.reason === 'unsupported_language') return t('ask.otherLanguage') // D41
   if (error.reason === 'assets_off') return t('common.assetsOff') // what to do, not the code
+  if (error.reason === 'frozen') return t('shell.frozen') // paused at their request (D102)
   return t(refusedKey, { reason: error.reason })
 }
 

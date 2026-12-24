@@ -98,6 +98,13 @@ export interface Viewer {
 // deleting stay open, as they are the person's rights.
 export const CLOSED_WHILE_FROZEN = ['add', 'ask']
 
+// For a link into a page outside the navigation (Home's shortcuts, an empty list's "add"):
+// whether it leads anywhere for this person now.
+export function isPathOpen(path: string, isFrozen: boolean): boolean {
+  const page = PAGES.find((candidate) => candidate.path === path)
+  return !(isFrozen && page !== undefined && CLOSED_WHILE_FROZEN.includes(page.name))
+}
+
 export function mayOpen(target: Page, viewer: Viewer): boolean {
   if (target.audience === 'admin') return viewer.isAdmin
   return viewer.isApproved && !(viewer.isFrozen === true && CLOSED_WHILE_FROZEN.includes(target.name))

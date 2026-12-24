@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The phone's bottom bar: four pages, and in the middle the raised round button in the
 // accent colour for Ask (BOTTOM_BAR_RAISED). More stays lit on the pages it lists. The round
-// button presses to .86 (motion.css).
+// button presses to .86 (motion.css). While frozen (D102) Ask is closed: four columns.
 import { useRoute } from 'vue-router'
 import { BOTTOM_BAR_RAISED, MORE, type Page } from '@/lib/pages'
 
@@ -16,7 +16,8 @@ function isCurrent(item: Page): boolean {
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 items-start rounded-t-[28px] bg-card px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgb(17_23_58/0.08)] md:hidden"
+    class="fixed inset-x-0 bottom-0 z-10 grid items-start rounded-t-[28px] bg-card px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgb(17_23_58/0.08)] md:hidden"
+    :class="pages.length > 4 ? 'grid-cols-5' : 'grid-cols-4'"
     :aria-label="$t('shell.pages')"
   >
     <template v-for="item in pages" :key="item.name">

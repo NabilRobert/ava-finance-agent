@@ -20,6 +20,7 @@ import { failureMessage } from '@/lib/failure'
 import { currentMonth } from '@/lib/month'
 import { useToday } from '@/lib/today'
 import type { Lang } from '@/lib/preferences'
+import { isPathOpen } from '@/lib/pages'
 import { session } from '@/lib/session'
 import type { Entry, EntryList } from '@/lib/types'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -211,7 +212,7 @@ watch([range, direction], () => load(true))
         {{ $t('entries.emptyNote') }}
         <i class="text-ink">{{ $t('common.quoted', { text: $t('common.exampleEntry') }) }}</i
         >.
-        <template #action>
+        <template v-if="isPathOpen('/add', session.me?.is_frozen === true)" #action>
           <RouterLink to="/add" class="dc-breathe btn btn-plum no-underline md:h-12">
             <Plus class="size-[18px]" aria-hidden="true" />{{ $t('home.addEntry') }}
           </RouterLink>
