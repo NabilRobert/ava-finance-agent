@@ -3686,3 +3686,46 @@ should say the operator creates each business.
 **Considered.** Keeping the approval step for the admin's own businesses (rejected: the
 admin would approve themselves); letting the admin create a business for someone else to
 own (left for later: no one needs it yet, and the admin can invite them as a member).
+
+## D106: A changed agreement is told once in chat, when a run is started by hand (settled 2026-12-24)
+
+(D105 is the loose-ends batch's, for admin-only businesses.)
+
+**Context.** v8 needs no fresh acceptance (D100), so the agreement says existing people are
+told once, in What's new. What's new is only on the web, and it remembers what was seen in
+the browser alone (`ava-seen-release` in localStorage), so the server can't tell who read
+it. Someone who uses only Telegram or WhatsApp never hears of v8.
+
+**Decision.**
+- One short message per person, in their language: the date, the four biggest changes in
+  a line each (open sign-up with daily limits, chat kept 90 days, the record of what Yosan
+  did with each message, responsibility for what you enter and upload), that these
+  describe how Yosan already works and nothing needs doing, and the /terms link. No button
+  accepts anything. The texts are `notices/texts/terms_changed/v8.<language>.md`, approved
+  word for word; Turnstile is left out (it touches only web email sign-up, and /terms has
+  it).
+- **Who:** approved; accepted the version they must have (one who owes the agreement reads
+  the new text there); never accepted v8 (who did has read it); never told v8; not frozen
+  (D102) and not in the deletion grace period, so a blocked person is out too. Someone
+  with both chats hears on Telegram.
+- **The record:** `users.terms_told_version` (migration 0066), the newest version told in
+  chat. `agreement_acceptances` and `feature_choices` were not reused: one is legal
+  acceptance and the other opt-ins, and a "told" row in either would misstate what the
+  person did. A later version that needs no acceptance is told the same way with new texts.
+- **Nothing goes out by itself.** `ava-bot tell-terms`, run by hand on the server after a
+  deploy (Jakarta morning), never on deploy or on a schedule:
+  1. it queues the notice for every WhatsApp-only person owed it
+     (`users.terms_notice_queued_version`); Yosan never writes first there (D89), so their
+     next reply carries it and marks them told, like the admin's fixes;
+  2. it pages through the Telegram people owed it and sends each, one a second (Telegram
+     allows about 30), and marks each told after the send. A chat that refused for good
+     is marked too, as for the daily summary; "try later" is left for a re-run. A re-run
+     tells only those not yet marked, so nobody hears it twice.
+  `--dry-run` prints how many are owed it, by chat and language, and sends nothing.
+- The link is Ava's `AVA_WEB_URL` + `/terms`, so Ava writes the whole message once for both
+  chats.
+
+**Considered.** Sending on deploy (rejected: a deploy that is rolled back would already
+have told everyone, and the text needs the operator's go); a scheduled job (rejected: one
+run is enough, and a re-run is safe); writing first on WhatsApp (rejected: D89); keeping
+the text in the bot's and WhatsApp's own lines (rejected: two copies of approved words).

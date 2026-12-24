@@ -14,6 +14,7 @@ from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MASTER_KEY_BYTES = 32
+DEFAULT_WEB_URL = "http://127.0.0.1:8080"  # the web back end on this machine
 OPENAI_API_PATH = "/v1"  # OpenAI-compatible clients call <base>/chat/completions
 
 
@@ -93,7 +94,7 @@ class AvaSettings(BaseSettings):
     email_from: str | None = None  # AVA_EMAIL_FROM
     # The web app's address (the bot's /web link reads the same setting, D30), for the code
     # email's "What is Yosan?" link (D96): https://<domain> on the server.
-    web_url: str = Field(default="http://127.0.0.1:8080", validation_alias="AVA_WEB_URL")
+    web_url: str = Field(default=DEFAULT_WEB_URL, validation_alias="AVA_WEB_URL")
     # Whether an email on no account may open one (D94). Off by default and absent from the
     # server's files until WhatsApp is live and the sign-up was tested by hand; the web back
     # end reads the same WEB_SIGNUP_ON, and Ava refuses on its own while it is off.

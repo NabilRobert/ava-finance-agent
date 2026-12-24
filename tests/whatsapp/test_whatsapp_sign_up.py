@@ -1,6 +1,7 @@
 """Signing up in Yosan's WhatsApp chat, on Ava's side (D89): a "setuju" opens an approved
 account with its WhatsApp and acceptance, once per chat, never onto a taken phone; the
-admin's fixes wait for the next reply; and no clean-up deletes such a person."""
+admin's fixes and the changed-terms notice wait for the next reply; and no clean-up deletes
+such a person."""
 
 import asyncio
 import uuid
@@ -12,7 +13,8 @@ import pytest
 from sqlalchemy import Table, func, select, update
 from sqlalchemy.exc import DBAPIError
 
-from ava.agreement import CURRENT_VERSION
+from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
+from ava.agreement.chat_notice import TERMS_PATH, TOLD_VERSION, notice_text
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
@@ -23,7 +25,7 @@ from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from ..conftest import Databases
 from ..support.ava_client import admin_headers, ava_client, headers
 from ..support.whatsapp_fixtures import new_lid
-from ..support.whatsapp_people import connect_directly, ready_person
+from ..support.whatsapp_people import connect_directly, connected_person, ready_person
 
 PHONE = "628111222333"
 
@@ -148,6 +150,12 @@ async def _notices(ava: httpx.AsyncClient, user_id: str) -> list[dict[str, objec
     return list(response.json()["fixes"])
 
 
+async def _terms_notice(ava: httpx.AsyncClient, user_id: str) -> object:
+    response = await ava.post(f"/v1/people/{user_id}/whatsapp/notices", headers=headers())
+    assert response.status_code == 200, response.text
+    return response.json()["terms_notice"]
+
+
 async def test_a_fix_waits_for_the_whatsapp_only_persons_next_reply_once(
     ava: httpx.AsyncClient,
 ) -> None:
@@ -158,6 +166,31 @@ async def test_a_fix_waits_for_the_whatsapp_only_persons_next_reply_once(
     assert fix["currency"] == "IDR"
     assert fix["changes"] == {"category": {"before": "Makan", "after": "Hiburan"}}
     assert await _notices(ava, user_id) == []  # told once
+
+
+async def test_a_queued_terms_notice_comes_once_in_the_persons_language(
+    ava: httpx.AsyncClient, databases: Databases
+) -> None:
+    """Queued as `ava-bot tell-terms` queues it (D106); the text is Ava's whole message."""
+    user_id, _ = await connected_person(databases.app, telegram_user_id=None)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users)
+            .where(users.c.user_id == user_id)
+            .values(terms_notice_queued_version=TOLD_VERSION)
+        )
+        # Let in before v8: whoever accepted v8 has read it, so is owed nothing.
+        await connection.execute(
+            update(agreement_acceptances)
+            .where(agreement_acceptances.c.user_id == user_id)
+            .values(version=REQUIRED_VERSION)
+        )
+    notice = await _terms_notice(ava, str(user_id))
+    assert isinstance(notice, str)
+    link = notice.rsplit(" ", 1)[-1]
+    assert link.endswith(TERMS_PATH)
+    assert notice == notice_text("id", link.removesuffix(TERMS_PATH))  # ready_person's "id"
+    assert await _terms_notice(ava, str(user_id)) is None  # told once
 
 
 async def test_a_telegram_persons_fix_is_not_kept_for_whatsapp(

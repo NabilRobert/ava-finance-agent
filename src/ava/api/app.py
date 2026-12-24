@@ -75,6 +75,7 @@ from ava.api.sheet_entries import router as sheet_entries_router
 from ava.api.sheet_manage import router as sheet_manage_router
 from ava.api.signin import router as signin_router
 from ava.api.summaries import router as summaries_router
+from ava.api.terms_notice import router as terms_notice_router
 from ava.api.whatsapp import router as whatsapp_router
 from ava.ask.answer import AskServices, Question, answer_stream, prepare
 from ava.ask.chat import Thread
@@ -167,6 +168,7 @@ ROUTERS = (
     agreement_router,
     currency_router,
     summaries_router,
+    terms_notice_router,
     setup_router,
     feedback_router,
     assets_router,
@@ -225,6 +227,7 @@ def create_app(
         email_sender=sender_from(settings),  # None until Resend's key and address are set (D86)
         is_web_signup_on=settings.web_signup_on,
         reports=reports_setup(settings),
+        web_url=settings.web_url,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))

@@ -7,8 +7,8 @@
    declined person hears nothing; a pending one "still waiting"; one whose deletion waits
    how to undo it; someone who owes a newer agreement is shown it here.
 3. A WhatsApp-only person's message brings what the bot would have pushed: yesterday's
-   summary with the first message of the day (W6), the admin's fixes (D89) and fixed
-   replies to their reports (D98).
+   summary with the first message of the day (W6), the admin's fixes (D89), fixed
+   replies to their reports (D98) and changed terms (D106).
 4. Then the message itself: a report being written ("lapor", reporting.py, D98), a typed
    word, a photo, a number picking an amount, an entry, or a question (drafts.py,
    answers.py).
@@ -154,8 +154,9 @@ def _summary_footer(voice: Voice) -> str:
 
 async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     """The admin's fixes Ava kept for this person, in the bot's words, the admin's fixed
-    replies to their reports (D98), and a password change (D92). Only a WhatsApp-only
-    person has any: anyone with Telegram was told there."""
+    replies to their reports (D98), a password change (D92), then the changed terms
+    (D106), last as the least urgent. Only a WhatsApp-only person has any: anyone with
+    Telegram was told there."""
     if voice.has_web_link:
         return []
     due = await context.whatsapp.notices(user_id)
@@ -168,7 +169,10 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
         reply_notice(report_lines, each["reference"], each["kind"], each["reply"], each["reason"])
         for each in due["report_replies"]
     ]
-    return fixes + answers + password_notice.password_changed_lines(context, user_id, due, voice)
+    password = password_notice.password_changed_lines(context, user_id, due, voice)
+    # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
+    terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
+    return fixes + answers + password + terms
 
 
 async def _answer(

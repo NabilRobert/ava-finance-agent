@@ -16,6 +16,7 @@ from ava.metadata.vocabulary import RefusalReason
 from ava.request.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.request.gates import Admission, RefusedError, Use, check_people
 from ava.request.json_types import JsonBody, json_fields
+from ava.settings import DEFAULT_WEB_URL
 from ava.sheet.services import SheetServices
 from ava.signin.email_sender import EmailSender
 from pipeline.alerts import Alerts
@@ -111,6 +112,7 @@ class AvaState:
     whatsapp_number: str | None = None  # None: WhatsApp is off (D70)
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON: an email on no account may open one (D94)
     reports: ReportsSetup | None = None  # None: REPORTS_ON is off, so reports don't exist (D98)
+    web_url: str = DEFAULT_WEB_URL  # AVA_WEB_URL, for links Ava writes into a chat (D106)
 
 
 def state_of(request: Request) -> AvaState:
