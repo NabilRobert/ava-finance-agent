@@ -19,7 +19,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['tests/setup.ts'],
-    // Vitest blanks CSS by default; the theme files are read as text by tests/theme.test.ts.
-    css: { include: [/theme-\w+\.css/] },
+    // Vitest blanks CSS by default; tests read the theme files (theme.test.ts) and style.css's
+    // screen-height variants (signInFits.test.ts) as text.
+    css: { include: [/theme-\w+\.css/, /\/style\.css/] },
   },
 })
