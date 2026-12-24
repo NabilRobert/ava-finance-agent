@@ -8,7 +8,14 @@
 // except requests that may show in full, as there (src/ava/activity/details.py).
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadHistory, type ActivityRequest, type FixTarget, type HistoryFilter, type RunCursor } from '@/lib/activity'
+import {
+  loadHistory,
+  type ActivityHistory,
+  type ActivityRequest,
+  type FixTarget,
+  type HistoryFilter,
+  type RunCursor,
+} from '@/lib/activity'
 import { loadApprovedPeople } from '@/lib/approvals'
 import type { DayRange } from '@/lib/dateRange'
 import { dayHeading } from '@/lib/dates'
@@ -49,15 +56,20 @@ const fixing = ref<FixTarget | null>(null)
 const everyone = ref<ApprovedPerson[]>([])
 // Each new filter starts a new list: an older page asked for before it is dropped.
 let listNumber = 0
+// A category reads 200 runs a page and may match none of them (D101): a page with no rows
+// but a cursor isn't the end, so the next is read at once, up to this many, before the foot
+// asks the admin to go on.
+const MAX_EMPTY_PAGES = 10
 
 const people = computed(() => [
   { value: '', label: t('activity.everyone') },
   ...everyone.value.map((row) => ({ value: row.user_id, label: row.display_name ?? row.who })),
 ])
-// How far back the list reaches so far: the oldest day loaded.
+// How far back the list has read so far: where the next page starts, which a category's
+// empty pages move past too.
 const shownBackTo = computed(() => {
-  const oldest = requests.value.at(-1)
-  return oldest ? dayHeading(locale.value as Lang, localIsoDate(new Date(oldest.started_at)), true) : ''
+  const cursor = nextCursor.value
+  return cursor ? dayHeading(locale.value as Lang, localIsoDate(new Date(cursor.started_at)), true) : ''
 })
 
 function filter(before?: RunCursor): HistoryFilter {
@@ -73,11 +85,24 @@ function filter(before?: RunCursor): HistoryFilter {
   }
 }
 
+// A page with rows, or the last of MAX_EMPTY_PAGES empty ones, or the end. The filter is
+// read once, so a change meanwhile can't mix two filters in one list.
+async function pageWithRows(before?: RunCursor): Promise<ActivityHistory> {
+  const asked = filter(before)
+  let page = await loadHistory(asked)
+  let pagesRead = 1
+  while (!page.requests.length && page.next_cursor && pagesRead < MAX_EMPTY_PAGES) {
+    page = await loadHistory({ ...asked, before: page.next_cursor })
+    pagesRead += 1
+  }
+  return page
+}
+
 async function load(): Promise<void> {
   const number = ++listNumber
   isLoading.value = true
   try {
-    const page = await loadHistory(filter())
+    const page = await pageWithRows()
     if (number !== listNumber) return
     requests.value = page.requests
     nextCursor.value = page.next_cursor
@@ -98,7 +123,7 @@ async function loadOlder(): Promise<void> {
   const number = listNumber
   isLoadingOlder.value = true
   try {
-    const page = await loadHistory(filter(before))
+    const page = await pageWithRows(before)
     if (number !== listNumber) return
     requests.value = [...requests.value, ...page.requests]
     nextCursor.value = page.next_cursor
@@ -166,10 +191,17 @@ watch([span, kind, onlyProblems, person, category, lookedUp], load)
       @fix="fixing = $event"
     >
       <template #empty>
-        <EmptyState :title="onlyProblems ? $t('activity.logs.emptyProblems') : $t('activity.logs.empty')" />
+        <EmptyState
+          v-if="!nextCursor"
+          :title="onlyProblems ? $t('activity.logs.emptyProblems') : $t('activity.logs.empty')"
+        />
       </template>
       <template #after>
-        <div v-if="requests.length" ref="foot" class="flex flex-col items-center gap-2 py-2 text-[13px] text-muted">
+        <div
+          v-if="requests.length || nextCursor"
+          ref="foot"
+          class="flex flex-col items-center gap-2 py-2 text-[13px] text-muted"
+        >
           <template v-if="nextCursor">
             <span v-if="olderProblem" class="text-ink" role="alert">{{ olderProblem }}</span>
             <span data-test="shown-back-to">{{ $t('activity.logs.shownBackTo', { day: shownBackTo }) }}</span>

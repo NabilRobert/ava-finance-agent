@@ -131,6 +131,23 @@ describe('the Logs page', () => {
     expect(ids).toHaveLength(1)
   })
 
+  it('reads on at once past a page with no rows but a cursor (a rare category)', async () => {
+    answering(page([], { started_at: localMoment(7, 1), request_id: 'r9' }), OLDER)
+    const shown = await mounted()
+    expect(historyCalls()).toHaveLength(2)
+    expect(historyCalls()[1]).toMatchObject({ before_at: localMoment(7, 1), before_id: 'r9' })
+    expect(shown.findAll('[data-test=request-row]')).toHaveLength(1)
+  })
+
+  it('after ten empty pages offers older ones rather than saying nothing matched', async () => {
+    const empty = page([], { started_at: localMoment(7, 1), request_id: 'r9' })
+    answering(...Array.from({ length: 12 }, () => empty))
+    const shown = await mounted()
+    expect(historyCalls()).toHaveLength(10)
+    expect(shown.find('[data-test=load-older]').exists()).toBe(true)
+    expect(shown.text()).not.toContain('No requests match.')
+  })
+
   it('keeps the list when an older page fails, and says why at its foot', async () => {
     answering(NEWEST, () => Promise.reject(new Error('offline')))
     const shown = await mounted()
