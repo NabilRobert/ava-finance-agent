@@ -56,7 +56,60 @@ jobs:
           tar -xzf "${archive}" gitleaks
           sudo install gitleaks /usr/local/bin/gitleaks
           rm "${archive}"
-      - run: make check
+      # make's output also goes to a file, and pytest writes a JUnit report (xunit1,
+      # which keeps each test's file and line), so the step below can say what
+      # failed. Job logs need a GitHub sign-in to read; annotations don't.
+      - name: Run make check
+        shell: bash # with pipefail, so tee doesn't hide make's exit code
+        env:
+          PYTEST_ADDOPTS: "--junitxml=pytest-report.xml -o junit_family=xunit1"
+        run: make check 2>&1 | tee make-check.log
+      # Turns the failure into public annotations (check-runs/<id>/annotations).
+      # GitHub keeps at most 10 error annotations a step: up to 9 failed tests get
+      # one each, and one more lists every failed test's id, up to 30. With no
+      # failed test in the report, the failure was before or outside pytest, so
+      # it shows make's last 20 lines. No secrets: CI has none, and gitleaks
+      # redacts what it finds.
+      - name: Say what failed
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ElementTree
+
+          PER_TEST, LISTED, LOG_LINES = 9, 30, 20
+
+
+          def escaped(text):
+              # A workflow command's message escapes %, CR and LF.
+              return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+          report = pathlib.Path("pytest-report.xml")
+          failed = []
+          if report.exists():
+              for case in ElementTree.parse(report).iter("testcase"):
+                  problem = case.find("failure")
+                  if problem is None:
+                      problem = case.find("error")
+                  if problem is None:
+                      continue
+                  test_id = f"{case.get('file', '')}::{case.get('name', '')}"
+                  first_line = (problem.get("message") or "").splitlines()[:1]
+                  failed.append((case, test_id, first_line[0][:300] if first_line else ""))
+          for case, test_id, message in failed[:PER_TEST]:
+              where = f"file={case.get('file', '')},line={int(case.get('line') or 0) + 1}"
+              print(f"::error {where}::{escaped(test_id + ': ' + message)}")
+          if failed:
+              ids = "\n".join(test_id for _, test_id, _ in failed[:LISTED])
+              print(f"::error::{len(failed)} failed: " + escaped("\n" + ids))
+          else:
+              log = pathlib.Path("make-check.log")
+              tail = log.read_text(errors="replace").splitlines()[-LOG_LINES:] if log.exists() else []
+              where = "before pytest" if not report.exists() else "outside the tests"
+              print(f"::error::make check failed {where}:" + escaped("\n" + "\n".join(tail)))
+          PY
       # Also inside `make check`; a step of its own so a drift between the Table
       # definitions and the migrations shows by name in the run.
       - name: Table definitions match the migrations (alembic check)
