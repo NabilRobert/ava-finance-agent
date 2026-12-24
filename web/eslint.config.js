@@ -8,7 +8,7 @@ import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/'] },
+  { ignores: ['dist/', 'node_modules/', 'e2e/results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/recommended'],
@@ -33,7 +33,7 @@ export default tseslint.config(
   },
   {
     // A describe block grows with its specs; each spec inside is still short.
-    files: ['tests/**'],
+    files: ['tests/**', 'e2e/specs/**'],
     rules: { 'max-lines-per-function': 'off' },
   },
 )
