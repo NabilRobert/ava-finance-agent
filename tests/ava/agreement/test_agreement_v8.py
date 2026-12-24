@@ -20,7 +20,7 @@ REQUIRED_SINCE_V5 = 5  # v6, v7 and v8 each asked nobody already in to accept ag
 EMAIL_CLAUSE_VERSION = 2  # v8's email clause: the welcome email and Cloudflare Turnstile
 # Words each language's v8 must carry: its date, the welcome email and the 7-day clean-up,
 # Cloudflare, the code report's link, SumoPod's company, the consumer law, where the data
-# is stored, and the court.
+# is stored, the court, and the run records (what Yosan did with each message).
 V8_WORDS: dict[Language, tuple[str, ...]] = {
     "id": (
         "24 Desember 2026",
@@ -32,6 +32,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "UU Nomor 8 Tahun 1999",
         "disimpan di Indonesia",
         "Pengadilan Negeri di Jakarta",
+        "apa yang dilakukan Yosan dengan setiap pesan",
     ),
     "en": (
         "24 December 2026",
@@ -43,6 +44,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "Law 8 of 1999",
         "stored in Indonesia",
         "Jakarta",
+        "A record of what Yosan did with each message",
     ),
     "ja": (
         "2026年12月24日",
@@ -54,6 +56,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "1999年法律第8号",
         "インドネシアに保管",
         "ジャカルタの地方裁判所",
+        "メッセージごとに Yosan が何をしたかの処理記録",
     ),
 }
 # v7's lines that stopped being true: an email only from the account page, the sign-in link
@@ -95,7 +98,7 @@ def test_adding_an_email_asks_for_v8s_email_clause() -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_v8_says_what_email_on_the_web_and_reports_bring(language: Language) -> None:
+def test_v8_says_what_it_adds(language: Language) -> None:
     text = _text(language)
     missing = [word for word in V8_WORDS[language] if word not in text]
     assert missing == []

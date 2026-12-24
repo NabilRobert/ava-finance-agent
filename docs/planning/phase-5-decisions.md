@@ -3426,6 +3426,11 @@ effect from 24 December 2026:
 - **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
   and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
   summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **Run records:** v7's "records of use" item becomes "a record of what Yosan did with each
+  message, never what you wrote" (`ava/metadata/records.py`: kind, steps, timings, model
+  cost, checks, rating), says the operator can look through them (the admin's run history),
+  and says when they go: a person's with the account, a business's kept without their id
+  (`metadata/writer.py: delete_owner_metadata`). The summary card names it too.
 - **v7's approval lines made true:** since D78 nobody waits for the operator (a Telegram
   newcomer, a WhatsApp sign-up, and a web sign-up once it connects a chat are let in at once),
   so v8 says the operator sees who uses Yosan, can block someone or remove their access, and

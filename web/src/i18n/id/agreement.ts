@@ -30,7 +30,7 @@ export default {
       },
       kept: {
         title: 'Apa yang disimpan Yosan',
-        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, dan foto struk yang dienkripsi. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai hanya untuk kode masuk dan satu email sambutan; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
+        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, dan foto struk yang dienkripsi; catatan apa yang dilakukan Yosan dengan setiap pesan, tanpa isinya. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai hanya untuk kode masuk dan satu email sambutan; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
       },
       others: {
         title: 'Siapa lagi yang menanganinya',

@@ -252,6 +252,7 @@ describe('the agreement in short', () => {
     expect(summary).toContain('one welcome email')
     expect(summary).toContain('within 7 days')
     expect(summary).toContain('Cloudflare Turnstile')
+    expect(summary).toContain('a record of what Yosan did with each message')
   })
 
   it('keeps the full text a tap away', async () => {
