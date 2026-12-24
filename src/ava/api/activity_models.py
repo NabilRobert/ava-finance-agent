@@ -164,6 +164,21 @@ class PersonActivityResponse(BaseModel):
     failed: int
 
 
+class RunCursor(BaseModel):
+    """Where a page of the run history ends: its last request, by start and id. The next
+    page lists what started before it, in the order of index requests_started_at (0062)."""
+
+    started_at: datetime
+    request_id: uuid.UUID
+
+
+class ActivityHistoryResponse(BaseModel):
+    """A page of the run history (the Logs page): requests newest first, at any age."""
+
+    requests: list[RequestActivityResponse]
+    next_cursor: RunCursor | None  # None: nothing older matches
+
+
 class ActivityResponse(BaseModel):
     """Proses Yosan: the window's summary, its people and its latest requests."""
 

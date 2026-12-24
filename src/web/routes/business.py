@@ -6,6 +6,7 @@ POST /api/businesses/{id}/invites                     an invite link to share
 GET  /api/businesses/{id}/join-requests               who waits to join (the owner)
 POST /api/businesses/{id}/members/{member_id}         let one in, or not (the owner)
 GET  /api/admin/activity                              what Ava did (admin only, D33)
+GET  /api/admin/activity/history                      a page of it, at any age (admin, D101)
 GET  /api/admin/people                                everyone let in or blocked (admin only)
 GET  /api/admin/approvals                             new businesses waiting (admin only)
 POST /api/admin/approvals/businesses/{business_id}    decide a business (admin only)
@@ -27,7 +28,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from bot.decisions import business_buttons
 from bot.replies import business_notice
@@ -105,32 +106,63 @@ def admin_headers(state: WebState) -> dict[str, str]:
     return {"X-Admin-Key": state.settings.require(state.settings.admin_key, "AVA_ADMIN_KEY")}
 
 
-class ActivityFilter(BaseModel):
-    hours: int = Field(default=24, ge=1, le=24 * 7)
-    limit: int = Field(default=50, ge=1, le=200)
+class RunFilter(BaseModel):
+    """What both activity routes filter by; Ava checks each again."""
+
     kind: str | None = None
     only_problems: bool = False
     user_id: uuid.UUID | None = None  # one person's requests
     request_id: uuid.UUID | None = None  # one request by its id, for chasing a bug
-    category: str | None = Field(default=None, max_length=40)  # Ava checks it again
+    category: str | None = Field(default=None, max_length=40)
+
+
+class ActivityFilter(RunFilter):
+    hours: int = Field(default=24, ge=1, le=24 * 7)
+    limit: int = Field(default=50, ge=1, le=200)
+
+
+class HistoryFilter(RunFilter):
+    """A page of the run history (D101). The page turns its days into moments on the
+    admin's own clock, as it shows the times."""
+
+    limit: int = Field(default=50, ge=1, le=200)
+    since: AwareDatetime | None = None
+    until: AwareDatetime | None = None
+    before_at: AwareDatetime | None = None  # the page before's next_cursor
+    before_id: uuid.UUID | None = None
+
+
+async def _activity_from_ava(
+    request: Request, person: Person, path: str, run_filter: RunFilter
+) -> JSONResponse:
+    """Ava's answer, for the admin only, with where to open each request's trace."""
+    admin_only(person)
+    state = web_state(request)
+    # The admin's own id: Yosan shows the admin's own requests in full, everyone else's not.
+    params = {
+        **run_filter.model_dump(exclude_none=True),
+        "viewer_user_id": person.user_id,
+    }
+    response = await state.ava.call("GET", path, params=params, extra_headers=admin_headers(state))
+    if not response.is_success:
+        return forwarded(response)
+    return JSONResponse({**response.json(), "traces_url": state.settings.traces_url})
 
 
 @router.get("/api/admin/activity")
 async def activity(
     request: Request, person: Person, activity_filter: Annotated[ActivityFilter, Query()]
 ) -> JSONResponse:
-    """What Ava did (D33), for the admin only, with where to open each request's trace."""
-    admin_only(person)
-    state = web_state(request)
-    # The admin's own id: Yosan shows the admin's own requests in full, everyone else's not.
-    params = {**activity_filter.model_dump(exclude_none=True), "viewer_user_id": person.user_id}
-    headers = admin_headers(state)
-    response = await state.ava.call(
-        "GET", "/v1/admin/activity", params=params, extra_headers=headers
-    )
-    if not response.is_success:
-        return forwarded(response)
-    return JSONResponse({**response.json(), "traces_url": state.settings.traces_url})
+    """What Ava did (D33) over the last day or week."""
+    return await _activity_from_ava(request, person, "/v1/admin/activity", activity_filter)
+
+
+@router.get("/api/admin/activity/history")
+async def activity_history(
+    request: Request, person: Person, history_filter: Annotated[HistoryFilter, Query()]
+) -> JSONResponse:
+    """A page of what Ava did, at any age (D101): the Logs page."""
+    return await _activity_from_ava(request, person, "/v1/admin/activity/history", history_filter)
 
 
 @router.get("/api/admin/people")

@@ -50,6 +50,7 @@ async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web, admin:
     statuses = [
         (await web.browser.get("/api/admin/approvals")).status_code,
         (await web.browser.get("/api/admin/activity")).status_code,
+        (await web.browser.get("/api/admin/activity/history")).status_code,
         (await web.browser.get("/api/admin/people")).status_code,
         (await web.browser.get("/api/admin/blocked-list")).status_code,
         (
