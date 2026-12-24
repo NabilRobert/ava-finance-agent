@@ -78,6 +78,22 @@ describe('the activity dashboard', () => {
     expect(page.get('[data-test=request-row]').text()).toContain('Figures from entries')
   })
 
+  it('names an asset request and a draft that still waits, rather than showing their keys', async () => {
+    const waiting = { ...ACTIVITY.requests[0]!, kind: 'holding_draft', details: { outcome: 'pending' } }
+    vi.mocked(api.getJson).mockResolvedValue({ ...ACTIVITY, requests: [waiting] })
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.get('[data-test=request-row]').text()).toContain('Asset draft')
+    expect(page.get('[data-test=request-panel]').text()).toContain('Waiting')
+  })
+
+  it('links to the Logs page, which reaches past the week (D101)', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.find('[data-test=logs-link]').exists()).toBe(true)
+  })
+
   it('shows the first request in full, with its steps and a link to its trace', async () => {
     vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })

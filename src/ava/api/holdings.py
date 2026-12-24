@@ -109,7 +109,7 @@ async def change(
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, None)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "record")
         if refusal is None:
             refusal = await _assets_off(connection, admission)
     if refusal is not None:
@@ -151,7 +151,9 @@ async def discard(
 ) -> StatusResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, user_id, None), "correct"
+        )
     if refusal is not None:
         return refusal
     if not await discard_holding_draft(state.engine, user_id, draft_id):
@@ -186,7 +188,7 @@ async def read_worth(
 ) -> WorthResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
         if refusal is not None:
             return refusal
         home = (await home_currency_of(connection, user_id)) or "IDR"
@@ -205,7 +207,7 @@ async def read_history(
     """The Assets page's line: the totals only, no lines, so 100 holdings stay quick."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
         if refusal is not None:
             return refusal
         day = await person_day(connection, user_id)

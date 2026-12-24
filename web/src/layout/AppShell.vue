@@ -8,7 +8,8 @@
 // (PAGE_ACTIONS, filled by the page: Assets' "Tambah"). After an update, "what's new" opens
 // once (WhatsNew). The Assets item shows once assets are switched on (D58). While reports are
 // on (D98), the header's flag opens "Laporkan / Usulkan" with the page's path, and the
-// admin's sidebar counts the new ones beside Reports.
+// admin's sidebar counts the new ones beside Reports. While the account is frozen (D102), a
+// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen).
 import { ArrowLeft, Flag } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +18,7 @@ import { greetingKey, longDate } from '@/lib/dates'
 import { assetsState, loadAssetsChoice } from '@/lib/assets'
 import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
+import NoteBox from '@/components/ui/NoteBox.vue'
 import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
@@ -30,11 +32,17 @@ const ReportDialog = defineAsyncComponent(() => import('@/components/reports/Rep
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").
-const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin', activity: 'nav.admin', reports: 'nav.admin' }
-// A page's link to a related page, at its desktop header's right (Admin → Proses Yosan).
-const HEADER_LINKS: Record<string, string> = { admin: 'activity' }
-// Pages whose phone design has no page title (Home, Ask and Proses Yosan draw their own).
-const PHONE_UNTITLED = ['home', 'ask', 'activity']
+const KICKER_KEYS: Record<string, string> = {
+  admin: 'nav.admin',
+  activity: 'nav.admin',
+  reports: 'nav.admin',
+  logs: 'nav.activity',
+}
+// A page's link to a related page, at its desktop header's right (Admin → Proses Yosan →
+// its Logs, D101, and back).
+const HEADER_LINKS: Record<string, string> = { admin: 'activity', activity: 'logs', logs: 'activity' }
+// Pages whose phone design has no page title (Home, Ask, Proses Yosan and its Logs draw their own).
+const PHONE_UNTITLED = ['home', 'ask', 'activity', 'logs']
 
 const props = defineProps<{ viewer: Viewer }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
@@ -136,6 +144,13 @@ const title = computed(() => {
         class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-32 md:px-12 md:pt-6 md:pb-10"
         :data-push="isUnderMore ? '' : undefined"
       >
+        <NoteBox
+          v-if="viewer.isFrozen"
+          kind="clock"
+          :text="$t('shell.frozen')"
+          class="mb-4"
+          data-test="frozen-banner"
+        />
         <slot />
       </main>
     </div>

@@ -25,6 +25,7 @@ from ava.agreement.acceptance import has_accepted
 from ava.content.tables import ledger_entries, users
 from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, EntryDirection, OwnerKind
+from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 
 NOON = time(12)
@@ -148,6 +149,7 @@ async def due_summaries(
             users.c.summary_enabled,
             users.c.telegram_user_id.is_not(None),
             not_pending(OwnerKind.USER, users.c.user_id),  # nothing during the grace period
+            not_frozen(users.c.user_id),  # nor while frozen (D102)
         )
         .order_by(users.c.user_id)
     )

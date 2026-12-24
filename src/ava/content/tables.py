@@ -51,6 +51,7 @@ from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection
 from ava.parsing.amount import Currency
 
 MEMBER_ROLES = ("owner", "member")
+FROZEN_REASON_MAX = 200  # the admin's reason for a Freeze (D102); migration 0063
 
 
 def _approval_status() -> Enum:
@@ -147,6 +148,13 @@ users = Table(
     # When a password reset or change is owed to a WhatsApp-only person, who hears it with
     # their next reply since Yosan never writes first there (D92). None when nothing is owed.
     Column("password_notice_due_at", DateTime(timezone=True), nullable=True),
+    # The admin's Freeze, at the person's request (D102, agreement v8): when it began, and
+    # the admin's own words for why, never shown to the person. Both None while not frozen.
+    Column("frozen_at", DateTime(timezone=True), nullable=True),
+    Column("frozen_reason", String(FROZEN_REASON_MAX), nullable=True),
+    CheckConstraint(
+        "frozen_reason IS NULL OR frozen_at IS NOT NULL", name="users_frozen_reason_needs_freeze"
+    ),
 )
 
 businesses = Table(

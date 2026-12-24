@@ -113,7 +113,9 @@ async def new_code(
     if state.whatsapp_number is None:
         raise _whatsapp_off()
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, user_id, None), "correct"
+        )
         if refusal is not None and not await _is_first_chat(state, connection, user_id):
             return refusal
         code = await create_connect_code(connection, user_id, datetime.now(UTC))

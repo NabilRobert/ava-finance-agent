@@ -14,12 +14,16 @@ const app: typeof appId = {
     admin: 'Admin',
     activity: 'Yosan at work',
     reports: 'Reports',
+    logs: 'Logs',
     account: 'Account',
     businessEntries: 'Business entries',
     more: 'More',
     about: 'About Yosan',
   },
   shell: {
+    // Paused at their request (D102): the banner on every page; as the chats' reply.
+    frozen:
+      'Your account is paused, as you asked: Yosan isn’t recording or answering for you. Your data is kept, and you can still see it, download it or delete it.',
     pages: 'Pages', // the navigation's name for screen readers
     backToMore: 'Back to More',
     showing: 'Showing',

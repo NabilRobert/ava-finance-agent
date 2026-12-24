@@ -1,5 +1,6 @@
 // English, each page's words: the same keys as ../id/pages.ts, checked by its type.
 import type pagesId from '../id/pages'
+import app from './app'
 
 const pages: typeof pagesId = {
   entries: {
@@ -123,6 +124,7 @@ const pages: typeof pagesId = {
       awaiting_approval: "you're not verified yet.",
       agreement_needed: 'accept the newest agreement first.',
       unsupported_language: 'ask in Indonesian, English or Japanese.',
+      frozen: app.shell.frozen, // the same words as the banner (D102)
     },
     table: { entry: 'Entry', date: 'Date', amount: 'Amount' }, // a list of entries in an answer
     history: 'History',

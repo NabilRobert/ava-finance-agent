@@ -5,12 +5,20 @@
 // clear who still owes it. Names stay with their owner, as the privacy notice says. newId:
 // the person just approved, who drops in on the income tint with their name marked.
 // The safety tools (D91): a blocked person is marked, a pending deletion shows its day, and
-// each row's menu asks for a confirm here before `act` goes to the page.
+// each row's menu asks for a confirm here before `act` goes to the page. A frozen person
+// (D102) is marked with the day it began; Freeze's confirm asks for the admin's reason.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmBox from '@/components/ui/ConfirmBox.vue'
 import PersonActions from '@/components/admin/PersonActions.vue'
-import { TYPED_ACTIONS, actionsFor, isTheirOwnDeletion, type SafetyAction } from '@/lib/adminPeople'
+import {
+  MAX_FREEZE_REASON,
+  REASONED_ACTIONS,
+  TYPED_ACTIONS,
+  actionsFor,
+  isTheirOwnDeletion,
+  type SafetyAction,
+} from '@/lib/adminPeople'
 import { dayWithYear } from '@/lib/month'
 import { handle } from '@/lib/person'
 import type { Lang } from '@/lib/preferences'
@@ -25,7 +33,8 @@ const props = defineProps<{
   busyId?: string // a safety action on its way for this person
   problem?: { userId: string; message: string } | null
 }>()
-const emit = defineEmits<{ act: [userId: string, action: SafetyAction] }>()
+// reason: the admin's words, for Freeze only.
+const emit = defineEmits<{ act: [userId: string, action: SafetyAction, reason?: string] }>()
 const { locale, t } = useI18n()
 const asking = ref<{ person: ApprovedPerson; action: SafetyAction } | null>(null)
 
@@ -36,9 +45,10 @@ function question(person: ApprovedPerson, action: SafetyAction): string {
   return t(`adminPeople.confirm.${action}`, { who, days: props.graceDays, blockDays: props.blockGraceDays })
 }
 
-function confirm(): void {
+function confirm(note: string): void {
   if (asking.value === null) return
-  emit('act', asking.value.person.user_id, asking.value.action)
+  const { person, action } = asking.value
+  emit('act', person.user_id, action, REASONED_ACTIONS.includes(action) ? note : undefined)
   asking.value = null
 }
 </script>
@@ -74,6 +84,12 @@ function confirm(): void {
           data-test="blocked-badge"
           >{{ $t('adminPeople.blocked') }}</span
         >
+        <span
+          v-if="person.frozen_at"
+          class="rounded-[10px] bg-sunk px-2 py-px text-xs font-bold text-ink"
+          data-test="frozen-badge"
+          >{{ $t('adminPeople.frozen') }}</span
+        >
         <span class="ml-auto" :class="person.agreement_version === newestVersion ? '' : 'font-bold text-plum-ink'">
           {{
             person.agreement_version ? $t('admin.agreed', { version: person.agreement_version }) : $t('admin.notAgreed')
@@ -96,6 +112,10 @@ function confirm(): void {
         {{ $t('adminPeople.deletedAfter', { when: day(person.delete_after) }) }}
       </span>
       <span v-if="isTheirOwnDeletion(person)" data-test="they-asked">{{ $t('adminPeople.theyAsked') }}</span>
+      <span v-if="person.frozen_at" data-test="frozen-since">
+        {{ $t('adminPeople.frozenSince', { when: day(person.frozen_at) }) }}
+        <template v-if="person.frozen_reason"> · {{ person.frozen_reason }}</template>
+      </span>
       <ConfirmBox
         v-if="asking?.person.user_id === person.user_id"
         class="mt-2"
@@ -103,6 +123,8 @@ function confirm(): void {
         :confirm-label="$t(`adminPeople.actions.${asking.action}`)"
         :typed-word="TYPED_ACTIONS.includes(asking.action) ? person.who : undefined"
         :typed-label="$t('adminPeople.typeToConfirm', { word: person.who })"
+        :note-label="REASONED_ACTIONS.includes(asking.action) ? $t('adminPeople.reason') : undefined"
+        :note-max="MAX_FREEZE_REASON"
         @confirm="confirm"
         @cancel="asking = null"
       />

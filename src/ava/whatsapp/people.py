@@ -87,6 +87,7 @@ async def first_message_summary(
                 users.c.approval_status == ApprovalStatus.APPROVED,
                 users.c.summary_enabled,
                 users.c.telegram_user_id.is_(None),
+                users.c.frozen_at.is_(None),  # no summary while frozen (D102)
             )
         )
     ).first()

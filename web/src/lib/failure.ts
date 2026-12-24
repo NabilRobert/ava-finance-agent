@@ -3,6 +3,7 @@
 // doesn't answer in gets a fixed line in the interface language (D41).
 import { i18n } from '@/i18n'
 import { ApiError } from './api'
+import { catchUpOnFreeze } from './session'
 
 export function failureMessage(error: unknown, refusedKey = 'common.refused'): string {
   const { t } = i18n.global
@@ -10,6 +11,10 @@ export function failureMessage(error: unknown, refusedKey = 'common.refused'): s
   if (error.reason === 'rate_limited') return t('common.slowDown') // the person's limit (D38)
   if (error.reason === 'unsupported_language') return t('ask.otherLanguage') // D41
   if (error.reason === 'assets_off') return t('common.assetsOff') // what to do, not the code
+  if (error.reason === 'frozen') {
+    catchUpOnFreeze(error.reason) // a tab from before the Freeze catches up (bug 106)
+    return t('shell.frozen') // paused at their request (D102)
+  }
   return t(refusedKey, { reason: error.reason })
 }
 

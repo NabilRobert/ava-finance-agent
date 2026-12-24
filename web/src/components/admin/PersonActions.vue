@@ -4,7 +4,7 @@
 // under the row, and nothing is sent before it.
 import { Ellipsis } from 'lucide-vue-next'
 import { ref } from 'vue'
-import type { SafetyAction } from '@/lib/adminPeople'
+import { RESTORING_ACTIONS, type SafetyAction } from '@/lib/adminPeople'
 
 defineProps<{ who: string; actions: SafetyAction[]; busy?: boolean }>()
 const emit = defineEmits<{ choose: [action: SafetyAction] }>()
@@ -37,7 +37,7 @@ function choose(action: SafetyAction): void {
         <button
           type="button"
           class="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-sunk"
-          :class="action === 'unblock' || action === 'undo' ? 'text-ink' : 'text-neg'"
+          :class="RESTORING_ACTIONS.includes(action) ? 'text-ink' : 'text-neg'"
           :data-test="`action-${action}`"
           @click="choose(action)"
         >

@@ -14,6 +14,12 @@ ID = Lines(
         "Jangan kirim PIN, kata sandi, atau nomor kartu."
     ),
     still_waiting="Kamu belum diverifikasi. Hubungi pemiliknya agar diverifikasi.",
+    frozen=(
+        "Akunmu sedang dihentikan sementara sesuai permintaanmu: Yosan tidak mencatat atau "
+        "menjawab untukmu. Datamu tetap disimpan, dan kamu masih bisa melihat, mengunduh, "
+        "atau menghapusnya."
+    ),
+    unfrozen="Akunmu tidak dihentikan lagi: Yosan kembali mencatat dan menjawab untukmu.",
     commands=(
         ("start", "Mulai, atau lihat sambutan lagi"),
         ("help", "Apa yang bisa kulakukan, dan perintah ini"),

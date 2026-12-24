@@ -2,7 +2,8 @@
 // The top of Home on a phone, personal view (board Main): the brand header with what's left
 // this month, the income and spending tiles overlapping its bottom edge, the band to
 // Wawasan, and the button to add an entry (the bottom bar's middle button is Ask).
-// isLoading: the figures show as zeros and roll in once the month has loaded.
+// isLoading: the figures show as zeros and roll in once the month has loaded. isFrozen: the
+// account is paused (D102), so the add button goes.
 import { ArrowDownLeft, ArrowUpRight, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -23,6 +24,7 @@ const props = defineProps<{
   currency: string
   change: number | null
   isLoading?: boolean
+  isFrozen?: boolean
 }>()
 const { t } = useI18n()
 const tiles = computed<StatTile[]>(() => [
@@ -57,7 +59,7 @@ const tiles = computed<StatTile[]>(() => [
     </HomeHero>
     <StatTiles class="relative -mt-14" :tiles="tiles" :is-loading="isLoading" />
     <InsightNudge class="mt-4" :has-news="change !== null" />
-    <RouterLink to="/add" class="btn btn-plum mt-3 no-underline" data-test="phone-add">
+    <RouterLink v-if="!isFrozen" to="/add" class="btn btn-plum mt-3 no-underline" data-test="phone-add">
       <Plus class="size-[18px]" aria-hidden="true" />{{ $t('home.addEntry') }}
     </RouterLink>
   </div>

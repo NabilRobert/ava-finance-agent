@@ -11,6 +11,9 @@ import { createAvaRouter } from '@/router'
 import { i18n } from '@/i18n'
 import type { Me } from '@/lib/types'
 import { DEFAULT_STYLE } from '@/lib/preferences'
+import agreementEn from '@/i18n/en/agreement'
+import agreementId from '@/i18n/id/agreement'
+import agreementJa from '@/i18n/ja/agreement'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -253,6 +256,19 @@ describe('the agreement in short', () => {
     expect(summary).toContain('within 7 days')
     expect(summary).toContain('Cloudflare Turnstile')
     expect(summary).toContain('a record of what Yosan did with each message')
+    expect(summary).toContain('your chat with Yosan for 90 days')
+  })
+
+  it('says in every language that anyone can sign up, with daily limits, never invite-only (bug 104)', () => {
+    const notes = [agreementId, agreementEn, agreementJa].map((words) => words.agreement.summary.about.note)
+    for (const invited of ['undangan', 'invite', '招待']) {
+      expect(notes.filter((note) => note.includes(invited))).toEqual([])
+    }
+    expect(notes).toEqual([
+      expect.stringContaining('terbuka untuk siapa pun, dengan batas harian'),
+      expect.stringContaining('open to anyone, with daily limits'),
+      expect.stringContaining('誰でも使える無料試用版で、1日の上限があります'),
+    ])
   })
 
   it('keeps the full text a tap away', async () => {

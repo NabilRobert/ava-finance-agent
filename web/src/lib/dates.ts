@@ -12,11 +12,35 @@ export function longDate(lang: Lang, today: Date = new Date()): string {
   return new Intl.DateTimeFormat(LOCALES[lang], format).format(today)
 }
 
-// "Senin, 7 Desember": a day's heading in a list grouped by day (boards Main, Desktop).
-export function dayHeading(lang: Lang, isoDate: string): string {
+// "Senin, 7 Desember": a day's heading in a list grouped by day (boards Main, Desktop). A list
+// that reaches past this year (the Logs page) asks for the year too: "Senin, 7 Desember 2025".
+export function dayHeading(lang: Lang, isoDate: string, withYear = false): string {
   const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number)
   const format = { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' } as const
-  return new Intl.DateTimeFormat(LOCALES[lang], format).format(new Date(Date.UTC(year, month - 1, day)))
+  const shown = withYear ? { ...format, year: 'numeric' as const } : format
+  return new Intl.DateTimeFormat(LOCALES[lang], shown).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+export interface HeadedItem<T> {
+  item: T
+  heading: string // the day's heading before the first item of each day, else ''
+}
+
+// A list grouped by day, as Catatan and the Logs page show it: each item, with its day's
+// heading on the first item of that day. The items come in their order, newest first or not.
+export function withDayHeadings<T>(
+  items: readonly T[],
+  dayOf: (item: T) => string,
+  headingOf: (isoDate: string) => string,
+): HeadedItem<T>[] {
+  const headed: HeadedItem<T>[] = []
+  let previousDay = ''
+  for (const item of items) {
+    const day = dayOf(item)
+    headed.push({ item, heading: day === previousDay ? '' : headingOf(day) })
+    previousDay = day
+  }
+  return headed
 }
 
 export function monthLabel(lang: Lang, yearMonth: string): string {

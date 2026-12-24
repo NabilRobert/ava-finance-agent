@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
 from ava.metadata.vocabulary import OwnerKind
+from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 from ava.sheet.changed_tabs import Render
 from ava.sheet.due import make_due, postpone
@@ -127,7 +128,8 @@ async def _due_now(engine: AsyncEngine, now: datetime) -> list[uuid.UUID]:
     async with engine.connect() as connection:
         found = await connection.execute(
             select(sheet_updates.c.user_id)
-            .where(sheet_updates.c.due_at <= now)
+            # A frozen person's sheet waits, still due, until Unfreeze (D102).
+            .where(sheet_updates.c.due_at <= now, not_frozen(sheet_updates.c.user_id))
             .order_by(sheet_updates.c.due_at)
             .limit(DUE_BATCH)
         )
@@ -241,7 +243,9 @@ async def queue_refresh(connection: AsyncConnection, now: datetime) -> int:
     them past row-level security, ids only, so this is one query however many people; a
     person waiting to be deleted is left out."""
     person = func.connected_sheet_people().column_valued("person")
-    people = await connection.execute(select(person).where(not_pending(OwnerKind.USER, person)))
+    people = await connection.execute(
+        select(person).where(not_pending(OwnerKind.USER, person), not_frozen(person))
+    )
     queued = 0
     for user_id in list(people.scalars()):
         await make_due(connection, user_id, now + queued * REFRESH_SPACING)

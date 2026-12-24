@@ -69,11 +69,11 @@ const actingOn = ref('') // the person a safety action is on its way for
 const actionProblem = ref<{ userId: string; message: string } | null>(null)
 
 // One safety action, then the list again, so the row shows what Ava now holds.
-async function act(userId: string, action: SafetyAction): Promise<void> {
+async function act(userId: string, action: SafetyAction, reason?: string): Promise<void> {
   actingOn.value = userId
   actionProblem.value = null
   try {
-    await sendAction(userId, action)
+    await sendAction(userId, action, reason)
     await approvals.load()
   } catch (error) {
     actionProblem.value = { userId, message: failureMessage(error) }

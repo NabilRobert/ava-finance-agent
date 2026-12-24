@@ -16,6 +16,7 @@ from ava_client.sheet import Sheet, SheetStateAnswer, SheetSwitchAnswer
 from bot.approval import Tapped, approved_router
 from bot.asset_cards import notice_message
 from bot.cell import sendable
+from bot.frozen import is_frozen
 from bot.language import language_of
 from bot.people import BotContext
 from bot.replies import lines_for
@@ -48,9 +49,12 @@ def _why_refused(found: SheetStateAnswer, lines: SheetLines) -> str | None:
 async def _refusal(
     answer: SheetSwitchAnswer, sheet: Sheet, tapped: Tapped, lines: SheetLines, who: User
 ) -> str | None:
-    """Why a switch was refused: too many switches this hour, or what `_why_refused` finds."""
+    """Why a switch was refused: too many switches this hour, the account frozen (D102), or
+    what `_why_refused` finds."""
     if answer.get("reason") == RATE_LIMITED:
         return lines_for(who).slow_down
+    if is_frozen(answer):  # else the notice would show again, and be refused again
+        return lines_for(who).frozen
     return _why_refused(await sheet.state(tapped.user_id), lines)
 
 

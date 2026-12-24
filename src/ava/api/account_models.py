@@ -30,6 +30,7 @@ class AccountResponse(BaseModel):
     needs_agreement: bool
     needs_setup: bool  # approved and neither finished nor skipped the first setup (D43)
     chosen_language: str | None  # None until they pick one in the setup or on Account
+    is_frozen: bool  # the admin froze the account at their request (D102): the web's banner
 
 
 class ConnectTokenResponse(BaseModel):

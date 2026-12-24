@@ -29,6 +29,8 @@ const PERSON: ApprovedPerson = {
   status: 'approved',
   delete_after: null,
   deletion_requested_by: null,
+  frozen_at: null,
+  frozen_reason: null,
 }
 const BLOCKED: ApprovedPerson = {
   ...PERSON,
@@ -133,7 +135,7 @@ describe('the safety tools', () => {
     const row = page.get('[data-test=person-p1p1p1]')
     await row.get('[data-test=person-actions]').trigger('click')
     const offered = row.findAll('[data-test^=action-]').map((button) => button.attributes('data-test'))
-    expect(offered).toEqual(['action-block'])
+    expect(offered).toEqual(['action-freeze', 'action-block'])
     expect(row.find('[data-test=they-asked]').exists()).toBe(true)
   })
 

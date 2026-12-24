@@ -39,6 +39,7 @@ from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
 from bot.asset_cards import card_buttons, holding_card, kind_buttons
 from bot.asset_lines import asset_lines_for
 from bot.cell import sendable
+from bot.frozen import FROZEN, is_frozen
 from bot.kind_lines import KindLines, kind_lines_for
 from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
 from bot.people import BotContext, keep_newest
@@ -113,13 +114,15 @@ async def _pick(
     context: BotContext, who: User | None, user_id: str, draft_id: str, kind_id: str
 ) -> HoldingDraftResponse | str:
     """The draft with the kind, or the line saying why not: it doesn't fit (a draft in
-    grams, a kind of the other side or deleted meanwhile), assets are off, or the draft is
-    gone."""
+    grams, a kind of the other side or deleted meanwhile), assets are off, the account is
+    frozen (D102), or the draft is gone."""
     draft = await Holdings(context.client).change(user_id, draft_id, custom_kind_id=kind_id)
     if "draft_id" in draft:
         return {"status": "draft", **draft}
     if is_assets_off(draft):
         return asset_lines_for(who).assets_off
+    if is_frozen(draft):
+        return replies.lines_for(who).frozen
     kind_lines = kind_lines_for(who)
     return kind_lines.not_fitting if draft.get("detail") in NOT_FITTING else kind_lines.gone
 
@@ -175,6 +178,8 @@ async def _made_or_existing(
         return str(answer["kind"]["kind_id"]), str(answer["kind"]["name"]), "made"
     if is_assets_off(answer):
         return ASSETS_OFF
+    if is_frozen(answer):
+        return FROZEN
     reason = str(answer.get("detail"))
     existing = await _existing(context, user_id, name, side) if reason == "name_taken" else None
     if existing is not None:
@@ -187,6 +192,8 @@ def _refusal_line(who: User | None, reason: str) -> str:
         return replies.lines_for(who).sensitive
     if reason == ASSETS_OFF:
         return asset_lines_for(who).assets_off
+    if reason == FROZEN:
+        return replies.lines_for(who).frozen
     return getattr(kind_lines_for(who), REFUSAL_LINES.get(reason, "bad_name"))
 
 

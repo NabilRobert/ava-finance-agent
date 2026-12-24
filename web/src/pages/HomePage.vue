@@ -168,6 +168,7 @@ watch(() => session.businessId, loadAll)
         :currency="currency"
         :change="soFarChange"
         :is-loading="!list"
+        :is-frozen="session.me?.is_frozen === true"
       />
     </template>
     <HomeHero v-else class="-mx-5 -mt-4 md:hidden" :name="session.me?.display_name ?? null" is-business>
@@ -221,7 +222,11 @@ watch(() => session.businessId, loadAll)
           large
           :is-loading="!list"
         />
-        <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
+        <HomeShortcuts
+          :class="isBusiness ? '' : 'max-md:hidden'"
+          :is-business="isBusiness"
+          :is-frozen="session.me?.is_frozen === true"
+        />
         <AddEmailCard v-if="!isBusiness" :is-email-on="emailSiteKeyOf(session.me) !== null" />
         <InsightNudge v-if="isBusiness" class="md:hidden" :has-news="soFarChange !== null" />
         <Transition name="charts-fold">

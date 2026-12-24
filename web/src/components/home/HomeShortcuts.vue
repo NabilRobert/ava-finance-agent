@@ -2,12 +2,14 @@
 // Home's shortcuts. Personal: add an entry (plum), ask Ava, insights. In a business's
 // view: note a sale, note a cost, invite members. On a phone, three equal columns with
 // the short labels. isFirstRun (Home before the first entry, board DesktopEmpty): only add,
-// breathing to draw the eye, and ask; there are no insights yet.
+// breathing to draw the eye, and ask; there are no insights yet. isFrozen: the account is
+// paused (D102), so the shortcuts into Add and Ask go (lib/pages.ts: isPathOpen).
 import { ChartColumn, MessageSquare, Minus, Plus, UserPlus } from 'lucide-vue-next'
 import { computed } from 'vue'
+import { isPathOpen } from '@/lib/pages'
 
-const props = defineProps<{ isBusiness: boolean; isFirstRun?: boolean }>()
-const shortcuts = computed(() =>
+const props = defineProps<{ isBusiness: boolean; isFirstRun?: boolean; isFrozen?: boolean }>()
+const allShortcuts = computed(() =>
   props.isBusiness
     ? [
         { to: '/add', label: 'home.business.sale', short: 'home.business.saleShort', icon: Plus, isMain: true },
@@ -26,6 +28,7 @@ const shortcuts = computed(() =>
         { to: '/insights', label: 'nav.insights', short: 'nav.insights', icon: ChartColumn, isMain: false },
       ].slice(0, props.isFirstRun ? 2 : undefined),
 )
+const shortcuts = computed(() => allShortcuts.value.filter((each) => isPathOpen(each.to, props.isFrozen === true)))
 </script>
 
 <template>

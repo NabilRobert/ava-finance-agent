@@ -2,7 +2,8 @@
 // A question before something can't be undone (boards DeleteEntryConfirm, DeleteReceiptConfirm):
 // an inline alert box inside the drawer or viewer, with the danger action and Batal. Focus
 // moves to it, so a keyboard user lands on the choice. typedWord: for the gravest ones, the
-// danger action waits until that word is typed (the admin's Delete data, D91).
+// danger action waits until that word is typed (the admin's Delete data, D91). noteLabel: a
+// short text the action needs (the admin's reason for a Freeze, D102), sent with confirm.
 import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
@@ -11,11 +12,18 @@ const props = defineProps<{
   busy?: boolean
   typedWord?: string
   typedLabel?: string
+  noteLabel?: string
+  noteMax?: number
 }>()
-defineEmits<{ confirm: []; cancel: [] }>()
+defineEmits<{ confirm: [note: string]; cancel: [] }>()
 const box = ref<HTMLElement | null>(null)
 const typed = ref('')
+const note = ref('')
 const isTypedRight = computed(() => !props.typedWord || typed.value.trim() === props.typedWord)
+const isNoteGiven = computed(() => !props.noteLabel || note.value.trim() !== '')
+// Counted in characters, as Ava counts them: an input's maxlength counts UTF-16 units and
+// would cut 200 emoji to 100.
+const isNoteShort = computed(() => !props.noteMax || [...note.value.trim()].length <= props.noteMax)
 onMounted(() => box.value?.focus())
 </script>
 
@@ -33,14 +41,18 @@ onMounted(() => box.value?.focus())
       {{ typedLabel }}
       <input v-model="typed" class="field font-mono" autocomplete="off" spellcheck="false" data-test="typed" />
     </label>
+    <label v-if="noteLabel" class="flex flex-col gap-1 text-sm">
+      {{ noteLabel }}
+      <input v-model="note" class="field" autocomplete="off" data-test="note" />
+    </label>
     <div class="flex gap-2.5">
       <button
         type="button"
         class="btn btn-sm flex-1 bg-neg font-bold text-card"
-        :disabled="busy || !isTypedRight"
+        :disabled="busy || !isTypedRight || !isNoteGiven || !isNoteShort"
         :aria-busy="busy"
         data-test="confirm"
-        @click="$emit('confirm')"
+        @click="$emit('confirm', note.trim())"
       >
         {{ confirmLabel }}
       </button>

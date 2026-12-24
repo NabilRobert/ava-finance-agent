@@ -3431,6 +3431,19 @@ effect from 24 December 2026:
 - **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
   and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
   summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **What you enter and upload is yours to answer for:** a new item in "What you agree to"
+  says the person is responsible for their entries and files (accurate, theirs to share,
+  lawful), and that the operator doesn't check them for this and isn't responsible, to the
+  extent the law allows. "No guarantees" keeps its carve-out for the operator's own
+  wrongdoing or negligence and UU 8 of 1999, which this doesn't override.
+- **A pause, asked of the operator:** the right to ask for a pause adds that the person can
+  still sign in to read, correct, download or delete their data, and that chat messages
+  still go after 90 days. It stays a request: the freeze tool itself comes with v9.
+- **Your chat with Yosan (D37):** a new item names what v7 left out though the admin page
+  shows it: each question or entry sent on Telegram, WhatsApp or the web, with Yosan's
+  reply, sealed with the person's key (`ask/chat.py`), kept 90 days (`MESSAGE_LIFETIME`,
+  purged daily by `deletion/retention.py`) for answers in context, the web's chat and the
+  admin page, and deleted with the account sooner. The summary card names it too.
 - **Run records:** v7's "records of use" item becomes "a record of what Yosan did with each
   message, never what you wrote" (`ava/metadata/records.py`: kind, steps, timings, model
   cost, checks, rating), says the operator can look through them (the admin's run history),
@@ -3441,8 +3454,16 @@ effect from 24 December 2026:
   so v8 says the operator sees who uses Yosan, can block someone or remove their access, and
   approves each new business, and that a business's owner approves its members (D79). The
   names item drops "while you wait for approval", and a block, not a decline, deletes the name.
-- Kept as approved: "a free test version, open by invitation" and the "free, invite-only
-  trial" card; no question to SumoPod first; a lawyer's read later.
+- **Open sign-up said plainly (bug 104):** v8 drops "open by invitation" and the card's
+  "invite-only trial", since D78 lets anyone in. It says "Anyone can sign up, but use is
+  limited", naming only limits the code has, without numbers that can change: a daily
+  number of questions (`limits/rate_limits.py: QUESTIONS_PER_DAY`), a daily amount of
+  receipts and files (`entries/receipt_room.py`), a few reports a day
+  (`reports/vocabulary.py`), and questions pausing until the next day when the monthly
+  model budget's daily slice runs out (`limits/budget.py`). The card says "a free trial,
+  open to anyone, with daily limits". It doesn't say the operator can pause sign-ups: only
+  web sign-up has a switch (`WEB_SIGNUP_ON`); Telegram and WhatsApp sign-up have none.
+- Kept as approved: no question to SumoPod first; a lawyer's read later.
 
 **Considered:**
 - Asking everyone to accept v8: the additions name no new data for someone who doesn't use
@@ -3453,3 +3474,77 @@ effect from 24 December 2026:
 - A new email clause version only when the clause's summary changes: the clause's full
   text names a new recipient, so its version follows the text.
 
+
+## D101: A Logs page lists Yosan's runs at any age, a page at a time (settled 2026-12-24)
+
+Yosan at work (Proses Yosan, D33) looks back a day or a week and shows at most 200
+requests. The metadata behind it is kept until its person or business is deleted, so the
+older runs were there with no way to see them. The admin asked for a page like Catatan,
+under Yosan at work, for the runs from before.
+
+- **Where:** a **Logs** button at Yosan at work's header (desktop), and a history icon in its
+  phone header, open `/admin/activity/logs`. It isn't in the navigation; its header links
+  back.
+- **What it lists:** every request, newest first, grouped by day on the admin's own clock,
+  each opening its steps, grades and trace link as on Yosan at work. Older days carry
+  their year. There's no summary or people block: those count a window, and over all time
+  they'd be slow and say little.
+- **Filters:** Yosan at work's own (kind, problems only, person, category, request id),
+  with a span of days, open at either end, in place of its window. The person list is
+  everyone let in or blocked (`/api/admin/people`), not only the people of a window.
+- **Paging is a keyset, not an offset:** each page asks for the requests that started
+  before the last one shown, by `(started_at, request_id)`. Requests that arrive meanwhile
+  can't shift the pages, and the database finds the place without counting rows. A page
+  holds 50 (`HISTORY_PAGE`). Reaching the foot loads the next one; a button does the same.
+- **An index, migration 0062:** `requests (started_at, request_id)`. There was no index on
+  `started_at`, so every page, and Yosan at work's window too, read the whole table.
+- **A category stays slow:** a category is content, not metadata, so it's found by reading
+  the details of requests that may show in full (D33). A page reads the next 200
+  (`CATEGORY_SCAN`) and lists what matched. A rare category can fill a page slowly, and the
+  foot says how far back the list reaches.
+- **Privacy is unchanged:** other people's runs are metadata only, the admin's own and
+  those of people on agreement v3 in full (`src/ava/activity/details.py`).
+- **Retention is unchanged, but now visible:** request metadata stays until its person is
+  deleted. A former member's business requests stay with the business, with no person,
+  until the business is deleted (`src/ava/metadata/writer.py: delete_owner_metadata`).
+  Agreement v8 names this in "What Yosan keeps" (D100).
+
+**Considered:**
+
+- Raising Yosan at work's window to a month or a year: one page, but its summary and
+  people counts would scan the whole range on every load, and a year of rows doesn't fit
+  in one list.
+- Offset paging (`?page=3`): simpler, but slower the further back it goes, and new runs
+  push rows onto the next page, so the same run shows twice.
+- A cursor as one opaque string: hides the shape, but needs encoding and decoding on both
+  ends for no gain here; the two plain fields are checked by Pydantic.
+- Reading from the warehouse's marts: they keep the history too, but they're an hour
+  behind and hold no details, so the admin's own runs couldn't show in full.
+
+## D102: The admin's Freeze, for agreement v8's pause (settled 2026-12-24)
+
+**Context.** Agreement v8 lists a right to "ask the operator to pause using your data.
+While it's paused, Yosan can't record or answer for you". Block (D91) shuts an account and
+deletes it, so it can't be that pause.
+
+**Decision.** A Freeze is its own flag on an approved account, beside `approval_status`:
+- `users.frozen_at` and `users.frozen_reason` (the admin's words, never shown to the
+  person, up to 200 characters). Unfreeze clears both; there's no history table.
+- G3 takes a typed use (`read`, `correct`, `record`); only `record` is refused, as
+  `frozen` (403). Reading (holdings included), the export, correcting or deleting
+  entries and holdings, renaming or deleting a kind or category, settings, switching the
+  sheet off, reports, account deletion and Unfreeze keep working: they're the person's
+  rights, as agreement v8 promises ("read, correct, download or delete"). New entries,
+  holdings, kinds and categories, and questions wait. A sweep test, reading Ava's routers, holds every changing
+  route to `record` unless listed as a correction or an on/off switch.
+- The daily summary, sheet writes, the price refresh and sheet notices skip a frozen
+  person. The 90-day purges keep running; nothing is scheduled for deletion.
+- The person is told once at Freeze and once at Unfreeze on Telegram, sees one fixed line
+  in the chats, and a banner on the web with Add and Ask closed.
+- Pending or blocked accounts can't be frozen; Block clears a Freeze; the admin can't
+  freeze their own account.
+
+**Considered.** Reusing Block with no deletion (rejected: it ends sessions and forgets the
+name, which a pause mustn't); a history table of freezes (rejected for now: the admin's log
+line with the Yosan id is enough at this size); stopping the 90-day purges during a Freeze
+(rejected: a pause stops new use, not the agreed retention).

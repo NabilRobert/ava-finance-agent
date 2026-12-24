@@ -23,6 +23,7 @@ from ava.content.tables import users
 from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 
 
@@ -56,6 +57,7 @@ async def lost_to_tell(connection: AsyncConnection) -> list[LostSheet]:
             users.c.approval_status == ApprovalStatus.APPROVED,
             users.c.telegram_user_id.is_not(None),
             not_pending(OwnerKind.USER, users.c.user_id),
+            not_frozen(users.c.user_id),  # nothing about a sheet while frozen (D102)
         )
     )
     people = {person.user_id: person for person in reachable.all()}

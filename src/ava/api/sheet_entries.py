@@ -40,7 +40,7 @@ from ava.limits.rate_limits import HourlyLimit
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
 from ava.notices.sheet_entries import NOTICE_VERSION, notice_text
 from ava.request.fields import NoticeVersion
-from ava.request.gates import RefusedError
+from ava.request.gates import RefusedError, Use
 from ava.sheet.due import make_due
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
 from ava.sheet.templates import ENTRIES_INDEX
@@ -104,7 +104,9 @@ async def choose_entries(
     now = datetime.now(UTC)
     stopped: StoppedSheet | None = None
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        # Switching off withdraws a use of their data, so a Freeze doesn't stop it (D102).
+        use: Use = "record" if body.is_on else "correct"
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key), use)
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal

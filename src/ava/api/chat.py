@@ -80,7 +80,7 @@ async def read_chat(
     thread = Thread(query.user_id, query.business_id)
     # A transaction, not a plain read: opening the thread may make the person's data key.
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         messages = await read_thread(connection, state.keys.master_key, thread, query.after)
@@ -95,7 +95,7 @@ async def start_topic(
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "record")
         if refusal is not None:
             return refusal
         marker = Exchange(ChatKind.TOPIC, body.channel)

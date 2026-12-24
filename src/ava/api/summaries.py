@@ -105,7 +105,7 @@ async def preview(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, None)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         summary = await preview_summary(connection, user_id, datetime.now(UTC))

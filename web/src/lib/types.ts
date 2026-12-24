@@ -16,6 +16,7 @@ export interface Me {
   is_admin?: boolean
   home_currency?: Currency // what plain amounts are read in (D39)
   needs_setup?: boolean // approved, and the first setup not yet answered or skipped (D43)
+  is_frozen?: boolean // paused at their request (D102): the banner shows, Add and Ask are off
   language?: Lang | null // the language chosen in that setup, on Telegram or here
   delete_after?: string | null // when an asked-for deletion takes effect (ISO); null when none
   csrf_token?: string
@@ -43,6 +44,8 @@ export interface ApprovedPerson {
   delete_after: string | null // when their data goes, if a deletion is pending
   // Who asked for it (D91): only the person undoes their own request.
   deletion_requested_by: 'person' | 'admin' | 'block' | null
+  frozen_at: string | null // when the admin froze it at their request (D102); null when not
+  frozen_reason: string | null // the admin's own words; null when not frozen
 }
 
 // A receipt kept with an entry (D32): what it is, never what it says.

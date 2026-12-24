@@ -38,7 +38,7 @@ async def rate(
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     thumb = Thumb(body.user_id, body.business_id, request_id, body.rating)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "record")
         if refusal is not None:
             return refusal
         if not await rate_answer(connection, thumb, datetime.now(UTC)):

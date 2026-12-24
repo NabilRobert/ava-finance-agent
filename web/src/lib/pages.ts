@@ -11,6 +11,7 @@ import {
   ChartColumn,
   Ellipsis,
   Gem,
+  History,
   House,
   Inbox,
   List,
@@ -51,6 +52,8 @@ export const PAGES: Page[] = [
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
+  // Opened from Proses Yosan's header, not listed in the navigation (D101).
+  page('logs', '/admin/activity/logs', History, () => import('@/pages/LogsPage.vue'), 'admin'),
   page('reports', '/admin/reports', Inbox, () => import('@/pages/ReportsPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
   page(ABOUT, '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
@@ -88,10 +91,23 @@ export interface Viewer {
   isAdmin: boolean
   hasAssets?: boolean // switched on (D51): the Assets item shows in the navigation
   hasReports?: boolean // REPORTS_ON (D98): the admin's Reports item shows
+  isFrozen?: boolean // paused at their request (D102): Add and Ask close
+}
+
+// What a Freeze closes (D102): the pages that record or ask. Reading, correcting and
+// deleting stay open, as they are the person's rights.
+export const CLOSED_WHILE_FROZEN = ['add', 'ask']
+
+// For a link into a page outside the navigation (Home's shortcuts, an empty list's "add"):
+// whether it leads anywhere for this person now.
+export function isPathOpen(path: string, isFrozen: boolean): boolean {
+  const page = PAGES.find((candidate) => candidate.path === path)
+  return !(isFrozen && page !== undefined && CLOSED_WHILE_FROZEN.includes(page.name))
 }
 
 export function mayOpen(target: Page, viewer: Viewer): boolean {
-  return target.audience === 'admin' ? viewer.isAdmin : viewer.isApproved
+  if (target.audience === 'admin') return viewer.isAdmin
+  return viewer.isApproved && !(viewer.isFrozen === true && CLOSED_WHILE_FROZEN.includes(target.name))
 }
 
 export function pagesFor(viewer: Viewer, names: string[]): Page[] {

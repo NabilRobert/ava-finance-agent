@@ -1,4 +1,6 @@
 // Indonesian, each page's words: Entries, Add, Ask, Insights, Businesses, Admin…
+import app from './app'
+
 export default {
   entries: {
     monthIs: 'Bulan: {month}',
@@ -123,6 +125,7 @@ export default {
       awaiting_approval: 'kamu belum diverifikasi.',
       agreement_needed: 'setujui perjanjian terbaru dulu.',
       unsupported_language: 'tanya dalam bahasa Indonesia, Inggris, atau Jepang.',
+      frozen: app.shell.frozen, // the same words as the banner (D102)
     },
     table: { entry: 'Catatan', date: 'Tanggal', amount: 'Jumlah' }, // a list of entries in an answer
     history: 'Riwayat',

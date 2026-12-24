@@ -28,6 +28,8 @@ const APPROVED: ApprovedPerson = {
   status: 'approved',
   delete_after: null,
   deletion_requested_by: null,
+  frozen_at: null,
+  frozen_reason: null,
 }
 
 // The 7-day activity is the dashboard's extra; these tests serve none, as when it fails.

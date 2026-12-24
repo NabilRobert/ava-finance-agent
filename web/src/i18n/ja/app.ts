@@ -14,12 +14,16 @@ const app: typeof appId = {
     admin: '管理',
     activity: 'Yosan の稼働状況',
     reports: '報告',
+    logs: 'ログ',
     account: 'アカウント',
     businessEntries: '事業の記録',
     more: 'その他',
     about: 'Yosan について',
   },
   shell: {
+    // Paused at their request (D102): the banner on every page; as the chats' reply.
+    frozen:
+      'ご希望により、アカウントを一時停止しています。停止中、Yosan はあなたのために記録したり答えたりしません。データは保管されており、見る・ダウンロードする・削除することはできます。',
     pages: 'ページ', // the navigation's name for screen readers
     backToMore: 'その他に戻る',
     showing: '表示中',

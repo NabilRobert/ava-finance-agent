@@ -241,11 +241,11 @@ class AvaClient:
         answer = response.json()
         return SigninLink(str(answer["token"]), str(answer["code"]))
 
-    async def new_topic(self, user_id: str, channel: str) -> bool:
-        """Starts Ava's memory of the person's thread afresh (D37, `/new`)."""
+    async def new_topic(self, user_id: str, channel: str) -> httpx.Response:
+        """Starts Ava's memory of the person's thread afresh (D37, `/new`). The response as
+        it came, so the bot can tell a frozen account (D102) from a failure."""
         body = {"user_id": user_id, "channel": channel}
-        response = await self._http.post("/v1/chat/topics", json=body, headers=self._headers(False))
-        return response.is_success
+        return await self._http.post("/v1/chat/topics", json=body, headers=self._headers(False))
 
     async def delete_me(self, user_id: str) -> DeletionRequestedJson:
         body = {"owner_kind": "user", "owner_id": user_id}

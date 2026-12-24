@@ -7,6 +7,7 @@
 import { type Ref, reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { ask, getJson, postJson } from './api'
+import { catchUpOnFreeze } from './session'
 import {
   type ChatMessage,
   type ChatTurn,
@@ -39,7 +40,10 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
   const { t } = i18n.global
   for await (const event of await ask(turn.text, businessId)) {
     if (event.text) turn.answer += event.text
-    if (event.status === 'refused') turn.refusal = event.reason ?? ''
+    if (event.status === 'refused') {
+      turn.refusal = event.reason ?? ''
+      catchUpOnFreeze(turn.refusal)
+    }
     if (event.type === 'error') turn.problem = t('ask.failed')
     if (event.type === 'done') turn.requestId = event.request_id ?? null
   }

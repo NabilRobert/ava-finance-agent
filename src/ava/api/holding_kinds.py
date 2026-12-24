@@ -49,7 +49,7 @@ from ava.holdings.kind_names import fixed_kinds_for
 from ava.holdings.worth_store import is_switched_on
 from ava.lists.own_lists import COLOURS
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason
-from ava.request.gates import Admission, RefusedError
+from ava.request.gates import Admission, RefusedError, Use
 
 router = APIRouter()
 CREATED = 201
@@ -60,15 +60,20 @@ KIND = f"{KINDS}/{{kind_id}}"
 Work = Callable[[AsyncConnection], Awaitable[BaseModel]]
 
 
+def _admission(user_id: uuid.UUID, caller_key: str | None) -> Admission:
+    return Admission(caller_key, None, user_id, None)
+
+
 async def _gated(
-    request: Request, user_id: uuid.UUID, caller_key: str | None, work: Work, status: int = 200
+    request: Request, admission: Admission, work: Work, *, use: Use, status: int = 200
 ) -> JSONResponse:
-    """The people gates and the assets switch, then the work; raising rolls it back."""
+    """The people gates and the assets switch, then the work; raising rolls it back. `use`:
+    a new kind records, so a Freeze stops it (D102); renaming or deleting one corrects."""
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refusal = await refusal_of(connection, admission, use)
         if refusal is not None:
             return refusal
-        if not await is_switched_on(connection, user_id, Feature.ASSETS):
+        if not await is_switched_on(connection, admission.user_id, Feature.ASSETS):
             return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
         answer = await work(connection)
         return JSONResponse(answer.model_dump(mode="json"), status_code=status)
@@ -88,7 +93,7 @@ async def read_kinds(
             max_custom=MAX_CUSTOM_KINDS,
         )
 
-    return await _gated(request, user_id, caller_key, work)
+    return await _gated(request, _admission(user_id, caller_key), work, use="read")
 
 
 @router.post(KINDS, response_model=KindResponse, status_code=CREATED)
@@ -102,7 +107,9 @@ async def add(
             kind=CustomKindResponse.counted(await add_kind(connection, user_id, new))
         )
 
-    return await _gated(request, user_id, caller_key, work, CREATED)
+    return await _gated(
+        request, _admission(user_id, caller_key), work, use="record", status=CREATED
+    )
 
 
 @router.patch(KIND, response_model=KindResponse)
@@ -120,7 +127,7 @@ async def change(
         holding_count = await count_holdings_of(connection, user_id, kind_id)
         return KindResponse(kind=CustomKindResponse.counted(changed, holding_count))
 
-    return await _gated(request, user_id, caller_key, work)
+    return await _gated(request, _admission(user_id, caller_key), work, use="correct")
 
 
 @router.delete(KIND, response_model=KindsMovedResponse)
@@ -134,4 +141,4 @@ async def remove(
     async def work(connection: AsyncConnection) -> KindsMovedResponse:
         return KindsMovedResponse(moved=await delete_kind(connection, user_id, kind_id, move_to))
 
-    return await _gated(request, user_id, caller_key, work)
+    return await _gated(request, _admission(user_id, caller_key), work, use="correct")

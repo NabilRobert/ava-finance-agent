@@ -5,6 +5,8 @@ POST   /v1/admin/people/{user_id}/block       Block: shut the account, delete it
 POST   /v1/admin/people/{user_id}/unblock     Unblock, while the data still exists
 POST   /v1/admin/people/{user_id}/deletion    Delete data for someone who asked (3-day grace)
 DELETE /v1/admin/people/{user_id}/deletion    Undo that, unless the person is blocked
+POST   /v1/admin/people/{user_id}/freeze      Freeze, at the person's request (D102)
+POST   /v1/admin/people/{user_id}/unfreeze    Unfreeze
 
 Both keys, as on every admin route (src/ava/api/people.py: admin_only). The web and the
 bot send `actor_user_id`, the admin's own user id, since only they know who the admin is:
@@ -17,14 +19,14 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import CURRENT_VERSION
 from ava.api.people import admin_only
 from ava.api.shared import state_of
-from ava.content.tables import users
+from ava.content.tables import FROZEN_REASON_MAX, users
 from ava.deletion.owners import (
     BLOCK_GRACE,
     GRACE_PERIOD,
@@ -36,17 +38,33 @@ from ava.deletion.owners import (
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.people.approvals import block_person, unblock_person
+from ava.people.freezing import FrozenChange, freeze_person, unfreeze_person
 from ava.people.people_list import ListedPerson, ShownStatus, listed_people
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/people", dependencies=[Depends(admin_only)])
-OWN_ACCOUNT = "the admin can't block, delete or unblock their own account"
+OWN_ACCOUNT = "the admin can't block, delete, freeze or unblock their own account"
 UNBLOCK_INSTEAD = "this person is blocked: Unblock is their way back, not Undo"
 PERSON_ASKED = "this person asked to be deleted: only they can undo it"
 
 
 class AdminAction(BaseModel):
     actor_user_id: uuid.UUID | None = None  # None: an admin with no Yosan account
+
+
+class FreezeAction(AdminAction):
+    # The admin's own words; spaces alone aren't a reason.
+    reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=FROZEN_REASON_MAX)
+    ]
+
+
+class FrozenResponse(BaseModel):
+    """A Freeze or an Unfreeze, and whom the web tells (src/ava/people/freezing.py)."""
+
+    status: Literal["frozen", "unfrozen"]
+    telegram_user_id: int | None  # None: no Telegram; they hear it when they next write
+    language: str | None  # None: the default language
 
 
 class ListedPersonResponse(BaseModel):
@@ -63,6 +81,8 @@ class ListedPersonResponse(BaseModel):
     status: ShownStatus
     delete_after: str | None  # ISO time; None while no deletion is pending
     deletion_requested_by: DeletionRequester | None  # the person's own: no Undo (bug 74)
+    frozen_at: str | None  # ISO time; None while not frozen (D102)
+    frozen_reason: str | None  # the admin's own words; None while not frozen
 
 
 class PeopleListResponse(BaseModel):
@@ -100,6 +120,8 @@ def _listed_response(person: ListedPerson) -> ListedPersonResponse:
         status=person.status,
         delete_after=None if person.delete_after is None else person.delete_after.isoformat(),
         deletion_requested_by=person.deletion_requested_by,
+        frozen_at=None if person.frozen_at is None else person.frozen_at.isoformat(),
+        frozen_reason=person.frozen_reason,
     )
 
 
@@ -189,3 +211,36 @@ async def _refuse_their_own_request(connection: AsyncConnection, owner: Owner) -
     """The admin's Undo never cancels a deletion the person asked for (bug 74)."""
     if await pending_deadline(connection, owner) is not None:
         raise HTTPException(status_code=409, detail=PERSON_ASKED)
+
+
+def _frozen_response(status: Literal["frozen", "unfrozen"], change: FrozenChange) -> FrozenResponse:
+    return FrozenResponse(
+        status=status, telegram_user_id=change.telegram_user_id, language=change.language
+    )
+
+
+@router.post("/{user_id}/freeze", response_model=FrozenResponse)
+async def freeze(request: Request, user_id: uuid.UUID, action: FreezeAction) -> FrozenResponse:
+    """Pauses using the person's data, at their request (D102): nothing new is recorded and
+    nothing is answered until Unfreeze; everything they have is kept."""
+    _refuse_own_account(user_id, action)
+    async with state_of(request).engine.begin() as connection:
+        change = await freeze_person(connection, user_id, action.reason, datetime.now(UTC))
+    if change is None:
+        raise HTTPException(status_code=409, detail="no approved person with that id, or frozen")
+    log.info("the admin froze %s", user_id)
+    return _frozen_response("frozen", change)
+
+
+@router.post("/{user_id}/unfreeze", response_model=FrozenResponse)
+async def unfreeze(
+    request: Request, user_id: uuid.UUID, action: AdminAction | None = None
+) -> FrozenResponse:
+    """Ends a Freeze: Yosan records and answers for them again, and the reason is forgotten."""
+    _refuse_own_account(user_id, action)
+    async with state_of(request).engine.begin() as connection:
+        change = await unfreeze_person(connection, user_id)
+    if change is None:
+        raise HTTPException(status_code=404, detail="no frozen person with that id")
+    log.info("the admin unfroze %s", user_id)
+    return _frozen_response("unfrozen", change)

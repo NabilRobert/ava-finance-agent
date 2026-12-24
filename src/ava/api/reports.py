@@ -92,7 +92,9 @@ async def send(
     setup = reports_on_or_404(request)
     report = NewReport(user_id, body.kind, body.text, body.channel, body.page)
     async with state_of(request).engine.begin() as connection:
-        refused = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        refused = await refusal_of(
+            connection, Admission(caller_key, None, user_id, None), "correct"
+        )
         if refused is not None:
             return refused
         try:

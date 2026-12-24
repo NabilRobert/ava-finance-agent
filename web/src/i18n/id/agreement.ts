@@ -18,7 +18,7 @@ export default {
     summary: {
       about: {
         title: 'Apa itu Yosan',
-        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, khusus undangan.',
+        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, terbuka untuk siapa pun, dengan batas harian.',
       },
       notAdvice: {
         title: 'Apa yang bukan Yosan',
@@ -30,7 +30,7 @@ export default {
       },
       kept: {
         title: 'Apa yang disimpan Yosan',
-        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, dan foto struk yang dienkripsi; catatan apa yang dilakukan Yosan dengan setiap pesan, tanpa isinya. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai hanya untuk kode masuk dan satu email sambutan; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
+        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, foto struk yang dienkripsi, dan obrolan Anda dengan Yosan selama 90 hari; catatan apa yang dilakukan Yosan dengan setiap pesan, tanpa isinya. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai hanya untuk kode masuk dan satu email sambutan; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
       },
       others: {
         title: 'Siapa lagi yang menanganinya',

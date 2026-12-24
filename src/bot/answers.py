@@ -20,6 +20,7 @@ from bot.approval import Tapped
 from bot.button_data import RateAnswer
 from bot.cell import sendable
 from bot.formatting import answer_text
+from bot.frozen import is_frozen_response
 from bot.lines import Lines
 from bot.people import BotContext
 
@@ -73,6 +74,7 @@ def refusal_line(reason: object, lines: Lines) -> str:
     """What the chat says when Ava refuses a question; WhatsApp says the same (D69)."""
     refusals = {
         "awaiting_approval": lines.still_waiting,
+        "frozen": lines.frozen,  # paused at their request (D102)
         "rate_limited": lines.slow_down,
         "unsupported_language": lines.other_language,  # D41: the model never saw it
         "budget_exhausted": lines.questions_tomorrow,  # today's slice is used (D65)
@@ -114,6 +116,9 @@ async def on_rate(
     path = f"/v1/questions/{callback_data.request_id}/feedback"
     body = {"user_id": tapped.user_id, "rating": callback_data.rating}
     response = await context.client.call("POST", path, body=body)
+    if is_frozen_response(response):  # an alert: too long to read in a passing toast
+        await callback.answer(lines.frozen, show_alert=True)
+        return
     if response.status_code != HTTP_OK:
         await callback.answer(lines.rating_failed)
         return

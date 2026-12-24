@@ -66,7 +66,7 @@ async def open_file(
     state = state_of(request)
     admission = Admission(caller_key, None, query.user_id, query.business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         try:
@@ -98,7 +98,7 @@ async def delete_file(
     state = state_of(request)
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "correct")
         if refusal is not None:
             return refusal
         if not await delete_receipt(connection, owner_of(admission), attachment_id):

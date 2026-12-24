@@ -55,6 +55,7 @@ class RefusalReason(StrEnum):
     ASSETS_OFF = "assets_off"  # a holding request from someone with assets switched off (D51)
     TOO_MANY_HOLDINGS = "too_many_holdings"  # past 100 holdings (AS26)
     DAILY_LIMIT = "daily_limit"  # past a person's questions for today, counted in Postgres (D66)
+    FROZEN = "frozen"  # the admin froze the account at the person's request (D102)
 
 
 class StepKind(StrEnum):

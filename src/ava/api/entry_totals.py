@@ -75,7 +75,7 @@ async def totals_for_range(
     days = totals_filter.days
     admission = totals_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         owner = owner_of(admission)
@@ -97,7 +97,7 @@ async def highlights_for_range(
     days = range_filter.days
     admission = range_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         owner = owner_of(admission)

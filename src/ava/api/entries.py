@@ -130,7 +130,7 @@ async def list_entries(
         direction=entry_filter.direction,
     )
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         found = await find_entries(connection, owner_of(admission), query, MAX_LISTED_ENTRIES)
@@ -164,7 +164,7 @@ async def entries_by_month(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, admission)
+        refusal = await refusal_of(connection, admission, "read")
         if refusal is not None:
             return refusal
         since = first_of_month_back(await owner_today(connection, user_id), months)
@@ -250,7 +250,7 @@ async def change(
         async with state.engine.begin() as connection:
             # The gates as for a new draft: nothing changes for someone waiting to be
             # deleted, or in a business being deleted (G3, G4).
-            refusal = await refusal_of(connection, admission)
+            refusal = await refusal_of(connection, admission, "record")
             if refusal is not None:
                 return refusal
             shown = await change_draft(connection, admission, draft_id, change)
@@ -272,7 +272,7 @@ async def discard(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission)  # as for changing, above
+        refusal = await refusal_of(connection, admission, "correct")  # as for changing, above
         if refusal is not None:
             return refusal
         is_discarded = await discard_draft(connection, admission, draft_id)

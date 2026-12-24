@@ -18,6 +18,10 @@ class Lines:
     # People not yet let in get these fixed lines and nothing else: no call to the model,
     # and after a few messages not even these (newcomer_limit.py).
     still_waiting: str
+    # The admin froze the account at the person's request (D102, agreement v8's pause): the
+    # reply to anything that would record or ask, and the notice when it starts.
+    frozen: str
+    unfrozen: str  # the notice when the Freeze ends
     # The commands Telegram suggests when someone types "/", set when the bot starts.
     commands: tuple[tuple[str, str], ...]
     help_intro: str

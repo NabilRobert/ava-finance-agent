@@ -26,6 +26,7 @@ from ava_client import json_object
 from bot.card_entry import CardEntry, card_entry_of
 from bot.cell import box, hanging, refitted
 from bot.figures import laid_out
+from bot.frozen import is_frozen
 from bot.lines import Lines
 from bot.replies import money
 
@@ -116,7 +117,9 @@ def _clock_time(iso_moment: str) -> str:
 
 def gone_card(result: Mapping[str, object], lines: Lines) -> Text:
     """Why a draft's button did nothing: it was saved or turned down already, perhaps on the
-    web (D37), or it's simply gone."""
+    web (D37), the account was paused since, or it's simply gone."""
+    if is_frozen(result):  # paused since the card was shown (D102)
+        return Text(lines.frozen)
     outcome, entry = result.get("outcome"), result.get("entry")
     if outcome == "saved" and entry is not None:
         shown = _entry_box(card_entry_of(json_object(entry)), lines)

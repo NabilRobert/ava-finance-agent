@@ -69,8 +69,9 @@ at each step.
 | [A person's own asset kinds](guide/asset-kinds.md) | From "+ Jenis baru" to a moved holding (D61) |
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
-| [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91) |
+| [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
+| [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.
@@ -209,6 +210,8 @@ them, it reports what it finds.
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
 | Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Logs page | Every request Yosan handled, at any age, newest first and grouped by day; opened from Proses Yosan, which only looks back a day or a week (D101) | `web/src/pages/LogsPage.vue`, `src/ava/api/activity.py: history` |
+| Keyset page (cursor) | A page that starts after the last row of the page before, by `(started_at, request_id)`, rather than at a row number, so new rows can't shift it; `next_cursor` says where the next page starts | `src/ava/activity/overview.py: next_cursor`, migration 0062 |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/ask/graders.py`, `src/ava/ask/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/ask/judge.py` |
@@ -250,6 +253,7 @@ them, it reports what it finds.
 | Delete data (admin) | The admin starting someone's deletion because they asked: the usual 3-day grace with Undo, or sooner for a blocked person, with no Undo (D91) | `src/ava/api/people_list.py: delete_data` |
 | Who asked | Each pending deletion records whether the person, the admin or a Block asked for it. The person's own outranks the others: Unblock cancels only a Block's, the admin's Undo only the admin's, and the purge takes people's own first (D91) | `pending_deletions.requested_by`, `src/ava/deletion/owners.py: request_deletion` |
 | Blocked list | Keyed fingerprints (HMAC) of the chat identifiers and email of blocked people the purge deleted, so the same Telegram account, number or email can't sign up again. No name, no Yosan id; the admin can only count it and remove an entry by typing the id or email (D91, D94) | `src/ava/deletion/blocked_list.py`, `blocked_fingerprints` |
+| Freeze | The admin's pause of an approved person's data at their request, as agreement v8 offers: nothing new is recorded and nothing answered (G3 refuses a `record` use as `frozen`), while reading, the export, corrections and deletion still work; the daily jobs skip them. Unfreeze clears it (D102) | `src/ava/people/freezing.py`, `src/ava/request/gates.py: Use` |
 | actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api/people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/entries/drafts.py`, `confirm.py`, `recorded.py`, `ava/api/entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/entries/draft_changes.py`, `confirm.py: Corrections.over` |
@@ -359,6 +363,12 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
+  `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
+  `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
+  in `src/web/routes/business.py` and in `web/src/lib/activity.ts`, and the kinds and
+  categories offered are `web/src/lib/runChoices.ts`. The words are `activity.logs` in
+  `web/src/i18n/*/activity.ts`.
 - **Change reports (D98):** the limits are `MAX_REPORT_CHARS` in
   `src/ava/content/report_tables.py`, `REPORTS_PER_DAY` and `DONE_RETENTION` in
   `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).

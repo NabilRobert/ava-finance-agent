@@ -16,6 +16,8 @@ export default {
       delete: 'データを削除',
       sooner: '早めに削除',
       undo: '削除を取り消す',
+      freeze: '凍結',
+      unfreeze: '凍結を解除',
     },
     confirm: {
       block:
@@ -25,8 +27,14 @@ export default {
         '{who} のデータを削除しますか？Yosan はすぐに使用をやめ、{days} 日後に削除します。それまでは取り消せます。',
       sooner: '{who} のデータを早めに削除しますか？{days} 日後に削除されます。それまではブロック解除で残せます。',
       undo: '{who} のデータを残しますか？削除は取り消されます。',
+      freeze:
+        '本人の希望どおり {who} のアカウントを凍結しますか？解除するまで Yosan は記録も回答もしません。データは保管され、本人に知らせます。',
+      unfreeze: '{who} のアカウントの凍結を解除しますか？Yosan はまた記録と回答をし、本人に知らせます。',
     },
     typeToConfirm: '確認のため {word} と入力してください',
+    frozen: '凍結中',
+    frozenSince: '{when} から凍結中',
+    reason: '理由（あなたにだけ表示）',
   },
   blockedList: {
     title: 'ブロックリスト',

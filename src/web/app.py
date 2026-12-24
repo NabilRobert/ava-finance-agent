@@ -51,6 +51,7 @@ from web.routes import (
     email,
     entries,
     entry_fixes,
+    freezing,
     health,
     receipts,
     reports,
@@ -113,6 +114,7 @@ ROUTE_MODULES = (
     entries,
     categories,
     receipts,
+    freezing,  # before business, whose /{action} route would take its paths
     business,
     entry_fixes,
     chat,
