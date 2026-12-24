@@ -15,8 +15,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from ava.activity.overview import ActivityQuery, AdminViewer, recent, summary
+from ava.activity.overview import ActivityQuery, AdminViewer, recent
 from ava.activity.people import people_summary
+from ava.activity.summary import summary
 from ava.api.activity_models import ActivityResponse
 from ava.api.people import admin_only
 from ava.api.shared import state_of
