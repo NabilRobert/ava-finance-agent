@@ -7,10 +7,12 @@ import html
 import itertools
 import json
 import re
+from typing import get_args
 
 import httpx
 import pytest
 
+from ava.agreement import Language
 from ava.content.sheet_tables import SheetTheme
 from ava.deletion.unconnected import UNCONNECTED_LIFETIME
 from ava.signin.email_html import LOGO_CONTENT_ID, welcome_email_html
@@ -21,19 +23,21 @@ from ava.signin.welcome_email import WELCOME_EMAILS, welcome_email_parts
 
 WEB_URL = "https://yosan.example.com"
 ABOUT_PAGE = "https://yosan.example.com/about"
-LANGUAGES = sorted(WELCOME_EMAILS)
+LANGUAGES: list[Language] = list(get_args(Language))
 EVERY_LOOK = list(itertools.product(LANGUAGES, SheetTheme))
 DIGITS_RUN = re.compile(r"\d{4,}")  # anything that could be read as a code
 
 
 def _welcome(
-    language: str = "en", theme: SheetTheme = SheetTheme.FF4, *, is_whatsapp_on: bool = False
+    language: Language = "en", theme: SheetTheme = SheetTheme.FF4, *, is_whatsapp_on: bool = False
 ) -> WelcomeEmail:
     return WelcomeEmail("dewi@example.com", language, theme, is_whatsapp_on=is_whatsapp_on)
 
 
 @pytest.mark.parametrize(("language", "theme"), EVERY_LOOK)
-def test_the_only_links_are_the_web_and_the_about_page(language: str, theme: SheetTheme) -> None:
+def test_the_only_links_are_the_web_and_the_about_page(
+    language: Language, theme: SheetTheme
+) -> None:
     page = welcome_email_html(welcome_email_parts(_welcome(language, theme), WEB_URL))
     assert re.findall(r'href="([^"]+)"', page) == [WEB_URL, ABOUT_PAGE]
     assert "<button" not in page
@@ -41,14 +45,14 @@ def test_the_only_links_are_the_web_and_the_about_page(language: str, theme: She
 
 
 @pytest.mark.parametrize(("language", "theme"), EVERY_LOOK)
-def test_the_welcome_carries_no_code(language: str, theme: SheetTheme) -> None:
+def test_the_welcome_carries_no_code(language: Language, theme: SheetTheme) -> None:
     parts = welcome_email_parts(_welcome(language, theme), WEB_URL)
     assert DIGITS_RUN.search(parts.text) is None
     assert DIGITS_RUN.search(parts.subject) is None
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_step_says_how_many_days_are_left_to_connect(language: str) -> None:
+def test_the_step_says_how_many_days_are_left_to_connect(language: Language) -> None:
     parts = welcome_email_parts(_welcome(language), WEB_URL)
     assert str(UNCONNECTED_LIFETIME.days) in parts.text
     assert "Telegram" in parts.text
@@ -57,7 +61,7 @@ def test_the_step_says_how_many_days_are_left_to_connect(language: str) -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_whatsapp_is_named_only_while_it_is_on(language: str) -> None:
+def test_whatsapp_is_named_only_while_it_is_on(language: Language) -> None:
     off = welcome_email_parts(_welcome(language), WEB_URL)
     on = welcome_email_parts(_welcome(language, is_whatsapp_on=True), WEB_URL)
     assert "WhatsApp" not in off.text
@@ -74,10 +78,8 @@ def test_each_theme_paints_the_welcome_in_its_own_colours(theme: SheetTheme) -> 
         assert f"background:{colour};" in page or f"color:{colour};" in page
 
 
-def test_an_unknown_language_falls_back_to_indonesian() -> None:
-    parts = welcome_email_parts(_welcome("fr"), WEB_URL)
-    assert parts.language == "id"
-    assert parts.subject == WELCOME_EMAILS["id"].subject
+def test_every_language_the_page_signs_up_in_has_welcome_words() -> None:
+    assert sorted(WELCOME_EMAILS) == sorted(get_args(Language))
 
 
 def test_the_footer_says_what_yosan_is_in_both_parts() -> None:

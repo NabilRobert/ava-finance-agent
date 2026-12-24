@@ -16,10 +16,11 @@ general, since this email carries none.
 
 from dataclasses import dataclass
 
+from ava.agreement import Language
 from ava.content.sheet_tables import SheetTheme
 from ava.deletion.unconnected import UNCONNECTED_LIFETIME
 from ava.signin.email_sender import WelcomeEmail
-from ava.signin.email_words import CODE_EMAILS, DEFAULT_LANGUAGE, SIGN_OFF, about_url, plain
+from ava.signin.email_words import CODE_EMAILS, SIGN_OFF, about_url, plain
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ class WelcomeEmailWords:
 
 @dataclass(frozen=True)
 class WelcomeEmailParts:
-    language: str
+    language: Language
     theme: SheetTheme
     subject: str
     headline: str
@@ -51,7 +52,9 @@ class WelcomeEmailParts:
     text: str  # the whole plain-text body
 
 
-WELCOME_EMAILS = {
+# One entry per `Language` the page can sign up in: the body only accepts those, so there is
+# no fallback (test_welcome_email_html.py checks that none is missing).
+WELCOME_EMAILS: dict[Language, WelcomeEmailWords] = {
     "id": WelcomeEmailWords(
         subject="Selamat datang di Yosan",
         headline="Selamat datang di Yosan",
@@ -100,9 +103,8 @@ def _step(words: WelcomeEmailWords, is_whatsapp_on: bool) -> str:
 def welcome_email_parts(email: WelcomeEmail, web_url: str) -> WelcomeEmailParts:
     """The subject, the plain text and the pieces of the HTML for `email`, in its language;
     `web_url` is the web app's address, for its link and the footer's."""
-    language = email.language if email.language in WELCOME_EMAILS else DEFAULT_LANGUAGE
-    words = WELCOME_EMAILS[language]
-    footer = CODE_EMAILS[language]  # the code email's footer words: one footer for both
+    words = WELCOME_EMAILS[email.language]
+    footer = CODE_EMAILS[email.language]  # the code email's footer words: one footer for both
     step = _step(words, email.is_whatsapp_on)
     about_page = about_url(web_url)
     text = "\n\n".join(
@@ -116,7 +118,7 @@ def welcome_email_parts(email: WelcomeEmail, web_url: str) -> WelcomeEmailParts:
         ]
     )
     return WelcomeEmailParts(
-        language=language,
+        language=email.language,
         theme=email.theme,
         subject=words.subject,
         headline=words.headline,

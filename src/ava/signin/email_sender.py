@@ -18,6 +18,7 @@ to the app themselves (`tests/support/ava_client.py`). It only remembers what it
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from ava.agreement import Language
 from ava.content.sheet_tables import SheetTheme
 
 
@@ -40,7 +41,7 @@ class WelcomeEmail:
     """The welcome email after a web sign-up opened an account (D99)."""
 
     to: str  # the address the code proved
-    language: str  # the page's language at sign-up, as the account keeps it
+    language: Language  # the page's language at sign-up, as the account keeps it
     theme: SheetTheme  # the web theme the page showed when the agreement was accepted
     is_whatsapp_on: bool  # Yosan has a WhatsApp number, so the email names it too
 
