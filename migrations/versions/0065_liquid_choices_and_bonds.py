@@ -21,6 +21,8 @@ down_revision: str | None = "0064"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+OWN_ROWS = "ava_scope_kind() = 'user' AND user_id = ava_scope_owner()"  # as 0031
+
 KINDS_BEFORE = (
     "cash", "savings", "e_wallet", "foreign_currency", "gold", "silver", "property",
     "vehicle", "owed_to_me", "loan", "other",
@@ -58,11 +60,26 @@ def upgrade() -> None:
         sa.CheckConstraint(_kind_check(KINDS_AFTER), name="kind_liquidity_kind"),
     )
     # A switch flipped back and forth is an update; a holdings deletion removes the rows.
+    # Each person sees only their own rows, as custom_holding_kinds (0036), and a change
+    # raises their answer cache's version (0035) and makes their sheet due (0038), since
+    # both show what is liquid.
+    op.execute("ALTER TABLE kind_liquidity ENABLE ROW LEVEL SECURITY")
+    op.execute(f"CREATE POLICY owner_only ON kind_liquidity TO ava_app USING ({OWN_ROWS})")
     op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON kind_liquidity TO ava_app")
+    op.execute(
+        "CREATE TRIGGER kind_liquidity_bump_version "
+        "AFTER INSERT OR UPDATE OR DELETE ON kind_liquidity "
+        "FOR EACH ROW EXECUTE FUNCTION person_rows_changed()"
+    )
+    op.execute(
+        "CREATE TRIGGER kind_liquidity_sheet_due "
+        "AFTER INSERT OR UPDATE OR DELETE ON kind_liquidity "
+        "FOR EACH ROW EXECUTE FUNCTION sheet_rows_changed()"
+    )
 
 
 def downgrade() -> None:
-    op.drop_table("kind_liquidity")
+    op.drop_table("kind_liquidity")  # its policy and triggers go with it
     op.drop_column("holdings", "is_liquid")
     # Bonds go back to Lainnya, valued by hand as before; a draft's kind is asked again,
     # including one the person picked before ✅ (its saved changes), which 0064's code

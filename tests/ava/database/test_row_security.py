@@ -36,6 +36,7 @@ CONTENT_TABLES = (
     "holding_amounts",
     "holding_drafts",
     "holdings",
+    "kind_liquidity",
     "ledger_entries",
     "owner_data_versions",
     "owner_keys",

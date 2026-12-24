@@ -3572,7 +3572,9 @@ bonds kind: one written in chat landed under Lainnya, counted non-liquid. And wh
   and an owed holding keeps no answer.
 - **Nothing stored changes.** Migration 0065 only adds the table, the column and `bonds` to
   the kinds' CHECKs. Undone, it puts bonds back as Lainnya and asks a bonds draft's kind
-  again, the kind in its saved changes included (`tests/repo/test_migration_0065.py`). A holding already under Lainnya, or under a person's own "Obligasi"
+  again, the kind in its saved changes included (`tests/repo/test_migration_0065.py`). `kind_liquidity`
+  has row security like `custom_holding_kinds`, and a change to it makes the person's sheet
+  due and raises their Ask answers' version, as a custom kind's switch does. A holding already under Lainnya, or under a person's own "Obligasi"
   kind, counts as before until its owner moves it or flips a switch. A person's own kind
   named like a fixed one stays, as names are only checked when made or renamed.
 - Both switches are settings, so a Freeze (D102) leaves them open. A holdings deletion
