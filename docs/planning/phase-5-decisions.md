@@ -3431,6 +3431,11 @@ effect from 24 December 2026:
 - **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
   and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
   summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **What you enter and upload is yours to answer for:** a new item in "What you agree to"
+  says the person is responsible for their entries and files (accurate, theirs to share,
+  lawful), and that the operator doesn't check them for this and isn't responsible, to the
+  extent the law allows. "No guarantees" keeps its carve-out for the operator's own
+  wrongdoing or negligence and UU 8 of 1999, which this doesn't override.
 - **A pause, asked of the operator:** the right to ask for a pause adds that the person can
   still sign in to read, correct, download or delete their data, and that chat messages
   still go after 90 days. It stays a request: the freeze tool itself comes with v9.
