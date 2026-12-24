@@ -1,7 +1,7 @@
 """Exporting an owner's data (D38, rule 7, after the tracker's `tracker/ledger/export.py` on
 main): every entry as CSV and every receipt as a file, in one ZIP; for a person, their
-holdings and their history too (src/ava/holdings/export.py), and the connected Google Sheet,
-if any (src/ava/sheet/export.py).
+holdings, their history and their liquid answers too (src/ava/holdings/export.py), and the
+connected Google Sheet, if any (src/ava/sheet/export.py).
 
 The receipts are opened with the owner's data key, as when they view one, and named by
 the entry's date (no sent file name is kept, D18). A name that starts like a spreadsheet
