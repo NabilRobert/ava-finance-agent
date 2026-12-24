@@ -18,6 +18,7 @@ from ava.content.asset_tables import (
     feature_choices,
     holding_amounts,
     holdings,
+    kind_liquidity,
     prices,
 )
 from ava.holdings.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
@@ -49,6 +50,14 @@ async def is_switched_on(connection: AsyncConnection, user_id: uuid.UUID, featur
     return newest is not None and bool(newest["is_on"])
 
 
+def _kind_answer(row: RowMapping) -> bool | None:
+    """The person's answer for the holding's kind (D95, D103): their own kind's switch, or
+    what they chose for a fixed kind; None when they never chose for a fixed kind."""
+    if row["custom_kind_id"] is not None:
+        return bool(row["custom_kind_is_liquid"])
+    return row["fixed_kind_is_liquid"]
+
+
 def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
     return Holding(
         holding_id=row["holding_id"],
@@ -65,7 +74,8 @@ def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
         purchase_on=row["purchase_on"],
         custom_kind_id=row["custom_kind_id"],
         custom_kind_name=row["custom_kind_name"],
-        is_custom_kind_liquid=bool(row["custom_kind_is_liquid"]),
+        is_kind_liquid=_kind_answer(row),
+        is_liquid_chosen=row["is_liquid"],
         description=row["description"],
     )
 
@@ -82,11 +92,16 @@ async def load_holdings(
         dated_owned = dated_owned & (holding_amounts.c.holding_id == only)
     with_kinds = holdings.outerjoin(
         custom_holding_kinds, custom_holding_kinds.c.kind_id == holdings.c.custom_kind_id
+    ).outerjoin(
+        kind_liquidity,
+        (kind_liquidity.c.user_id == holdings.c.user_id)
+        & (kind_liquidity.c.kind == holdings.c.kind),
     )
     found = select(
         holdings,
         custom_holding_kinds.c.name.label("custom_kind_name"),
         custom_holding_kinds.c.is_liquid.label("custom_kind_is_liquid"),  # None: a fixed kind
+        kind_liquidity.c.is_liquid.label("fixed_kind_is_liquid"),  # None: never chosen
     )
     rows = (await connection.execute(found.select_from(with_kinds).where(owned))).mappings().all()
     dated = await connection.execute(

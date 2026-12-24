@@ -119,12 +119,12 @@ export function rateSources(worth: Worth): string[] {
 }
 
 export interface KindShare {
-  key: string // the kind, or the custom kind's id: one row each
+  key: string // the kind, or the custom kind's id; a kind split by liquid answers has two rows
   kind: HoldingKind
   customKind: CustomKind | undefined // the person's own kind (D61), named and coloured as they chose
   side: HoldingSide
   value: number // below zero for what is owed
-  percent: ShownPercent | null // of what is owned; none for what is owed
+  percent: ShownPercent // of its side's total: what is owned, or what is owed
   width: number // the bar's exact share, in percent
   colour: string
   isLiquid: boolean // grouped under "Liquid" (D95); false for what is owed
@@ -144,11 +144,13 @@ interface KindTotal {
   value: number
 }
 
+// One total per kind and liquid answer: a holding given its own answer (D103) can put part of
+// a kind under the other heading, and the headings must make the Liquid tile.
 function totalsByKind(lines: WorthLine[]): KindTotal[] {
   const totals = new Map<string, KindTotal>()
   for (const line of lines) {
     if (line.value === null) continue
-    const key = choiceOf(line)
+    const key = `${choiceOf(line)}:${line.is_liquid}`
     const total = totals.get(key)
     if (total) total.value += line.value
     else totals.set(key, { line, value: line.value })
@@ -203,8 +205,8 @@ export function liquidParts(worth: Worth): LiquidPart[] {
 }
 
 // What is owned, by kind, each with its share of the owned total; then what is owed, by
-// kind, below zero and without a share (board Aset, "Menurut jenis"). Custom kinds are kinds
-// of their own here, not folded into `other`.
+// kind, below zero, each with its share of what is owed (board Aset, "Menurut jenis"). Custom
+// kinds are kinds of their own here, not folded into `other`.
 export function kindShares(worth: Worth): KindShare[] {
   const { owned, ownedTotal, percents } = ownedByKind(worth)
   const shares: KindShare[] = owned.map((total, rank) => {
@@ -212,9 +214,12 @@ export function kindShares(worth: Worth): KindShare[] {
     const width = ownedTotal > 0 ? (total.value / ownedTotal) * 100 : 0
     return { ...share, percent: percents.parts[rank] ?? 0, width, colour: ownedColour(share.customKind, rank) }
   })
-  for (const total of totalsByKind(linesOn(worth, 'owed'))) {
-    shares.push({ ...shareOf(total, worth.custom_kinds), percent: null, width: 0, colour: OWED_COLOUR })
-  }
+  const owed = totalsByKind(linesOn(worth, 'owed')).sort((a, b) => b.value - a.value)
+  const owedPercents = sharePercents(owed.map((total) => ({ value: total.value, group: 'owed' }))).parts
+  owed.forEach((total, rank) => {
+    const share = shareOf(total, worth.custom_kinds)
+    shares.push({ ...share, percent: owedPercents[rank] ?? 0, width: 0, colour: OWED_COLOUR })
+  })
   return shares
 }
 
@@ -233,4 +238,13 @@ export function purchaseText(detail: HoldingDetail, t: Translate, lang: Lang, ho
   if (!isComparable) return bought
   const change = formatSignedPercent(((value - paid) / paid) * 100, lang, CHANGE_DIGITS)
   return t('assets.drawer.compare', { bought, value: formatMoney(value, home), change })
+}
+
+// Each holding's share of its side's total, in the list's order (lib/shares.ts, so the shares
+// make 100%); null for one with no value yet, which is in no total.
+export function holdingShares(lines: readonly WorthLine[]): (ShownPercent | null)[] {
+  const priced = lines.filter((line) => line.value !== null)
+  const percents = sharePercents(priced.map((line) => ({ value: line.value ?? 0, group: line.side }))).parts
+  const byId = new Map(priced.map((line, index) => [line.holding_id, percents[index] ?? 0]))
+  return lines.map((line) => byId.get(line.holding_id) ?? null)
 }

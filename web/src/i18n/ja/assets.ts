@@ -4,9 +4,11 @@ export default {
   assets: {
     add: '追加',
     addLong: '資産を追加',
+    kindTwin: '{name}（Yosan）', // Yosan's kind, when one of the person's own has its name
     kinds: {
       cash: '現金',
       savings: '預金',
+      bonds: '債券',
       e_wallet: '電子マネー',
       foreign_currency: '外貨',
       gold: '金',
@@ -35,6 +37,7 @@ export default {
     card: {
       day: '純資産 · {day}',
       excluded: '{n}件を除く：まだ価格がありません',
+      owedShare: '保有資産の{pct}', // what is owed against what is owned
       empty: 'まだ資産がありません。持っているものや借りているものを追加すると、この数字が自動で入ります。',
     },
     liquid: {
@@ -46,6 +49,12 @@ export default {
       note: '流動資産とは、すぐに使えるか、数日以内に売れるお金です。割合は保有資産に対するものです。',
       switch: '流動資産',
       switchNote: 'すぐに使えるか、数日以内に売れる',
+      fixedTitle: 'Yosan の標準の種類',
+      fixedNote: 'Yosan の標準の種類のうち、あなたが流動資産に数えるもの。資産ごとにも設定できます。',
+      switchFor: '流動資産：{kind}',
+      followsKind: '種類の設定に従う',
+      ownChoice: 'この資産だけの設定',
+      followKind: '種類の設定に戻す',
     },
     byKind: { title: '種類別', label: '保有する資産に占める各種類の割合' },
     history: {
@@ -53,6 +62,7 @@ export default {
       note: '各月末 + 今日',
       today: '今日',
       summary: '{month}は{first}、今日は{now}',
+      summaryChange: '{month}は{first}、今日は{now}（{change}）',
       onlyToday: '今日は{now}',
       label: '{month}以降の各月末の純資産、{first}から{now}まで',
     },

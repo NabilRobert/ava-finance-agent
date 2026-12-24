@@ -24,7 +24,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-vue-next'
-import { deleteJson, getJson, patchJson, postJson } from './api'
+import { deleteJson, getJson, patchJson, postJson, putJson } from './api'
 import { familyLook } from './categories'
 import { HOLDING_KINDS, kindLook, type HoldingKind, type HoldingSide, type KindLook } from './holdingKinds'
 import { forgetOnSignOut } from './session'
@@ -47,6 +47,7 @@ interface KindList {
   colours?: string[]
   icons?: string[]
   max_custom?: number
+  fixed_liquid?: Partial<Record<string, boolean>>
 }
 
 // The icons a custom kind may take, by the lucide names Yosan lists (KIND_ICONS in Python).
@@ -75,6 +76,8 @@ export const customKinds = reactive({
   colours: [] as string[],
   icons: [] as string[],
   maxCustom: 0,
+  // Each owned fixed kind: liquid for this person (D103), their answer or Yosan's default.
+  fixedLiquid: {} as Partial<Record<HoldingKind, boolean>>,
   hasFailed: false, // the last load failed: Account offers a retry, not a list of none
 })
 
@@ -93,6 +96,7 @@ export async function loadCustomKinds(): Promise<void> {
     colours: answer.colours ?? [],
     icons: answer.icons ?? [],
     maxCustom: answer.max_custom ?? 0,
+    fixedLiquid: answer.fixed_liquid ?? {},
   })
 }
 
@@ -127,6 +131,12 @@ export async function changeCustomKind(kindId: string, changes: KindChanges): Pr
   await thenRefresh(patchJson(`${BASE}/${kindId}`, changes))
 }
 
+// Whether an owned fixed kind counts as liquid for the person (D103); its holdings follow,
+// except one given its own answer in the drawer.
+export async function chooseFixedKindLiquidity(kind: HoldingKind, isLiquid: boolean): Promise<void> {
+  await thenRefresh(putJson(`${BASE}/fixed/${kind}`, { is_liquid: isLiquid }))
+}
+
 // Deletes one, moving its holdings to `moveTo` (a fixed kind or another custom kind's id).
 export async function deleteCustomKind(kindId: string, moveTo: string): Promise<number> {
   const answer = await thenRefresh(deleteJson<{ moved: number }>(`${BASE}/${kindId}`, { move_to: moveTo }))
@@ -158,9 +168,20 @@ export function customKindOf(holding: KindOf, kinds: readonly CustomKind[]): Cus
   return holding.custom_kind_id ? kinds.find((kind) => kind.kind_id === holding.custom_kind_id) : undefined
 }
 
+// Yosan's name for a fixed kind, marked as Yosan's ("Obligasi (Yosan)") when one of the
+// person's own kinds has the same name, so two never read alike. That happens only with an
+// own kind made before the fixed one existed, as "Obligasi" before D103: names are checked
+// only when a kind is made or renamed.
+export function fixedKindName(kind: HoldingKind, custom: readonly CustomKind[], t: Translate): string {
+  const name = t(`assets.kinds.${kind}`)
+  const folded = name.toLocaleLowerCase()
+  const isTwin = custom.some((own) => own.name.trim().toLocaleLowerCase() === folded)
+  return isTwin ? t('assets.kindTwin', { name }) : name
+}
+
 // A custom kind that is gone (deleted elsewhere) reads as its fixed kind, `other`.
 export function kindName(holding: KindOf, kinds: readonly CustomKind[], t: Translate): string {
-  return customKindOf(holding, kinds)?.name ?? t(`assets.kinds.${holding.kind}`)
+  return customKindOf(holding, kinds)?.name ?? fixedKindName(holding.kind, kinds, t)
 }
 
 export function lookOfHolding(holding: KindOf, kinds: readonly CustomKind[]): KindLook {
@@ -176,7 +197,11 @@ export interface KindOption {
 
 // A picker's options: the fixed kinds given, then the custom ones.
 export function kindOptions(fixed: readonly HoldingKind[], custom: readonly CustomKind[], t: Translate): KindOption[] {
-  const fixedOptions = fixed.map((kind) => ({ value: kind, label: t(`assets.kinds.${kind}`), look: kindLook(kind) }))
+  const fixedOptions = fixed.map((kind) => ({
+    value: kind,
+    label: fixedKindName(kind, custom, t),
+    look: kindLook(kind),
+  }))
   const customOptions = custom.map((kind) => ({ value: kind.kind_id, label: kind.name, look: customKindLook(kind) }))
   return [...fixedOptions, ...customOptions]
 }

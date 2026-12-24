@@ -41,6 +41,7 @@ from ...support.sheet_json import (
 TODAY = date(2026, 12, 14)
 FRESH = datetime(2026, 12, 14, 6, tzinfo=UTC)
 SUMMARY_TAB, HOLDINGS_TAB = 11, 22
+VALUE_COLUMN = 6  # G, the holdings' Nilai
 # A unit's price in each home; MYR has none, so its holdings have no price yet.
 PRICES = {
     ("XAU", "IDR"): Decimal("1600050.123456789"),
@@ -183,20 +184,29 @@ class Evaluator:
         return self.cell(*_cell_at(text))
 
     def _sum_matching(self, text: str) -> Decimal:
-        """Column G where A and D equal the two cells, as Sheets' `=` compares: whole text,
-        any case, no wildcards."""
+        """Column G where every matched column (A, D and, under ASET, Q) equals its cell, as
+        Sheets' `=` compares: whole text, any case, no wildcards."""
         tab = re.escape("'" + WORDS[self.language].holdings_tab + "'")
-        shape = rf"SUMPRODUCT\(\({tab}!A(\d+):A=(\S+?)\)\*\({tab}!D\1:D=(\S+?)\)\*{tab}!G\1:G\)"
+        factor = rf"\({tab}!([A-Z])(\d+):\1=(\S+?)\)"
+        any_factor = rf"\({tab}![A-Z]\d+:[A-Z]=\S+?\)"  # the shape alone, for the whole
+        shape = rf"SUMPRODUCT\(((?:{any_factor}\*)+){tab}!G(\d+):G\)"
         match = re.fullmatch(shape, text)
         assert match, f"not an exact-match sum: {text}"
-        kind, side = (self._text(reference).casefold() for reference in (match[2], match[3]))
-        holdings, total = self.tabs[HOLDINGS_TAB], Decimal(0)
+        wanted = {
+            ord(column) - ord("A"): self._text(reference).casefold()
+            for column, _, reference in re.findall(factor, match[1])
+        }
+        first_row, holdings, total = int(match[2]) - 1, self.tabs[HOLDINGS_TAB], Decimal(0)
         for (row, column), value in holdings.items():
-            row_kind = holdings.get((row, 0), {}).get("stringValue", "").casefold()
-            row_side = holdings.get((row, 3), {}).get("stringValue", "").casefold()
-            if column == 6 and row >= int(match[1]) - 1 and (row_kind, row_side) == (kind, side):
+            if column != VALUE_COLUMN or row < first_row:
+                continue
+            found = {at: self._holding_text(row, at) for at in wanted}
+            if found == wanted:
                 total += _number(value)
         return total
+
+    def _holding_text(self, row: int, column: int) -> str:
+        return self.tabs[HOLDINGS_TAB].get((row, column), {}).get("stringValue", "").casefold()
 
     def _text(self, reference: str) -> str:
         return text_in(self.tabs[SUMMARY_TAB][_cell_at(reference)])

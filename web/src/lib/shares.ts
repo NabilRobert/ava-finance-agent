@@ -96,3 +96,12 @@ export function sharePercents(parts: readonly SharePart[]): SharePercents {
 export function percentText(percent: ShownPercent, t: Translate): string {
   return percent === 'underOne' ? t('assets.liquid.underOne') : t('assets.liquid.percent', { pct: percent })
 }
+
+// One amount as a percent of another that it isn't a part of (what is owed against what is
+// owned): whole percents, "<1%" above 0 and under 1, never 100% short of all of it, and past
+// 100 when it is more. None with nothing to compare against.
+export function ratioPercent(amount: number, against: number): ShownPercent | null {
+  if (against <= 0 || amount < 0) return null
+  const exact = (amount / against) * WHOLE_PERCENT
+  return shownAs(Math.round(exact), exact)
+}

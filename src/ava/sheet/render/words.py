@@ -48,6 +48,7 @@ class SheetWords:
     debt_ratio: str
     liquid_share: str
     figures_only: str  # {kinds}
+    figures_only_plain: str  # the same note when nothing held is liquid
     excluded: str  # {count}
     metals_credit: str
     rates_credit: str
@@ -106,6 +107,7 @@ WORDS: Final = {
         debt_ratio="Rasio utang terhadap aset",
         liquid_share="Porsi aset likuid",
         figures_only="Likuid: {kinds}. Angka saja, bukan saran.",
+        figures_only_plain="Angka saja, bukan saran.",
         excluded="Tidak termasuk: {count} aset belum ada harga",
         metals_credit="Harga emas & perak: goldprice.dev",
         rates_credit="Kurs: Frankfurter",
@@ -160,6 +162,7 @@ WORDS: Final = {
         debt_ratio="Debt to assets",
         liquid_share="Liquid share of assets",
         figures_only="Liquid: {kinds}. Figures only, not advice.",
+        figures_only_plain="Figures only, not advice.",
         excluded="Not included: {count} assets with no price yet",
         metals_credit="Gold & silver prices: goldprice.dev",
         rates_credit="Exchange rates: Frankfurter",
@@ -214,6 +217,7 @@ WORDS: Final = {
         debt_ratio="資産に対する負債の比率",
         liquid_share="流動資産の割合",
         figures_only="流動資産: {kinds}。数字のみで、助言ではありません。",
+        figures_only_plain="数字のみで、助言ではありません。",
         excluded="未算入: 価格未取得の資産 {count} 件",
         metals_credit="金・銀の価格: goldprice.dev",
         rates_credit="為替レート: Frankfurter",

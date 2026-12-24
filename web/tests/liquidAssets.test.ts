@@ -65,8 +65,8 @@ describe('each kind’s share', () => {
     expect(kindShares(aWorth([silver, house])).map((share) => share.percent)).toEqual(['underOne', 99])
   })
 
-  it('shows a kind that is all of what is owned as 100%', () => {
-    expect(kindShares(aWorth([SAVINGS, LOAN])).map((share) => share.percent)).toEqual([100, null])
+  it('shows a kind that is all of its side as 100%, owned or owed', () => {
+    expect(kindShares(aWorth([SAVINGS, LOAN])).map((share) => share.percent)).toEqual([100, 100])
   })
 })
 

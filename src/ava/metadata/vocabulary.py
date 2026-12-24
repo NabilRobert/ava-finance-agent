@@ -166,6 +166,7 @@ class HoldingKind(StrEnum):
 
     CASH = "cash"
     SAVINGS = "savings"
+    BONDS = "bonds"  # government or company bonds: sold within days, so liquid (D103)
     E_WALLET = "e_wallet"
     FOREIGN_CURRENCY = "foreign_currency"
     GOLD = "gold"

@@ -14,7 +14,8 @@ yet has no value and is counted in `excluded` (AS11). A price more than 3 days o
 the day is marked stale.
 
 What is owned is also split into liquid (spendable now, or sold within a few days) and the
-rest (D95): the fixed kinds by LIQUID_KINDS, a person's own kind by their own answer.
+rest (D95, D103): a holding's own answer if the person gave one, else their answer for its
+kind (their own kind's switch, or a fixed kind's), else LIQUID_KINDS.
 """
 
 import calendar
@@ -36,6 +37,7 @@ LIQUID_KINDS = frozenset(
     {
         HoldingKind.CASH,
         HoldingKind.SAVINGS,
+        HoldingKind.BONDS,
         HoldingKind.E_WALLET,
         HoldingKind.FOREIGN_CURRENCY,
         HoldingKind.GOLD,
@@ -64,7 +66,11 @@ class Holding:
     # One of the person's own kinds (D61): `kind` is then `other`, valued as any typed one.
     custom_kind_id: object | None = None
     custom_kind_name: str | None = None
-    is_custom_kind_liquid: bool = False  # the person's answer for their own kind (D95)
+    # The person's answer for its kind (D95, D103): their own kind's switch, or what they
+    # chose for a fixed kind. None: a fixed kind they never changed, so LIQUID_KINDS decides.
+    is_kind_liquid: bool | None = None
+    # This holding's own answer (D103), over its kind's. None: it follows its kind.
+    is_liquid_chosen: bool | None = None
     # The person's own note (A6), for the drawer and the export; Ask never sends it.
     description: str | None = None
 
@@ -111,13 +117,15 @@ class Worth:
 
 
 def is_liquid(holding: Holding) -> bool:
-    """Whether it counts as liquid (D95): owned, and a liquid fixed kind or an own kind the
-    person marked liquid. What is owed never is."""
+    """Whether it counts as liquid (D95, D103): what is owed never is; else the holding's own
+    answer, its kind's answer, or LIQUID_KINDS, the first the person gave."""
     if holding.side != HoldingSide.OWNED:
         return False
-    if holding.custom_kind_id is not None:
-        return holding.is_custom_kind_liquid
-    return holding.kind in LIQUID_KINDS
+    if holding.is_liquid_chosen is not None:
+        return holding.is_liquid_chosen
+    if holding.is_kind_liquid is not None:
+        return holding.is_kind_liquid
+    return holding.custom_kind_id is None and holding.kind in LIQUID_KINDS
 
 
 def _amount_on(holding: Holding, day: date) -> tuple[date, int] | None:

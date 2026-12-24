@@ -9,6 +9,7 @@ const highlights: typeof highlightsId = {
     pace: '今月のペース',
     paceNote: '日付ごとの支出の累計',
     paceSummary: '{day}日：{amount}。{prev}の同じ日は{prevSoFar}、月全体で{prevTotal}。',
+    paceChange: '{prev}の同じ日と比べて{change}。',
     paceAria: '支出の累計：{month}は{day}日までに{amount}、{prev}は同じ日に{prevSoFar}、月全体で{prevTotal}',
   },
   highlights: {
@@ -18,7 +19,9 @@ const highlights: typeof highlightsId = {
     changeBy: '{month}比 {amount}',
     legend: { now: 'この期間', yearAgo: '1年前' },
     totalVsYearAgo: '前年比 {pct}%',
-    kept: '収入の{pct}%を残せた',
+    kept: '収入の{pct}を残せた',
+    spentOfIncome: '収入の{pct}',
+    overBy: '収入を{pct}超えた',
     stats: {
       topCategory: 'いちばん大きいカテゴリー',
       biggest: { spending: 'いちばん大きい支出', income: 'いちばん大きい収入' },

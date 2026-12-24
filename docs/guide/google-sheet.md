@@ -52,6 +52,13 @@ flowchart LR
    `restored_tabs.py: restore_tabs`), renders the tabs in parts
    (`render/__init__.py: render_parts`), sends only a part that doesn't hash the same as
    its last write (`changed_tabs.py: requests_to_send`), and sends one `batchUpdate`.
+   What counts as liquid is `holdings/worth.py: is_liquid`, the Assets page's own rule
+   (D95, D103). Aset & Hutang's hidden column Q holds each owned row's group word
+   ("LIKUID" or "NON-LIKUID", `render/holdings.py: _liquid_groups`), and Ringkasan's kind
+   rows match it against hidden words in its column I (`render/summary_blocks.py:
+   _kind_row`), so a kind whose holdings answer differently has a row under each heading.
+   P stays free for A6b's row key. Each write clears both tabs whole, so a sheet drawn
+   before Q gets it on its next update, with no migration.
    Google refuses a whole batch for a missing tab, a title two tabs share, or a write past
    a tab's last row, so each write sets every tab's grid size, and a name one of the
    person's own tabs has becomes "… (Yosan)" (`render/view.py: SheetView.tab_title`);

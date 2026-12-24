@@ -2,7 +2,8 @@
 // One holding in the Assets page's lists (board Aset): its kind's round icon, its name and
 // value, its kind and own amount, the price used with its time and source (or how an
 // estimate grows), and its marks: an estimate from the person's own rate, a stale price, no
-// price yet. A row just added rises in (AsetAddSuccess: ok-rise). Tapping opens the drawer.
+// price yet, and its share of its side (HoldingList). A row just added rises in
+// (AsetAddSuccess: ok-rise). Tapping opens the drawer.
 // A holding of the person's own kind (D61) takes that kind's name, colour and icon.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,9 +11,17 @@ import type { WorthLine } from '@/lib/assets'
 import { lookOfHolding, type CustomKind } from '@/lib/customKinds'
 import { lineDetail, lineMarks, lineMeta, lineValue } from '@/lib/holdingLines'
 import type { Currency } from '@/lib/money'
+import { percentText, type ShownPercent } from '@/lib/shares'
 import LineMarks from './LineMarks.vue'
 
-const props = defineProps<{ line: WorthLine; currency: Currency; customKinds: CustomKind[]; isNew?: boolean }>()
+// percent: its share of its side's total; null with no value yet (or not given).
+const props = defineProps<{
+  line: WorthLine
+  currency: Currency
+  customKinds: CustomKind[]
+  isNew?: boolean
+  percent?: ShownPercent | null
+}>()
 const emit = defineEmits<{ open: [line: WorthLine] }>()
 const { t, locale } = useI18n()
 const look = computed(() => lookOfHolding(props.line, props.customKinds))
@@ -43,7 +52,12 @@ const marks = computed(() => lineMarks(props.line, t, locale.value))
           lineValue(line, currency)
         }}</span>
       </span>
-      <span class="text-[13px] text-muted">{{ meta }}</span>
+      <span class="flex items-baseline justify-between gap-2.5 text-[13px] text-muted">
+        <span>{{ meta }}</span>
+        <span v-if="percent != null" class="whitespace-nowrap" data-test="holding-share">{{
+          percentText(percent, t)
+        }}</span>
+      </span>
       <span v-if="detail" class="text-[12.5px] leading-[1.4] text-muted">{{ detail }}</span>
       <LineMarks class="mt-1" :marks="marks" />
     </span>

@@ -50,12 +50,17 @@ flowchart LR
    answers in well under 2 s (`tests/ava/holdings/test_worth_history_api.py`).
 5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
    so the switch-off row says where it was asked (`ava/api/holding_deletion.py`).
-6. **Liquid and non-liquid (D95).** The worth also splits what is owned into liquid
+6. **Liquid and non-liquid (D95, D103).** The worth also splits what is owned into liquid
    (spendable now, or sold within a few days) and the rest. `src/ava/holdings/worth.py:
-   is_liquid` decides per holding: owed is never liquid; a person's own kind follows its
-   `is_liquid` (migration 0057, loaded as `Holding.is_custom_kind_liquid` by
-   `worth_store.py: load_holdings`); a fixed kind is liquid when it is in `LIQUID_KINDS`
-   (cash, savings, e-wallet, foreign currency, gold, silver). `worth_on` sums the liquid
+   is_liquid` decides per holding, taking the first answer there is: owed is never liquid;
+   else the holding's own switch (`holdings.is_liquid`, the drawer's, loaded as
+   `Holding.is_liquid_chosen`); else the person's answer for its kind (their own kind's
+   switch, migration 0057, or a fixed kind's row in `kind_liquidity`, migration 0065, both
+   loaded as `Holding.is_kind_liquid` by `worth_store.py: load_holdings`); else
+   `LIQUID_KINDS` (cash, savings, bonds, e-wallet, foreign currency, gold, silver).
+   Account sets a fixed kind's answer with `PUT .../holdings/kinds/fixed/{kind}`
+   (`ava/holdings/kind_liquidity.py`); a loan has no switch. A holdings deletion takes those
+   rows with the rest. `worth_on` sums the liquid
    lines into `Worth.liquid`; `not_liquid` is the rest of `owned`. `GET .../worth` sends
    both, and `is_liquid` on each line. The page shows them twice, with no new card
    (`web/src/lib/holdingLines.ts: liquidParts`, each part's share of what is owned, so
@@ -70,4 +75,25 @@ flowchart LR
    "<1%". Each heading is its group's own share rounded: the sum of its rows when none
    reads "<1%", and still counting those that do, so eight liquid kinds of 0.44% read
    "<1%" each under a Liquid heading of 4%. The rows round to the heading as shown, so
-   under a heading capped at 99% they make 99, never 100. Telegram's `/aset`, the Google Sheet and Ask don't show the split yet.
+   under a heading capped at 99% they make 99, never 100. A kind whose holdings answer
+   differently (D103) has a row under each heading (`totalsByKind` keys by kind and
+   answer), so the headings always make the Liquid tile. The Google Sheet splits the same
+   way (docs/guide/google-sheet.md); Telegram's `/aset` and Ask don't show the split yet.
+   One run through both switches and the percents, step by step, is
+   [Liquid switches, bonds and percentages](liquid-bonds-percents.md).
+7. **A percent with every number.** Wherever an amount is part of a whole it shows its
+   share, from `sharePercents` as above: each owed kind of what is owed (`kindShares`), each
+   holding of its side (`holdingLines.ts: holdingShares`, in `HoldingList`), each part of
+   the "By kind" bar in its tooltip, and each category in the donut's legend (Home and
+   Insights, `components/categories/CategoryDonut.vue`). Where it isn't a part, a change or
+   a ratio stands in: what is owed against what is owned on the net worth card
+   (`shares.ts: ratioPercent`, past 100% when it is more), the history's change since its
+   first month (`worthHistory.ts: historySummary`) and Home's pace against the same day of
+   last month (`components/home/HomePace.vue`), both from `highlights.ts: percentChange`
+   and none from a start of nothing. Home's month, on the desktop card (`MonthCard` with
+   `showShares`, which Insights passes too) and the phone top (`HomePhoneTop`), gives
+   spending and what's left as shares of income (`highlights.ts: incomeShareWords`): "64% of
+   income" and "Kept 36% of income". Within income they are two parts of it, from
+   `sharePercents`, so they make 100 and a little spending reads "<1%". Past income,
+   spending reads past 100% and what's left says "Over income by 12%" in words
+   (`ratioPercent`). With no income there is none.

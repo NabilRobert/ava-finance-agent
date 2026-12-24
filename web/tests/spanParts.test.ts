@@ -58,7 +58,7 @@ describe('the summary card on Wawasan', () => {
 
   it('shows the share of income kept only when asked', () => {
     const props = { month: 'December', spent: 770_000, earned: 1_000_000 }
-    expect(mount(MonthCard, { props: { ...props, showKept: true } }).text()).toContain('Kept 23% of income')
+    expect(mount(MonthCard, { props: { ...props, showShares: true } }).text()).toContain('Kept 23% of income')
     expect(mount(MonthCard, { props }).find('[data-test=card-notes]').exists()).toBe(false)
   })
 })

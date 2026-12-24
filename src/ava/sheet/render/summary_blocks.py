@@ -2,8 +2,9 @@
 row per kind, and a total (design, section 2; the preview's preview_summary.py).
 
 Every figure is a formula over the "Aset & Hutang" tab, in the locale's argument separator.
-No formula holds a word: a kind's total points at the row's own Jenis cell and at a hidden
-cell holding the side's word, so a sheet in any language sums the same way.
+No formula holds a word: a kind's total points at the row's own Jenis cell and at hidden
+cells holding the side's word and, under ASET, the group's word (matched against the
+holdings' hidden column Q, D103), so a sheet in any language sums the same way.
 """
 
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from ava.sheet.render.cells import (
     write,
 )
 from ava.sheet.render.holding_rows import FIRST_ROW as HOLDINGS_FIRST_ROW
+from ava.sheet.render.holding_rows import LIQUID_GROUP
 from ava.sheet.render.palette import Palette
 from ava.sheet.render.words import SheetWords
 
@@ -45,13 +47,22 @@ class Sheet:
 
 
 @dataclass(frozen=True)
+class Group:
+    label: str | None  # the sub-band's word, or none
+    kinds: list[str]
+    # The hidden cell holding the group's word, as $I$7, matched against the holdings'
+    # column Q; None for a group of every row of the side (UTANG).
+    group_cell: str | None = None
+
+
+@dataclass(frozen=True)
 class Block:
     left: int
     title: str
     band: str  # the heading band's colour
     on_band: str
     side_cell: str  # the hidden cell holding the side's word, as $I$5
-    groups: list[tuple[str | None, list[str]]]  # a sub-band's label (or none), its kinds
+    groups: list[Group]
 
 
 @dataclass(frozen=True)
@@ -84,16 +95,23 @@ def _sub_band(sheet: Sheet, block: Block, row: int, label: str) -> list[Request]
     ]
 
 
-def _kind_row(sheet: Sheet, block: Block, row: int, kind: str, total_row: int) -> list[Request]:
-    """Jenis; Nilai as column G summed where kind and side match exactly; Porsi of the
-    block's total. SUMPRODUCT's `=` reads no wildcards or comparisons, which SUMIFS would
-    find in a kind named "Saham*" or ">5"."""
+def _kind_row(
+    sheet: Sheet, block: Block, group: Group, kind: str, rows: tuple[int, int]
+) -> list[Request]:
+    """Jenis; Nilai as column G summed where kind, side and (under ASET) group match exactly;
+    Porsi of the block's total. SUMPRODUCT's `=` reads no wildcards or comparisons, which
+    SUMIFS would find in a kind named "Saham*" or ">5". `rows`: this row, the total's row."""
+    row, total_row = rows
     tab, separator = sheet.holdings_tab, sheet.separator
     kind_cell, value_cell = a1(block.left, row), a1(block.left + 1, row)
     total_cell = a1(block.left + 1, total_row, fixed=True)
     first = HOLDINGS_FIRST_ROW + 1  # from the first holding's row down, the header left out
     kinds, sides = f"{tab}!A{first}:A={kind_cell}", f"{tab}!D{first}:D={block.side_cell}"
-    sums = f"=SUMPRODUCT(({kinds})*({sides})*{tab}!G{first}:G)"
+    matches = f"({kinds})*({sides})"
+    if group.group_cell is not None:
+        column = chr(ord("A") + LIQUID_GROUP)
+        matches += f"*({tab}!{column}{first}:{column}={group.group_cell})"
+    sums = f"=SUMPRODUCT({matches}*{tab}!G{first}:G)"
     share = f"=IFERROR({value_cell}/{total_cell}{separator}0)"
     cells = [Cell(kind), Cell(Formula(sums)), Cell(Formula(share))]
     stripe = sheet.palette.sunk if row % 2 else sheet.palette.card
@@ -107,13 +125,13 @@ def _body(
     requests: list[Request] = []
     spans: list[tuple[int, int]] = []
     row = FIRST_ROW + 1
-    for label, kinds in block.groups:
+    for group in block.groups:
         first = row
-        if label is not None:
-            requests += _sub_band(sheet, block, row, label)
+        if group.label is not None:
+            requests += _sub_band(sheet, block, row, group.label)
             row += 1
-        for kind in kinds:
-            requests += _kind_row(sheet, block, row, kind, total_row)
+        for kind in group.kinds:
+            requests += _kind_row(sheet, block, group, kind, (row, total_row))
             row += 1
         spans.append((first, row - 1))
     return requests, spans
@@ -147,7 +165,7 @@ def _total(sheet: Sheet, block: Block, total_row: int, words: SheetWords) -> lis
 
 def block_requests(sheet: Sheet, block: Block, words: SheetWords) -> PlacedBlock:
     """The heading band, the body, then the total, which every Porsi divides by."""
-    body_rows = sum(len(kinds) + (label is not None) for label, kinds in block.groups)
+    body_rows = sum(len(group.kinds) + (group.label is not None) for group in block.groups)
     total_row = FIRST_ROW + 1 + body_rows
     headings = [block.title, words.value_heading.format(symbol=sheet.symbol), words.share_heading]
     heading_look = background(block.band) | text_look(block.on_band, bold=True)

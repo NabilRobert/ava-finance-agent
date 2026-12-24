@@ -18,6 +18,7 @@ FIXED_KIND_NAMES: Final[dict[str, dict[str, str]]] = {
     "en": {
         HoldingKind.CASH: "Cash",
         HoldingKind.SAVINGS: "Savings",
+        HoldingKind.BONDS: "Bonds",
         HoldingKind.E_WALLET: "E-wallet",
         HoldingKind.FOREIGN_CURRENCY: "Foreign currency",
         HoldingKind.GOLD: "Gold",
@@ -31,6 +32,7 @@ FIXED_KIND_NAMES: Final[dict[str, dict[str, str]]] = {
     "id": {
         HoldingKind.CASH: "Tunai",
         HoldingKind.SAVINGS: "Tabungan",
+        HoldingKind.BONDS: "Obligasi",
         HoldingKind.E_WALLET: "Dompet digital",
         HoldingKind.FOREIGN_CURRENCY: "Valuta asing",
         HoldingKind.GOLD: "Emas",
@@ -44,6 +46,7 @@ FIXED_KIND_NAMES: Final[dict[str, dict[str, str]]] = {
     "ja": {
         HoldingKind.CASH: "現金",
         HoldingKind.SAVINGS: "預金",
+        HoldingKind.BONDS: "債券",
         HoldingKind.E_WALLET: "電子マネー",
         HoldingKind.FOREIGN_CURRENCY: "外貨",
         HoldingKind.GOLD: "金",

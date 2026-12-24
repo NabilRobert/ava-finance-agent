@@ -74,3 +74,9 @@
 {"text": "dolar singapura 200", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "SGD", "amount": 20000}
 {"text": "hutang 500 dolar", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "USD", "amount": 50000}
 {"text": "$1,500.50", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 150050}
+{"text": "nonton james bond 50rb", "outcome": "not_holding", "note": "a film: bond alone is not a holding word (bug 107)"}
+{"text": "tiket film bond 50rb", "outcome": "not_holding", "note": "a film ticket"}
+{"text": "kertas bond 25rb", "outcome": "not_holding", "note": "bond paper"}
+{"text": "bond paper 30rb", "outcome": "not_holding", "note": "bond paper"}
+{"text": "aset bonds 2000000", "outcome": "holding", "side": "owned", "kind": "bonds", "unit": "IDR", "amount": 2000000, "note": "bonds counts after aset, as yen does"}
+{"text": "punya bond 5jt", "outcome": "holding", "side": "owned", "kind": "bonds", "unit": "IDR", "amount": 5000000}

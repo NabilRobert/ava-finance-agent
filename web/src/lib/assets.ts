@@ -95,6 +95,7 @@ export interface HoldingDetail {
   purchase_price_minor: number | null
   purchase_currency: string | null
   purchase_on: string | null
+  is_liquid_chosen: boolean | null // its own liquid answer (D103); null: it follows its kind
   amounts: AmountRow[] // newest first
   line: WorthLine | null // today's line; null once closed
 }
@@ -125,6 +126,7 @@ export interface HoldingChange {
   purchase_currency?: string | null
   purchase_on?: string | null
   yearly_rate_bps?: number | null
+  is_liquid?: boolean | null // this holding alone (D103); null: it follows its kind again
 }
 
 export interface DeletionFacts {

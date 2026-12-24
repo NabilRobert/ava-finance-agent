@@ -3549,6 +3549,51 @@ name, which a pause mustn't); a history table of freezes (rejected for now: the 
 line with the Yosan id is enough at this size); stopping the 90-day purges during a Freeze
 (rejected: a pause stops new use, not the agreed retention).
 
+## D103: Liquid is the person's call, per kind and per holding; bonds are a fixed kind (settled 2026-12-24)
+
+**Context.** D95 fixed which kinds are liquid. A bond sells within days, yet Yosan had no
+bonds kind: one written in chat landed under Lainnya, counted non-liquid. And what is
+"easily turned into cash" differs between people and between holdings of one kind.
+
+**Decision.**
+- **Bonds** (`bonds`: Obligasi, Bonds, 債券) join the fixed owned kinds, liquid by default
+  (`LIQUID_KINDS`), valued by hand like savings. The chat reads "obligasi", "sukuk", "SBN",
+  債券 and 国債 as bonds (`parsing/holding_words.py`), and "bond(s)" only after "aset" or a
+  have-word ("punya bond 5jt"), as yen: alone it is a film or paper ("nonton james bond
+  50rb" is spending).
+- **Yosan's kind is marked when one of the person's own has its name** ("Obligasi
+  (Yosan)"), in the bot's kind buttons and the web's pickers, lists and "By kind": an own
+  "Obligasi" made before D103 stays, as names are only checked when made or renamed.
+- **A switch per owned fixed kind,** in Account beside the person's own kinds' switch:
+  `kind_liquidity`, one row per kind they changed (none keeps the default). A loan has no
+  switch (`not_owned`, 422).
+- **A switch per holding,** in its drawer: `holdings.is_liquid`, null to follow its kind.
+  It comes first, then the kind's answer, then the default; what is owed is never liquid,
+  and an owed holding keeps no answer.
+- **Nothing stored changes.** Migration 0065 only adds the table, the column and `bonds` to
+  the kinds' CHECKs. Undone, it puts bonds back as Lainnya and asks a bonds draft's kind
+  again, the kind in its saved changes included (`tests/repo/test_migration_0065.py`). `kind_liquidity`
+  has row security like `custom_holding_kinds`, and a change to it makes the person's sheet
+  due and raises their Ask answers' version, as a custom kind's switch does. A holding already under Lainnya, or under a person's own "Obligasi"
+  kind, counts as before until its owner moves it or flips a switch. A person's own kind
+  named like a fixed one stays, as names are only checked when made or renamed.
+- Both switches are settings, so a Freeze (D102) leaves them open. A holdings deletion
+  takes the kind answers with the rest (`holdings/deletion.py`, `restore_list.py`).
+- **The Google Sheet follows the same rule.** Its summary asks `worth.is_liquid`, not the
+  cash-like list it had, and its note names the kinds liquid for that person. Aset &
+  Hutang gains a hidden column Q with each owned row's group word, which the summary's
+  kind rows also match, so a kind whose holdings answer differently has a row under each
+  heading, as on the Assets page. Q, not P, since P is A6b's row key. Each write clears
+  and redraws the tab, so existing sheets get Q on their next update, with no migration.
+  Considered: fixed values for a split kind's two rows (rejected: they wouldn't follow the
+  person's sheet edits in A6b), or putting a split kind under one heading (rejected: the
+  Liquid figure would disagree with the Assets page).
+
+**Considered.** A migration guessing which Lainnya holdings are bonds (rejected: it
+rewrites people's data on a guess); per kind only or per holding only (the person chose
+both: a kind's answer for the usual case, a holding's for the odd one out); bonds as
+non-liquid (rejected: government bonds sell on the secondary market within days).
+
 ## D104: A web sign-up can be cancelled before it connects a chat (settled 2026-12-24)
 
 **Context.** Two sign-up bugs from the first deploy with WEB_SIGNUP_ON. Bug 111: Connect

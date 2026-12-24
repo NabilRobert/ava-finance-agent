@@ -68,10 +68,14 @@ at each step.
 | [Assets on the web](guide/assets-web.md) | The Add form and the drawer (slice A3) |
 | [A person's own asset kinds](guide/asset-kinds.md) | From "+ Jenis baru" to a moved holding (D61) |
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
+| [Liquid switches, bonds and percentages](guide/liquid-bonds-percents.md) | From the drawer's Liquid switch to the shares on Assets and Home (D103) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
+| [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
+| [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
+| [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.

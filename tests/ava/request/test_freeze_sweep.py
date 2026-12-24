@@ -38,6 +38,7 @@ CORRECTIONS: set[Route] = {
     ("DELETE", "/v1/people/{user_id}/holdings/deletion"),
     ("PATCH", "/v1/people/{user_id}/holdings/kinds/{kind_id}"),
     ("DELETE", "/v1/people/{user_id}/holdings/kinds/{kind_id}"),
+    ("PUT", "/v1/people/{user_id}/holdings/kinds/fixed/{kind}"),
     ("POST", "/v1/people/{user_id}/reports"),
     ("DELETE", "/v1/holdings/drafts/{draft_id}"),
     ("PATCH", "/v1/people/{user_id}/holdings/{holding_id}"),

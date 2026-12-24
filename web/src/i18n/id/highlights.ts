@@ -8,6 +8,7 @@ const highlights = {
     pace: 'Laju bulan ini',
     paceNote: 'Pengeluaran yang terkumpul per tanggal',
     paceSummary: 'Tanggal {day}: {amount}. {prev} di tanggal yang sama {prevSoFar}, sebulan penuh {prevTotal}.',
+    paceChange: '{change} dibanding tanggal yang sama di {prev}.',
     paceAria:
       'Pengeluaran kumulatif: {month} {amount} sampai tanggal {day}, {prev} {prevSoFar} di tanggal yang sama dan {prevTotal} sebulan penuh',
   },
@@ -18,7 +19,9 @@ const highlights = {
     changeBy: '{amount} dari {month}',
     legend: { now: 'Rentang ini', yearAgo: 'Setahun sebelumnya' },
     totalVsYearAgo: '{pct}% vs tahun lalu',
-    kept: 'Tersisa {pct}% dari pemasukan',
+    kept: 'Tersisa {pct} dari pemasukan',
+    spentOfIncome: '{pct} dari pemasukan',
+    overBy: 'Melebihi pemasukan {pct}',
     stats: {
       topCategory: 'Kategori terbesar',
       biggest: { spending: 'Pengeluaran terbesar', income: 'Pemasukan terbesar' },

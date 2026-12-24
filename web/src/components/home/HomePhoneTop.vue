@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // The top of Home on a phone, personal view (board Main): the brand header with what's left
-// this month, the income and spending tiles overlapping its bottom edge, the band to
+// this month and its share of income, the income and spending tiles overlapping its bottom
+// edge (spending with its share of income), the band to
 // Wawasan, and the button to add an entry (the bottom bar's middle button is Ask).
 // isLoading: the figures show as zeros and roll in once the month has loaded. isFrozen: the
 // account is paused (D102), so the add button goes.
 import { ArrowDownLeft, ArrowUpRight, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { incomeShareWords } from '@/lib/highlights'
 import { moneyText } from '@/lib/money'
 import StatTiles, { type StatTile } from '@/components/ui/StatTiles.vue'
 import HomeHero from './HomeHero.vue'
@@ -27,6 +29,10 @@ const props = defineProps<{
   isFrozen?: boolean
 }>()
 const { t } = useI18n()
+// None while loading: the zeros there aren't the month's yet.
+const shares = computed(() =>
+  props.isLoading ? { spent: null, outcome: null } : incomeShareWords(props.earned, props.spent, t),
+)
 const tiles = computed<StatTile[]>(() => [
   {
     key: 'income',
@@ -39,6 +45,7 @@ const tiles = computed<StatTile[]>(() => [
     key: 'spending',
     label: t('common.spending'),
     value: moneyText(props.spent, props.currency, props.isLoading),
+    note: shares.value.spent ?? undefined,
     tone: 'neg',
     icon: ArrowUpRight,
   },
@@ -54,6 +61,7 @@ const tiles = computed<StatTile[]>(() => [
         :leftover="earned - spent"
         :currency="currency"
         :change="change"
+        :outcome="shares.outcome"
         :is-loading="isLoading"
       />
     </HomeHero>

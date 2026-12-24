@@ -4,9 +4,11 @@ export default {
   assets: {
     add: 'Tambah',
     addLong: 'Tambah aset',
+    kindTwin: '{name} (Yosan)', // Yosan's kind, when one of the person's own has its name
     kinds: {
       cash: 'Tunai',
       savings: 'Tabungan',
+      bonds: 'Obligasi',
       e_wallet: 'Dompet digital',
       foreign_currency: 'Valuta asing',
       gold: 'Emas',
@@ -35,6 +37,7 @@ export default {
     card: {
       day: 'Kekayaan bersih · {day}',
       excluded: 'Tidak termasuk {n} aset: belum ada harga',
+      owedShare: '{pct} dari yang dimiliki', // what is owed against what is owned
       empty: 'Belum ada aset. Angka ini terisi sendiri begitu kamu menambah yang kamu miliki atau utang.',
     },
     liquid: {
@@ -46,6 +49,12 @@ export default {
       note: 'Likuid berarti uang yang bisa dipakai sekarang, atau dijual dalam beberapa hari. Persentasenya dari yang dimiliki.',
       switch: 'Likuid',
       switchNote: 'Bisa dipakai sekarang, atau dijual dalam beberapa hari',
+      fixedTitle: 'Jenis bawaan Yosan',
+      fixedNote: 'Jenis bawaan Yosan mana yang terhitung likuid untukmu. Tiap aset tetap bisa diatur sendiri.',
+      switchFor: 'Likuid: {kind}',
+      followsKind: 'Mengikuti jenisnya',
+      ownChoice: 'Diatur untuk aset ini saja',
+      followKind: 'Ikuti jenisnya',
     },
     byKind: { title: 'Menurut jenis', label: 'Bagian tiap jenis dari yang dimiliki' },
     history: {
@@ -53,6 +62,7 @@ export default {
       note: 'akhir bulan + hari ini',
       today: 'Hari ini',
       summary: '{first} di {month}, {now} hari ini',
+      summaryChange: '{first} di {month}, {now} hari ini ({change})',
       onlyToday: '{now} hari ini',
       label: 'Kekayaan bersih tiap akhir bulan sejak {month}, dari {first} ke {now}',
     },

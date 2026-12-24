@@ -70,10 +70,18 @@ class HoldingKindsResponse(BaseModel):
     one of the person's may take."""
 
     fixed: dict[HoldingSide, list[HoldingKind]]  # the fixed kinds of each side
+    fixed_liquid: dict[HoldingKind, bool]  # each owned fixed kind: liquid for them (D103)
     custom: list[CustomKindResponse]  # the person's own, A to Z
     colours: list[str]
     icons: list[str]
     max_custom: int  # how many of their own a person may have
+
+
+class FixedKindLiquidityResponse(BaseModel):
+    """An owned fixed kind's liquid answer, just chosen (D103)."""
+
+    kind: HoldingKind
+    is_liquid: bool
 
 
 class KindResponse(BaseModel):
@@ -203,6 +211,7 @@ class HoldingDetailResponse(BaseModel):
     purchase_price_minor: int | None
     purchase_currency: str | None
     purchase_on: date | None
+    is_liquid_chosen: bool | None  # its own liquid answer (D103); None: it follows its kind
     amounts: list[HoldingAmountResponse]
     line: WorthLineResponse | None  # None once it is closed
 

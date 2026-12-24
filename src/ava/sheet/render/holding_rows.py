@@ -3,7 +3,8 @@
 Values come from the worth function's lines (D54), never worked out again, so a sum over
 column G gives Yosan's own totals. A holding with no line today (closed, or not yet added)
 has a blank value, and so does one with no price yet. The row key (P), the ✏️ marks and the
-pending cells come with sheet edits (A6b). The tab's looks are in holdings.py.
+pending cells come with sheet edits (A6b). Q, hidden, holds each owned row's liquid group
+word for the summary's formulas (D103). The tab's looks are in holdings.py.
 """
 
 import re
@@ -30,6 +31,9 @@ FIRST_ROW = HEADER_ROW + 1
 COLUMN_COUNT = 15  # A to O
 (KIND, NAME, DESCRIPTION, SIDE, AMOUNT, UNIT, VALUE, PRICE, PRICE_DAY, RATE,
  PURCHASE_PRICE, PURCHASE_DAY, ADDED, CLOSED, NOTE) = range(COLUMN_COUNT)  # fmt: skip
+# Hidden, past A6b's row key (P): "LIKUID" or "NON-LIKUID" on each owned row, so the summary
+# can split one kind between its two groups when its holdings answer differently (D103).
+LIQUID_GROUP = 16  # Q
 WRAPPED_COLUMNS = (KIND, NAME, DESCRIPTION, NOTE)  # free text wraps, its row grows
 DATE_COLUMNS = (PRICE_DAY, PURCHASE_DAY, ADDED, CLOSED)
 MAX_PRICE_PLACES = 6  # a yen home's rupiah rate is about 0.0094

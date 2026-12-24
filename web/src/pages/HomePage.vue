@@ -219,6 +219,7 @@ watch(() => session.businessId, loadAll)
           :spent="spent"
           :earned="earned"
           :currency="currency"
+          show-shares
           large
           :is-loading="!list"
         />

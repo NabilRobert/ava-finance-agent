@@ -167,13 +167,14 @@ flowchart TD
    email, the acceptance and the email clause in one transaction
    (`src/ava/signin/email_signup.py: sign_up_by_email`), and the browser gets a real
    session. The request that opened the account then sends one welcome email, after
-   its transaction ends (D99, `src/ava/api/email_signup.py: _send_welcome`, words in
+   its transaction ends (D99, [the welcome email](welcome-email.md), `src/ava/api/email_signup.py: _send_welcome`, words in
    `src/ava/signin/welcome_email.py`): the step left, to connect a chat within 7 days,
    in the language and theme the page showed (`agreement.ts: acceptAgreement` sends
    `style`). A retry or a second tab sends none, and a refused send is only logged. The
    account then connects a chat, below.
    **Connect Telegram (D73):** an email account stays pending until it has a chat (a web
-   sign-up, or one opened before D92).
+   sign-up, or one opened before D92). Its way out (Sign out, Cancel sign-up) and its
+   panel for another device are in [Cancelling a web sign-up](cancel-signup.md) (D104).
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/signin/chat_connect.py`) and
    the page opens `t.me/<bot>?start=connect_<token>`. The bot
    (`src/bot/connect_chat.py`) asks "Connect this Telegram to r***@gmail.com?";

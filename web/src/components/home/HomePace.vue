@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // "Laju bulan ini" on Home's desktop (board Desktop): this month's spending added up day by
-// day against all of last month, with the two totals at today in a sentence under the chart.
+// day against all of last month, with the two totals at today in a sentence under the chart
+// and, when last month had spending by then, the change as a percent.
 // It loads its own day totals, from last month's first day to today, so Home's other
 // requests stay as they are. Its legend's items hide either line.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -8,6 +9,8 @@ import { useI18n } from 'vue-i18n'
 import { runningTotals } from '@/lib/chart'
 import { monthName } from '@/lib/dates'
 import { loadTotals } from '@/lib/entries'
+import { percentChange } from '@/lib/highlights'
+import { formatSignedPercent } from '@/lib/holdingLines'
 import { formatMoney } from '@/lib/money'
 import { addMonths, lastDayOf } from '@/lib/month'
 import { useToday } from '@/lib/today'
@@ -30,6 +33,12 @@ const daysLastMonth = computed(() => Number(lastDayOf(lastMonth.value).slice(8, 
 
 const soFar = computed(() => runningTotals(totals.value ?? [], thisMonth.value, today.value, props.currency))
 const last = computed(() => runningTotals(totals.value ?? [], lastMonth.value, daysLastMonth.value, props.currency))
+// This month so far against last month by the same day; null with nothing then to compare.
+const change = computed(() => {
+  const prevSoFar = last.value[Math.min(today.value, daysLastMonth.value) - 1] ?? 0
+  const percent = percentChange(soFar.value.at(-1) ?? 0, prevSoFar)
+  return percent === null ? null : formatSignedPercent(percent, locale.value, 0)
+})
 const words = computed(() => {
   const money = (value: number): string => formatMoney(value, props.currency)
   return {
@@ -102,5 +111,8 @@ const legend = computed<LegendItem[]>(() => [
       <template #prevSoFar>{{ words.prevSoFar }}</template>
       <template #prevTotal>{{ words.prevTotal }}</template>
     </i18n-t>
+    <p v-if="change" class="m-0 -mt-1 text-sm text-muted" data-test="pace-change">
+      {{ $t('charts.paceChange', { change, prev: words.prev }) }}
+    </p>
   </section>
 </template>

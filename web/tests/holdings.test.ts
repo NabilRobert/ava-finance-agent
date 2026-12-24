@@ -106,9 +106,9 @@ describe('the breakdown by kind', () => {
     ])
   })
 
-  it('shows what is owed below zero, without a share', () => {
+  it('shows what is owed below zero, with its share of what is owed', () => {
     const owed = kindShares(worth).find((share) => share.side === 'owed')
-    expect(owed).toMatchObject({ kind: 'loan', value: -300, percent: null })
+    expect(owed).toMatchObject({ kind: 'loan', value: -300, percent: 100 })
   })
 })
 
@@ -131,9 +131,14 @@ describe("a line's marks", () => {
 describe('the history sentence', () => {
   const point = (day: string, net: number) => ({ day, owned: net, owed: 0, net, excluded: 0 })
 
-  it('says where it started and where it is today', () => {
+  it('says where it started, where it is today and the change between', () => {
     const points = [point('2026-03-31', 341_200_000), point('2026-12-14', 378_300_000)]
-    expect(historySummary(points, t, 'en', 'IDR')).toBe('Rp341.2m in March, Rp378.3m today')
+    expect(historySummary(points, t, 'en', 'IDR')).toBe('Rp341.2m in March, Rp378.3m today (+11%)')
+  })
+
+  it('gives no change from a start of nothing', () => {
+    const points = [point('2026-03-31', 0), point('2026-12-14', 5_000_000)]
+    expect(historySummary(points, t, 'en', 'IDR')).toBe('Rp0 in March, Rp5m today')
   })
 
   it('says only today when there is one point', () => {

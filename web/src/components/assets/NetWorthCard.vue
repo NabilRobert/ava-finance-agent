@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Net worth on the brand card (boards Aset, DesktopAset, AsetEmpty): the day it's for, the
-// figure rolling in like an odometer, what is owned and owed under it, and how many holdings
+// figure rolling in like an odometer, what is owned and owed under it (with what is owed as
+// a percent of what is owned), and how many holdings
 // are left out for want of a price (D54: nothing is made up). `emptyNote` replaces the owned
 // and owed line before there are any holdings.
 import { Info } from 'lucide-vue-next'
@@ -8,6 +9,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney, type Currency } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
+import { percentText, ratioPercent } from '@/lib/shares'
 import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 const props = defineProps<{
@@ -19,8 +21,13 @@ const props = defineProps<{
   currency: Currency
   emptyNote?: string
 }>()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const dayText = computed(() => dayWithYear(props.day, locale.value))
+// What is owed against what is owned, not a share of it: it can pass 100%.
+const owedShare = computed(() => {
+  const percent = ratioPercent(props.owed, props.owned)
+  return percent === null || props.owed === 0 ? null : t('assets.card.owedShare', { pct: percentText(percent, t) })
+})
 </script>
 
 <template>
@@ -43,6 +50,9 @@ const dayText = computed(() => dayWithYear(props.day, locale.value))
       <span class="flex flex-col gap-0.5">
         <span class="text-sm font-medium text-on-brand-muted">{{ $t('assets.sides.owed') }}</span>
         <span class="text-neg-on-brand" data-test="owed">{{ formatMoney(owed, currency) }}</span>
+        <span v-if="owedShare" class="text-[13px] font-semibold text-on-brand-muted" data-test="owed-share">{{
+          owedShare
+        }}</span>
       </span>
     </div>
     <span

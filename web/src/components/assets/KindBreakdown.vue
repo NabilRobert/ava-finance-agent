@@ -2,11 +2,12 @@
 // "Menurut jenis" (board Aset): what is owned, by kind, as one bar of shares that grows in
 // (chart-motion.css: cs-grow), then each kind with its value and its share of the owned
 // total, grouped under "Liquid" and "Non-liquid" with each group's total and share (D95), and
-// a line on what liquid means; what is owed follows under a line, below zero and in the
+// a line on what liquid means; what is owed follows under a line, below zero, in the
 // danger colour. A custom kind (D61) is its own row, by its name and in its own colour.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Worth } from '@/lib/assets'
+import { fixedKindName } from '@/lib/customKinds'
 import { kindShares, liquidParts, type KindShare, type LiquidPart } from '@/lib/holdingLines'
 import { formatMoney } from '@/lib/money'
 import { percentText } from '@/lib/shares'
@@ -25,6 +26,9 @@ const MIN_SEGMENT_PX = 3 // a tiny share still shows as a sliver
 const props = defineProps<{ worth: Worth }>()
 const { t } = useI18n()
 const shares = computed(() => kindShares(props.worth))
+// A kind as the person knows it: their own kind's name, or Yosan's word for it.
+const kindLabel = (share: KindShare): string =>
+  share.customKind?.name ?? fixedKindName(share.kind, props.worth.custom_kinds, t)
 const ownedShares = computed(() => shares.value.filter((share) => share.side === 'owned'))
 const owedShares = computed(() => shares.value.filter((share) => share.side === 'owed'))
 
@@ -36,7 +40,7 @@ const rows = computed<Row[]>(() => {
     const inGroup = ownedShares.value.filter((share) => share.isLiquid === isLiquid)
     if (!inGroup.length) continue
     listed.push({ key: `group-${part.key}`, part })
-    for (const share of inGroup) listed.push({ key: `owned-${share.key}`, share })
+    for (const share of inGroup) listed.push({ key: `owned-${share.key}-${part.key}`, share })
   }
   owedShares.value.forEach((share, index) => {
     listed.push({ key: `owed-${share.key}`, share, isFirstOwed: index === 0 && listed.length > 0 })
@@ -56,7 +60,9 @@ const rows = computed<Row[]>(() => {
     >
       <span
         v-for="(share, index) in ownedShares"
-        :key="share.key"
+        :key="`${share.key}-${share.isLiquid}`"
+        :title="`${kindLabel(share)} · ${percentText(share.percent, t)}`"
+        :data-test="`segment-${share.key}`"
         :style="{
           width: `${share.width}%`,
           minWidth: `${MIN_SEGMENT_PX}px`,
@@ -83,13 +89,11 @@ const rows = computed<Row[]>(() => {
           :data-test="`kind-${row.share.key}`"
         >
           <span class="size-2.5 rounded-[3px]" :style="{ background: row.share.colour }" />
-          <span class="truncate">{{ row.share.customKind?.name ?? $t(`assets.kinds.${row.share.kind}`) }}</span>
+          <span class="truncate">{{ kindLabel(row.share) }}</span>
           <span class="font-semibold" :class="row.share.side === 'owed' ? 'text-neg' : ''">{{
             formatMoney(row.share.value, worth.home_currency)
           }}</span>
-          <span class="text-right text-muted">{{
-            row.share.percent === null ? '' : percentText(row.share.percent, t)
-          }}</span>
+          <span class="text-right text-muted">{{ percentText(row.share.percent, t) }}</span>
         </li>
       </template>
     </ul>

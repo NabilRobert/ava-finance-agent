@@ -32,6 +32,7 @@ from ava.parsing.holding_words import (
     CURRENCY_WORDS,
     HAVE_WORDS,
     HOLDING_KINDS,
+    PLAIN_HOLDING_KINDS,
     QUESTION_WORDS,
     SPENDING_WORDS,
     TRADE_WORDS,
@@ -105,12 +106,14 @@ def _has_name(cleaned: str, name: str) -> bool:
     return bool(word) and _has(cleaned, word)
 
 
-def _kind_of(cleaned: str, own_kinds: OwnKinds) -> KindFound | None:
+def _kind_of(cleaned: str, own_kinds: OwnKinds, is_plainly_a_holding: bool) -> KindFound | None:
     """The kind of the longest holding word in the text, the person's own kinds' names
-    among them; a custom name, then the list's order, breaks a tie."""
+    among them, and PLAIN_HOLDING_KINDS' words when the message is plainly a holding; a
+    custom name, then the list's order, breaks a tie."""
+    kinds = HOLDING_KINDS + (PLAIN_HOLDING_KINDS if is_plainly_a_holding else ())
     found: list[tuple[int, int, KindFound]] = [
         (len(word), -order, KindFound(kind, side))
-        for order, (kind, side, words) in enumerate(HOLDING_KINDS)
+        for order, (kind, side, words) in enumerate(kinds)
         for word in words
         if _has(cleaned, word)
     ]
@@ -188,7 +191,9 @@ def read_holding(
     if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
-    found = _kind_of(body, own_kinds if is_plain else _not_spending(own_kinds))
+    found = _kind_of(
+        body, own_kinds if is_plain else _not_spending(own_kinds), is_plain or has_have
+    )
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
         return None

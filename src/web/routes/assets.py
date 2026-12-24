@@ -16,6 +16,7 @@ GET    /api/assets/kinds                            the fixed kinds and the pers
 POST   /api/assets/kinds                            add one of their own
 PATCH  /api/assets/kinds/{id}                       rename, recolour or change its icon
 DELETE /api/assets/kinds/{id}?move_to=              delete it, moving its holdings
+PUT    /api/assets/kinds/fixed/{kind}               whether a fixed kind is liquid (D103)
 GET    /api/assets/deletion                         what deleting takes, and any deadline
 POST   /api/assets/deletion                         switch off and delete after the grace
 DELETE /api/assets/deletion                         undo it
@@ -41,10 +42,12 @@ from ava.holdings.fields import (
     CloseFields,
     HoldingChangeFields,
     KindChangeFields,
+    KindLiquidityFields,
     NewAmountFields,
     NewHoldingFields,
     NewKindFields,
 )
+from ava.metadata.vocabulary import HoldingKind
 from web.routes.entries import WEB_CHANNEL
 from web.sessions import Change, Person, SignedIn
 from web.state import forwarded, web_state
@@ -201,6 +204,14 @@ async def delete_kind(
     ava = web_state(request).ava
     path = _people_path(person, f"/holdings/kinds/{kind_id}")
     return forwarded(await ava.call("DELETE", path, params={"move_to": move_to}))
+
+
+@router.put("/api/assets/kinds/fixed/{kind}")
+async def choose_kind_liquidity(
+    request: Request, person: Change, kind: HoldingKind, body: KindLiquidityFields
+) -> JSONResponse:
+    path = _people_path(person, f"/holdings/kinds/fixed/{kind.value}")
+    return await _passed(request, "PUT", path, _sent(body))
 
 
 @router.get("/api/assets/deletion")

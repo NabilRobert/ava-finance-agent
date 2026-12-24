@@ -3,7 +3,8 @@
 // ("Rp341,2 jt di Maret, Rp378,3 jt hari ini").
 import type { WorthPoint } from './assets'
 import { monthName, shortMonth } from './dates'
-import type { Translate } from './holdingLines'
+import { percentChange } from './highlights'
+import { formatSignedPercent, type Translate } from './holdingLines'
 import { formatCompact, type Currency } from './money'
 import type { Lang } from './preferences'
 
@@ -47,11 +48,15 @@ function wordsOf(points: WorthPoint[], lang: Lang, home: Currency): HistoryWords
   }
 }
 
-// The sentence over the line: where it started and where it is today.
+// The sentence over the line: where it started and where it is today, and the change between
+// as a percent when there is one to give (none from a net worth of nothing).
 export function historySummary(points: WorthPoint[], t: Translate, lang: Lang, home: Currency): string {
   const words = wordsOf(points, lang, home)
   if (!words) return ''
-  return points.length > 1 ? t('assets.history.summary', { ...words }) : t('assets.history.onlyToday', { ...words })
+  if (points.length < 2) return t('assets.history.onlyToday', { ...words })
+  const change = percentChange(points.at(-1)?.net ?? 0, points[0]?.net ?? 0)
+  if (change === null) return t('assets.history.summary', { ...words })
+  return t('assets.history.summaryChange', { ...words, change: formatSignedPercent(change, lang, 0) })
 }
 
 // What a screen reader hears for the whole line.

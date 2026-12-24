@@ -179,8 +179,9 @@ marks a column the person may change (see "Edits in the sheet" below).
 | N | ✏️ Ditutup | Closed | 終了日 | `closed_on`, with a date picker. Closed holdings stay on the tab (AS8) |
 | O | Catatan Yosan | Yosan's note | Yosanの注記 | "perkiraan (+8%/thn)", "harga 4 hari lalu", "belum ada harga", or blank |
 | P | (hidden) | | | a short row key such as `h7`, never an internal id, so Yosan knows each row after the person sorts |
+| Q | (hidden) | | | the row's liquid group word, "LIKUID" or "NON-LIKUID", blank for what is owed; the summary's kind rows match it (D103) |
 
-Columns Yosan works out (D, F to I, M, O, P) are protected with Google's "warning only"
+Columns Yosan works out (D, F to I, M, O, P, Q) are protected with Google's "warning only"
 setting: editing one asks first.
 
 **The description is a new field on a holding,** not only a sheet column:

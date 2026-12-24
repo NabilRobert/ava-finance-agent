@@ -46,6 +46,7 @@ class HoldingColumnChanges(TypedDict, total=False):
     purchase_currency: str | None
     purchase_on: date | None
     yearly_rate_bps: int | None
+    is_liquid: bool | None  # None: follows its kind again (D103)
 
 
 class NoSuchHoldingError(Exception):
@@ -173,6 +174,8 @@ async def change_holding(
 ) -> None:
     row = await locked_holding(connection, ref)
     sent = _set_fields(change)
+    if row.side == HoldingSide.OWED:
+        sent.pop("is_liquid", None)  # what is owed is never liquid (D95), so it keeps no answer
     values: HoldingColumnChanges = {**sent, **kind_in_step(sent.get(CUSTOM_KIND), sent)}
     kind = values.get("kind", row.kind)
     rate = values.get("yearly_rate_bps", row.yearly_rate_bps)

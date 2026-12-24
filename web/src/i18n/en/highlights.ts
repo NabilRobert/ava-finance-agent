@@ -9,6 +9,7 @@ const highlights: typeof highlightsId = {
     pace: 'This month’s pace',
     paceNote: 'Spending added up by date',
     paceSummary: 'Day {day}: {amount}. {prev} on the same day {prevSoFar}, the whole month {prevTotal}.',
+    paceChange: '{change} against the same day in {prev}.',
     paceAria:
       'Spending added up: {month} {amount} to day {day}, {prev} {prevSoFar} on the same day and {prevTotal} for the whole month',
   },
@@ -19,7 +20,9 @@ const highlights: typeof highlightsId = {
     changeBy: '{amount} vs {month}',
     legend: { now: 'This span', yearAgo: 'A year earlier' },
     totalVsYearAgo: '{pct}% vs a year ago',
-    kept: 'Kept {pct}% of income',
+    kept: 'Kept {pct} of income',
+    spentOfIncome: '{pct} of income',
+    overBy: 'Over income by {pct}',
     stats: {
       topCategory: 'Biggest category',
       biggest: { spending: 'Biggest expense', income: 'Biggest income' },

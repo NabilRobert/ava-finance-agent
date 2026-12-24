@@ -39,7 +39,7 @@ def _held(
         yearly_rate_bps=None,
         amounts=[(date(2026, 1, 1), value)],
         custom_kind_id=None if custom_liquid is None else uuid.uuid4(),
-        is_custom_kind_liquid=bool(custom_liquid),
+        is_kind_liquid=custom_liquid,
     )
 
 

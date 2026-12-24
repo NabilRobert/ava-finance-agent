@@ -26,6 +26,7 @@ from ava.content.asset_tables import (
     holding_deletions,
     holding_drafts,
     holdings,
+    kind_liquidity,
 )
 from ava.content.tables import users
 from ava.deletion.owners import GRACE_PERIOD, MAX_DELETIONS_PER_DAY
@@ -148,6 +149,7 @@ async def delete_holdings_now(owner_engine: AsyncEngine, user_id: uuid.UUID, now
         await connection.execute(
             delete(custom_holding_kinds).where(custom_holding_kinds.c.user_id == user_id)
         )
+        await connection.execute(delete(kind_liquidity).where(kind_liquidity.c.user_id == user_id))
         await connection.execute(
             update(holding_deletions)
             .where(holding_deletions.c.user_id == user_id)

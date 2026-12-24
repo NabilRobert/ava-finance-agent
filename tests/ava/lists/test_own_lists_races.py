@@ -125,10 +125,10 @@ async def test_a_kind_renamed_to_a_name_being_added_is_refused_as_taken(
         kripto = await add_kind(connection, user_id, NewKind("kripto", HoldingSide.OWNED))
 
     async def rename(connection: AsyncConnection) -> object:
-        changes = KindChanges(name="obligasi")
+        changes = KindChanges(name="perangko")
         return await change_kind(connection, user_id, kripto.kind_id, changes)
 
-    first = _add_kind(user_id, "obligasi")
+    first = _add_kind(user_id, "perangko")
     assert await _overlapping(databases, user_id, first, rename) == "name_taken"
 
 

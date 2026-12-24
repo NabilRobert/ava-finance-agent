@@ -69,6 +69,14 @@ class HoldingChangeFields(BaseModel):
     purchase_currency: str | None = None
     purchase_on: BoundedDay | None = None
     yearly_rate_bps: YearlyRate | None = None
+    # Liquid or not for this holding alone (D103); null follows its kind again.
+    is_liquid: bool | None = None
+
+
+class KindLiquidityFields(BaseModel):
+    """Whether an owned fixed kind counts as liquid for the person (D103)."""
+
+    is_liquid: bool
 
 
 class NewAmountFields(BaseModel):
