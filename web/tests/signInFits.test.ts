@@ -207,6 +207,16 @@ describe('the choice and the Create way', () => {
     expect(page.get('[data-test=or-line]').classes()).toContain('short:hidden')
   })
 
+  // Measured in Chrome: the points made a 667px phone and an 844x390 sideways one scroll,
+  // while a short desktop (800x600, 1280x690) has room for them under the lead line.
+  it('keeps only the lead line of what Yosan is on a short phone and a sideways one', async () => {
+    const page = await stepOf(null)
+    const points = page.get('[data-test=what-yosan-is-points]').classes()
+    expect(points).toEqual(expect.arrayContaining(['short:max-md:hidden', 'low:hidden']))
+    expect(points).not.toContain('short:hidden')
+    expect(page.get('[data-test=what-yosan-is] p').classes().join(' ')).not.toMatch(/hidden/)
+  })
+
   it('keeps the headline and the demo on the choice itself', async () => {
     const page = await stepOf(null)
     expect(page.getComponent(WelcomeLayout).props('compact')).toBeFalsy()

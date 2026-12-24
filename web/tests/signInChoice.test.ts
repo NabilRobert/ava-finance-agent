@@ -12,6 +12,9 @@ import { ApiError } from '@/lib/api'
 import { keptCodeStep } from '@/lib/codeStep'
 import * as email from '@/lib/emailSignin'
 import type { TelegramLoginUser } from '@/lib/telegram'
+import emailEn from '@/i18n/en/email'
+import emailId from '@/i18n/id/email'
+import emailJa from '@/i18n/ja/email'
 import { createAvaRouter } from '@/router'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -93,6 +96,35 @@ describe('the choice before signing in', () => {
     expect([signIn.text(), create.text()]).toEqual(['Sign in', 'Create an account'])
     expect(has(page, 'email-start')).toBe(false)
     expect(has(page, 'telegram-sign-in')).toBe(false)
+  })
+
+  // A first look found the choice too empty: a few lines say what Yosan is.
+  it('says what Yosan is above the two buttons', async () => {
+    const page = await openSignIn()
+    const about = page.get('[data-test=what-yosan-is]')
+    expect(about.text()).toContain('Yosan is a money notebook you fill in by chat.')
+    expect(about.findAll('li').map((point) => point.text())).toEqual([
+      'Note spending and income by chat, on Telegram or the web',
+      'See where your money goes, and ask about it any time',
+      'Your data stays yours: delete it any time',
+    ])
+    const html = page.html()
+    expect(html.indexOf('what-yosan-is')).toBeLessThan(html.indexOf('choose-sign-in'))
+  })
+
+  // The About page names Telegram and the web; WhatsApp waits until it is live.
+  it.each([
+    ['id', emailId],
+    ['en', emailEn],
+    ['ja', emailJa],
+  ])('claims no WhatsApp in %s, which Yosan does not offer yet', (_lang, messages) => {
+    expect(Object.values(messages.email.way.about).join(' ')).not.toMatch(/whatsapp/i)
+  })
+
+  it('says it only on the choice, not once a way is picked', async () => {
+    const page = await openSignIn()
+    await click(page, 'choose-sign-in')
+    expect(has(page, 'what-yosan-is')).toBe(false)
   })
 
   it('opens Sign in with the email form and its password way', async () => {

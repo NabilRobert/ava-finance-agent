@@ -20,6 +20,13 @@ export default {
       noAccount: '{email} を使うYosanアカウントはありません。',
       noAccountTelegram: 'このTelegramを使うYosanアカウントはありません。',
       tryAnother: '別のメールを試す',
+      // 選択画面の「Yosan とは」（WhatYosanIs）。About ページが言うことだけ。
+      about: {
+        lead: 'Yosan は、チャットで書けるお金のノートです。',
+        chat: 'Telegram や Web で、支出と収入をチャットで記録',
+        see: 'お金の行き先が見え、いつでも質問できます',
+        yours: 'データはあなたのもの。いつでも削除できます',
+      },
     },
     start: {
       continue: 'メールで続ける',

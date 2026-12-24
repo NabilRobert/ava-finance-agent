@@ -5,9 +5,11 @@
 // chosen for them: the two buttons are drawn from one list, so they can't drift apart in
 // look or size. SignIn shows the way that was picked (SignInWays). The foot (the agreement,
 // "What is Yosan?") comes from WelcomeLayout, as on every screen before Yosan's pages.
+// Above the buttons, WhatYosanIs says in a few lines what Yosan is, for someone new.
 import { LogIn, UserPlus } from 'lucide-vue-next'
 import type { SignInWay } from '@/lib/signInWay'
 import WelcomeLayout from './WelcomeLayout.vue'
+import WhatYosanIs from './WhatYosanIs.vue'
 
 type ChosenWay = Exclude<SignInWay, 'choose'>
 
@@ -21,6 +23,7 @@ const OPTIONS = [
 
 <template>
   <WelcomeLayout :kicker="$t('email.way.chooseKicker')" :head="$t('email.way.chooseHead')">
+    <WhatYosanIs />
     <div class="flex flex-col gap-3.5" data-test="sign-in-choice">
       <button
         v-for="option in OPTIONS"

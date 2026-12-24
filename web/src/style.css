@@ -9,9 +9,11 @@
 /* Screen heights the sign-in screens tighten for, so they fit with no page scroll. `mid`:
    under 960px, as a 390x844 phone or a laptop's browser window (790px on a 1440x900
    MacBook). `short`: under 760px, as a 667px phone or a 720px laptop. `short` comes second
-   so it wins where both apply. */
+   so it wins where both apply. `low`: under 480px, a phone turned sideways (844x390), which
+   is desktop-wide but has the least height of all. */
 @custom-variant mid (@media (max-height: 960px));
 @custom-variant short (@media (max-height: 760px));
+@custom-variant low (@media (max-height: 480px));
 /* Screen widths too narrow for the sign-in screens' two columns side by side: two of at least
    460px, the 48px gap and 48px of padding each side make 1064px. Below it the brand panel
    would wrap under the card on a screen-high page and cover the card's buttons. */
