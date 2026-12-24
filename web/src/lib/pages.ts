@@ -88,10 +88,16 @@ export interface Viewer {
   isAdmin: boolean
   hasAssets?: boolean // switched on (D51): the Assets item shows in the navigation
   hasReports?: boolean // REPORTS_ON (D98): the admin's Reports item shows
+  isFrozen?: boolean // paused at their request (D102): Add and Ask close
 }
 
+// What a Freeze closes (D102): the pages that record or ask. Reading, correcting and
+// deleting stay open, as they are the person's rights.
+export const CLOSED_WHILE_FROZEN = ['add', 'ask']
+
 export function mayOpen(target: Page, viewer: Viewer): boolean {
-  return target.audience === 'admin' ? viewer.isAdmin : viewer.isApproved
+  if (target.audience === 'admin') return viewer.isAdmin
+  return viewer.isApproved && !(viewer.isFrozen === true && CLOSED_WHILE_FROZEN.includes(target.name))
 }
 
 export function pagesFor(viewer: Viewer, names: string[]): Page[] {

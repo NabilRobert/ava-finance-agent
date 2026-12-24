@@ -57,6 +57,7 @@ class AvaPersonJson(TypedDict):
     needs_agreement: bool
     needs_setup: bool
     chosen_language: str | None  # None until they pick one in the setup or on Account
+    is_frozen: bool  # the admin froze the account at their request (D102)
     telegram_user_id: NotRequired[int | None]  # only in the answer by user id
 
 
@@ -87,6 +88,7 @@ class MeResponse(BotSettingsResponse):
     status: PersonStatus | Literal["unregistered"]  # unregistered: hasn't accepted (D35)
     needs_agreement: bool
     needs_setup: bool
+    is_frozen: bool  # paused at their request (D102): the banner shows, Add and Ask are off
     language: str | None  # the one they chose; None until they choose
     display_name: str | None
     username: str | None
@@ -190,6 +192,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         status=person["status"],
         needs_agreement=person["needs_agreement"],
         needs_setup=person.get("needs_setup", False),
+        is_frozen=person.get("is_frozen", False),
         language=person.get("chosen_language"),
         display_name=person.get("display_name"),
         username=person.get("username"),

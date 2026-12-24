@@ -35,6 +35,7 @@ const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
   hasReports: session.me?.reports === true,
+  isFrozen: session.me?.is_frozen === true,
 }))
 const hasPages = computed(() => viewer.value.isApproved || viewer.value.isAdmin)
 // Once we know who's visiting (or that Yosan can't be reached), /about is public for anyone

@@ -16,6 +16,8 @@ export default {
       delete: 'Hapus data',
       sooner: 'Hapus lebih cepat',
       undo: 'Batalkan penghapusan',
+      freeze: 'Bekukan',
+      unfreeze: 'Cairkan',
     },
     confirm: {
       block:
@@ -26,8 +28,14 @@ export default {
       sooner:
         'Hapus data {who} lebih cepat? Data dihapus setelah {days} hari. Membuka blokir tetap menyimpannya sampai saat itu.',
       undo: 'Simpan data {who}? Penghapusannya dibatalkan.',
+      freeze:
+        'Bekukan akun {who} sesuai permintaannya? Yosan berhenti mencatat dan menjawab untuknya sampai Anda mencairkannya. Datanya tetap disimpan, dan ia diberi tahu.',
+      unfreeze: 'Cairkan akun {who}? Yosan kembali mencatat dan menjawab untuknya, dan ia diberi tahu.',
     },
     typeToConfirm: 'Ketik {word} untuk memastikan',
+    frozen: 'Dibekukan',
+    frozenSince: 'Dibekukan sejak {when}',
+    reason: 'Alasan (hanya Anda yang melihat)',
   },
   blockedList: {
     title: 'Daftar blokir',

@@ -16,6 +16,8 @@ export default {
       delete: 'Delete data',
       sooner: 'Delete sooner',
       undo: 'Undo deletion',
+      freeze: 'Freeze',
+      unfreeze: 'Unfreeze',
     },
     confirm: {
       block:
@@ -25,8 +27,14 @@ export default {
         'Delete {who}’s data? Yosan stops using it at once and deletes it after {days} days. You can undo it before then.',
       sooner: 'Delete {who}’s data sooner? It goes after {days} days instead. Unblock still keeps it until then.',
       undo: 'Keep {who}’s data? The deletion is cancelled.',
+      freeze:
+        'Freeze {who}’s account, as they asked? Yosan stops recording and answering for them until you unfreeze it. Their data is kept, and they’re told.',
+      unfreeze: 'Unfreeze {who}’s account? Yosan records and answers for them again, and they’re told.',
     },
     typeToConfirm: 'Type {word} to confirm',
+    frozen: 'Frozen',
+    frozenSince: 'Frozen since {when}',
+    reason: 'Reason (only you see it)',
   },
   blockedList: {
     title: 'Blocked list',

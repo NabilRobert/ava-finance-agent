@@ -19,6 +19,9 @@ export default {
     about: 'Tentang Yosan',
   },
   shell: {
+    // Paused at their request (D102): the banner on every page; as the chats' reply.
+    frozen:
+      'Akunmu sedang dihentikan sementara sesuai permintaanmu: Yosan tidak mencatat atau menjawab untukmu. Datamu tetap disimpan, dan kamu masih bisa melihat, mengunduh, atau menghapusnya.',
     pages: 'Halaman', // the navigation's name for screen readers
     backToMore: 'Kembali ke Lainnya',
     showing: 'Tampilkan',
