@@ -4,7 +4,7 @@
 // and each row then shows only its time.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dayHeading } from '@/lib/dates'
+import { dayHeading, withDayHeadings } from '@/lib/dates'
 import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import EntryRow from './EntryRow.vue'
@@ -13,22 +13,22 @@ const props = defineProps<{ entries: Entry[]; byDay?: boolean }>()
 const { locale } = useI18n()
 // The entries in their order, with a heading before the first of each day when grouped.
 const rows = computed(() =>
-  props.entries.map((entry, index) => ({
-    entry,
-    heading:
-      props.byDay && entry.occurred_on !== props.entries[index - 1]?.occurred_on
-        ? dayHeading(locale.value as Lang, entry.occurred_on)
-        : '',
-  })),
+  props.byDay
+    ? withDayHeadings(
+        props.entries,
+        (entry) => entry.occurred_on,
+        (day) => dayHeading(locale.value as Lang, day),
+      )
+    : props.entries.map((item) => ({ item, heading: '' })),
 )
 </script>
 
 <template>
   <ul class="m-0 list-none p-0">
-    <template v-for="row in rows" :key="row.entry.entry_id">
+    <template v-for="row in rows" :key="row.item.entry_id">
       <li v-if="row.heading" class="mt-2 mb-0.5 text-xs font-semibold text-muted first:mt-1.5">{{ row.heading }}</li>
-      <EntryRow :entry="row.entry" :time-only="byDay">
-        <slot :entry="row.entry" />
+      <EntryRow :entry="row.item" :time-only="byDay">
+        <slot :entry="row.item" />
       </EntryRow>
     </template>
     <li v-if="!entries.length" class="py-6 text-muted">{{ $t('entries.empty') }}</li>
