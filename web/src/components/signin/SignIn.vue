@@ -136,7 +136,7 @@ function signIn(): void {
     @code-sent="resent"
   />
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
-    <div class="flex flex-col gap-[22px] short:gap-3.5">
+    <div class="flex flex-col gap-[22px] mid:gap-3.5">
       <template v-if="emailSiteKey">
         <EmailStart
           :site-key="emailSiteKey"
@@ -177,7 +177,7 @@ function signIn(): void {
       <div v-else class="flex items-center gap-3 text-sm text-muted">
         <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
       </div>
-      <div v-show="isBotHelpShown" :id="botHelpId" class="flex flex-col gap-[22px] short:gap-3.5" data-test="bot-steps">
+      <div v-show="isBotHelpShown" :id="botHelpId" class="flex flex-col gap-[22px] mid:gap-3.5" data-test="bot-steps">
         <StepList :steps="botSteps" quiet />
         <a
           v-if="botUsername"

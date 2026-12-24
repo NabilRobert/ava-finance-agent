@@ -1,12 +1,15 @@
 // The sign-in screens fit the screen with no page scroll: the bot's /web steps fold behind
 // "Already use the bot?" while email leads, and every screen's foot credits who made Yosan.
-// The fit itself is checked in a real browser at 375x667, 390x844, 1280x720, 1440x790,
-// 1470x830, 1512x860 and 1440x900, in id, en and ja and every theme (jsdom has no layout);
+// The fit itself is checked in a real browser at 375x667, 375x812, 390x844, 800x600, 1280x690,
+// 1280x720, 1440x790, 1470x830, 1512x860 and 1440x900, in id, en and ja and every theme (jsdom
+// has no layout);
 // these pin the pieces that make it fit.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
+import EmailCode from '@/components/signin/EmailCode.vue'
 import SignIn from '@/components/signin/SignIn.vue'
+import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 import WelcomeFooter from '@/components/signin/WelcomeFooter.vue'
 import { switchLang } from '@/i18n'
 import { MAKER } from '@/lib/maker'
@@ -130,5 +133,49 @@ describe('the sign-in page on a laptop', () => {
     expect(termsClasses).toEqual(expect.arrayContaining(['md:hidden', `${chipsGoAt}:md:flex`]))
     const hidesOnAPhone = termsClasses.filter((name) => /^(?:(?:mid|short):)?hidden$/.test(name))
     expect(hidesOnAPhone).toEqual([])
+  })
+})
+
+// A 1280x690 window scrolled by 25px and an 800x600 one by 115px (both `short`): the headline
+// stayed, the column kept a phone's top padding, and an empty steps row took a gap.
+describe('the sign-in page on a short desktop', () => {
+  it('drops the headline, as the card names the step', async () => {
+    const page = await signInPage('site-key')
+    expect(page.get('[data-test=welcome-headline]').classes()).toContain('short:hidden')
+  })
+
+  // `short:pt-4` is the phone's, but Tailwind puts the height variants after `md`, so it beat
+  // `md:pt-0` and pushed the desktop's column down 16px.
+  it("gives the column no top padding on a desktop, whatever the phone's short padding", async () => {
+    const page = await signInPage('site-key')
+    expect(page.get('[data-test=welcome-column]').classes()).toContain('short:md:pt-0')
+  })
+
+  it('leaves out the steps row when no step fills it, so it takes no gap', () => {
+    const router = createAvaRouter(createMemoryHistory())
+    const plain = mount(WelcomeLayout, { global: { plugins: [router] } })
+    expect(plain.find('[data-test=welcome-steps]').exists()).toBe(false)
+    const withSteps = mount(WelcomeLayout, { slots: { steps: '<ol></ol>' }, global: { plugins: [router] } })
+    expect(withSteps.find('[data-test=welcome-steps]').exists()).toBe(true)
+  })
+
+  it('tightens the code page on a short screen, where it scrolled at 800x600 in ja', async () => {
+    const router = createAvaRouter(createMemoryHistory())
+    const sent = { minutes: 5, code_digits: 6 }
+    const page = mount(EmailCode, {
+      props: { email: 'rina@example.com', sent, siteKey: 'site-key' },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    expect(page.get('[data-test=code-form]').classes()).toContain('short:gap-2.5')
+  })
+})
+
+// A 375x812 phone is `mid`, not `short`, and scrolled by up to 28px with the roomy gaps.
+describe('the sign-in page on a 375x812 phone', () => {
+  it('tightens its gaps from mid height down', async () => {
+    const page = await signInPage('site-key')
+    expect(page.get('[data-test=welcome-column]').classes()).toContain('mid:gap-5')
+    expect(page.get('[data-test=welcome-card] > div:last-child').classes()).toContain('mid:gap-3.5')
   })
 })

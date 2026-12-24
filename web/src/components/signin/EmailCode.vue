@@ -134,14 +134,14 @@ async function sendAgain(): Promise<void> {
     :kicker="$t('email.code.kicker')"
     :head="$t(isReset ? 'email.reset.head' : 'email.code.head')"
   >
-    <div class="flex flex-col gap-3.5">
+    <div class="flex flex-col gap-3.5 short:gap-2.5">
       <template v-if="isExpired">
         <GateNote kind="gone" :text="$t('email.code.expired')" data-test="code-expired" />
         <button type="button" class="btn btn-primary" :disabled="!canSend" @click="sendAgain">
           <BusyLabel :busy="isSending" :label="$t('email.code.newCode')" :busy-label="$t('email.start.sending')" />
         </button>
       </template>
-      <form v-else class="flex flex-col gap-3.5" data-test="code-form" @submit.prevent="signIn">
+      <form v-else class="flex flex-col gap-3.5 short:gap-2.5" data-test="code-form" @submit.prevent="signIn">
         <i18n-t
           :keypath="isSignUpOn && !isReset ? 'email.code.sent' : 'email.code.sentIfKnown'"
           tag="p"
