@@ -36,7 +36,8 @@ const props = defineProps<{
   isReset?: boolean
   isSignUpOn?: boolean // every address was sent a code, so the page can say so (D94)
 }>()
-const emit = defineEmits<{ 'signed-in': []; 'change-email': [] }>()
+// code-sent: "Send again" sent a new code, so SignIn keeps the step from now (bug 102).
+const emit = defineEmits<{ 'signed-in': []; 'change-email': []; 'code-sent': [sent: CodeSent] }>()
 const { locale, t } = useI18n()
 const current = ref<CodeSent>(props.sent) // a new code may come with new numbers
 const code = ref('')
@@ -118,6 +119,7 @@ async function sendAgain(): Promise<void> {
   const sent = await send(props.email)
   if (!sent) return
   current.value = sent
+  emit('code-sent', sent)
   isExpired.value = false
   triesLeft.value = null
   isResent.value = true
@@ -126,7 +128,12 @@ async function sendAgain(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout compact :kicker="$t('email.code.kicker')" :head="$t(isReset ? 'email.reset.head' : 'email.code.head')">
+  <WelcomeLayout
+    hides-about-link
+    compact
+    :kicker="$t('email.code.kicker')"
+    :head="$t(isReset ? 'email.reset.head' : 'email.code.head')"
+  >
     <div class="flex flex-col gap-3.5">
       <template v-if="isExpired">
         <GateNote kind="gone" :text="$t('email.code.expired')" data-test="code-expired" />

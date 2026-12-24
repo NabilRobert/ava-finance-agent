@@ -40,7 +40,9 @@ export default {
     },
     liquid: {
       liquid: 'Liquid',
-      share: '{pct}% of assets',
+      share: '{pct} of assets',
+      percent: '{pct}%',
+      underOne: '<1%',
       notLiquid: 'Non-liquid',
       note: 'Liquid means money you can use now, or sell within a few days. The shares are of what you own.',
       switch: 'Liquid',

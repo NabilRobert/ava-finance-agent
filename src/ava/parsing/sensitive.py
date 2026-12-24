@@ -58,11 +58,16 @@ _AFTER_ACCOUNT_WORD: Final = (
     rf"\b(?:rekening|rek|norek)\b{_BILL_AFTER}(?:[^0-9a-z]+[a-z]{{2,8}})?[^0-9a-z]{{0,3}}"
 )
 _GROUPED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(rf"{_AFTER_ACCOUNT_WORD}([0-9][0-9.,]*)")
-# Spaces alone split one there too, in groups of any size: "rek bca 1234 5678 90". The last
-# group has no unit glued on, so "rek 12345 500rb" stays a short number and a price.
+# Spaces alone split one there too, in groups of any size: "rek bca 1234 5678 90", "12345
+# 67890". The last group has no unit glued on, so "rek 12345 500rb" stays a short number and
+# a price. Two shapes read as something else (_is_spaced_account_number).
 _SPACED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(
     rf"{_AFTER_ACCOUNT_WORD}([0-9]+(?:[ ][0-9]+)+)(?![0-9]*[a-z])"
 )
+_YEAR: Final = re.compile("(?:19|20)[0-9]{2}")
+# Rupiah amounts are typed in whole hundreds (350000, 1500000); an account number's groups
+# rarely all end so (bug 100: "tf ke rek bca 2001 234567" is a BCA number, not a year).
+_AMOUNT_ENDING: Final = "00"
 # A PIN, CVV or one-time code is short, so a number of 3 or more digits counts after the
 # word, "pinnya" too, even with up to three words between ("pin atm bca saya 0123").
 # "pinjam" isn't "pin", and a number with a unit glued on, "pin 150rb", is a price.
@@ -84,11 +89,30 @@ def _digit_view(text: str) -> str:
     return "".join(characters)
 
 
+def _is_spaced_account_number(number: str) -> bool:
+    """Whether spaced groups after an account word can be an account number.
+
+    A year then one amount ("rek 2024 350000") and a lone digit before amounts ("rek 3 4500
+    7800") read as something else, the amounts ending in "00". Every other split counts,
+    5-5 and 4-6 too ("rek bca 12345 67890"), and so do those shapes with other endings:
+    "norek 1998 765432" and "norek 7 0123 4567 8" are account numbers.
+    """
+    first, *rest = number.split(" ")
+    are_amounts = all(group.endswith(_AMOUNT_ENDING) for group in rest)
+    if len(rest) == 1 and _YEAR.fullmatch(first) and are_amounts:
+        return False
+    if len(first) == 1 and are_amounts:
+        return False
+    return len(first + "".join(rest)) >= MIN_ACCOUNT_DIGITS
+
+
 def _has_grouped_account_number(view: str) -> bool:
-    for pattern in (_GROUPED_NUMBER_AFTER_ACCOUNT_WORD, _SPACED_NUMBER_AFTER_ACCOUNT_WORD):
-        for match in pattern.finditer(view):
-            if len(re.sub("[^0-9]", "", match.group(1))) >= MIN_ACCOUNT_DIGITS:
-                return True
+    for match in _GROUPED_NUMBER_AFTER_ACCOUNT_WORD.finditer(view):
+        if len(re.sub("[^0-9]", "", match.group(1))) >= MIN_ACCOUNT_DIGITS:
+            return True
+    for match in _SPACED_NUMBER_AFTER_ACCOUNT_WORD.finditer(view):
+        if _is_spaced_account_number(match.group(1)):
+            return True
     return False
 
 

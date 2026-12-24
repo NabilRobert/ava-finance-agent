@@ -44,6 +44,12 @@ describe('a sign-in link from the bot', () => {
     expect(api.loginWithLink).not.toHaveBeenCalled() // opening the page spends nothing
   })
 
+  // The token is off the address bar, so leaving for "What is Yosan?" would lose it (bug 95).
+  it('has no "What is Yosan?" in its foot', async () => {
+    const { page } = await openLink()
+    expect(page.find('[data-test=about-link]').exists()).toBe(false)
+  })
+
   it('signs in with the token and the code once every box is filled', async () => {
     vi.mocked(api.previewLink).mockResolvedValue(RINA)
     vi.mocked(api.loginWithLink).mockResolvedValue({ status: 'approved', csrf_token: 'x' })

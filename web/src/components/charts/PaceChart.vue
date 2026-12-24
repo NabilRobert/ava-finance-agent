@@ -10,6 +10,8 @@
 // its dot when it would run past the right edge; when it would then sit on last month's total,
 // the lower of the two goes under its point (lib/chart.ts apartBaselines). Both totals are
 // drawn last, with a halo in the card's colour, so a line passing behind never covers them.
+// The days below span the longer of the two months, so a longer last month stays inside too,
+// and a fixed day label that would touch today's is left out.
 import { computed } from 'vue'
 import { apartBaselines, axisStep, textWidth, type PointLabel } from '@/lib/chart'
 import { currencySymbol, formatCompact, formatMoney } from '@/lib/money'
@@ -31,6 +33,7 @@ const BOTTOM = 166 // the baseline; the day labels sit under it
 const DAY_TICKS = [1, 5, 15, 20, 25, 30]
 const COMPACT_DAY_TICKS = [1, 10, 20, 30]
 const GRID_LINES = 4
+const DAY_GAP = 4 // the least room between two day labels
 
 // thisMonth: totals so far, one per day up to today; lastMonth: totals for every day of it.
 const props = defineProps<{
@@ -61,8 +64,13 @@ const axisLabels = computed(() =>
 const left = computed(() =>
   Math.max(LEFT, ...axisLabels.value.map((label) => textWidth(label, axisFont.value) + AXIS_GAP)),
 )
+// The days across cover the longer of the two months, so after a 31-day month February's line
+// ends short of the right edge: day 15 sits at one x for both lines, and last month is drawn
+// whole, its total at its true end. Squeezing last month into this month's days would move
+// its days; cutting it off would hide its last days and its real total.
+const axisDays = computed(() => Math.max(props.daysInMonth, props.lastMonth.length))
 const x = (day: number): number =>
-  left.value + ((day - 1) / Math.max(1, props.daysInMonth - 1)) * (width.value - left.value - RIGHT)
+  left.value + ((day - 1) / Math.max(1, axisDays.value - 1)) * (width.value - left.value - RIGHT)
 const y = (value: number): number => BOTTOM - (value / scaleTop.value) * (BOTTOM - TOP)
 const path = (values: number[]): string =>
   values.map((value, index) => `${x(index + 1).toFixed(1)},${y(value).toFixed(1)}`).join(' L')
@@ -91,10 +99,16 @@ const baselines = computed(() => {
   if (!props.lastMonth.length || !props.thisMonth.length) return [nowLabel.value.baseline, lastLabel.value.baseline]
   return apartBaselines(nowLabel.value, lastLabel.value, totalFont.value, BOTTOM)
 })
+// A fixed day label is left out where it would touch today's, which always shows: on a phone
+// a day is about 10 wide, so the 9th's label ran into the 10th's. The wide chart has room.
+const isClearOfToday = (day: number): boolean => {
+  const room = (textWidth(String(day), axisFont.value) + textWidth(String(today.value), axisFont.value)) / 2
+  return Math.abs(x(day) - x(today.value)) >= room + DAY_GAP
+}
 const ticks = computed(() =>
   [
     ...new Set([
-      ...(props.compact ? COMPACT_DAY_TICKS : DAY_TICKS).filter((day) => day <= props.daysInMonth),
+      ...(props.compact ? COMPACT_DAY_TICKS : DAY_TICKS).filter((day) => day <= axisDays.value && isClearOfToday(day)),
       today.value,
     ]),
   ].sort((a, b) => a - b),
@@ -117,6 +131,7 @@ const ticks = computed(() =>
       text-anchor="middle"
       :font-size="axisFont"
       fill="var(--muted)"
+      data-test="pace-day"
     >
       {{ day }}
     </text>

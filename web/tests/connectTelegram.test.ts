@@ -38,6 +38,12 @@ describe('connecting Telegram', () => {
     expect(page.text()).toContain('The link works for 5 minutes')
   })
 
+  // Leaving for "What is Yosan?" would drop the link being waited on (bug 95).
+  it('has no "What is Yosan?" in its foot', async () => {
+    const page = await openConnect()
+    expect(page.find('[data-test=about-link]').exists()).toBe(false)
+  })
+
   it('waits for the bot only once the link is opened', async () => {
     const page = await openConnect()
     await vi.advanceTimersByTimeAsync(10_000)

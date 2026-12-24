@@ -183,6 +183,12 @@ describe('while a deletion is pending', () => {
     expect(router.currentRoute.value.name).toBe('account')
   })
 
+  // The code email's "Report it" (D97) is for anyone, so a code nobody asked for can still be reported.
+  it('keeps the report page open', async () => {
+    const { router } = await open(PENDING, '/report')
+    expect(router.currentRoute.value.name).toBe('report')
+  })
+
   it('does not ask for the businesses, which Yosan refuses meanwhile', async () => {
     await open(PENDING)
     expect(vi.mocked(api.getJson).mock.calls.map(([path]) => path)).not.toContain('/api/businesses')

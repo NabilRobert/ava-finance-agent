@@ -4,7 +4,8 @@
 // header opens the page: the wordmark and the language, then the headline over a short demo,
 // or with `compact` the step's kicker and title (Agreement, Setup). On a desktop the page
 // sits on the pattern: the headline, three chips and the step on a card on the left, the bot
-// chatting in a brand panel on the right. The `steps` slot holds Setup's step indicator;
+// chatting in a brand panel on the right, once the screen is wide enough for both (`stacked`
+// in style.css); a narrower desktop shows the card alone. The `steps` slot holds Setup's step indicator;
 // `head-after` sits at the end of a compact title (SetupSuccess's burst).
 // The foot (WelcomeFooter) links to the agreement (D35), which anyone may read before signing in.
 //
@@ -111,7 +112,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         <WelcomeFooter :hides-about-link="hidesAboutLink" />
       </section>
       <section
-        class="flex min-w-0 flex-col gap-6 rounded-[32px] bg-pattern-brand px-10 py-9 short:py-6 text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.12)] max-md:hidden"
+        class="flex min-w-0 flex-col gap-6 rounded-[32px] bg-pattern-brand px-10 py-9 short:py-6 text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.12)] stacked:hidden"
         aria-hidden="true"
       >
         <div class="flex items-center gap-3 border-b border-on-brand/16 pb-5">

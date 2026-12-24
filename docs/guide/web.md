@@ -32,7 +32,16 @@ flowchart TD
    the screen's height (`100dvh`), so it fits with no page scroll on a phone or a
    laptop. Short screens get a smaller hero and tighter spacing (the `mid` and `short`
    variants in `web/src/style.css`), and the agreement's text scrolls inside its own
-   box so its buttons stay in view. Its foot (`WelcomeFooter.vue`) credits the maker;
+   box so its buttons stay in view. The bot's brand panel shows only where it fits beside
+   the card (1064px and wider, the `stacked` variant); a narrower screen shows the card
+   alone, so the panel never covers its buttons. Its foot (`WelcomeFooter.vue`) credits the maker
+   and links to "What is Yosan?", except on screens where a step is under way (the code
+   page, a sign-in link, the agreement, setup, Connect Telegram), which pass
+   `hides-about-link`; on a phone, "What is Yosan?" takes the privacy line's place, so the
+   foot stays two lines and the sign-in page fits a 390×844 screen in every language. The emailed-code step is kept for the tab
+   (`web/src/lib/codeStep.ts`), so a look at the agreement and back finds the code page,
+   only while its newest code ("Send again" included) still works, and forgotten whenever `/api/me` says signed in, so a
+   sign-in from another tab never leaves the old address behind;
    **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
@@ -268,7 +277,10 @@ flowchart TD
    over `GET /api/entries/totals` by day). Its axis always reaches the highest
    day (`lib/chart.ts: axisStep`) and its labels get the room they need
    (`textWidth`), so a total in the billions is never cut off; big figures read
-   short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`).
+   short, "Rp19,9 M" or "Rp19.9bn" (`lib/money.ts: formatCompact`). Its days span
+   the longer of the two months, so after March February's line ends short of the
+   right edge and March is drawn whole, each day at one place for both lines. Today's
+   day always has a label; on a phone a fixed day label that would touch it is left out.
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the

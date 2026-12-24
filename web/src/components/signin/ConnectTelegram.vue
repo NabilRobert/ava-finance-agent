@@ -103,6 +103,7 @@ onBeforeUnmount(stopTimers)
 <template>
   <WelcomeLayout
     v-if="step === 'done' && who"
+    hides-about-link
     compact
     :kicker="$t('email.connect.doneKicker')"
     :head="$t(isByWhatsApp ? 'whatsapp.firstChat.doneHead' : 'email.connect.doneHead')"
@@ -124,7 +125,7 @@ onBeforeUnmount(stopTimers)
       </button>
     </div>
   </WelcomeLayout>
-  <WelcomeLayout v-else compact :kicker="$t('email.connect.kicker')" :head="$t('email.connect.head')">
+  <WelcomeLayout v-else hides-about-link compact :kicker="$t('email.connect.kicker')" :head="$t('email.connect.head')">
     <div class="flex flex-col gap-3.5 short:gap-2.5" data-test="connect-telegram">
       <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('email.connect.body') }}</p>
       <StepList v-if="!hasStartedWhatsApp" :steps="steps" />
