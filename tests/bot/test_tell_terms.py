@@ -1,21 +1,28 @@
 """`ava-bot tell-terms` (D106): each Telegram person owed the terms notice hears it once,
-WhatsApp is queued first, and a busy Telegram ends the run instead of looping.
+WhatsApp is queued first, a busy Telegram is paged past instead of looped on, and only one
+run goes at a time.
 
 Yosan is faked behind httpx's MockTransport, so the real AvaClient and its routes are used;
-like the real one, it keeps a person in the due list until they are marked told. Telegram
-is a fake bot that records each send and can fail one chat."""
+like the real one, it keeps a person in the due list until they are marked told and pages
+by user id after the last one asked for. Telegram is a fake bot that records each send and
+can fail some chats."""
 
 from typing import cast
 
 import httpx
+import pytest
 from aiogram import Bot
 from aiogram.types import LinkPreviewOptions
 from typer.testing import CliRunner
 
 from ava_client import AvaClient
-from ava_client.terms_notice import DueTermsNoticeJson, TermsNoticeCountsJson
+from ava_client.terms_notice import (
+    AnotherRunInProgress,
+    DueTermsNoticeJson,
+    TermsNoticeCountsJson,
+)
 from bot.app import app
-from bot.tell_terms import SECONDS_BETWEEN_SENDS, counts_lines, tell_terms
+from bot.tell_terms import SECONDS_BETWEEN_SENDS, counts_lines, report_lines, tell_terms
 
 from ..support.telegram_errors import chat_not_found, too_many_requests
 
@@ -35,33 +42,58 @@ def _owed(telegram_user_id: int) -> DueTermsNoticeJson:
 class FakeYosan:
     """The terms-notice routes, answering from a list of who is owed it."""
 
-    def __init__(self, owed: list[DueTermsNoticeJson]) -> None:
+    def __init__(self, owed: list[DueTermsNoticeJson], is_run_held: bool = False) -> None:
         self.owed = owed
+        self.is_run_held = is_run_held  # another run holds the lock
         self.calls: list[str] = []  # each route's path, in the order called
         self.told: list[str] = []
 
     def answer(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         self.calls.append(path)
+        if path.startswith("/v1/terms-notice/runs"):
+            return self._lock(path)
         if path == "/v1/terms-notice/whatsapp-queue":
             return httpx.Response(200, json={"queued": 2})
+        if path == "/v1/terms-notice/counts":
+            telegram = {"id": 0, "en": len(self.owed), "ja": 0}
+            return httpx.Response(200, json={"version": 8, "telegram": telegram, "whatsapp": {}})
         if path == "/v1/terms-notice/due":
-            return httpx.Response(200, json={"people": self.owed[:PAGE_SIZE]})
+            return httpx.Response(200, json={"people": self._page(request)})
         user_id = path.removeprefix("/v1/people/").removesuffix("/terms-notice/told")
         self.told.append(user_id)
         self.owed = [each for each in self.owed if each["user_id"] != user_id]
         return httpx.Response(200, json={"status": "told"})
 
+    def _lock(self, path: str) -> httpx.Response:
+        if path == "/v1/terms-notice/runs/run-1":
+            self.is_run_held = False
+            return httpx.Response(200, json={"status": "ended"})
+        if self.is_run_held:
+            return httpx.Response(409, json={"detail": "another run is in progress"})
+        self.is_run_held = True
+        return httpx.Response(200, json={"run_id": "run-1"})
+
+    def _page(self, request: httpx.Request) -> list[DueTermsNoticeJson]:
+        after = request.url.params.get("after")
+        by_id = sorted(self.owed, key=lambda each: each["user_id"])
+        return [each for each in by_id if after is None or each["user_id"] > after][:PAGE_SIZE]
+
 
 class FakeTelegram:
     """Records each message; one chat can fail with a given error."""
 
-    def __init__(self, error: Exception | None = None) -> None:
+    def __init__(
+        self, error: Exception | None = None, failing_chats: frozenset[int] = frozenset({13})
+    ) -> None:
         self.error = error
+        self.failing_chats = failing_chats
+        self.tried: list[int] = []  # every chat a send went to, failed or not
         self.sent: list[tuple[int, str, dict[str, object]]] = []
 
     async def send_message(self, chat_id: int, text: str, **options: object) -> None:
-        if chat_id == FAILING_CHAT and self.error is not None:
+        self.tried.append(chat_id)
+        if chat_id in self.failing_chats and self.error is not None:
             raise self.error
         self.sent.append((chat_id, text, options))
 
@@ -117,8 +149,49 @@ async def test_a_chat_gone_for_good_is_marked_told_so_no_run_tries_it_again() ->
 async def test_whatsapp_is_queued_before_any_telegram_send() -> None:
     yosan = FakeYosan([_owed(41)])
     await _run(yosan, FakeTelegram())
-    assert yosan.calls[0] == "/v1/terms-notice/whatsapp-queue"
-    assert yosan.calls[1] == "/v1/terms-notice/due"
+    assert yosan.calls[:3] == [
+        "/v1/terms-notice/runs",
+        "/v1/terms-notice/whatsapp-queue",
+        "/v1/terms-notice/due",
+    ]
+
+
+async def test_busy_people_filling_a_page_do_not_stop_the_run_reaching_everyone_after() -> None:
+    # Bug 119: pages of 2, 8 owed, chats 2 and 4 busy. Pages from the top brought 2 and 4
+    # back each time, so chats 5 to 8 were never tried.
+    busy = frozenset({2, 4})
+    yosan = FakeYosan([_owed(chat) for chat in range(1, 9)])
+    telegram = FakeTelegram(too_many_requests(2), failing_chats=busy)
+    assert await _run(yosan, telegram) == (6, 0, 2, 2)
+    assert telegram.tried == list(range(1, 9))
+    assert sorted(each["user_id"] for each in yosan.owed) == ["u2", "u4"]
+
+
+async def test_the_report_ends_with_how_many_are_still_owed_it() -> None:
+    yosan = FakeYosan([_owed(FAILING_CHAT), _owed(42)])
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
+    ) as http:
+        report = await tell_terms(
+            cast(Bot, FakeTelegram(too_many_requests(FAILING_CHAT))),
+            AvaClient(http, "caller-key"),
+            FakeSleep(),
+        )
+    assert report_lines(report)[-1] == "still owed: 1"
+
+
+async def test_a_second_run_while_one_holds_the_lock_sends_nothing() -> None:
+    yosan, telegram = FakeYosan([_owed(41)], is_run_held=True), FakeTelegram()
+    with pytest.raises(AnotherRunInProgress):
+        await _run(yosan, telegram)
+    assert telegram.tried == []
+    assert yosan.calls == ["/v1/terms-notice/runs"]
+
+
+async def test_a_run_gives_the_lock_back_when_it_ends() -> None:
+    yosan = FakeYosan([_owed(41)])
+    await _run(yosan, FakeTelegram())
+    assert not yosan.is_run_held
 
 
 async def test_the_run_waits_a_second_between_sends_and_not_before_the_first() -> None:

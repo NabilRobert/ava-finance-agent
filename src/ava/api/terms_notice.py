@@ -2,7 +2,9 @@
 
 GET  /v1/terms-notice/counts                how many are owed it, by chat and language (--dry-run)
 POST /v1/terms-notice/whatsapp-queue        keep it for each WhatsApp-only person's next reply
-GET  /v1/terms-notice/due                   a page of Telegram people owed it, each with the text
+POST /v1/terms-notice/runs                  start a run; 409 while another one runs
+GET  /v1/terms-notice/due?run_id=&after=     a page of Telegram people owed it, after the last
+DELETE /v1/terms-notice/runs/{run_id}        the run ended
 POST /v1/people/{user_id}/terms-notice/told  the bot told them (or can't, ever): never again
 
 Behind the caller key like every route. Who is owed it, and the text, live in
@@ -11,9 +13,10 @@ agreement/chat_notice.py; a WhatsApp-only person's notice comes out with their n
 """
 
 import uuid
-from typing import Literal
+from datetime import UTC, datetime
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from ava.agreement import Language
@@ -25,10 +28,12 @@ from ava.agreement.chat_notice import (
     queue_whatsapp,
     telegram_due,
 )
+from ava.agreement.notice_runs import end_run, renew_run, start_run
 from ava.api.shared import state_of
 
 router = APIRouter()
 NOT_FOUND = 404
+CONFLICT = 409
 
 
 class TermsNoticeCountsResponse(BaseModel):
@@ -56,6 +61,14 @@ class TermsToldResponse(BaseModel):
     status: Literal["told"]
 
 
+class TermsRunResponse(BaseModel):
+    run_id: uuid.UUID  # sent with each page, and to end the run
+
+
+class TermsRunEndedResponse(BaseModel):
+    status: Literal["ended"]
+
+
 @router.get("/v1/terms-notice/counts")
 async def owed_counts(request: Request) -> TermsNoticeCountsResponse:
     async with state_of(request).engine.connect() as connection:
@@ -72,11 +85,34 @@ async def queue_for_whatsapp(request: Request) -> WhatsAppQueuedResponse:
     return WhatsAppQueuedResponse(queued=queued)
 
 
+@router.post("/v1/terms-notice/runs")
+async def start(request: Request) -> TermsRunResponse:
+    async with state_of(request).engine.begin() as connection:
+        run_id = await start_run(connection, datetime.now(UTC))
+    if run_id is None:
+        raise HTTPException(status_code=CONFLICT, detail="another run is in progress")
+    return TermsRunResponse(run_id=run_id)
+
+
+@router.delete("/v1/terms-notice/runs/{run_id}")
+async def end(request: Request, run_id: uuid.UUID) -> TermsRunEndedResponse:
+    async with state_of(request).engine.begin() as connection:
+        await end_run(connection, run_id)
+    return TermsRunEndedResponse(status="ended")
+
+
 @router.get("/v1/terms-notice/due")
-async def due(request: Request) -> DueTermsNoticesResponse:
+async def due(
+    request: Request,
+    run_id: Annotated[uuid.UUID, Query()],
+    after: Annotated[uuid.UUID | None, Query()] = None,  # the last user id of the page before
+) -> DueTermsNoticesResponse:
+    """A page for the run holding the row; 409 once it doesn't (another run took over)."""
     state = state_of(request)
-    async with state.engine.connect() as connection:
-        people = await telegram_due(connection)
+    async with state.engine.begin() as connection:
+        if not await renew_run(connection, run_id, datetime.now(UTC)):
+            raise HTTPException(status_code=CONFLICT, detail="this run no longer holds the lock")
+        people = await telegram_due(connection, after)
     return DueTermsNoticesResponse(
         people=[
             DueTermsNoticeResponse(

@@ -375,7 +375,8 @@ them, it reports what it finds.
   agreement's current one, `TOLD_VERSION` in `src/ava/agreement/chat_notice.py`, which also
   says who is owed it); the pace is `SECONDS_BETWEEN_SENDS` in `src/bot/tell_terms.py`. To
   run it on the server: `ava-bot tell-terms --dry-run` for the counts, then
-  `ava-bot tell-terms`.
+  `ava-bot tell-terms`. One run goes at a time (`src/ava/agreement/notice_runs.py`); a
+  second one says "another run is in progress" and sends nothing.
 - **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
   `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,

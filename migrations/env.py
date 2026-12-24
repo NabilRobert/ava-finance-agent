@@ -23,6 +23,7 @@ import ava.content.cache_tables
 import ava.content.category_tables
 import ava.content.chat_tables
 import ava.content.fix_tables
+import ava.content.notice_run_tables
 import ava.content.report_tables
 import ava.content.sheet_tables
 import ava.content.tables

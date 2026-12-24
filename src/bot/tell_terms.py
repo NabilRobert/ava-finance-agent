@@ -6,7 +6,10 @@ after a deploy (app.py wires the command). A run:
 1. asks Yosan to keep the notice for every WhatsApp-only person's next reply, since Yosan
    never writes first on WhatsApp (D89);
 2. pages through the Telegram people owed it, sends each their text from Yosan, and marks
-   them told, so a second run tells nobody twice.
+   them told, so a second run tells nobody twice;
+3. counts who is still owed it, so the report says whether a re-run is worth starting.
+One run at a time: a run takes Yosan's lock first and gives it back at the end, and a second
+run is refused with "another run is in progress" (agreement/notice_runs.py).
 
 Sends go out one a second. Telegram allows about 30 a second, but nothing here is urgent,
 and a slow run never trips its flood limit or crowds out the running bot's replies.
@@ -27,7 +30,9 @@ from ava_client.terms_notice import (
     LanguageCountsJson,
     TermsNoticeCountsJson,
     due_terms_notices,
+    end_terms_run,
     queue_whatsapp_terms,
+    start_terms_run,
     terms_notice_counts,
     terms_told,
 )
@@ -44,6 +49,7 @@ class TellReport:
     sent: int = 0  # reached Telegram, marked told
     unreachable: int = 0  # Telegram refused for good (blocked, chat gone), marked told
     later: int = 0  # Telegram busy for now; not marked, so the next run tries again
+    still_owed: int = 0  # Telegram people owed it once the run ended: busy, or new since
 
     def count(self, outcome: Delivery) -> None:
         if outcome == Delivery.SENT:
@@ -59,21 +65,38 @@ async def tell_terms(
 ) -> TellReport:
     """Queues WhatsApp, then tells every Telegram person owed the notice; what happened.
 
-    Yosan's due list comes a page at a time, in the same order, and keeps a person in it
-    until marked told. A LATER person is not marked, so they come back on every page:
-    remembering who was tried ends the run once a page brings nobody new, instead of
-    sending to them again or asking for ever. A re-run picks them up."""
-    report = TellReport(whatsapp_queued=await queue_whatsapp_terms(client))
-    tried: set[str] = set()
-    while True:
-        page = [each for each in await due_terms_notices(client) if each["user_id"] not in tried]
-        if not page:
-            return report
+    Raises AnotherRunInProgress, sending nothing, while another run holds the lock."""
+    run_id = await start_terms_run(client)
+    try:
+        report = TellReport(whatsapp_queued=await queue_whatsapp_terms(client))
+        await _tell_telegram(bot, client, run_id, report, sleep)
+    finally:
+        await end_terms_run(client, run_id)
+    telegram = (await terms_notice_counts(client))["telegram"]
+    report.still_owed = telegram["id"] + telegram["en"] + telegram["ja"]
+    return report
+
+
+async def _tell_telegram(
+    bot: Bot,
+    client: AvaClient,
+    run_id: str,
+    report: TellReport,
+    sleep: Callable[[float], Awaitable[None]],
+) -> None:
+    """Each page starts after the last person of the one before. A LATER person stays owed,
+    so a page asked for from the top would bring them back first; enough of them filled
+    every page and the run ended without trying anyone after them (bug 119). A re-run
+    starts from the top, and tries them again."""
+    after: str | None = None
+    is_first = True
+    while page := await due_terms_notices(client, run_id, after):
         for person in page:
-            if tried:  # a pause between sends, none before the first
+            if not is_first:  # a pause between sends, none before the first
                 await sleep(SECONDS_BETWEEN_SENDS)
-            tried.add(person["user_id"])
+            is_first = False
             report.count(await _tell_one(bot, client, person))
+        after = page[-1]["user_id"]
 
 
 async def _tell_one(bot: Bot, client: AvaClient, person: DueTermsNoticeJson) -> Delivery:
@@ -113,4 +136,5 @@ def report_lines(report: TellReport) -> list[str]:
         f"telegram sent: {report.sent}",
         f"telegram unreachable for good (marked told): {report.unreachable}",
         f"telegram busy, left for the next run: {report.later}",
+        f"still owed: {report.still_owed}",
     ]

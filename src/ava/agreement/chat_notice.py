@@ -9,7 +9,8 @@ Nothing goes out on its own. `ava-bot tell-terms`, run by hand after a deploy, d
 1. it queues the notice for every WhatsApp-only person owed it (`queue_whatsapp`), since
    Yosan never writes first there (D89); their next reply carries it (`take_whatsapp_notice`);
 2. it pages through the Telegram people owed it (`telegram_due`), sends each, and marks
-   them told (`mark_told`), so a second run tells nobody twice.
+   them told (`mark_told`), so a second run tells nobody twice. One run at a time
+   (agreement/notice_runs.py).
 `--dry-run` reads `counts` only.
 
 Owed means: approved, not frozen, not in the deletion grace period, accepted the agreement
@@ -103,16 +104,20 @@ def _is_whatsapp_only() -> ColumnElement[bool]:
 
 
 async def telegram_due(
-    connection: AsyncConnection, limit: int = DUE_PER_REQUEST
+    connection: AsyncConnection, after: uuid.UUID | None, limit: int = DUE_PER_REQUEST
 ) -> list[TelegramDue]:
-    """Up to `limit` Telegram people owed the notice, in the same order every time, so a
-    page the bot couldn't finish comes back first."""
-    rows = await connection.execute(
+    """Up to `limit` Telegram people owed the notice, by user id, after `after` (None: from
+    the first). Paging past the last one asked for moves a run on past people Telegram
+    told it to try later, who stay owed; without it they filled every page (bug 119)."""
+    query = (
         select(users.c.user_id, users.c.telegram_user_id, users.c.language)
         .where(_is_owed(), users.c.telegram_user_id.is_not(None))
         .order_by(users.c.user_id)
         .limit(limit)
     )
+    if after is not None:
+        query = query.where(users.c.user_id > after)
+    rows = await connection.execute(query)
     return [
         TelegramDue(row.user_id, row.telegram_user_id, language_of(row.language))
         for row in rows.all()

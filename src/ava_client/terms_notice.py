@@ -41,6 +41,17 @@ class DueTermsNoticesJson(TypedDict):
     people: list[DueTermsNoticeJson]  # empty once everyone owed it is told
 
 
+class TermsRunJson(TypedDict):
+    run_id: str
+
+
+RUN_IN_PROGRESS = 409  # Yosan's answer while another run holds the lock
+
+
+class AnotherRunInProgress(Exception):
+    """Another `ava-bot tell-terms` run holds the lock, or took it over from this one."""
+
+
 async def terms_notice_counts(client: AvaClient) -> TermsNoticeCountsJson:
     """How many are owed the notice, by chat and language (the dry run's answer)."""
     response = await client.call("GET", "/v1/terms-notice/counts")
@@ -57,9 +68,30 @@ async def queue_whatsapp_terms(client: AvaClient) -> int:
     return answer["queued"]
 
 
-async def due_terms_notices(client: AvaClient) -> list[DueTermsNoticeJson]:
-    """One page of Telegram people owed it, in the same order each time, until marked told."""
-    response = await client.call("GET", "/v1/terms-notice/due")
+async def start_terms_run(client: AvaClient) -> str:
+    """Takes the one-run-at-a-time lock; the run's id. AnotherRunInProgress if it's held."""
+    response = await client.call("POST", "/v1/terms-notice/runs")
+    if response.status_code == RUN_IN_PROGRESS:
+        raise AnotherRunInProgress
+    response.raise_for_status()
+    answer: TermsRunJson = response.json()
+    return answer["run_id"]
+
+
+async def end_terms_run(client: AvaClient, run_id: str) -> None:
+    response = await client.call("DELETE", f"/v1/terms-notice/runs/{run_id}")
+    response.raise_for_status()
+
+
+async def due_terms_notices(
+    client: AvaClient, run_id: str, after: str | None
+) -> list[DueTermsNoticeJson]:
+    """The next page of Telegram people owed it, by user id after `after` (None: the first
+    page). AnotherRunInProgress once this run no longer holds the lock."""
+    params = {"run_id": run_id} if after is None else {"run_id": run_id, "after": after}
+    response = await client.call("GET", "/v1/terms-notice/due", params=params)
+    if response.status_code == RUN_IN_PROGRESS:
+        raise AnotherRunInProgress
     response.raise_for_status()
     answer: DueTermsNoticesJson = response.json()
     return answer["people"]

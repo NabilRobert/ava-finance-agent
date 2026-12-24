@@ -3720,8 +3720,23 @@ it. Someone who uses only Telegram or WhatsApp never hears of v8.
   2. it pages through the Telegram people owed it and sends each, one a second (Telegram
      allows about 30), and marks each told after the send. A chat that refused for good
      is marked too, as for the daily summary; "try later" is left for a re-run. A re-run
-     tells only those not yet marked, so nobody hears it twice.
+     tells only those not yet marked, so nobody hears it twice. Each page starts after
+     the last user id of the one before, so people left for a re-run never fill the pages
+     and stop the run (bug 119); the report ends with how many are still owed it.
   `--dry-run` prints how many are owed it, by chat and language, and sends nothing.
+- **One run at a time.** Two runs at once would both send. A run takes a row in
+  `terms_notice_runs` (migration 0067) before it sends and deletes it at the end; a second
+  run is refused with "another run is in progress" and sends nothing. A Postgres advisory
+  lock alone can't be held across the run's HTTP calls, so it only guards taking the row.
+  Each page renews the row; a row not renewed for ten minutes (`RUN_LEASE`) belongs to a
+  run that died, and the next run takes over.
+- **Known limits,** accepted for a run started by hand and watched:
+  - if marking someone told fails after their send, the run stops, and a re-run tells
+    them again;
+  - someone whose Telegram is gone for good is marked told; they are not moved to
+    WhatsApp, even if they have it;
+  - downgrading 0066 drops who was told, so a later run tells everyone again;
+  - a run that dies keeps the next one out for up to ten minutes.
 - The link is Ava's `AVA_WEB_URL` + `/terms`, so Ava writes the whole message once for both
   chats.
 

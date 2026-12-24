@@ -19,6 +19,7 @@ from aiogram.types import BotCommand
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
+from ava_client.terms_notice import AnotherRunInProgress
 from bot import assets, buttons, connect_chat, decisions, handlers, replies, sheet, signin
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
@@ -168,6 +169,9 @@ async def _tell_terms(settings: BotSettings, is_dry_run: bool) -> None:
         bot = Bot(token)
         try:
             report = await tell_terms(bot, client)
+        except AnotherRunInProgress:
+            typer.echo("another run is in progress: nothing sent; try again once it ends", err=True)
+            raise typer.Exit(code=1) from None
         finally:
             await bot.session.close()
         for line in report_lines(report):

@@ -23,6 +23,7 @@ from ava.agreement.chat_notice import (
     notice_text,
     queue_whatsapp,
     take_whatsapp_notice,
+    telegram_due,
 )
 from ava.content.tables import pending_deletions, users
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus, OwnerKind
@@ -66,8 +67,17 @@ async def client(databases: Databases) -> AsyncGenerator[httpx.AsyncClient]:
         yield ava
 
 
+async def _due_page(client: httpx.AsyncClient) -> httpx.Response:
+    """The first page, asked for inside a run, as `ava-bot tell-terms` does."""
+    started = await client.post("/v1/terms-notice/runs", headers=headers())
+    run_id = started.json()["run_id"]
+    answer = await client.get("/v1/terms-notice/due", params={"run_id": run_id}, headers=headers())
+    await client.delete(f"/v1/terms-notice/runs/{run_id}", headers=headers())
+    return answer
+
+
 async def _due_ids(client: httpx.AsyncClient) -> set[str]:
-    answer = await client.get("/v1/terms-notice/due", headers=headers())
+    answer = await _due_page(client)
     assert answer.status_code == 200
     return {person["user_id"] for person in answer.json()["people"]}
 
@@ -91,7 +101,7 @@ async def test_a_telegram_person_let_in_before_v8_is_owed_it_in_their_words(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     user_id = await _owed_person(databases.app, telegram_user_id=4242, language="ja")
-    answer = await client.get("/v1/terms-notice/due", headers=headers())
+    answer = await _due_page(client)
     [person] = answer.json()["people"]
     assert person["user_id"] == str(user_id)
     assert person["telegram_user_id"] == 4242
@@ -103,7 +113,7 @@ async def test_a_language_yosan_lacks_falls_back_to_english(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     await _owed_person(databases.app, telegram_user_id=4242, language=None)
-    answer = await client.get("/v1/terms-notice/due", headers=headers())
+    answer = await _due_page(client)
     assert answer.json()["people"][0]["language"] == "en"
 
 
@@ -243,3 +253,15 @@ async def test_told_on_telegram_drops_a_notice_queued_for_whatsapp(
     await client.post(f"/v1/people/{user_id}/terms-notice/told", headers=headers())
     async with databases.app.begin() as connection:
         assert await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
+
+
+async def test_a_page_after_a_user_id_starts_past_it(databases: Databases) -> None:
+    # Bug 119: a run pages on past people Telegram said to try later, who stay owed.
+    owed = sorted([await _owed_person(databases.app, 900 + chat) for chat in range(5)])
+    async with databases.app.connect() as connection:
+        first = await telegram_due(connection, None, limit=2)
+        second = await telegram_due(connection, first[-1].user_id, limit=2)
+        last = await telegram_due(connection, owed[-1], limit=2)
+    assert [each.user_id for each in first] == owed[:2]
+    assert [each.user_id for each in second] == owed[2:4]
+    assert last == []
