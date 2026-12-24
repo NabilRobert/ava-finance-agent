@@ -29,7 +29,7 @@ def test_waha_is_pinned_by_digest_with_its_panels_off(path: str) -> None:
     assert waha["environment"]["WAHA_DASHBOARD_ENABLED"] == "False"
     assert waha["environment"]["WHATSAPP_SWAGGER_ENABLED"] == "False"
     assert waha["environment"]["WHATSAPP_DEFAULT_ENGINE"] == "GOWS"
-    assert waha["mem_limit"] == "512m"
+    assert waha["mem_limit"] == "768m"
 
 
 @pytest.mark.parametrize("path", COMPOSE_FILES)
