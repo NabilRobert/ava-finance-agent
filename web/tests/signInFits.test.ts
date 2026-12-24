@@ -118,4 +118,17 @@ describe('the sign-in page on a laptop', () => {
     )
     expect(page.get('[data-test=welcome-column]').classes()).toContain('mid:md:gap-4')
   })
+
+  // Hiding the chips at `mid` while the foot's Terms link still waited for `short` left 761 to
+  // 960px desktops with no Terms link at all (bug 103): both must switch at the same height.
+  it("shows the foot's Terms link on a desktop wherever the chips go, and always on a phone", async () => {
+    const page = await signInPage('site-key')
+    const chipClasses = page.get('[data-test=welcome-chips]').classes()
+    const chipsGoAt = (['mid', 'short'] as const).find((height) => chipClasses.includes(`${height}:hidden`))
+    if (!chipsGoAt) throw new Error('the chips no longer hide at a screen height: update this test')
+    const termsClasses = page.get('[data-test=foot-terms]').classes()
+    expect(termsClasses).toEqual(expect.arrayContaining(['md:hidden', `${chipsGoAt}:md:flex`]))
+    const hidesOnAPhone = termsClasses.filter((name) => /^(?:(?:mid|short):)?hidden$/.test(name))
+    expect(hidesOnAPhone).toEqual([])
+  })
 })
