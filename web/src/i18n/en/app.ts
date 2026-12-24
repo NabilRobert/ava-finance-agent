@@ -134,6 +134,7 @@ const app: typeof appId = {
     },
     onlyYouLong: 'Only you read your entries',
     madeBy: 'Made by {name}', // {name} links to the maker's site (lib/maker.ts)
+    botFallback: 'the Yosan bot', // the bot, when the server gives no @username
     keepSession: 'Keep my current sign-in', // leaving a /web link's page while signed in (bug 118)
     notYou: 'Not you? Sign in with another account',
     onlyYou: 'Only you read it',

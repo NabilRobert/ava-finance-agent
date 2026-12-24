@@ -135,6 +135,7 @@ const app: typeof appId = {
     },
     onlyYouLong: '記録を読めるのはあなただけ',
     madeBy: '制作：{name}', // {name} links to the maker's site (lib/maker.ts)
+    botFallback: 'Yosanボット', // the bot, when the server gives no @username
     keepSession: '今のサインインのままにする', // leaving a /web link's page while signed in (bug 118)
     notYou: '別のアカウントでサインインする',
     onlyYou: '読めるのはあなただけ',

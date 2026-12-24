@@ -7,6 +7,7 @@
 // server's preview, never from this page.
 import { ArrowRight, Clock, Mail, Send } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ApiError, loginWithLink, previewLink, type LinkPreview } from '@/lib/api'
 import { handle } from '@/lib/person'
 import BusyLabel from '../ui/BusyLabel.vue'
@@ -22,13 +23,14 @@ const WRONG_CODE = 401
 // `isSignedIn`: opened while signed in (bug 118), so leaving keeps that session.
 const props = defineProps<{ token: string; botUsername: string | null; isSignedIn?: boolean }>()
 const emit = defineEmits<{ 'signed-in': []; leave: [] }>()
+const { t } = useI18n()
 const whose = ref<LinkPreview | null>(null)
 const isGone = ref(false)
 const code = ref('')
 const triesLeft = ref<number | null>(null) // set only after a wrong code, for its warning
 const isSigningIn = ref(false)
 const codeBoxes = ref<InstanceType<typeof CodeInput> | null>(null)
-const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
+const bot = computed(() => handle(props.botUsername) ?? t('signin.botFallback'))
 const isComplete = computed(() => whose.value !== null && code.value.length === whose.value.code_digits)
 
 onMounted(async () => {
