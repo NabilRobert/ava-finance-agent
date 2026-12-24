@@ -2,7 +2,7 @@
 one who just made a business, gets 403 on every admin route and can't approve it or Block."""
 
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from pathlib import Path
 
 import pytest
@@ -35,7 +35,7 @@ async def _signed_in(web: Web) -> str:
     return str(found.json()["user_id"])
 
 
-async def _post_as(web: Web, path: str, body: dict[str, bool | str] | None = None) -> int:
+async def _post_as(web: Web, path: str, body: Mapping[str, bool | str] | None = None) -> int:
     response = await web.browser.post(path, json=body, headers=web.change_headers())
     return response.status_code
 
