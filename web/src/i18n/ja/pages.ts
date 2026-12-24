@@ -1,5 +1,6 @@
 // Japanese, each page's words: the same keys as ../id/pages.ts, checked by its type.
 import type pagesId from '../id/pages'
+import app from './app'
 
 const pages: typeof pagesId = {
   entries: {
@@ -124,6 +125,7 @@ const pages: typeof pagesId = {
       awaiting_approval: 'まだ確認が済んでいません。',
       agreement_needed: '先に最新の同意事項に同意してください。',
       unsupported_language: 'インドネシア語、英語、日本語でお聞きください。',
+      frozen: app.shell.frozen, // the same words as the banner (D102)
     },
     table: { entry: '項目', date: '日付', amount: '金額' }, // a list of entries in an answer
     history: '履歴',

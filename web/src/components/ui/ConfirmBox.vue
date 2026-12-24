@@ -21,6 +21,9 @@ const typed = ref('')
 const note = ref('')
 const isTypedRight = computed(() => !props.typedWord || typed.value.trim() === props.typedWord)
 const isNoteGiven = computed(() => !props.noteLabel || note.value.trim() !== '')
+// Counted in characters, as Ava counts them: an input's maxlength counts UTF-16 units and
+// would cut 200 emoji to 100.
+const isNoteShort = computed(() => !props.noteMax || [...note.value.trim()].length <= props.noteMax)
 onMounted(() => box.value?.focus())
 </script>
 
@@ -40,13 +43,13 @@ onMounted(() => box.value?.focus())
     </label>
     <label v-if="noteLabel" class="flex flex-col gap-1 text-sm">
       {{ noteLabel }}
-      <input v-model="note" class="field" :maxlength="noteMax" autocomplete="off" data-test="note" />
+      <input v-model="note" class="field" autocomplete="off" data-test="note" />
     </label>
     <div class="flex gap-2.5">
       <button
         type="button"
         class="btn btn-sm flex-1 bg-neg font-bold text-card"
-        :disabled="busy || !isTypedRight || !isNoteGiven"
+        :disabled="busy || !isTypedRight || !isNoteGiven || !isNoteShort"
         :aria-busy="busy"
         data-test="confirm"
         @click="$emit('confirm', note.trim())"

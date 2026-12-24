@@ -64,3 +64,11 @@ export async function signOut(): Promise<void> {
   await postJson('/api/logout')
   forgetThePerson()
 }
+
+// A refusal because the account is frozen (D102) in a tab opened before the Freeze: load
+// /api/me again, so the banner shows and Add and Ask close (bug 106). Fire and forget:
+// if it fails, the refusal was still told in words.
+export function catchUpOnFreeze(reason: string): void {
+  if (reason !== 'frozen' || session.me?.is_frozen === true) return
+  loadMe().catch(() => undefined)
+}
