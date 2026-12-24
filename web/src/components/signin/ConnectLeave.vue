@@ -2,7 +2,8 @@
 // The way out of Connect Telegram (bug 111): a web sign-up waiting for its first chat can sign
 // out, keeping the sign-up to carry on later with the same email, or cancel it, which frees
 // the email at once (for a fresh start, or to add it to another account) and can't be undone.
-// Either way the session ends; the parent then reloads it, which shows sign-in.
+// Either way the session ends; the parent then reloads it, which shows sign-in. The buttons
+// come before the words that explain them, so they stay on a small phone's screen (bug 115).
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { UNCONNECTED_DAYS } from '@/lib/emailSignin'
@@ -32,9 +33,6 @@ async function leave(action: () => Promise<void>, failed: string): Promise<void>
 
 <template>
   <div class="flex flex-col gap-2.5 border-t border-line pt-3.5" data-test="connect-leave">
-    <p class="m-0 text-[13px] leading-[1.45] text-muted">
-      {{ t('email.connect.leave.note', { days: UNCONNECTED_DAYS }) }}
-    </p>
     <ConfirmBox
       v-if="isConfirming"
       :message="t('email.connect.leave.cancelConfirm')"
@@ -57,6 +55,9 @@ async function leave(action: () => Promise<void>, failed: string): Promise<void>
         {{ t('email.connect.leave.cancel') }}
       </button>
     </div>
+    <p class="m-0 text-[13px] leading-[1.45] text-muted" data-test="leave-note">
+      {{ t('email.connect.leave.note', { days: UNCONNECTED_DAYS }) }}
+    </p>
     <p v-if="problem" class="m-0 text-[13px] text-neg" role="alert">{{ problem }}</p>
   </div>
 </template>

@@ -79,6 +79,7 @@ export default {
       doneBody: 'Mulai sekarang kabar dari Yosan datang lewat chat ini.',
       continue: 'Lanjut',
       elsewhere: {
+        toggle: 'Tidak ada Telegram di perangkat ini?',
         notHere: 'Tidak ada Telegram di komputer ini? Buka tautannya di ponsel Anda, atau pindai kodenya.',
         notHerePhone: 'Telegram tidak terbuka? Salin tautannya dan buka di Telegram.',
         qrLabel: 'Kode QR tautan Hubungkan Telegram',

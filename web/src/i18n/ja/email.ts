@@ -82,6 +82,7 @@ export default {
       doneBody: 'これからは Yosan からのお知らせがこのチャットに届きます。',
       continue: '続ける',
       elsewhere: {
+        toggle: 'この端末にTelegramがない場合',
         notHere: 'このパソコンにTelegramがない場合は、スマートフォンでリンクを開くか、コードを読み取ってください。',
         notHerePhone: 'Telegramが開かない場合は、リンクをコピーしてTelegramで開いてください。',
         qrLabel: 'Telegram連携リンクのQRコード',

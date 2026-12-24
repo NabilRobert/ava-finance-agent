@@ -79,6 +79,7 @@ export default {
       doneBody: "From now on, Yosan's messages come through this chat.",
       continue: 'Continue',
       elsewhere: {
+        toggle: 'No Telegram on this device?',
         notHere: 'No Telegram on this computer? Open the link on your phone, or scan the code.',
         notHerePhone: "Telegram didn't open? Copy the link and open it in Telegram.",
         qrLabel: 'QR code of the Connect Telegram link',

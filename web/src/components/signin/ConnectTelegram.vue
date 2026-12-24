@@ -92,7 +92,14 @@ function startWaitingForWhatsApp(): void {
 async function checkConnected(): Promise<void> {
   try {
     const me = await getJson<Me>('/api/me')
-    if (!me.signed_in || me.status === 'pending') return
+    if (!me.signed_in) {
+      // Signed out or cancelled in another tab (bug 116): this link is dead, so stop asking
+      // and let the parent show sign-in.
+      stopTimers()
+      emit('left')
+      return
+    }
+    if (me.status === 'pending') return
     who.value = me
     step.value = 'done'
     stopTimers()
@@ -133,7 +140,9 @@ onBeforeUnmount(stopTimers)
   <WelcomeLayout v-else hides-about-link compact :kicker="$t('email.connect.kicker')" :head="$t('email.connect.head')">
     <div class="flex flex-col gap-3.5 short:gap-2.5" data-test="connect-telegram">
       <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('email.connect.body') }}</p>
-      <StepList v-if="!hasStartedWhatsApp" :steps="steps" />
+      <!-- On a short screen the steps give way to the way out (bug 115): the Open Telegram
+           button and the bot's own question carry the flow without them. -->
+      <StepList v-if="!hasStartedWhatsApp" class="short:hidden" :steps="steps" data-test="connect-steps" />
       <template v-if="step === 'expired' || step === 'failed'">
         <GateNote kind="gone" :text="$t(step === 'expired' ? 'email.connect.expired' : 'email.connect.failed')" />
         <button type="button" class="btn btn-primary" data-test="new-link" @click="makeLink">

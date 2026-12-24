@@ -74,6 +74,18 @@ describe('connecting Telegram', () => {
     expect(page.find('[data-test=connect-elsewhere]').exists()).toBe(false)
   })
 
+  // Bug 116: cancelled or signed out in another tab, this tab's link is dead.
+  it('stops asking and leaves once the session is gone', async () => {
+    const page = await openConnect()
+    await page.get('[data-test=open-telegram]').trigger('click')
+    vi.mocked(api.getJson).mockResolvedValue({ signed_in: false })
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(page.emitted('left')).toHaveLength(1)
+    const asked = vi.mocked(api.getJson).mock.calls.length
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(vi.mocked(api.getJson).mock.calls.length).toBe(asked)
+  })
+
   // Bug 111: the page always has a way out.
   it('has sign out and cancel sign-up under it', async () => {
     const page = await openConnect()

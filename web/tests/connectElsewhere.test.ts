@@ -3,6 +3,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectElsewhere from '@/components/signin/ConnectElsewhere.vue'
+import QrCode from '@/components/ui/QrCode.vue'
 import emailEn from '@/i18n/en/email'
 import emailId from '@/i18n/id/email'
 import emailJa from '@/i18n/ja/email'
@@ -18,13 +19,30 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-async function openElsewhere(url = LINK): Promise<VueWrapper> {
-  const part = mount(ConnectElsewhere, { props: { url } })
+// Opened, as a person without Telegram here opens it; `isOpen: false` leaves it folded.
+async function openElsewhere(url = LINK, { isOpen = true } = {}): Promise<VueWrapper> {
+  const part = mount(ConnectElsewhere, { props: { url }, attachTo: document.body })
+  if (isOpen) await part.get('[data-test=elsewhere-toggle]').trigger('click')
   await flushPromises()
   return part
 }
 
 describe('connecting Telegram from a computer without the app', () => {
+  // Bug 115: open, they pushed Sign out and Cancel below the fold on most screens.
+  it('starts folded, with no QR code drawn, until asked', async () => {
+    const part = await openElsewhere(LINK, { isOpen: false })
+    const toggle = part.get('[data-test=elsewhere-toggle]')
+    expect(toggle.text()).toContain('No Telegram on this device?')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.attributes('aria-controls')).toBe(part.get('[data-test=elsewhere-panel]').attributes('id'))
+    expect(part.get('[data-test=elsewhere-panel]').isVisible()).toBe(false)
+    // Its <img> comes only once the library has loaded, so the component itself is checked.
+    expect(part.findComponent(QrCode).exists()).toBe(false)
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(part.get('[data-test=elsewhere-panel]').isVisible()).toBe(true)
+  })
+
   it('says what to do without Telegram here', async () => {
     const part = await openElsewhere()
     expect(part.text()).toContain('No Telegram on this computer? Open the link on your phone, or scan the code.')
