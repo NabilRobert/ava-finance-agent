@@ -52,6 +52,12 @@ class ChatDeclinedResponse(BaseModel):
     status: Literal["declined"] = "declined"
 
 
+class SignUpCancelledResponse(BaseModel):
+    """The unconnected web sign-up is cancelled: its email is free and its sessions ended."""
+
+    status: Literal["cancelled"] = "cancelled"
+
+
 class ChatConnectedResponse(BaseModel):
     """Connect: this Telegram is now the account's, and the person is let in (D78)."""
 

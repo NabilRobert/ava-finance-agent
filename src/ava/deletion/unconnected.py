@@ -6,7 +6,12 @@ the daily purge (`ava purge`, ava/deletion/retention.py) deletes it 7 days after
 last accepted the agreement, whichever is later. Signing in again inside the 7 days
 resumes at "Connect Telegram". The agreement's email clause says so.
 
-Only pending accounts with an email and no chat (no Telegram, no WhatsApp) are touched.
+A sign-up cancelled before it connected (bugs 111, 112; `signin/signup_cancel.py`) has
+lost its email already and is deleted at the next purge, without waiting the 7 days: Ava's
+own login may not delete people (migration 0019), so this job does it.
+
+Only pending accounts with no chat (no Telegram, no WhatsApp) are touched, and of those
+only ones with an email or marked cancelled.
 People from before Telegram sign-in (migration 0007) may have neither, and an approved
 person whose only chat is WhatsApp has no Telegram id: neither is ever deleted here (bug 66:
 the purge once checked only for Telegram). Every table that
@@ -21,20 +26,17 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
-from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.signin.signup_cancel import is_chatless_pending
 
 UNCONNECTED_LIFETIME = timedelta(days=7)
 
 
 async def forget_unconnected_accounts(connection: AsyncConnection, now: datetime) -> int:
-    """Deletes pending email accounts with no chat, untouched for 7 days; returns how many."""
+    """Deletes pending email accounts with no chat, untouched for 7 days, and cancelled
+    sign-ups at once; returns how many."""
     cut_off = now - UNCONNECTED_LIFETIME
     has_email = exists(
         select(account_emails.c.user_id).where(account_emails.c.user_id == users.c.user_id)
-    )
-    has_whatsapp = exists(
-        select(whatsapp_accounts.c.user_id).where(whatsapp_accounts.c.user_id == users.c.user_id)
     )
     accepted_lately = exists(
         select(agreement_acceptances.c.user_id).where(
@@ -42,14 +44,9 @@ async def forget_unconnected_accounts(connection: AsyncConnection, now: datetime
             agreement_acceptances.c.accepted_at >= cut_off,
         )
     )
+    is_stale = has_email & (users.c.created_at < cut_off) & ~accepted_lately
+    is_cancelled = users.c.signup_cancelled_at.is_not(None)
     deleted = await connection.execute(
-        delete(users).where(
-            users.c.approval_status == ApprovalStatus.PENDING,
-            users.c.telegram_user_id.is_(None),
-            users.c.created_at < cut_off,
-            has_email,
-            ~has_whatsapp,
-            ~accepted_lately,
-        )
+        delete(users).where(is_chatless_pending(), is_stale | is_cancelled)
     )
     return deleted.rowcount

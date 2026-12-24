@@ -3,11 +3,15 @@
 POST /v1/people/{user_id}/chat-connect   a one-time token for t.me/<bot>?start=connect_<token>
 POST /v1/chat-connect/claim              the bot: this Telegram opened it; the masked email
 POST /v1/chat-connect/confirm            the bot: Yes (linked and let in) or No (token gone)
+DELETE /v1/people/{user_id}/signup       Cancel sign-up on the page: the address is freed
+                                         and the account goes at the next purge (bug 111)
 
 A refused claim or confirm says why: 410 for a token that is used, expired or another
 Telegram's, 409 for a Telegram that already has its own account, and 403 for a Telegram
 on the blocked list (D91), which the bot answers with silence, as anyone blocked hears
-nothing. The web sign-up stays pending and goes with the 7-day clean-up (D94).
+nothing. The web sign-up stays pending and goes with the 7-day clean-up (D94), unless its
+page cancels it first (`signin/signup_cancel.py`); only a sign-up with no chat can be
+cancelled, and any other account answers 409, changing nothing.
 """
 
 import uuid
@@ -21,6 +25,7 @@ from ava.api.account_models import (
     ChatConnectedResponse,
     ChatDeclinedResponse,
     ConnectTokenResponse,
+    SignUpCancelledResponse,
 )
 from ava.api.shared import state_of
 from ava.deletion.blocked_list import is_blocked_telegram
@@ -36,6 +41,7 @@ from ava.signin.chat_connect import (
     create_connect_token,
     decline_connect,
 )
+from ava.signin.signup_cancel import cancel_signup
 
 router = APIRouter()
 MAX_TOKEN_LENGTH = 64
@@ -47,6 +53,7 @@ REFUSALS = {
     ),
     Refusal.BLOCKED: (403, "this Telegram can't connect to Yosan"),
 }
+NOT_A_SIGNUP = "only a sign-up that hasn't connected a chat can be cancelled: sign out instead"
 
 
 class TokenBody(BaseModel):
@@ -112,3 +119,13 @@ async def confirm(
         approval_status=ApprovalStatus(connected.status),
         language=connected.language,
     )
+
+
+@router.delete("/v1/people/{user_id}/signup", response_model=SignUpCancelledResponse)
+async def cancel_unconnected_signup(
+    request: Request, user_id: uuid.UUID
+) -> SignUpCancelledResponse:
+    async with state_of(request).engine.begin() as connection:
+        if not await cancel_signup(connection, user_id, datetime.now(UTC)):
+            raise HTTPException(status_code=409, detail=NOT_A_SIGNUP)
+    return SignUpCancelledResponse()
