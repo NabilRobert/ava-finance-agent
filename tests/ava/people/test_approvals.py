@@ -131,4 +131,5 @@ async def test_looking_a_person_up_registers_nobody(databases: Databases) -> Non
         "needs_agreement": False,
         "needs_setup": True,  # let in at once, so the first setup is owed (D43)
         "chosen_language": None,
+        "is_frozen": False,
     }
