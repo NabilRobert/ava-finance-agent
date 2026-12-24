@@ -6,7 +6,8 @@ import { useI18n } from 'vue-i18n'
 import type { PickerOption } from '@/components/ui/PickerMenu.vue'
 import { colorOf, INCOME_CATEGORIES, SPENDING_CATEGORIES } from './categories'
 
-export const REQUEST_KINDS = ['ask', 'draft', 'confirm', 'attach'] as const
+// Every kind Ava records (src/ava/metadata/vocabulary.py: RequestKind), assets' included (D55).
+export const REQUEST_KINDS = ['ask', 'draft', 'confirm', 'attach', 'holding_draft', 'holding_confirm'] as const
 
 export interface RunChoices {
   kinds: ComputedRef<PickerOption<string>[]>

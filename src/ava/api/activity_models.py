@@ -55,7 +55,9 @@ class ThreadDetailsResponse(BaseModel):
     message: str | None  # the person's message; None when nothing was kept
     read: dict[str, JsonValue] | None = LEFT_OUT_IF_MISSING  # what Yosan read (READ_FIELDS)
     answer: str | None = LEFT_OUT_IF_MISSING  # Yosan's answer to a question, cut short
-    outcome: str | None  # the draft's outcome (DraftOutcome); None while it waits
+    # The draft's outcome (DraftOutcome: pending while it waits, saved or discarded); None when
+    # none is recorded.
+    outcome: str | None
     channel: str  # where it was said (ChatChannel)
     confirm_request_id: uuid.UUID | None  # the request that saved its draft; None if none did
     entry: ShownEntryResponse | None = LEFT_OUT_IF_MISSING  # once the draft was saved
