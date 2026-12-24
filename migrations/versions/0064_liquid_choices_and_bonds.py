@@ -64,7 +64,12 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("kind_liquidity")
     op.drop_column("holdings", "is_liquid")
-    # Bonds go back to Lainnya, valued by hand as before; a draft's kind is asked again.
+    # Bonds go back to Lainnya, valued by hand as before; a draft's kind is asked again,
+    # including one the person picked before ✅ (its saved changes), which 0063's code
+    # would refuse to read.
     op.execute("UPDATE holdings SET kind = 'other' WHERE kind = 'bonds'")
     op.execute("UPDATE holding_drafts SET kind = NULL WHERE kind = 'bonds'")
+    op.execute(
+        "UPDATE holding_drafts SET changes = changes - 'kind' WHERE changes->>'kind' = 'bonds'"
+    )
     _replace_kind_checks(KINDS_BEFORE)
