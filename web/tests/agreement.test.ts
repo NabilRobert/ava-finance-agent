@@ -80,6 +80,12 @@ describe('reading the agreement text', () => {
     ])
   })
 
+  // Leaving for "What is Yosan?" mid sign-up would drop the step (bug 95).
+  it('has no "What is Yosan?" in its foot', async () => {
+    const view = await screen(true)
+    expect(view.find('[data-test=about-link]').exists()).toBe(false)
+  })
+
   it('shows markup in the text as text, never as HTML', async () => {
     vi.mocked(api.getJson).mockResolvedValue({ version: 1, language: 'en', text: '<img src=x onerror=alert(1)>' })
     const router = createAvaRouter(createMemoryHistory())

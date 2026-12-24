@@ -12,6 +12,7 @@ import { formatOwnAmount, formatUnitPrice } from './holdingUnits'
 import { MINUS, formatMoney, type Currency } from './money'
 import { dayAndTime, shortDate } from './month'
 import { LOCALES, type Lang } from './preferences'
+import { sharePercents, type SharePercents, type ShownPercent } from './shares'
 
 export type Translate = (key: string, params?: Record<string, unknown>) => string
 
@@ -27,7 +28,6 @@ export const CREDIT_URL = 'https://goldprice.dev'
 export const FETCH_EVERY_HOURS = 6 // the price fetch's schedule (D53)
 const DAY_MS = 86_400_000
 const BASIS_POINTS = 100 // in a percent
-const WHOLE_PERCENT = 100
 
 export function sourceName(source: string | null): string {
   return source ? (PRICE_SOURCES[source] ?? source) : ''
@@ -124,7 +124,7 @@ export interface KindShare {
   customKind: CustomKind | undefined // the person's own kind (D61), named and coloured as they chose
   side: HoldingSide
   value: number // below zero for what is owed
-  percent: number | null // of what is owned; none for what is owed
+  percent: ShownPercent | null // of what is owned; none for what is owed
   width: number // the bar's exact share, in percent
   colour: string
   isLiquid: boolean // grouped under "Liquid" (D95); false for what is owed
@@ -136,7 +136,7 @@ export type LiquidKey = 'liquid' | 'notLiquid'
 export interface LiquidPart {
   key: LiquidKey
   value: number
-  percent: number
+  percent: ShownPercent
 }
 
 interface KindTotal {
@@ -181,38 +181,36 @@ function liquidFirstThenBiggest(a: KindTotal, b: KindTotal): number {
   return b.value - a.value
 }
 
-// A share of a whole as a whole percent. Only nothing is 0% and only all of it is 100%: a
-// sliver rounds up to 1% and nearly all down to 99%, so 995 of 1,000 reads 99%, not 100%.
-export function shownPercent(part: number, whole: number): number {
-  if (whole <= 0 || part <= 0) return 0
-  if (part >= whole) return WHOLE_PERCENT
-  const rounded = Math.round((part / whole) * WHOLE_PERCENT)
-  return Math.min(WHOLE_PERCENT - 1, Math.max(1, rounded))
+const groupOf = (total: KindTotal): LiquidKey => (total.line.is_liquid ? 'liquid' : 'notLiquid')
+
+// What is owned, by kind, liquid kinds first and biggest first within each (D95), with each
+// kind's and each group's share of the owned total (lib/shares.ts).
+function ownedByKind(worth: Worth): { owned: KindTotal[]; ownedTotal: number; percents: SharePercents } {
+  const owned = totalsByKind(linesOn(worth, 'owned')).sort(liquidFirstThenBiggest)
+  const ownedTotal = owned.reduce((sum, total) => sum + total.value, 0)
+  const percents = sharePercents(owned.map((total) => ({ value: total.value, group: groupOf(total) })))
+  return { owned, ownedTotal, percents }
 }
 
 // What is owned, split into liquid and not (D95), each with its share of what is owned (not
-// of net worth, which debts can make smaller than either). The liquid share is rounded
-// (shownPercent) and the other is what is left, so the two always make 100%.
+// of net worth, which debts can make smaller than either): the headings over "By kind".
 export function liquidParts(worth: Worth): LiquidPart[] {
-  const liquidPercent = shownPercent(worth.liquid, worth.owned)
-  const notLiquidPercent = worth.owned > 0 ? WHOLE_PERCENT - liquidPercent : 0
+  const { groups } = ownedByKind(worth).percents
   return [
-    { key: 'liquid', value: worth.liquid, percent: liquidPercent },
-    { key: 'notLiquid', value: worth.not_liquid, percent: notLiquidPercent },
+    { key: 'liquid', value: worth.liquid, percent: groups.get('liquid') ?? 0 },
+    { key: 'notLiquid', value: worth.not_liquid, percent: groups.get('notLiquid') ?? 0 },
   ]
 }
 
-// What is owned, by kind, liquid kinds first and biggest first within each (D95), each with
-// its share of the owned total; then what is owed, by kind, below zero and without a share (board Aset, "Menurut jenis"). Custom
-// kinds are kinds of their own here, not folded into `other`.
+// What is owned, by kind, each with its share of the owned total; then what is owed, by
+// kind, below zero and without a share (board Aset, "Menurut jenis"). Custom kinds are kinds
+// of their own here, not folded into `other`.
 export function kindShares(worth: Worth): KindShare[] {
-  const owned = totalsByKind(linesOn(worth, 'owned')).sort(liquidFirstThenBiggest)
-  const ownedTotal = owned.reduce((sum, total) => sum + total.value, 0)
+  const { owned, ownedTotal, percents } = ownedByKind(worth)
   const shares: KindShare[] = owned.map((total, rank) => {
     const share = shareOf(total, worth.custom_kinds)
     const width = ownedTotal > 0 ? (total.value / ownedTotal) * 100 : 0
-    const percent = shownPercent(total.value, ownedTotal)
-    return { ...share, percent, width, colour: ownedColour(share.customKind, rank) }
+    return { ...share, percent: percents.parts[rank] ?? 0, width, colour: ownedColour(share.customKind, rank) }
   })
   for (const total of totalsByKind(linesOn(worth, 'owed'))) {
     shares.push({ ...shareOf(total, worth.custom_kinds), percent: null, width: 0, colour: OWED_COLOUR })

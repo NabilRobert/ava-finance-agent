@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import SignIn from '@/components/signin/SignIn.vue'
 import { ApiError } from '@/lib/api'
+import { keptCodeStep } from '@/lib/codeStep'
 import * as email from '@/lib/emailSignin'
 import type { TurnstileOptions } from '@/lib/turnstile'
 import { createAvaRouter } from '@/router'
@@ -185,6 +186,15 @@ describe('the code page', () => {
     await typeCode(page, '482931')
     expect(email.loginWithEmailCode).toHaveBeenCalledWith(RINA, '482931', 'en')
     expect(page.emitted('signed-in')).toHaveLength(1)
+  })
+
+  // The step is kept for the tab (bug 95); once in, a later sign-out starts at the form.
+  it('forgets the kept step once signed in', async () => {
+    vi.mocked(email.loginWithEmailCode).mockResolvedValue(SIGNED_IN)
+    const page = await codePage()
+    expect(keptCodeStep()?.email).toBe(RINA)
+    await typeCode(page, '482931')
+    expect(keptCodeStep()).toBeNull()
   })
 
   it('says how many tries a wrong code leaves', async () => {

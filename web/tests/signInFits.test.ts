@@ -1,12 +1,13 @@
 // The sign-in screens fit the screen with no page scroll: the bot's /web steps fold behind
 // "Already use the bot?" while email leads, and every screen's foot credits who made Yosan.
-// The fit itself is checked by hand at 375x667, 390x844, 1280x720 and 1440x900 (jsdom has
-// no layout); these pin the pieces that make it fit.
+// The fit itself is checked by hand at 375x667, 390x844 (id, en and ja), 1280x720 and
+// 1440x900 (jsdom has no layout); these pin the pieces that make it fit.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import SignIn from '@/components/signin/SignIn.vue'
 import WelcomeFooter from '@/components/signin/WelcomeFooter.vue'
+import { switchLang } from '@/i18n'
 import { MAKER } from '@/lib/maker'
 import { createAvaRouter } from '@/router'
 
@@ -53,5 +54,38 @@ describe('the foot of the sign-in screens', () => {
     const link = foot.get('[data-test=made-by] a')
     expect(link.text()).toBe(MAKER.name)
     expect(link.attributes()).toMatchObject({ href: MAKER.url, target: '_blank', rel: 'noopener noreferrer' })
+  })
+
+  it('links to What is Yosan, the page the sign-in email points to', async () => {
+    const router = createAvaRouter(createMemoryHistory())
+    const foot = mount(WelcomeFooter, { global: { plugins: [router] } })
+    await router.isReady()
+    expect(foot.get('[data-test=about-link]').attributes('href')).toBe('/about')
+    expect(foot.get('[data-test=about-link]').text()).toBe('What is Yosan?')
+  })
+})
+
+// At 390x844 in id and ja a third line in the foot pushed the sign-in page into a scroll
+// (bug 96), so on a phone "What is Yosan?" takes the privacy line's place.
+describe('the foot on a 390x844 phone', () => {
+  afterEach(() => switchLang('en')) // the other tests read English (setup.ts)
+
+  it.each(['id', 'ja'] as const)(
+    'in %s, holds the terms, What is Yosan and the maker, not the privacy line',
+    async (lang) => {
+      switchLang(lang)
+      const foot = (await signInPage('site-key')).get('footer')
+      expect(foot.find('a[href="/terms"]').exists()).toBe(true)
+      expect(foot.find('[data-test=about-link]').exists()).toBe(true)
+      expect(foot.find('[data-test=made-by]').exists()).toBe(true)
+      expect(foot.find('[data-test=foot-privacy]').exists()).toBe(false)
+    },
+  )
+
+  it('shows the privacy line where What is Yosan is left out', () => {
+    const router = createAvaRouter(createMemoryHistory())
+    const foot = mount(WelcomeFooter, { props: { hidesAboutLink: true }, global: { plugins: [router] } })
+    expect(foot.find('[data-test=about-link]').exists()).toBe(false)
+    expect(foot.find('[data-test=foot-privacy]').exists()).toBe(true)
   })
 })

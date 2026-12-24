@@ -39,7 +39,9 @@ export default {
     },
     liquid: {
       liquid: 'Likuid',
-      share: '{pct}% dari aset',
+      share: '{pct} dari aset',
+      percent: '{pct}%',
+      underOne: '<1%',
       notLiquid: 'Tidak likuid',
       note: 'Likuid berarti uang yang bisa dipakai sekarang, atau dijual dalam beberapa hari. Persentasenya dari yang dimiliki.',
       switch: 'Likuid',

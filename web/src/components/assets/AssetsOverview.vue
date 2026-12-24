@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Worth, WorthHistory, WorthLine } from '@/lib/assets'
 import { linesOn, liquidParts } from '@/lib/holdingLines'
+import { percentText } from '@/lib/shares'
 import { formatMoney } from '@/lib/money'
 import StatTiles, { type StatTile } from '@/components/ui/StatTiles.vue'
 import HoldingList from './HoldingList.vue'
@@ -28,7 +29,7 @@ const liquidTiles = computed<StatTile[]>(() =>
     key: part.key,
     label: t(`assets.liquid.${part.key}`),
     value: formatMoney(part.value, props.worth.home_currency),
-    note: t('assets.liquid.share', { pct: part.percent }),
+    note: t('assets.liquid.share', { pct: percentText(part.percent, t) }),
   })),
 )
 </script>

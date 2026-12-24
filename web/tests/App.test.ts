@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import * as api from '@/lib/api'
+import { switchLang } from '@/i18n'
 import App from '@/App.vue'
 import { createAvaRouter } from '@/router'
 import type { Me } from '@/lib/types'
@@ -182,6 +183,12 @@ describe('while a deletion is pending', () => {
     expect(router.currentRoute.value.name).toBe('account')
   })
 
+  // The code email's "Report it" (D97) is for anyone, so a code nobody asked for can still be reported.
+  it('keeps the report page open', async () => {
+    const { router } = await open(PENDING, '/report')
+    expect(router.currentRoute.value.name).toBe('report')
+  })
+
   it('does not ask for the businesses, which Yosan refuses meanwhile', async () => {
     await open(PENDING)
     expect(vi.mocked(api.getJson).mock.calls.map(([path]) => path)).not.toContain('/api/businesses')
@@ -206,5 +213,51 @@ describe('when Yosan cannot be reached', () => {
     await app.get('[role=alert] button').trigger('click')
     await flushPromises()
     expect(app.text()).toContain('Sign in with Telegram')
+  })
+})
+
+// The sign-in code email's "What is Yosan?" links to /about, so it opens for anyone.
+describe('the About page, /about', () => {
+  afterEach(() => switchLang('en')) // the other tests read English (setup.ts)
+
+  it('opens signed out, with the way in and the terms', async () => {
+    const { app } = await open({ signed_in: false }, '/about')
+    expect(app.find('[data-test=public-about]').exists()).toBe(true)
+    expect(app.text()).not.toContain('Sign in with Telegram')
+    expect(app.get('[data-test=about-way-in]').text()).toBe('Sign in')
+    expect(app.get('[data-test=about-way-in]').attributes('href')).toBe('/')
+    expect(app.find('a[href="/terms"]').exists()).toBe(true)
+    expect(app.find('[data-test=about-link]').exists()).toBe(false) // no link to the page it's on
+  })
+
+  it.each([
+    ['id', 'Apa itu Yosan?'],
+    ['en', 'What is Yosan?'],
+    ['ja', 'Yosan とは？'],
+  ] as const)('signed out, in %s, asks the email link’s question', async (lang, question) => {
+    switchLang(lang)
+    const { app } = await open({ signed_in: false }, '/about')
+    expect(app.get('[data-test=public-about]').text()).toContain(question)
+  })
+
+  it('opens while Yosan is out of reach: it needs nothing from the server', async () => {
+    vi.mocked(api.getJson).mockRejectedValue(new Error('offline'))
+    const router = createAvaRouter(createMemoryHistory())
+    await router.push('/about')
+    const app = mount(App, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(app.find('[data-test=public-about]').exists()).toBe(true)
+  })
+
+  it('waiting for approval: the public page, whose button opens Yosan', async () => {
+    const { app } = await open({ signed_in: true, status: 'pending', is_admin: false }, '/about')
+    expect(app.get('[data-test=about-way-in]').text()).toBe('Open Yosan')
+  })
+
+  it('signed in with pages: the About inside the app', async () => {
+    const { app } = await open({ signed_in: true, status: 'approved' }, '/about')
+    expect(app.find('[data-test=public-about]').exists()).toBe(false)
+    expect(sidebarOf(app)).toContain('Home')
+    expect(app.text()).toContain('Yosan’s promises')
   })
 })

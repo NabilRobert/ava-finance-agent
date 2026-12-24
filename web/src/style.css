@@ -11,6 +11,10 @@
    phone or a 720px laptop. `short` comes second so it wins where both apply. */
 @custom-variant mid (@media (max-height: 960px));
 @custom-variant short (@media (max-height: 760px));
+/* Screen widths too narrow for the sign-in screens' two columns side by side: two of at least
+   460px, the 48px gap and 48px of padding each side make 1064px. Below it the brand panel
+   would wrap under the card on a screen-high page and cover the card's buttons. */
+@custom-variant stacked (@media (max-width: 1063.98px));
 
 /*
   Yosan's look: four themes (MOT, DUN, DDO, FF4), each with light and dark, set by one switch.
