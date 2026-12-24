@@ -31,7 +31,10 @@ type Step = 'loading' | 'ready' | 'waiting' | 'expired' | 'failed' | 'done'
 const CHECK_EVERY_MS = 3000 // often enough to feel immediate, light on a small server
 const MS_PER_MINUTE = 60_000
 
-const props = defineProps<{ isSignUpOn?: boolean }>() // WEB_SIGNUP_ON: WhatsApp is offered
+// isSignUpOn: WEB_SIGNUP_ON, so WhatsApp is offered. sessionKey: the session's CSRF token,
+// which changes only when this browser signs in afresh (bug 118: another tab used a /web
+// link); undefined leaves that check out.
+const props = defineProps<{ isSignUpOn?: boolean; sessionKey?: string }>()
 const emit = defineEmits<{ connected: []; left: [] }>()
 const { t } = useI18n()
 const step = ref<Step>('loading')
@@ -92,9 +95,10 @@ function startWaitingForWhatsApp(): void {
 async function checkConnected(): Promise<void> {
   try {
     const me = await getJson<Me>('/api/me')
-    if (!me.signed_in) {
-      // Signed out or cancelled in another tab (bug 116): this link is dead, so stop asking
-      // and let the parent show sign-in.
+    const isAnotherSession = props.sessionKey !== undefined && me.csrf_token !== props.sessionKey
+    if (!me.signed_in || isAnotherSession) {
+      // Signed out or cancelled in another tab (bug 116), or signed in there as someone else
+      // (bug 118): this page is no longer theirs, so stop asking and let the parent reload.
       stopTimers()
       emit('left')
       return

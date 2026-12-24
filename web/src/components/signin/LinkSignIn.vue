@@ -19,7 +19,8 @@ import WelcomeLayout from './WelcomeLayout.vue'
 
 const WRONG_CODE = 401
 
-const props = defineProps<{ token: string; botUsername: string | null }>()
+// `isSignedIn`: opened while signed in (bug 118), so leaving keeps that session.
+const props = defineProps<{ token: string; botUsername: string | null; isSignedIn?: boolean }>()
 const emit = defineEmits<{ 'signed-in': []; leave: [] }>()
 const whose = ref<LinkPreview | null>(null)
 const isGone = ref(false)
@@ -77,7 +78,7 @@ async function signIn(): Promise<void> {
         <Send class="size-5" aria-hidden="true" />{{ $t('signin.openBot', { bot }) }}
       </a>
       <button type="button" class="flex w-fit items-center gap-2 text-[15px] text-plum-ink" @click="emit('leave')">
-        <Mail class="size-4" aria-hidden="true" />{{ $t('signin.otherWay') }}
+        <Mail class="size-4" aria-hidden="true" />{{ $t(isSignedIn ? 'signin.keepSession' : 'signin.otherWay') }}
       </button>
     </div>
   </WelcomeLayout>
@@ -115,7 +116,7 @@ async function signIn(): Promise<void> {
       </span>
       <NoteBox kind="monitor" :text="$t('signin.browserHint')" />
       <button type="button" class="w-fit text-left text-[15px] text-muted" @click="emit('leave')">
-        {{ $t('signin.notYou') }}
+        {{ $t(isSignedIn ? 'signin.keepSession' : 'signin.notYou') }}
       </button>
     </form>
   </WelcomeLayout>

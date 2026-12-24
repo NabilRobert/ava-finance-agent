@@ -133,6 +133,7 @@ export default {
     },
     onlyYouLong: 'Hanya kamu yang membaca catatanmu',
     madeBy: 'Dibuat oleh {name}', // {name} links to the maker's site (lib/maker.ts)
+    keepSession: 'Tetap masuk seperti sekarang', // leaving a /web link's page while signed in (bug 118)
     notYou: 'Bukan kamu? Masuk dengan akun lain',
     onlyYou: 'Hanya kamu yang membaca',
     freeTest: 'Gratis selama uji coba',

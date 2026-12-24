@@ -8,6 +8,9 @@
 // can approve themselves (D23). A page someone may not open sends them to their landing.
 // While their deletion is pending, Yosan uses none of their data, so every page but
 // Account (with the undo) and the terms sends them to Account.
+// A bot's /web link opened while signed in shows its code page all the same (bug 118): the
+// link names whom to sign in as, and a pending sign-up stuck on Connect Telegram uses it to
+// reach their main account.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ABOUT, PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
@@ -16,6 +19,7 @@ import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
+import LinkSignIn from '@/components/signin/LinkSignIn.vue'
 import SignIn from '@/components/signin/SignIn.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import SetupScreen from '@/components/setup/SetupScreen.vue'
@@ -30,6 +34,8 @@ import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 const route = useRoute()
 const router = useRouter()
 const loadFailed = ref(false)
+// A /web link's token opened while signed in (bug 118); null when there is none to use.
+const linkToken = ref<string | null>(null)
 
 const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
@@ -49,17 +55,26 @@ async function refresh(): Promise<void> {
   try {
     await loadMe()
     loadFailed.value = false
-    await dropSigninLinkIfSignedIn()
+    await takeSigninLinkIfSignedIn()
   } catch {
     loadFailed.value = true
   }
 }
 
-// A bot link opened while already signed in isn't needed: take its token off the address
-// bar and the history, as SignIn does when it uses one (D30).
-async function dropSigninLinkIfSignedIn(): Promise<void> {
+// A bot link opened while signed in is kept for its code page, and its token comes off the
+// address bar and the history, as SignIn does when signed out (D30). Bug 118: dropping it
+// left a pending sign-up no way to its main account. Signing in replaces the session.
+async function takeSigninLinkIfSignedIn(): Promise<void> {
   await router.isReady()
-  if (session.me?.signed_in && signinTokenFrom(route.hash)) await router.replace({ hash: '' })
+  const token = signinTokenFrom(route.hash)
+  if (!session.me?.signed_in || !token) return
+  linkToken.value = token
+  await router.replace({ hash: '' })
+}
+
+async function signedInByLink(): Promise<void> {
+  linkToken.value = null
+  await refresh()
 }
 
 // While a deletion waits, only Account (where the undo is), the agreement and /report (the code
@@ -77,6 +92,13 @@ function keepToAllowedPages(): void {
 }
 
 onMounted(refresh)
+// A link opened in a tab already showing Yosan changes only the address's # part.
+watch(
+  () => route.hash,
+  (hash) => {
+    if (signinTokenFrom(hash)) void takeSigninLinkIfSignedIn()
+  },
+)
 watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedPages)
 // People's own categories (D60), for whoever the session shows: again on a scope switch.
 watch(
@@ -98,6 +120,15 @@ watch(
   <WelcomeLayout v-else-if="!session.me"
     ><p class="m-0 text-lg text-muted italic" role="status">{{ $t('signin.loading') }}</p></WelcomeLayout
   >
+  <LinkSignIn
+    v-else-if="session.me.signed_in && linkToken"
+    :key="linkToken"
+    :token="linkToken"
+    :bot-username="session.me.bot_username"
+    is-signed-in
+    @signed-in="signedInByLink"
+    @leave="linkToken = null"
+  />
   <SignIn
     v-else-if="!session.me.signed_in"
     :bot-id="session.me.bot_id"
@@ -114,6 +145,7 @@ watch(
   <SetupScreen v-else-if="viewer.isApproved && session.me.needs_setup" @done="refresh" />
   <ConnectTelegram
     v-else-if="!hasPages && session.me.status === 'pending' && session.me.has_telegram === false"
+    :session-key="session.me.csrf_token"
     :is-sign-up-on="session.me.web_signup === true"
     @connected="refresh"
     @left="refresh"
