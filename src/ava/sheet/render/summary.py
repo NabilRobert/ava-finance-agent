@@ -2,12 +2,13 @@
 the indicators and the footer (design, section 2; the preview's preview_summary.py).
 
 The two blocks are in summary_blocks.py. Indikator gives figures only, with no labels or
-thresholds, since those would be advice (D56).
+thresholds, since those would be advice (D56). What counts as liquid is worth.is_liquid's
+answer, the same as the Assets page's (D95, D103), never a list of its own.
 """
 
 from ava.holdings.asset_units import CURRENCY_SYMBOLS
-from ava.holdings.kind_names import FIXED_KIND_NAMES
-from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.holdings.worth import is_liquid
+from ava.metadata.vocabulary import HoldingSide
 from ava.sheet.google_json import SheetsJson
 from ava.sheet.render.cells import (
     Cell,
@@ -48,10 +49,6 @@ INDICATOR_HEADING_POINTS = 13
 SMALL_POINTS = 8
 GAP_ROWS = 2  # net worth and the indicators start two rows under their block's total
 FOOTER_ROWS_DOWN = 7  # under ASET's total: past the indicators' heading, two lines and note
-# Cash-like kinds count as liquid (design, section 2); the person's own kinds don't, since
-# Yosan can't know.
-LIQUID_KINDS = (HoldingKind.CASH, HoldingKind.SAVINGS, HoldingKind.E_WALLET,
-                HoldingKind.FOREIGN_CURRENCY)  # fmt: skip
 
 
 def _kinds_held(view: SheetView, side: HoldingSide) -> list[tuple[str, bool]]:
@@ -60,8 +57,7 @@ def _kinds_held(view: SheetView, side: HoldingSide) -> list[tuple[str, bool]]:
     kinds: dict[str, bool] = {}
     for holding in sorted(holdings, key=sort_key):
         if holding.side == side:
-            is_liquid = holding.kind in LIQUID_KINDS and holding.custom_kind_name is None
-            kinds[kind_label(holding, view.language)] = is_liquid
+            kinds[kind_label(holding, view.language)] = is_liquid(holding)
     return list(kinds.items())
 
 
@@ -117,13 +113,15 @@ def _net_worth(
     ]
 
 
-def _figures_only(words: SheetWords, language: str) -> str:
-    names = [FIXED_KIND_NAMES[language][kind].lower() for kind in LIQUID_KINDS]
-    return words.figures_only.format(kinds=words.list_separator.join(names))
+def _figures_only(words: SheetWords, liquid_kinds: list[str]) -> str:
+    """The note under the indicators: the kinds LIKUID holds for this person, or none."""
+    if not liquid_kinds:
+        return words.figures_only_plain
+    return words.figures_only.format(kinds=words.list_separator.join(liquid_kinds))
 
 
 def _indicators(
-    sheet: Sheet, owned: PlacedBlock, owed: PlacedBlock, words: SheetWords, language: str
+    sheet: Sheet, owned: PlacedBlock, owed: PlacedBlock, words: SheetWords, liquid_kinds: list[str]
 ) -> list[Request]:
     """Debt to assets, and the LIKUID rows' sum over TOTAL ASET: no kind name is typed."""
     row, palette, separator = owned.total_row + GAP_ROWS, sheet.palette, sheet.separator
@@ -150,7 +148,7 @@ def _indicators(
         requests.append(_cell(sheet, row + offset, OWNED_LEFT + 1, figure))
     note_row = row + len(lines) + 1
     requests.append(
-        write(sheet.tab_id, note_row, OWNED_LEFT, [[Cell(_figures_only(words, language))]])
+        write(sheet.tab_id, note_row, OWNED_LEFT, [[Cell(_figures_only(words, liquid_kinds))]])
     )
     requests.append(
         _cell(
@@ -192,7 +190,8 @@ def summary_requests(view: SheetView, words: SheetWords, palette: Palette) -> li
     )
     requests += owned.requests + owed.requests
     requests += _net_worth(sheet, owned, owed, words)
-    requests += _indicators(sheet, owned, owed, words, view.language)
+    liquid_kinds = owned_block.groups[0][1]
+    requests += _indicators(sheet, owned, owed, words, liquid_kinds)
     requests += _footer(sheet, owned.total_row + FOOTER_ROWS_DOWN, words, view.worth.excluded)
     for column, characters in enumerate(COLUMN_CHARACTERS):
         requests.append(size(sheet.tab_id, "COLUMNS", column, characters * PIXELS_PER_CHARACTER))
