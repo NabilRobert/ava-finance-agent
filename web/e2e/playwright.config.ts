@@ -17,7 +17,10 @@ export default defineConfig({
   // Each worker starts its own stack and database (support/fixtures.ts), so two workers
   // never share a server; one locally keeps the Mac light.
   workers: isCi ? 2 : 1,
+  // A failed journey gets one retry in CI so its trace is kept, but a journey that passes
+  // only on the retry still fails the job: a flaky journey is a bug to fix, not to hide.
   retries: isCi ? 1 : 0,
+  failOnFlakyTests: isCi,
   forbidOnly: isCi,
   timeout: 45_000,
   expect: { timeout: 8_000 },
