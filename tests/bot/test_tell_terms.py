@@ -9,8 +9,10 @@ can fail some chats."""
 
 from typing import cast
 
+import click
 import httpx
 import pytest
+import typer
 from aiogram import Bot
 from aiogram.types import LinkPreviewOptions
 from typer.testing import CliRunner
@@ -248,6 +250,9 @@ def test_the_counts_read_one_line_per_chat_by_language() -> None:
 
 
 def test_tell_terms_is_a_command_with_a_dry_run() -> None:
-    result = CliRunner().invoke(app, ["tell-terms", "--help"])
-    assert result.exit_code == 0
-    assert "--dry-run" in result.output
+    # The options are read from the command, not its --help text: under GITHUB_ACTIONS
+    # Typer forces rich styling, and its codes split "--dry-run" in the printed help.
+    assert CliRunner().invoke(app, ["tell-terms", "--help"]).exit_code == 0
+    commands = cast(click.Group, typer.main.get_command(app)).commands
+    options = [name for param in commands["tell-terms"].params for name in param.opts]
+    assert "--dry-run" in options
