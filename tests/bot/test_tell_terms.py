@@ -1,0 +1,155 @@
+"""`ava-bot tell-terms` (D106): each Telegram person owed the terms notice hears it once,
+WhatsApp is queued first, and a busy Telegram ends the run instead of looping.
+
+Yosan is faked behind httpx's MockTransport, so the real AvaClient and its routes are used;
+like the real one, it keeps a person in the due list until they are marked told. Telegram
+is a fake bot that records each send and can fail one chat."""
+
+from typing import cast
+
+import httpx
+from aiogram import Bot
+from aiogram.types import LinkPreviewOptions
+from typer.testing import CliRunner
+
+from ava_client import AvaClient
+from ava_client.terms_notice import DueTermsNoticeJson, TermsNoticeCountsJson
+from bot.app import app
+from bot.tell_terms import SECONDS_BETWEEN_SENDS, counts_lines, tell_terms
+
+from ..support.telegram_errors import chat_not_found, too_many_requests
+
+FAILING_CHAT = 13
+PAGE_SIZE = 2  # small, so a run needs more than one page
+
+
+def _owed(telegram_user_id: int) -> DueTermsNoticeJson:
+    return {
+        "user_id": f"u{telegram_user_id}",
+        "telegram_user_id": telegram_user_id,
+        "language": "en",
+        "text": f"The terms changed, for {telegram_user_id}: https://yosan.test/terms",
+    }
+
+
+class FakeYosan:
+    """The terms-notice routes, answering from a list of who is owed it."""
+
+    def __init__(self, owed: list[DueTermsNoticeJson]) -> None:
+        self.owed = owed
+        self.calls: list[str] = []  # each route's path, in the order called
+        self.told: list[str] = []
+
+    def answer(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        self.calls.append(path)
+        if path == "/v1/terms-notice/whatsapp-queue":
+            return httpx.Response(200, json={"queued": 2})
+        if path == "/v1/terms-notice/due":
+            return httpx.Response(200, json={"people": self.owed[:PAGE_SIZE]})
+        user_id = path.removeprefix("/v1/people/").removesuffix("/terms-notice/told")
+        self.told.append(user_id)
+        self.owed = [each for each in self.owed if each["user_id"] != user_id]
+        return httpx.Response(200, json={"status": "told"})
+
+
+class FakeTelegram:
+    """Records each message; one chat can fail with a given error."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.sent: list[tuple[int, str, dict[str, object]]] = []
+
+    async def send_message(self, chat_id: int, text: str, **options: object) -> None:
+        if chat_id == FAILING_CHAT and self.error is not None:
+            raise self.error
+        self.sent.append((chat_id, text, options))
+
+
+class FakeSleep:
+    def __init__(self) -> None:
+        self.waits: list[float] = []
+
+    async def __call__(self, seconds: float) -> None:
+        self.waits.append(seconds)
+
+
+async def _run(
+    yosan: FakeYosan, telegram: FakeTelegram, sleep: FakeSleep | None = None
+) -> tuple[int, int, int, int]:
+    """(sent, unreachable, later, whatsapp_queued) of one run."""
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
+    ) as http:
+        report = await tell_terms(
+            cast(Bot, telegram), AvaClient(http, "caller-key"), sleep or FakeSleep()
+        )
+    return report.sent, report.unreachable, report.later, report.whatsapp_queued
+
+
+async def test_each_owed_person_gets_their_text_without_a_link_preview_and_is_marked_told() -> None:
+    owed = [_owed(chat) for chat in (41, 42, 43)]
+    yosan, telegram = FakeYosan(list(owed)), FakeTelegram()
+    assert await _run(yosan, telegram) == (3, 0, 0, 2)
+    assert [(chat, text) for chat, text, _ in telegram.sent] == [
+        (each["telegram_user_id"], each["text"]) for each in owed
+    ]
+    for _, _, options in telegram.sent:
+        assert options == {"link_preview_options": LinkPreviewOptions(is_disabled=True)}
+    assert yosan.told == ["u41", "u42", "u43"]
+
+
+async def test_a_busy_telegram_is_not_marked_told_and_the_run_still_ends() -> None:
+    yosan = FakeYosan([_owed(FAILING_CHAT), _owed(42)])
+    telegram = FakeTelegram(too_many_requests(FAILING_CHAT))
+    assert await _run(yosan, telegram) == (1, 0, 1, 2)
+    assert yosan.told == ["u42"]
+    assert [each["user_id"] for each in yosan.owed] == [f"u{FAILING_CHAT}"]
+
+
+async def test_a_chat_gone_for_good_is_marked_told_so_no_run_tries_it_again() -> None:
+    yosan = FakeYosan([_owed(FAILING_CHAT), _owed(42)])
+    telegram = FakeTelegram(chat_not_found(FAILING_CHAT))
+    assert await _run(yosan, telegram) == (1, 1, 0, 2)
+    assert yosan.told == [f"u{FAILING_CHAT}", "u42"]
+
+
+async def test_whatsapp_is_queued_before_any_telegram_send() -> None:
+    yosan = FakeYosan([_owed(41)])
+    await _run(yosan, FakeTelegram())
+    assert yosan.calls[0] == "/v1/terms-notice/whatsapp-queue"
+    assert yosan.calls[1] == "/v1/terms-notice/due"
+
+
+async def test_the_run_waits_a_second_between_sends_and_not_before_the_first() -> None:
+    sleep = FakeSleep()
+    await _run(FakeYosan([_owed(chat) for chat in (41, 42, 43)]), FakeTelegram(), sleep)
+    assert sleep.waits == [SECONDS_BETWEEN_SENDS, SECONDS_BETWEEN_SENDS]
+    assert SECONDS_BETWEEN_SENDS == 1.0
+
+
+async def test_a_second_run_with_nobody_owed_sends_nothing() -> None:
+    yosan, telegram = FakeYosan([_owed(41)]), FakeTelegram()
+    await _run(yosan, telegram)
+    telegram.sent.clear()
+    assert await _run(yosan, telegram) == (0, 0, 0, 2)
+    assert telegram.sent == []
+
+
+def test_the_counts_read_one_line_per_chat_by_language() -> None:
+    counts: TermsNoticeCountsJson = {
+        "version": 8,
+        "telegram": {"id": 12, "en": 3, "ja": 1},
+        "whatsapp": {"id": 2, "en": 0, "ja": 0},
+    }
+    assert counts_lines(counts)[1:] == [
+        "telegram: id 12, en 3, ja 1",
+        "whatsapp (with their next reply): id 2, en 0, ja 0",
+    ]
+    assert "v8" in counts_lines(counts)[0]
+
+
+def test_tell_terms_is_a_command_with_a_dry_run() -> None:
+    result = CliRunner().invoke(app, ["tell-terms", "--help"])
+    assert result.exit_code == 0
+    assert "--dry-run" in result.output
