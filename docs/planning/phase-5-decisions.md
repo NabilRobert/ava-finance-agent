@@ -3382,6 +3382,11 @@ email they just used.
   address. The account stays open, and the page already shows how to connect a chat.
 - **The agreement.** v8's email line says the address is used only for sign-in codes and
   one welcome email after a web sign-up (the v8 draft's own change).
+- **A known limit, left as is.** If `WEB_SIGNUP_ON` is turned off later, WhatsApp's "Ya" no
+  longer lets a pending web sign-up in, while connecting Telegram still does. So a welcome
+  email sent while the switch was on that names WhatsApp can point at a chat that can't
+  finish the step; Telegram still can. It's rare (WhatsApp on, then sign-up switched off
+  within someone's 7 days) and needs no code (bug hunt evidence 91).
 
 **Considered.**
 - Sending inside the transaction: a rollback after the send would leave a welcome to an
