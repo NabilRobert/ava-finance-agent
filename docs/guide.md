@@ -346,7 +346,7 @@ them, it reports what it finds.
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web` |
+| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
 | Button data | What a Telegram button carries when tapped, at most 64 bytes: one aiogram `CallbackData` class per kind, such as `save:<draft>` | `src/bot/button_data.py` |
 | Approved router | The bot's handlers only an approved person reaches, behind one check (an inner middleware) that replies once to anyone else | `src/bot/approval.py` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |

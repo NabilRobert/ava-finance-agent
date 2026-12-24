@@ -856,6 +856,14 @@ the server's domain is set.
   in an access log, a `Referer` or a link preview. The bot also turns
   previews off, and the page spends the token only when the person taps
   "Sign in to Ava", so an app that opens links by itself spends nothing.
+- **Opened while signed in, the link still wins (bug 118).** The page once dropped
+  the token if the browser was signed in, which left a pending web sign-up stuck on
+  Connect Telegram with no way to its main account. Now it shows the code page; the code
+  signs in as the link's person and replaces the session (the same person's own link
+  just signs them in again). "Keep my current sign-in" leaves it, and so does a used or
+  expired link, whose page says so. The token still comes off the address bar and the
+  history, so Back doesn't bring it back. A second tab still on Connect Telegram sees
+  its session change and reloads instead of saying "connected as".
 - **Considered:** a tunnel with a public domain for local testing (a third
   party sees the traffic, and the domain changes); a login code typed on the
   web (one more step, same security); dropping the button (Arthur kept it).
