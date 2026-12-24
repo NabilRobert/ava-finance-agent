@@ -116,6 +116,7 @@ watch(
     v-else-if="!hasPages && session.me.status === 'pending' && session.me.has_telegram === false"
     :is-sign-up-on="session.me.web_signup === true"
     @connected="refresh"
+    @left="refresh"
   />
   <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
     <GateNote kind="waiting" :title="$t('signin.thanks')" :text="$t('signin.waiting')" />

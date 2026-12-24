@@ -27,6 +27,11 @@ from ...support.whatsapp_people import ready_person
 NEWCOMER = "dewi@example.com"
 WHATSAPP_NUMBER = "6281234567890"
 
+# One proof time for every accept, as the web sends its session's start each time. A fresh
+# time per call could fall in the second after the account opened, and Ava rightly refuses
+# a proof newer than the account (410), which made a retried accept flake.
+PROVEN_AT = int(time.time())
+
 
 async def _accept(
     client: httpx.AsyncClient, style: str | None = "dun", language: str = "ja"
@@ -35,7 +40,7 @@ async def _accept(
         "email": NEWCOMER,
         "agreement_version": CURRENT_VERSION,
         "language": language,
-        "proven_at": int(time.time()),
+        "proven_at": PROVEN_AT,
     }
     if style is not None:
         body["style"] = style

@@ -66,6 +66,18 @@ async def test_the_bot_asks_with_the_masked_email(talk: Conversation) -> None:
     assert talk.seen()[-1] == EN.question.format(email="t***@example.com")
 
 
+async def test_a_pasted_start_connect_with_extra_spaces_claims_the_token_like_the_link(
+    talk: Conversation,
+) -> None:
+    """Where the t.me link can't open the app (Telegram Web), the person types or pastes the
+    command. The link itself arrives as the same "/start connect_<token>" text, so the test
+    above covers typing it exactly; this one adds the stray spaces a hand-typed copy picks up,
+    which aiogram's command split absorbs."""
+    token = await _connect_link(talk, await _email_account(talk))
+    await talk.person.say(f" /start  connect_{token}")
+    assert talk.seen()[-1] == EN.question.format(email="t***@example.com")
+
+
 async def test_connect_links_the_account_lets_it_in_and_tells_the_admin(
     talk: Conversation,
 ) -> None:
