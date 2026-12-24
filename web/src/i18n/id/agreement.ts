@@ -18,7 +18,7 @@ export default {
     summary: {
       about: {
         title: 'Apa itu Yosan',
-        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, khusus undangan.',
+        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, terbuka untuk siapa pun, dengan batas harian.',
       },
       notAdvice: {
         title: 'Apa yang bukan Yosan',

@@ -3441,8 +3441,16 @@ effect from 24 December 2026:
   so v8 says the operator sees who uses Yosan, can block someone or remove their access, and
   approves each new business, and that a business's owner approves its members (D79). The
   names item drops "while you wait for approval", and a block, not a decline, deletes the name.
-- Kept as approved: "a free test version, open by invitation" and the "free, invite-only
-  trial" card; no question to SumoPod first; a lawyer's read later.
+- **Open sign-up said plainly (bug 104):** v8 drops "open by invitation" and the card's
+  "invite-only trial", since D78 lets anyone in. It says "Anyone can sign up, but use is
+  limited", naming only limits the code has, without numbers that can change: a daily
+  number of questions (`limits/rate_limits.py: QUESTIONS_PER_DAY`), a daily amount of
+  receipts and files (`entries/receipt_room.py`), a few reports a day
+  (`reports/vocabulary.py`), and questions pausing until the next day when the monthly
+  model budget's daily slice runs out (`limits/budget.py`). The card says "a free trial,
+  open to anyone, with daily limits". It doesn't say the operator can pause sign-ups: only
+  web sign-up has a switch (`WEB_SIGNUP_ON`); Telegram and WhatsApp sign-up have none.
+- Kept as approved: no question to SumoPod first; a lawyer's read later.
 
 **Considered:**
 - Asking everyone to accept v8: the additions name no new data for someone who doesn't use

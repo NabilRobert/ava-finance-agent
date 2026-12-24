@@ -20,7 +20,8 @@ REQUIRED_SINCE_V5 = 5  # v6, v7 and v8 each asked nobody already in to accept ag
 EMAIL_CLAUSE_VERSION = 2  # v8's email clause: the welcome email and Cloudflare Turnstile
 # Words each language's v8 must carry: its date, the welcome email and the 7-day clean-up,
 # Cloudflare, the code report's link, SumoPod's company, the consumer law, where the data
-# is stored, the court, and the run records (what Yosan did with each message).
+# is stored, the court, the run records (what Yosan did with each message), and that anyone
+# can sign up but use is limited (bug 104).
 V8_WORDS: dict[Language, tuple[str, ...]] = {
     "id": (
         "24 Desember 2026",
@@ -33,6 +34,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "disimpan di Indonesia",
         "Pengadilan Negeri di Jakarta",
         "apa yang dilakukan Yosan dengan setiap pesan",
+        "Siapa pun bisa mendaftar, tetapi pemakaiannya dibatasi",
     ),
     "en": (
         "24 December 2026",
@@ -45,6 +47,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "stored in Indonesia",
         "Jakarta",
         "A record of what Yosan did with each message",
+        "Anyone can sign up, but use is limited",
     ),
     "ja": (
         "2026年12月24日",
@@ -57,29 +60,34 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "インドネシアに保管",
         "ジャカルタの地方裁判所",
         "メッセージごとに Yosan が何をしたかの処理記録",
+        "誰でも登録できますが、利用には制限があります",
     ),
 }
 # v7's lines that stopped being true: an email only from the account page, the sign-in link
 # from /web as the only thing to keep to yourself, and the operator approving each person
-# and their wait for it (D78 lets everyone in; only a business and its members wait).
+# and their wait for it, and an invitation to join (D78 lets everyone in; only a business and
+# its members wait).
 V7_ONLY: dict[Language, tuple[str, ...]] = {
     "id": (
         "hanya jika Anda menambahkannya di halaman akun",
         "tautan masuk dari /web",
         "menyetujui setiap orang",
         "menunggu persetujuan",
+        "khusus undangan",
     ),
     "en": (
         "only if you add one on your account page",
         "sign-in link from /web",
         "approves each person",
         "wait for approval",
+        "open by invitation",
     ),
     "ja": (
         "アカウントページで追加したときだけ",
         "/web で受け取るサインインリンク",
         "利用者・事業・メンバーを一人ずつ承認",
         "承認待ち",
+        "招待制",
     ),
 }
 LANGUAGES: list[Language] = ["id", "en", "ja"]
@@ -99,7 +107,7 @@ def test_adding_an_email_asks_for_v8s_email_clause() -> None:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_v8_says_what_it_adds(language: Language) -> None:
-    text = _text(language)
+    text = " ".join(_text(language).split())  # a phrase may wrap across lines
     missing = [word for word in V8_WORDS[language] if word not in text]
     assert missing == []
 

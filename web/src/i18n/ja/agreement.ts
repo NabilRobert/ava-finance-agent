@@ -19,7 +19,7 @@ const agreement: typeof agreementId = {
     summary: {
       about: {
         title: 'Yosanとは',
-        note: 'Telegram、WhatsApp、ウェブで送られた取引を記録し、それについての質問に答えます。回答はAIモデルが書きます。招待制の無料試用版です。',
+        note: 'Telegram、WhatsApp、ウェブで送られた取引を記録し、それについての質問に答えます。回答はAIモデルが書きます。誰でも使える無料試用版で、1日の上限があります。',
       },
       notAdvice: {
         title: 'Yosanでないもの',

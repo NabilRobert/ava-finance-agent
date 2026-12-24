@@ -19,7 +19,7 @@ const agreement: typeof agreementId = {
     summary: {
       about: {
         title: 'What Yosan is',
-        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. A free, invite-only trial.',
+        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. A free trial, open to anyone, with daily limits.',
       },
       notAdvice: {
         title: 'What Yosan is not',
