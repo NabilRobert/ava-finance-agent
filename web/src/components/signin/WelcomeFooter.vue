@@ -2,8 +2,8 @@
 // The foot of every screen before Yosan's pages (WelcomeLayout): who made it, with a link
 // to their site, the agreement's link (D35) and "What is Yosan?", which opens the public
 // About (PublicAboutPage), the page the sign-in email links to. The desktop's chips carry
-// the agreement and privacy, except on a short screen, where the chips go and the link
-// comes here. A phone's foot stays two lines (bug 96: a third pushed the sign-in page into
+// the agreement and privacy, except under 960px tall (`mid`), where the chips go and the
+// link comes here: the two must use the same variant, or some height has no link (bug 103). A phone's foot stays two lines (bug 96: a third pushed the sign-in page into
 // a scroll in id and ja): "What is Yosan?" takes the privacy line's place there, and the
 // privacy line shows only on screens without it (mid-step and the About page itself),
 // never on a short phone.
@@ -20,7 +20,7 @@ defineProps<{ hidesAboutLink?: boolean }>()
     <span v-if="hidesAboutLink" class="flex items-center gap-1.5 short:hidden md:hidden" data-test="foot-privacy"
       ><Lock class="size-3.5" aria-hidden="true" />{{ $t('signin.onlyYouLong') }}<span aria-hidden="true">·</span></span
     >
-    <span class="flex items-center gap-1.5 md:hidden short:md:flex"
+    <span class="flex items-center gap-1.5 md:hidden mid:md:flex" data-test="foot-terms"
       ><RouterLink to="/terms" class="font-semibold">{{ $t('agreement.termsLink') }}</RouterLink
       ><span aria-hidden="true">·</span></span
     >

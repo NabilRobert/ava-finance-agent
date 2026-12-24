@@ -10,6 +10,7 @@ import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import { createAvaRouter } from '@/router'
 import { i18n } from '@/i18n'
 import type { Me } from '@/lib/types'
+import { DEFAULT_STYLE } from '@/lib/preferences'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -172,7 +173,8 @@ describe('accepting and declining', () => {
     const view = await screen(true)
     await view.get('[data-test=accept]').trigger('click')
     await flushPromises()
-    expect(api.postJson).toHaveBeenCalledWith('/api/agreement', { version: 1 })
+    // with the theme too, for a web sign-up's welcome email (D99): the default, as none was picked
+    expect(api.postJson).toHaveBeenCalledWith('/api/agreement', { version: 1, style: DEFAULT_STYLE })
     expect(view.emitted('done')).toHaveLength(1)
   })
 
@@ -240,19 +242,27 @@ describe("the terms' table of contents", () => {
 
 describe('the agreement in short', () => {
   it('shows the six parts for the version they were written for', async () => {
-    const view = await screen(true, 7)
+    const view = await screen(true, 8)
     expect(view.findAll('[data-test=agreement-summary] h2')).toHaveLength(6)
     expect(view.get('[data-test=agreement-text]').text()).not.toContain('Photos never go to a model.')
   })
 
+  it("reads v8's email on the web: the welcome email, the 7 days and Cloudflare's check", async () => {
+    const summary = (await screen(true, 8)).get('[data-test=agreement-summary]').text()
+    expect(summary).toContain('one welcome email')
+    expect(summary).toContain('within 7 days')
+    expect(summary).toContain('Cloudflare Turnstile')
+    expect(summary).toContain('a record of what Yosan did with each message')
+  })
+
   it('keeps the full text a tap away', async () => {
-    const view = await screen(true, 7)
+    const view = await screen(true, 8)
     await view.get('[data-test=full-text]').trigger('click')
     expect(view.get('[data-test=agreement-text]').text()).toContain('Photos never go to a model.')
   })
 
   it('shows only the full text for another version, which the parts do not read', async () => {
-    const view = await screen(true, 6)
+    const view = await screen(true, 7)
     expect(view.find('[data-test=agreement-summary]').exists()).toBe(false)
     expect(view.find('[data-test=full-text]').exists()).toBe(false)
   })

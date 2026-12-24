@@ -7,7 +7,7 @@
 import { onMounted, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from './api'
-import type { Lang } from './preferences'
+import { savedStyle, type Lang } from './preferences'
 
 export interface Agreement {
   version: number
@@ -59,8 +59,9 @@ export function useAgreement(): ShownAgreement {
   return { agreement, problem, load }
 }
 
+// The theme goes too: a web sign-up's welcome email takes its look (D99).
 export function acceptAgreement(version: number): Promise<{ status?: string }> {
-  return postJson('/api/agreement', { version })
+  return postJson('/api/agreement', { version, style: savedStyle() })
 }
 
 export function readAgreement(markdown: string): Block[] {

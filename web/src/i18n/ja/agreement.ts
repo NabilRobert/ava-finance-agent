@@ -13,8 +13,8 @@ const agreement: typeof agreementId = {
       v4: 'バージョン4の新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。修正は Telegram でお知らせします。',
     },
     version: 'バージョン{version}',
-    // A short reading of the agreement (board Agreement), written for its version 7 (approved
-    // 2026-12-22): a display aid, not the agreement. The full text stays one tap away and is what's
+    // A short reading of the agreement (board Agreement), written for its version 8 (approved
+    // 2026-12-24): a display aid, not the agreement. The full text stays one tap away and is what's
     // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
@@ -31,11 +31,11 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'Yosanが保存するもの',
-        note: 'TelegramのIDと名前、またはWhatsAppのIDと電話番号（運営者に番号は見えません）、タイムゾーン、取引、暗号化したレシート写真。メールは追加した場合だけ保存し、サインインコードにだけ使います。パスワードはハッシュだけを保存します。データを売ったり広告に使ったりはしません。',
+        note: 'TelegramのIDと名前、またはWhatsAppのIDと電話番号（運営者に番号は見えません）、タイムゾーン、取引、暗号化したレシート写真、メッセージごとにYosanが何をしたかの記録（書いた内容は含みません）。メールは登録に使うか追加した場合に保存し、サインインコードと歓迎メール1通にだけ使います。ウェブで登録して7日以内にチャットをつながないアカウントは削除されます。送った報告は、対応から90日後まで保存します。パスワードはハッシュだけを保存します。データを売ったり広告に使ったりはしません。',
       },
       others: {
         title: 'ほかに扱う人',
-        note: '質問と、カテゴリーがまだ分からない取引の名前は、AIモデルの提供者に送られます。メッセージはTelegramとWhatsApp（Meta運営。非公式の経路のため、WhatsAppが止めることがあります）が運びます。メールのコードはResendが送ります。写真やファイルは、レシート読み取りをオンにしない限り送られません。',
+        note: '質問と、カテゴリーがまだ分からない取引の名前は、AIモデルの提供者に送られます。メッセージはTelegramとWhatsApp（Meta運営。非公式の経路のため、WhatsAppが止めることがあります）が運びます。メールのコードと歓迎メールはResendが送ります。Cloudflare Turnstileは、IPアドレスを使って、メールのコードを求めているのが人であることを確認します。写真やファイルは、レシート読み取りをオンにしない限り送られません。',
       },
       howLong: {
         title: '保存期間と削除の方法',

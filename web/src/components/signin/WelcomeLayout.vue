@@ -13,8 +13,11 @@
 // it fits with no page scroll: the card can shrink, and a long part inside it (the
 // agreement's text) scrolls in its own box while the buttons stay in view. A short screen
 // (the `short` variant in style.css) gets a smaller hero, no demo on a phone, no chips on a
-// desktop, and tighter spacing; a `mid` screen (under 960px) gets a shorter demo or hero,
-// and a compact step (agreement, code, Connect) none on a desktop: its card names the step. Content that still can't fit lets the page scroll as before.
+// desktop, and tighter spacing. A `mid` screen (under 960px) gets a shorter demo on a phone;
+// on a desktop it gets the same smaller headline, no chips and a tighter card as a short one,
+// since a 1440x900 MacBook's Chrome window (790px) scrolled by up to 113px with the roomy
+// ones (bug 101), and a compact step (agreement, code, Connect) no headline at all: its card
+// names the step. Content that still can't fit lets the page scroll as before.
 import { Lock, Ticket } from 'lucide-vue-next'
 import AvaKite from '@/components/brand/AvaKite.vue'
 import AvaWordmark from '@/components/brand/AvaWordmark.vue'
@@ -61,7 +64,8 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         </template>
       </header>
       <section
-        class="flex min-h-0 min-w-0 flex-1 flex-col gap-7 px-6 pt-5 pb-3 short:gap-4 short:pt-4 md:px-0 md:pt-0 md:pb-0"
+        class="flex min-h-0 min-w-0 flex-1 flex-col gap-7 px-6 pt-5 pb-3 short:gap-4 short:pt-4 md:px-0 md:pt-0 md:pb-0 mid:md:gap-4"
+        data-test="welcome-column"
       >
         <div class="flex items-center justify-between gap-2 max-md:hidden">
           <AvaWordmark size="lg" class="text-brand-ink" /><LangSwitch roomy />
@@ -69,15 +73,16 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         <i18n-t
           keypath="signin.headline"
           tag="h1"
-          class="m-0 mt-2 text-[58px] leading-[1.06] mid:text-[46px] short:mt-0 short:text-[36px] max-md:hidden"
+          class="m-0 mt-2 text-[58px] leading-[1.06] mid:mt-0 mid:text-[40px] short:text-[36px] max-md:hidden"
           :class="{ 'mid:hidden': compact }"
+          data-test="welcome-headline"
           scope="global"
         >
           <template #chat
             ><span class="text-plum">{{ $t('signin.headlineChat') }}</span></template
           >
         </i18n-t>
-        <div class="flex flex-wrap gap-2.5 text-sm font-semibold short:hidden max-md:hidden">
+        <div class="flex flex-wrap gap-2.5 text-sm font-semibold mid:hidden max-md:hidden" data-test="welcome-chips">
           <span class="flex items-center gap-2 rounded-[14px] bg-sunk px-3.5 py-2"
             ><Lock class="size-4" aria-hidden="true" />{{ $t('signin.onlyYou') }}</span
           >
@@ -90,8 +95,9 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         </div>
         <div class="max-md:hidden"><slot name="steps" /></div>
         <div
-          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:p-7 short:md:gap-3.5 short:md:p-6"
+          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:gap-3.5 mid:md:p-6"
           :class="{ 'min-h-0': scrolls }"
+          data-test="welcome-card"
         >
           <div v-if="(kicker || head) && !compact" class="flex flex-col gap-0.5 md:gap-1">
             <span v-if="kicker" class="kicker">{{ kicker }}</span>

@@ -1,7 +1,8 @@
 // The sign-in screens fit the screen with no page scroll: the bot's /web steps fold behind
 // "Already use the bot?" while email leads, and every screen's foot credits who made Yosan.
-// The fit itself is checked by hand at 375x667, 390x844 (id, en and ja), 1280x720 and
-// 1440x900 (jsdom has no layout); these pin the pieces that make it fit.
+// The fit itself is checked in a real browser at 375x667, 390x844, 1280x720, 1440x790,
+// 1470x830, 1512x860 and 1440x900, in id, en and ja and every theme (jsdom has no layout);
+// these pin the pieces that make it fit.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
@@ -10,6 +11,7 @@ import WelcomeFooter from '@/components/signin/WelcomeFooter.vue'
 import { switchLang } from '@/i18n'
 import { MAKER } from '@/lib/maker'
 import { createAvaRouter } from '@/router'
+import styleCss from '@/style.css?raw'
 
 beforeEach(() => {
   window.turnstile = { render: () => 'widget', reset: () => undefined, remove: () => undefined }
@@ -87,5 +89,46 @@ describe('the foot on a 390x844 phone', () => {
     const foot = mount(WelcomeFooter, { props: { hidesAboutLink: true }, global: { plugins: [router] } })
     expect(foot.find('[data-test=about-link]').exists()).toBe(false)
     expect(foot.find('[data-test=foot-privacy]').exists()).toBe(true)
+  })
+})
+
+// A 1440x900 MacBook's Chrome window (1440x790) and a MacBook Air's (1470x830) scrolled by
+// up to 113px (bug 101): both are `mid` heights, which kept the full headline, the chips and
+// the roomy card that only `short` tightened.
+function maxHeightOf(variant: 'mid' | 'short'): number {
+  const found = new RegExp(`@custom-variant ${variant} \\(@media \\(max-height: (\\d+)px\\)\\)`).exec(styleCss)
+  if (!found) throw new Error(`style.css has no \`${variant}\` height variant: the sign-in screens need it`)
+  return Number(found[1])
+}
+
+describe('the sign-in page on a laptop', () => {
+  it.each([790, 830])('counts a %ipx-high browser window as mid, not short', (height) => {
+    expect(height).toBeLessThanOrEqual(maxHeightOf('mid'))
+    expect(height).toBeGreaterThan(maxHeightOf('short'))
+  })
+
+  it('drops the chips and tightens the headline and card at mid height, as on a short screen', async () => {
+    const page = await signInPage('site-key')
+    expect(page.get('[data-test=welcome-chips]').classes()).toContain('mid:hidden')
+    expect(page.get('[data-test=welcome-headline]').classes()).toEqual(
+      expect.arrayContaining(['mid:mt-0', 'mid:text-[40px]']),
+    )
+    expect(page.get('[data-test=welcome-card]').classes()).toEqual(
+      expect.arrayContaining(['mid:md:gap-3.5', 'mid:md:p-6']),
+    )
+    expect(page.get('[data-test=welcome-column]').classes()).toContain('mid:md:gap-4')
+  })
+
+  // Hiding the chips at `mid` while the foot's Terms link still waited for `short` left 761 to
+  // 960px desktops with no Terms link at all (bug 103): both must switch at the same height.
+  it("shows the foot's Terms link on a desktop wherever the chips go, and always on a phone", async () => {
+    const page = await signInPage('site-key')
+    const chipClasses = page.get('[data-test=welcome-chips]').classes()
+    const chipsGoAt = (['mid', 'short'] as const).find((height) => chipClasses.includes(`${height}:hidden`))
+    if (!chipsGoAt) throw new Error('the chips no longer hide at a screen height: update this test')
+    const termsClasses = page.get('[data-test=foot-terms]').classes()
+    expect(termsClasses).toEqual(expect.arrayContaining(['md:hidden', `${chipsGoAt}:md:flex`]))
+    const hidesOnAPhone = termsClasses.filter((name) => /^(?:(?:mid|short):)?hidden$/.test(name))
+    expect(hidesOnAPhone).toEqual([])
   })
 })

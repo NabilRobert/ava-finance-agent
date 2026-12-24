@@ -7,8 +7,9 @@
 @import './theme-mot.css'; /* the others load when picked: lib/themes.ts */
 
 /* Screen heights the sign-in screens tighten for, so they fit with no page scroll. `mid`:
-   under 960px, as a 1440x900 desktop or a 390x844 phone. `short`: under 760px, as a 667px
-   phone or a 720px laptop. `short` comes second so it wins where both apply. */
+   under 960px, as a 390x844 phone or a laptop's browser window (790px on a 1440x900
+   MacBook). `short`: under 760px, as a 667px phone or a 720px laptop. `short` comes second
+   so it wins where both apply. */
 @custom-variant mid (@media (max-height: 960px));
 @custom-variant short (@media (max-height: 760px));
 /* Screen widths too narrow for the sign-in screens' two columns side by side: two of at least

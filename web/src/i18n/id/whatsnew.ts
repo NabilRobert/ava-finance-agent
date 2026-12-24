@@ -5,6 +5,12 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
+      '2026-12-24': {
+        terms: {
+          title: 'Ketentuan versi 8',
+          note: 'Ketentuan kini mencakup pendaftaran di web dengan email, email sambutan, pemeriksaan Cloudflare saat Anda meminta kode email, dan laporan yang Anda kirim. Ketentuan juga menjelaskan cara data Anda dilindungi, menambah hak Anda, dan menjelaskan cara menyelesaikan sengketa. Tidak perlu setuju lagi.',
+        },
+      },
       '2026-12-20': {
         terms: {
           title: 'Ketentuan versi 7',

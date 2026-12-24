@@ -12,8 +12,8 @@ export default {
       v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
     },
     version: 'Versi {version}',
-    // A short reading of the agreement (board Agreement), written for its version 7 (approved
-    // 2026-12-22): a display aid, not the agreement. The full text stays one tap away and is what's
+    // A short reading of the agreement (board Agreement), written for its version 8 (approved
+    // 2026-12-24): a display aid, not the agreement. The full text stays one tap away and is what's
     // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
@@ -30,11 +30,11 @@ export default {
       },
       kept: {
         title: 'Apa yang disimpan Yosan',
-        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, dan foto struk yang dienkripsi. Email hanya jika Anda menambahkannya, dipakai hanya untuk kode masuk; kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
+        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, dan foto struk yang dienkripsi; catatan apa yang dilakukan Yosan dengan setiap pesan, tanpa isinya. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai hanya untuk kode masuk dan satu email sambutan; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
       },
       others: {
         title: 'Siapa lagi yang menanganinya',
-        note: 'Pertanyaan Anda, dan nama transaksi yang kategorinya belum diketahui, dikirim ke penyedia model AI. Telegram dan WhatsApp (milik Meta, lewat jalur tidak resmi yang bisa dihentikan WhatsApp) membawa pesan Anda. Resend mengirim kode email. Foto dan berkas tidak dikirim, kecuali Anda menyalakan pembacaan struk.',
+        note: 'Pertanyaan Anda, dan nama transaksi yang kategorinya belum diketahui, dikirim ke penyedia model AI. Telegram dan WhatsApp (milik Meta, lewat jalur tidak resmi yang bisa dihentikan WhatsApp) membawa pesan Anda. Resend mengirim kode email dan email sambutan. Cloudflare Turnstile memeriksa, dengan alamat IP Anda, bahwa yang meminta kode email adalah manusia. Foto dan berkas tidak dikirim, kecuali Anda menyalakan pembacaan struk.',
       },
       howLong: {
         title: 'Berapa lama, dan cara menghapusnya',

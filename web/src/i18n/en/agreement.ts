@@ -13,8 +13,8 @@ const agreement: typeof agreementId = {
       v4: "New in version 4: if Yosan read an entry wrong, the operator may fix it (never delete it), and you'll be told on Telegram.",
     },
     version: 'Version {version}',
-    // A short reading of the agreement (board Agreement), written for its version 7 (approved
-    // 2026-12-22): a display aid, not the agreement. The full text stays one tap away and is what's
+    // A short reading of the agreement (board Agreement), written for its version 8 (approved
+    // 2026-12-24): a display aid, not the agreement. The full text stays one tap away and is what's
     // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
@@ -31,11 +31,11 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'What Yosan keeps',
-        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator never sees the number); your time zone, transactions and encrypted receipt photos. An email only if you add one, used only for sign-in codes; a password only as a hash. Never sold or used for ads.',
+        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator never sees the number); your time zone, transactions and encrypted receipt photos; a record of what Yosan did with each message, never what you wrote. An email if you sign up with one or add one, used only for sign-in codes and one welcome email; a web sign-up that connects no chat within 7 days is deleted. Reports you send, until 90 days after they’re dealt with. A password only as a hash. Never sold or used for ads.',
       },
       others: {
         title: 'Who else handles it',
-        note: 'Your questions, and the names of transactions whose category isn’t known yet, go to the AI model provider. Telegram and WhatsApp (run by Meta, reached through an unofficial gateway that WhatsApp may stop) carry your messages. Resend sends your email codes. Photos and files aren’t sent unless you turn on receipt reading.',
+        note: 'Your questions, and the names of transactions whose category isn’t known yet, go to the AI model provider. Telegram and WhatsApp (run by Meta, reached through an unofficial gateway that WhatsApp may stop) carry your messages. Resend sends your email codes and the welcome email. Cloudflare Turnstile checks, with your IP address, that a person is asking for an email code. Photos and files aren’t sent unless you turn on receipt reading.',
       },
       howLong: {
         title: 'How long, and how to delete it',
