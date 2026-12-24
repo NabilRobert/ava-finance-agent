@@ -17,9 +17,11 @@ from datetime import UTC, datetime, timedelta
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
-from ava_client.sheet import Sheet, SheetCheckAnswer
+from ava_client.sheet import Answered, Sheet, SheetCheckAnswer
 from bot.cell import sendable
+from bot.frozen import is_frozen
 from bot.people import BotContext
+from bot.replies import lines_for
 from bot.sheet_cards import minutes_left
 from bot.sheet_lines import sheet_lines_for
 from bot.sheet_walk import (
@@ -70,14 +72,19 @@ async def show_step(
         filled = Filled(address=str((await sheet.state(user_id)).get("address", "")))
     elif step == 3:
         code = await sheet.new_code(user_id)
-        if "code" not in code:  # the sheet was switched off meanwhile
-            await reply_to.answer(sheet_lines_for(who).gone)
+        if "code" not in code:  # the sheet was switched off meanwhile, or the account frozen
+            await reply_to.answer(_refusal_line(code, who))
             return
         filled = _code_shown(code["code"], code["expires_at"])
     await _open_wait(state)
     lines = walk_lines_for(who)
     shown_step = step_message(step, lines, filled)
     await reply_to.answer(reply_markup=step_buttons(step, lines), **sendable(shown_step))
+
+
+def _refusal_line(answer: Answered, who: User | None) -> str:
+    """Why Yosan refused a step: the account frozen (D102), else the sheet is gone."""
+    return lines_for(who).frozen if is_frozen(answer) else sheet_lines_for(who).gone
 
 
 def _code_shown(code: str, expires_at: str) -> Filled:
@@ -125,9 +132,9 @@ async def check_link(
         markup = InlineKeyboardMarkup(inline_keyboard=[[opener]])
         await reply_to.answer(lines.connected, reply_markup=markup)
         return
-    if answer.get("status") != "problem":  # assets or the sheet switched off meanwhile
+    if answer.get("status") != "problem":  # assets or the sheet off, or the account frozen
         await end_wait(state)
-        await reply_to.answer(lines.gone)
+        await reply_to.answer(_refusal_line(answer, who))
         return
     await state.update_data({LINK: link})
     problem = str(answer.get("problem"))  # always there with a "problem" status

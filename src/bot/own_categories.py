@@ -25,6 +25,7 @@ from bot.approval import Tapped
 from bot.button_data import DropDraft, NewCategory, PickCategory, PickOwnCategory, ShowCategories
 from bot.category_lines import CategoryLines, category_lines_for
 from bot.draft_edits import Saving, changed_draft, saving_of
+from bot.frozen import FROZEN, is_frozen
 from bot.lines import Lines
 from bot.people import BotContext, keep_newest
 
@@ -115,6 +116,8 @@ async def _made_or_existing(
     answer = await Categories(context.client).add(user_id, name, direction)
     if "category" in answer:
         return answer["category"]["name"], "made"
+    if is_frozen(answer):  # a refusal carries `reason`, not `detail`
+        return FROZEN
     reason = str(answer.get("detail"))
     if reason not in FILED_THERE:
         return reason
@@ -139,6 +142,8 @@ async def _existing_on_side(
 def _refusal_line(message: Message, reason: str) -> str:
     if reason == SENSITIVE:
         return replies.lines_for(message.from_user).sensitive
+    if reason == FROZEN:
+        return replies.lines_for(message.from_user).frozen
     category_lines = category_lines_for(message.from_user)
     refusals = {"too_many": category_lines.too_many, OTHER_SIDE: category_lines.other_side}
     return refusals.get(reason, category_lines.bad_name)

@@ -16,7 +16,7 @@ from typing import TypeGuard
 
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, User
 
 from ava.parsing.holdings import ASK_KIND, read_holding
 from ava_client.holding_types import HoldingDraftReadResponse
@@ -51,6 +51,7 @@ from bot.asset_cards import (
 )
 from bot.asset_lines import AssetLines, asset_lines_for
 from bot.cell import sendable
+from bot.frozen import is_frozen
 from bot.holding_deletion import holding_deletion_router, switch_off_buttons
 from bot.holding_deletion_lines import deletion_lines_for
 from bot.holding_description import DescribingHolding, on_describe, on_description
@@ -123,7 +124,7 @@ async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> b
         await message.answer(replies.lines_for(message.from_user).sensitive)
     elif reason == "too_many_holdings":
         await message.answer(lines.too_many)
-    elif reason == "frozen":  # paused at their request (D102)
+    elif is_frozen(draft):  # paused at their request (D102)
         await message.answer(replies.lines_for(message.from_user).frozen)
     elif reason == "rate_limited":
         await message.answer(replies.lines_for(message.from_user).slow_down)
@@ -178,12 +179,22 @@ async def on_spend_or_hold(
         await entry_from_text(asked, context, tapped.user_id, text)
 
 
-async def _edit_card(tapped: Tapped, draft: ChangeAnswer, lines: AssetLines) -> None:
-    """The changed card, or "gone": a change answers {"detail": ...} for a draft already
+def _unchanged_line(draft: ChangeAnswer, who: User | None) -> str:
+    """Why a change left no card: assets off, the account frozen (D102), or "gone"."""
+    if is_assets_off(draft):
+        return asset_lines_for(who).assets_off
+    if is_frozen(draft):
+        return replies.lines_for(who).frozen
+    return asset_lines_for(who).gone
+
+
+async def _edit_card(tapped: Tapped, draft: ChangeAnswer, who: User | None) -> None:
+    """The changed card, or why not: a change answers {"detail": ...} for a draft already
     saved or dropped from another card, and an old card keeps its buttons."""
     if "draft_id" not in draft:
-        await tapped.shown.edit_text(lines.assets_off if is_assets_off(draft) else lines.gone)
+        await tapped.shown.edit_text(_unchanged_line(draft, who))
         return
+    lines = asset_lines_for(who)
     await tapped.shown.edit_text(
         reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
     )
@@ -207,7 +218,7 @@ async def on_save(
         await tapped.shown.edit_text(lines.other_unit)
     elif is_assets_off(saved):
         await tapped.shown.edit_text(lines.assets_off)
-    elif saved.get("reason") == "frozen":  # paused since the card was shown (D102)
+    elif is_frozen(saved):  # paused since the card was shown (D102)
         await tapped.shown.edit_text(replies.lines_for(callback.from_user).frozen)
     else:
         await tapped.shown.edit_text(lines.gone)
@@ -219,7 +230,7 @@ async def on_pick_kind(
 ) -> None:
     draft_id = str(callback_data.draft_id)
     draft = await Holdings(context.client).change(tapped.user_id, draft_id, kind=callback_data.kind)
-    await _edit_card(tapped, draft, asset_lines_for(callback.from_user))
+    await _edit_card(tapped, draft, callback.from_user)
     await callback.answer()
 
 
@@ -241,7 +252,7 @@ async def on_pick_holding(
         draft = await Holdings(context.client).change(
             tapped.user_id, draft_id, holding_id=holding_id
         )
-        await _edit_card(tapped, draft, lines)
+        await _edit_card(tapped, draft, callback.from_user)
     await callback.answer()
 
 

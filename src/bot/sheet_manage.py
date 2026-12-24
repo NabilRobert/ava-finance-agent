@@ -9,7 +9,9 @@ from aiogram.types import CallbackQuery
 
 from ava_client.sheet import Sheet
 from bot.approval import Tapped, approved_router
+from bot.frozen import is_frozen
 from bot.people import BotContext
+from bot.replies import lines_for
 from bot.sheet_button_data import (
     DisconnectSheet,
     RefreshSheet,
@@ -35,6 +37,8 @@ async def on_refresh(callback: CallbackQuery, context: BotContext, tapped: Tappe
         reply = lines.refreshing
     elif answer["http_status"] == TOO_MANY_REQUESTS:
         reply = lines.refreshed_recently
+    elif is_frozen(answer):
+        reply = lines_for(callback.from_user).frozen
     elif await _is_paused(sheet, tapped.user_id):  # a 🔄 from before it was paused
         reply = lines.paused
     else:
@@ -99,8 +103,13 @@ async def on_disconnect(
         return
     sheet = Sheet(context.client)
     found = await sheet.state(tapped.user_id)
-    await sheet.switch(tapped.user_id, False, int(found.get("notice_version", 1)))
-    await tapped.shown.edit_text(lines.disconnected)
+    answer = await sheet.switch(tapped.user_id, False, int(found.get("notice_version", 1)))
+    if answer["http_status"] == OK:
+        await tapped.shown.edit_text(lines.disconnected)
+    elif is_frozen(answer):
+        await tapped.shown.edit_text(lines_for(callback.from_user).frozen)
+    else:  # still connected: saying "disconnected" would be untrue
+        await tapped.shown.edit_text(lines.gone)
 
 
 async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
@@ -120,6 +129,8 @@ async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped)
     elif status == "problem":
         reason = "forbidden" if answer.get("problem") == "viewer_only" else "not_found"
         await tapped.shown.answer(lost_text(reason, lines), reply_markup=lost_buttons(lines))
+    elif is_frozen(answer):  # the lost message keeps its 🔁 for after the Freeze
+        await tapped.shown.answer(lines_for(callback.from_user).frozen)
     else:
         await tapped.shown.edit_text(lines.gone)
 

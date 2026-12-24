@@ -31,6 +31,7 @@ from bot.cell import sendable
 from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
+from bot.frozen import is_frozen, is_frozen_response
 from bot.lines import Lines
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
@@ -88,7 +89,7 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
         await message.answer(replies.unreadable_line(str(draft.get("why")), lines))
     elif draft.get("reason") == "awaiting_approval":
         await message.answer(lines.still_waiting)
-    elif draft.get("reason") == "frozen":
+    elif is_frozen(draft):
         await message.answer(lines.frozen)
     elif draft.get("reason") == "rate_limited":
         await message.answer(lines.slow_down)
@@ -146,9 +147,14 @@ async def on_help(message: Message) -> None:
 
 
 async def on_new_topic(message: Message, context: BotContext, user_id: str) -> None:
-    """`/new`: Ava answers from here without the earlier questions (D37)."""
-    if await context.client.new_topic(user_id, CHANNEL):
-        await message.answer(replies.lines_for(message.from_user).new_topic)
+    """`/new`: Ava answers from here without the earlier questions (D37); a frozen account
+    hears the paused line (D102), any other failure nothing, as before."""
+    response = await context.client.new_topic(user_id, CHANNEL)
+    lines = replies.lines_for(message.from_user)
+    if response.is_success:
+        await message.answer(lines.new_topic)
+    elif is_frozen_response(response):
+        await message.answer(lines.frozen)
 
 
 async def _web_buttons(
