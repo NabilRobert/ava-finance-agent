@@ -158,6 +158,28 @@ describe('the Logs page', () => {
   })
 })
 
+describe('the Logs page as its foot scrolls into view', () => {
+  // A stand-in for the browser's watcher: each element watched is in view at once.
+  class AlwaysInView {
+    constructor(private readonly onSeen: (seen: { isIntersecting: boolean }[]) => void) {}
+    observe(): void {
+      queueMicrotask(() => this.onSeen([{ isIntersecting: true }]))
+    }
+    disconnect(): void {}
+  }
+
+  it('loads on while the foot stays in view after rows arrive', async () => {
+    vi.stubGlobal('IntersectionObserver', AlwaysInView)
+    const middle = page([run('r1', localMoment(6, 8))], { started_at: localMoment(6, 8), request_id: 'r1' })
+    answering(NEWEST, middle, page([run('r0', localMoment(5, 8))], null))
+    const shown = await mounted()
+    await flushPromises()
+    vi.unstubAllGlobals()
+    expect(historyCalls()).toHaveLength(3)
+    expect(shown.findAll('[data-test=request-row]')).toHaveLength(4)
+  })
+})
+
 describe('a list grouped by day', () => {
   it('heads only the first item of each day', () => {
     const headed = withDayHeadings(

@@ -197,8 +197,11 @@ watch([span, kind, onlyProblems, person, category, lookedUp], load)
         />
       </template>
       <template #after>
+        <!-- Keyed by the rows loaded: a foot still in view after rows arrive is watched anew,
+             so it loads on; one that loaded nothing waits for the button. -->
         <div
           v-if="requests.length || nextCursor"
+          :key="requests.length"
           ref="foot"
           class="flex flex-col items-center gap-2 py-2 text-[13px] text-muted"
         >
