@@ -31,7 +31,8 @@ flowchart TD
    Telegram) sits in `web/src/components/signin/WelcomeLayout.vue`, which is exactly
    the screen's height (`100dvh`), so it fits with no page scroll on a phone or a
    laptop. Short screens get a smaller hero and tighter spacing (the `mid` and `short`
-   variants in `web/src/style.css`), and the agreement's text scrolls inside its own
+   variants in `web/src/style.css`; a laptop's browser window, 790 to 960px high, is
+   `mid` and loses the chips), and the agreement's text scrolls inside its own
    box so its buttons stay in view. The bot's brand panel shows only where it fits beside
    the card (1064px and wider, the `stacked` variant); a narrower screen shows the card
    alone, so the panel never covers its buttons. Its foot (`WelcomeFooter.vue`) credits the maker
