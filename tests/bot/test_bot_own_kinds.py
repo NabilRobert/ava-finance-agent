@@ -186,9 +186,9 @@ async def test_a_name_the_person_has_for_the_other_side_says_so_and_waits(
     await _new_kind_for(talk, "tabungan 5jt", "saham")
     await _new_kind_for(talk, "hutang bca 3jt", "SAHAM")  # owed, and Saham is owned
     said = talk.seen()[-1]
-    await talk.person.say("obligasi")
+    await talk.person.say("perangko")
     assert said == EN.taken_other_side
-    assert sorted(await _kind_names(talk)) == ["Obligasi", "Saham"]
+    assert sorted(await _kind_names(talk)) == ["Perangko", "Saham"]
 
 
 async def test_a_new_kind_after_assets_are_switched_off_says_they_are_off(
