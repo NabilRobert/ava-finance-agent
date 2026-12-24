@@ -27,6 +27,8 @@ from ..support.factories import request
 from ..support.fake_telegram import FAKE_TOKEN, FakeSession
 from ..support.worlds import small_world
 
+pytestmark = pytest.mark.usefixtures("away_from_the_checkout")  # dbt loads a .env (bug 123)
+
 ADMIN_ID = 777
 NO_WAIT = dg.RetryPolicy(max_retries=3, delay=0)
 SECRET = "hunter2"  # noqa: S105 -- stands in for a password inside a connection error
