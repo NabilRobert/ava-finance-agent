@@ -1,15 +1,19 @@
 """The admin's Freeze (D102, src/ava/people/freezing.py): an approved person's account paused
 at their request. Nothing new is recorded and nothing is answered; reading, correcting and
-deleting still work; Unfreeze clears it all; Block clears it too."""
+deleting still work, and the 90-day purges keep running; Unfreeze clears it all; Block
+clears it too."""
 
 import json
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 from sqlalchemy import select, update
 
+from ava.ask.chat import Exchange, Thread, keep_exchange
+from ava.content.chat_tables import ChatChannel, ChatKind
 from ava.content.tables import users
+from ava.deletion.retention import purge_expired
 from ava.metadata.vocabulary import ApprovalStatus
 
 from ...conftest import Databases
@@ -171,3 +175,47 @@ async def test_a_frozen_time_is_now(databases: Databases) -> None:
     frozen_at, _ = await _frozen_columns(databases, person)
     assert frozen_at is not None
     assert frozen_at >= before.replace(microsecond=0)
+
+
+async def _saved_entry_id(client: httpx.AsyncClient, user_id: uuid.UUID) -> str:
+    draft = (await _draft(client, user_id)).json()
+    path = f"/v1/entries/drafts/{draft['draft_id']}/confirm"
+    saved = await client.post(path, json={"user_id": str(user_id)}, headers=headers())
+    return saved.json()["entry_id"]
+
+
+async def test_a_frozen_person_still_corrects_and_deletes_their_entries(
+    databases: Databases,
+) -> None:
+    person = await add_person(databases.app)
+    caller = {"X-Caller-Key": CALLER_KEY}
+    async with ava_client(databases.app) as client:
+        changed_id = await _saved_entry_id(client, person)
+        deleted_id = await _saved_entry_id(client, person)
+        await _freeze(client, person)
+        changed = await client.patch(
+            f"/v1/entries/{changed_id}",
+            json={"user_id": str(person), "transaction_name": "kopi susu"},
+            headers=caller,
+        )
+        deleted = await client.delete(
+            f"/v1/entries/{deleted_id}", params={"user_id": str(person)}, headers=caller
+        )
+    assert changed.status_code == 200
+    assert changed.json()["entry"]["transaction_name"] == "kopi susu"
+    assert deleted.status_code == 200
+
+
+async def test_the_90_day_purge_still_forgets_a_frozen_persons_chat(
+    databases: Databases,
+) -> None:
+    person = await add_person(databases.app)
+    now = datetime.now(UTC)
+    thread = Thread(person, None)
+    marker = Exchange(ChatKind.TOPIC, ChatChannel.WEB)
+    async with databases.app.begin() as connection:
+        await keep_exchange(connection, b"k" * 32, thread, marker, now - timedelta(days=91))
+    async with ava_client(databases.app) as client:
+        await _freeze(client, person)
+    result = await purge_expired(databases.owner, now)
+    assert result.chat_messages == 1
