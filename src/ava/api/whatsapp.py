@@ -12,9 +12,9 @@ POST   /v1/whatsapp/people                   the person behind a chat (moving it
 POST   /v1/whatsapp/sign-ups                 "setuju": a stranger's account opens, or a
                                              connected person's newer agreement is accepted (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
-POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes, report replies and a
-                                          password change owed to them, now told
-                                          (D89, D98, D92)
+POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes, report replies, a
+                                          password change and the changed-terms notice
+                                          owed to them, now told (D89, D98, D92, D106)
 
 No route returns the phone number: the admin never sees it, and the person needn't.
 """
@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
+from ava.agreement.chat_notice import take_whatsapp_notice
 from ava.agreement.registration import StaleAgreementError
 from ava.api.agreement import stale_agreement
 from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
@@ -235,11 +236,14 @@ async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
 
 @router.post("/v1/people/{user_id}/whatsapp/notices", response_model=WhatsAppNoticesResponse)
 async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesResponse:
-    """A POST, since handing them over marks them told."""
-    async with state_of(request).engine.begin() as connection:
+    """A POST, since handing them over marks them told. The terms notice comes as the whole
+    message, so the service needn't know the agreement's texts or the web's address."""
+    state = state_of(request)
+    async with state.engine.begin() as connection:
         fixes = await take_due_fixes(connection, user_id)
         password_changed_at = await take_password_notice(connection, user_id)
         replies = await take_due_replies(connection, user_id)
+        terms_notice = await take_whatsapp_notice(connection, user_id, state.web_url)
     due_fixes = [DueFixResponse.model_validate(fix) for fix in fixes]
     due_replies = [
         DueReplyResponse(
@@ -248,5 +252,8 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         for each in replies
     ]
     return WhatsAppNoticesResponse(
-        fixes=due_fixes, password_changed_at=password_changed_at, report_replies=due_replies
+        fixes=due_fixes,
+        password_changed_at=password_changed_at,
+        report_replies=due_replies,
+        terms_notice=terms_notice,
     )

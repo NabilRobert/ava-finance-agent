@@ -1,17 +1,19 @@
 """Signing up and leaving in the WhatsApp chat, end to end (D89): a stranger accepts the
 agreement there and starts at once, the admin hears of it with Block, a phone already on an
 account is sent to connect, and deleting, undoing, the summary switch and the admin's fixes
-all work without the web or Telegram."""
+all work without the web or Telegram, and changed terms come with the next reply."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import Row, select
+from sqlalchemy import Row, select, update
 
-from ava.agreement import CURRENT_VERSION
+from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
 from ava.agreement.acceptance import record_acceptance
+from ava.agreement.chat_notice import TERMS_PATH, TOLD_VERSION, notice_text
+from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.deletion.owners import purge_due_deletions
@@ -224,6 +226,32 @@ async def test_the_admins_fix_comes_with_the_next_reply_once(databases: Database
     changes = {"category": {"before": "Makan", "after": "Hiburan"}}
     assert first[0] == fix_notice(BOT_ID, "kopi", changes, "IDR")
     assert len(first) == 2 and len(second) == 1  # told once, then only the help
+
+
+async def test_the_changed_terms_come_after_the_other_notices_once(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _signed_up(chat, lid)
+        await _admin_fixes_an_entry(chat, user_id)
+        async with databases.owner.begin() as connection:  # as `ava-bot tell-terms` queues it
+            await connection.execute(
+                update(users)
+                .where(users.c.user_id == uuid.UUID(user_id))
+                .values(terms_notice_queued_version=TOLD_VERSION)
+            )
+            # Let in before v8: whoever accepted v8 has read it, so is owed nothing.
+            await connection.execute(
+                update(agreement_acceptances)
+                .where(agreement_acceptances.c.user_id == uuid.UUID(user_id))
+                .values(version=REQUIRED_VERSION)
+            )
+        fix, terms, _help = await chat.say(lid, "bantuan")
+        second = await chat.say(lid, "bantuan")
+    changes = {"category": {"before": "Makan", "after": "Hiburan"}}
+    assert fix == fix_notice(BOT_ID, "kopi", changes, "IDR")
+    web_url = terms.rsplit(" ", 1)[-1].removesuffix(TERMS_PATH)
+    assert terms == notice_text("id", web_url)  # Ava's text as it is, not reformatted
+    assert len(second) == 1  # told once, then only the help
 
 
 async def test_a_stranger_who_connects_instead_is_not_signed_up_by_a_later_ya(
