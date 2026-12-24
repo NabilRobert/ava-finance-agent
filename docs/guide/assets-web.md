@@ -75,4 +75,17 @@ flowchart LR
    "<1%". Each heading is its group's own share rounded: the sum of its rows when none
    reads "<1%", and still counting those that do, so eight liquid kinds of 0.44% read
    "<1%" each under a Liquid heading of 4%. The rows round to the heading as shown, so
-   under a heading capped at 99% they make 99, never 100. Telegram's `/aset`, the Google Sheet and Ask don't show the split yet.
+   under a heading capped at 99% they make 99, never 100. A kind whose holdings answer
+   differently (D103) has a row under each heading (`totalsByKind` keys by kind and
+   answer), so the headings always make the Liquid tile. Telegram's `/aset`, the Google
+   Sheet and Ask don't show the split yet.
+7. **A percent with every number.** Wherever an amount is part of a whole it shows its
+   share, from `sharePercents` as above: each owed kind of what is owed (`kindShares`), each
+   holding of its side (`holdingLines.ts: holdingShares`, in `HoldingList`), each part of
+   the "By kind" bar in its tooltip, and each category in the donut's legend (Home and
+   Insights, `components/categories/CategoryDonut.vue`). Where it isn't a part, a change or
+   a ratio stands in: what is owed against what is owned on the net worth card
+   (`shares.ts: ratioPercent`, past 100% when it is more), the history's change since its
+   first month (`worthHistory.ts: historySummary`) and Home's pace against the same day of
+   last month (`components/home/HomePace.vue`), both from `highlights.ts: percentChange`
+   and none from a start of nothing.

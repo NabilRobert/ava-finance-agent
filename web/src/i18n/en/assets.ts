@@ -37,6 +37,7 @@ export default {
     card: {
       day: 'Net worth · {day}',
       excluded: 'Excluding {n} holding: no price yet | Excluding {n} holdings: no price yet',
+      owedShare: '{pct} of what you own', // what is owed against what is owned
       empty: 'No holdings yet. This fills in by itself as soon as you add what you own or owe.',
     },
     liquid: {
@@ -61,6 +62,7 @@ export default {
       note: 'month ends + today',
       today: 'Today',
       summary: '{first} in {month}, {now} today',
+      summaryChange: '{first} in {month}, {now} today ({change})',
       onlyToday: '{now} today',
       label: 'Net worth at each month’s end since {month}, from {first} to {now}',
     },

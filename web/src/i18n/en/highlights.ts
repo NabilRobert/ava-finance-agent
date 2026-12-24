@@ -9,6 +9,7 @@ const highlights: typeof highlightsId = {
     pace: 'This month’s pace',
     paceNote: 'Spending added up by date',
     paceSummary: 'Day {day}: {amount}. {prev} on the same day {prevSoFar}, the whole month {prevTotal}.',
+    paceChange: '{change} against the same day in {prev}.',
     paceAria:
       'Spending added up: {month} {amount} to day {day}, {prev} {prevSoFar} on the same day and {prevTotal} for the whole month',
   },

@@ -36,6 +36,7 @@ export default {
     card: {
       day: '純資産 · {day}',
       excluded: '{n}件を除く：まだ価格がありません',
+      owedShare: '保有資産の{pct}', // what is owed against what is owned
       empty: 'まだ資産がありません。持っているものや借りているものを追加すると、この数字が自動で入ります。',
     },
     liquid: {
@@ -60,6 +61,7 @@ export default {
       note: '各月末 + 今日',
       today: '今日',
       summary: '{month}は{first}、今日は{now}',
+      summaryChange: '{month}は{first}、今日は{now}（{change}）',
       onlyToday: '今日は{now}',
       label: '{month}以降の各月末の純資産、{first}から{now}まで',
     },

@@ -36,6 +36,7 @@ export default {
     card: {
       day: 'Kekayaan bersih · {day}',
       excluded: 'Tidak termasuk {n} aset: belum ada harga',
+      owedShare: '{pct} dari yang dimiliki', // what is owed against what is owned
       empty: 'Belum ada aset. Angka ini terisi sendiri begitu kamu menambah yang kamu miliki atau utang.',
     },
     liquid: {
@@ -60,6 +61,7 @@ export default {
       note: 'akhir bulan + hari ini',
       today: 'Hari ini',
       summary: '{first} di {month}, {now} hari ini',
+      summaryChange: '{first} di {month}, {now} hari ini ({change})',
       onlyToday: '{now} hari ini',
       label: 'Kekayaan bersih tiap akhir bulan sejak {month}, dari {first} ke {now}',
     },

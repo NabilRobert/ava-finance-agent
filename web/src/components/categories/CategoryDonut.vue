@@ -5,9 +5,11 @@
 // hides it: its slice shrinks away, the rest widen to fill the circle and the middle rolls to
 // the new total. It turns in and draws on arrival (chart-motion.css: .dn).
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { slicesOf, toggled } from '@/lib/categories'
 import { AMOUNT_GLYPH } from '@/lib/chart'
 import { formatCompact, formatMoney } from '@/lib/money'
+import { percentText, sharePercents } from '@/lib/shares'
 import OdometerAmount from '../ui/OdometerAmount.vue'
 
 const RADIUS = 15.915 // a circumference of 100, so a share is its dash length
@@ -39,11 +41,22 @@ const props = defineProps<{
   colors?: Record<string, string> // for labels that aren't categories
   centerAmount?: number // the middle's figure when it isn't the slices' sum (Keduanya: the net)
 }>()
+const { t } = useI18n()
 const hidden = defineModel<Set<string>>('hidden', { default: () => new Set<string>() })
 const slices = computed(() => slicesOf(props.totals, hidden.value, undefined, props.colors))
 const all = computed(() => slicesOf(props.totals, undefined, undefined, props.colors))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.total, 0))
 const amount = computed(() => formatCompact(props.centerAmount ?? total.value, props.currency))
+// Each shown slice's share as the legend reads it (lib/shares.ts): they make 100%, and a
+// small one reads "<1%", never 0%. A hidden one has none.
+function legendShare(label: string): string {
+  const percent = legendPercents.value.get(label)
+  return percent === undefined ? '—' : percentText(percent, t)
+}
+const legendPercents = computed(() => {
+  const percents = sharePercents(slices.value.map((slice) => ({ value: slice.total, group: 'shown' }))).parts
+  return new Map(slices.value.map((slice, index) => [slice.label, percents[index] ?? 0]))
+})
 // Every slice on the ring, hidden ones kept at no width, so hiding a category shrinks its
 // slice in place and showing it grows it back, instead of the ring being redrawn.
 const ring = computed(() => {
@@ -142,9 +155,7 @@ function fittedFont(text: string, glyph: number, largest: number): string {
           <span class="dn-swatch size-2.5 rounded-[3px]" :style="{ background: slice.color }" />
           <span class="truncate">{{ slice.label }}</span>
           <span v-if="!compact" class="font-semibold">{{ formatMoney(slice.total, currency) }}</span>
-          <span class="text-right text-muted">{{
-            hidden.has(slice.label) ? '—' : `${Math.round((slice.total / Math.max(total, 1)) * 100)}%`
-          }}</span>
+          <span class="text-right text-muted" data-test="slice-share">{{ legendShare(slice.label) }}</span>
         </button>
       </li>
     </ul>
