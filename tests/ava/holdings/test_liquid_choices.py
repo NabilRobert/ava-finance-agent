@@ -55,7 +55,7 @@ def test_what_is_owed_is_never_liquid_whatever_was_chosen() -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["obligasi 10jt", "SBN ritel 5 juta", "bonds 2000000", "国債 100万円"]
+    "text", ["obligasi 10jt", "SBN ritel 5 juta", "aset bonds 2000000", "国債 100万円"]
 )
 def test_a_bond_written_in_chat_is_read_as_bonds(text: str) -> None:
     read = read_holding(text)

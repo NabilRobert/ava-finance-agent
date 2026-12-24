@@ -56,7 +56,7 @@ HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
     (
         HoldingKind.BONDS,
         HoldingSide.OWNED,
-        ("obligasi", "sukuk", "sbn", "bonds", "bond", "債券", "国債"),
+        ("obligasi", "sukuk", "sbn", "債券", "国債"),
     ),
     (
         HoldingKind.GOLD,
@@ -74,6 +74,12 @@ HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
         HoldingSide.OWNED,
         ("mobil", "motor", "car", "motorbike", "車", "バイク"),
     ),
+)
+
+# Kind words that count only in a message that is plainly a holding ("aset bonds 10jt",
+# "punya bond 5jt"), as yen does: alone, "bond" is a film or paper ("nonton james bond 50rb").
+PLAIN_HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
+    (HoldingKind.BONDS, HoldingSide.OWNED, ("bonds", "bond")),
 )
 
 # Foreign currencies by their words and marks. Yen counts only in a message that is
