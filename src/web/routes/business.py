@@ -106,7 +106,9 @@ def admin_headers(state: WebState) -> dict[str, str]:
 
 
 class RunFilter(BaseModel):
-    """What both activity routes filter by; Ava checks each again."""
+    """What both activity routes filter by; Ava checks each again. A limit left out is
+    left to Ava, so one constant there sizes the page (`ActivityFilter.limit`,
+    `HISTORY_PAGE`)."""
 
     kind: str | None = None
     only_problems: bool = False
@@ -117,14 +119,14 @@ class RunFilter(BaseModel):
 
 class ActivityFilter(RunFilter):
     hours: int = Field(default=24, ge=1, le=24 * 7)
-    limit: int = Field(default=50, ge=1, le=200)
+    limit: int | None = Field(default=None, ge=1, le=200)  # None: Ava's own
 
 
 class HistoryFilter(RunFilter):
     """A page of the run history (D101). The page turns its days into moments on the
     admin's own clock, as it shows the times."""
 
-    limit: int = Field(default=50, ge=1, le=200)
+    limit: int | None = Field(default=None, ge=1, le=200)  # None: Ava's HISTORY_PAGE
     since: AwareDatetime | None = None
     until: AwareDatetime | None = None
     before_at: AwareDatetime | None = None  # the page before's next_cursor
