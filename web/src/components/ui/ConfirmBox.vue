@@ -4,7 +4,10 @@
 // moves to it, so a keyboard user lands on the choice. typedWord: for the gravest ones, the
 // danger action waits until that word is typed (the admin's Delete data, D91). noteLabel: a
 // short text the action needs (the admin's reason for a Freeze, D102), sent with confirm.
-import { computed, onMounted, ref } from 'vue'
+// noteMax caps it: a counter shows its length, and noteTooLong says why the action waits when
+// it's over. Spaces around the note don't count, as they aren't sent. Escape is Cancel.
+import { computed, onMounted, ref, useId } from 'vue'
+import FieldProblem from './FieldProblem.vue'
 
 const props = defineProps<{
   message: string
@@ -14,16 +17,19 @@ const props = defineProps<{
   typedLabel?: string
   noteLabel?: string
   noteMax?: number
+  noteTooLong?: string // shown when the note is over noteMax
 }>()
 defineEmits<{ confirm: [note: string]; cancel: [] }>()
 const box = ref<HTMLElement | null>(null)
 const typed = ref('')
 const note = ref('')
 const isTypedRight = computed(() => !props.typedWord || typed.value.trim() === props.typedWord)
+const noteHintId = useId()
 const isNoteGiven = computed(() => !props.noteLabel || note.value.trim() !== '')
 // Counted in characters, as Ava counts them: an input's maxlength counts UTF-16 units and
 // would cut 200 emoji to 100.
-const isNoteShort = computed(() => !props.noteMax || [...note.value.trim()].length <= props.noteMax)
+const noteLength = computed(() => [...note.value.trim()].length)
+const isNoteShort = computed(() => !props.noteMax || noteLength.value <= props.noteMax)
 onMounted(() => box.value?.focus())
 </script>
 
@@ -35,6 +41,7 @@ onMounted(() => box.value?.focus())
     :aria-label="message"
     tabindex="-1"
     data-test="confirm-box"
+    @keydown.esc="$emit('cancel')"
   >
     <p class="m-0 text-[15px] font-semibold">{{ message }}</p>
     <label v-if="typedWord" class="flex flex-col gap-1 text-sm">
@@ -43,8 +50,22 @@ onMounted(() => box.value?.focus())
     </label>
     <label v-if="noteLabel" class="flex flex-col gap-1 text-sm">
       {{ noteLabel }}
-      <input v-model="note" class="field" autocomplete="off" data-test="note" />
+      <input
+        v-model="note"
+        class="field"
+        :class="{ 'border-2 border-neg': !isNoteShort }"
+        autocomplete="off"
+        :aria-invalid="isNoteShort ? undefined : true"
+        :aria-describedby="noteMax ? noteHintId : undefined"
+        data-test="note"
+      />
     </label>
+    <span v-if="noteLabel && noteMax" :id="noteHintId" class="-mt-2 flex items-start gap-2 text-xs text-muted">
+      <FieldProblem v-if="!isNoteShort && noteTooLong" :text="noteTooLong" data-test="note-too-long" />
+      <span class="ml-auto tabular-nums" :class="{ 'font-semibold text-neg': !isNoteShort }" data-test="note-count"
+        >{{ noteLength }} / {{ noteMax }}</span
+      >
+    </span>
     <div class="flex gap-2.5">
       <button
         type="button"

@@ -131,6 +131,7 @@ function confirm(note: string): void {
         :typed-label="$t('adminPeople.typeToConfirm', { word: person.who })"
         :note-label="REASONED_ACTIONS.includes(asking.action) ? $t('adminPeople.reason') : undefined"
         :note-max="MAX_FREEZE_REASON"
+        :note-too-long="$t('adminPeople.reasonTooLong', { max: MAX_FREEZE_REASON })"
         @confirm="confirm"
         @cancel="asking = null"
       />

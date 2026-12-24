@@ -35,6 +35,7 @@ export default {
     frozen: 'Frozen',
     frozenSince: 'Frozen since {when}',
     reason: 'Reason (only you see it)',
+    reasonTooLong: 'The reason can be at most {max} characters',
   },
   blockedList: {
     title: 'Blocked list',
