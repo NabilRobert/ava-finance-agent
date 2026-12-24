@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
+import pytest
 from sqlalchemy import func, select
 
 from ava.ask.judge import Judging
@@ -21,6 +22,8 @@ from ..ava.ask.test_judge import FakeJudge
 from ..conftest import Databases
 from ..support.ava_client import CALLER_KEY, MASTER_KEY
 from ..support.scripted_model import scripted_model, services_with
+
+pytestmark = pytest.mark.usefixtures("away_from_the_checkout")  # Inspect loads a .env (bug 123)
 
 
 def test_every_case_with_a_known_answer_says_what_is_right() -> None:

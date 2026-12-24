@@ -28,17 +28,39 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
 
+from .support.environment import restore_environment, stop_reading_dotenv
 from .support.spans import EXPORTER
 
 # The marts' pseudonym key has no default (transform/macros/owner_key.sql); the tests set
 # one for their synthetic data, unless the run already has its own.
 os.environ.setdefault("AVA_OWNER_PSEUDONYM_KEY", "test-pseudonym-key")
 
+# A checkout's real .env never reaches a test (bug 123, tests/support/environment.py): the
+# settings classes stop reading it, and each test starts and ends with the environment as it
+# was here. Taken now, before collection imports dbt, which loads a .env on import.
+stop_reading_dotenv()
+ENVIRONMENT_AT_START = dict(os.environ)
+
 ADMIN_URL_ENV = "AVA_TEST_ADMIN_URL"
 REQUIRE_DB_ENV = "AVA_REQUIRE_DB"
 DEFAULT_ADMIN_URL = "postgresql://postgres@127.0.0.1:55450/postgres"
 CONNECT_TIMEOUT_SECONDS = 3
 REPO_ROOT = Path(__file__).parent.parent
+
+
+@pytest.fixture(autouse=True)
+def environment_as_at_start() -> Iterator[None]:
+    """What a library's load_dotenv or a test's own write added goes before and after it."""
+    restore_environment(ENVIRONMENT_AT_START)
+    yield
+    restore_environment(ENVIRONMENT_AT_START)
+
+
+@pytest.fixture
+def away_from_the_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """For tests that run Inspect or dbt: their find_dotenv looks up from the working folder,
+    so from a temporary one it finds no .env, not even for the test's own length."""
+    monkeypatch.chdir(tmp_path)
 
 
 def _admin_url() -> str:
