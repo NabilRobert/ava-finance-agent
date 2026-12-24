@@ -19,7 +19,8 @@ defineEmits<{ choose: [kind: HoldingKind, isLiquid: boolean] }>()
 <template>
   <section class="flex flex-col gap-2" data-test="kind-liquidity">
     <h3 class="m-0 text-[15px] font-bold">{{ $t('assets.liquid.fixedTitle') }}</h3>
-    <p class="m-0 text-sm text-muted">{{ $t('assets.liquid.fixedNote') }}</p>
+    <p class="m-0 text-sm text-muted" data-test="liquid-meaning">{{ $t('assets.liquid.meaning') }}</p>
+    <p class="m-0 text-sm text-muted" data-test="liquid-can-switch">{{ $t('assets.liquid.canSwitch') }}</p>
     <ul class="m-0 flex list-none flex-col p-0" :aria-busy="busy">
       <li v-for="row in rows" :key="row.kind" class="flex min-h-11 items-center justify-between gap-3">
         <span class="text-[15px]">{{ row.label }}</span>

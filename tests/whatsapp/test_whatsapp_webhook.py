@@ -5,6 +5,7 @@ start beside a WAHA that answers without its API key."""
 import json
 import time
 
+import httpx
 import pytest
 
 from whatsapp import conversation
@@ -127,3 +128,21 @@ async def test_the_service_starts_beside_a_waha_that_demands_its_key() -> None:
 async def test_the_service_refuses_to_start_beside_a_waha_without_a_key() -> None:
     with pytest.raises(WahaUnlockedError, match="WAHA_API_KEY_SHA512"):
         await require_locked_waha(gateway_for(FakeWaha(is_unlocked=True)))
+
+
+async def test_the_service_waits_for_a_waha_that_is_still_starting() -> None:
+    waha = FakeWaha(refusals_left=2)
+    await require_locked_waha(gateway_for(waha), wait_seconds=5, retry_seconds=0)
+    assert len(waha.requests) == 3
+
+
+async def test_a_waha_that_never_listens_stops_startup_after_the_wait() -> None:
+    waha = FakeWaha(refusals_left=1_000)
+    with pytest.raises(httpx.ConnectError):
+        await require_locked_waha(gateway_for(waha), wait_seconds=0.05, retry_seconds=0.01)
+
+
+async def test_a_waha_without_a_key_is_refused_even_after_the_wait() -> None:
+    waha = FakeWaha(refusals_left=1, is_unlocked=True)
+    with pytest.raises(WahaUnlockedError):
+        await require_locked_waha(gateway_for(waha), wait_seconds=5, retry_seconds=0)

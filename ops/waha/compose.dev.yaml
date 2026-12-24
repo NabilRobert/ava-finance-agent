@@ -28,4 +28,4 @@ services:
     volumes:
       # The test phone's session, gitignored like the server's.
       - ./dev-sessions:/app/.sessions
-    mem_limit: 512m
+    mem_limit: 768m  # as on the server (compose.prod.yaml)

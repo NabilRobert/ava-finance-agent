@@ -38,7 +38,8 @@ export interface CustomKind {
   icon: string
   is_liquid: boolean // counted as liquid on the Assets page (D95); always false for owed
 }
-export type NewKind = Omit<CustomKind, 'kind_id'>
+// is_liquid left out: Yosan's default for the name decides (D108).
+export type NewKind = Omit<CustomKind, 'kind_id' | 'is_liquid'> & { is_liquid?: boolean }
 export type KindChanges = Partial<Pick<CustomKind, 'name' | 'colour' | 'icon' | 'is_liquid'>>
 
 interface KindList {
@@ -46,6 +47,7 @@ interface KindList {
   custom?: CustomKind[]
   colours?: string[]
   icons?: string[]
+  liquid_names?: string[]
   max_custom?: number
   fixed_liquid?: Partial<Record<string, boolean>>
 }
@@ -75,6 +77,8 @@ export const customKinds = reactive({
   fixed: { owned: [], owed: [] } as Record<HoldingSide, HoldingKind[]>, // empty until loaded
   colours: [] as string[],
   icons: [] as string[],
+  // A new kind with one of these names starts liquid (D108), as Yosan tidies and case-folds them.
+  liquidNames: [] as string[],
   maxCustom: 0,
   // Each owned fixed kind: liquid for this person (D103), their answer or Yosan's default.
   fixedLiquid: {} as Partial<Record<HoldingKind, boolean>>,
@@ -84,17 +88,22 @@ export const customKinds = reactive({
 const BASE = '/api/assets/kinds'
 const isHoldingKind = (value: string): value is HoldingKind => (HOLDING_KINDS as readonly string[]).includes(value)
 
+function fixedKindsOf(answer: KindList): Record<HoldingSide, HoldingKind[]> {
+  return {
+    owned: (answer.fixed?.owned ?? []).filter(isHoldingKind),
+    owed: (answer.fixed?.owed ?? []).filter(isHoldingKind),
+  }
+}
+
 export async function loadCustomKinds(): Promise<void> {
   const answer = await getJson<KindList>(BASE)
   // Anything missing reads as none: the fixed kinds keep working whatever comes back.
   Object.assign(customKinds, {
     list: answer.custom ?? [],
-    fixed: {
-      owned: (answer.fixed?.owned ?? []).filter(isHoldingKind),
-      owed: (answer.fixed?.owed ?? []).filter(isHoldingKind),
-    },
+    fixed: fixedKindsOf(answer),
     colours: answer.colours ?? [],
     icons: answer.icons ?? [],
+    liquidNames: answer.liquid_names ?? [],
     maxCustom: answer.max_custom ?? 0,
     fixedLiquid: answer.fixed_liquid ?? {},
   })
@@ -121,6 +130,21 @@ async function thenRefresh<T>(write: Promise<T>): Promise<T> {
   } finally {
     await refreshCustomKinds()
   }
+}
+
+// What nobody sees (a zero-width space from a paste) and control marks, which Yosan's tidy_name
+// drops (src/ava/lists/category_names.py). It keeps a joiner between two emoji, which no liquid
+// name holds, so dropping every one here reads the same.
+const UNSEEN = /[\p{Cf}\p{Cc}\p{Cs}]/gu
+
+// Whether a new kind of this name starts liquid (D108), read the way Yosan's tidy_name reads it:
+// full-width forms made plain (NFKC), unseen marks dropped, spaces collapsed, case ignored, the
+// whole name. Only shown: an untouched switch sends no answer, so Yosan decides, and a list that
+// failed to load shows it off.
+export function startsLiquid(name: string): boolean {
+  const seen = name.normalize('NFKC').replace(UNSEEN, (mark) => (/\s/.test(mark) ? mark : ''))
+  const tidied = seen.split(/\s+/).filter(Boolean).join(' ').toLowerCase()
+  return customKinds.liquidNames.includes(tidied)
 }
 
 export async function addCustomKind(fields: NewKind): Promise<CustomKind> {

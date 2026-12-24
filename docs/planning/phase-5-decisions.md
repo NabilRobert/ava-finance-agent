@@ -2339,7 +2339,7 @@ signature 401, a wrong one 403, a body over 256 KB 413, all before parsing), and
 service calls Ava only through `ava_client` (D19). tenacity retries a send on WAHA's 5xx.
 
 WAHA runs on the server beside Ava (`ops/deploy/compose.prod.yaml`): GOWS, pinned by
-digest, loopback only, its panels off, the hash of its API key, 512 MB, as user 10001 with
+digest, loopback only, its panels off, the hash of its API key, 512 MB (768 MB from 2026-12-25, once measured), as user 10001 with
 a read-only root, its linked account in a gitignored folder outside the backups. WAHA and
 the service sit behind a `whatsapp` profile, off until the number is linked. Compose can't
 demand WAHA's key without breaking `up` while the profile is off, so the service refuses to
@@ -3064,14 +3064,16 @@ never opens an account.
 
 People wanted to see how much of what they own they could actually use soon, not only the
 net worth. Yosan now splits what is owned into **liquid** (spendable now, or sold within a
-few days) and **non-liquid** (the rest).
+few days; D108 words it as quick to turn into cash without losing much value) and
+**non-liquid** (the rest).
 
 - **The fixed kinds:** liquid are cash, savings, e-wallet, foreign currency, gold and silver;
   non-liquid are property, vehicle, owed to me and other (`worth.py: LIQUID_KINDS`). Gold and
   silver count as liquid: they take a trip or a few days to sell, but they sell readily, as
   most finance apps count them. What is owed (loans, own owed kinds) is never liquid.
 - **People's own kinds (D61):** a "Liquid" switch when making or changing an owned kind, off
-  by default, so a kind Yosan knows nothing about never overstates what can be spent.
+  by default, so a kind Yosan knows nothing about never overstates what can be spent. (D108:
+  a kind named for stocks or a money-market fund now starts on.)
   Stored as `custom_holding_kinds.is_liquid` (migration 0057); an owed kind is stored false
   whatever is sent. The quick "+ New kind" in a picker makes it off; Account changes it.
 - **Worked out with the worth (D54):** `worth.py: is_liquid` and `Worth.liquid`, so every
@@ -3569,7 +3571,7 @@ bonds kind: one written in chat landed under Lainnya, counted non-liquid. And wh
 
 **Decision.**
 - **Bonds** (`bonds`: Obligasi, Bonds, 債券) join the fixed owned kinds, liquid by default
-  (`LIQUID_KINDS`), valued by hand like savings. The chat reads "obligasi", "sukuk", "SBN",
+  (`LIQUID_KINDS`; D108 gives the definition behind it), valued by hand like savings. The chat reads "obligasi", "sukuk", "SBN",
   債券 and 国債 as bonds (`parsing/holding_words.py`), and "bond(s)" only after "aset" or a
   have-word ("punya bond 5jt"), as yen: alone it is a film or paper ("nonton james bond
   50rb" is spending).
@@ -3791,3 +3793,46 @@ directed to the sign up instead"):
 that caused this); asking for the email first and branching on whether it exists
 (rejected: that tells anyone which addresses have accounts, against D97); a second code
 for Create after "no account" (rejected: the inbox was just proven, and codes are limited).
+
+## D108: What liquid means, and the kinds that start liquid (settled 2026-12-24)
+
+**Context.** D95 said liquid is "spendable now, or sold within a few days", and every own
+kind started not liquid, so someone's "Saham" read as non-liquid until they found the
+switch. A pension fund written in chat ("dana pensiun") was filed under savings, so it
+counted as liquid though it is locked until retirement.
+
+**Decision.** Liquid is taken from this definition: *"Aset likuid adalah harta yang bisa
+cepat dicairkan menjadi uang tunai tanpa kehilangan nilai secara signifikan, seperti uang
+tunai, saldo tabungan, reksa dana pasar uang, deposito jangka pendek, saham blue-chip, dan
+obligasi pemerintah."*
+- **Own kinds named for stocks or money-market funds start liquid.** The names are one
+  constant, `worth.py: LIQUID_KIND_NAMES` (saham, stock, stocks, shares, 株, 株式, reksa
+  dana pasar uang, reksadana pasar uang, RDPU, MMF, money market, money-market), read by
+  `is_liquid_kind_name`. The whole name must match, tidied as kind names are (`tidy_name`)
+  and case-folded: "Saham" and "RDPU" do, "Sahamku Warisan", "Pasar Uang" and 日本株
+  don't. The web's preview tidies the same way (`customKinds.ts: startsLiquid`), and both
+  are tested against one table, `web/tests/liquid_kind_names.json`. A rename keeps the
+  kind's answer: the names only set where a new kind starts. Every other own kind still starts not liquid, and an owed kind
+  never is.
+- **One rule wherever a kind is made.** `NewKind.is_liquid` and `NewKindFields.is_liquid`
+  are null unless the person answered; `custom_holding_kinds.py: add_kind` then asks the
+  name. The bot sends no answer, so its "+ Jenis baru" follows the rule. The web's editor
+  shows the switch as the name says (`GET .../holdings/kinds` sends `liquid_names`) until
+  the person flips it; an untouched switch sends no answer, so Yosan decides.
+- **"dana pensiun" is Other, not savings** (`parsing/holding_words.py`). Other, not "no
+  kind": without the phrase, "dana" (the DANA wallet) would file it as an e-wallet, which is
+  liquid. For the same reason "dana haji" and "dana pendidikan" are savings phrases, as
+  "dana darurat" is; "dana 200rb" stays the wallet.
+- **The switches say what liquid means.** Account's list of Yosan's kinds, the own kind
+  editor and the holding drawer show one sentence from the definition, and the list and
+  the drawer add that any kind or holding can be switched (`assets.liquid.meaning`,
+  `canSwitch`, in id, en and ja). The Assets page's note uses the same sentence.
+- **Nothing stored changes.** No migration; existing kinds keep their switches, and
+  holdings already filed under savings stay there. E-wallets, foreign currency, gold and
+  silver stay liquid, as `LIQUID_KINDS` had them.
+
+**Considered.** Matching a word inside the name ("Saham BBCA"): it would also catch "Saham
+Warisan Keluarga" that can't be sold, so whole names only, and the person switches the
+rest. Moving existing "dana pensiun" holdings: it rewrites people's data on a guess, as
+D103 refused for bonds. Pension funds with no fixed kind, for the person to pick: the
+DANA wallet word would win first.
