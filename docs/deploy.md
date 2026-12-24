@@ -277,7 +277,8 @@ number, and keep a second one ready (the ban plan, below).
    filled in. Make each key with `openssl rand -base64 32`; the hash WAHA holds is
    `sha512:` then `printf %s "$WAHA_API_KEY" | sha512sum | cut -d' ' -f1`.
 3. **Start it:** `docker compose -f compose.prod.yaml up -d` starts `waha` and `whatsapp`
-   with the profile on. `logs whatsapp` must not say "WAHA answers without an API key".
+   with the profile on. `logs whatsapp` must not say "WAHA answers without an API key". The service waits up
+   to 30 seconds for WAHA to listen, so a cold start doesn't crash it once.
 4. **Link the number**, from the Mac, over a tunnel:
    ```bash
    ssh -L 3010:127.0.0.1:3010 <server>
@@ -299,8 +300,8 @@ number, and keep a second one ready (the ban plan, below).
    - `kopi 35rb`, then `ya`, saves; a captioned receipt photo, then `ya`, saves with the
      photo attached (WAHA's API download, with event downloads off);
    - `web` answers with a sign-in link; a question gets an answer;
-   - `docker stats` after a few messages: WAHA under 512 MB, the service under 320 MB
-     (both caps are first guesses).
+   - `docker stats` after a few messages: WAHA under 768 MB, the service under 320 MB
+     (WAHA used 414 MB before a number was linked; the service's cap is a first guess).
 6. **Watch it:** add `ava-whatsapp` to `AVA_WATCHED_SERVICES`, so its heartbeat going quiet
    alerts like Yosan's and the bot's.
 

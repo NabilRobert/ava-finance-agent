@@ -2339,7 +2339,7 @@ signature 401, a wrong one 403, a body over 256 KB 413, all before parsing), and
 service calls Ava only through `ava_client` (D19). tenacity retries a send on WAHA's 5xx.
 
 WAHA runs on the server beside Ava (`ops/deploy/compose.prod.yaml`): GOWS, pinned by
-digest, loopback only, its panels off, the hash of its API key, 512 MB, as user 10001 with
+digest, loopback only, its panels off, the hash of its API key, 512 MB (768 MB from 2026-12-25, once measured), as user 10001 with
 a read-only root, its linked account in a gitignored folder outside the backups. WAHA and
 the service sit behind a `whatsapp` profile, off until the number is linked. Compose can't
 demand WAHA's key without breaking `up` while the profile is off, so the service refuses to
