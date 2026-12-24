@@ -15,6 +15,11 @@ text. Its acceptance is recorded with the verified address, in one transaction. 
 ends every web session, as a password change does, since an email sign-in may be why it
 goes; it is refused while the email is the account's only way in.
 
+An address on a web sign-up that never connected a chat (bug 112) is handed over: the right
+code proves the inbox, whose holder could sign into that sign-up anyway, so it is cancelled
+(`signin/signup_cancel.py`) and the address added here, in one transaction. An approved,
+declined or connected account's address answers 409 as before.
+
 An email on the blocked list (a blocked person the purge deleted, bug 86) can't be added
 back by a new account: the right code then answers 410 like a used one, and the code is
 spent. Sending the code is unchanged, so nothing shows that someone was blocked.
@@ -30,6 +35,7 @@ from typing import Final, Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
 from ava.api.code_emails import CodeToSend, code_email
@@ -67,6 +73,7 @@ from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
 from ava.signin.password_notices import queue_password_notice, remove_password_after_not_me
 from ava.signin.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
+from ava.signin.signup_cancel import cancel_signup
 from ava.signin.web_sessions import end_sessions, session_cut_off
 
 router = APIRouter()
@@ -170,10 +177,21 @@ async def add_email(
         address = typed_address(body.email)
         if await is_blocked_email(connection, state.keys.master_key, address):
             return JSONResponse({"detail": CODE_GONE}, 410)
-        if not await set_email(connection, user_id, address, now):
+        if not await _take_address(connection, user_id, address, now):
             raise HTTPException(status_code=409, detail=TAKEN)
         await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
     return EmailVerifiedResponse()
+
+
+async def _take_address(
+    connection: AsyncConnection, user_id: uuid.UUID, address: str, now: datetime
+) -> bool:
+    """Saves the proven address on this account, first cancelling the unconnected web
+    sign-up holding it, if one does; False when another kind of account has it."""
+    holder = await account_of(connection, address)
+    if holder is not None and holder != user_id:
+        await cancel_signup(connection, holder, now)  # False for any other account: kept
+    return await set_email(connection, user_id, address, now)
 
 
 @router.delete("/v1/people/{user_id}/email", response_model=SessionsEndedResponse)

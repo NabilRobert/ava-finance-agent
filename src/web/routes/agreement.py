@@ -2,6 +2,7 @@
 
 GET  /api/agreement?language=id   the current version and its text, for anyone (the /terms page)
 POST /api/agreement               accept that version
+DELETE /api/signup                cancel a web sign-up that hasn't connected a chat (bug 111)
 
 A Telegram newcomer accepts with the verified login their cookie holds: Ava registers
 them and records the acceptance together, and only then is the admin told (D23). Someone
@@ -9,7 +10,8 @@ already in Ava (an older version, or from before the agreement) accepts by user 
 their name and status stay as they are. A newcomer by email (D94) accepts with the address
 their code proved: Ava opens their pending account then, with the acceptance and the
 email clause together, and this browser gets a real session. Their admin notice waits
-until they connect Telegram (D73), which lets them in.
+until they connect Telegram (D73), which lets them in. Until then their page can cancel the
+sign-up: Ava frees the address and ends its sessions, and this browser signs out.
 """
 
 from typing import Annotated, Final, Literal, TypedDict
@@ -24,7 +26,7 @@ from ava_client.email import SignedInResponse
 from bot.decisions import block_button
 from bot.replies import newcomer_notice
 from web.routes.email import STYLE
-from web.sessions import SIGNUP_LANGUAGE, LoginChange, proven_email, start_session
+from web.sessions import SIGNUP_LANGUAGE, Change, LoginChange, proven_email, start_session
 from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
 
@@ -126,3 +128,14 @@ async def _sign_up_by_email(
     user_id = person["user_id"]
     start_session(request, user_id, person["telegram_user_id"], person["session_from"])
     return {"status": person["status"]}
+
+
+@router.delete("/api/signup", response_model=None)
+async def cancel_signup(request: Request, person: Change) -> dict[str, str] | JSONResponse:
+    """Only a sign-up with no chat yet can go (Ava answers 409 for any other, and this
+    session stays). Ava has ended its sessions, so this browser's cookie goes too."""
+    answer = await web_state(request).ava.call("DELETE", f"/v1/people/{person.user_id}/signup")
+    if answer.status_code != OK:
+        return forwarded(answer)
+    request.session.clear()
+    return {"status": "cancelled"}

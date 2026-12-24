@@ -3548,3 +3548,67 @@ deletes it, so it can't be that pause.
 name, which a pause mustn't); a history table of freezes (rejected for now: the admin's log
 line with the Yosan id is enough at this size); stopping the 90-day purges during a Freeze
 (rejected: a pause stops new use, not the agreed retention).
+
+## D104: A web sign-up can be cancelled before it connects a chat (settled 2026-12-24)
+
+**Context.** Two sign-up bugs from the first deploy with WEB_SIGNUP_ON. Bug 111: Connect
+Telegram had no way out, no sign out and no way back to sign-in, and a reload landed there
+again. A Telegram that already has an account can't connect (no merging, D73), so someone
+who signs up with the email of their own Telegram account was stuck. Bug 112: that email
+then couldn't be added to their real account (409, the address was the pending sign-up's),
+and the admin can't see or clear a pending sign-up, so it stayed trapped until the 7-day
+purge.
+
+**Decision.**
+- Connect Telegram gains **Sign out**, which keeps the sign-up for its 7 days (sign in
+  with the same email to carry on), and **Cancel sign-up**, after a confirm, which ends it
+  now. Both are said in words on the page, in id, en and ja.
+- Cancelling (`signin/signup_cancel.py`) applies only to a pending account with an email
+  and no chat (no Telegram, no WhatsApp). It deletes the email row, withdraws any Telegram
+  or WhatsApp connect code (a link claimed earlier could otherwise still let the account
+  in), ends its web sessions, and sets `users.signup_cancelled_at` (migration 0064). Ava's
+  own login may not delete people (0019), so the next daily purge deletes the marked row
+  (`deletion/unconnected.py`). The address is free at once.
+- **Handover:** adding an address that is held by such a sign-up cancels the sign-up and
+  adds the address, in one transaction, once the code proves the inbox. Whoever holds the
+  inbox could sign into that sign-up anyway, so they gain nothing by it. An approved,
+  declined or connected account never gives its address up (409 as before), and a wrong
+  code hands nothing over.
+
+- **Another device (bug 113):** on a laptop without the Telegram app, t.me's "Start chat"
+  opens a tg:// address that fails (Safari: "invalid address"). While the link works, the
+  page also gives it as a QR code to scan with a phone, Copy link, an "Open in Telegram
+  Web" link, and the message `/start connect_<token>` to send the bot by hand, with a copy
+  button. The bot reads typed text the same way as the link (aiogram's `CommandStart`,
+  `bot/handlers.py: on_start`; a test sends it with stray spaces). Telegram Web A
+  (`web.telegram.org/a/#?tgaddr=<encoded tg://resolve?domain=<bot>&start=<payload>>`)
+  passes the start payload to its Start button, read from its source (telegram-tt
+  `Main.tsx`, `util/deeplink.ts`); Web K does too but may lose it through a fresh sign-in,
+  so A is the one linked. A new link redraws the code; an expired one hides all of it.
+- **The way out stays on screen (bug 115).** Open, the other-device options pushed Sign
+  out and Cancel below the fold on most laptops and phones. They fold behind "No Telegram
+  on this device?", closed at first, with the QR code drawn only once it's opened. Sign out
+  and Cancel come before the words that explain them, and on a screen 760px high or less
+  (`short`) the step list gives way. Measured on the built page, the two buttons show with
+  no scroll at 1024x768 up to 1920x1080 and on 360x640 up to 414x896 phones, in id, en and
+  ja, every style, with WhatsApp offered or not.
+- **Races (bug 114).** A cancel locks the account's connect codes, then its row, and only
+  then checks that it is still unconnected. Both Yes paths (Telegram's confirm, WhatsApp's
+  YA) take the code before the account, so this order queues behind a Yes in flight. A
+  cancel then sees the account connected and refuses, and the opposite order would
+  deadlock. The Telegram Yes also refuses an account already marked cancelled (410).
+  WhatsApp's YA needs no such guard: it needs the code, which a cancel deletes. A second
+  tab still waiting on Connect Telegram after a cancel or sign out elsewhere stops asking
+  and goes back to sign-in (bug 116).
+- **The QR code** reuses `ui/QrCode.vue` and the `qrcode` package the WhatsApp step
+  already ships (MIT, loaded only when a code is drawn, drawn as SVG in the browser and
+  shown as a `data:` image, so the CSP needs nothing new). Never an online QR service: the
+  link holds a sign-in token. `uqr` (MIT, no dependencies, smaller) was considered and
+  rejected: a second QR library for the same job would add weight, not remove it.
+
+**Considered.** Deleting the account at once from Ava (rejected: it needs DELETE on users
+for Ava's login, which 0019 took away on purpose); marking a cancelled sign-up by status or
+by its missing email (rejected: accounts from before Telegram sign-in are pending with no
+chat and no email too, and must never be purged, bug 66); listing pending sign-ups on the
+Admin page with a Cancel action (left for later: with Cancel and the handover, a person can
+free their own address).

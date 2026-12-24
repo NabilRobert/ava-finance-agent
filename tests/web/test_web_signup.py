@@ -1,6 +1,7 @@
 """Web sign-up on the web back end (D94): with WEB_SIGNUP_ON, a right code for an inbox on
 no account starts a newcomer session; accepting the agreement opens the pending account
-and a real session; Connect Telegram then lets them in. Off, on either side, nothing opens.
+and a real session; Connect Telegram then lets them in, and until then the page can sign
+out or cancel the sign-up (bug 111). Off, on either side, nothing opens.
 """
 
 import time
@@ -16,6 +17,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
 from ava.signin.email_sender import FakeEmailSender
 from web import sessions
+from web.app import SESSION_COOKIE
 
 from ..conftest import Databases
 from ..support.ava_client import headers
@@ -178,3 +180,39 @@ async def test_a_copied_newcomer_cookie_cannot_reopen_an_approved_account(on: Si
     copied = await _replay_after_sign_out_everywhere(on, connect_first=True)
     assert (await copied.browser.get("/api/me")).json()["signed_in"] is False
     assert (await copied.browser.get("/api/entries")).status_code == 401
+
+
+async def _pending(on: SignUpWeb) -> None:
+    """Signed up and waiting on Connect Telegram, as the page is after accepting."""
+    await on.prove_inbox()
+    await on.web.accept_agreement()
+    on.web.csrf_token = str((await on.me())["csrf_token"])
+
+
+async def test_cancelling_a_pending_signup_signs_out_and_frees_the_address(
+    on: SignUpWeb,
+) -> None:
+    """Bug 111: the Connect Telegram page has a way out, and the address can start again."""
+    await _pending(on)
+    cancelled = await on.web.browser.delete("/api/signup", headers=on.web.change_headers())
+    assert cancelled.json() == {"status": "cancelled"}
+    assert SESSION_COOKIE not in on.web.browser.cookies  # not only refused by Ava: gone
+    assert (await on.me())["signed_in"] is False
+    again = await on.prove_inbox()
+    assert again.json()["status"] == "unregistered"
+
+
+async def test_signing_out_of_a_pending_signup_keeps_it_to_resume(on: SignUpWeb) -> None:
+    await _pending(on)
+    await on.web.browser.post("/api/logout", headers=on.web.change_headers())
+    assert (await on.me())["signed_in"] is False
+    resumed = await on.prove_inbox()
+    assert resumed.json()["status"] == "pending"
+
+
+async def test_a_connected_account_can_not_cancel_its_signup(on: SignUpWeb) -> None:
+    await _pending(on)
+    await _bot_connects(on.web)
+    refused = await on.web.browser.delete("/api/signup", headers=on.web.change_headers())
+    assert refused.status_code == 409
+    assert (await on.me())["status"] == "approved"

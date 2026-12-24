@@ -2,7 +2,7 @@
 
 import { reactive } from 'vue'
 import { switchLang } from '@/i18n'
-import { getJson, postJson, setCsrfToken } from './api'
+import { deleteJson, getJson, postJson, setCsrfToken } from './api'
 import { keepCodeStep } from './codeStep'
 import type { Currency } from './money'
 import { hasSavedLang } from './preferences'
@@ -62,6 +62,13 @@ export function usableBusinesses(): Business[] {
 // Ends the web session; the caller then reloads the session, which shows sign-in.
 export async function signOut(): Promise<void> {
   await postJson('/api/logout')
+  forgetThePerson()
+}
+
+// Cancels a web sign-up that hasn't connected a chat (bug 111): Ava frees its email and ends
+// its sessions, this one included; the caller then reloads the session, which shows sign-in.
+export async function cancelSignUp(): Promise<void> {
+  await deleteJson('/api/signup')
   forgetThePerson()
 }
 

@@ -8,6 +8,9 @@
 // be made (D83). The link's minutes come from the server. While web sign-up is on (D94),
 // WhatsApp is offered under it as the first chat instead (D87): its code keeps this page
 // asking /api/me even after the Telegram link runs out, and done then names no Telegram.
+// While the link works, it's also a QR code, Copy link and a message to send by hand, for a
+// computer without the Telegram app (bug 113, ConnectElsewhere). Under it all, a way out
+// (bug 111): sign out, or cancel the sign-up (ConnectLeave).
 import { Clock, LoaderCircle, Send } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +20,8 @@ import { handle } from '@/lib/person'
 import type { Me } from '@/lib/types'
 import StepList from '../ui/StepList.vue'
 import PersonAvatar from '../ui/PersonAvatar.vue'
+import ConnectElsewhere from './ConnectElsewhere.vue'
+import ConnectLeave from './ConnectLeave.vue'
 import ConnectWhatsAppOption from './ConnectWhatsAppOption.vue'
 import GateNote from './GateNote.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
@@ -27,7 +32,7 @@ const CHECK_EVERY_MS = 3000 // often enough to feel immediate, light on a small 
 const MS_PER_MINUTE = 60_000
 
 const props = defineProps<{ isSignUpOn?: boolean }>() // WEB_SIGNUP_ON: WhatsApp is offered
-const emit = defineEmits<{ connected: [] }>()
+const emit = defineEmits<{ connected: []; left: [] }>()
 const { t } = useI18n()
 const step = ref<Step>('loading')
 const link = ref<{ url: string; minutes: number } | null>(null)
@@ -87,7 +92,14 @@ function startWaitingForWhatsApp(): void {
 async function checkConnected(): Promise<void> {
   try {
     const me = await getJson<Me>('/api/me')
-    if (!me.signed_in || me.status === 'pending') return
+    if (!me.signed_in) {
+      // Signed out or cancelled in another tab (bug 116): this link is dead, so stop asking
+      // and let the parent show sign-in.
+      stopTimers()
+      emit('left')
+      return
+    }
+    if (me.status === 'pending') return
     who.value = me
     step.value = 'done'
     stopTimers()
@@ -128,7 +140,9 @@ onBeforeUnmount(stopTimers)
   <WelcomeLayout v-else hides-about-link compact :kicker="$t('email.connect.kicker')" :head="$t('email.connect.head')">
     <div class="flex flex-col gap-3.5 short:gap-2.5" data-test="connect-telegram">
       <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('email.connect.body') }}</p>
-      <StepList v-if="!hasStartedWhatsApp" :steps="steps" />
+      <!-- On a short screen the steps give way to the way out (bug 115): the Open Telegram
+           button and the bot's own question carry the flow without them. -->
+      <StepList v-if="!hasStartedWhatsApp" class="short:hidden" :steps="steps" data-test="connect-steps" />
       <template v-if="step === 'expired' || step === 'failed'">
         <GateNote kind="gone" :text="$t(step === 'expired' ? 'email.connect.expired' : 'email.connect.failed')" />
         <button type="button" class="btn btn-primary" data-test="new-link" @click="makeLink">
@@ -162,9 +176,11 @@ onBeforeUnmount(stopTimers)
             $t('email.connect.note', { minutes: link.minutes })
           }}
         </span>
+        <ConnectElsewhere :url="link.url" />
       </template>
       <p v-else class="m-0 text-muted" role="status">{{ $t('loading.page') }}</p>
       <ConnectWhatsAppOption v-if="props.isSignUpOn" @started="startWaitingForWhatsApp" />
+      <ConnectLeave @left="emit('left')" />
     </div>
   </WelcomeLayout>
 </template>

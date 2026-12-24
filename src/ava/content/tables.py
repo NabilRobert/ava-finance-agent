@@ -152,6 +152,9 @@ users = Table(
     # the admin's own words for why, never shown to the person. Both None while not frozen.
     Column("frozen_at", DateTime(timezone=True), nullable=True),
     Column("frozen_reason", String(FROZEN_REASON_MAX), nullable=True),
+    # When a pending email sign-up with no chat was cancelled (bugs 111, 112): its email is
+    # gone already, and the daily purge deletes the row. None for every other account.
+    Column("signup_cancelled_at", DateTime(timezone=True), nullable=True),
     CheckConstraint(
         "frozen_reason IS NULL OR frozen_at IS NOT NULL", name="users_frozen_reason_needs_freeze"
     ),
