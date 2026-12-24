@@ -57,6 +57,7 @@ from ava.holdings.fields import (
 )
 from ava.holdings.kind_liquidity import choose_kind_liquidity, fixed_kind_answers
 from ava.holdings.kind_names import fixed_kinds_for
+from ava.holdings.worth import LIQUID_KIND_NAMES
 from ava.holdings.worth_store import is_switched_on
 from ava.lists.own_lists import COLOURS
 from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide, RefusalReason
@@ -101,6 +102,7 @@ async def read_kinds(
             fixed={side: list(fixed_kinds_for(side)) for side in HoldingSide},
             fixed_liquid=await fixed_kind_answers(connection, user_id),
             custom=[CustomKindResponse.of_counted(kind) for kind in counted],
+            liquid_names=sorted(LIQUID_KIND_NAMES),
             colours=list(COLOURS),
             icons=list(KIND_ICONS),
             max_custom=MAX_CUSTOM_KINDS,

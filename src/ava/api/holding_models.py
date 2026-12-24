@@ -72,6 +72,9 @@ class HoldingKindsResponse(BaseModel):
     fixed: dict[HoldingSide, list[HoldingKind]]  # the fixed kinds of each side
     fixed_liquid: dict[HoldingKind, bool]  # each owned fixed kind: liquid for them (D103)
     custom: list[CustomKindResponse]  # the person's own, A to Z
+    # A new own kind with one of these names starts liquid (D108), as tidy_name leaves it,
+    # case-folded: the web's switch shows it before the person saves.
+    liquid_names: list[str]
     colours: list[str]
     icons: list[str]
     max_custom: int  # how many of their own a person may have

@@ -28,8 +28,11 @@ const name = ref(props.editing?.name ?? '')
 const side = ref(props.editing?.side ?? props.side ?? sides.value[0]?.value ?? '')
 const colour = ref(props.editing?.colour ?? props.list.colours()[0] ?? FIRST_COLOUR)
 const icon = ref(props.editing?.icon ?? FIRST_ICON)
-const isSwitchedOn = ref(props.editing?.isSwitchedOn ?? false) // off until chosen (D95)
 const asked = computed(() => props.list.switchFor?.(side.value) ?? null)
+// A new one's switch follows its name (D108) until the person flips it; an untouched one
+// sends no answer, so Yosan's default decides. One being changed shows its answer.
+const isSwitchTouched = ref(props.editing !== undefined)
+const chosenSwitch = ref(props.editing?.isSwitchedOn ?? false)
 // As Yosan will store it: each word capitalised, spaces tidied.
 const tidied = computed(() =>
   name.value
@@ -38,6 +41,13 @@ const tidied = computed(() =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(' '),
 )
+const isSwitchedOn = computed({
+  get: () => (isSwitchTouched.value ? chosenSwitch.value : (asked.value?.startsOnFor?.(tidied.value) ?? false)),
+  set: (next: boolean) => {
+    isSwitchTouched.value = true
+    chosenSwitch.value = next
+  },
+})
 
 function save(): void {
   if (!tidied.value || props.isSaving) return
@@ -46,7 +56,7 @@ function save(): void {
     side: side.value,
     colour: colour.value,
     icon: icon.value,
-    isSwitchedOn: asked.value ? isSwitchedOn.value : undefined,
+    isSwitchedOn: asked.value && isSwitchTouched.value ? isSwitchedOn.value : undefined,
   })
 }
 </script>

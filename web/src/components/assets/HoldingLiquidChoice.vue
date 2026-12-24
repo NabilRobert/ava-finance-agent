@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The drawer's Liquid switch for one owned holding (D103). It shows whether the holding
 // counts as liquid now, and whether that is its own answer or its kind's. Flipping it gives
-// the holding its own answer; "Follow its kind" sends null to drop it again.
+// the holding its own answer; "Follow its kind" sends null to drop it again. Under it, what
+// liquid means (D108).
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 
 defineProps<{ isLiquid: boolean; isChosen: boolean; busy?: boolean }>()
@@ -25,6 +26,8 @@ defineEmits<{ choose: [isLiquid: boolean | null] }>()
           · {{ $t('assets.liquid.followKind') }}
         </button>
       </span>
+      <span class="text-[13px] text-muted" data-test="liquid-meaning">{{ $t('assets.liquid.meaning') }}</span>
+      <span class="text-[13px] text-muted" data-test="liquid-can-switch">{{ $t('assets.liquid.canSwitch') }}</span>
     </div>
     <ToggleSwitch
       :model-value="isLiquid"

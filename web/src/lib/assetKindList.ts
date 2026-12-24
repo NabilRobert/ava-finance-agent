@@ -2,7 +2,8 @@
 // "Jenis aset sendiri" and the kind pickers' "+ Jenis baru" are D60's category manager and
 // quick add, given this adapter. Deleting a kind moves its holdings to an unpriced fixed kind
 // of the same side, Lainnya picked first, or to another custom kind of that side. An owned
-// kind asks whether it is liquid (D95); a debt never is, so an owed kind asks nothing.
+// kind asks whether it is liquid (D95), starting as its name says (D108); a debt never is, so
+// an owed kind asks nothing.
 import { isPricedKind, type HoldingSide } from './holdingKinds'
 import type { Translate } from './holdingLines'
 import {
@@ -15,6 +16,7 @@ import {
   deleteCustomKind,
   fixedKindName,
   fixedKindsFor,
+  startsLiquid,
   type CustomKind,
 } from './customKinds'
 import type { HoldingKind } from './holdingKinds'
@@ -35,7 +37,7 @@ function kindOf(item: OwnItem): CustomKind {
 
 function liquidSwitch(side: string, t: Translate): OwnSwitch | null {
   if (asSide(side) !== 'owned') return null
-  return { label: t('assets.liquid.switch'), note: t('assets.liquid.switchNote') }
+  return { label: t('assets.liquid.switch'), note: t('assets.liquid.meaning'), startsOnFor: startsLiquid }
 }
 
 function moveChoices(item: OwnItem, t: Translate): MoveChoices {
@@ -67,8 +69,11 @@ export function assetKindList(t: Translate): OwnListAdapter {
     moveChoices: (item) => moveChoices(item, t),
     switchFor: (side) => liquidSwitch(side, t),
     pick: (item) => item.id,
-    add: async ({ name, side, colour, icon, isSwitchedOn }) =>
-      itemOf(await addCustomKind({ name, side: asSide(side), colour, icon, is_liquid: isSwitchedOn ?? false })),
+    add: async ({ name, side, colour, icon, isSwitchedOn }) => {
+      // No answer given: none is sent, and Yosan's default for the name decides (D108).
+      const answer = isSwitchedOn === undefined ? {} : { is_liquid: isSwitchedOn }
+      return itemOf(await addCustomKind({ name, side: asSide(side), colour, icon, ...answer }))
+    },
     change: (id, { name, colour, icon, isSwitchedOn }) =>
       changeCustomKind(id, { name, colour, icon, is_liquid: isSwitchedOn }),
     remove: (id, moveTo) => deleteCustomKind(id, moveTo),

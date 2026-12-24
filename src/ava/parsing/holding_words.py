@@ -46,12 +46,14 @@ HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
             "savings",
             "deposit",
             "dana darurat",
-            "dana pensiun",
             "貯金",
             "預金",
             "銀行",
         ),
     ),
+    # A pension fund is locked until retirement, so not liquid (D108): Other, not savings.
+    # The phrase stays a word, or "dana" (the DANA wallet) would file it as an e-wallet.
+    (HoldingKind.OTHER, HoldingSide.OWNED, ("dana pensiun",)),
     (HoldingKind.CASH, HoldingSide.OWNED, ("uang tunai", "現金")),
     (
         HoldingKind.BONDS,

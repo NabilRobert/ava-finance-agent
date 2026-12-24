@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS, custom_holding_kinds, holdings
 from ava.holdings.kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
+from ava.holdings.worth import is_liquid_kind_name
 from ava.lists.category_names import tidy_name
 from ava.lists.change_problems import ChangeProblemError
 from ava.lists.own_lists import COLOURS, check_look, check_name, take_turn
@@ -65,7 +66,9 @@ class NewKind:
     side: HoldingSide
     colour: str | None = None  # None: the next colour in turn
     icon: str | None = None  # None: the tag
-    is_liquid: bool = False  # ignored for an owed kind: a debt is never liquid (D95)
+    # None: the name decides (is_liquid_kind_name, D108). Ignored for an owed kind: a debt
+    # is never liquid (D95).
+    is_liquid: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -169,6 +172,13 @@ async def _check_name(
         raise ChangeProblemError("name_taken")
 
 
+def _starts_liquid(new: NewKind, name: str) -> bool:
+    """The person's answer if they gave one, else what the name says (D108); never for owed."""
+    if new.side != HoldingSide.OWNED:
+        return False
+    return is_liquid_kind_name(name) if new.is_liquid is None else new.is_liquid
+
+
 async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind) -> CustomKind:
     name = tidy_name(new.name)
     await take_turn(connection, LIST_NAME, user_id)
@@ -194,7 +204,7 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
             side=new.side,
             colour=colour,
             icon=icon,
-            is_liquid=new.is_liquid and new.side == HoldingSide.OWNED,
+            is_liquid=_starts_liquid(new, name),
             created_at=datetime.now(UTC),
         )
         .returning(*custom_holding_kinds.c)
