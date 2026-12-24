@@ -131,6 +131,23 @@ describe('the Logs page', () => {
     expect(ids).toHaveLength(1)
   })
 
+  it('reads on at once past a page with no rows but a cursor (a rare category)', async () => {
+    answering(page([], { started_at: localMoment(7, 1), request_id: 'r9' }), OLDER)
+    const shown = await mounted()
+    expect(historyCalls()).toHaveLength(2)
+    expect(historyCalls()[1]).toMatchObject({ before_at: localMoment(7, 1), before_id: 'r9' })
+    expect(shown.findAll('[data-test=request-row]')).toHaveLength(1)
+  })
+
+  it('after ten empty pages offers older ones rather than saying nothing matched', async () => {
+    const empty = page([], { started_at: localMoment(7, 1), request_id: 'r9' })
+    answering(...Array.from({ length: 12 }, () => empty))
+    const shown = await mounted()
+    expect(historyCalls()).toHaveLength(10)
+    expect(shown.find('[data-test=load-older]').exists()).toBe(true)
+    expect(shown.text()).not.toContain('No requests match.')
+  })
+
   it('keeps the list when an older page fails, and says why at its foot', async () => {
     answering(NEWEST, () => Promise.reject(new Error('offline')))
     const shown = await mounted()
@@ -138,6 +155,28 @@ describe('the Logs page', () => {
     await flushPromises()
     expect(shown.findAll('[data-test=request-row]')).toHaveLength(2)
     expect(shown.get('[role=alert]').text()).not.toBe('')
+  })
+})
+
+describe('the Logs page as its foot scrolls into view', () => {
+  // A stand-in for the browser's watcher: each element watched is in view at once.
+  class AlwaysInView {
+    constructor(private readonly onSeen: (seen: { isIntersecting: boolean }[]) => void) {}
+    observe(): void {
+      queueMicrotask(() => this.onSeen([{ isIntersecting: true }]))
+    }
+    disconnect(): void {}
+  }
+
+  it('loads on while the foot stays in view after rows arrive', async () => {
+    vi.stubGlobal('IntersectionObserver', AlwaysInView)
+    const middle = page([run('r1', localMoment(6, 8))], { started_at: localMoment(6, 8), request_id: 'r1' })
+    answering(NEWEST, middle, page([run('r0', localMoment(5, 8))], null))
+    const shown = await mounted()
+    await flushPromises()
+    vi.unstubAllGlobals()
+    expect(historyCalls()).toHaveLength(3)
+    expect(shown.findAll('[data-test=request-row]')).toHaveLength(4)
   })
 })
 

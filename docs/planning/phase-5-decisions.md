@@ -3431,6 +3431,19 @@ effect from 24 December 2026:
 - **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
   and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
   summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **What you enter and upload is yours to answer for:** a new item in "What you agree to"
+  says the person is responsible for their entries and files (accurate, theirs to share,
+  lawful), and that the operator doesn't check them for this and isn't responsible, to the
+  extent the law allows. "No guarantees" keeps its carve-out for the operator's own
+  wrongdoing or negligence and UU 8 of 1999, which this doesn't override.
+- **A pause, asked of the operator:** the right to ask for a pause adds that the person can
+  still sign in to read, correct, download or delete their data, and that chat messages
+  still go after 90 days. It stays a request: the freeze tool itself comes with v9.
+- **Your chat with Yosan (D37):** a new item names what v7 left out though the admin page
+  shows it: each question or entry sent on Telegram, WhatsApp or the web, with Yosan's
+  reply, sealed with the person's key (`ask/chat.py`), kept 90 days (`MESSAGE_LIFETIME`,
+  purged daily by `deletion/retention.py`) for answers in context, the web's chat and the
+  admin page, and deleted with the account sooner. The summary card names it too.
 - **Run records:** v7's "records of use" item becomes "a record of what Yosan did with each
   message, never what you wrote" (`ava/metadata/records.py`: kind, steps, timings, model
   cost, checks, rating), says the operator can look through them (the admin's run history),
@@ -3441,8 +3454,16 @@ effect from 24 December 2026:
   so v8 says the operator sees who uses Yosan, can block someone or remove their access, and
   approves each new business, and that a business's owner approves its members (D79). The
   names item drops "while you wait for approval", and a block, not a decline, deletes the name.
-- Kept as approved: "a free test version, open by invitation" and the "free, invite-only
-  trial" card; no question to SumoPod first; a lawyer's read later.
+- **Open sign-up said plainly (bug 104):** v8 drops "open by invitation" and the card's
+  "invite-only trial", since D78 lets anyone in. It says "Anyone can sign up, but use is
+  limited", naming only limits the code has, without numbers that can change: a daily
+  number of questions (`limits/rate_limits.py: QUESTIONS_PER_DAY`), a daily amount of
+  receipts and files (`entries/receipt_room.py`), a few reports a day
+  (`reports/vocabulary.py`), and questions pausing until the next day when the monthly
+  model budget's daily slice runs out (`limits/budget.py`). The card says "a free trial,
+  open to anyone, with daily limits". It doesn't say the operator can pause sign-ups: only
+  web sign-up has a switch (`WEB_SIGNUP_ON`); Telegram and WhatsApp sign-up have none.
+- Kept as approved: no question to SumoPod first; a lawyer's read later.
 
 **Considered:**
 - Asking everyone to accept v8: the additions name no new data for someone who doesn't use

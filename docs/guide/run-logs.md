@@ -40,7 +40,9 @@ sequenceDiagram
 5. **Where the next page starts.** `src/ava/activity/overview.py: next_cursor` gives the
    last row's start and id when the read was full, or nothing when it reached the oldest
    request. A category reads 200 rows and lists the matches, so its cursor moves past what
-   was read.
+   was read. A page with no match but a cursor isn't the end: `LogsPage.vue: pageWithRows`
+   reads on at once, up to `MAX_EMPTY_PAGES` (10), and then the foot offers older pages
+   rather than saying nothing matched.
 6. **The list.** `web/src/components/admin/RequestStories.vue` shows the stories with a
    heading for each day (`web/src/lib/dates.ts: withDayHeadings`), the same component
    Yosan at work uses without the headings.
