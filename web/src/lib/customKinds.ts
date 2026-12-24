@@ -132,11 +132,18 @@ async function thenRefresh<T>(write: Promise<T>): Promise<T> {
   }
 }
 
-// Whether a new kind of this name starts liquid (D108), read the way Yosan reads it: the whole
-// name, spaces tidied, case ignored. Only shown: an untouched switch sends no answer, so Yosan
-// decides, and a list that failed to load shows it off.
+// What nobody sees (a zero-width space from a paste) and control marks, which Yosan's tidy_name
+// drops (src/ava/lists/category_names.py). It keeps a joiner between two emoji, which no liquid
+// name holds, so dropping every one here reads the same.
+const UNSEEN = /[\p{Cf}\p{Cc}\p{Cs}]/gu
+
+// Whether a new kind of this name starts liquid (D108), read the way Yosan's tidy_name reads it:
+// full-width forms made plain (NFKC), unseen marks dropped, spaces collapsed, case ignored, the
+// whole name. Only shown: an untouched switch sends no answer, so Yosan decides, and a list that
+// failed to load shows it off.
 export function startsLiquid(name: string): boolean {
-  const tidied = name.normalize('NFKC').split(/\s+/).filter(Boolean).join(' ').toLowerCase()
+  const seen = name.normalize('NFKC').replace(UNSEEN, (mark) => (/\s/.test(mark) ? mark : ''))
+  const tidied = seen.split(/\s+/).filter(Boolean).join(' ').toLowerCase()
   return customKinds.liquidNames.includes(tidied)
 }
 

@@ -58,9 +58,13 @@ LIQUID_KIND_NAMES = frozenset(
         "stocks",
         "shares",
         "株",
+        "株式",
         "reksa dana pasar uang",
+        "reksadana pasar uang",
         "rdpu",
+        "mmf",
         "money market",
+        "money-market",
     }
 )
 

@@ -1,0 +1,47 @@
+{
+  "about": "D108: own kind names that start liquid, and how typed names read. Read by tests/ava/holdings/test_liquid_definition.py (against worth.py) and web/tests/liquidDefinition.test.ts (against lib/customKinds.ts: startsLiquid), so the web's switch shows what Yosan saves.",
+  "liquid_names": [
+    "mmf",
+    "money market",
+    "money-market",
+    "rdpu",
+    "reksa dana pasar uang",
+    "reksadana pasar uang",
+    "saham",
+    "shares",
+    "stock",
+    "stocks",
+    "株",
+    "株式"
+  ],
+  "starts_liquid": [
+    "Saham",
+    "saham",
+    "  SAHAM ",
+    "Sa\u200bham",
+    "Ｓａｈａｍ",
+    "Stock",
+    "stocks",
+    "Shares",
+    "株",
+    "株式",
+    "Reksa  Dana Pasar Uang",
+    "reksadana pasar uang",
+    "RDPU",
+    "MMF",
+    "Money Market",
+    "Money\tMarket",
+    "money-market"
+  ],
+  "starts_not_liquid": [
+    "Sahamku Warisan",
+    "saham INDONESIA",
+    "Reksa Dana",
+    "RDPU Mandiri",
+    "Pasar Uang",
+    "日本株",
+    "Tanah",
+    "Money Market Fund",
+    ""
+  ]
+}

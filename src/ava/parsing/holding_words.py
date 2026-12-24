@@ -1,8 +1,8 @@
 """The words that make a message a holding (D55), in Indonesian, English and Japanese.
 
 Each list says what the word means: a kind and a side, or a currency. They are read in the
-longest-first, so a phrase beats a word inside it ("dana darurat" is savings, not the
-Dana wallet); between equally long words, the order of HOLDING_KINDS decides ("kredit
+longest-first, so a phrase beats a word inside it ("dana darurat", "dana haji" and "dana
+pendidikan" are savings, not the Dana wallet); between equally long words, the order of HOLDING_KINDS decides ("kredit
 mobil" is a loan, not a car).
 Latin-script words match whole words; Japanese, written without spaces, matches as part of
 the text. Adding a word is adding it here, plus a line in the holdings corpus.
@@ -46,6 +46,8 @@ HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
             "savings",
             "deposit",
             "dana darurat",
+            "dana haji",
+            "dana pendidikan",
             "貯金",
             "預金",
             "銀行",

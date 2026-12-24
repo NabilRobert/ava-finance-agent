@@ -3806,10 +3806,13 @@ cepat dicairkan menjadi uang tunai tanpa kehilangan nilai secara signifikan, sep
 tunai, saldo tabungan, reksa dana pasar uang, deposito jangka pendek, saham blue-chip, dan
 obligasi pemerintah."*
 - **Own kinds named for stocks or money-market funds start liquid.** The names are one
-  constant, `worth.py: LIQUID_KIND_NAMES` (saham, stock, stocks, shares, 株, reksa dana
-  pasar uang, RDPU, money market), read by `is_liquid_kind_name`. The whole name must
-  match, tidied as kind names are (`tidy_name`) and case-folded: "Saham" and "RDPU" do,
-  "Sahamku Warisan" doesn't. Every other own kind still starts not liquid, and an owed kind
+  constant, `worth.py: LIQUID_KIND_NAMES` (saham, stock, stocks, shares, 株, 株式, reksa
+  dana pasar uang, reksadana pasar uang, RDPU, MMF, money market, money-market), read by
+  `is_liquid_kind_name`. The whole name must match, tidied as kind names are (`tidy_name`)
+  and case-folded: "Saham" and "RDPU" do, "Sahamku Warisan", "Pasar Uang" and 日本株
+  don't. The web's preview tidies the same way (`customKinds.ts: startsLiquid`), and both
+  are tested against one table, `web/tests/liquid_kind_names.json`. A rename keeps the
+  kind's answer: the names only set where a new kind starts. Every other own kind still starts not liquid, and an owed kind
   never is.
 - **One rule wherever a kind is made.** `NewKind.is_liquid` and `NewKindFields.is_liquid`
   are null unless the person answered; `custom_holding_kinds.py: add_kind` then asks the
@@ -3818,7 +3821,8 @@ obligasi pemerintah."*
   the person flips it; an untouched switch sends no answer, so Yosan decides.
 - **"dana pensiun" is Other, not savings** (`parsing/holding_words.py`). Other, not "no
   kind": without the phrase, "dana" (the DANA wallet) would file it as an e-wallet, which is
-  liquid.
+  liquid. For the same reason "dana haji" and "dana pendidikan" are savings phrases, as
+  "dana darurat" is; "dana 200rb" stays the wallet.
 - **The switches say what liquid means.** Account's list of Yosan's kinds, the own kind
   editor and the holding drawer show one sentence from the definition, and the list and
   the drawer add that any kind or holding can be switched (`assets.liquid.meaning`,
@@ -3831,5 +3835,4 @@ obligasi pemerintah."*
 Warisan Keluarga" that can't be sold, so whole names only, and the person switches the
 rest. Moving existing "dana pensiun" holdings: it rewrites people's data on a guess, as
 D103 refused for bonds. Pension funds with no fixed kind, for the person to pick: the
-DANA wallet word would win first. "株式" with 株: not in the definition's words; a person
-can switch it.
+DANA wallet word would win first.

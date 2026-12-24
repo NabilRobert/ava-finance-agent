@@ -3,9 +3,13 @@ kind named for stocks or a money-market fund starts liquid when made; any other 
 liquid; their own answer, when they give one, comes first. A pension fund is Other, so not
 liquid."""
 
+import json
+from pathlib import Path
+from typing import cast
+
 import pytest
 
-from ava.holdings.worth import LIQUID_KINDS, is_liquid_kind_name
+from ava.holdings.worth import LIQUID_KIND_NAMES, LIQUID_KINDS, is_liquid_kind_name
 from ava.metadata.vocabulary import HoldingKind
 from ava.parsing.holdings import HoldingRead, read_holding
 
@@ -14,20 +18,30 @@ from ...support.ava_client import ava_client, headers
 from ...support.holding_api import kinds_path, person_with_assets
 
 OWNED = {"side": "owned", "colour": "teal", "icon": "trending-up"}
+# One table for Yosan and the web's preview; in web/ because Vite reads only its own folder.
+NAMES_TABLE = Path(__file__).parents[3] / "web" / "tests" / "liquid_kind_names.json"
 
 
-@pytest.mark.parametrize(
-    "name",
-    ["Saham", "saham", "  SAHAM ", "Stock", "stocks", "Shares", "株", "Reksa  Dana Pasar Uang",
-     "RDPU", "rdpu", "Money Market"],
-)  # fmt: skip
+def _names_table() -> dict[str, list[str]]:
+    """The names both Yosan and the web's preview are checked against (one table, D108)."""
+    read: object = json.loads(NAMES_TABLE.read_text(encoding="utf-8"))
+    assert isinstance(read, dict)
+    table = cast(dict[str, object], read)  # narrowed key by key below
+    lists = {key: table[key] for key in ("liquid_names", "starts_liquid", "starts_not_liquid")}
+    assert all(isinstance(names, list) for names in lists.values())
+    return cast(dict[str, list[str]], lists)
+
+
+def test_the_shared_table_lists_exactly_the_names_that_start_liquid() -> None:
+    assert _names_table()["liquid_names"] == sorted(LIQUID_KIND_NAMES)
+
+
+@pytest.mark.parametrize("name", _names_table()["starts_liquid"])
 def test_a_kind_named_for_stocks_or_a_money_market_fund_starts_liquid(name: str) -> None:
     assert is_liquid_kind_name(name)
 
 
-@pytest.mark.parametrize(
-    "name", ["Sahamku Warisan", "saham INDONESIA", "Reksa Dana", "RDPU Mandiri", "Tanah", "株式"]
-)
+@pytest.mark.parametrize("name", _names_table()["starts_not_liquid"])
 def test_a_name_that_only_contains_such_a_word_starts_not_liquid(name: str) -> None:
     assert not is_liquid_kind_name(name)
 
@@ -77,6 +91,23 @@ def test_a_pension_fund_is_filed_under_other_so_it_is_not_liquid() -> None:
     assert isinstance(read, HoldingRead)
     assert read.kind == HoldingKind.OTHER
     assert HoldingKind.OTHER not in LIQUID_KINDS
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        ("dana haji 20jt", HoldingKind.SAVINGS),
+        ("dana pendidikan 30jt", HoldingKind.SAVINGS),
+        ("dana darurat 10jt", HoldingKind.SAVINGS),
+        ("dana 200rb", HoldingKind.E_WALLET),
+    ],
+)
+def test_savings_goals_named_dana_are_savings_and_dana_alone_is_the_wallet(
+    text: str, kind: HoldingKind
+) -> None:
+    read = read_holding(text)
+    assert isinstance(read, HoldingRead)
+    assert read.kind == kind
 
 
 @pytest.mark.parametrize(
