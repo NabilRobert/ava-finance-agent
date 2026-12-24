@@ -15,6 +15,7 @@ import typer
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_delay, wait_fixed
 
 from ava.entries.files import MAX_FILE_BYTES
 from ava.telemetry import (
@@ -37,6 +38,10 @@ from whatsapp.waha import WahaGateway
 SERVICE_NAME = "ava-whatsapp"
 WAHA_TIMEOUT_SECONDS = 10.0  # sends happen inside the webhook, so a hung call can't hold it
 ANSWER_TIMEOUT_SECONDS = 60.0  # an answer streams from Ava for a while, as the bot's does
+# Compose starts WAHA and this service together, and WAHA takes a few seconds to listen:
+# without the wait, a cold start crashed once before the restart policy brought it back.
+WAHA_START_WAIT_SECONDS = 30.0
+WAHA_START_RETRY_SECONDS = 1.0
 WEBHOOK_PATH = "/webhook"
 HEALTH_PATH = "/health"
 
@@ -47,11 +52,23 @@ class WahaUnlockedError(RuntimeError):
     """WAHA answered a call that carried no API key."""
 
 
-async def require_locked_waha(gateway: WahaGateway) -> None:
+async def require_locked_waha(
+    gateway: WahaGateway,
+    wait_seconds: float = WAHA_START_WAIT_SECONDS,
+    retry_seconds: float = WAHA_START_RETRY_SECONDS,
+) -> None:
     """Refuses to start beside a WAHA without its key: anything on its network could drive
     the number. Compose can't demand the key without breaking `up` for everyone while
-    WhatsApp is off, so the check is here (D72)."""
-    if not await gateway.demands_api_key():
+    WhatsApp is off, so the check is here (D72). It waits for WAHA to listen first; a WAHA
+    still unreachable after the wait stops startup with the connection error."""
+    retrying = AsyncRetrying(
+        stop=stop_after_delay(wait_seconds),
+        wait=wait_fixed(retry_seconds),
+        retry=retry_if_exception_type(httpx.TransportError),
+        reraise=True,
+    )
+    is_locked: bool = await retrying(gateway.demands_api_key)
+    if not is_locked:
         raise WahaUnlockedError(
             "WAHA answers without an API key: set WAHA_API_KEY_SHA512 in .env "
             "(docs/deploy.md, WhatsApp), then restart waha"

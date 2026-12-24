@@ -135,6 +135,7 @@ class FakeWaha:
     is_down: bool = False
     is_lookup_down: bool = False
     is_unlocked: bool = False  # started without WAHA_API_KEY: answers anyone
+    refusals_left: int = 0  # connections refused first, as while WAHA is still starting
 
     def pair(self, lid: str, phone: str) -> None:
         self.pairs.append((lid, phone))
@@ -167,6 +168,9 @@ class FakeWaha:
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if self.refusals_left > 0:
+            self.refusals_left -= 1
+            raise httpx.ConnectError("All connection attempts failed", request=request)
         if request.headers.get("X-Api-Key") != API_KEY and not self.is_unlocked:
             return httpx.Response(401)
         path = request.url.raw_path.decode()
