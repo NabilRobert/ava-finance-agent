@@ -5,14 +5,16 @@
 // Switching off asks keep or delete; keep switches off at once, delete walks the steps.
 // While a deletion waits, its date and the undo come first. The state is shared (lib), so a
 // phone's and a desktop's placement of this section show the same thing. While on, the
-// person's own asset kinds (D61) follow, in D60's category manager given the kinds' adapter.
+// person's own asset kinds (D61) follow, in D60's category manager given the kinds' adapter,
+// then whether each of Yosan's own owned kinds counts as liquid for them (D103).
 import { CircleCheck, Gem, PowerOff, Trash2 } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
 import { assetsState, chooseAssets, fetchDeletion, fetchWorth } from '@/lib/assets'
 import { useBusyAction } from '@/lib/busyAction'
-import { customKinds, refreshCustomKinds } from '@/lib/customKinds'
+import { chooseFixedKindLiquidity, customKinds, refreshCustomKinds } from '@/lib/customKinds'
+import type { HoldingKind } from '@/lib/holdingKinds'
 import { GRACE_DAYS } from '@/lib/deletion'
 import { DELETE_STEPS, cancelDeletion, deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
@@ -20,6 +22,7 @@ import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
+import KindLiquidityList, { type KindLiquidityRow } from './KindLiquidityList.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import StatusToast from '@/components/ui/StatusToast.vue'
 
@@ -38,6 +41,18 @@ const net = ref<number | null>(null)
 const choice = computed(() => assetsState.choice)
 const kindList = assetKindList(t)
 const showsKinds = computed(() => choice.value?.is_on === true && !pendingDate.value)
+const liquidity = useBusyAction()
+const liquidityRows = computed<KindLiquidityRow[]>(() =>
+  customKinds.fixed.owned.map((kind) => ({
+    kind,
+    label: t(`assets.kinds.${kind}`),
+    isLiquid: customKinds.fixedLiquid[kind] === true,
+  })),
+)
+
+function chooseLiquidity(kind: HoldingKind, isLiquid: boolean): void {
+  void liquidity.run(() => chooseFixedKindLiquidity(kind, isLiquid))
+}
 const currency = computed<Currency>(() => session.me?.home_currency ?? 'IDR')
 const pendingDate = computed(() => {
   const after = deletionState.facts?.delete_after
@@ -158,7 +173,15 @@ async function confirmDelete(): Promise<void> {
         :note="$t('assetKinds.loadErrorNote')"
         @retry="refreshCustomKinds"
       />
-      <CategoryManager v-else :adapter="kindList" />
+      <template v-else>
+        <CategoryManager :adapter="kindList" />
+        <KindLiquidityList
+          :rows="liquidityRows"
+          :busy="liquidity.isBusy.value"
+          :problem="liquidity.problem.value"
+          @choose="chooseLiquidity"
+        />
+      </template>
     </template>
     <AssetsOptIn v-if="sheet === 'notice'" @close="sheet = null" @switched="sheet = null" />
     <AssetsOffSheet

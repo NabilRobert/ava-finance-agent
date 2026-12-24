@@ -29,6 +29,7 @@ import { dayWithYear, shortDate } from '@/lib/month'
 import AmountHistory from './AmountHistory.vue'
 import CloseHoldingPanel from './CloseHoldingPanel.vue'
 import HoldingEditFields from './HoldingEditFields.vue'
+import HoldingLiquidChoice from './HoldingLiquidChoice.vue'
 import HoldingValue from './HoldingValue.vue'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import DrawerHead from '@/components/ui/DrawerHead.vue'
@@ -133,6 +134,13 @@ onMounted(load)
       </DrawerHead>
       <template v-if="detail && form">
         <HoldingValue :detail="detail" :currency="home" />
+        <HoldingLiquidChoice
+          v-if="detail.side === 'owned' && detail.line"
+          :is-liquid="detail.line.is_liquid"
+          :is-chosen="detail.is_liquid_chosen !== null"
+          :busy="isBusy"
+          @choose="(isLiquid) => run(() => changeHolding(id, { is_liquid: isLiquid }), amountsChanged)"
+        />
         <HoldingEditFields
           v-if="!isClosing"
           v-model="form"

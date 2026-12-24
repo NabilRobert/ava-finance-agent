@@ -44,6 +44,7 @@ const GOLD: HoldingDetail = {
   purchase_price_minor: null,
   purchase_currency: null,
   purchase_on: null,
+  is_liquid_chosen: null,
   amounts: [
     { amount_id: 'a1', on_day: '2026-12-02', amount_minor: 10000, edited_at: null },
     { amount_id: 'a2', on_day: '2026-08-15', amount_minor: 7500, edited_at: null },

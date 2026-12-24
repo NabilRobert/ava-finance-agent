@@ -48,6 +48,12 @@ export default {
       note: 'Liquid means money you can use now, or sell within a few days. The shares are of what you own.',
       switch: 'Liquid',
       switchNote: 'Can be used now, or sold within a few days',
+      fixedTitle: 'Yosan’s kinds',
+      fixedNote: 'Which of Yosan’s own kinds count as liquid for you. A holding can still be set on its own.',
+      switchFor: 'Liquid: {kind}',
+      followsKind: 'Follows its kind',
+      ownChoice: 'Set for this holding only',
+      followKind: 'Follow its kind',
     },
     byKind: { title: 'By kind', label: 'Each kind’s share of what you own' },
     history: {

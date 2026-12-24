@@ -24,7 +24,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-vue-next'
-import { deleteJson, getJson, patchJson, postJson } from './api'
+import { deleteJson, getJson, patchJson, postJson, putJson } from './api'
 import { familyLook } from './categories'
 import { HOLDING_KINDS, kindLook, type HoldingKind, type HoldingSide, type KindLook } from './holdingKinds'
 import { forgetOnSignOut } from './session'
@@ -47,6 +47,7 @@ interface KindList {
   colours?: string[]
   icons?: string[]
   max_custom?: number
+  fixed_liquid?: Partial<Record<string, boolean>>
 }
 
 // The icons a custom kind may take, by the lucide names Yosan lists (KIND_ICONS in Python).
@@ -75,6 +76,8 @@ export const customKinds = reactive({
   colours: [] as string[],
   icons: [] as string[],
   maxCustom: 0,
+  // Each owned fixed kind: liquid for this person (D103), their answer or Yosan's default.
+  fixedLiquid: {} as Partial<Record<HoldingKind, boolean>>,
   hasFailed: false, // the last load failed: Account offers a retry, not a list of none
 })
 
@@ -93,6 +96,7 @@ export async function loadCustomKinds(): Promise<void> {
     colours: answer.colours ?? [],
     icons: answer.icons ?? [],
     maxCustom: answer.max_custom ?? 0,
+    fixedLiquid: answer.fixed_liquid ?? {},
   })
 }
 
@@ -125,6 +129,12 @@ export async function addCustomKind(fields: NewKind): Promise<CustomKind> {
 
 export async function changeCustomKind(kindId: string, changes: KindChanges): Promise<void> {
   await thenRefresh(patchJson(`${BASE}/${kindId}`, changes))
+}
+
+// Whether an owned fixed kind counts as liquid for the person (D103); its holdings follow,
+// except one given its own answer in the drawer.
+export async function chooseFixedKindLiquidity(kind: HoldingKind, isLiquid: boolean): Promise<void> {
+  await thenRefresh(putJson(`${BASE}/fixed/${kind}`, { is_liquid: isLiquid }))
 }
 
 // Deletes one, moving its holdings to `moveTo` (a fixed kind or another custom kind's id).

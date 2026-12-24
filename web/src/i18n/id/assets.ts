@@ -47,6 +47,12 @@ export default {
       note: 'Likuid berarti uang yang bisa dipakai sekarang, atau dijual dalam beberapa hari. Persentasenya dari yang dimiliki.',
       switch: 'Likuid',
       switchNote: 'Bisa dipakai sekarang, atau dijual dalam beberapa hari',
+      fixedTitle: 'Jenis bawaan Yosan',
+      fixedNote: 'Jenis bawaan Yosan mana yang terhitung likuid untukmu. Tiap aset tetap bisa diatur sendiri.',
+      switchFor: 'Likuid: {kind}',
+      followsKind: 'Mengikuti jenisnya',
+      ownChoice: 'Diatur untuk aset ini saja',
+      followKind: 'Ikuti jenisnya',
     },
     byKind: { title: 'Menurut jenis', label: 'Bagian tiap jenis dari yang dimiliki' },
     history: {

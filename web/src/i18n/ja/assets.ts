@@ -47,6 +47,12 @@ export default {
       note: '流動資産とは、すぐに使えるか、数日以内に売れるお金です。割合は保有資産に対するものです。',
       switch: '流動資産',
       switchNote: 'すぐに使えるか、数日以内に売れる',
+      fixedTitle: 'Yosan の標準の種類',
+      fixedNote: 'Yosan の標準の種類のうち、あなたが流動資産に数えるもの。資産ごとにも設定できます。',
+      switchFor: '流動資産：{kind}',
+      followsKind: '種類の設定に従う',
+      ownChoice: 'この資産だけの設定',
+      followKind: '種類の設定に戻す',
     },
     byKind: { title: '種類別', label: '保有する資産に占める各種類の割合' },
     history: {
