@@ -3536,7 +3536,10 @@ deletes it, so it can't be that pause.
   sheet off, reports, account deletion and Unfreeze keep working: they're the person's
   rights, as agreement v8 promises ("read, correct, download or delete"). New entries,
   holdings, kinds and categories, and questions wait. A sweep test, reading Ava's routers, holds every changing
-  route to `record` unless listed as a correction or an on/off switch.
+  route to `record` unless listed as a correction or an on/off switch. Switching assets on
+  is a correction, while switching the sheet on is `record`: assets on records nothing and
+  sends nothing out (and can cancel a pending holdings deletion), but the sheet on starts
+  writes to Google, which is the use a Freeze pauses.
 - The daily summary, sheet writes, the price refresh and sheet notices skip a frozen
   person. The 90-day purges keep running; nothing is scheduled for deletion.
 - The person is told once at Freeze and once at Unfreeze on Telegram, sees one fixed line
