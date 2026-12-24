@@ -163,7 +163,7 @@ them, it reports what it finds.
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/password_notice.py`, `src/ava/signin/password_notices.py` |
 | Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
 | Password notice | The message after a password reset or change, with a "Not me" that ends every web session and removes the password. On Telegram at once; for a WhatsApp-only person kept as `users.password_notice_due_at` until their next reply (D92) | `src/ava/signin/password_notices.py`, `src/web/signin_notice.py`, `src/bot/signin.py` |
-| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7 | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v7.*.md`, `web/src/components/account/EmailChange.vue` |
+| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7; its version 2, in v8, adds the welcome email and Cloudflare Turnstile (D100) | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v8.*.md`, `web/src/components/account/EmailChange.vue` |
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
@@ -698,8 +698,8 @@ them, it reports what it finds.
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
 - **Change the email clause:** its summary is `email.account.clause` in
-  `web/src/i18n/<language>/email.ts` and its full text is in agreement v7
-  (`src/ava/agreement/texts/v7.*.md`); when its meaning
+  `web/src/i18n/<language>/email.ts` and its full text is in agreement v8
+  (`src/ava/agreement/texts/v8.*.md`); when its meaning
   changes, raise `NOTICE_VERSION` in `src/ava/signin/email_terms.py`, and the page then asks
   anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email

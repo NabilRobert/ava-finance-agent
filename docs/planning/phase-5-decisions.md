@@ -3394,3 +3394,52 @@ email they just used.
   already knows the theme it shows.
 - A retry after a refusal: Resend's quota is small, and a retry after an unsure send could
   deliver twice (D86).
+
+## D100: Agreement v8, for email on the web; only new people accept it (settled 2026-12-24)
+
+**Context.** v7 doesn't cover what the web's email already does: Cloudflare Turnstile
+checks every email-code request and is sent the visitor's IP address (`src/web/turnstile.py`);
+a web sign-up gives its email to open the account (D94) and gets one welcome email (D99);
+and a sign-up with no chat after 7 days is deleted (`ava/deletion/unconnected.py`). Code
+reports and the reports inbox (D97, D98) are new data too, which is why `REPORTS_ON` waits
+for v8.
+
+**Decision.** v8 (`src/ava/agreement/texts/v8.{id,en,ja}.md`, Indonesian binding), in
+effect from 24 December 2026:
+- **The email clauses:** the address you sign up with or add, used only for sign-in codes
+  and one welcome email; the 7-day clean-up; Resend also sends the welcome; Cloudflare
+  Turnstile, outside Indonesia, gets technical signals including the IP address.
+- **Reports:** reports and ideas from the web, /lapor or lapor, and a reported sign-in code
+  (the day's pause, the operator's answer in the chat), each deleted 90 days after it's
+  dealt with.
+- **After the legal checklist:** what's known about SumoPod (PT Koding Kreasi Indonesia;
+  OpenAI's 30 days; SumoPod's own keeping unstated); the consumer protection law (UU 8 of
+  1999) unaffected by "no guarantees"; a part on how data is protected, with the data
+  stored in Indonesia and one sign-in cookie; three more rights (export, pause, the AI's
+  role); and disputes, after 30 days of talking, to the District Court in Jakarta.
+- **Who accepts it:** only new people. v8 is `needs_acceptance=False`, so `CURRENT_VERSION`
+  is 8 and `REQUIRED_VERSION` stays 5. Everything new applies only to someone who uses an
+  email or sends a report, and v7's own rule keeps new uses of data off until switched on.
+  People already in see it once in What's new.
+- **The email clause** becomes version 2 (`email_terms.NOTICE_VERSION`): it now names the
+  welcome email and Cloudflare, so the next person to add an email accepts that version.
+- **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
+  and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
+  summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **v7's approval lines made true:** since D78 nobody waits for the operator (a Telegram
+  newcomer, a WhatsApp sign-up, and a web sign-up once it connects a chat are let in at once),
+  so v8 says the operator sees who uses Yosan, can block someone or remove their access, and
+  approves each new business, and that a business's owner approves its members (D79). The
+  names item drops "while you wait for approval", and a block, not a decline, deletes the name.
+- Kept as approved: "a free test version, open by invitation" and the "free, invite-only
+  trial" card; no question to SumoPod first; a lawyer's read later.
+
+**Considered:**
+- Asking everyone to accept v8: the additions name no new data for someone who doesn't use
+  email or reports, and the rest is in the person's favour.
+- Naming a specific Jakarta court (Central or South): "a District Court in Jakarta" until
+  the lawyer's read says which.
+- Emailing SumoPod before publishing: v8 says only what's known instead.
+- A new email clause version only when the clause's summary changes: the clause's full
+  text names a new recipient, so its version follows the text.
+

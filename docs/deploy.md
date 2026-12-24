@@ -224,8 +224,9 @@ disable the old key in the console, wait a day and delete it.
 
 Email sign-in (D74) is off: with `EMAIL_SIGNIN_ON=false` the page shows only Telegram and
 the /web link, and the email routes answer 404 (D82). Five settings in `.env`, all under
-"Email sign-in" in `env.example`, turn it on, in this order. v7 covers email (D75
-updated): the address is accepted as its own clause when someone adds one.
+"Email sign-in" in `env.example`, turn it on, in this order. v8 covers email (D100):
+signing up with one on the web, the welcome email, Cloudflare Turnstile, and the address
+accepted as its own clause when someone adds one.
 
 1. **Verify the sending domain in Resend:** add Yosan's sending domain (the account's last
    free domain slot) and the DNS records Resend lists, and wait until Resend says

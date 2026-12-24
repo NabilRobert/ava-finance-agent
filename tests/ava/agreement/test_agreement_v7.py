@@ -1,12 +1,12 @@
-"""Agreement v7 (D90, D91): published, announced without asking anyone on Telegram or the web
-to accept again, and shown with WhatsApp's clauses to someone starting on WhatsApp."""
+"""Agreement v7 (D90, D91): announced without asking anyone on Telegram or the web to accept
+again; and WhatsApp's clauses, still shown to someone starting on WhatsApp."""
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
 
-from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, TEXTS_DIR, Language
+from ava.agreement import CURRENT_VERSION, TEXTS_DIR, VERSIONS, AgreementVersion, Language
 from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.asset_tables import feature_choices
@@ -30,8 +30,8 @@ V7_WORDS: dict[Language, tuple[str, ...]] = {
 }
 
 
-def test_the_published_version_is_7_and_asks_nobody_again() -> None:
-    assert (CURRENT_VERSION, REQUIRED_VERSION) == (PUBLISHED, 5)
+def test_v7_asked_nobody_again() -> None:
+    assert AgreementVersion(PUBLISHED, needs_acceptance=False) in VERSIONS
 
 
 # v6's promise of no email at all, which email on existing accounts (D92) breaks.
@@ -67,7 +67,9 @@ async def test_someone_who_accepted_v6_is_not_asked_again(databases: Databases) 
     assert found.json()["needs_agreement"] is False
 
 
-async def test_a_whatsapp_starter_sees_v7_with_its_clauses(databases: Databases) -> None:
+async def test_a_whatsapp_starter_sees_the_current_version_with_its_clauses(
+    databases: Databases,
+) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         [summary] = await chat.say(lid, "halo")
@@ -77,5 +79,5 @@ async def test_a_whatsapp_starter_sees_v7_with_its_clauses(databases: Databases)
         clauses = await connection.scalar(
             select(feature_choices.c.is_on).where(feature_choices.c.feature == "whatsapp")
         )
-    assert f"versi {PUBLISHED}" in summary and ID.whatsapp_terms in summary
-    assert (accepted, clauses) == (PUBLISHED, True)
+    assert f"versi {CURRENT_VERSION}" in summary and ID.whatsapp_terms in summary
+    assert (accepted, clauses) == (CURRENT_VERSION, True)
