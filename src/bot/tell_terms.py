@@ -26,12 +26,14 @@ from aiogram.types import LinkPreviewOptions
 
 from ava_client import AvaClient
 from ava_client.terms_notice import (
+    AnotherRunInProgress,
     DueTermsNoticeJson,
     LanguageCountsJson,
     TermsNoticeCountsJson,
     due_terms_notices,
     end_terms_run,
     queue_whatsapp_terms,
+    renew_terms_run,
     start_terms_run,
     terms_notice_counts,
     terms_told,
@@ -50,6 +52,7 @@ class TellReport:
     unreachable: int = 0  # Telegram refused for good (blocked, chat gone), marked told
     later: int = 0  # Telegram busy for now; not marked, so the next run tries again
     still_owed: int = 0  # Telegram people owed it once the run ended: busy, or new since
+    was_taken_over: bool = False  # stalled past its lease; another run sends the rest
 
     def count(self, outcome: Delivery) -> None:
         if outcome == Delivery.SENT:
@@ -87,16 +90,24 @@ async def _tell_telegram(
     """Each page starts after the last person of the one before. A LATER person stays owed,
     so a page asked for from the top would bring them back first; enough of them filled
     every page and the run ended without trying anyone after them (bug 119). A re-run
-    starts from the top, and tries them again."""
+    starts from the top, and tries them again.
+
+    Before each send the run checks it still holds the lock. A run that stalled past its
+    lease was taken over, and the run that took over starts from the top: sending the rest
+    of the page it already fetched would reach the same people twice. It stops instead."""
     after: str | None = None
     is_first = True
-    while page := await due_terms_notices(client, run_id, after):
-        for person in page:
-            if not is_first:  # a pause between sends, none before the first
-                await sleep(SECONDS_BETWEEN_SENDS)
-            is_first = False
-            report.count(await _tell_one(bot, client, person))
-        after = page[-1]["user_id"]
+    try:
+        while page := await due_terms_notices(client, run_id, after):
+            for person in page:
+                if not is_first:  # a pause between sends, none before the first
+                    await sleep(SECONDS_BETWEEN_SENDS)
+                is_first = False
+                await renew_terms_run(client, run_id)
+                report.count(await _tell_one(bot, client, person))
+            after = page[-1]["user_id"]
+    except AnotherRunInProgress:
+        report.was_taken_over = True
 
 
 async def _tell_one(bot: Bot, client: AvaClient, person: DueTermsNoticeJson) -> Delivery:
@@ -136,5 +147,6 @@ def report_lines(report: TellReport) -> list[str]:
         f"telegram sent: {report.sent}",
         f"telegram unreachable for good (marked told): {report.unreachable}",
         f"telegram busy, left for the next run: {report.later}",
+        *(["stopped early: another run took over"] if report.was_taken_over else []),
         f"still owed: {report.still_owed}",
     ]

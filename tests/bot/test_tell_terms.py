@@ -42,9 +42,15 @@ def _owed(telegram_user_id: int) -> DueTermsNoticeJson:
 class FakeYosan:
     """The terms-notice routes, answering from a list of who is owed it."""
 
-    def __init__(self, owed: list[DueTermsNoticeJson], is_run_held: bool = False) -> None:
+    def __init__(
+        self,
+        owed: list[DueTermsNoticeJson],
+        is_run_held: bool = False,
+        lost_after_told: int | None = None,
+    ) -> None:
         self.owed = owed
         self.is_run_held = is_run_held  # another run holds the lock
+        self.lost_after_told = lost_after_told  # None: the run keeps the lock to the end
         self.calls: list[str] = []  # each route's path, in the order called
         self.told: list[str] = []
 
@@ -52,7 +58,7 @@ class FakeYosan:
         path = request.url.path
         self.calls.append(path)
         if path.startswith("/v1/terms-notice/runs"):
-            return self._lock(path)
+            return self._lock(request)
         if path == "/v1/terms-notice/whatsapp-queue":
             return httpx.Response(200, json={"queued": 2})
         if path == "/v1/terms-notice/counts":
@@ -65,8 +71,13 @@ class FakeYosan:
         self.owed = [each for each in self.owed if each["user_id"] != user_id]
         return httpx.Response(200, json={"status": "told"})
 
-    def _lock(self, path: str) -> httpx.Response:
-        if path == "/v1/terms-notice/runs/run-1":
+    def _lock(self, request: httpx.Request) -> httpx.Response:
+        if request.method == "PUT":
+            is_lost = self.lost_after_told is not None and len(self.told) >= self.lost_after_told
+            if is_lost:
+                return httpx.Response(409, json={"detail": "this run no longer holds the lock"})
+            return httpx.Response(200, json={"status": "held"})
+        if request.method == "DELETE":
             self.is_run_held = False
             return httpx.Response(200, json={"status": "ended"})
         if self.is_run_held:
@@ -186,6 +197,20 @@ async def test_a_second_run_while_one_holds_the_lock_sends_nothing() -> None:
         await _run(yosan, telegram)
     assert telegram.tried == []
     assert yosan.calls == ["/v1/terms-notice/runs"]
+
+
+async def test_a_run_taken_over_mid_page_stops_before_its_next_send() -> None:
+    # The run stalled past its lease after telling chat 41; the run that took over starts
+    # from the top, so sending to 42 from the page already fetched would reach them twice.
+    yosan = FakeYosan([_owed(41), _owed(42)], lost_after_told=1)
+    telegram = FakeTelegram()
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
+    ) as http:
+        report = await tell_terms(cast(Bot, telegram), AvaClient(http, "caller-key"), FakeSleep())
+    assert telegram.tried == [41]
+    assert report.was_taken_over
+    assert "stopped early: another run took over" in report_lines(report)
 
 
 async def test_a_run_gives_the_lock_back_when_it_ends() -> None:

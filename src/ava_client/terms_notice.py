@@ -78,6 +78,14 @@ async def start_terms_run(client: AvaClient) -> str:
     return answer["run_id"]
 
 
+async def renew_terms_run(client: AvaClient, run_id: str) -> None:
+    """Renews the run's lock; AnotherRunInProgress once another run took it over."""
+    response = await client.call("PUT", f"/v1/terms-notice/runs/{run_id}")
+    if response.status_code == RUN_IN_PROGRESS:
+        raise AnotherRunInProgress
+    response.raise_for_status()
+
+
 async def end_terms_run(client: AvaClient, run_id: str) -> None:
     response = await client.call("DELETE", f"/v1/terms-notice/runs/{run_id}")
     response.raise_for_status()

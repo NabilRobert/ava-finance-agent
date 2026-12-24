@@ -4,6 +4,7 @@ GET  /v1/terms-notice/counts                how many are owed it, by chat and la
 POST /v1/terms-notice/whatsapp-queue        keep it for each WhatsApp-only person's next reply
 POST /v1/terms-notice/runs                  start a run; 409 while another one runs
 GET  /v1/terms-notice/due?run_id=&after=     a page of Telegram people owed it, after the last
+PUT  /v1/terms-notice/runs/{run_id}         still held? renews it, before each send; 409 if not
 DELETE /v1/terms-notice/runs/{run_id}        the run ended
 POST /v1/people/{user_id}/terms-notice/told  the bot told them (or can't, ever): never again
 
@@ -92,6 +93,19 @@ async def start(request: Request) -> TermsRunResponse:
     if run_id is None:
         raise HTTPException(status_code=CONFLICT, detail="another run is in progress")
     return TermsRunResponse(run_id=run_id)
+
+
+class TermsRunHeldResponse(BaseModel):
+    status: Literal["held"]
+
+
+@router.put("/v1/terms-notice/runs/{run_id}")
+async def renew(request: Request, run_id: uuid.UUID) -> TermsRunHeldResponse:
+    """The run still holds the lock, renewed; 409 once another run took over."""
+    async with state_of(request).engine.begin() as connection:
+        if not await renew_run(connection, run_id, datetime.now(UTC)):
+            raise HTTPException(status_code=CONFLICT, detail="this run no longer holds the lock")
+    return TermsRunHeldResponse(status="held")
 
 
 @router.delete("/v1/terms-notice/runs/{run_id}")

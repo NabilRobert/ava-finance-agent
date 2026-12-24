@@ -56,6 +56,15 @@ async def test_a_run_that_died_is_taken_over_once_its_lease_runs_out(
     assert (await _start(client)).status_code == 200
     stale = await client.get(DUE, params={"run_id": old_run}, headers=headers())
     assert stale.status_code == IN_PROGRESS
+    renewed = await client.put(f"{RUNS}/{old_run}", headers=headers())
+    assert renewed.status_code == IN_PROGRESS
+
+
+async def test_the_run_holding_the_lock_renews_it(client: httpx.AsyncClient) -> None:
+    run_id = (await _start(client)).json()["run_id"]
+    renewed = await client.put(f"{RUNS}/{run_id}", headers=headers())
+    assert renewed.status_code == 200
+    assert renewed.json() == {"status": "held"}
 
 
 async def test_runs_starting_at_once_get_one_lock(databases: Databases) -> None:

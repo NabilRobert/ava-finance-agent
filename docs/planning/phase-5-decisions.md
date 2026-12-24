@@ -3737,7 +3737,9 @@ it. Someone who uses only Telegram or WhatsApp never hears of v8.
   run is refused with "another run is in progress" and sends nothing. A Postgres advisory
   lock alone can't be held across the run's HTTP calls, so it only guards taking the row.
   Each page renews the row; a row not renewed for ten minutes (`RUN_LEASE`) belongs to a
-  run that died, and the next run takes over.
+  run that died, and the next run takes over. A run also checks it still holds the row
+  before each send, so one that only stalled stops instead of sending the rest of a page
+  the new run will send too.
 - **Known limits,** accepted for a run started by hand and watched:
   - if marking someone told fails after their send, the run stops, and a re-run tells
     them again;
