@@ -141,7 +141,7 @@ describe('the sign-in page on a laptop', () => {
 describe('the sign-in page on a short desktop', () => {
   it('drops the headline, as the card names the step', async () => {
     const page = await signInPage('site-key')
-    expect(page.get('[data-test=welcome-headline]').classes()).toContain('short:hidden')
+    expect(page.get('[data-test=welcome-headline]').classes()).toContain('short:sr-only')
   })
 
   // `short:pt-4` is the phone's, but Tailwind puts the height variants after `md`, so it beat

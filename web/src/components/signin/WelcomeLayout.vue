@@ -21,6 +21,8 @@
 // names the step. On a short desktop any step whose card names it (sign-in too) drops the
 // headline, as 1280x690 and 800x600 windows still scrolled with it. Content that still can't
 // fit lets the page scroll as before.
+// Dropped, the headline stays as a visually hidden h1 (sr-only, which takes no space), so a
+// screen reader still finds one h1 on every step (evidence 103).
 // Two traps cost those windows 32px more. Tailwind puts the custom height variants after
 // `md`, so a phone's `short:` value beats a desktop's plain `md:` one: the desktop needs its
 // own `short:md:` (the column's top padding). And an empty steps row still takes a gap, so it
@@ -81,7 +83,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
           keypath="signin.headline"
           tag="h1"
           class="m-0 mt-2 text-[58px] leading-[1.06] mid:mt-0 mid:text-[40px] short:text-[36px] max-md:hidden"
-          :class="{ 'mid:hidden': compact, 'short:hidden': Boolean(head) }"
+          :class="{ 'mid:sr-only': compact, 'short:sr-only': Boolean(head) }"
           data-test="welcome-headline"
           scope="global"
         >
