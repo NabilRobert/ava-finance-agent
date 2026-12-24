@@ -54,6 +54,11 @@ HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
     ),
     (HoldingKind.CASH, HoldingSide.OWNED, ("uang tunai", "現金")),
     (
+        HoldingKind.BONDS,
+        HoldingSide.OWNED,
+        ("obligasi", "sukuk", "sbn", "bonds", "bond", "債券", "国債"),
+    ),
+    (
         HoldingKind.GOLD,
         HoldingSide.OWNED,
         ("emas", "tabungan emas", "logam mulia", "lm", "gold", "金", "ゴールド"),

@@ -3548,3 +3548,34 @@ deletes it, so it can't be that pause.
 name, which a pause mustn't); a history table of freezes (rejected for now: the admin's log
 line with the Yosan id is enough at this size); stopping the 90-day purges during a Freeze
 (rejected: a pause stops new use, not the agreed retention).
+
+## D103: Liquid is the person's call, per kind and per holding; bonds are a fixed kind (settled 2026-12-24)
+
+**Context.** D95 fixed which kinds are liquid. A bond sells within days, yet Yosan had no
+bonds kind: one written in chat landed under Lainnya, counted non-liquid. And what is
+"easily turned into cash" differs between people and between holdings of one kind.
+
+**Decision.**
+- **Bonds** (`bonds`: Obligasi, Bonds, 債券) join the fixed owned kinds, liquid by default
+  (`LIQUID_KINDS`), valued by hand like savings. The chat reads "obligasi", "sukuk", "SBN",
+  "bond(s)", 債券 and 国債 as bonds (`parsing/holding_words.py`).
+- **A switch per owned fixed kind,** in Account beside the person's own kinds' switch:
+  `kind_liquidity`, one row per kind they changed (none keeps the default). A loan has no
+  switch (`not_owned`, 422).
+- **A switch per holding,** in its drawer: `holdings.is_liquid`, null to follow its kind.
+  It comes first, then the kind's answer, then the default; what is owed is never liquid,
+  and an owed holding keeps no answer.
+- **Nothing stored changes.** Migration 0064 only adds the table, the column and `bonds` to
+  the kinds' CHECKs. A holding already under Lainnya, or under a person's own "Obligasi"
+  kind, counts as before until its owner moves it or flips a switch. A person's own kind
+  named like a fixed one stays, as names are only checked when made or renamed.
+- Both switches are settings, so a Freeze (D102) leaves them open. A holdings deletion
+  takes the kind answers with the rest (`holdings/deletion.py`, `restore_list.py`).
+- **The Google Sheet keeps its own rule** (cash-like kinds only, from its design), since
+  following these answers needs a liquid column and new formulas there. Listed as a
+  follow-up.
+
+**Considered.** A migration guessing which Lainnya holdings are bonds (rejected: it
+rewrites people's data on a guess); per kind only or per holding only (the person chose
+both: a kind's answer for the usual case, a holding's for the odd one out); bonds as
+non-liquid (rejected: government bonds sell on the secondary market within days).

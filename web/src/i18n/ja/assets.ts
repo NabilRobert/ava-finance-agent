@@ -7,6 +7,7 @@ export default {
     kinds: {
       cash: '現金',
       savings: '預金',
+      bonds: '債券',
       e_wallet: '電子マネー',
       foreign_currency: '外貨',
       gold: '金',

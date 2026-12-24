@@ -8,6 +8,7 @@ export default {
     kinds: {
       cash: 'Cash',
       savings: 'Savings',
+      bonds: 'Bonds',
       e_wallet: 'E-wallet',
       foreign_currency: 'Foreign currency',
       gold: 'Gold',

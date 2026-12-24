@@ -8,6 +8,9 @@ PATCH  /v1/people/{user_id}/holdings/kinds/{kind_id}  rename, recolour, change i
                                                       whether it is liquid (D95)
 DELETE /v1/people/{user_id}/holdings/kinds/{kind_id}  delete it, moving its holdings to
                                                       `move_to` (a fixed kind or a kind id)
+PUT    /v1/people/{user_id}/holdings/kinds/fixed/{kind}
+                                                      whether an owned fixed kind counts as
+                                                      liquid for them (D103)
 
 Behind the caller key and the people gates, like the other holding routes, and only with
 assets switched on (`assets_off`). Another person's or an unknown kind is a 404; a value
@@ -19,6 +22,7 @@ read as a holding id.
 
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
@@ -28,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.holding_models import (
     CustomKindResponse,
+    FixedKindLiquidityResponse,
     HoldingKindsResponse,
     KindResponse,
     KindsMovedResponse,
@@ -44,17 +49,24 @@ from ava.holdings.custom_holding_kinds import (
     delete_kind,
     list_kinds,
 )
-from ava.holdings.fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
+from ava.holdings.fields import (
+    MAX_MOVE_TO_CHARS,
+    KindChangeFields,
+    KindLiquidityFields,
+    NewKindFields,
+)
+from ava.holdings.kind_liquidity import choose_kind_liquidity, fixed_kind_answers
 from ava.holdings.kind_names import fixed_kinds_for
 from ava.holdings.worth_store import is_switched_on
 from ava.lists.own_lists import COLOURS
-from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason
+from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide, RefusalReason
 from ava.request.gates import Admission, RefusedError, Use
 
 router = APIRouter()
 CREATED = 201
 KINDS = "/v1/people/{user_id}/holdings/kinds"
 KIND = f"{KINDS}/{{kind_id}}"
+FIXED_KIND = f"{KINDS}/fixed/{{kind}}"
 
 # One piece of work on the person's kinds, inside the gated transaction, and its answer.
 Work = Callable[[AsyncConnection], Awaitable[BaseModel]]
@@ -87,6 +99,7 @@ async def read_kinds(
         counted = await list_kinds(connection, user_id)
         return HoldingKindsResponse(
             fixed={side: list(fixed_kinds_for(side)) for side in HoldingSide},
+            fixed_liquid=await fixed_kind_answers(connection, user_id),
             custom=[CustomKindResponse.of_counted(kind) for kind in counted],
             colours=list(COLOURS),
             icons=list(KIND_ICONS),
@@ -140,5 +153,22 @@ async def remove(
 ) -> JSONResponse:
     async def work(connection: AsyncConnection) -> KindsMovedResponse:
         return KindsMovedResponse(moved=await delete_kind(connection, user_id, kind_id, move_to))
+
+    return await _gated(request, _admission(user_id, caller_key), work, use="correct")
+
+
+@router.put(FIXED_KIND, response_model=FixedKindLiquidityResponse)
+async def choose_liquidity(
+    request: Request,
+    user_id: uuid.UUID,
+    kind: HoldingKind,
+    body: KindLiquidityFields,
+    caller_key: CallerKey = None,
+) -> JSONResponse:
+    """A setting, like a kind's switch, so a Freeze leaves it open (D102)."""
+
+    async def work(connection: AsyncConnection) -> FixedKindLiquidityResponse:
+        await choose_kind_liquidity(connection, user_id, kind, body.is_liquid, datetime.now(UTC))
+        return FixedKindLiquidityResponse(kind=kind, is_liquid=body.is_liquid)
 
     return await _gated(request, _admission(user_id, caller_key), work, use="correct")

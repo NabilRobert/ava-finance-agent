@@ -34,6 +34,7 @@ from ava.content.asset_tables import (
     holding_deletions,
     holding_drafts,
     holdings,
+    kind_liquidity,
 )
 from ava.content.tables import businesses, pending_deletions, users
 from ava.deletion.owners import delete_owner_now
@@ -237,10 +238,15 @@ async def reapply_deleted(
     return len(plan.restored) + len(plan.restored_holdings) + len(plan.restored_choices)
 
 
-# What a holdings deletion takes (D57, D61), in the order it deletes them: drafts, then the
-# holdings, then the person's own kinds, which the holdings link to. A restore can bring
-# back any of them.
-HOLDINGS_TABLES: Final[tuple[Table, ...]] = (holding_drafts, holdings, custom_holding_kinds)
+# What a holdings deletion takes (D57, D61, D103), in the order it deletes them: drafts, then
+# the holdings, then the person's own kinds, which the holdings link to, then their answers
+# for the fixed kinds. A restore can bring back any of them.
+HOLDINGS_TABLES: Final[tuple[Table, ...]] = (
+    holding_drafts,
+    holdings,
+    custom_holding_kinds,
+    kind_liquidity,
+)
 
 
 async def _any_made_before(

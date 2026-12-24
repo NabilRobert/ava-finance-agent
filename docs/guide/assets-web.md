@@ -50,12 +50,17 @@ flowchart LR
    answers in well under 2 s (`tests/ava/holdings/test_worth_history_api.py`).
 5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
    so the switch-off row says where it was asked (`ava/api/holding_deletion.py`).
-6. **Liquid and non-liquid (D95).** The worth also splits what is owned into liquid
+6. **Liquid and non-liquid (D95, D103).** The worth also splits what is owned into liquid
    (spendable now, or sold within a few days) and the rest. `src/ava/holdings/worth.py:
-   is_liquid` decides per holding: owed is never liquid; a person's own kind follows its
-   `is_liquid` (migration 0057, loaded as `Holding.is_custom_kind_liquid` by
-   `worth_store.py: load_holdings`); a fixed kind is liquid when it is in `LIQUID_KINDS`
-   (cash, savings, e-wallet, foreign currency, gold, silver). `worth_on` sums the liquid
+   is_liquid` decides per holding, taking the first answer there is: owed is never liquid;
+   else the holding's own switch (`holdings.is_liquid`, the drawer's, loaded as
+   `Holding.is_liquid_chosen`); else the person's answer for its kind (their own kind's
+   switch, migration 0057, or a fixed kind's row in `kind_liquidity`, migration 0064, both
+   loaded as `Holding.is_kind_liquid` by `worth_store.py: load_holdings`); else
+   `LIQUID_KINDS` (cash, savings, bonds, e-wallet, foreign currency, gold, silver).
+   Account sets a fixed kind's answer with `PUT .../holdings/kinds/fixed/{kind}`
+   (`ava/holdings/kind_liquidity.py`); a loan has no switch. A holdings deletion takes those
+   rows with the rest. `worth_on` sums the liquid
    lines into `Worth.liquid`; `not_liquid` is the rest of `owned`. `GET .../worth` sends
    both, and `is_liquid` on each line. The page shows them twice, with no new card
    (`web/src/lib/holdingLines.ts: liquidParts`, each part's share of what is owned, so

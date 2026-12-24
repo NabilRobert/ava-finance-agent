@@ -8,7 +8,13 @@ from pathlib import Path
 
 from sqlalchemy import Table, func, insert, select, update
 
-from ava.content.asset_tables import feature_choices, holding_amounts, holding_deletions, holdings
+from ava.content.asset_tables import (
+    feature_choices,
+    holding_amounts,
+    holding_deletions,
+    holdings,
+    kind_liquidity,
+)
 from ava.content.tables import ledger_entries, users
 from ava.database.owner_scope import scope_to
 from ava.deletion.owner_jobs import run_deletions
@@ -93,6 +99,22 @@ async def test_the_owner_job_deletes_the_holdings_but_not_the_person(
     assert alerts.sent == [
         f"🗑 Yosan deleted the holdings of a person ({user_id.hex[:6]}), as they asked."
     ]
+
+
+async def test_the_owner_job_deletes_the_persons_liquid_answers_too(
+    databases: Databases, tmp_path: Path
+) -> None:
+    user_id = await _person_with_gold(databases)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            insert(kind_liquidity).values(
+                user_id=user_id, kind="gold", is_liquid=False, created_at=datetime.now(UTC)
+            )
+        )
+    await _ask(databases, user_id)
+    await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
+    await run_deletions(owner_settings(databases.owner, tmp_path), CollectedAlerts())
+    assert await _count(databases, kind_liquidity, user_id) == 0
 
 
 async def test_an_undo_after_the_job_listed_the_deletion_keeps_the_holdings(

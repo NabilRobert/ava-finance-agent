@@ -32,7 +32,8 @@ flowchart LR
    switched on; Account's editor shows the switch through the own-list adapter's
    `switchFor`, `web/src/lib/assetKindList.ts`). An owed kind is always stored as not
    liquid, whatever is sent: a debt is never liquid. `GET` lists the fixed kinds by side,
-   theirs with a `holding_count` and `is_liquid`, and the choices.
+   each owned fixed kind's liquid answer (`fixed_liquid`, D103: the person's, or Yosan's
+   default), theirs with a `holding_count` and `is_liquid`, and the choices.
 2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
    (`ava/holdings/fields.py`). `ava/holdings/kind_choice.py: settle_kind` makes the kind `other`;
    a fixed kind sent without one clears it. `check_custom_kind` refuses another

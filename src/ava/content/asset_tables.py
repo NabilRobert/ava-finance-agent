@@ -83,6 +83,8 @@ holdings = Table(
         ForeignKey("custom_holding_kinds.kind_id", name="holdings_custom_kind"),
         nullable=True,
     ),
+    # The person's own answer for this holding (D103), over its kind's; null follows its kind.
+    Column("is_liquid", Boolean, nullable=True),
     CheckConstraint(
         f"yearly_rate_bps BETWEEN -{MAX_YEARLY_RATE_BPS} AND {MAX_YEARLY_RATE_BPS}",
         name="holding_rate_in_range",
@@ -116,6 +118,17 @@ Index(
     custom_holding_kinds.c.user_id,
     func.lower(custom_holding_kinds.c.name),
     unique=True,
+)
+
+# What a person chose for a fixed kind (D103): liquid or not, over LIQUID_KINDS
+# (src/ava/holdings/worth.py). One row per kind they changed; none keeps Yosan's default.
+kind_liquidity = Table(
+    "kind_liquidity",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
+    Column("kind", _choice(HoldingKind, "kind_liquidity_kind"), primary_key=True),
+    Column("is_liquid", Boolean, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),  # when last chosen
 )
 
 # Never overwritten by an update, which adds a dated row (AS6); a mistake can be edited or

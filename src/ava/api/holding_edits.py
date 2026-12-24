@@ -118,6 +118,7 @@ async def holding_detail(
         purchase_price_minor=holding.purchase_price_minor,
         purchase_currency=holding.purchase_currency,
         purchase_on=holding.purchase_on,
+        is_liquid_chosen=holding.is_liquid_chosen,
         amounts=[_amount_answer(row) for row in rows],
         line=WorthLineResponse.of(lines[0]) if lines and is_open else None,
     )

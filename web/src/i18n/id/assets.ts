@@ -7,6 +7,7 @@ export default {
     kinds: {
       cash: 'Tunai',
       savings: 'Tabungan',
+      bonds: 'Obligasi',
       e_wallet: 'Dompet digital',
       foreign_currency: 'Valuta asing',
       gold: 'Emas',

@@ -12,6 +12,7 @@ import {
   House,
   Landmark,
   Motorbike,
+  ScrollText,
   Smartphone,
   Tag,
 } from 'lucide-vue-next'
@@ -24,6 +25,7 @@ export type HoldingSide = (typeof HOLDING_SIDES)[number]
 export const HOLDING_KINDS = [
   'cash',
   'savings',
+  'bonds',
   'e_wallet',
   'foreign_currency',
   'gold',
@@ -56,6 +58,7 @@ const PLAIN = { tint: 'var(--sunk)', ink: 'var(--brand-ink)' }
 const LOOKS: Record<HoldingKind, KindLook> = {
   cash: { ...familyLook('teal'), icon: Banknote },
   savings: { ...familyLook('blue'), icon: Landmark },
+  bonds: { ...familyLook('gold'), icon: ScrollText },
   e_wallet: { ...familyLook('mint'), icon: Smartphone },
   foreign_currency: { ...familyLook('teal'), icon: Coins },
   gold: { ...familyLook('gold'), icon: Gem },

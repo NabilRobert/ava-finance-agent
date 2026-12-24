@@ -129,6 +129,17 @@ async def test_a_holding_of_a_persons_own_kind_is_added_through_yosan(switched_o
     assert added.json()["custom_kind_id"] == kind_id
 
 
+async def test_a_fixed_kinds_liquid_answer_goes_through_yosan(switched_on: Web) -> None:
+    web = switched_on
+    path = "/api/assets/kinds/fixed/property"
+    chosen = await web.browser.put(path, json={"is_liquid": True}, headers=web.change_headers())
+    listed = (await web.browser.get("/api/assets/kinds")).json()
+    unasked = await web.browser.put(path, json={"is_liquid": False})
+    assert chosen.json() == {"kind": "property", "is_liquid": True}
+    assert listed["fixed_liquid"]["property"] is True
+    assert unasked.status_code == 403  # a change needs the change header
+
+
 async def test_adding_a_kind_needs_the_change_header(switched_on: Web) -> None:
     refused = await switched_on.browser.post(
         "/api/assets/kinds", json={"name": "saham", "side": "owned"}
