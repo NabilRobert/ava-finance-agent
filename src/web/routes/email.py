@@ -1,10 +1,11 @@
 """Email for existing accounts (D74, D92), on the web back end: sign in, and the account's
-own email and password. Email never opens an account; accounts start on Telegram or WhatsApp.
+own email and password. Email opens an account only by web sign-up, with WEB_SIGNUP_ON (D94).
 
 POST   /api/login/email/code     Turnstile, then Ava mails a code if the inbox is on an
                                  account; every address gets the same answer (never-reveal)
 POST   /api/login/email          the code signs into the account its inbox is on; with
                                  WEB_SIGNUP_ON, an inbox on none starts a newcomer (D94)
+                                 if the page said Create an account, else answers no_account
 POST   /api/login/password       email and password, for people who set one
 POST   /api/login/password-reset forgot password: the emailed code sets a new password and
                                  signs in; other browsers sign out, the bot says so
@@ -44,6 +45,7 @@ from web.sessions import (
     SignedIn,
     carry_session,
     from_ava_page,
+    keep_no_account_email,
     start_email_newcomer_session,
     start_session,
 )
@@ -52,7 +54,11 @@ from web.state import forwarded, web_state
 
 router = APIRouter()
 OK = 200
+NOT_FOUND = 404
 GONE = 410  # as Ava answers a code for an inbox on no account while sign-up is off
+CODE_GONE = "that code is used or expired"
+# Only after a right code, so only the inbox's holder learns it (D97's never-reveal holds).
+NO_ACCOUNT = {"detail": "no Yosan account uses this email", "reason": "no_account"}
 MAX_EMAIL_TYPED = 320
 MAX_PASSWORD_LENGTH = 200
 MAX_TURNSTILE_TOKEN = 2048  # Cloudflare's tokens are about 1 KB
@@ -75,6 +81,13 @@ class CodeAnswer(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     code: str = CODE
     language: str = LANGUAGE
+
+
+class SignInCodeAnswer(CodeAnswer):
+    """The sign-in code, with the way the page is in. Its own class so the reset and
+    add-email bodies, which reuse CodeAnswer, don't take a flag that means nothing there."""
+
+    is_sign_up: bool = False  # False is Sign in, the safe default: it never opens an account
 
 
 class PasswordResetBody(CodeAnswer):
@@ -179,20 +192,31 @@ async def send_code(request: Request, body: CodeRequest) -> JSONResponse:
     response_model=SessionStartedResponse,
 )
 async def sign_in_with_code(
-    request: Request, body: CodeAnswer
+    request: Request, body: SignInCodeAnswer
 ) -> SessionStartedResponse | JSONResponse:
-    answer = await web_state(request).ava.call(
-        "POST", "/v1/email-codes/redeem", body=body.model_dump()
-    )
+    redeem = body.model_dump(exclude={"is_sign_up"})
+    answer = await web_state(request).ava.call("POST", "/v1/email-codes/redeem", body=redeem)
     if answer.status_code != OK:
         return forwarded(answer)
     signed_in: SignedInResponse | NewcomerByEmailResponse = answer.json()
     if signed_in["status"] == "unregistered":
-        if not web_state(request).settings.web_signup_on:  # Ava's switch on, this one off
-            return JSONResponse({"detail": "that code is used or expired"}, status_code=GONE)
-        csrf_token = start_email_newcomer_session(request, signed_in["email"], body.language)
-        return SessionStartedResponse(status="unregistered", csrf_token=csrf_token)
+        return _no_account_yet(request, signed_in["email"], body)
     return await _signed_in(request, signed_in)
+
+
+def _no_account_yet(
+    request: Request, email: str, body: SignInCodeAnswer
+) -> SessionStartedResponse | JSONResponse:
+    """A right code for an inbox on no account. Only Create an account starts a newcomer; on
+    Sign in the person meant an account they have, so nothing opens, and the proven address
+    is kept for the page's "Create an account" in case they want one after all."""
+    if not web_state(request).settings.web_signup_on:  # Ava's switch on, this one off
+        return JSONResponse({"detail": CODE_GONE}, status_code=GONE)
+    if not body.is_sign_up:
+        keep_no_account_email(request, email, body.language)
+        return JSONResponse(NO_ACCOUNT, status_code=NOT_FOUND)
+    csrf_token = start_email_newcomer_session(request, email, body.language)
+    return SessionStartedResponse(status="unregistered", csrf_token=csrf_token)
 
 
 @router.post(

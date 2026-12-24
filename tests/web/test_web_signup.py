@@ -1,7 +1,9 @@
 """Web sign-up on the web back end (D94): with WEB_SIGNUP_ON, a right code for an inbox on
-no account starts a newcomer session; accepting the agreement opens the pending account
-and a real session; Connect Telegram then lets them in, and until then the page can sign
-out or cancel the sign-up (bug 111). Off, on either side, nothing opens.
+no account starts a newcomer session when the page said Create an account; on Sign in it
+opens nothing and answers no_account, and "Create an account" then starts the newcomer from
+the kept, proven inbox. Accepting the agreement opens the pending account and a real
+session; Connect Telegram then lets them in, and until then the page can sign out or cancel
+the sign-up (bug 111). Off, on either side, nothing opens.
 """
 
 import time
@@ -22,8 +24,10 @@ from web.app import SESSION_COOKIE
 from ..conftest import Databases
 from ..support.ava_client import headers
 from ..support.web_harness import Web, ava_http, web_for
+from ..support.whatsapp_people import add_email, ready_person
 
 NEWCOMER = "dewi@example.com"
+KNOWN = "rina@example.com"
 FROM_AVA = {"X-Requested-With": "ava"}
 TELEGRAM_ID = 5151
 
@@ -34,12 +38,29 @@ class SignUpWeb:
         self.sender = sender
         self.databases = databases
 
-    async def prove_inbox(self) -> httpx.Response:
-        """Asks for a code and types it back, as the code page does."""
-        body = {"email": NEWCOMER, "turnstile_token": "token-from-the-widget"}
-        await self.web.browser.post("/api/login/email/code", json=body, headers=FROM_AVA)
-        typed = {"email": NEWCOMER, "code": self.sender.last_code_to(NEWCOMER)}
+    async def ask_code(self, email: str = NEWCOMER) -> httpx.Response:
+        body = {"email": email, "turnstile_token": "token-from-the-widget"}
+        return await self.web.browser.post("/api/login/email/code", json=body, headers=FROM_AVA)
+
+    async def prove_inbox(
+        self, email: str = NEWCOMER, *, is_sign_up: bool | None = True
+    ) -> httpx.Response:
+        """Asks for a code and types it back, as the code page does: on Create an account
+        unless `is_sign_up` says otherwise; None sends no `is_sign_up`, as an older page."""
+        await self.ask_code(email)
+        typed: dict[str, object] = {"email": email, "code": self.sender.last_code_to(email)}
+        if is_sign_up is not None:
+            typed["is_sign_up"] = is_sign_up
         answer = await self.web.browser.post("/api/login/email", json=typed, headers=FROM_AVA)
+        self.web.csrf_token = str(answer.json().get("csrf_token", ""))
+        return answer
+
+    async def sign_up_with_kept_inbox(
+        self, browser: httpx.AsyncClient | None = None
+    ) -> httpx.Response:
+        """The no-account page's "Create an account", from this browser unless told."""
+        sent_from = browser or self.web.browser
+        answer = await sent_from.post("/api/login/email/sign-up", headers=FROM_AVA)
         self.web.csrf_token = str(answer.json().get("csrf_token", ""))
         return answer
 
@@ -216,3 +237,72 @@ async def test_a_connected_account_can_not_cancel_its_signup(on: SignUpWeb) -> N
     refused = await on.web.browser.delete("/api/signup", headers=on.web.change_headers())
     assert refused.status_code == 409
     assert (await on.me())["status"] == "approved"
+
+
+async def test_a_sign_in_code_for_an_inbox_on_no_account_answers_no_account(on: SignUpWeb) -> None:
+    before = await on.people()
+    refused = await on.prove_inbox(is_sign_up=None)  # Sign in is the default
+    assert refused.status_code == 404
+    assert refused.json() == {"detail": "no Yosan account uses this email", "reason": "no_account"}
+    assert (await on.me())["signed_in"] is False
+    assert (await on.web.accept_agreement()).status_code == 401  # no newcomer to accept as
+    assert await on.people() == before
+
+
+async def test_create_an_account_after_no_account_starts_the_newcomer(on: SignUpWeb) -> None:
+    await on.prove_inbox(is_sign_up=False)
+    await on.me()  # the page may look in between: the kept inbox outlives it
+    started = await on.sign_up_with_kept_inbox()
+    assert started.json()["status"] == "unregistered"
+    newcomer = await on.me()
+    assert (newcomer["status"], newcomer["needs_agreement"]) == ("unregistered", True)
+
+
+async def test_the_sign_up_route_without_a_kept_inbox_answers_gone(on: SignUpWeb) -> None:
+    gone = await on.sign_up_with_kept_inbox()
+    assert (gone.status_code, gone.json()) == (410, {"detail": "that code is used or expired"})
+    assert (await on.me())["signed_in"] is False
+
+
+async def test_with_sign_up_switched_off_the_kept_inbox_answers_gone(on: SignUpWeb) -> None:
+    await on.prove_inbox(is_sign_up=False)
+    async with web_for(on.web.ava, is_email_signin_on=True) as switched_off:
+        switched_off.browser.cookies = on.web.browser.cookies
+        assert (await on.sign_up_with_kept_inbox(switched_off.browser)).status_code == 410
+        assert (await switched_off.browser.get("/api/me")).json()["signed_in"] is False
+
+
+async def test_with_email_sign_in_off_the_sign_up_route_is_not_there(on: SignUpWeb) -> None:
+    await on.prove_inbox(is_sign_up=False)
+    async with web_for(on.web.ava, is_web_signup_on=True) as switched_off:
+        switched_off.browser.cookies = on.web.browser.cookies
+        assert (await on.sign_up_with_kept_inbox(switched_off.browser)).status_code == 404
+
+
+async def test_a_kept_inbox_older_than_the_window_answers_gone(
+    on: SignUpWeb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await on.prove_inbox(is_sign_up=False)
+    later = time.time() + sessions.SIGNUP_WINDOW_SECONDS + 1
+    monkeypatch.setattr(sessions.time, "time", lambda: later)
+    assert (await on.sign_up_with_kept_inbox()).status_code == 410
+    assert (await on.me())["signed_in"] is False
+
+
+@pytest.mark.parametrize("is_sign_up", [True, False, None])
+async def test_a_known_accounts_code_signs_in_on_either_way(
+    on: SignUpWeb, is_sign_up: bool | None
+) -> None:
+    await add_email(on.databases.app, await ready_person(on.databases.app), KNOWN)
+    signed_in = await on.prove_inbox(KNOWN, is_sign_up=is_sign_up)
+    assert signed_in.json()["status"] == "approved"
+    me = await on.me()
+    assert (me["signed_in"], me["needs_agreement"]) == (True, False)
+
+
+async def test_asking_for_a_code_answers_alike_for_a_known_and_a_new_inbox(on: SignUpWeb) -> None:
+    """D97 with sign-up on: only a right code learns there's no account, never the request."""
+    await add_email(on.databases.app, await ready_person(on.databases.app), KNOWN)
+    known = await on.ask_code(KNOWN)
+    new = await on.ask_code(NEWCOMER)
+    assert (known.status_code, known.json()) == (new.status_code, new.json())

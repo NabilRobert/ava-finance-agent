@@ -15,6 +15,7 @@ FROM_AVA = {"X-Requested-With": "ava"}  # the page's own header, so only the swi
 EMAIL_ROUTES: list[tuple[str, str, dict[str, object]]] = [
     ("POST", "/api/login/email/code", {"email": "rina@example.com", "turnstile_token": "t"}),
     ("POST", "/api/login/email", {"email": "rina@example.com", "code": "123456"}),
+    ("POST", "/api/login/email/sign-up", {}),  # Create an account after no_account (D107)
     (
         "POST",
         "/api/login/password",

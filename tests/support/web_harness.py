@@ -86,9 +86,12 @@ class Web:
         )
 
     async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, object]:
-        """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
+        """Signs in from Create an account (a known account signs in from either way), and
+        accepts the agreement as a newcomer would (D35) unless told not to."""
         response = await self.browser.post(
-            "/api/login", json=signed_login(telegram_id), headers={"X-Requested-With": "ava"}
+            "/api/login?sign_up=true",
+            json=signed_login(telegram_id),
+            headers={"X-Requested-With": "ava"},
         )
         body = response.json()
         self.csrf_token = str(body.get("csrf_token", ""))

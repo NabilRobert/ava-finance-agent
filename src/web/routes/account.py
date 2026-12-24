@@ -1,6 +1,8 @@
 """Signing in with Telegram, who is signed in, signing out, and deleting one's data.
 
-POST   /api/login     Telegram's widget data → a session (D21); newcomers accept (D35)
+POST   /api/login     Telegram's widget data → a session (D21); a newcomer, only with
+                      ?sign_up=true (Create an account), accepts next (D35); on Sign in a
+                      Telegram on no account opens nothing and answers no_account
 GET    /api/me        who is signed in (their name too), their status, the agreement, the CSRF token
 POST   /api/logout    end the session
 POST   /api/home-currency  change the currency plain amounts are read in (D39)
@@ -15,14 +17,14 @@ DELETE /api/deletion  undo that
 from datetime import UTC, datetime
 from typing import Annotated, Literal, NotRequired, TypedDict
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
 from bot.replies import LINES
-from web.login import LoginRefusedError, verify_login
+from web.login import LoginRefusedError, TelegramLogin, verify_login
 from web.routes.agreement import NewcomerJson, unaccepted_newcomer
 from web.sessions import (
     Change,
@@ -31,6 +33,7 @@ from web.sessions import (
     carry_session,
     drop_expired_session,
     from_ava_page,
+    keep_no_account_telegram,
     proven_email,
     start_newcomer_session,
     start_session,
@@ -42,6 +45,8 @@ from web.state import SessionEndedError, forwarded, web_state
 router = APIRouter()
 NOT_FOUND = 404
 OK = 200
+# Only after Telegram signed the login, so only its holder learns it.
+NO_ACCOUNT = {"detail": "no Yosan account uses this Telegram", "reason": "no_account"}
 DEFAULT_CURRENCY = "IDR"
 
 
@@ -100,10 +105,14 @@ class MeResponse(BotSettingsResponse):
     csrf_token: str
 
 
-@router.post("/api/login", dependencies=[Depends(from_ava_page)])
+@router.post("/api/login", dependencies=[Depends(from_ava_page)], response_model=None)
 async def login(
-    request: Request, telegram_login: Annotated[dict[str, str | int], Body()]
-) -> dict[str, str]:
+    request: Request,
+    telegram_login: Annotated[dict[str, str | int], Body()],
+    sign_up: Annotated[bool, Query()] = False,
+) -> dict[str, str] | JSONResponse:
+    """`sign_up` is in the query because Telegram's signature covers every body field.
+    False is Sign in, the safe default: it never starts a newcomer."""
     state = web_state(request)
     bot_token = state.settings.require(state.settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
     try:
@@ -116,12 +125,22 @@ async def login(
         person.telegram_user_id, person.display_name, person.username
     )
     if registered.user_id is None:
-        # D35: nothing is kept until they accept; their login waits in the cookie alone.
-        csrf_token = start_newcomer_session(request, person)
-        return {"status": registered.status, "csrf_token": csrf_token}
+        return _no_account_yet(request, person, registered.status, is_sign_up=sign_up)
     csrf_token = start_session(request, registered.user_id, person.telegram_user_id)
     await send_signin_notice(request, registered.user_id)
     return {"status": registered.status, "csrf_token": csrf_token}
+
+
+def _no_account_yet(
+    request: Request, person: TelegramLogin, status: str, *, is_sign_up: bool
+) -> dict[str, str] | JSONResponse:
+    """A Telegram Yosan doesn't keep. Only Create an account starts a newcomer; on Sign in
+    nothing opens, and the login is kept for the page's "Create an account"."""
+    if not is_sign_up:
+        keep_no_account_telegram(request, person)
+        return JSONResponse(NO_ACCOUNT, status_code=NOT_FOUND)
+    # D35: nothing is kept until they accept; their login waits in the cookie alone.
+    return {"status": status, "csrf_token": start_newcomer_session(request, person)}
 
 
 async def _signed_in_person(request: Request) -> SignedInPerson | None:
