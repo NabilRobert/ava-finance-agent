@@ -12,7 +12,9 @@ liquid unless they switch it off. And almost every amount on Assets and Home now
 percent next to it: each kind, each holding, what is owed against what is owned, the change
 in net worth, and spending and what's left as shares of income.
 
-**Liquid** means money you can spend now, or sell within a few days. What is owned is split
+**Liquid** means quick to turn into cash without losing much value (D108), like cash,
+savings, short deposits, money-market funds, blue-chip stocks and government bonds. The
+switches in Account and the drawer say so. What is owned is split
 into a liquid part and a non-liquid part. That split shows in two tiles under the net worth
 card, in the "By kind" list (under a Liquid and a Non-liquid heading), and in the Google
 Sheet's summary. What is owed is never liquid.

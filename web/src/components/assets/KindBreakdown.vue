@@ -98,7 +98,7 @@ const rows = computed<Row[]>(() => {
       </template>
     </ul>
     <p v-if="ownedShares.length" class="m-0 text-[13px] leading-[1.45] text-muted" data-test="liquid-note">
-      {{ $t('assets.liquid.note') }}
+      {{ $t('assets.liquid.note', { meaning: $t('assets.liquid.meaning') }) }}
     </p>
   </section>
 </template>

@@ -31,6 +31,8 @@ export type OwnChanges = Partial<Pick<OwnItem, 'name' | 'colour' | 'icon' | 'isS
 export interface OwnSwitch {
   label: string
   note: string // one line under the label, saying what it means
+  // How a new item of this name starts, until the person flips it; absent: off (D95, D108).
+  startsOnFor?: (name: string) => boolean
 }
 
 export interface OwnLook {

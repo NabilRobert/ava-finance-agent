@@ -114,6 +114,20 @@ async def test_a_persons_own_kind_is_added_listed_changed_and_deleted_through_yo
     assert deleted.json() == {"moved": 0}
 
 
+async def test_a_kind_added_without_a_liquid_answer_takes_yosans_default(switched_on: Web) -> None:
+    web = switched_on
+    unanswered = await web.browser.post(
+        "/api/assets/kinds", json={"name": "saham", "side": "owned"}, headers=web.change_headers()
+    )
+    answered = await web.browser.post(
+        "/api/assets/kinds",
+        json={"name": "rdpu", "side": "owned", "is_liquid": False},
+        headers=web.change_headers(),
+    )
+    assert unanswered.json()["kind"]["is_liquid"] is True  # D108: a stocks name starts liquid
+    assert answered.json()["kind"]["is_liquid"] is False
+
+
 async def test_a_holding_of_a_persons_own_kind_is_added_through_yosan(switched_on: Web) -> None:
     web = switched_on
     kind = await web.browser.post(

@@ -102,7 +102,7 @@ describe('your asset kinds on Account', () => {
     await flushPromises()
     expect(post.mock.calls[0]).toEqual([
       '/api/assets/kinds',
-      { name: 'Reksa Dana', side: 'owed', colour: 'gold', icon: 'tag', is_liquid: false },
+      { name: 'Reksa Dana', side: 'owed', colour: 'gold', icon: 'tag' }, // no answer: Yosan's default (D108)
     ])
   })
 
@@ -181,8 +181,7 @@ describe('making a kind from a picker', () => {
       side: 'owed',
       colour: 'blue',
       icon: 'tag',
-      is_liquid: false,
-    })
+    }) // no liquid answer: Yosan's default for the name decides (D108)
     expect(picker.emitted('added')).toEqual([['k3']])
   })
 

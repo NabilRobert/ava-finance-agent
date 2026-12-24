@@ -13,9 +13,9 @@ units; the totals are the sum of the lines, so they always match. A holding with
 yet has no value and is counted in `excluded` (AS11). A price more than 3 days older than
 the day is marked stale.
 
-What is owned is also split into liquid (spendable now, or sold within a few days) and the
-rest (D95, D103): a holding's own answer if the person gave one, else their answer for its
-kind (their own kind's switch, or a fixed kind's), else LIQUID_KINDS.
+What is owned is also split into liquid (quick to turn into cash without losing much value,
+D108) and the rest (D95, D103): a holding's own answer if the person gave one, else their
+answer for its kind (their own kind's switch, or a fixed kind's), else LIQUID_KINDS.
 """
 
 import calendar
@@ -25,14 +25,16 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from ava.holdings.asset_units import is_priced, whole_units
+from ava.lists.category_names import tidy_name
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 STALE_AFTER_DAYS = 3  # AS11
 BASIS_POINTS = 10_000
 MONTHS_PER_YEAR = 12
 WORKING_DIGITS = 40  # well past any amount times any price, so only the final round rounds
-# Money that can be spent now, or sold within a few days (D95). Property, vehicles, money
-# owed to the person and `other` are not; a loan is owed, so never liquid.
+# Liquid by default (D95, D108): quick to turn into cash without losing much value. Property,
+# vehicles, money owed to the person and `other` are not (a pension fund files under
+# `other`, as it is locked until retirement); a loan is owed, so never liquid.
 LIQUID_KINDS = frozenset(
     {
         HoldingKind.CASH,
@@ -44,6 +46,28 @@ LIQUID_KINDS = frozenset(
         HoldingKind.SILVER,
     }
 )
+
+# A person's own kind with one of these names starts liquid when made (D108): stocks and
+# money-market funds sell within days at about their value. Any other name starts not
+# liquid. Matched against the whole name as tidy_name leaves it, case-folded, so "Saham"
+# and "RDPU" match and "Sahamku Warisan" doesn't.
+LIQUID_KIND_NAMES = frozenset(
+    {
+        "saham",
+        "stock",
+        "stocks",
+        "shares",
+        "株",
+        "reksa dana pasar uang",
+        "rdpu",
+        "money market",
+    }
+)
+
+
+def is_liquid_kind_name(name: str) -> bool:
+    """Whether a new own kind of this name starts liquid (D108)."""
+    return tidy_name(name).casefold() in LIQUID_KIND_NAMES
 
 
 @dataclass(frozen=True)
