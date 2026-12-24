@@ -1,25 +1,23 @@
 <script setup lang="ts">
-// Proses Yosan's filters (boards DesktopActivity, Activity): the window, the kind of request,
-// one person, one category, only problems, and reloading. On a desktop they sit in a card,
+// Proses Yosan's filters (boards DesktopActivity, Activity), and the Logs page's (D101): the
+// span (#span: Proses Yosan's window, the Logs page's days), the kind of request, one person,
+// one category, only problems, and reloading. On a desktop they sit in a card,
 // with the request lookup under a line. On a phone: the window beside the person, then the
 // kind, the category and the problems switch as chips, wrapping rather than scrolling so
 // their menus stay whole; the lookup shows when the header's search opens it.
 import { RefreshCw } from 'lucide-vue-next'
 import type { PickerOption } from '@/components/ui/PickerMenu.vue'
 import PickerMenu from '@/components/ui/PickerMenu.vue'
-import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import RequestLookup from './RequestLookup.vue'
 
 defineProps<{
-  windows: PickerOption<number>[]
   kinds: PickerOption<string>[]
   people: PickerOption<string>[]
   categories: PickerOption<string>[]
   isLoading: boolean
   isLookupOpen: boolean // the phone's lookup, opened from the header
 }>()
-const hours = defineModel<number>('hours', { required: true })
 const kind = defineModel<string>('kind', { required: true })
 const person = defineModel<string>('person', { required: true })
 const category = defineModel<string>('category', { required: true })
@@ -31,7 +29,7 @@ const emit = defineEmits<{ refresh: [] }>()
 <template>
   <div class="flex flex-col gap-2.5 text-[13px] md:card md:gap-3.5 md:rounded-[22px] md:px-[18px] md:py-4 md:text-sm">
     <div class="flex flex-wrap items-center gap-2 md:gap-2.5">
-      <SegmentedControl v-model="hours" :options="windows" :label="$t('activity.window')" dense />
+      <slot name="span" />
       <PickerMenu
         v-model="person"
         class="min-w-0 flex-1 md:order-2 md:flex-none"

@@ -1,6 +1,7 @@
 // What Ava did, for the admin's dashboard (D33): requests, their steps and their grades,
 // as /api/admin/activity returns them. Metadata only: no question, answer or entry.
 import { getJson, patchJson } from './api'
+import { addDays } from './dateRange'
 import type { Entry, EntryChanges } from './types'
 import { LOCALES, type Lang } from './preferences'
 
@@ -116,13 +117,38 @@ export interface Activity {
   traces_url: string | null
 }
 
-export interface ActivityFilter {
-  hours: number
+// What Proses Yosan and the Logs page both filter by.
+export interface RunFilter {
   kind: string // '' for every kind
   onlyProblems: boolean
   userId?: string // one person's requests
   requestId?: string // one request by its id, whatever its age
   category?: string // one category, among requests that may show in full
+}
+
+export interface ActivityFilter extends RunFilter {
+  hours: number
+}
+
+// Where a page of the run history ended: the next page starts after this request (D101).
+export interface RunCursor {
+  started_at: string
+  request_id: string
+}
+
+// A page of the run history (src/ava/api/activity_models.py: ActivityHistoryResponse).
+export interface ActivityHistory {
+  requests: ActivityRequest[]
+  next_cursor: RunCursor | null // null: nothing older matches
+  traces_url: string | null
+}
+
+// The Logs page's filter: the days are on this device's clock, as the page shows the times;
+// '' leaves that end open (from the first request, or up to now).
+export interface HistoryFilter extends RunFilter {
+  fromDay: string
+  toDay: string
+  before?: RunCursor // the page before's next_cursor; none for the newest page
 }
 
 // The windows Proses Yosan looks back over, in hours: the last day, the last week.
@@ -133,14 +159,34 @@ const MICROUSD_PER_USD = 1_000_000
 const MS_PER_SECOND = 1000
 const SECONDS_UNIT: Record<Lang, string> = { id: 'dtk', en: 's', ja: '秒' }
 
-export function loadActivity(filter: ActivityFilter): Promise<Activity> {
-  return getJson<Activity>('/api/admin/activity', {
-    hours: filter.hours,
+function runParams(filter: RunFilter): Record<string, string> {
+  return {
     kind: filter.kind,
     only_problems: filter.onlyProblems ? 'true' : '',
     user_id: filter.userId ?? '',
     request_id: filter.requestId ?? '',
     category: filter.category ?? '',
+  }
+}
+
+export function loadActivity(filter: ActivityFilter): Promise<Activity> {
+  return getJson<Activity>('/api/admin/activity', { hours: filter.hours, ...runParams(filter) })
+}
+
+// The moment a day starts on this device's clock, as Yosan reads moments ("…Z").
+export function dayStartMoment(isoDay: string): string {
+  const [year = 0, month = 1, day = 1] = isoDay.split('-').map(Number)
+  return new Date(year, month - 1, day).toISOString()
+}
+
+export function loadHistory(filter: HistoryFilter): Promise<ActivityHistory> {
+  return getJson<ActivityHistory>('/api/admin/activity/history', {
+    ...runParams(filter),
+    since: filter.fromDay ? dayStartMoment(filter.fromDay) : '',
+    // Up to the end of the To day: before the next day starts.
+    until: filter.toDay ? dayStartMoment(addDays(filter.toDay, 1)) : '',
+    before_at: filter.before?.started_at ?? '',
+    before_id: filter.before?.request_id ?? '',
   })
 }
 

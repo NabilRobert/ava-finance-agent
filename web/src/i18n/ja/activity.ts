@@ -110,6 +110,19 @@ const activity: typeof activityId = {
       category_kept: 'カテゴリーのまま保存',
       judge: 'AI 審査',
     },
+    // The Logs page (D101): every request, at any age, opened from Yosan at work.
+    logs: {
+      note: 'Yosan が処理したすべてのリクエストを、新しい順に最初の 1 件まで表示します。絞り込みは稼働状況と同じで、日付は自由に選べます。',
+      phoneNote: 'すべてのリクエスト（新しい順）',
+      open: 'ログを開く',
+      back: '稼働状況に戻る',
+      loadOlder: 'さらに古いものを読み込む',
+      shownBackTo: '{day} まで表示中',
+      end: 'これですべてです。',
+      empty: '一致するリクエストはありません。',
+      emptyProblems: 'この期間に問題はありませんでした。',
+      loadFailed: 'ログを読み込めませんでした。',
+    },
   },
 }
 

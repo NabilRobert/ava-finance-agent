@@ -23,6 +23,12 @@ export interface ApprovedList {
   block_grace_days: number // a Block's, before its deletion
 }
 
+// Everyone the admin let in or blocked (/api/admin/people): Admin's list, and the people the
+// Logs page can pick (D101).
+export function loadApprovedPeople(): Promise<ApprovedList> {
+  return getJson<ApprovedList>('/api/admin/people')
+}
+
 // "10 min ago", "yesterday" or the date, in the interface language: shared with the reports inbox.
 export function when(requestedAt: string): string {
   const { t, locale } = i18n.global
@@ -89,10 +95,7 @@ export function useApprovals(onDecided: () => void) {
   )
 
   async function load(): Promise<void> {
-    const [queue, people] = await Promise.all([
-      getJson<Approvals>('/api/admin/approvals'),
-      getJson<ApprovedList>('/api/admin/people'),
-    ])
+    const [queue, people] = await Promise.all([getJson<Approvals>('/api/admin/approvals'), loadApprovedPeople()])
     waiting.value = queue
     approved.value = people
   }

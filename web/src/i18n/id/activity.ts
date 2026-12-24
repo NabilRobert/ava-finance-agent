@@ -108,5 +108,18 @@ export default {
       category_kept: 'Kategori dipakai',
       judge: 'Penilaian AI',
     },
+    // The Logs page (D101): every request, at any age, opened from Proses Yosan.
+    logs: {
+      note: 'Semua permintaan yang ditangani Yosan, terbaru dulu, sampai yang pertama. Filternya sama dengan Proses Yosan, untuk hari mana pun yang Anda pilih.',
+      phoneNote: 'Semua permintaan, terbaru dulu',
+      open: 'Buka log',
+      back: 'Kembali ke Proses Yosan',
+      loadOlder: 'Muat yang lebih lama',
+      shownBackTo: 'Tampil sampai {day}',
+      end: 'Itu semua permintaannya.',
+      empty: 'Tidak ada permintaan yang cocok.',
+      emptyProblems: 'Tidak ada yang bermasalah di hari-hari ini.',
+      loadFailed: 'Log tidak bisa dimuat.',
+    },
   },
 }

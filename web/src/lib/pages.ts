@@ -11,6 +11,7 @@ import {
   ChartColumn,
   Ellipsis,
   Gem,
+  History,
   House,
   Inbox,
   List,
@@ -51,6 +52,8 @@ export const PAGES: Page[] = [
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
+  // Opened from Proses Yosan's header, not listed in the navigation (D101).
+  page('logs', '/admin/activity/logs', History, () => import('@/pages/LogsPage.vue'), 'admin'),
   page('reports', '/admin/reports', Inbox, () => import('@/pages/ReportsPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
   page(ABOUT, '/about', BookOpen, () => import('@/pages/AboutPage.vue')),

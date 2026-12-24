@@ -110,6 +110,19 @@ const activity: typeof activityId = {
       category_kept: 'Category kept',
       judge: 'AI judge',
     },
+    // The Logs page (D101): every request, at any age, opened from Yosan at work.
+    logs: {
+      note: 'Every request Yosan handled, newest first, back to the first one. The same filters as Yosan at work, over any days you pick.',
+      phoneNote: 'Every request, newest first',
+      open: 'Open the logs',
+      back: 'Back to Yosan at work',
+      loadOlder: 'Load older',
+      shownBackTo: 'Showing back to {day}',
+      end: 'That’s every request.',
+      empty: 'No requests match.',
+      emptyProblems: 'Nothing went wrong on these days.',
+      loadFailed: 'The logs couldn’t be loaded.',
+    },
   },
 }
 

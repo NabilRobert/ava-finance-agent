@@ -30,11 +30,17 @@ const ReportDialog = defineAsyncComponent(() => import('@/components/reports/Rep
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").
-const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin', activity: 'nav.admin', reports: 'nav.admin' }
-// A page's link to a related page, at its desktop header's right (Admin → Proses Yosan).
-const HEADER_LINKS: Record<string, string> = { admin: 'activity' }
-// Pages whose phone design has no page title (Home, Ask and Proses Yosan draw their own).
-const PHONE_UNTITLED = ['home', 'ask', 'activity']
+const KICKER_KEYS: Record<string, string> = {
+  admin: 'nav.admin',
+  activity: 'nav.admin',
+  reports: 'nav.admin',
+  logs: 'nav.activity',
+}
+// A page's link to a related page, at its desktop header's right (Admin → Proses Yosan →
+// its Logs, D101, and back).
+const HEADER_LINKS: Record<string, string> = { admin: 'activity', activity: 'logs', logs: 'activity' }
+// Pages whose phone design has no page title (Home, Ask, Proses Yosan and its Logs draw their own).
+const PHONE_UNTITLED = ['home', 'ask', 'activity', 'logs']
 
 const props = defineProps<{ viewer: Viewer }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
