@@ -2545,8 +2545,9 @@ and "sign out everywhere", and Connect Telegram's link, stay: they aren't email 
 board had a ConnectTelegramRefused screen, but the web can't know about a "Not me" or a
 Telegram that already has its own account.
 
-**Decision.** Once the link is opened, the page asks `/api/me` every 3 seconds until the
-account is let in (D78), then shows whose Telegram it now has. The bot tells a refusal
+**Decision.** While the link works, the page asks `/api/me` every 3 seconds until the
+account is let in (D78; from the moment the link is made since bug 121, as the QR code
+and Copy link reach the bot with no click on the page), then shows whose Telegram it now has. The bot tells a refusal
 itself, in the words it already has. On the page the link runs out after the server's
 minutes and a new one can be made. The page's button and steps use the bot's own words
 ("Hubungkan Telegram", "Hubungkan"), not the board's "Buka Telegram" and "Jawab Ya", so the

@@ -2,8 +2,11 @@
 // Connect Telegram (D73; boards ConnectTelegram, ConnectTelegramDone): an email sign-up links
 // a chat before Yosan lets it in. The page makes a one-time t.me link; the bot asks there
 // with the masked email, and on Connect the account is let in (D78). Only the bot sees the
-// answer, so once the link is opened this page asks /api/me every few seconds until the
-// account is let in, then says whose Telegram it now has. A refusal (Not me, or a Telegram
+// answer, so while the link works this page asks /api/me every few seconds until the
+// account is let in, then says whose Telegram it now has. It asks from the moment the link
+// is made, not from a click on Open Telegram: the QR code, Copy link, Telegram Web and the
+// message by hand reach the bot without any click here, and the page stayed on Connect
+// until a reload (bug 121). A refusal (Not me, or a Telegram
 // with its own account) is told by the bot itself; here the link runs out and a new one can
 // be made (D83). The link's minutes come from the server. While web sign-up is on (D94),
 // WhatsApp is offered under it as the first chat instead (D87): its code keeps this page
@@ -73,6 +76,7 @@ async function makeLink(): Promise<void> {
     return
   }
   step.value = 'ready'
+  startChecking()
   expiry = setTimeout(expire, link.value.minutes * MS_PER_MINUTE)
 }
 
@@ -81,9 +85,9 @@ function expire(): void {
   step.value = 'expired'
 }
 
+// Opening the link only shows the wait: the page is already asking.
 function startWaiting(): void {
   step.value = 'waiting'
-  startChecking()
 }
 
 function startWaitingForWhatsApp(): void {

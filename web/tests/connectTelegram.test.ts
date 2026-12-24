@@ -45,14 +45,28 @@ describe('connecting Telegram', () => {
     expect(page.find('[data-test=about-link]').exists()).toBe(false)
   })
 
-  it('waits for the bot only once the link is opened', async () => {
+  it('shows the wait once the link is opened', async () => {
     const page = await openConnect()
-    await vi.advanceTimersByTimeAsync(10_000)
-    expect(api.getJson).not.toHaveBeenCalled()
+    expect(page.find('[data-test=connect-waiting]').exists()).toBe(false)
     await page.get('[data-test=open-telegram]').trigger('click')
-    await vi.advanceTimersByTimeAsync(3_000)
     expect(page.find('[data-test=connect-waiting]').exists()).toBe(true)
+  })
+
+  // Bug 121: the QR code, Copy link and the rest reach the bot with no click on this page.
+  it('moves on when the bot lets the account in, with no click on Open Telegram', async () => {
+    const page = await openConnect()
+    vi.mocked(api.getJson).mockResolvedValue(LET_IN)
+    await vi.advanceTimersByTimeAsync(3_000)
     expect(api.getJson).toHaveBeenCalledWith('/api/me')
+    expect(page.get('[data-test=connect-done]').text()).toContain('Rina Wulandari')
+  })
+
+  it('stops asking once the link runs out, with no click on Open Telegram', async () => {
+    await openConnect()
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    const asked = vi.mocked(api.getJson).mock.calls.length
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(vi.mocked(api.getJson).mock.calls.length).toBe(asked)
   })
 
   it('says whose Telegram it is once the bot lets the account in', async () => {
