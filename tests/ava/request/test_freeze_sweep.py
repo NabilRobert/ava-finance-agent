@@ -55,6 +55,10 @@ def _use_of(call: ast.Call) -> str | None:
     return last.value if isinstance(last, ast.Constant) and isinstance(last.value, str) else None
 
 
+def _is_guard(call: ast.Call) -> bool:
+    return isinstance(call.func, ast.Name) and call.func.id == "refusal_of"
+
+
 def _guard_calls() -> list[GuardCall]:
     found: list[GuardCall] = []
     for source in sorted(API.glob("*.py")):
@@ -64,10 +68,7 @@ def _guard_calls() -> list[GuardCall]:
                 continue
             route = _route_of(function)
             for node in ast.walk(function):
-                is_guard = (
-                    isinstance(node, ast.Call) and getattr(node.func, "id", "") == "refusal_of"
-                )
-                if is_guard:
+                if isinstance(node, ast.Call) and _is_guard(node):
                     where = f"{source.name}:{node.lineno}"
                     found.append(GuardCall(where, route, _use_of(node)))
     return found

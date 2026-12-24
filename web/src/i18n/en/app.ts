@@ -14,6 +14,7 @@ const app: typeof appId = {
     admin: 'Admin',
     activity: 'Yosan at work',
     reports: 'Reports',
+    logs: 'Logs',
     account: 'Account',
     businessEntries: 'Business entries',
     more: 'More',

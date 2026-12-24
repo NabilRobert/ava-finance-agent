@@ -1,5 +1,6 @@
 """The web's Proses Yosan passes the signed-in admin's id on, so the admin's own requests
-show in full there (src/web/routes/business.py: activity, D33 2026-12-08)."""
+show in full there (src/web/routes/business.py: activity, D33 2026-12-08), on the run
+history as on the window (activity_history, D101)."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -25,3 +26,31 @@ async def test_the_admins_own_message_shows_in_full_on_the_web(admin: Web) -> No
     shown = (await admin.browser.get("/api/admin/activity", params={"hours": 1})).json()
     draft = next(request for request in shown["requests"] if request["kind"] == "draft")
     assert draft["details"]["message"] == "kopi susu 35rb"
+
+
+async def test_the_admins_own_message_shows_in_full_in_the_history(admin: Web) -> None:
+    drafted = await admin.browser.post(
+        "/api/entries/drafts", json={"text": "teh manis 8rb"}, headers=admin.change_headers()
+    )
+    assert drafted.status_code == 200, drafted.text
+    page = (await admin.browser.get("/api/admin/activity/history", params={"kind": "draft"})).json()
+    [draft] = page["requests"]
+    assert draft["details"]["message"] == "teh manis 8rb"
+    assert page["next_cursor"] is None
+    assert "traces_url" in page
+
+
+async def test_the_history_s_cursor_reaches_ava_as_moments(admin: Web) -> None:
+    for text in ("kopi 10rb", "roti 12rb"):
+        await admin.browser.post(
+            "/api/entries/drafts", json={"text": text}, headers=admin.change_headers()
+        )
+    history = "/api/admin/activity/history"
+    first = (await admin.browser.get(history, params={"kind": "draft", "limit": 1})).json()
+    cursor = first["next_cursor"]
+    before = {"before_at": cursor["started_at"], "before_id": cursor["request_id"]}
+    second = (
+        await admin.browser.get(history, params={"kind": "draft", "limit": 1, **before})
+    ).json()
+    assert first["requests"][0]["details"]["message"] == "roti 12rb"
+    assert second["requests"][0]["details"]["message"] == "kopi 10rb"

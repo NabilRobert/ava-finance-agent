@@ -90,3 +90,17 @@ class ActivityJson(TypedDict):
     summary: SummaryJson
     people: list[PersonActivityJson]
     requests: list[RequestActivityJson]
+
+
+class RunCursorJson(TypedDict):
+    """Where a page of the run history ends (RunCursor)."""
+
+    started_at: str
+    request_id: str
+
+
+class ActivityHistoryJson(TypedDict):
+    """A page of the run history (ActivityHistoryResponse)."""
+
+    requests: list[RequestActivityJson]
+    next_cursor: RunCursorJson | None  # None: nothing older matches

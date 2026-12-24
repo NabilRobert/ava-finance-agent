@@ -55,7 +55,9 @@ class ThreadDetailsResponse(BaseModel):
     message: str | None  # the person's message; None when nothing was kept
     read: dict[str, JsonValue] | None = LEFT_OUT_IF_MISSING  # what Yosan read (READ_FIELDS)
     answer: str | None = LEFT_OUT_IF_MISSING  # Yosan's answer to a question, cut short
-    outcome: str | None  # the draft's outcome (DraftOutcome); None while it waits
+    # The draft's outcome (DraftOutcome: pending while it waits, saved or discarded); None when
+    # none is recorded.
+    outcome: str | None
     channel: str  # where it was said (ChatChannel)
     confirm_request_id: uuid.UUID | None  # the request that saved its draft; None if none did
     entry: ShownEntryResponse | None = LEFT_OUT_IF_MISSING  # once the draft was saved
@@ -162,6 +164,21 @@ class PersonActivityResponse(BaseModel):
     saved: int
     refused: int
     failed: int
+
+
+class RunCursor(BaseModel):
+    """Where a page of the run history ends: its last request, by start and id. The next
+    page lists what started before it, in the order of index requests_started_at (0062)."""
+
+    started_at: datetime
+    request_id: uuid.UUID
+
+
+class ActivityHistoryResponse(BaseModel):
+    """A page of the run history (the Logs page): requests newest first, at any age."""
+
+    requests: list[RequestActivityResponse]
+    next_cursor: RunCursor | None  # None: nothing older matches
 
 
 class ActivityResponse(BaseModel):
