@@ -3431,6 +3431,11 @@ effect from 24 December 2026:
 - **The summary card** (`agreement.summary`, `SUMMARY_VERSION = 8`) reads v8: the email
   and its welcome, the 7 days, reports, and Cloudflare's check. The bot's and WhatsApp's
   summaries are unchanged: nothing v8 adds is something a Telegram or WhatsApp newcomer gives.
+- **Your chat with Yosan (D37):** a new item names what v7 left out though the admin page
+  shows it: each question or entry sent on Telegram, WhatsApp or the web, with Yosan's
+  reply, sealed with the person's key (`ask/chat.py`), kept 90 days (`MESSAGE_LIFETIME`,
+  purged daily by `deletion/retention.py`) for answers in context, the web's chat and the
+  admin page, and deleted with the account sooner. The summary card names it too.
 - **Run records:** v7's "records of use" item becomes "a record of what Yosan did with each
   message, never what you wrote" (`ava/metadata/records.py`: kind, steps, timings, model
   cost, checks, rating), says the operator can look through them (the admin's run history),

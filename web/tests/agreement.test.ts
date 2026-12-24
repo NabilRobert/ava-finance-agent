@@ -256,6 +256,7 @@ describe('the agreement in short', () => {
     expect(summary).toContain('within 7 days')
     expect(summary).toContain('Cloudflare Turnstile')
     expect(summary).toContain('a record of what Yosan did with each message')
+    expect(summary).toContain('your chat with Yosan for 90 days')
   })
 
   it('says in every language that anyone can sign up, with daily limits, never invite-only (bug 104)', () => {
