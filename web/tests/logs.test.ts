@@ -11,7 +11,7 @@ vi.mock('@/lib/api', async (original) => ({
 }))
 
 const HISTORY = '/api/admin/activity/history'
-const PEOPLE = { people: [], newest_version: 8, grace_days: 3, block_grace_days: 7 }
+const PEOPLE = { people: [], required_version: 5, grace_days: 3, block_grace_days: 7 }
 
 // A moment on this device's clock, as the page groups and bounds days by it.
 function localMoment(day: number, hour: number): string {

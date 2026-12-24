@@ -48,6 +48,12 @@ export function isTheirOwnDeletion(person: ApprovedPerson): boolean {
   return person.deletion_requested_by === 'person'
 }
 
+// Someone who accepted no agreement, or one older than the version Ava requires, still owes
+// it. A later version that needs no fresh acceptance (D49) isn't owed.
+export function owesAgreement(person: ApprovedPerson, requiredVersion: number): boolean {
+  return person.agreement_version === null || person.agreement_version < requiredVersion
+}
+
 // reason: the admin's words, for Freeze only.
 export async function sendAction(userId: string, action: SafetyAction, reason?: string): Promise<void> {
   const path = `/api/admin/people/${userId}`

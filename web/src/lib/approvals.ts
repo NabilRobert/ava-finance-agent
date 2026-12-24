@@ -18,7 +18,7 @@ const USER_PATH = 'users/' // an approval path for a person: users/<user id>
 
 export interface ApprovedList {
   people: ApprovedPerson[]
-  newest_version: number
+  required_version: number // the agreement version a person must have accepted (D49)
   grace_days: number // Delete data's grace (D91)
   block_grace_days: number // a Block's, before its deletion
 }

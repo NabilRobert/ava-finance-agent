@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import update
 
-from ava.agreement import CURRENT_VERSION, NAMES_SHOWN_FROM_VERSION
+from ava.agreement import CURRENT_VERSION, NAMES_SHOWN_FROM_VERSION, REQUIRED_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
@@ -49,8 +49,16 @@ async def test_the_admin_sees_everyone_approved_with_names_only_their_own(
     assert by_id[str(admin)]["display_name"] == "Arthur Admin"
     assert by_id[str(someone)]["display_name"] is None
     assert by_id[str(someone)]["agreement_version"] == 2
-    assert body["newest_version"] == CURRENT_VERSION
     assert "Someone Else" not in response.text
+
+
+async def test_the_list_carries_the_version_people_must_have_accepted(
+    databases: Databases,
+) -> None:
+    """Not the newest: a later correction needs no fresh acceptance, so nobody owes it (bug 117)."""
+    async with ava_client(databases.app) as client:
+        response = await client.get("/v1/admin/people", headers=admin_headers())
+    assert response.json()["required_version"] == REQUIRED_VERSION
 
 
 async def test_only_the_admin_can_list_people(databases: Databases) -> None:
