@@ -1,6 +1,6 @@
 """The welcome email after a web sign-up (D99): sent once, when accepting opens the account
 and after that is committed, in the page's language and theme; never for an added email or
-an account another tab opened; and a refused send leaves the account open."""
+an account another tab opened; and a refused or failed send leaves the account open."""
 
 import asyncio
 import logging
@@ -154,3 +154,28 @@ async def test_the_welcome_goes_only_after_the_account_is_committed(
     async with ava_http(databases, tmp_path, email_sender=sender, is_web_signup_on=True) as ava:
         await _accept(ava)
     assert probe.found_committed == [1]
+
+
+@dataclass
+class BrokenSender:
+    """A sender with a bug: its welcome send raises something other than SendingRefused."""
+
+    async def send_code(self, email: CodeEmail) -> None:
+        """Not used here: accepting sends no code."""
+
+    async def send_welcome(self, email: WelcomeEmail) -> None:
+        raise RuntimeError(f"unexpected reply for {email.to}")
+
+
+async def test_a_welcome_that_fails_unexpectedly_leaves_the_account_open(
+    databases: Databases, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    sender: EmailSender = BrokenSender()
+    async with ava_http(databases, tmp_path, email_sender=sender, is_web_signup_on=True) as ava:
+        with caplog.at_level(logging.ERROR, logger="ava.api.email_signup"):
+            opened = await _accept(ava)
+        signed_in_again = await _accept(ava)  # the account is there, and the app still answers
+    assert opened.status_code == 200
+    assert signed_in_again.json()["user_id"] == opened.json()["user_id"]
+    assert "welcome email wasn't sent" in caplog.text
+    assert NEWCOMER not in caplog.text  # neither the log nor the error's message

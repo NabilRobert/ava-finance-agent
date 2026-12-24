@@ -3377,8 +3377,9 @@ email they just used.
   sends both kinds through one POST, so refusals and timeouts end the same three ways
   (D86), and `FakeEmailSender` keeps the welcomes in `welcomed`.
 - **When it fails.** The send runs after the answer, in the background. A refusal is only
-  logged, without the address, and nothing retries. The account stays open, and the page
-  already shows how to connect a chat.
+  logged, without the address, and nothing retries. Any other error from the sender (a
+  bug) is caught too and logged by its type alone, since its message could hold the
+  address. The account stays open, and the page already shows how to connect a chat.
 - **The agreement.** v8's email line says the address is used only for sign-in codes and
   one welcome email after a web sign-up (the v8 draft's own change).
 

@@ -68,7 +68,8 @@ def _welcome_email(state: AvaState, address: str, body: EmailSignUpBody) -> Welc
 
 async def _send_welcome(state: AvaState, email: WelcomeEmail) -> None:
     """The welcome send, after the answer went and the account is committed: nothing here
-    can undo the account, and nothing retries (D99). The log never names the address."""
+    can undo the account, any failure is only logged, and nothing retries (D99). The log
+    never names the address."""
     if state.email_sender is None:
         log.warning("no email sender is set up, so no welcome email was sent")
         return
@@ -76,6 +77,9 @@ async def _send_welcome(state: AvaState, email: WelcomeEmail) -> None:
         await state.email_sender.send_welcome(email)
     except SendingRefused:
         log.warning("a welcome email wasn't sent: the email sender refused for now")
+    except Exception as error:  # a sender's bug must never reach the sign-up it follows
+        # Only the error's type is logged: its message or traceback could hold the address.
+        log.error("a welcome email wasn't sent: the email sender failed (%s)", type(error).__name__)
 
 
 @router.post("/v1/email-signups", response_model=SignedInResponse)
