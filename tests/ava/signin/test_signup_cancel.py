@@ -1,7 +1,9 @@
 """Cancel sign-up (bug 111): a web sign-up with no chat yet can be cancelled from its page.
 Its address is free at once, its connect links and sessions end, and the next daily purge
-deletes it; any other account answers 409 and keeps everything."""
+deletes it; any other account answers 409 and keeps everything. A cancel racing the bot's
+Yes never strips the account the Yes connected (bug 114)."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -9,12 +11,16 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.deletion.retention import purge_expired
 from ava.metadata.vocabulary import ApprovalStatus
+
+# _take_claimed is the Yes's first step, run alone to stop the Yes between its two locks.
+from ava.signin.chat_connect import Connected, TelegramAccount, _take_claimed, confirm_connect  # pyright: ignore[reportPrivateUsage]
+from ava.signin.signup_cancel import cancel_signup
 
 from ...conftest import Databases
 from ...support.ava_client import ava_client, headers
@@ -27,6 +33,10 @@ from ...support.whatsapp_people import (
 
 NEWCOMER = "newcomer@example.com"
 TELEGRAM_ID = 5150
+RINA = TelegramAccount(TELEGRAM_ID, "Rina", None)
+# Long enough for a cancel that isn't held by the lock to finish against a local database.
+SECONDS_TO_SHOW_IT_WAITS = 0.5
+SECONDS_BEFORE_GIVING_UP = 5
 
 
 @dataclass
@@ -46,6 +56,36 @@ class SignUps:
 
     async def cancel(self, user_id: uuid.UUID) -> httpx.Response:
         return await self.client.delete(f"/v1/people/{user_id}/signup", headers=headers())
+
+    async def claimed_token(self, user_id: uuid.UUID) -> str:
+        """A connect token the bot has claimed for TELEGRAM_ID, waiting for its Yes."""
+        made = await self.client.post(f"/v1/people/{user_id}/chat-connect", headers=headers())
+        token: str = made.json()["token"]
+        asking = {"token": token, "telegram_user_id": TELEGRAM_ID}
+        await self.client.post("/v1/chat-connect/claim", json=asking, headers=headers())
+        return token
+
+    async def say_yes(self, token: str) -> httpx.Response:
+        confirming = {
+            "token": token,
+            "telegram_user_id": TELEGRAM_ID,
+            "approve": True,
+            "display_name": "Rina",
+        }
+        return await self.client.post(
+            "/v1/chat-connect/confirm", json=confirming, headers=headers()
+        )
+
+    async def chat_of(self, user_id: uuid.UUID) -> tuple[str, int | None]:
+        """(approval_status, telegram_user_id): None means no Telegram is linked."""
+        async with self.databases.owner.connect() as connection:
+            found = await connection.execute(
+                select(users.c.approval_status, users.c.telegram_user_id).where(
+                    users.c.user_id == user_id
+                )
+            )
+            row = found.one()
+        return str(row.approval_status), row.telegram_user_id
 
     async def email_of(self, user_id: uuid.UUID) -> str | None:
         async with self.databases.owner.connect() as connection:
@@ -90,16 +130,84 @@ async def test_cancelling_ends_its_web_sessions(signups: SignUps) -> None:
 async def test_a_link_claimed_before_cancelling_can_not_connect_after(signups: SignUps) -> None:
     """Without withdrawing it, the bot's Yes would link a Telegram and let the shell in."""
     user_id = await signups.pending()
-    made = await signups.client.post(f"/v1/people/{user_id}/chat-connect", headers=headers())
-    token = made.json()["token"]
-    asking = {"token": token, "telegram_user_id": TELEGRAM_ID}
-    await signups.client.post("/v1/chat-connect/claim", json=asking, headers=headers())
+    token = await signups.claimed_token(user_id)
     await signups.cancel(user_id)
-    confirming = {**asking, "approve": True, "display_name": "Rina"}
-    confirmed = await signups.client.post(
-        "/v1/chat-connect/confirm", json=confirming, headers=headers()
-    )
+    confirmed = await signups.say_yes(token)
     assert confirmed.status_code == 410
+
+
+async def test_a_cancel_racing_the_bots_yes_waits_for_it_and_refuses(signups: SignUps) -> None:
+    """The Yes has linked the Telegram but not committed when the cancel reads the row."""
+    user_id = await signups.pending()
+    token = await signups.claimed_token(user_id)
+    now = datetime.now(UTC)
+    engine = signups.databases.app
+    async with engine.connect() as confirming, engine.connect() as cancelling:
+        await confirming.begin()
+        assert isinstance(await confirm_connect(confirming, token, RINA, now), Connected)
+        await cancelling.begin()
+        cancel = asyncio.create_task(cancel_signup(cancelling, user_id, now))
+        try:
+            finished, _ = await asyncio.wait({cancel}, timeout=SECONDS_TO_SHOW_IT_WAITS)
+            assert not finished, "the cancel should wait for the Yes's locks"
+            await confirming.commit()
+            is_cancelled = await asyncio.wait_for(cancel, timeout=SECONDS_BEFORE_GIVING_UP)
+            await cancelling.commit()
+        finally:
+            cancel.cancel()
+    assert is_cancelled is False
+    assert await signups.email_of(user_id) == NEWCOMER
+    row = await signups.row(user_id)
+    assert row is not None and row[0] is None
+    assert await signups.chat_of(user_id) == (ApprovalStatus.APPROVED, TELEGRAM_ID)
+
+
+async def test_a_cancel_waits_behind_a_yes_holding_only_its_code(signups: SignUps) -> None:
+    """The Yes has taken its code but not yet the account: a cancel that locked the account
+    first would deadlock with it, and Postgres would fail one side."""
+    user_id = await signups.pending()
+    token = await signups.claimed_token(user_id)
+    now = datetime.now(UTC)
+    engine = signups.databases.app
+    async with engine.connect() as confirming, engine.connect() as cancelling:
+        await confirming.begin()
+        assert await _take_claimed(confirming, token, RINA.telegram_user_id, now) == user_id
+        await cancelling.begin()
+        cancel = asyncio.create_task(cancel_signup(cancelling, user_id, now))
+        try:
+            finished, _ = await asyncio.wait({cancel}, timeout=SECONDS_TO_SHOW_IT_WAITS)
+            assert not finished, "the cancel should wait for the Yes's code"
+            # The rest of the Yes: it needs the account's row, which the cancel must not hold.
+            await asyncio.wait_for(
+                confirming.execute(
+                    update(users)
+                    .where(users.c.user_id == user_id)
+                    .values(telegram_user_id=TELEGRAM_ID, approval_status=ApprovalStatus.APPROVED)
+                ),
+                timeout=SECONDS_BEFORE_GIVING_UP,
+            )
+            await confirming.commit()
+            is_cancelled = await asyncio.wait_for(cancel, timeout=SECONDS_BEFORE_GIVING_UP)
+            await cancelling.commit()
+        finally:
+            cancel.cancel()
+    assert is_cancelled is False
+    assert await signups.chat_of(user_id) == (ApprovalStatus.APPROVED, TELEGRAM_ID)
+
+
+async def test_the_bots_yes_never_lets_in_a_cancelled_signup(signups: SignUps) -> None:
+    """A row marked cancelled, its token somehow still live, stays a shell for the purge."""
+    user_id = await signups.pending()
+    token = await signups.claimed_token(user_id)
+    async with signups.databases.owner.begin() as connection:
+        await connection.execute(
+            update(users)
+            .where(users.c.user_id == user_id)
+            .values(signup_cancelled_at=datetime.now(UTC))
+        )
+    confirmed = await signups.say_yes(token)
+    assert confirmed.status_code == 410
+    assert await signups.chat_of(user_id) == (ApprovalStatus.PENDING, None)
 
 
 async def test_an_approved_account_is_not_cancelled(signups: SignUps) -> None:

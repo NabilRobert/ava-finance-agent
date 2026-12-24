@@ -143,7 +143,9 @@ async def confirm_connect(
             row = (
                 await connection.execute(
                     update(users)
-                    .where(users.c.user_id == user_id)
+                    # A cancelled sign-up is a shell waiting for the purge: never let in
+                    # (bug 114). The token is spent all the same.
+                    .where(users.c.user_id == user_id, users.c.signup_cancelled_at.is_(None))
                     .values(
                         telegram_user_id=account.telegram_user_id,
                         display_name=account.display_name,
@@ -155,9 +157,11 @@ async def confirm_connect(
                     )
                     .returning(users.c.approval_status, users.c.language)
                 )
-            ).one()
+            ).one_or_none()
     except IntegrityError:
         return Refusal.HAS_ACCOUNT
+    if row is None:
+        return Refusal.GONE
     return Connected(user_id, str(row.approval_status), row.language)
 
 

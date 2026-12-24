@@ -11,7 +11,9 @@ chat, and the admin hasn't been told (D23). So it can be cancelled outright, two
   connected account never gives its address up.
 
 Cancelling frees the address at once, withdraws any Telegram or WhatsApp connect code (so a
-link opened later can't let the shell in), ends its web sessions, and marks it. Ava's own
+link opened later can't let the shell in), ends its web sessions, and marks it. It locks
+the account's row first, so a chat connecting at the same moment wins and the cancel
+refuses (bug 114); the bot's Yes, for its part, never links a marked row. Ava's own
 login may not delete people (migration 0019), so the daily purge deletes the marked row
 (`deletion/unconnected.py`).
 """
@@ -41,19 +43,36 @@ def is_chatless_pending() -> ColumnElement[bool]:
     )
 
 
-async def is_unconnected_signup(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    """Whether this account is a web sign-up still waiting for its first chat: pending, no
-    chat, with an email (the email is what makes it a web sign-up, not an older account)."""
+async def _lock_unconnected_signup(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Locks the account's row, until the caller's transaction ends, if it is a web sign-up
+    still waiting for its first chat: pending, no chat, with an email (the email is what
+    makes it a web sign-up, not an older account).
+
+    The lock is what makes cancelling safe against the bot's Yes (bug 114). A plain read
+    could see the row just before a Yes linked a Telegram and approved it, and the cancel
+    would then strip a connected account. Locked, the read waits for that Yes to commit,
+    and Postgres re-checks the conditions on the row it wrote, so the cancel refuses.
+
+    Both Yes paths (Telegram's confirm_connect, WhatsApp's YA) take their connect code
+    before the account, so the codes are locked first here too: the other order deadlocks
+    with a Yes in flight, and Postgres then fails one side with a 500. They're only
+    locked, not deleted, so a refusal changes nothing."""
+    for codes in (chat_connect_codes, whatsapp_connect_codes):
+        await connection.execute(
+            select(codes.c.user_id).where(codes.c.user_id == user_id).with_for_update()
+        )
     has_email = exists(select(account_emails.c.user_id).where(account_emails.c.user_id == user_id))
     found = await connection.scalar(
-        select(users.c.user_id).where(users.c.user_id == user_id, is_chatless_pending(), has_email)
+        select(users.c.user_id)
+        .where(users.c.user_id == user_id, is_chatless_pending(), has_email)
+        .with_for_update(of=users)
     )
     return found is not None
 
 
 async def cancel_signup(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> bool:
     """Cancels an unconnected web sign-up; False, changing nothing, for any other account."""
-    if not await is_unconnected_signup(connection, user_id):
+    if not await _lock_unconnected_signup(connection, user_id):
         return False
     await connection.execute(delete(account_emails).where(account_emails.c.user_id == user_id))
     await connection.execute(
