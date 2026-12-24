@@ -54,7 +54,11 @@ def _why_not(draft: Mapping[str, object], voice: Voice) -> str | None:
         return voice.bot.sensitive
     if draft.get("status") == "unreadable":
         return replies.unreadable_line(str(draft.get("why")), voice.bot)
-    reasons = {"awaiting_approval": voice.bot.still_waiting, "rate_limited": voice.bot.slow_down}
+    reasons = {
+        "awaiting_approval": voice.bot.still_waiting,
+        "rate_limited": voice.bot.slow_down,
+        "frozen": voice.bot.frozen,  # paused at their request (D102)
+    }
     return reasons.get(str(draft.get("reason")))
 
 

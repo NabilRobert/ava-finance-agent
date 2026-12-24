@@ -73,6 +73,7 @@ def refusal_line(reason: object, lines: Lines) -> str:
     """What the chat says when Ava refuses a question; WhatsApp says the same (D69)."""
     refusals = {
         "awaiting_approval": lines.still_waiting,
+        "frozen": lines.frozen,  # paused at their request (D102)
         "rate_limited": lines.slow_down,
         "unsupported_language": lines.other_language,  # D41: the model never saw it
         "budget_exhausted": lines.questions_tomorrow,  # today's slice is used (D65)

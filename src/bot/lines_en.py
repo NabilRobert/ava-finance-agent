@@ -11,6 +11,11 @@ EN = Lines(
         "Please don't send PINs, passwords or card numbers."
     ),
     still_waiting="You're not verified yet. Please contact the owner to get verified.",
+    frozen=(
+        "Your account is paused, as you asked: Yosan isn't recording or answering for you. "
+        "Your data is kept, and you can still see it, download it or delete it."
+    ),
+    unfrozen="Your account isn't paused any more: Yosan records and answers for you again.",
     commands=(
         ("start", "Start, or see the welcome again"),
         ("help", "What I can do, and these commands"),

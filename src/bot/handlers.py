@@ -88,6 +88,8 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
         await message.answer(replies.unreadable_line(str(draft.get("why")), lines))
     elif draft.get("reason") == "awaiting_approval":
         await message.answer(lines.still_waiting)
+    elif draft.get("reason") == "frozen":
+        await message.answer(lines.frozen)
     elif draft.get("reason") == "rate_limited":
         await message.answer(lines.slow_down)
     return False

@@ -123,6 +123,8 @@ async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> b
         await message.answer(replies.lines_for(message.from_user).sensitive)
     elif reason == "too_many_holdings":
         await message.answer(lines.too_many)
+    elif reason == "frozen":  # paused at their request (D102)
+        await message.answer(replies.lines_for(message.from_user).frozen)
     elif reason == "rate_limited":
         await message.answer(replies.lines_for(message.from_user).slow_down)
     else:
@@ -205,6 +207,8 @@ async def on_save(
         await tapped.shown.edit_text(lines.other_unit)
     elif is_assets_off(saved):
         await tapped.shown.edit_text(lines.assets_off)
+    elif saved.get("reason") == "frozen":  # paused since the card was shown (D102)
+        await tapped.shown.edit_text(replies.lines_for(callback.from_user).frozen)
     else:
         await tapped.shown.edit_text(lines.gone)
     await callback.answer()

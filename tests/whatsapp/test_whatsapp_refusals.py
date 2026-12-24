@@ -34,6 +34,7 @@ class Context:
         ("unsupported_language", "other_language"),
         ("budget_exhausted", "questions_tomorrow"),  # D65: today's slice is used
         ("daily_limit", "questions_tomorrow"),  # D66: the person's 30 for today
+        ("frozen", "frozen"),  # D102: paused at their request
         ("something_new", "answer_failed"),
     ],
 )
@@ -44,7 +45,12 @@ async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str,
 
 
 @pytest.mark.parametrize(
-    ("reason", "line"), [("rate_limited", "slow_down"), ("awaiting_approval", "still_waiting")]
+    ("reason", "line"),
+    [
+        ("rate_limited", "slow_down"),
+        ("awaiting_approval", "still_waiting"),
+        ("frozen", "frozen"),  # D102: paused at their request
+    ],
 )
 def test_a_refused_entry_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
     voice = voice_for("en")
