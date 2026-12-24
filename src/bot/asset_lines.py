@@ -52,6 +52,7 @@ class AssetLines:
     spending_button: str
     holding_button: str
     kinds: dict[str, str]
+    kind_twin: str  # {name}: Yosan's kind, when one of the person's own has its name
 
 
 EN = AssetLines(
@@ -91,6 +92,7 @@ EN = AssetLines(
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
     kinds=FIXED_KIND_NAMES["en"],
+    kind_twin="{name} (Yosan)",
 )
 
 ID = AssetLines(
@@ -132,6 +134,7 @@ ID = AssetLines(
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
     kinds=FIXED_KIND_NAMES["id"],
+    kind_twin="{name} (Yosan)",
 )
 
 JA = AssetLines(
@@ -171,6 +174,7 @@ JA = AssetLines(
     spending_button="💸 支出",
     holding_button="🏦 資産",
     kinds=FIXED_KIND_NAMES["ja"],
+    kind_twin="{name}（Yosan）",
 )
 
 ASSET_LINES: dict[Language, AssetLines] = {"en": EN, "id": ID, "ja": JA}

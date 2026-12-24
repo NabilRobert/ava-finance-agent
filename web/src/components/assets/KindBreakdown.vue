@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Worth } from '@/lib/assets'
+import { fixedKindName } from '@/lib/customKinds'
 import { kindShares, liquidParts, type KindShare, type LiquidPart } from '@/lib/holdingLines'
 import { formatMoney } from '@/lib/money'
 import { percentText } from '@/lib/shares'
@@ -26,7 +27,8 @@ const props = defineProps<{ worth: Worth }>()
 const { t } = useI18n()
 const shares = computed(() => kindShares(props.worth))
 // A kind as the person knows it: their own kind's name, or Yosan's word for it.
-const kindLabel = (share: KindShare): string => share.customKind?.name ?? t(`assets.kinds.${share.kind}`)
+const kindLabel = (share: KindShare): string =>
+  share.customKind?.name ?? fixedKindName(share.kind, props.worth.custom_kinds, t)
 const ownedShares = computed(() => shares.value.filter((share) => share.side === 'owned'))
 const owedShares = computed(() => shares.value.filter((share) => share.side === 'owed'))
 

@@ -13,7 +13,7 @@ import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
 import { assetsState, chooseAssets, fetchDeletion, fetchWorth } from '@/lib/assets'
 import { useBusyAction } from '@/lib/busyAction'
-import { chooseFixedKindLiquidity, customKinds, refreshCustomKinds } from '@/lib/customKinds'
+import { chooseFixedKindLiquidity, customKinds, fixedKindName, refreshCustomKinds } from '@/lib/customKinds'
 import type { HoldingKind } from '@/lib/holdingKinds'
 import { GRACE_DAYS } from '@/lib/deletion'
 import { DELETE_STEPS, cancelDeletion, deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
@@ -45,7 +45,7 @@ const liquidity = useBusyAction()
 const liquidityRows = computed<KindLiquidityRow[]>(() =>
   customKinds.fixed.owned.map((kind) => ({
     kind,
-    label: t(`assets.kinds.${kind}`),
+    label: fixedKindName(kind, customKinds.list, t),
     isLiquid: customKinds.fixedLiquid[kind] === true,
   })),
 )

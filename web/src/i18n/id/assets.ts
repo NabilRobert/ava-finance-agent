@@ -4,6 +4,7 @@ export default {
   assets: {
     add: 'Tambah',
     addLong: 'Tambah aset',
+    kindTwin: '{name} (Yosan)', // Yosan's kind, when one of the person's own has its name
     kinds: {
       cash: 'Tunai',
       savings: 'Tabungan',

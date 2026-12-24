@@ -171,12 +171,15 @@ def kind_buttons(
     shown: ShowKinds, own: list[str], lines: AssetLines, new_button: str
 ) -> InlineKeyboardMarkup:
     """The fixed kinds of the draft's side (no loan on what is owned), then the person's own
-    of that side (D61), each by its place in `own`, then "➕ Jenis baru"."""
+    of that side (D61), each by its place in `own`, then "➕ Jenis baru". A fixed kind one
+    of their own shares a name with ("Obligasi", made before D103) is marked as Yosan's."""
     draft_id = shown.draft_id
     side = HoldingSide.OWED if shown.side == HoldingSide.OWED else HoldingSide.OWNED
+    own_names = {name.strip().casefold() for name in own}
     fixed = [
         InlineKeyboardButton(
-            text=label, callback_data=PickKind(draft_id=draft_id, kind=kind).pack()
+            text=lines.kind_twin.format(name=label) if label.casefold() in own_names else label,
+            callback_data=PickKind(draft_id=draft_id, kind=kind).pack(),
         )
         for kind, label in lines.kinds.items()
         if kind in fixed_kinds_for(side)

@@ -168,9 +168,20 @@ export function customKindOf(holding: KindOf, kinds: readonly CustomKind[]): Cus
   return holding.custom_kind_id ? kinds.find((kind) => kind.kind_id === holding.custom_kind_id) : undefined
 }
 
+// Yosan's name for a fixed kind, marked as Yosan's ("Obligasi (Yosan)") when one of the
+// person's own kinds has the same name, so two never read alike. That happens only with an
+// own kind made before the fixed one existed, as "Obligasi" before D103: names are checked
+// only when a kind is made or renamed.
+export function fixedKindName(kind: HoldingKind, custom: readonly CustomKind[], t: Translate): string {
+  const name = t(`assets.kinds.${kind}`)
+  const folded = name.toLocaleLowerCase()
+  const isTwin = custom.some((own) => own.name.trim().toLocaleLowerCase() === folded)
+  return isTwin ? t('assets.kindTwin', { name }) : name
+}
+
 // A custom kind that is gone (deleted elsewhere) reads as its fixed kind, `other`.
 export function kindName(holding: KindOf, kinds: readonly CustomKind[], t: Translate): string {
-  return customKindOf(holding, kinds)?.name ?? t(`assets.kinds.${holding.kind}`)
+  return customKindOf(holding, kinds)?.name ?? fixedKindName(holding.kind, kinds, t)
 }
 
 export function lookOfHolding(holding: KindOf, kinds: readonly CustomKind[]): KindLook {
@@ -186,7 +197,11 @@ export interface KindOption {
 
 // A picker's options: the fixed kinds given, then the custom ones.
 export function kindOptions(fixed: readonly HoldingKind[], custom: readonly CustomKind[], t: Translate): KindOption[] {
-  const fixedOptions = fixed.map((kind) => ({ value: kind, label: t(`assets.kinds.${kind}`), look: kindLook(kind) }))
+  const fixedOptions = fixed.map((kind) => ({
+    value: kind,
+    label: fixedKindName(kind, custom, t),
+    look: kindLook(kind),
+  }))
   const customOptions = custom.map((kind) => ({ value: kind.kind_id, label: kind.name, look: customKindLook(kind) }))
   return [...fixedOptions, ...customOptions]
 }

@@ -4,6 +4,7 @@ export default {
   assets: {
     add: '追加',
     addLong: '資産を追加',
+    kindTwin: '{name}（Yosan）', // Yosan's kind, when one of the person's own has its name
     kinds: {
       cash: '現金',
       savings: '預金',

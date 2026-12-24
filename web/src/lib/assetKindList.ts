@@ -13,12 +13,14 @@ import {
   customKinds,
   customKindsFor,
   deleteCustomKind,
+  fixedKindName,
   fixedKindsFor,
   type CustomKind,
 } from './customKinds'
+import type { HoldingKind } from './holdingKinds'
 import type { MoveChoices, OwnItem, OwnListAdapter, OwnSwitch } from './ownLists'
 
-const CATCH_ALL = 'other' // Lainnya: where a deleted kind's holdings go unless chosen otherwise
+const CATCH_ALL: HoldingKind = 'other' // Lainnya: where a deleted kind's holdings go unless chosen otherwise
 const asSide = (side: string): HoldingSide => (side === 'owed' ? 'owed' : 'owned')
 
 function itemOf(kind: CustomKind): OwnItem {
@@ -42,7 +44,7 @@ function moveChoices(item: OwnItem, t: Translate): MoveChoices {
   const fixed = [CATCH_ALL, ...unpriced.filter((kind) => kind !== CATCH_ALL)]
   const others = customKindsFor(customKinds.list, side).filter((kind) => kind.kind_id !== item.id)
   const choices = [
-    ...fixed.map((kind) => ({ value: kind, label: t(`assets.kinds.${kind}`) })),
+    ...fixed.map((kind) => ({ value: kind, label: fixedKindName(kind, customKinds.list, t) })),
     ...others.map((kind) => ({ value: kind.kind_id, label: kind.name })),
   ]
   return { choices, first: CATCH_ALL }

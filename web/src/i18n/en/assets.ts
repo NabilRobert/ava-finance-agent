@@ -5,6 +5,7 @@ export default {
   assets: {
     add: 'Add',
     addLong: 'Add a holding',
+    kindTwin: '{name} (Yosan)', // Yosan's kind, when one of the person's own has its name
     kinds: {
       cash: 'Cash',
       savings: 'Savings',
