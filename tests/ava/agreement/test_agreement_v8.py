@@ -21,7 +21,8 @@ EMAIL_CLAUSE_VERSION = 2  # v8's email clause: the welcome email and Cloudflare 
 # Words each language's v8 must carry: its date, the welcome email and the 7-day clean-up,
 # Cloudflare, the code report's link, SumoPod's company, the consumer law, where the data
 # is stored, the court, the run records (what Yosan did with each message), and that anyone
-# can sign up but use is limited (bug 104), and the chat kept for 90 days (D37).
+# can sign up but use is limited (bug 104), the chat kept for 90 days (D37), and what a
+# paused person can still do.
 V8_WORDS: dict[Language, tuple[str, ...]] = {
     "id": (
         "24 Desember 2026",
@@ -37,6 +38,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "Siapa pun bisa mendaftar, tetapi pemakaiannya dibatasi",
         "**Obrolan Anda dengan Yosan:**",
         "disimpan selama 90 hari",
+        "Anda tetap bisa masuk untuk membaca, memperbaiki, mengunduh, atau menghapus data Anda",
     ),
     "en": (
         "24 December 2026",
@@ -52,6 +54,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "Anyone can sign up, but use is limited",
         "**Your chat with Yosan:**",
         "kept for 90 days",
+        "You can still sign in to read, correct, download or delete your data",
     ),
     "ja": (
         "2026年12月24日",
@@ -67,6 +70,7 @@ V8_WORDS: dict[Language, tuple[str, ...]] = {
         "誰でも登録できますが、利用には制限があります",
         "**Yosan とのチャット**",
         "90日間保管します",
+        "それでもサインインして、データを読む、訂正する、ダウンロードする、削除することはでき",
     ),
 }
 # v7's lines that stopped being true: an email only from the account page, the sign-in link
