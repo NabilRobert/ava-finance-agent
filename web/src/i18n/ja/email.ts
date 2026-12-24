@@ -81,6 +81,25 @@ export default {
       connectedAs: '接続中のアカウント',
       doneBody: 'これからは Yosan からのお知らせがこのチャットに届きます。',
       continue: '続ける',
+      elsewhere: {
+        notHere: 'このパソコンにTelegramがない場合は、スマートフォンでリンクを開くか、コードを読み取ってください。',
+        notHerePhone: 'Telegramが開かない場合は、リンクをコピーしてTelegramで開いてください。',
+        qrLabel: 'Telegram連携リンクのQRコード',
+        copyLink: 'リンクをコピー',
+        copied: 'コピーしました',
+        openWeb: 'Telegram Webで開く',
+        byHand: 'Telegram Webに開始ボタンが出ない場合は、{bot} を開いて次のメッセージを送ってください：',
+        copyMessage: 'メッセージをコピー',
+      },
+      leave: {
+        note: 'メールが違う、または今はやめておく場合：サインアウトすると登録は{days}日間残り、このメールでサインインすれば続けられます。登録をキャンセルすると今すぐ削除され、このメールは再び使えるようになります。',
+        signOut: 'サインアウト',
+        cancel: '登録をキャンセル',
+        cancelConfirm:
+          'この登録をキャンセルしますか？今すぐ削除され、このメールは再び使えるようになります。元に戻せません。',
+        cancelFailed: '登録をキャンセルできませんでした。もう一度お試しください。',
+        signOutFailed: 'サインアウトできませんでした。もう一度お試しください。',
+      },
     },
     account: {
       kicker: 'アカウント',

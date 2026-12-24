@@ -22,6 +22,9 @@ export const CHECK_FAILED = 403
 export const BAD_ADDRESS = 422
 export const NOT_READY = 503
 const SENDING_PAUSED = 'sending_paused' // a 503 reason: the sender refused for now
+// A web sign-up that connects no chat is deleted after this many days (Ava's
+// deletion/unconnected.py: UNCONNECTED_LIFETIME), so signing out keeps it that long.
+export const UNCONNECTED_DAYS = 7
 
 export interface CodeSent {
   minutes: number

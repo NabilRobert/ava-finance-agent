@@ -78,6 +78,25 @@ export default {
       connectedAs: 'Tersambung sebagai',
       doneBody: 'Mulai sekarang kabar dari Yosan datang lewat chat ini.',
       continue: 'Lanjut',
+      elsewhere: {
+        notHere: 'Tidak ada Telegram di komputer ini? Buka tautannya di ponsel Anda, atau pindai kodenya.',
+        notHerePhone: 'Telegram tidak terbuka? Salin tautannya dan buka di Telegram.',
+        qrLabel: 'Kode QR tautan Hubungkan Telegram',
+        copyLink: 'Salin tautan',
+        copied: 'Tersalin',
+        openWeb: 'Buka di Telegram Web',
+        byHand: 'Tidak ada tombol Start di Telegram Web? Buka {bot} dan kirim:',
+        copyMessage: 'Salin pesannya',
+      },
+      leave: {
+        note: 'Salah email, atau nanti saja? Keluar menyimpan pendaftaran Anda selama {days} hari: masuk dengan email ini untuk melanjutkan. Batalkan pendaftaran menghapusnya sekarang dan membebaskan email ini.',
+        signOut: 'Keluar',
+        cancel: 'Batalkan pendaftaran',
+        cancelConfirm:
+          'Batalkan pendaftaran ini? Pendaftaran dihapus sekarang, dan email ini bisa dipakai lagi. Ini tidak bisa diurungkan.',
+        cancelFailed: 'Pendaftaran tidak bisa dibatalkan. Coba lagi.',
+        signOutFailed: 'Anda tidak bisa keluar. Coba lagi.',
+      },
     },
     account: {
       kicker: 'Akun',

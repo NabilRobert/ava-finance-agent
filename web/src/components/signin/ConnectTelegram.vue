@@ -8,6 +8,9 @@
 // be made (D83). The link's minutes come from the server. While web sign-up is on (D94),
 // WhatsApp is offered under it as the first chat instead (D87): its code keeps this page
 // asking /api/me even after the Telegram link runs out, and done then names no Telegram.
+// While the link works, it's also a QR code, Copy link and a message to send by hand, for a
+// computer without the Telegram app (bug 113, ConnectElsewhere). Under it all, a way out
+// (bug 111): sign out, or cancel the sign-up (ConnectLeave).
 import { Clock, LoaderCircle, Send } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +20,8 @@ import { handle } from '@/lib/person'
 import type { Me } from '@/lib/types'
 import StepList from '../ui/StepList.vue'
 import PersonAvatar from '../ui/PersonAvatar.vue'
+import ConnectElsewhere from './ConnectElsewhere.vue'
+import ConnectLeave from './ConnectLeave.vue'
 import ConnectWhatsAppOption from './ConnectWhatsAppOption.vue'
 import GateNote from './GateNote.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
@@ -27,7 +32,7 @@ const CHECK_EVERY_MS = 3000 // often enough to feel immediate, light on a small 
 const MS_PER_MINUTE = 60_000
 
 const props = defineProps<{ isSignUpOn?: boolean }>() // WEB_SIGNUP_ON: WhatsApp is offered
-const emit = defineEmits<{ connected: [] }>()
+const emit = defineEmits<{ connected: []; left: [] }>()
 const { t } = useI18n()
 const step = ref<Step>('loading')
 const link = ref<{ url: string; minutes: number } | null>(null)
@@ -162,9 +167,11 @@ onBeforeUnmount(stopTimers)
             $t('email.connect.note', { minutes: link.minutes })
           }}
         </span>
+        <ConnectElsewhere :url="link.url" />
       </template>
       <p v-else class="m-0 text-muted" role="status">{{ $t('loading.page') }}</p>
       <ConnectWhatsAppOption v-if="props.isSignUpOn" @started="startWaitingForWhatsApp" />
+      <ConnectLeave @left="emit('left')" />
     </div>
   </WelcomeLayout>
 </template>

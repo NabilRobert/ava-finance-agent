@@ -1,6 +1,7 @@
 // Connect Telegram (D73, D83; boards ConnectTelegram, ConnectTelegramDone): a one-time link
 // to the bot, a wait while the bot asks, the Telegram it now has, and a new link once the
-// old one runs out or couldn't be made.
+// old one runs out or couldn't be made; the link for another device (bug 113) and a way out
+// (bug 111).
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectTelegram from '@/components/signin/ConnectTelegram.vue'
@@ -62,6 +63,21 @@ describe('connecting Telegram', () => {
     expect(page.get('[data-test=connect-done]').text()).toContain('Connected asRina Wulandari@rinawu')
     await page.get('[data-test=connect-done] button').trigger('click')
     expect(page.emitted('connected')).toHaveLength(1)
+  })
+
+  // Bug 113: a laptop without the app gets the same link as a QR code and to copy, and
+  // only while it works.
+  it('offers the link for another device while it works, and hides it once expired', async () => {
+    const page = await openConnect()
+    expect(page.get('[data-test=connect-elsewhere]').text()).toContain('/start connect_abc')
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(page.find('[data-test=connect-elsewhere]').exists()).toBe(false)
+  })
+
+  // Bug 111: the page always has a way out.
+  it('has sign out and cancel sign-up under it', async () => {
+    const page = await openConnect()
+    expect(page.find('[data-test=connect-leave]').exists()).toBe(true)
   })
 
   it('offers a new link once the old one runs out, and stops asking', async () => {
