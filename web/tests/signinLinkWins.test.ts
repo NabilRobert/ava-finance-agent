@@ -6,9 +6,11 @@
 // and the code waits for the switch button instead of signing in as its last box fills
 // (bug 120: a link and code passed on by someone else).
 import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
+import LinkSignIn from '@/components/signin/LinkSignIn.vue'
 import { switchLang } from '@/i18n'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
@@ -89,7 +91,7 @@ async function typeCode(app: ReturnType<typeof mount>, code: string): Promise<vo
 
 async function switchAccount(app: ReturnType<typeof mount>, code: string): Promise<void> {
   await typeCode(app, code)
-  await app.get('[data-test=link-submit]').trigger('submit')
+  await app.get('[data-test=link-submit]').trigger('click')
   await flushPromises()
   await vi.dynamicImportSettled()
   await flushPromises()
@@ -145,7 +147,7 @@ describe('a /web link opened while signed in', () => {
     const { app } = await openWith(APPROVED)
     await typeCode(app, '123456')
     expect(api.loginWithLink).not.toHaveBeenCalled()
-    await app.get('[data-test=link-submit]').trigger('submit')
+    await app.get('[data-test=link-submit]').trigger('click')
     expect(api.loginWithLink).toHaveBeenCalledWith('abcDEF123_-abcDEF123_-abcDEF12', '123456')
   })
 
@@ -172,5 +174,47 @@ describe('a /web link opened while signed in', () => {
     await flushPromises()
     expect(router.currentRoute.value.hash).toBe('')
     expect(app.find('[data-test=link-person]').exists()).toBe(true)
+  })
+})
+
+// Enter in a code box submits the form (evidence 105). The boxes are stood in for by one
+// field that never says it's complete, so signing in can come only from that submit.
+describe('Enter on the code page', () => {
+  const PlainCode = defineComponent({
+    props: { modelValue: { type: String, default: '' } },
+    emits: ['update:modelValue'],
+    setup(props, { emit, expose }) {
+      expose({ focus: () => undefined })
+      return () =>
+        h('input', {
+          'data-test': 'plain-code',
+          value: props.modelValue,
+          onInput: (event: Event) => {
+            if (event.target instanceof HTMLInputElement) emit('update:modelValue', event.target.value)
+          },
+        })
+    },
+  })
+
+  async function pressEnter(isSignedIn: boolean): Promise<void> {
+    const page = mount(LinkSignIn, {
+      props: { token: 'abcDEF123_-abcDEF123_-abcDEF12', botUsername: 'ava_bot', isSignedIn },
+      global: { stubs: { CodeInput: PlainCode } },
+    })
+    await flushPromises()
+    await page.get('[data-test=plain-code]').setValue('123456')
+    await page.get('form').trigger('submit')
+    await flushPromises()
+  }
+
+  it('does not switch accounts while signed in: only the switch button does', async () => {
+    await pressEnter(true)
+    expect(api.loginWithLink).not.toHaveBeenCalled()
+  })
+
+  it('still signs in while signed out', async () => {
+    vi.mocked(api.loginWithLink).mockResolvedValue({ status: 'approved', csrf_token: 'x' })
+    await pressEnter(false)
+    expect(api.loginWithLink).toHaveBeenCalledWith('abcDEF123_-abcDEF123_-abcDEF12', '123456')
   })
 })

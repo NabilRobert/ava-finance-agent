@@ -8,7 +8,9 @@
 // Opened while signed in, the page first says whose session it would replace and whose it
 // opens, and keeping the current sign-in is the main button (bug 120): a link and code
 // passed on by someone else must not swap accounts under a page that looks like your own.
-// The code then waits for the switch button instead of signing in as the last box fills.
+// The code then waits for the switch button instead of signing in as the last box fills,
+// and Enter in the boxes does nothing (evidence 105): only a press of the switch button
+// switches, so that button is not the form's submit button while signed in.
 import { ArrowRight, Clock, Mail, Send } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -70,6 +72,16 @@ function signInOnLastBox(): void {
   if (!props.isSignedIn) void signIn()
 }
 
+// Enter in a code box submits the form: signed out, that signs in; signed in, it would
+// switch accounts without the switch button, so it does nothing.
+function signInOnEnter(): void {
+  if (!props.isSignedIn) void signIn()
+}
+
+function switchAccounts(): void {
+  if (props.isSignedIn) void signIn()
+}
+
 async function signIn(): Promise<void> {
   if (!isComplete.value || isSigningIn.value) return
   isSigningIn.value = true
@@ -107,7 +119,7 @@ async function signIn(): Promise<void> {
     </div>
   </WelcomeLayout>
   <WelcomeLayout v-else hides-about-link compact :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
-    <form v-if="whose" class="flex flex-col gap-3.5" @submit.prevent="signIn">
+    <form v-if="whose" class="flex flex-col gap-3.5" @submit.prevent="signInOnEnter">
       <template v-if="isSignedIn">
         <NoteBox kind="alert" warn :text="switchWarning" data-test="switch-warning" />
         <button type="button" class="btn btn-primary" data-test="keep-session" @click="emit('leave')">
@@ -136,11 +148,12 @@ async function signIn(): Promise<void> {
         <FieldProblem v-if="triesLeft !== null" :text="$t('signin.codeWrong', { tries: triesLeft })" />
       </div>
       <button
-        type="submit"
+        :type="isSignedIn ? 'button' : 'submit'"
         class="btn"
         :class="isSignedIn ? 'btn-quiet' : 'btn-primary'"
         :disabled="!isComplete || isSigningIn"
         data-test="link-submit"
+        @click="switchAccounts"
       >
         <BusyLabel
           :busy="isSigningIn"
