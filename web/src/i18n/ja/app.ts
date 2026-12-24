@@ -135,6 +135,14 @@ const app: typeof appId = {
     },
     onlyYouLong: '記録を読めるのはあなただけ',
     madeBy: '制作：{name}', // {name} links to the maker's site (lib/maker.ts)
+    botFallback: 'Yosanボット', // the bot, when the server gives no @username
+    keepSession: '今のサインインのままにする', // leaving a /web link's page while signed in (bug 118)
+    // A /web link opened while signed in (bug 120): whose session it replaces.
+    switchWarning:
+      '今は {current} としてサインインしています。このコードを入れると、代わりに {other} としてサインインします。',
+    switchWarningUnnamed: 'すでにサインインしています。このコードを入れると、代わりに {other} としてサインインします。',
+    anotherAccount: '別のアカウント',
+    switchButton: 'このアカウントに切り替える',
     notYou: '別のアカウントでサインインする',
     onlyYou: '読めるのはあなただけ',
     freeTest: 'テスト期間中は無料',

@@ -118,6 +118,8 @@ class WhatsAppNoticesJson(TypedDict):
     fixes: list[DueFixJson]
     password_changed_at: str | None  # ISO time of a password change on the web; None if none
     report_replies: list[DueReplyJson]
+    # The changed-terms message, whole and in their language (D106); None when none is owed.
+    terms_notice: str | None
 
 
 class SignUpShown(Protocol):
@@ -201,8 +203,8 @@ class WhatsApp:
         return signed
 
     async def notices(self, user_id: str) -> WhatsAppNoticesJson:
-        """The admin's fixes and a password change owed to a WhatsApp-only person, marked
-        told as they come (D89, D92)."""
+        """The admin's fixes, report replies, a password change and the changed-terms notice
+        owed to a WhatsApp-only person, marked told as they come (D89, D98, D92, D106)."""
         response = await self._client.call("POST", f"/v1/people/{user_id}/whatsapp/notices")
         response.raise_for_status()
         due: WhatsAppNoticesJson = response.json()

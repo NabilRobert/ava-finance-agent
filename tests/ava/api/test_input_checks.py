@@ -8,7 +8,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.content.tables import ledger_entries
 
 from ...conftest import Databases
-from ...support.ava_client import CALLER_KEY, add_person, ava_client, headers
+from ...support.ava_client import CALLER_KEY, add_person, admin_headers, ava_client, headers
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 UNPROCESSABLE = 422
@@ -60,7 +60,7 @@ async def test_a_nul_character_in_any_stored_name_is_refused(databases: Database
             ),
             await client.patch(f"/v1/entries/{entry_id}", json=renamed, headers=CALLER),
             await client.post("/v1/people/telegram", json=person, headers=CALLER),
-            await client.post("/v1/businesses", json=business, headers=CALLER),
+            await client.post("/v1/businesses", json=business, headers=admin_headers()),
         ]
     assert [response.status_code for response in responses] == [UNPROCESSABLE] * len(responses)
 
@@ -83,7 +83,7 @@ async def test_names_of_only_spaces_are_refused(databases: Databases) -> None:
             "/v1/entries/drafts/form", json=_form(me, transaction_name="   "), headers=headers()
         )
         business = await client.post(
-            "/v1/businesses", json={"user_id": str(me), "name": "   "}, headers=CALLER
+            "/v1/businesses", json={"user_id": str(me), "name": "   "}, headers=admin_headers()
         )
     assert (entry.status_code, business.status_code) == (UNPROCESSABLE, UNPROCESSABLE)
 

@@ -4,7 +4,8 @@ The session lives in a signed, HTTP-only cookie (Starlette's SessionMiddleware):
 Ava's user id, the Telegram id, and a CSRF token. A newcomer who hasn't accepted
 the agreement yet (D35) has no user id: the cookie holds their verified Telegram
 id and name instead, or, for a newcomer by email (D94), the address their code proved,
-and only the agreement's routes and signing out accept it.
+and only the agreement's routes and signing out accept it. A Sign in code for an inbox on
+no account opens nothing: the cookie keeps the address, signed out, for "Create an account".
 A session lasts a week from signing in, however often it's used (D22): Starlette re-signs
 the cookie on every answer, so its own max_age counts from the last visit, and a copied
 cookie would never end. `signed_in_at` is the moment of signing in, and every check of the
@@ -36,6 +37,14 @@ SESSION_WEEK_SECONDS = 7 * 24 * 60 * 60  # then sign in with Telegram again (D22
 SIGNUP_WINDOW_SECONDS = 30 * 60
 SIGNUP_EMAIL = "signup_email"  # the session key holding a newcomer's proven address
 SIGNUP_LANGUAGE = "signup_language"  # and the language their page was in
+# Signing in with an inbox or a Telegram on no account keeps it here, signed out, for the
+# page's "Create an account". Apart from a newcomer's keys (SIGNUP_EMAIL, telegram_user_id) so
+# nothing reads it as one: only the two sign-up routes under /api/login turn it into one.
+NO_ACCOUNT_EMAIL = "no_account_email"
+NO_ACCOUNT_LANGUAGE = "no_account_language"
+NO_ACCOUNT_TELEGRAM_ID = "no_account_telegram_id"
+NO_ACCOUNT_DISPLAY_NAME = "no_account_display_name"
+NO_ACCOUNT_USERNAME = "no_account_username"
 AVA_HEADER_VALUE = "ava"
 
 
@@ -81,18 +90,95 @@ def start_newcomer_session(request: Request, login: TelegramLogin) -> str:
     return csrf_token
 
 
-def start_email_newcomer_session(request: Request, email: str, language: str) -> str:
+@dataclass(frozen=True)
+class NoAccountEmail:
+    """An inbox a Sign in code proved, on no account, kept until "Create an account"."""
+
+    email: str
+    language: str
+    proven_at: int  # when the code proved it: the sign-up window counts from here
+
+
+def start_email_newcomer_session(
+    request: Request, email: str, language: str, proven_at: int | None = None
+) -> str:
     """A session for a newcomer by email whose code proved an inbox on no account (D94);
     returns its CSRF token. Like a Telegram newcomer's, the cookie is all there is until they
-    accept: Ava keeps nothing of theirs yet."""
+    accept: Ava keeps nothing of theirs yet. `proven_at` is None when the code proved the
+    inbox in this request; a kept address passes its own, so waiting before "Create an
+    account" doesn't stretch the window, and Ava checks the real moment of proof (bug 85)."""
     request.session.clear()
     csrf_token = secrets.token_urlsafe(CSRF_TOKEN_BYTES)
     request.session.update(
         {SIGNUP_EMAIL: email, SIGNUP_LANGUAGE: language},
         csrf_token=csrf_token,
-        signed_in_at=int(time.time()),
+        signed_in_at=proven_at or int(time.time()),
     )
     return csrf_token
+
+
+def _keep_signed_out(request: Request, kept: dict[str, str | int | None]) -> None:
+    """Signs out and keeps a proof for "Create an account". The time goes in `signed_in_at`,
+    as for a newcomer, because the week check (`drop_expired_session`) clears a session
+    without one, and /api/me runs it. With no user id, Telegram id or SIGNUP_EMAIL, every
+    check still reads the session as signed out."""
+    request.session.clear()
+    request.session.update(kept, signed_in_at=int(time.time()))
+
+
+def _is_within_signup_window(proven_at: object) -> bool:
+    return isinstance(proven_at, int) and time.time() - proven_at < SIGNUP_WINDOW_SECONDS
+
+
+def keep_no_account_email(request: Request, email: str, language: str) -> None:
+    """An address a Sign in code proved, on no account."""
+    _keep_signed_out(request, {NO_ACCOUNT_EMAIL: email, NO_ACCOUNT_LANGUAGE: language})
+
+
+def take_no_account_email(request: Request) -> NoAccountEmail | None:
+    """The kept address, used once: a session that kept one is cleared whatever the answer.
+    None when none is kept, it's older than `SIGNUP_WINDOW_SECONDS`, or WEB_SIGNUP_ON is off."""
+    if NO_ACCOUNT_EMAIL not in request.session:
+        return None  # some other session: leave it as it is
+    email = request.session.get(NO_ACCOUNT_EMAIL)
+    language = request.session.get(NO_ACCOUNT_LANGUAGE)
+    proven_at = request.session.get("signed_in_at")
+    request.session.clear()
+    if not (isinstance(email, str) and isinstance(language, str) and isinstance(proven_at, int)):
+        return None
+    if not (_is_within_signup_window(proven_at) and web_state(request).settings.web_signup_on):
+        return None
+    return NoAccountEmail(email, language, proven_at)
+
+
+def keep_no_account_telegram(request: Request, login: TelegramLogin) -> None:
+    """A login Telegram signed, on no account, from Sign in."""
+    kept: dict[str, str | int | None] = {
+        NO_ACCOUNT_TELEGRAM_ID: login.telegram_user_id,
+        NO_ACCOUNT_DISPLAY_NAME: login.display_name,
+        NO_ACCOUNT_USERNAME: login.username,
+    }
+    _keep_signed_out(request, kept)
+
+
+def take_no_account_telegram(request: Request) -> TelegramLogin | None:
+    """The kept login, used once, like `take_no_account_email`; None when none is kept or it's
+    older than `SIGNUP_WINDOW_SECONDS`. WEB_SIGNUP_ON isn't asked: Telegram newcomers (D35)
+    came before web sign-up and never depended on it."""
+    if NO_ACCOUNT_TELEGRAM_ID not in request.session:
+        return None  # some other session: leave it as it is
+    telegram_user_id = request.session.get(NO_ACCOUNT_TELEGRAM_ID)
+    display_name = request.session.get(NO_ACCOUNT_DISPLAY_NAME)
+    username = request.session.get(NO_ACCOUNT_USERNAME)
+    proven_at = request.session.get("signed_in_at")
+    request.session.clear()
+    if not (isinstance(telegram_user_id, int) and isinstance(display_name, str)):
+        return None
+    if not _is_within_signup_window(proven_at):
+        return None
+    return TelegramLogin(
+        telegram_user_id, display_name, username if isinstance(username, str) else None
+    )
 
 
 def proven_email(request: Request) -> str | None:

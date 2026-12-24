@@ -7,11 +7,25 @@
 // In its reset way (`isReset`, from "Forgot password?"; D92) the code comes with a new
 // password, which saves it and signs in. The code, and a reset's password, are checked here
 // first (lib/signinSchemas.ts, D93); the server's minimum length still refuses a short one.
+// A right code from Sign in for an inbox no account uses opens nothing: the page says so and
+// offers Create an account or another email (NoAccount, the Sign in / Create choice). Any
+// other refusal says what went wrong in the page's failure words, rather than nothing.
 import { ArrowRight, Clock, Mail } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
-import { BAD_ADDRESS, GONE, loginWithEmailCode, numberIn, resetPassword, WRONG, type CodeSent } from '@/lib/emailSignin'
+import {
+  BAD_ADDRESS,
+  emailFailureMessage,
+  GONE,
+  isNoAccount,
+  loginWithEmailCode,
+  numberIn,
+  resetPassword,
+  signUpWithProvenEmail,
+  WRONG,
+  type CodeSent,
+} from '@/lib/emailSignin'
 import { checkForm, codeForm, newPasswordForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
 import type { Lang } from '@/lib/preferences'
 import { useCodeRequest } from '@/lib/useCodeRequest'
@@ -22,12 +36,15 @@ import NoteBox from '../ui/NoteBox.vue'
 import PasswordField from '../ui/PasswordField.vue'
 import TurnstileBox from '../ui/TurnstileBox.vue'
 import GateNote from './GateNote.vue'
+import NoAccount from './NoAccount.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
 
 // A short pause before a second code, so a slow email isn't chased by another. The server's
 // own limit (3 codes in 15 minutes) still holds behind it.
 const RESEND_WAIT_SECONDS = 60
 const SECONDS_PER_MINUTE = 60
+// The refusals this page has its own words for: a wrong code, a gone one, a short password.
+const REFUSALS_WITH_WORDS = [WRONG, GONE, BAD_ADDRESS]
 
 const props = defineProps<{
   email: string
@@ -35,6 +52,7 @@ const props = defineProps<{
   siteKey: string
   isReset?: boolean
   isSignUpOn?: boolean // every address was sent a code, so the page can say so (D94)
+  isSignUp?: boolean // true on the Create an account way: an inbox on no account starts one
 }>()
 // code-sent: "Send again" sent a new code, so SignIn keeps the step from now (bug 102).
 const emit = defineEmits<{ 'signed-in': []; 'change-email': []; 'code-sent': [sent: CodeSent] }>()
@@ -43,6 +61,8 @@ const current = ref<CodeSent>(props.sent) // a new code may come with new number
 const code = ref('')
 const triesLeft = ref<number | null>(null) // set only after a wrong code, for its warning
 const isExpired = ref(false)
+const signInProblem = ref('') // empty unless the code was refused for a reason without words here
+const hasNoAccount = ref(false) // a Sign in code proved an inbox that no account uses
 const isSigningIn = ref(false)
 const isResent = ref(false)
 const resendIn = ref(RESEND_WAIT_SECONDS)
@@ -56,6 +76,10 @@ const codeWords = computed(() => problemWords(t, codeCheck.value, { digits: curr
 const passwordWords = computed(
   () => problemWords(t, passwordCheck.value) || (isPasswordShort.value ? t('email.reset.tooShort') : ''),
 )
+const headKey = computed(() => {
+  if (hasNoAccount.value) return 'email.way.noAccountHead'
+  return props.isReset ? 'email.reset.head' : 'email.code.head'
+})
 const isComplete = computed(
   () => code.value.length === current.value.code_digits && (!props.isReset || newPassword.value !== ''),
 )
@@ -82,6 +106,8 @@ function noteRefusal(error: unknown): void {
   const isWrong = error instanceof ApiError && error.status === WRONG
   triesLeft.value = isWrong ? numberIn(error, 'tries_left') : null
   isExpired.value = (error instanceof ApiError && error.status === GONE) || triesLeft.value === 0
+  const hasWords = error instanceof ApiError && REFUSALS_WITH_WORDS.includes(error.status)
+  signInProblem.value = hasWords ? '' : emailFailureMessage(error)
 }
 
 // The code to send, cleaned; null when it or a reset's new password is refused (each says why).
@@ -103,16 +129,24 @@ async function signIn(): Promise<void> {
   try {
     const language = locale.value as Lang
     if (props.isReset) await resetPassword(props.email, typedCode, newPassword.value, language)
-    else await loginWithEmailCode(props.email, typedCode, language)
+    else await loginWithEmailCode(props.email, typedCode, language, props.isSignUp)
     emit('signed-in')
   } catch (error) {
     isSigningIn.value = false
+    hasNoAccount.value = isNoAccount(error)
+    if (hasNoAccount.value) return // the code is spent: the boxes give way to the two ways on
     noteRefusal(error)
     if (isPasswordShort.value) return // the code is still good: only the password changes
     code.value = ''
     await nextTick() // the boxes come back on before they can take focus
     codeBoxes.value?.focus()
   }
+}
+
+// The inbox kept after "no account" ran out of time, so its code is as good as gone.
+function onNoAccountGone(): void {
+  hasNoAccount.value = false
+  isExpired.value = true
 }
 
 async function sendAgain(): Promise<void> {
@@ -122,6 +156,7 @@ async function sendAgain(): Promise<void> {
   emit('code-sent', sent)
   isExpired.value = false
   triesLeft.value = null
+  signInProblem.value = ''
   isResent.value = true
   startWait()
 }
@@ -131,17 +166,26 @@ async function sendAgain(): Promise<void> {
   <WelcomeLayout
     hides-about-link
     compact
-    :kicker="$t('email.code.kicker')"
-    :head="$t(isReset ? 'email.reset.head' : 'email.code.head')"
+    :kicker="$t(hasNoAccount ? 'signin.kicker' : 'email.code.kicker')"
+    :head="$t(headKey)"
   >
-    <div class="flex flex-col gap-3.5">
-      <template v-if="isExpired">
+    <div class="flex flex-col gap-3.5 short:gap-2.5">
+      <NoAccount
+        v-if="hasNoAccount"
+        :text="$t('email.way.noAccount', { email })"
+        :other-label="$t('email.way.tryAnother')"
+        :sign-up="signUpWithProvenEmail"
+        @signed-in="emit('signed-in')"
+        @other="emit('change-email')"
+        @gone="onNoAccountGone"
+      />
+      <template v-else-if="isExpired">
         <GateNote kind="gone" :text="$t('email.code.expired')" data-test="code-expired" />
         <button type="button" class="btn btn-primary" :disabled="!canSend" @click="sendAgain">
           <BusyLabel :busy="isSending" :label="$t('email.code.newCode')" :busy-label="$t('email.start.sending')" />
         </button>
       </template>
-      <form v-else class="flex flex-col gap-3.5" data-test="code-form" @submit.prevent="signIn">
+      <form v-else class="flex flex-col gap-3.5 short:gap-2.5" data-test="code-form" @submit.prevent="signIn">
         <i18n-t
           :keypath="isSignUpOn && !isReset ? 'email.code.sent' : 'email.code.sentIfKnown'"
           tag="p"
@@ -165,6 +209,7 @@ async function sendAgain(): Promise<void> {
             @complete="signIn"
           />
           <FieldProblem v-if="triesLeft !== null" :text="$t('email.code.wrong', { tries: triesLeft })" />
+          <FieldProblem v-else-if="signInProblem" :text="signInProblem" data-test="sign-in-problem" />
           <FieldProblem v-else-if="codeWords" :text="codeWords" />
         </div>
         <PasswordField
@@ -202,10 +247,17 @@ async function sendAgain(): Promise<void> {
         <NoteBox kind="info" :text="$t('email.code.spam')" />
       </form>
       <FieldProblem v-if="resendProblem" :text="resendProblem" />
-      <button type="button" class="flex w-fit items-center gap-2 text-[15px] text-muted" @click="emit('change-email')">
+      <!-- no account has its own "Try another email", so this one would say the same twice -->
+      <button
+        v-if="!hasNoAccount"
+        type="button"
+        class="flex w-fit items-center gap-2 text-[15px] text-muted"
+        @click="emit('change-email')"
+      >
         <Mail class="size-4" aria-hidden="true" />{{ $t('email.code.changeEmail') }}
       </button>
-      <TurnstileBox ref="turnstile" :site-key="siteKey" @token="onToken" />
+      <!-- only "Send again" spends its token, and no account offers none -->
+      <TurnstileBox v-if="!hasNoAccount" ref="turnstile" :site-key="siteKey" @token="onToken" />
     </div>
   </WelcomeLayout>
 </template>

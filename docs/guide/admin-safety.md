@@ -83,8 +83,9 @@ types `kopi 25000` to the bot. Later the daily summary job runs.
    `frozen_at` is set), then `block` and `delete`. The admin's own row offers nothing.
 2. `web/src/components/admin/ApprovedPeople.vue: confirm` runs when the admin confirms.
    Freeze is in `REASONED_ACTIONS`, so the confirm box (`ui/ConfirmBox.vue`) asks for a
-   note of up to `MAX_FREEZE_REASON = 200` characters. The admin types "asked to pause
-   while travelling". The component emits `act` with the reason.
+   note of up to `MAX_FREEZE_REASON = 200` characters. A counter under the field shows
+   how many are used; past the limit it turns red and says why Freeze waits
+   (`adminPeople.reasonTooLong`). The admin types "asked to pause while travelling". The component emits `act` with the reason.
 3. `web/src/pages/AdminPage.vue: act` calls `lib/adminPeople.ts: sendAction`, which posts
    `{ reason }` to `/api/admin/people/<Rina's id>/freeze`. Afterwards it reloads the
    list, so the row shows what Ava now holds.

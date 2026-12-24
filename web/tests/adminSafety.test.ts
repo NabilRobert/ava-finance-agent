@@ -45,7 +45,7 @@ const ADMIN: ApprovedPerson = { ...PERSON, user_id: 'a1', who: 'a1a1a1', is_you:
 function serve(people: ApprovedPerson[]): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/admin/activity') throw new Error('no activity here')
-    if (path === '/api/admin/people') return { people, newest_version: 5, grace_days: 3, block_grace_days: 7 }
+    if (path === '/api/admin/people') return { people, required_version: 5, grace_days: 3, block_grace_days: 7 }
     if (path === '/api/admin/blocked-list') return { count: 2 }
     return { users: [], businesses: [], members: [] }
   })

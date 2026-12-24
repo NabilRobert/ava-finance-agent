@@ -7,6 +7,7 @@
 import { Send } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { handle } from '@/lib/person'
 import { monthsFrom } from '@/lib/chart'
 import { periodLabel } from '@/lib/dateRange'
 import { monthName } from '@/lib/dates'
@@ -24,7 +25,7 @@ const SHIMMER_STEP_SECONDS = 0.2 // each empty bar shimmers a beat after the one
 
 const { t, locale } = useI18n()
 const kicker = computed(() => t('home.leftMonth', { month: monthName(locale.value, currentMonth()) }))
-const bot = computed(() => (session.me?.bot_username ? `@${session.me.bot_username}` : 'bot Yosan'))
+const bot = computed(() => handle(session.me?.bot_username) ?? t('signin.botFallback'))
 const zero = computed(() => formatMoney(0))
 const months = computed(() =>
   monthsFrom(addMonths(currentMonth(), 1 - MONTHS_SHOWN), MONTHS_SHOWN).map((month) =>

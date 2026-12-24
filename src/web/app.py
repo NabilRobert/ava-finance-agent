@@ -56,6 +56,7 @@ from web.routes import (
     receipts,
     reports,
     sheet,
+    sign_up,
     signin,
     whatsapp,
 )
@@ -109,6 +110,7 @@ ROUTE_MODULES = (
     account,
     signin,
     email,
+    sign_up,
     code_report,
     agreement,
     entries,

@@ -38,7 +38,7 @@ function signedIn(me: Partial<Me>): void {
     if (path === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
     if (path === '/api/businesses') return { businesses: [] }
     if (path === '/api/admin/approvals') return { users: [], businesses: [], members: [] }
-    if (path === '/api/admin/people') return { people: [], newest_version: 4 }
+    if (path === '/api/admin/people') return { people: [], required_version: 5 }
     if (path === '/api/admin/activity') return QUIET_WEEK
     return { entries: [], totals_minor_units: {}, is_truncated: false, since: '2026-01-01', months: [] }
   })

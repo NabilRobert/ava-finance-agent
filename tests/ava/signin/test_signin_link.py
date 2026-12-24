@@ -148,3 +148,21 @@ async def test_signing_in_with_a_link_sends_the_sign_in_notice(web: Web) -> None
     link = await _link(web)
     await web.browser.post("/api/login/link", json=_posted(link), headers=FROM_AVA)
     assert [told[0] for told in web.told_with_buttons] == [PERSON_ID]
+
+
+async def test_a_link_signs_in_as_its_person_over_another_session(web: Web) -> None:
+    """Bug 118: a browser already signed in as someone else ends up signed in as the link's
+    person, with a fresh session; the page shows the link's code page while signed in."""
+    client = AvaClient(web.ava, CALLER_KEY)
+    first = await client.person(4343, "Other", "other", accepting=Accepting(CURRENT_VERSION))
+    assert first.user_id is not None
+    first_link = await client.signin_link(first.user_id)
+    await web.browser.post("/api/login/link", json=_posted(first_link), headers=FROM_AVA)
+    before = (await web.browser.get("/api/me")).json()
+    response = await web.browser.post(
+        "/api/login/link", json=_posted(await _link(web)), headers=FROM_AVA
+    )
+    after = (await web.browser.get("/api/me")).json()
+    assert response.status_code == 200
+    assert (before["username"], after["username"]) == ("other", "tester")
+    assert after["csrf_token"] != before["csrf_token"]

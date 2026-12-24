@@ -29,6 +29,9 @@ type ServedMap = dict[tuple[str, str], list[Route]]
 
 # The person's rights while frozen: changing or deleting what they have, their settings,
 # a report to the operator, and unlinking a chat. Everything else that changes is refused.
+# The assets switch is a correction both ways: on records nothing and sends nothing out,
+# and it can cancel a pending holdings deletion. The sheet's "on" is a SWITCHES "record"
+# instead, because it starts writes to Google, the use a Freeze pauses (D102).
 CORRECTIONS: set[Route] = {
     ("POST", "/v1/people/{user_id}/assets"),  # switching assets on or off
     ("PATCH", "/v1/categories/{category_id}"),

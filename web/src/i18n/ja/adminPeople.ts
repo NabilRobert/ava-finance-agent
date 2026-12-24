@@ -35,6 +35,7 @@ export default {
     frozen: '凍結中',
     frozenSince: '{when} から凍結中',
     reason: '理由（あなたにだけ表示）',
+    reasonTooLong: '理由は {max} 文字までです',
   },
   blockedList: {
     title: 'ブロックリスト',

@@ -18,10 +18,8 @@ UNREGISTERED_TELEGRAM_ID = 777001  # a Telegram id on someone who hasn't accepte
 
 async def _approved_business(client: httpx.AsyncClient, owner_id: uuid.UUID) -> str:
     body = {"user_id": str(owner_id), "name": "Warung Test"}
-    made = await client.post("/v1/businesses", json=body, headers=CALLER)
+    made = await client.post("/v1/businesses", json=body, headers=admin_headers())
     business_id = str(made.json()["business_id"])
-    path = f"/v1/admin/approvals/businesses/{business_id}"
-    await client.post(path, json={"approve": True}, headers=admin_headers())
     return business_id
 
 

@@ -4,9 +4,11 @@ Polling needs no public HTTPS address, so the bot runs on a laptop or behind
 the VPS's firewall; a webhook can replace it at deployment (slice 7).
 
     ava-bot run    # needs TELEGRAM_BOT_TOKEN, AVA_CALLER_KEY and a running Ava (AVA_URL)
+    ava-bot tell-terms [--dry-run]    # once after a deploy: the terms notice (D106)
 """
 
 import asyncio
+from typing import Annotated
 
 import httpx
 import typer
@@ -17,6 +19,7 @@ from aiogram.types import BotCommand
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
+from ava_client.terms_notice import AnotherRunInProgress
 from bot import assets, buttons, connect_chat, decisions, handlers, replies, sheet, signin
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
@@ -29,6 +32,7 @@ from bot.reports import COMMAND, reports_router
 from bot.settings import BotSettings
 from bot.sheet_notices import run_lost_sheet_notices
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
+from bot.tell_terms import owed_counts, report_lines, tell_terms
 from bot.typed_waits import end_waits_on_a_tap
 
 OTHER_LANGUAGES: tuple[Language, ...] = ("id", "ja")  # English is the list without a code
@@ -150,3 +154,35 @@ def run() -> None:
     finally:
         if provider is not None:
             provider.shutdown()
+
+
+async def _tell_terms(settings: BotSettings, is_dry_run: bool) -> None:
+    caller_key = _required(settings.caller_key, "AVA_CALLER_KEY")
+    # None: a dry run, which only reads Yosan and needs no Telegram token.
+    token = None if is_dry_run else _required(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
+    async with httpx.AsyncClient(base_url=settings.ava_url) as http:
+        client = AvaClient(http, caller_key)
+        for line in await owed_counts(client):
+            typer.echo(line)
+        if token is None:
+            return
+        bot = Bot(token)
+        try:
+            report = await tell_terms(bot, client)
+        except AnotherRunInProgress:
+            typer.echo("another run is in progress: nothing sent; try again once it ends", err=True)
+            raise typer.Exit(code=1) from None
+        finally:
+            await bot.session.close()
+        for line in report_lines(report):
+            typer.echo(line)
+
+
+@app.command("tell-terms")
+def tell_terms_command(
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print who is owed it; send nothing.")
+    ] = False,
+) -> None:
+    """Tell everyone owed it, once, that the terms changed (D106); run by hand after a deploy."""
+    asyncio.run(_tell_terms(BotSettings(), is_dry_run=dry_run))

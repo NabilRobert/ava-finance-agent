@@ -36,7 +36,8 @@ September. They open Logs, pick Dewi, tick "problems only", then scroll down.
    `web/src/lib/api.ts: urlFor`, so an open end simply isn't sent.
 5. **The request.** The browser calls
    `GET /api/admin/activity/history?user_id=…&only_problems=true&since=…&until=…` on the
-   web back end. There is no `limit` in it: the web back end fills that in (step 7).
+   web back end. There is no `limit` in it, and the web adds none, so Ava picks the size
+   (step 9).
 6. **The web back end checks the admin.** `src/web/sessions.py: signed_in` reads the
    session cookie and sets `is_admin` only when the session's Telegram id equals
    `settings.admin_telegram_id`. `src/web/routes/business.py: activity_history` then calls
@@ -44,7 +45,7 @@ September. They open Logs, pick Dewi, tick "problems only", then scroll down.
    "the admin console is for the admin only".
 7. **The web back end forwards to Ava.** `_activity_from_ava` validates the query with its
    own `HistoryFilter` (`src/web/routes/business.py`), dumps it (`model_dump(exclude_none=True)`,
-   so `limit=50` always goes along), and adds `viewer_user_id` = the admin's own user id
+   so a limit nobody gave is left out), and adds `viewer_user_id` = the admin's own user id
    from the session. That id lets Ava show the admin's own runs in full. It sends the call
    through `src/ava_client/__init__.py: AvaClient.call` with the `X-Admin-Key` header
    (`admin_headers`) on top of the usual caller key.
@@ -54,7 +55,7 @@ September. They open Logs, pick Dewi, tick "problems only", then scroll down.
    `hmac.compare_digest` (401 if wrong, 503 if Ava has no admin key set). Every Ava route
    also needs `X-Caller-Key` (`shared.py: caller_only`).
 9. **Ava checks the filter.** `src/ava/api/activity.py: HistoryFilter` (a Pydantic model)
-   checks the values: `limit` 1 to 200, `kind` must be a real `RequestKind`, dates must
+   checks the values: `limit` 1 to 200 (`HISTORY_PAGE`, 50, when none was sent), `kind` must be a real `RequestKind`, dates must
    carry a time zone (`AwareDatetime`), and `has_whole_cursor` refuses a cursor with only
    one of its two halves (422). `history` then builds an
    `src/ava/activity/overview.py: ActivityQuery`. Unlike the dashboard, `since` may be
@@ -110,7 +111,7 @@ sequenceDiagram
     participant DB as requests (index 0062)
     Page->>Web: GET /api/admin/activity/history?user_id&only_problems&since&until
     Web->>Web: signed_in + admin_only (session's Telegram id)
-    Web->>Ava: GET /v1/admin/activity/history + limit=50, viewer_user_id, X-Admin-Key
+    Web->>Ava: GET /v1/admin/activity/history + viewer_user_id, X-Admin-Key
     Ava->>Ava: admin_only (X-Admin-Key), HistoryFilter checks
     Ava->>Q: page_of(ActivityQuery)
     Q->>DB: WHERE filters ORDER BY started_at DESC, request_id DESC LIMIT 50
@@ -166,9 +167,10 @@ sequenceDiagram
 
 ## Where to change things
 
-- **To change how many rows a page holds,** edit the web back end's default:
-  `src/web/routes/business.py: HistoryFilter.limit` (it is always sent). Ava's
-  `HISTORY_PAGE` in `src/ava/api/activity.py` only matters for callers that send no limit.
+- **To change how many rows a page holds,** edit `HISTORY_PAGE` in
+  `src/ava/api/activity.py`. The web sends no limit of its own, so that one constant sizes
+  the page (`src/web/routes/business.py: HistoryFilter`). Proses Yosan's window is
+  `WINDOW_REQUESTS` there.
 - **To change how far a category page reads,** edit `CATEGORY_SCAN` in
   `src/ava/activity/category.py`.
 - **To change how many empty category pages are read before stopping,** edit

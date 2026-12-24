@@ -1,10 +1,13 @@
 """The admin's routes (D23, D78, D79): a second key, held by the web back end and the bot."""
 
 import uuid
+from datetime import UTC, datetime
 
 import httpx
 
 from ava.agreement import CURRENT_VERSION
+from ava.metadata.vocabulary import ApprovalStatus
+from ava.people.businesses import create_business
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person, admin_headers, ava_client
@@ -35,18 +38,23 @@ async def test_the_admin_routes_need_the_admin_key(databases: Databases) -> None
     assert (without.status_code, wrong.status_code, caller_only.status_code) == (401, 401, 401)
 
 
-async def test_only_new_businesses_wait_for_the_admin(databases: Databases) -> None:
+async def test_only_a_business_from_before_d105_waits_for_the_admin(
+    databases: Databases,
+) -> None:
     owner_id = await add_person(databases.app)
+    async with databases.app.begin() as connection:
+        await create_business(
+            connection, owner_id, "Toko", datetime.now(UTC), ApprovalStatus.PENDING
+        )
     async with ava_client(databases.app) as client:
         await _newcomer(client)
         await client.post(
             "/v1/businesses",
-            json={"user_id": str(owner_id), "name": "Toko"},
-            headers={"X-Caller-Key": CALLER_KEY},
+            json={"user_id": str(owner_id), "name": "Warung"},
+            headers=admin_headers(),
         )
         waiting = (await client.get("/v1/admin/approvals", headers=admin_headers())).json()
-    assert waiting == {"businesses": [waiting["businesses"][0]]}
-    assert waiting["businesses"][0]["name"] == "Toko"
+    assert [business["name"] for business in waiting["businesses"]] == ["Toko"]
 
 
 async def test_blocking_works_once(databases: Databases) -> None:

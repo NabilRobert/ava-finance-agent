@@ -188,9 +188,10 @@ flowchart TD
    `signin/ConnectTelegram.vue` instead of the waiting note. While web sign-up is on
    (`/api/me` says `web_signup`, passed in as `isSignUpOn`), it also shows WhatsApp's
    `signin/ConnectWhatsAppOption.vue` (D87); once its code is out, the page keeps asking
-   `/api/me` even after the Telegram link runs out, and done says WhatsApp is connected. Once the link is opened it
-   asks `/api/me` every `CHECK_EVERY_MS` until the account is let in, then shows whose
-   Telegram it is. Only the bot sees a refusal and says it there; on the page the link
+   `/api/me` even after the Telegram link runs out, and done says WhatsApp is connected. From the moment the link
+   is made (not a click on Open Telegram, since the QR code and Copy link need none: bug 121)
+   it asks `/api/me` every `CHECK_EVERY_MS` until the account is let in or the link runs
+   out, then shows whose Telegram it is. Only the bot sees a refusal and says it there; on the page the link
    runs out and a new one can be made (D83).
    **Afterwards, on Account:** `account/SignInSecurity.vue` reads
    `GET /api/account/sign-in-ways` (email, password set or not, the password's minimum,
@@ -321,7 +322,8 @@ flowchart TD
    (`lib/dateRange.ts: rangeForGrain`; by year, everything since the first
    entry). Its data loads through `lib/spanChart.ts: useSpanChart`.
    **Usaha** (`pages/BusinessesPage.vue`): the admin makes a business on the
-   brand card (`components/businesses/BusinessCreate.vue`), the rows show each
+   brand card (`components/businesses/BusinessCreate.vue`), which works at once and is
+   refused to anyone else by both servers (D105), the rows show each
    business with the person's place in it (`BusinessRow.vue`,
    `lib/businessLook.ts`) and an owner's invite link (`InviteLink.vue`).
    **Aset** (`pages/AssetsPage.vue`, D51–D58): listed in the sidebar and under More
@@ -335,8 +337,8 @@ flowchart TD
    opens `AddHoldingSheet.vue` (checks in `lib/holdingForm.ts`), a row opens
    `HoldingDrawer.vue`, and switching off with delete walks `AssetsDeleteSheet.vue`
    (`lib/holdingDeletion.ts`) from Account's `AssetsAccountSection.vue`.
-   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the new
-   businesses waiting (people need no approval since D78; the page is redrawn
+   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the
+   businesses from before D105 still waiting (people need no approval since D78; the page is redrawn
    from the sign-in boards), the count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
    where a decision Ava refused keeps its row with "Coba lagi"), the people
    approved, and on a desktop the graders and Proses Yosan's last 7 days.

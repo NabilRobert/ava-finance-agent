@@ -28,6 +28,7 @@ from ava.metadata.vocabulary import RequestKind
 
 MAX_HOURS = 24 * 7  # a week: the dashboard looks back, the history goes further
 MAX_REQUESTS = 200
+WINDOW_REQUESTS = 50  # the dashboard's window: the newest few, at a glance
 HISTORY_PAGE = 50  # a page of the history: a screen or two, a quick read
 MAX_CATEGORY_CHARS = 40  # the category columns' width (content/tables.py)
 
@@ -48,7 +49,7 @@ class RunFilter(BaseModel):
 
 class ActivityFilter(RunFilter):
     hours: int = Field(default=24, ge=1, le=MAX_HOURS)
-    limit: int = Field(default=50, ge=1, le=MAX_REQUESTS)
+    limit: int = Field(default=WINDOW_REQUESTS, ge=1, le=MAX_REQUESTS)
 
 
 class HistoryFilter(RunFilter):

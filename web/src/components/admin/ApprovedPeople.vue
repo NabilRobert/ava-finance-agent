@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The people on the admin's list, newest first (boards AdminPhone, DesktopAdmin, AdminSuccess):
 // their tag (or the admin's own name, marked "Anda"), user id, when they joined, and the
-// agreement version they accepted, in the accent colour when it isn't the newest, so it's
-// clear who still owes it. Names stay with their owner, as the privacy notice says. newId:
+// agreement version they accepted, in bold accent when it's below the one Ava requires (or
+// they accepted none), so it's clear who still owes it; a later correction isn't owed (D49,
+// bug 117). Names stay with their owner, as the privacy notice says. newId:
 // the person just approved, who drops in on the income tint with their name marked.
 // The safety tools (D91): a blocked person is marked, a pending deletion shows its day, and
 // each row's menu asks for a confirm here before `act` goes to the page. A frozen person
@@ -17,6 +18,7 @@ import {
   TYPED_ACTIONS,
   actionsFor,
   isTheirOwnDeletion,
+  owesAgreement,
   type SafetyAction,
 } from '@/lib/adminPeople'
 import { dayWithYear } from '@/lib/month'
@@ -26,7 +28,7 @@ import type { ApprovedPerson } from '@/lib/types'
 
 const props = defineProps<{
   people: ApprovedPerson[]
-  newestVersion: number
+  requiredVersion: number // the agreement version a person must have accepted to be let in
   newId?: string
   graceDays: number
   blockGraceDays: number
@@ -90,7 +92,11 @@ function confirm(note: string): void {
           data-test="frozen-badge"
           >{{ $t('adminPeople.frozen') }}</span
         >
-        <span class="ml-auto" :class="person.agreement_version === newestVersion ? '' : 'font-bold text-plum-ink'">
+        <span
+          class="ml-auto"
+          :class="{ 'font-bold text-plum-ink': owesAgreement(person, requiredVersion) }"
+          data-test="agreement-version"
+        >
           {{
             person.agreement_version ? $t('admin.agreed', { version: person.agreement_version }) : $t('admin.notAgreed')
           }}
@@ -125,6 +131,7 @@ function confirm(note: string): void {
         :typed-label="$t('adminPeople.typeToConfirm', { word: person.who })"
         :note-label="REASONED_ACTIONS.includes(asking.action) ? $t('adminPeople.reason') : undefined"
         :note-max="MAX_FREEZE_REASON"
+        :note-too-long="$t('adminPeople.reasonTooLong', { max: MAX_FREEZE_REASON })"
         @confirm="confirm"
         @cancel="asking = null"
       />

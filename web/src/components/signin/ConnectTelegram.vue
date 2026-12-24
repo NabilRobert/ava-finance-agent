@@ -2,8 +2,11 @@
 // Connect Telegram (D73; boards ConnectTelegram, ConnectTelegramDone): an email sign-up links
 // a chat before Yosan lets it in. The page makes a one-time t.me link; the bot asks there
 // with the masked email, and on Connect the account is let in (D78). Only the bot sees the
-// answer, so once the link is opened this page asks /api/me every few seconds until the
-// account is let in, then says whose Telegram it now has. A refusal (Not me, or a Telegram
+// answer, so while the link works this page asks /api/me every few seconds until the
+// account is let in, then says whose Telegram it now has. It asks from the moment the link
+// is made, not from a click on Open Telegram: the QR code, Copy link, Telegram Web and the
+// message by hand reach the bot without any click here, and the page stayed on Connect
+// until a reload (bug 121). A refusal (Not me, or a Telegram
 // with its own account) is told by the bot itself; here the link runs out and a new one can
 // be made (D83). The link's minutes come from the server. While web sign-up is on (D94),
 // WhatsApp is offered under it as the first chat instead (D87): its code keeps this page
@@ -31,7 +34,10 @@ type Step = 'loading' | 'ready' | 'waiting' | 'expired' | 'failed' | 'done'
 const CHECK_EVERY_MS = 3000 // often enough to feel immediate, light on a small server
 const MS_PER_MINUTE = 60_000
 
-const props = defineProps<{ isSignUpOn?: boolean }>() // WEB_SIGNUP_ON: WhatsApp is offered
+// isSignUpOn: WEB_SIGNUP_ON, so WhatsApp is offered. sessionKey: the session's CSRF token,
+// which changes only when this browser signs in afresh (bug 118: another tab used a /web
+// link); undefined leaves that check out.
+const props = defineProps<{ isSignUpOn?: boolean; sessionKey?: string }>()
 const emit = defineEmits<{ connected: []; left: [] }>()
 const { t } = useI18n()
 const step = ref<Step>('loading')
@@ -70,6 +76,7 @@ async function makeLink(): Promise<void> {
     return
   }
   step.value = 'ready'
+  startChecking()
   expiry = setTimeout(expire, link.value.minutes * MS_PER_MINUTE)
 }
 
@@ -78,9 +85,9 @@ function expire(): void {
   step.value = 'expired'
 }
 
+// Opening the link only shows the wait: the page is already asking.
 function startWaiting(): void {
   step.value = 'waiting'
-  startChecking()
 }
 
 function startWaitingForWhatsApp(): void {
@@ -92,9 +99,10 @@ function startWaitingForWhatsApp(): void {
 async function checkConnected(): Promise<void> {
   try {
     const me = await getJson<Me>('/api/me')
-    if (!me.signed_in) {
-      // Signed out or cancelled in another tab (bug 116): this link is dead, so stop asking
-      // and let the parent show sign-in.
+    const isAnotherSession = props.sessionKey !== undefined && me.csrf_token !== props.sessionKey
+    if (!me.signed_in || isAnotherSession) {
+      // Signed out or cancelled in another tab (bug 116), or signed in there as someone else
+      // (bug 118): this page is no longer theirs, so stop asking and let the parent reload.
       stopTimers()
       emit('left')
       return

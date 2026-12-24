@@ -184,7 +184,7 @@ describe('the code page', () => {
     vi.mocked(email.loginWithEmailCode).mockResolvedValue(SIGNED_IN)
     const page = await codePage()
     await typeCode(page, '482931')
-    expect(email.loginWithEmailCode).toHaveBeenCalledWith(RINA, '482931', 'en')
+    expect(email.loginWithEmailCode).toHaveBeenCalledWith(RINA, '482931', 'en', false) // a sign-in, not a sign-up
     expect(page.emitted('signed-in')).toHaveLength(1)
   })
 

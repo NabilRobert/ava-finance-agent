@@ -4,6 +4,30 @@
 export default {
   email: {
     field: { label: 'メール', placeholder: "name{'@'}email.com" },
+    // サインインか登録かの選択と、それぞれからの戻り方(サインイン/アカウント作成)。
+    way: {
+      chooseKicker: 'ようこそ',
+      chooseHead: 'サインイン、またはアカウントを作成。',
+      signIn: 'サインイン',
+      create: 'アカウントを作成',
+      createKicker: 'アカウントを作成',
+      createHead: 'ノートを始めましょう。',
+      haveAccount: 'すでにアカウントをお持ちですか?',
+      newHere: 'Yosanは初めてですか?',
+      back: '戻る',
+      createTelegram: 'Telegramで始める',
+      noAccountHead: 'アカウントがありません',
+      noAccount: '{email} を使うYosanアカウントはありません。',
+      noAccountTelegram: 'このTelegramを使うYosanアカウントはありません。',
+      tryAnother: '別のメールを試す',
+      // 選択画面の「Yosan とは」（WhatYosanIs）。About ページが言うことだけ。
+      about: {
+        lead: 'Yosan は、チャットで書けるお金のノートです。',
+        chat: 'Telegram や Web で、支出と収入をチャットで記録',
+        see: 'お金の行き先が見え、いつでも質問できます',
+        yours: 'データはあなたのもの。いつでも削除できます',
+      },
+    },
     start: {
       continue: 'メールで続ける',
       usePassword: 'パスワードを使う',

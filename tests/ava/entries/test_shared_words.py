@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 
 from ava.content.tables import category_words, shared_category_words, users
 from ava.entries.shared_words import rebuild_shared_words
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.businesses import create_business
 
 from ...conftest import Databases
@@ -111,8 +112,8 @@ async def test_one_person_with_two_businesses_is_still_one_person(databases: Dat
     """Bug 65: a business's words come from its members, so only people count."""
     rina = await add_person(databases.app)
     async with databases.owner.begin() as connection:
-        shop = await create_business(connection, rina, "Toko Rina", NOW)
-        stall = await create_business(connection, rina, "Warung Rina", NOW)
+        shop = await create_business(connection, rina, "Toko Rina", NOW, ApprovalStatus.PENDING)
+        stall = await create_business(connection, rina, "Warung Rina", NOW, ApprovalStatus.PENDING)
         for kind, owner_id in (("user", rina), ("business", shop), ("business", stall)):
             await connection.execute(
                 category_words.insert().values(

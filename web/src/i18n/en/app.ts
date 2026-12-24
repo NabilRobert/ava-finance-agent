@@ -134,6 +134,14 @@ const app: typeof appId = {
     },
     onlyYouLong: 'Only you read your entries',
     madeBy: 'Made by {name}', // {name} links to the maker's site (lib/maker.ts)
+    botFallback: 'the Yosan bot', // the bot, when the server gives no @username
+    keepSession: 'Keep my current sign-in', // leaving a /web link's page while signed in (bug 118)
+    // A /web link opened while signed in (bug 120): whose session it replaces, so a link
+    // passed on by someone else can't sign the person out of their own account unnoticed.
+    switchWarning: "You're signed in as {current}. This code signs you in as {other} instead.",
+    switchWarningUnnamed: "You're already signed in. This code signs you in as {other} instead.",
+    anotherAccount: 'another account',
+    switchButton: 'Switch to this account',
     notYou: 'Not you? Sign in with another account',
     onlyYou: 'Only you read it',
     freeTest: 'Free during the test',

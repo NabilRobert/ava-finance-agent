@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from ava.content.tables import businesses, memberships, pending_deletions, users
 from ava.deletion.owners import BLOCK_GRACE
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.businesses import create_business, create_invite
 from bot import replies
 from bot.decision_lines import EN
@@ -135,7 +136,9 @@ def _all_buttons(talk: Conversation) -> list[str]:
 
 async def _new_business(databases: Databases, owner_id: uuid.UUID) -> uuid.UUID:
     async with databases.app.begin() as connection:
-        return await create_business(connection, owner_id, "Warung", datetime.now(UTC))
+        return await create_business(
+            connection, owner_id, "Warung", datetime.now(UTC), ApprovalStatus.PENDING
+        )
 
 
 async def _invite_from(talk: Conversation) -> str:

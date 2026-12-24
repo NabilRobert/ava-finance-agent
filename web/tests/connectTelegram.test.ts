@@ -1,7 +1,7 @@
 // Connect Telegram (D73, D83; boards ConnectTelegram, ConnectTelegramDone): a one-time link
 // to the bot, a wait while the bot asks, the Telegram it now has, and a new link once the
-// old one runs out or couldn't be made; the link for another device (bug 113) and a way out
-// (bug 111).
+// old one runs out or couldn't be made; the link for another device (bug 113), a way out
+// (bug 111), and leaving once another tab is signed in as someone else (bug 118).
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectTelegram from '@/components/signin/ConnectTelegram.vue'
@@ -45,14 +45,28 @@ describe('connecting Telegram', () => {
     expect(page.find('[data-test=about-link]').exists()).toBe(false)
   })
 
-  it('waits for the bot only once the link is opened', async () => {
+  it('shows the wait once the link is opened', async () => {
     const page = await openConnect()
-    await vi.advanceTimersByTimeAsync(10_000)
-    expect(api.getJson).not.toHaveBeenCalled()
+    expect(page.find('[data-test=connect-waiting]').exists()).toBe(false)
     await page.get('[data-test=open-telegram]').trigger('click')
-    await vi.advanceTimersByTimeAsync(3_000)
     expect(page.find('[data-test=connect-waiting]').exists()).toBe(true)
+  })
+
+  // Bug 121: the QR code, Copy link and the rest reach the bot with no click on this page.
+  it('moves on when the bot lets the account in, with no click on Open Telegram', async () => {
+    const page = await openConnect()
+    vi.mocked(api.getJson).mockResolvedValue(LET_IN)
+    await vi.advanceTimersByTimeAsync(3_000)
     expect(api.getJson).toHaveBeenCalledWith('/api/me')
+    expect(page.get('[data-test=connect-done]').text()).toContain('Rina Wulandari')
+  })
+
+  it('stops asking once the link runs out, with no click on Open Telegram', async () => {
+    await openConnect()
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    const asked = vi.mocked(api.getJson).mock.calls.length
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(vi.mocked(api.getJson).mock.calls.length).toBe(asked)
   })
 
   it('says whose Telegram it is once the bot lets the account in', async () => {
@@ -84,6 +98,20 @@ describe('connecting Telegram', () => {
     const asked = vi.mocked(api.getJson).mock.calls.length
     await vi.advanceTimersByTimeAsync(30_000)
     expect(vi.mocked(api.getJson).mock.calls.length).toBe(asked)
+  })
+
+  // Bug 118: another tab used a /web link, so this browser is now someone else's session.
+  it('stops asking and leaves once another tab signs in as someone else', async () => {
+    const page = mount(ConnectTelegram, { props: { sessionKey: 'pending-session' } })
+    await flushPromises()
+    await page.get('[data-test=open-telegram]').trigger('click')
+    vi.mocked(api.getJson).mockResolvedValue({ ...STILL_WAITING, csrf_token: 'pending-session' })
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(page.emitted('left')).toBeUndefined() // the same session keeps waiting
+    vi.mocked(api.getJson).mockResolvedValue({ ...LET_IN, csrf_token: 'main-session' })
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(page.emitted('left')).toHaveLength(1)
+    expect(page.find('[data-test=connect-done]').exists()).toBe(false) // not "connected as"
   })
 
   // Bug 111: the page always has a way out.

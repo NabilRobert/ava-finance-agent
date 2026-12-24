@@ -856,6 +856,14 @@ the server's domain is set.
   in an access log, a `Referer` or a link preview. The bot also turns
   previews off, and the page spends the token only when the person taps
   "Sign in to Ava", so an app that opens links by itself spends nothing.
+- **Opened while signed in, the link still wins (bug 118).** The page once dropped
+  the token if the browser was signed in, which left a pending web sign-up stuck on
+  Connect Telegram with no way to its main account. Now it shows the code page; the code
+  signs in as the link's person and replaces the session (the same person's own link
+  just signs them in again). "Keep my current sign-in" leaves it, and so does a used or
+  expired link, whose page says so. The token still comes off the address bar and the
+  history, so Back doesn't bring it back. A second tab still on Connect Telegram sees
+  its session change and reloads instead of saying "connected as".
 - **Considered:** a tunnel with a public domain for local testing (a third
   party sees the traffic, and the domain changes); a login code typed on the
   web (one more step, same security); dropping the button (Arthur kept it).
@@ -2537,8 +2545,9 @@ and "sign out everywhere", and Connect Telegram's link, stay: they aren't email 
 board had a ConnectTelegramRefused screen, but the web can't know about a "Not me" or a
 Telegram that already has its own account.
 
-**Decision.** Once the link is opened, the page asks `/api/me` every 3 seconds until the
-account is let in (D78), then shows whose Telegram it now has. The bot tells a refusal
+**Decision.** While the link works, the page asks `/api/me` every 3 seconds until the
+account is let in (D78; from the moment the link is made since bug 121, as the QR code
+and Copy link reach the bot with no click on the page), then shows whose Telegram it now has. The bot tells a refusal
 itself, in the words it already has. On the page the link runs out after the server's
 minutes and a new one can be made. The page's button and steps use the bot's own words
 ("Hubungkan Telegram", "Hubungkan"), not the board's "Buka Telegram" and "Jawab Ya", so the
@@ -3536,7 +3545,10 @@ deletes it, so it can't be that pause.
   sheet off, reports, account deletion and Unfreeze keep working: they're the person's
   rights, as agreement v8 promises ("read, correct, download or delete"). New entries,
   holdings, kinds and categories, and questions wait. A sweep test, reading Ava's routers, holds every changing
-  route to `record` unless listed as a correction or an on/off switch.
+  route to `record` unless listed as a correction or an on/off switch. Switching assets on
+  is a correction, while switching the sheet on is `record`: assets on records nothing and
+  sends nothing out (and can cancel a pending holdings deletion), but the sheet on starts
+  writes to Google, which is the use a Freeze pauses.
 - The daily summary, sheet writes, the price refresh and sheet notices skip a frozen
   person. The 90-day purges keep running; nothing is scheduled for deletion.
 - The person is told once at Freeze and once at Unfreeze on Telegram, sees one fixed line
@@ -3657,3 +3669,125 @@ by its missing email (rejected: accounts from before Telegram sign-in are pendin
 chat and no email too, and must never be purged, bug 66); listing pending sign-ups on the
 Admin page with a Cancel action (left for later: with Cancel and the handover, a person can
 free their own address).
+
+## D105: Only the admin creates a business, and it works at once (amends D79) (settled 2026-12-24)
+
+**Context.** Since D79 anyone could create a business, which then waited for the admin's
+approval. The web already showed the create form to the admin alone (`businesses.adminOnly`),
+but `POST /api/businesses` and Ava's `POST /v1/businesses` still accepted anyone.
+
+**Decision.** Creating a business is the admin's, on both servers. The web route refuses
+anyone else with 403 (`src/web/routes/business.py: new_business`, `admin_only`) and sends
+the admin key; Ava's route needs that key (`src/ava/api/people.py: new_business`,
+`dependencies=[Depends(admin_only)]`, 401 without it). The admin owns the business they
+make, and it is approved as it is made: asking the admin to approve their own business would
+be a step with no check. So no "waiting for approval" notice goes to Telegram any more
+(`business_notice` and `business_buttons` are gone). The approval flow stays for a business
+made before D105 that still waits: the Admin page's approvals, and the buttons on its old
+notice (`src/bot/decisions.py: on_business`). Joiners still wait for the owner (D79).
+Non-admins keep the `adminOnly` note and join by invite link.
+
+Agreement v8 says the operator "approves each new business". That is still true in effect,
+since no business exists without the operator, but the words describe the old flow. It is
+not a new use of data, so it needs no re-acceptance (D49); the next agreement version
+should say the operator creates each business.
+
+**Considered.** Keeping the approval step for the admin's own businesses (rejected: the
+admin would approve themselves); letting the admin create a business for someone else to
+own (left for later: no one needs it yet, and the admin can invite them as a member).
+
+## D106: A changed agreement is told once in chat, when a run is started by hand (settled 2026-12-24)
+
+(D105 is the loose-ends batch's, for admin-only businesses.)
+
+**Context.** v8 needs no fresh acceptance (D100), so the agreement says existing people are
+told once, in What's new. What's new is only on the web, and it remembers what was seen in
+the browser alone (`ava-seen-release` in localStorage), so the server can't tell who read
+it. Someone who uses only Telegram or WhatsApp never hears of v8.
+
+**Decision.**
+- One short message per person, in their language: the date, the four biggest changes in
+  a line each (open sign-up with daily limits, chat kept 90 days, the record of what Yosan
+  did with each message, responsibility for what you enter and upload), that these
+  describe how Yosan already works and nothing needs doing, and the /terms link. No button
+  accepts anything. The texts are `notices/texts/terms_changed/v8.<language>.md`, approved
+  word for word; Turnstile is left out (it touches only web email sign-up, and /terms has
+  it).
+- **Who:** approved; accepted the version they must have (one who owes the agreement reads
+  the new text there); never accepted v8 (who did has read it); never told v8; not frozen
+  (D102) and not in the deletion grace period, so a blocked person is out too. Someone
+  with both chats hears on Telegram.
+- **The record:** `users.terms_told_version` (migration 0066), the newest version told in
+  chat. `agreement_acceptances` and `feature_choices` were not reused: one is legal
+  acceptance and the other opt-ins, and a "told" row in either would misstate what the
+  person did. A later version that needs no acceptance is told the same way with new texts.
+- **Nothing goes out by itself.** `ava-bot tell-terms`, run by hand on the server after a
+  deploy (Jakarta morning), never on deploy or on a schedule:
+  1. it queues the notice for every WhatsApp-only person owed it
+     (`users.terms_notice_queued_version`); Yosan never writes first there (D89), so their
+     next reply carries it and marks them told, like the admin's fixes;
+  2. it pages through the Telegram people owed it and sends each, one a second (Telegram
+     allows about 30), and marks each told after the send. A chat that refused for good
+     is marked too, as for the daily summary; "try later" is left for a re-run. A re-run
+     tells only those not yet marked, so nobody hears it twice. Each page starts after
+     the last user id of the one before, so people left for a re-run never fill the pages
+     and stop the run (bug 119); the report ends with how many are still owed it.
+  `--dry-run` prints how many are owed it, by chat and language, and sends nothing.
+- **One run at a time.** Two runs at once would both send. A run takes a row in
+  `terms_notice_runs` (migration 0067) before it sends and deletes it at the end; a second
+  run is refused with "another run is in progress" and sends nothing. A Postgres advisory
+  lock alone can't be held across the run's HTTP calls, so it only guards taking the row.
+  Each page renews the row; a row not renewed for ten minutes (`RUN_LEASE`) belongs to a
+  run that died, and the next run takes over. A run also checks it still holds the row
+  before each send, so one that only stalled stops instead of sending the rest of a page
+  the new run will send too.
+- **Known limits,** accepted for a run started by hand and watched:
+  - if marking someone told fails after their send, the run stops, and a re-run tells
+    them again;
+  - someone whose Telegram is gone for good is marked told; they are not moved to
+    WhatsApp, even if they have it;
+  - downgrading 0066 drops who was told, so a later run tells everyone again;
+  - a run that dies keeps the next one out for up to ten minutes.
+- The link is Ava's `AVA_WEB_URL` + `/terms`, so Ava writes the whole message once for both
+  chats.
+
+**Considered.** Sending on deploy (rejected: a deploy that is rolled back would already
+have told everyone, and the text needs the operator's go); a scheduled job (rejected: one
+run is enough, and a re-run is safe); writing first on WhatsApp (rejected: D89); keeping
+the text in the bot's and WhatsApp's own lines (rejected: two copies of approved words).
+
+## D107: Sign in never creates an account; the page asks first (settled 2026-12-24)
+
+**Context.** The sign-in page led with the email form, and with web sign-up on (D94) a
+right code for an inbox on no account went straight to the agreement. Someone who meant
+to sign in could open an account without noticing; the owner did, with his own email,
+because the way to sign in was hard to see.
+
+**Decision** (owner, 2026-12-24: "sign in should never create an account, you get
+directed to the sign up instead"):
+- **A choice comes first,** while email sign-in and web sign-up are both on: two equal
+  buttons, "Sign in" and "Create an account", with nothing chosen. Each way has Back to the
+  choice and a link to the other way. With sign-up off there is nothing to choose, so the
+  page stays as it was. The way is kept for the tab, like the code step.
+- **Sign in opens nothing.** A right email code for an inbox on no account answers 404
+  `no_account`, and a Telegram login Yosan doesn't know answers the same. The page says "No
+  Yosan account uses this email" (or "this Telegram") and offers Create an account or
+  another way. The server keeps the proven inbox, or the verified Telegram login, in this
+  browser's session for the sign-up window, so Create needs no second code and no second
+  tap. A kept proof works once per cookie: a copied cookie could replay it, as a copied
+  newcomer cookie can, and Ava's proof-time check on accepting covers both (bug 85).
+  Nothing reaches Ava's database until the agreement is accepted (D35, D94).
+- **Create an account** is the old flow: an email code (no password, since there is no
+  account yet) or Telegram, then the agreement and Connect.
+- **Where sign-up stays as it is:** the bot's /start in chat is a sign-up by nature (D35,
+  D78), and so is WhatsApp's (D89). A /web link always has an account behind it.
+- **Never-reveal holds (D97).** Asking for a code answers the same for every address. Only
+  someone holding that inbox's right code learns it has no account, as before. Telegram's
+  answer comes only after Telegram's signature proves the account.
+- **Boards.** SignIn, DesktopSignIn and SignInPassword show no choice step. It is built from
+  the existing card, buttons and GateNote rather than a new look, until a board is drawn.
+
+**Considered.** A sign-up link under the sign-in form (rejected: it is the quiet default
+that caused this); asking for the email first and branching on whether it exists
+(rejected: that tells anyone which addresses have accounts, against D97); a second code
+for Create after "no account" (rejected: the inbox was just proven, and codes are limited).

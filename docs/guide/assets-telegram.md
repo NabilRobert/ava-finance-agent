@@ -69,7 +69,14 @@ flowchart LR
    (`src/ava/deletion/restore_list.py: export_deleted`), and `ava deletions-reapply` removes
    holdings made before that time; its look without `--yes` exits 1 if any came back,
    which the restore drill relies on.
-8. **The export.** A person's ZIP gains `aset.csv` (with each holding's description)
-   and `aset-riwayat.csv`, each dated
-   amount valued with its own day's price and where that price came from
-   (`src/ava/holdings/export.py`).
+8. **The export.** A person's ZIP gains `aset.csv`, `aset-riwayat.csv` and `aset-likuid.csv`
+   (`src/ava/holdings/export.py: holdings_files`):
+   - `aset.csv` has each holding's description, its own liquid answer (`liquid_chosen`,
+     blank when it follows its kind) and what it counts as (`is_liquid`, from
+     `worth.py: is_liquid`). Both are blank for an owed holding, which is never liquid.
+   - `aset-riwayat.csv` has each dated amount, valued with its own day's price and where
+     that price came from.
+   - `aset-likuid.csv` (D103) lists each owned fixed kind with the person's answer and
+     `is_default` (whether it is Yosan's `LIQUID_KINDS` answer), then their own owned kinds
+     A to Z with their switch. Loans and owed own kinds have no switch, so they aren't listed.
+   Someone with no holdings gets none of the three.

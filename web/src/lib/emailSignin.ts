@@ -21,6 +21,10 @@ export const TAKEN = 409
 export const CHECK_FAILED = 403
 export const BAD_ADDRESS = 422
 export const NOT_READY = 503
+// A Sign in code that proved an inbox on no account (404 with this reason): the page offers
+// Create an account or another email, and nothing was opened (the Sign in / Create choice).
+export const NO_ACCOUNT_STATUS = 404
+export const NO_ACCOUNT_REASON = 'no_account'
 const SENDING_PAUSED = 'sending_paused' // a 503 reason: the sender refused for now
 // A web sign-up that connects no chat is deleted after this many days (Ava's
 // deletion/unconnected.py: UNCONNECTED_LIFETIME), so signing out keeps it that long.
@@ -73,8 +77,20 @@ export function askAddEmailCode(
   return postJson<CodeSent>('/api/account/email/code', body)
 }
 
-export function loginWithEmailCode(email: string, code: string, language: Lang): Promise<SignedIn> {
-  return signIn('/api/login/email', { email, code, language })
+// `isSignUp`: sent from Create an account, so an inbox on no account starts a newcomer
+// (D94). From Sign in it answers 404 `no_account` instead (isNoAccount), opening nothing.
+export function loginWithEmailCode(email: string, code: string, language: Lang, isSignUp = false): Promise<SignedIn> {
+  return signIn('/api/login/email', { email, code, language, is_sign_up: isSignUp })
+}
+
+export function isNoAccount(error: unknown): boolean {
+  return error instanceof ApiError && error.status === NO_ACCOUNT_STATUS && error.body.reason === NO_ACCOUNT_REASON
+}
+
+// "Create an account" after a Sign in code found no account: the server kept the inbox it
+// proved, for a few minutes, so no second code is needed. A 410 means that time ran out.
+export function signUpWithProvenEmail(): Promise<SignedIn> {
+  return signIn('/api/login/email/sign-up', {})
 }
 
 // Forgot password (D92): the emailed code sets the new password and signs in; every other

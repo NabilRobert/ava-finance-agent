@@ -201,7 +201,7 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
           <ApprovedPeople
             v-else
             :people="shownPeople"
-            :newest-version="approved.newest_version"
+            :required-version="approved.required_version"
             :new-id="newId"
             :grace-days="approved.grace_days"
             :block-grace-days="approved.block_grace_days"

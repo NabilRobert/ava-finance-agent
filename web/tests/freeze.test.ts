@@ -7,6 +7,7 @@ import { createMemoryHistory } from 'vue-router'
 import * as api from '@/lib/api'
 import App from '@/App.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
+import { MAX_FREEZE_REASON } from '@/lib/adminPeople'
 import { failureMessage } from '@/lib/failure'
 import { PAGES, pagesFor } from '@/lib/pages'
 import type { ApprovedPerson, Me } from '@/lib/types'
@@ -43,7 +44,7 @@ function serve(me: Partial<Me>, people: ApprovedPerson[] = []): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
     if (path === '/api/admin/activity') throw new Error('no activity here')
-    if (path === '/api/admin/people') return { people, newest_version: 8, grace_days: 3, block_grace_days: 7 }
+    if (path === '/api/admin/people') return { people, required_version: 5, grace_days: 3, block_grace_days: 7 }
     if (path === '/api/admin/blocked-list') return { count: 0 }
     if (path === '/api/businesses') return { businesses: [] }
     if (path === '/api/admin/approvals') return { users: [], businesses: [], members: [] }
@@ -150,5 +151,42 @@ describe('the admin’s Freeze', () => {
     await page.get('[data-test=confirm]').trigger('click')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/admin/people/p1/unfreeze')
+  })
+})
+
+describe('the Freeze reason box', () => {
+  const LIMIT = MAX_FREEZE_REASON
+
+  it('counts the reason against its limit', async () => {
+    const page = await openAdmin([PERSON])
+    await choose(page, 'freeze')
+    await page.get('[data-test=note]').setValue('asked by email')
+    expect(page.get('[data-test=note-count]').text()).toBe(`14 / ${LIMIT}`)
+    expect(page.find('[data-test=note-too-long]').exists()).toBe(false)
+  })
+
+  it('says why Freeze waits when the reason is over the limit', async () => {
+    const page = await openAdmin([PERSON])
+    await choose(page, 'freeze')
+    await page.get('[data-test=note]').setValue('x'.repeat(LIMIT + 1))
+    expect(page.get('[data-test=confirm]').attributes('disabled')).toBeDefined()
+    expect(page.get('[data-test=note-count]').text()).toBe(`${LIMIT + 1} / ${LIMIT}`)
+    expect(page.get('[data-test=note-too-long]').text()).toBe(`The reason can be at most ${LIMIT} characters`)
+  })
+
+  it('counts a reason of only spaces as empty, and waits for words', async () => {
+    const page = await openAdmin([PERSON])
+    await choose(page, 'freeze')
+    await page.get('[data-test=note]').setValue('    ')
+    expect(page.get('[data-test=note-count]').text()).toBe(`0 / ${LIMIT}`)
+    expect(page.get('[data-test=confirm]').attributes('disabled')).toBeDefined()
+  })
+
+  it('closes on Escape without freezing', async () => {
+    const page = await openAdmin([PERSON])
+    await choose(page, 'freeze')
+    await page.get('[data-test=confirm-box]').trigger('keydown', { key: 'Escape' })
+    expect(page.find('[data-test=confirm-box]').exists()).toBe(false)
+    expect(api.postJson).not.toHaveBeenCalled()
   })
 })

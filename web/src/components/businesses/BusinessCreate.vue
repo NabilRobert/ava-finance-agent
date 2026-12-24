@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // "Buat usaha", the admin's alone for now (D23; boards BusinessesAdmin, DesktopBusinesses,
 // BusinessesSuccess, DesktopBusinessesError): on the brand card, the name and Buat in the
-// accent colour. Under it, how approval works; once made, a check and "Dibuat…" in the
-// income colour; if Ava refused, why (ProblemNote), with Buat breathing to try again.
+// accent colour. Under it, that it works at once (D105); once made, a check and "Dibuat…" in
+// the income colour; if Ava refused, why (ProblemNote), with Buat breathing to try again.
 import { Check } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { postJson } from '@/lib/api'

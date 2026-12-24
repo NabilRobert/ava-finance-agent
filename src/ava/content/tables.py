@@ -155,6 +155,11 @@ users = Table(
     # When a pending email sign-up with no chat was cancelled (bugs 111, 112): its email is
     # gone already, and the daily purge deletes the row. None for every other account.
     Column("signup_cancelled_at", DateTime(timezone=True), nullable=True),
+    # A changed agreement told once in chat (D106): the newest version this person was told
+    # about (None: never), and one waiting for a WhatsApp-only person's next reply (None:
+    # nothing waits).
+    Column("terms_told_version", Integer, nullable=True),
+    Column("terms_notice_queued_version", Integer, nullable=True),
     CheckConstraint(
         "frozen_reason IS NULL OR frozen_at IS NOT NULL", name="users_frozen_reason_needs_freeze"
     ),

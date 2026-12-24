@@ -11,7 +11,6 @@ from aiogram import Bot
 from ava_client import AvaClient
 from bot.app import build_dispatcher
 from bot.people import BotContext
-from bot.replies import business_notice
 
 from ..conftest import Databases
 from ..support.ava_client import CALLER_KEY, jpeg
@@ -167,7 +166,7 @@ async def test_a_receipt_opens_in_the_page_and_is_deleted(web: Web, admin: Web) 
 
 
 async def _admins_business(admin: Web) -> str:
-    """A business the admin makes, waiting for approval."""
+    """A business the admin makes, which works at once (D105)."""
     made = await admin.browser.post(
         "/api/businesses", json={"name": "Warung"}, headers=admin.change_headers()
     )
@@ -175,26 +174,21 @@ async def _admins_business(admin: Web) -> str:
     return str(made.json()["business_id"])
 
 
-async def test_a_business_waits_then_shares_an_invite_link(admin: Web) -> None:
+async def test_the_admins_new_business_shares_an_invite_link_at_once(admin: Web) -> None:
     business_id = await _admins_business(admin)
     path = f"/api/businesses/{business_id}/invites"
-    too_early = await admin.browser.post(path, headers=admin.change_headers())
-    await approve_everyone(admin)
     link = (await admin.browser.post(path, headers=admin.change_headers())).json()["link"]
-    assert business_notice("Warung") in admin.notices
-    assert too_early.status_code == 403
     assert link.startswith("https://t.me/ava_test_bot?start=join_")
+    assert all("Warung" not in notice for notice in admin.notices)  # nothing waits for them
 
 
-async def test_anyone_can_create_a_business_and_the_admin_hears(web: Web, admin: Web) -> None:
+async def test_someone_who_is_not_the_admin_cannot_create_a_business(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
     made = await web.browser.post(
         "/api/businesses", json={"name": "Toko Rina"}, headers=web.change_headers()
     )
-    assert made.status_code == 200
-    assert business_notice("Toko Rina") in web.notices
-    listed = (await web.browser.get("/api/businesses")).json()["businesses"]
-    assert [business["name"] for business in listed] == ["Toko Rina"]
+    assert made.status_code == 403
+    assert (await web.browser.get("/api/businesses")).json()["businesses"] == []
 
 
 async def test_nobody_reads_a_business_they_are_not_in(web: Web, admin: Web) -> None:

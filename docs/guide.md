@@ -187,9 +187,12 @@ them, it reports what it finds.
 | Email sender | Ava's way of mailing a sign-in code, and the one welcome email after a web sign-up (D99): Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Web sign-up switch | `WEB_SIGNUP_ON`, read by Ava and the web: whether an email on no account may open one (D94). Off by default and in no server file; it needs `EMAIL_SIGNIN_ON` too. Off, email never opens an account | `src/ava/settings.py`, `src/web/settings.py`, `src/ava/api/email_signup.py` |
-| Newcomer by email | Someone whose code proved an inbox on no account, while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
+| Sign in / Create choice | The first screen while email sign-in and web sign-up are on (D107): two equal buttons, under a few lines on what Yosan is (`WhatYosanIs.vue`; a short phone keeps the first line only). Sign in never opens an account; Create is the sign-up flow. Each way has Back and a link to the other, and the way is kept for the tab | `web/src/components/signin/SignInChoice.vue`, `SignInWays.vue`, `WhatYosanIs.vue`, `web/src/lib/signInWay.ts` |
+| No-account answer | A right Sign in code, or a Telegram login, for no account answers 404 `no_account` and opens nothing. The web keeps the proven inbox or login, signed out, for the sign-up window, so "Create an account" needs no second code or tap (D107) | `src/web/sessions.py: keep_no_account_email`, `src/web/routes/sign_up.py`, `web/src/components/signin/NoAccount.vue` |
+| Newcomer by email | Someone whose code proved an inbox on no account from Create an account (D107), while web sign-up is on: the web keeps the address in the session for 30 minutes until they accept the agreement, which opens their pending account (D94) | `src/web/sessions.py: proven_email`, `src/ava/signin/email_signup.py` |
 | Welcome email | The one email a web sign-up gets when accepting opens its account: the step left (connect a chat within 7 days), in the page's language and theme, sent after the account is committed and never twice; a refused or failed send is only logged (D99) | `src/ava/signin/welcome_email.py`, `src/ava/api/email_signup.py: _send_welcome` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/signin/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/deletion/unconnected.py` |
+| Changed-terms notice | A changed agreement that needs no acceptance, told once in chat (D106): `ava-bot tell-terms`, run by hand after a deploy, queues it for WhatsApp-only people's next reply and sends it on Telegram one a second; `--dry-run` only counts. `users.terms_told_version` keeps who was told | `src/ava/agreement/chat_notice.py`, `src/ava/api/terms_notice.py`, `src/bot/tell_terms.py` |
 | Cancel sign-up | Connect Telegram's way out (D104): the sign-up's email is freed and its sessions and connect codes end at once, and the next daily purge deletes the account. Adding that email to another account, with its code, cancels the sign-up the same way | `src/ava/signin/signup_cancel.py`, `web/src/components/signin/ConnectLeave.vue` |
 | Connect from another device | Connect Telegram's link for a computer without the app (D104, bug 113): a QR code, Copy link, Telegram Web, and `/start connect_<token>` to send by hand, folded behind "No Telegram on this device?" so the way out stays on screen (bug 115) | `web/src/components/signin/ConnectElsewhere.vue`, `src/bot/handlers.py: on_start` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
@@ -285,8 +288,8 @@ them, it reports what it finds.
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/ava/parsing/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/support/fake_telegram.py` |
-| Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/people/businesses.py`, `ava/api/people.py`, `src/bot/decisions.py` |
-| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
+| Business | Entries kept together for a shop or team. Only the admin makes one, and it works at once (D105); each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/people/businesses.py`, `ava/api/people.py`, `src/bot/decisions.py` |
+| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business, D105). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `ava/api/shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
 | Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `src/web/app.py` |
@@ -345,7 +348,7 @@ them, it reports what it finds.
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web` |
+| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
 | Button data | What a Telegram button carries when tapped, at most 64 bytes: one aiogram `CallbackData` class per kind, such as `save:<draft>` | `src/bot/button_data.py` |
 | Approved router | The bot's handlers only an approved person reaches, behind one check (an inner middleware) that replies once to anyone else | `src/bot/approval.py` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
@@ -369,6 +372,18 @@ them, it reports what it finds.
 
 ## Where to change things
 
+- **Change the Sign in / Create choice (D107):** the words are `email.way` in
+  `web/src/i18n/*/email.ts`; whether it shows is `hasChoice` in
+  `web/src/components/signin/SignIn.vue`; the no-account answers are in
+  `src/web/routes/email.py: _no_account_yet` and `src/web/routes/account.py: _no_account_yet`,
+  and Create after one in `src/web/routes/sign_up.py`.
+- **Tell a changed agreement in chat (D106):** the words are
+  `src/ava/notices/texts/terms_changed/v<version>.<language>.md` (the version told is the
+  agreement's current one, `TOLD_VERSION` in `src/ava/agreement/chat_notice.py`, which also
+  says who is owed it); the pace is `SECONDS_BETWEEN_SENDS` in `src/bot/tell_terms.py`. To
+  run it on the server: `ava-bot tell-terms --dry-run` for the counts, then
+  `ava-bot tell-terms`. One run goes at a time (`src/ava/agreement/notice_runs.py`); a
+  second one says "another run is in progress" and sends nothing.
 - **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
   `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
@@ -592,8 +607,10 @@ them, it reports what it finds.
   `src/ava/ask/answer_tables.py`; what the model is asked to write (brevity,
   `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in
   `src/ava/ask/prompts.py`.
-- **Approve businesses, Block someone:** the buttons under the admin's Telegram
-  notices (`src/bot/decisions.py`), or the Admin page of the web app. `ava people
+- **Approve a business from before D105, Block someone:** the buttons under the admin's
+  Telegram notices (`src/bot/decisions.py`), or the Admin page of the web app. **Change who
+  may make a business:** `src/web/routes/business.py: new_business` and
+  `src/ava/api/people.py: new_business` (D105). `ava people
   block <id>` blocks from the server. **Change how long a Block waits before deleting:**
   `BLOCK_GRACE` in `src/ava/deletion/owners.py`; the page's confirm reads it from the people list.
   **Change which tools a row offers:** `web/src/lib/adminPeople.ts: actionsFor`.

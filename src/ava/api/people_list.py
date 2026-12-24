@@ -23,7 +23,7 @@ from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.agreement import CURRENT_VERSION
+from ava.agreement import REQUIRED_VERSION
 from ava.api.people import admin_only
 from ava.api.shared import state_of
 from ava.content.tables import FROZEN_REASON_MAX, users
@@ -89,7 +89,9 @@ class PeopleListResponse(BaseModel):
     """The Admin page's list, with the numbers its notes and confirms show."""
 
     people: list[ListedPersonResponse]
-    newest_version: int  # the agreement's newest version, to show who still owes it
+    # The newest version that needs acceptance: a person below it (or with none) still owes
+    # it; a later correction doesn't (D49, bug 117).
+    required_version: int
     grace_days: int  # how long an asked-for deletion waits, with Undo
     block_grace_days: int  # how long a blocked person's data waits, with Unblock
 
@@ -134,13 +136,13 @@ def _refuse_own_account(user_id: uuid.UUID, action: AdminAction | None) -> None:
 async def people(
     request: Request, viewer_user_id: Annotated[uuid.UUID | None, Query()] = None
 ) -> PeopleListResponse:
-    """`viewer_user_id`: the admin's own id, whose name may show to them. The newest
-    agreement version comes along, so the page can show who still owes it."""
+    """`viewer_user_id`: the admin's own id, whose name may show to them. The agreement
+    version a person must have accepted comes along, so the page can show who still owes it."""
     async with state_of(request).engine.connect() as connection:
         listed = await listed_people(connection, viewer_user_id)
     return PeopleListResponse(
         people=[_listed_response(person) for person in listed],
-        newest_version=CURRENT_VERSION,
+        required_version=REQUIRED_VERSION,
         # So the page's confirms say how long each grace lasts without a number of their own.
         grace_days=GRACE_PERIOD.days,
         block_grace_days=BLOCK_GRACE.days,

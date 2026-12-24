@@ -8,7 +8,8 @@
 // password?" sends the same code and opens the code page in its reset way (D92). Both ways
 // check the form here first (lib/signinSchemas.ts, D93): a refused field says why and nothing
 // is sent, not even Cloudflare's token. `novalidate` keeps the browser's own email check, in
-// its own language, from showing before ours.
+// its own language, from showing before ours. On the Create way (`isSignUp`) there is no
+// account yet, so no password and no "Forgot password?": only a code.
 import { ArrowRight, KeyRound } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -22,12 +23,15 @@ import FieldProblem from '../ui/FieldProblem.vue'
 import PasswordField from '../ui/PasswordField.vue'
 import TurnstileBox from '../ui/TurnstileBox.vue'
 
-const props = defineProps<{ siteKey: string; startEmail?: string }>() // the last address, to fix a typo
+// startEmail: the last address, to fix a typo. isSignUp: the Create way, code only.
+const props = defineProps<{ siteKey: string; startEmail?: string; isSignUp?: boolean }>()
 const emit = defineEmits<{ 'code-sent': [email: string, sent: CodeSent, isReset: boolean]; 'signed-in': [] }>()
 const { t } = useI18n()
 const email = ref(props.startEmail ?? '')
 const password = ref('')
-const isPasswordWay = ref(false)
+const isPasswordChosen = ref(false)
+// Computed, so a switch to the Create way with the password open falls back to the code.
+const isPasswordWay = computed(() => isPasswordChosen.value && !props.isSignUp)
 const emailCheck = ref<CheckProblem>() // undefined while the address passes its check
 const passwordCheck = ref<CheckProblem>() // undefined while the password passes its check
 const emailWords = computed(() => problemWords(t, emailCheck.value))
@@ -62,7 +66,7 @@ function onCheckFailed(): void {
 }
 
 function useCodeWay(): void {
-  isPasswordWay.value = false
+  isPasswordChosen.value = false
   password.value = ''
   passwordProblem.value = ''
   passwordCheck.value = undefined
@@ -111,9 +115,11 @@ function onSubmit(): void {
       </button>
       <FieldProblem v-if="codeProblem" :text="codeProblem" data-test="code-problem" />
       <button
+        v-if="!isSignUp"
         type="button"
         class="flex w-fit items-center gap-2 text-[15px] text-plum-ink"
-        @click="isPasswordWay = true"
+        data-test="use-password"
+        @click="isPasswordChosen = true"
       >
         <KeyRound class="size-4" aria-hidden="true" />{{ $t('email.start.usePassword') }}
       </button>

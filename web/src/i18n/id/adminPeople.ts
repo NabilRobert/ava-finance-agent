@@ -36,6 +36,7 @@ export default {
     frozen: 'Dibekukan',
     frozenSince: 'Dibekukan sejak {when}',
     reason: 'Alasan (hanya Anda yang melihat)',
+    reasonTooLong: 'Alasan paling banyak {max} karakter',
   },
   blockedList: {
     title: 'Daftar blokir',

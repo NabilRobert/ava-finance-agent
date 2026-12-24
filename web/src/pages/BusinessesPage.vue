@@ -16,7 +16,7 @@ import ProblemNote from '@/components/ui/ProblemNote.vue'
 import StepList from '@/components/ui/StepList.vue'
 
 const { t } = useI18n()
-// Making a business is the admin's alone for now; the server refuses anyone else too.
+// Making a business is the admin's alone (D105); both servers refuse anyone else too.
 const isAdmin = computed(() => session.me?.is_admin === true)
 const problem = ref('')
 const newId = ref('')

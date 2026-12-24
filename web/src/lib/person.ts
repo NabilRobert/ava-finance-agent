@@ -17,3 +17,10 @@ export function initials(name: string | null | undefined): string {
 export function handle(username: string | null | undefined): string | null {
   return username ? `@${username}` : null
 }
+
+// "Rina Wulandari (@rinawu)", or whichever of the two there is; null with neither.
+export function nameWithHandle(name: string | null | undefined, username: string | null | undefined): string | null {
+  const at = handle(username)
+  if (name && at) return `${name} (${at})`
+  return name || at
+}

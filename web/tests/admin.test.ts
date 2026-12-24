@@ -37,7 +37,7 @@ function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/admin/activity') throw new Error('no activity here')
     if (path === '/api/admin/blocked-list') return { count: 0 }
-    return path === '/api/admin/people' ? { people, newest_version: 4, grace_days: 3, block_grace_days: 7 } : waiting
+    return path === '/api/admin/people' ? { people, required_version: 5, grace_days: 3, block_grace_days: 7 } : waiting
   })
 }
 
@@ -66,7 +66,7 @@ describe('the admin console', () => {
     expect(console.emitted('decided')).toHaveLength(1)
   })
 
-  it('lists the people approved, and who still owes the newest agreement', async () => {
+  it('lists the people approved with the agreement version each accepted', async () => {
     serveAdmin({ users: [], businesses: [], members: [] }, [
       { ...APPROVED, user_id: 'a1', who: 'a1a1a1', is_you: true, display_name: 'Sample Admin', agreement_version: 4 },
       { ...APPROVED, user_id: 'c3', who: 'c3c3c3', agreement_version: 2 },
@@ -87,6 +87,30 @@ describe('the admin console', () => {
     const console = mount(AdminView)
     await flushPromises()
     expect(console.get('[data-test=approved-username]').text()).toBe('@budi')
+  })
+})
+
+// Ava requires v5 (served above); later versions are corrections nobody has to accept (bug 117).
+describe('who still owes the agreement', () => {
+  async function versionShown(agreementVersion: number | null) {
+    serveAdmin({ users: [], businesses: [], members: [] }, [{ ...APPROVED, agreement_version: agreementVersion }])
+    const console = mount(AdminView)
+    await flushPromises()
+    return console.get('[data-test=agreement-version]')
+  }
+
+  it('is not someone who accepted the required version', async () => {
+    expect((await versionShown(5)).classes()).not.toContain('font-bold')
+  })
+
+  it('is someone who accepted a version below the required one', async () => {
+    expect((await versionShown(4)).classes()).toContain('font-bold')
+  })
+
+  it('is someone who accepted none', async () => {
+    const shown = await versionShown(null)
+    expect(shown.text()).toBe("Hasn't agreed")
+    expect(shown.classes()).toContain('font-bold')
   })
 })
 

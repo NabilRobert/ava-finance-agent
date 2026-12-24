@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from web.routes.business import ActivityFilter, HistoryFilter
+
 from ..conftest import Databases
 from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
 
@@ -54,3 +56,9 @@ async def test_the_history_s_cursor_reaches_ava_as_moments(admin: Web) -> None:
     ).json()
     assert first["requests"][0]["details"]["message"] == "roti 12rb"
     assert second["requests"][0]["details"]["message"] == "kopi 10rb"
+
+
+def test_a_page_the_admin_left_unsized_takes_avas_page_size() -> None:
+    """The web sends no limit of its own, so Ava's HISTORY_PAGE alone sizes the page."""
+    assert "limit" not in HistoryFilter().model_dump(exclude_none=True)
+    assert "limit" not in ActivityFilter().model_dump(exclude_none=True)

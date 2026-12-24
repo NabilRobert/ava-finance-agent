@@ -133,6 +133,10 @@ async def check_people(connection: AsyncConnection, admission: Admission, use: U
     if person is None or status != ApprovalStatus.APPROVED:
         raise RefusedError(RefusalReason.UNKNOWN_USER)
     # D35: a Telegram person must have accepted the newest agreement that needs it.
+    # Someone without Telegram is not checked here: WhatsApp (whatsapp/conversation.py)
+    # and the web (/api/me's needs_agreement) ask before they send anything, and everyone
+    # who joined that way accepted v7 or later. A version that raises REQUIRED_VERSION
+    # must drop the Telegram condition, or the core gate lets those people through.
     if person.telegram_user_id is not None and not person.has_accepted:
         raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
     if person.frozen_at is not None and use == "record":

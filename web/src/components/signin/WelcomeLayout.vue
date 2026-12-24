@@ -13,11 +13,20 @@
 // it fits with no page scroll: the card can shrink, and a long part inside it (the
 // agreement's text) scrolls in its own box while the buttons stay in view. A short screen
 // (the `short` variant in style.css) gets a smaller hero, no demo on a phone, no chips on a
-// desktop, and tighter spacing. A `mid` screen (under 960px) gets a shorter demo on a phone;
+// desktop, and tighter spacing. A `mid` screen (under 960px) gets a shorter demo and tighter
+// gaps on a phone (a 375x812 phone scrolled by up to 28px with the roomy ones);
 // on a desktop it gets the same smaller headline, no chips and a tighter card as a short one,
 // since a 1440x900 MacBook's Chrome window (790px) scrolled by up to 113px with the roomy
 // ones (bug 101), and a compact step (agreement, code, Connect) no headline at all: its card
-// names the step. Content that still can't fit lets the page scroll as before.
+// names the step. On a short desktop any step whose card names it (sign-in too) drops the
+// headline, as 1280x690 and 800x600 windows still scrolled with it. Content that still can't
+// fit lets the page scroll as before.
+// Dropped, the headline stays as a visually hidden h1 (sr-only, which takes no space), so a
+// screen reader still finds one h1 on every step (evidence 103).
+// Two traps cost those windows 32px more. Tailwind puts the custom height variants after
+// `md`, so a phone's `short:` value beats a desktop's plain `md:` one: the desktop needs its
+// own `short:md:` (the column's top padding). And an empty steps row still takes a gap, so it
+// renders only when a step fills the slot.
 import { Lock, Ticket } from 'lucide-vue-next'
 import AvaKite from '@/components/brand/AvaKite.vue'
 import AvaWordmark from '@/components/brand/AvaWordmark.vue'
@@ -64,7 +73,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         </template>
       </header>
       <section
-        class="flex min-h-0 min-w-0 flex-1 flex-col gap-7 px-6 pt-5 pb-3 short:gap-4 short:pt-4 md:px-0 md:pt-0 md:pb-0 mid:md:gap-4"
+        class="flex min-h-0 min-w-0 flex-1 flex-col gap-7 px-6 pt-5 pb-3 mid:gap-5 short:gap-4 short:pt-4 md:px-0 md:pt-0 md:pb-0 mid:md:gap-4 short:md:pt-0"
         data-test="welcome-column"
       >
         <div class="flex items-center justify-between gap-2 max-md:hidden">
@@ -74,7 +83,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
           keypath="signin.headline"
           tag="h1"
           class="m-0 mt-2 text-[58px] leading-[1.06] mid:mt-0 mid:text-[40px] short:text-[36px] max-md:hidden"
-          :class="{ 'mid:hidden': compact }"
+          :class="{ 'mid:sr-only': compact, 'short:sr-only': Boolean(head) }"
           data-test="welcome-headline"
           scope="global"
         >
@@ -93,9 +102,9 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
             $t('agreement.termsLink')
           }}</RouterLink>
         </div>
-        <div class="max-md:hidden"><slot name="steps" /></div>
+        <div v-if="$slots.steps" class="max-md:hidden" data-test="welcome-steps"><slot name="steps" /></div>
         <div
-          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:gap-3.5 mid:md:p-6"
+          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:gap-3.5 mid:md:p-6 short:md:p-5"
           :class="{ 'min-h-0': scrolls }"
           data-test="welcome-card"
         >

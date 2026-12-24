@@ -3,6 +3,30 @@
 export default {
   email: {
     field: { label: 'Email', placeholder: "name{'@'}email.com" },
+    // The choice before signing in or signing up, and each way's links back (Sign in / Create).
+    way: {
+      chooseKicker: 'Welcome',
+      chooseHead: 'Sign in, or create an account.',
+      signIn: 'Sign in',
+      create: 'Create an account',
+      createKicker: 'Create an account',
+      createHead: 'Start your notebook.',
+      haveAccount: 'Already have an account?',
+      newHere: 'New to Yosan?',
+      back: 'Back',
+      createTelegram: 'Start with Telegram',
+      noAccountHead: 'No account yet',
+      noAccount: 'No Yosan account uses {email}.',
+      noAccountTelegram: 'No Yosan account uses this Telegram.',
+      tryAnother: 'Try another email',
+      // What Yosan is, on the choice screen (WhatYosanIs). Only what the About page says.
+      about: {
+        lead: 'Yosan is a money notebook you fill in by chat.',
+        chat: 'Note spending and income by chat, on Telegram or the web',
+        see: 'See where your money goes, and ask about it any time',
+        yours: 'Your data stays yours: delete it any time',
+      },
+    },
     start: {
       continue: 'Continue with email',
       usePassword: 'Use a password',
