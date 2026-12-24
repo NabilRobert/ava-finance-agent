@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from ava.agreement import CURRENT_VERSION
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, ledger_entries, users
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.approvals import decide_business
 from ava.people.businesses import create_business, create_invite
 from bot import replies
@@ -180,7 +181,9 @@ async def _invite_token(databases: Databases) -> str:
     owner_id = await add_person(databases.app)
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
-        business_id = await create_business(connection, owner_id, "Warung", now)
+        business_id = await create_business(
+            connection, owner_id, "Warung", now, ApprovalStatus.PENDING
+        )
         await decide_business(connection, business_id, approve=True)
         token = await create_invite(connection, owner_id, business_id, now)
     assert token is not None

@@ -57,10 +57,10 @@ class AgreementAcceptedResponse(ResponseModel):
 
 
 class NewBusinessResponse(ResponseModel):
-    """A new business, waiting for the admin."""
+    """A new business, the admin's, approved as it is made (D105)."""
 
     business_id: str
-    business_status: Literal["pending"]
+    business_status: Literal["approved"]
 
 
 class BusinessResponse(ResponseModel):

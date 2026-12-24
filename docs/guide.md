@@ -285,8 +285,8 @@ them, it reports what it finds.
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/ava/parsing/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/support/fake_telegram.py` |
-| Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/people/businesses.py`, `ava/api/people.py`, `src/bot/decisions.py` |
-| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
+| Business | Entries kept together for a shop or team. Only the admin makes one, and it works at once (D105); each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/people/businesses.py`, `ava/api/people.py`, `src/bot/decisions.py` |
+| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business, D105). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `ava/api/shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
 | Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `src/web/app.py` |
@@ -592,8 +592,10 @@ them, it reports what it finds.
   `src/ava/ask/answer_tables.py`; what the model is asked to write (brevity,
   `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in
   `src/ava/ask/prompts.py`.
-- **Approve businesses, Block someone:** the buttons under the admin's Telegram
-  notices (`src/bot/decisions.py`), or the Admin page of the web app. `ava people
+- **Approve a business from before D105, Block someone:** the buttons under the admin's
+  Telegram notices (`src/bot/decisions.py`), or the Admin page of the web app. **Change who
+  may make a business:** `src/web/routes/business.py: new_business` and
+  `src/ava/api/people.py: new_business` (D105). `ava people
   block <id>` blocks from the server. **Change how long a Block waits before deleting:**
   `BLOCK_GRACE` in `src/ava/deletion/owners.py`; the page's confirm reads it from the people list.
   **Change which tools a row offers:** `web/src/lib/adminPeople.ts: actionsFor`.

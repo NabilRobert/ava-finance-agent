@@ -1,6 +1,7 @@
 """Only the admin (AVA_ADMIN_TELEGRAM_ID) reaches the admin console (D23): anyone else, even
 one who just made a business, gets 403 on every admin route and can't approve it or Block."""
 
+import uuid
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
@@ -34,20 +35,18 @@ async def _signed_in(web: Web) -> str:
     return str(found.json()["user_id"])
 
 
-async def _post_as(web: Web, path: str, body: dict[str, bool] | None = None) -> int:
+async def _post_as(web: Web, path: str, body: dict[str, bool | str] | None = None) -> int:
     response = await web.browser.post(path, json=body, headers=web.change_headers())
     return response.status_code
 
 
-async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web, admin: Web) -> None:
+async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web) -> None:
     user_id = await _signed_in(web)
-    made = await web.browser.post(  # anyone may make a business; it waits for the admin
-        "/api/businesses", json={"name": "Warung"}, headers=web.change_headers()
-    )
-    business_id = made.json()["business_id"]
+    business_id = uuid.uuid4()  # refused before Ava is asked, so no business need exist
     is_admin = (await web.browser.get("/api/me")).json()["is_admin"]
     approve = {"approve": True}
     statuses = [
+        await _post_as(web, "/api/businesses", {"name": "Warung"}),  # D105
         (await web.browser.get("/api/admin/approvals")).status_code,
         (await web.browser.get("/api/admin/activity")).status_code,
         (await web.browser.get("/api/admin/activity/history")).status_code,
@@ -72,8 +71,7 @@ async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web, admin:
     ]
     assert is_admin is False
     assert statuses == [FORBIDDEN] * len(statuses)
-    waiting = (await admin.browser.get("/api/admin/approvals")).json()
-    assert business_id in {business["business_id"] for business in waiting["businesses"]}
+    assert (await web.browser.get("/api/businesses")).json()["businesses"] == []
 
 
 async def test_the_admin_blocks_someone_and_their_session_ends(web: Web, admin: Web) -> None:

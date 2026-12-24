@@ -1,6 +1,6 @@
 """Ava's routes for businesses, the owner's joiners, and the admin's decisions (D23, 2.2).
 
-POST /v1/businesses                                   make a business; it waits for the admin
+POST /v1/businesses                                   the admin makes a business (D105)
 GET  /v1/businesses?user_id=                          the businesses a person belongs to
 POST /v1/businesses/{business_id}/invites             an owner's invite link token
 POST /v1/businesses/join                              someone opened an invite link
@@ -44,6 +44,7 @@ from ava.api.people_models import (
 )
 from ava.api.shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
 from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.approvals import (
     count_newcomers,
     decide_business,
@@ -100,10 +101,14 @@ class OwnerDecisionBody(DecisionBody):
     user_id: uuid.UUID  # the owner deciding
 
 
-@router.post("/v1/businesses", response_model=NewBusinessResponse)
+@router.post(
+    "/v1/businesses", response_model=NewBusinessResponse, dependencies=[Depends(admin_only)]
+)
 async def new_business(
     request: Request, body: NewBusinessBody, caller_key: CallerKey = None
 ) -> NewBusinessResponse | JSONResponse:
+    """Only the admin makes a business (D105, amending D79), so it is approved as it is
+    made: asking the admin to approve their own business would be a step with no check."""
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
@@ -111,8 +116,10 @@ async def new_business(
         )
         if refusal is not None:
             return refusal
-        business_id = await create_business(connection, body.user_id, body.name, datetime.now(UTC))
-    return NewBusinessResponse(business_id=str(business_id), business_status="pending")
+        business_id = await create_business(
+            connection, body.user_id, body.name, datetime.now(UTC), ApprovalStatus.APPROVED
+        )
+    return NewBusinessResponse(business_id=str(business_id), business_status="approved")
 
 
 @router.get("/v1/businesses", response_model=BusinessesResponse)

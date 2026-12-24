@@ -3657,3 +3657,29 @@ by its missing email (rejected: accounts from before Telegram sign-in are pendin
 chat and no email too, and must never be purged, bug 66); listing pending sign-ups on the
 Admin page with a Cancel action (left for later: with Cancel and the handover, a person can
 free their own address).
+
+## D105: Only the admin creates a business, and it works at once (amends D79) (settled 2026-12-24)
+
+**Context.** Since D79 anyone could create a business, which then waited for the admin's
+approval. The web already showed the create form to the admin alone (`businesses.adminOnly`),
+but `POST /api/businesses` and Ava's `POST /v1/businesses` still accepted anyone.
+
+**Decision.** Creating a business is the admin's, on both servers. The web route refuses
+anyone else with 403 (`src/web/routes/business.py: new_business`, `admin_only`) and sends
+the admin key; Ava's route needs that key (`src/ava/api/people.py: new_business`,
+`dependencies=[Depends(admin_only)]`, 401 without it). The admin owns the business they
+make, and it is approved as it is made: asking the admin to approve their own business would
+be a step with no check. So no "waiting for approval" notice goes to Telegram any more
+(`business_notice` and `business_buttons` are gone). The approval flow stays for a business
+made before D105 that still waits: the Admin page's approvals, and the buttons on its old
+notice (`src/bot/decisions.py: on_business`). Joiners still wait for the owner (D79).
+Non-admins keep the `adminOnly` note and join by invite link.
+
+Agreement v8 says the operator "approves each new business". That is still true in effect,
+since no business exists without the operator, but the words describe the old flow. It is
+not a new use of data, so it needs no re-acceptance (D49); the next agreement version
+should say the operator creates each business.
+
+**Considered.** Keeping the approval step for the admin's own businesses (rejected: the
+admin would approve themselves); letting the admin create a business for someone else to
+own (left for later: no one needs it yet, and the admin can invite them as a member).

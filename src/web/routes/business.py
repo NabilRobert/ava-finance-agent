@@ -1,7 +1,7 @@
-"""Businesses and the admin console (D23, amended by D78 and D79).
+"""Businesses and the admin console (D23, amended by D78, D79 and D105).
 
 GET  /api/businesses                                  the person's businesses
-POST /api/businesses                                  make one; it waits for the admin
+POST /api/businesses                                  the admin makes one (D105)
 POST /api/businesses/{id}/invites                     an invite link to share
 GET  /api/businesses/{id}/join-requests               who waits to join (the owner)
 POST /api/businesses/{id}/members/{member_id}         let one in, or not (the owner)
@@ -30,8 +30,6 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
-from bot.decisions import business_buttons
-from bot.replies import business_notice
 from web.routes.email import MAX_EMAIL_TYPED
 from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
@@ -64,15 +62,16 @@ async def my_businesses(request: Request, person: Person) -> JSONResponse:
 
 @router.post("/api/businesses")
 async def new_business(request: Request, person: Change, body: NewBusiness) -> JSONResponse:
-    """Anyone may make a business (D79); it works once the admin approves it from the
-    notice's buttons on Telegram."""
+    """Only the admin makes a business, which they own and which works at once (D105,
+    amending D79). Ava checks the admin key too, so this isn't the only lock."""
+    admin_only(person)
     state = web_state(request)
     ava_body = {"user_id": person.user_id, "name": body.name}
-    response = await state.ava.call("POST", "/v1/businesses", body=ava_body)
-    if response.is_success:
-        business_id = str(response.json()["business_id"])
-        await state.notify_admin(business_notice(body.name), business_buttons(business_id))
-    return forwarded(response)
+    return forwarded(
+        await state.ava.call(
+            "POST", "/v1/businesses", body=ava_body, extra_headers=admin_headers(state)
+        )
+    )
 
 
 @router.post("/api/businesses/{business_id}/invites")

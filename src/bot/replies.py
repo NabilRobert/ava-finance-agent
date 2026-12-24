@@ -97,11 +97,6 @@ def newcomer_notice(
     )
 
 
-def business_notice(name: str) -> str:
-    """A new business waits for the admin (D79). Plain text: the name is the maker's."""
-    return f"A new business is waiting for approval: {name}"
-
-
 def newcomers_today(count: int) -> str:
     return f"New today: {count}"
 

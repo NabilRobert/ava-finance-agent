@@ -3,8 +3,8 @@
 - A newcomer is let in at once (open sign-up). The admin hears of each one, with a Block
   button for abuse: the account shuts, its web sessions end, and its data is deleted a
   week later unless the admin unblocks it on the admin page (D91).
-- A new business waits for the admin: the web back end sends the notice
-  (`business_notice`), and the admin's Approve or Decline lands here.
+- Only the admin makes a business, and it works at once (D105). A business made before
+  that waited for the admin, whose Approve or Decline on its notice still lands here.
 - Someone opening an invite link waits for that business's owner, who gets the notice in
   their own language with Approve and Decline.
 
@@ -64,14 +64,6 @@ def _row(*buttons: tuple[str, CallbackData]) -> InlineKeyboardMarkup:
 
 def block_button(user_id: str) -> InlineKeyboardMarkup:
     return _row((replies.BLOCK_BUTTON, BlockPerson(user=short_id(user_id))))
-
-
-def business_buttons(business_id: str) -> InlineKeyboardMarkup:
-    business = short_id(business_id)
-    return _row(
-        (replies.APPROVE_BUTTON, DecideBusiness(business=business, approve=True)),
-        (replies.DECLINE_BUTTON, DecideBusiness(business=business, approve=False)),
-    )
 
 
 def joiner_buttons(business_id: str, member_id: str, language: str | None) -> InlineKeyboardMarkup:

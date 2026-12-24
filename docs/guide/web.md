@@ -321,7 +321,8 @@ flowchart TD
    (`lib/dateRange.ts: rangeForGrain`; by year, everything since the first
    entry). Its data loads through `lib/spanChart.ts: useSpanChart`.
    **Usaha** (`pages/BusinessesPage.vue`): the admin makes a business on the
-   brand card (`components/businesses/BusinessCreate.vue`), the rows show each
+   brand card (`components/businesses/BusinessCreate.vue`), which works at once and is
+   refused to anyone else by both servers (D105), the rows show each
    business with the person's place in it (`BusinessRow.vue`,
    `lib/businessLook.ts`) and an owner's invite link (`InviteLink.vue`).
    **Aset** (`pages/AssetsPage.vue`, D51–D58): listed in the sidebar and under More
@@ -335,8 +336,8 @@ flowchart TD
    opens `AddHoldingSheet.vue` (checks in `lib/holdingForm.ts`), a row opens
    `HoldingDrawer.vue`, and switching off with delete walks `AssetsDeleteSheet.vue`
    (`lib/holdingDeletion.ts`) from Account's `AssetsAccountSection.vue`.
-   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the new
-   businesses waiting (people need no approval since D78; the page is redrawn
+   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the
+   businesses from before D105 still waiting (people need no approval since D78; the page is redrawn
    from the sign-in boards), the count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
    where a decision Ava refused keeps its row with "Coba lagi"), the people
    approved, and on a desktop the graders and Proses Yosan's last 7 days.

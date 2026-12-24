@@ -57,15 +57,21 @@ def token_hash(token: str) -> str:
 
 
 async def create_business(
-    connection: AsyncConnection, owner_id: uuid.UUID, name: str, now: datetime
+    connection: AsyncConnection,
+    owner_id: uuid.UUID,
+    name: str,
+    now: datetime,
+    approval_status: ApprovalStatus,
 ) -> uuid.UUID:
+    """A business and its owner's membership. The admin's route makes it approved (D105);
+    pending is for the approval flow, which still decides businesses made before D105."""
     business_id = uuid.uuid4()
     await connection.execute(
         businesses.insert().values(
             business_id=business_id,
             name=name,
             created_at=now,
-            approval_status=ApprovalStatus.PENDING,
+            approval_status=approval_status,
         )
     )
     await connection.execute(
@@ -73,7 +79,7 @@ async def create_business(
             user_id=owner_id,
             business_id=business_id,
             role=OWNER,
-            approval_status=ApprovalStatus.APPROVED,  # the business itself waits for Arthur
+            approval_status=ApprovalStatus.APPROVED,  # the owner is in; the business has its own
         )
     )
     return business_id
