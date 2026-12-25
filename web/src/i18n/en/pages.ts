@@ -60,6 +60,11 @@ const pages: typeof pagesId = {
     pickFile: 'Attach receipt',
     fileReady: 'Receipt ready: {name}. Attached when you save.',
     notEntry: "That doesn't look like an entry. To ask Yosan something, use Ask.",
+    // D112: a bare amount's question, as Telegram and WhatsApp ask it (lib/nameQuestion.ts)
+    needsName: '{amount} for what? Reply with its name, for example {name}. Next time you can write it in one go: {example}',
+    exampleName: 'coffee',
+    nameCancelled: "Okay, I won't note that amount.",
+    namePlaceholder: 'for example coffee',
     sensitive: 'That looks like a card or account number, so nothing was saved.',
     unreadable: "Yosan wasn't sure of the amount. Try “kopi 35rb”.",
   },

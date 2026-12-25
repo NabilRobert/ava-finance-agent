@@ -13,6 +13,7 @@ reaches Ava with the `telegram` channel, so Ava remembers the thread and keeps e
 exchange, and `/new` starts her memory afresh.
 """
 
+import html
 import math
 import re
 
@@ -75,10 +76,38 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         await message.answer(**sendable(layout.welcome(replies.lines_for(message.from_user))))
 
 
+# The help word typed alone, as WhatsApp reads it (whatsapp/words.py: Word.HELP): Yosan's
+# fixed replies to a greeting or thanks point to it (D112, ava/ask/prompts.py).
+HELP_WORDS = frozenset({"bantuan", "help", "ヘルプ"})
+
+
+def _is_help_word(text: str | None) -> bool:
+    """None for a message with no text, such as a photo with no caption."""
+    return text is not None and text.strip().casefold() in HELP_WORDS
+
+
+def _bold(text: str) -> str:
+    return f"<b>{text}</b>"
+
+
+async def _reply_to_name_wait(message: Message, status: object, lines: Lines) -> bool:
+    """D112: a bare amount is asked its name, and "batal" ends that wait. True if replied."""
+    if status == "needs_name":
+        typed = html.escape(message.text or "")
+        await message.answer(replies.name_question(typed, lines, _bold), parse_mode="HTML")
+        return True
+    if status == "name_cancelled":
+        await message.answer(lines.name_wait_cancelled)
+        return True
+    return False
+
+
 async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     """Shows a draft with its buttons, or says why there is none. True if a draft was shown."""
     lines = replies.lines_for(message.from_user)
     status = draft.get("status")
+    if await _reply_to_name_wait(message, status, lines):
+        return False
     if status in ("draft", "choose_amount"):
         buttons = replies.draft_buttons(draft, lines)
         await message.answer(reply_markup=buttons, **sendable(layout.draft_card(draft, lines)))
@@ -209,6 +238,7 @@ def messages_router() -> Router:
     approved.message(Command("web"))(on_web)
     approved.message(Command("new"))(on_new_topic)
     approved.message(Command("summary"))(on_summary)
+    approved.message(F.text.func(_is_help_word), StateFilter(None))(on_help)
     # Not an unknown command: "/foo" gets no reply, as before, not a check of who sent it.
     approved.message(F.text, ~F.text.startswith("/"), StateFilter(None))(on_text)
     approved.message(F.photo)(on_photo)

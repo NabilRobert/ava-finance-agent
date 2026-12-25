@@ -29,7 +29,7 @@ from bot.report_lines import reply_notice, report_lines_in
 from whatsapp import commands, connecting, drafts, password_notice, reporting, signing_up
 from whatsapp.answers import answer
 from whatsapp.chat_state import AgreementShown
-from whatsapp.context import ChatContext, Voice, voice_for
+from whatsapp.context import CHANNEL, ChatContext, Voice, voice_for
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
 from whatsapp.words import FALLBACK_LANGUAGE, Typed, Word, read_word
@@ -189,9 +189,19 @@ async def _answer(
     picked = await _picked_amount(context, user_id, message.text, voice)
     if picked is not None:
         return picked
-    draft = await drafts.draft_from(context, user_id, message)
+    return await _entry_or_question(context, user_id, message.text, voice)
+
+
+async def _entry_or_question(
+    context: ChatContext, user_id: str, text: str, voice: Voice
+) -> list[str]:
+    """The text's draft; its name question when it's a bare amount (D112); else its answer."""
+    draft = await context.client.draft(user_id, text, CHANNEL)
+    asked_for_name = drafts.name_wait_reply(context, user_id, draft, text, voice)
+    if asked_for_name is not None:
+        return asked_for_name
     if draft.get("status") == "not_an_entry":
-        return [await answer(context, user_id, message.text, voice)]
+        return [await answer(context, user_id, text, voice)]
     return drafts.shown_draft(context, user_id, draft, voice, None)
 
 

@@ -12,6 +12,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
+import { nameWaitNote } from '@/lib/nameQuestion'
 import { receiptLimits, withinLimits } from '@/lib/receipts'
 import type { Draft, Entry } from '@/lib/types'
 import BusyLabel from '../ui/BusyLabel.vue'
@@ -54,6 +55,11 @@ function show(answer: Draft, raw = '', category = ''): void {
   if (answer.status === 'draft' || answer.status === 'choose_amount') {
     note.value = null
     emit('draft', answer, raw, category)
+    return
+  }
+  const waiting = nameWaitNote(answer.status, raw)
+  if (waiting) {
+    note.value = waiting
     return
   }
   const why = WHY_NOT_A_DRAFT[answer.status] ?? { kind: 'alert', key: 'draft.notSaved' }

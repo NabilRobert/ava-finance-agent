@@ -68,6 +68,7 @@ _MONEY_IN: Final = re.compile(MONEY_IN_PATTERN)
 # Any yen mark in the message, glued to a word or not ("ramen¥1200"), to catch one no amount took.
 _YEN_MARK: Final = re.compile(rf"[{YEN_SIGNS}]|(?<![a-z])(?:{YEN_WORDS})(?![a-z])")
 _DESCRIPTION_EDGES: Final = string.punctuation + " "
+QUESTION_MARKS: Final = ("?", "？")  # the Latin one and the full-width one
 # Said before what was bought or paid, they add nothing to its name: "nonton doomsday" is
 # "doomsday", "bayar listrik" is "listrik". They still decide the category first.
 LEADING_VERBS: Final = frozenset("beli bayar nonton".split())
@@ -229,6 +230,28 @@ def name_from(description: str) -> str:
     The category is chosen from the whole description, verb included."""
     first, _, rest = description.partition(" ")
     return rest if first in LEADING_VERBS and rest else description
+
+
+@dataclass(frozen=True)
+class NameReading:
+    """A name typed on its own, after a bare amount (D112): what is kept of it, and the side
+    its words say (spending unless an income word says otherwise)."""
+
+    description: str
+    direction: Direction
+
+
+def read_name(text: str) -> NameReading | None:
+    """A message with no amount, read as a name. None when it can't be one: no letters, a
+    question ("...?"), or longer than any message is read."""
+    cleaned = clean_text(text)
+    if len(cleaned) > MAX_TEXT_CHARS or cleaned.endswith(QUESTION_MARKS):
+        return None
+    description = _describe(cleaned, [])
+    if not any(character.isalpha() for character in description):
+        return None
+    words = WORD_PATTERN.findall(description)
+    return NameReading(description, _read_direction(words, cleaned))
 
 
 def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:

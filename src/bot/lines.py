@@ -45,6 +45,11 @@ class Lines:
     ask_amount: str
     amount_not_read: str
     ask_name: str
+    # D112: what a bare amount ("25rb") is asked. {amount} as typed; {name} and {example}
+    # in bold, the example name alone and with the amount (replies.name_question).
+    bare_amount_question: str  # {amount} {name} {example}
+    example_name: str  # a name to show in bare_amount_question: "kopi"
+    name_wait_cancelled: str  # after "batal" while a bare amount waits for its name
     name_not_read: str  # {max_chars}
     draft_gone: str
     already_saved: str

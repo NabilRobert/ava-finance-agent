@@ -72,6 +72,12 @@ EN = Lines(
         'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
     ),
     ask_name="What should this entry be called?",
+    bare_amount_question=(
+        "{amount} for what? Reply with its name, for example {name}. Next time you can write "
+        "it in one go: {example}"
+    ),
+    example_name="coffee",
+    name_wait_cancelled="Okay, I won't note that amount.",
     name_not_read="Send the name as text, up to {max_chars} characters.",
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",

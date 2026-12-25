@@ -46,10 +46,13 @@ class DraftResponse(ShownDraftResponse):
 
 
 class DraftNoteResponse(ResponseModel):
-    """A message that became no draft: a card number, not an entry, or unreadable."""
+    """A message that became no draft to show: a card number, not an entry, unreadable, a
+    bare amount waiting for its name, or that wait cancelled (D112, entries/name_wait.py)."""
 
     request_id: str
-    status: Literal["sensitive_number", "not_an_entry", "unreadable"]
+    status: Literal[
+        "sensitive_number", "not_an_entry", "unreadable", "needs_name", "name_cancelled"
+    ]
     why: str | None = None  # unreadable only: what made it so
 
 

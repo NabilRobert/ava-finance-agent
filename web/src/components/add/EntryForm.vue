@@ -86,7 +86,7 @@ async function submit(): Promise<void> {
     </div>
     <label class="col-span-2 flex flex-col gap-1.5 md:col-span-1">
       <span class="field-label">{{ $t('common.name') }}</span>
-      <input v-model="name" class="field h-[46px] bg-page max-md:h-12" />
+      <input v-model="name" :placeholder="$t('add.namePlaceholder')" class="field h-[46px] bg-page max-md:h-12" />
     </label>
     <label class="flex flex-col gap-1.5">
       <span class="field-label">{{ $t('common.amount') }}</span>

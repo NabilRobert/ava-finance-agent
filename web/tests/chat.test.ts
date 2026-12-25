@@ -58,6 +58,14 @@ describe('a message in Ask', () => {
     expect(api.ask).not.toHaveBeenCalled()
   })
 
+  it('that is only an amount is asked its name, not asked as a question (D112)', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'needs_name', request_id: 'r1' })
+    const chat = useChat(() => null)
+    await chat.send('25rb', [])
+    expect(chat.turns.value[0]?.note?.text).toContain('coffee 25rb')
+    expect(api.ask).not.toHaveBeenCalled()
+  })
+
   it('that is not an entry is asked, and the answer streams in', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
     vi.mocked(api.ask).mockResolvedValue(streamOf({ text: 'Rp57.000 ' }, { text: 'bulan ini.' }))

@@ -84,10 +84,25 @@ def shown_draft(
     return [card]
 
 
-async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:
-    """The message read as an entry: Ava's draft, or `not_an_entry` for a question."""
-    assert message.text is not None  # the caller checked
-    return await context.client.draft(user_id, message.text, CHANNEL)
+def name_wait_reply(
+    context: ChatContext, user_id: str, draft: Mapping[str, object], typed: str, voice: Voice
+) -> list[str] | None:
+    """D112: a bare amount is asked its name, the line Telegram sends; None for any other
+    answer. The open draft before it is forgotten, as a newer draft would replace it, so
+    "ya" can't save the older one while Yosan waits for this name."""
+    if draft.get("status") != "needs_name":
+        context.state.take_name_question(user_id)
+        return None
+    context.state.take_draft(user_id)
+    context.state.ask_for_name(user_id)
+    return [replies.name_question(typed, voice.bot, lambda text: f"*{text}*")]
+
+
+async def cancel_name_wait(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    """ "batal" while a bare amount waits for its name: Ava drops it. The amount isn't kept
+    whatever Ava answers (its wait may have just run out), so the reply is the same."""
+    await context.client.draft(user_id, voice.word(Word.CANCEL), CHANNEL)
+    return [voice.bot.name_wait_cancelled]
 
 
 async def photo_entry(
@@ -95,7 +110,7 @@ async def photo_entry(
 ) -> list[str]:
     if message.text is None:
         return [voice.bot.photo_needs_caption]
-    draft = await draft_from(context, user_id, message)
+    draft = await context.client.draft(user_id, message.text, CHANNEL)
     return shown_draft(context, user_id, draft, voice, _photo_of(message))
 
 
@@ -143,7 +158,10 @@ async def _attach(context: ChatContext, user_id: str, entry: JsonObject, photo: 
 
 
 async def drop(context: ChatContext, user_id: str, voice: Voice, is_rewrite: bool) -> list[str]:
-    """ "batal" drops the newest draft; "ubah" too, and asks for the entry again."""
+    """ "batal" drops the newest draft, or a bare amount waiting for its name (D112); "ubah"
+    drops the draft too, and asks for the entry again."""
+    if not is_rewrite and context.state.take_name_question(user_id):
+        return await cancel_name_wait(context, user_id, voice)
     open_draft = context.state.take_draft(user_id)
     if open_draft is None:
         return [voice.own.nothing_open]

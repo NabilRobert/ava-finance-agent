@@ -31,6 +31,8 @@ DELETE_QUESTION_SECONDS: Final = 5 * 60  # as long as a connect code lives
 NOT_ME_QUESTION_SECONDS: Final = 24 * 60 * 60
 # A report's questions (D98) stay open 10 minutes: time to type a few sentences.
 REPORT_QUESTION_SECONDS: Final = 10 * 60
+# Ava keeps a bare amount waiting for its name this long (ava/entries/name_wait.py: NAME_WAIT).
+NAME_QUESTION_SECONDS: Final = 10 * 60
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,8 @@ class ChatState:
     # People told their password changed (D92), whose "Not me" is still open.
     owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
     reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
+    # People asked what a bare amount was for (D112), so "batal" ends that wait.
+    asked_for_name: dict[str, float] = field(default_factory=dict[str, float])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -137,6 +141,15 @@ class ChatState:
         if question is None or self.clock() - question.asked_at >= REPORT_QUESTION_SECONDS:
             return None
         return question
+
+    def ask_for_name(self, user_id: str) -> None:
+        keep_newest(self.asked_for_name, user_id, self.clock(), MAX_PEOPLE)
+
+    def take_name_question(self, user_id: str) -> bool:
+        """Whether this person was asked a bare amount's name in the last 10 minutes; the
+        question closes either way."""
+        asked_at = self.asked_for_name.pop(user_id, None)
+        return asked_at is not None and self.clock() - asked_at < NAME_QUESTION_SECONDS
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen

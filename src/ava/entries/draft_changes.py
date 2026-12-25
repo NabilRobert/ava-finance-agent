@@ -242,6 +242,16 @@ async def _refiled(
     return replace(change, category=category)
 
 
+# The name of a draft still waiting for one (D112, entries/name_wait.py): a bare amount's.
+# Never shown, changed or saved: only the next message's name finishes it.
+AWAITING_NAME = ""
+
+
+def is_named() -> ColumnElement[bool]:
+    """The WHERE condition for a draft that has its name: any but a waiting one."""
+    return entry_drafts.c.transaction_name != AWAITING_NAME
+
+
 def owns_draft(admission: Admission) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
     """The WHERE conditions for a draft of this person's, in this scope (personal or the
     business's)."""
@@ -262,7 +272,7 @@ async def change_draft(
         (
             await connection.execute(
                 select(entry_drafts)
-                .where(entry_drafts.c.draft_id == draft_id, *owns_draft(admission))
+                .where(entry_drafts.c.draft_id == draft_id, *owns_draft(admission), is_named())
                 .with_for_update()
             )
         )

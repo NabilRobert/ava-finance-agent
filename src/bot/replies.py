@@ -9,7 +9,7 @@ whatever the language.
 
 import re
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 
 from aiogram.filters.callback_data import CallbackData
@@ -128,6 +128,18 @@ def money(amount_minor: int, currency: str = "IDR") -> str:
     if currency == "JPY":
         return f"¥{amount_minor:,}"
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
+
+
+def name_question(typed: str, lines: Lines, bold: Callable[[str], str]) -> str:
+    """What a bare amount is asked (D112), the same on Telegram and WhatsApp, with an
+    example built from the amount as typed: "25rb untuk apa? Balas namanya, misalnya
+    *kopi*. Lain kali bisa langsung: *kopi 25rb*". `bold` is each chat's own bold, and
+    `typed` comes already escaped for it."""
+    amount = " ".join(typed.split())
+    example = f"{lines.example_name} {amount}"
+    return lines.bare_amount_question.format(
+        amount=amount, name=bold(lines.example_name), example=bold(example)
+    )
 
 
 def unreadable_line(why: str, lines: Lines) -> str:

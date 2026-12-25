@@ -97,12 +97,15 @@ async def test_a_small_number_past_the_choices_asks_again_instead_of_drafting(
     assert [row.amount_minor for row in await _entries(databases)] == [25000]
 
 
-async def test_a_large_number_while_choosing_is_read_as_a_new_entry(databases: Databases) -> None:
+async def test_a_large_number_while_choosing_is_a_new_amount_asked_its_name(
+    databases: Databases,
+) -> None:
+    """A new entry, not a pick; being only an amount, it asks what it was for (D112)."""
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         await chat.say(lid, "kopi 25")
-        [card] = await chat.say(lid, "30000")
-    assert "*ya*" in card and ID.pick_amount not in card
+        [asked] = await chat.say(lid, "30000")
+    assert asked.startswith("30000 untuk apa?") and ID.pick_amount not in asked
 
 
 async def test_a_small_number_with_no_choices_open_is_not_taken_as_one(

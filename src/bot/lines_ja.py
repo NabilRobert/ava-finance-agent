@@ -71,6 +71,12 @@ JA = Lines(
         "1つの金額として読み取れませんでした。もう一度どうぞ。例：「35rb」、円なら「1200」"
     ),
     ask_name="この記録の名前は何にしますか？",
+    bare_amount_question=(
+        "{amount}は何に使いましたか？名前を返信してください（例：{name}）。"
+        "次からは一度に書けます：{example}"
+    ),
+    example_name="コーヒー",
+    name_wait_cancelled="わかりました。その金額は記録しません。",
     name_not_read="名前を{max_chars}文字以内のテキストで送ってください。",
     draft_gone="その下書きはもうありません。もう一度書きますか？",
     already_saved="その記録はすでに保存されています。",
