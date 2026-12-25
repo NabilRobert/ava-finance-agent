@@ -2,6 +2,8 @@
 // Money per period with a Batang/Garis switch (boards Desktop, DesktopWawasan, Wawasan): the
 // same numbers as bars or as a line (PeriodBars shape). The heading and its note go in the
 // slots; the switch sits beside the heading. No average line: people found it no help.
+// On a phone the bars are PeriodBars' compact ones, with one-letter months: twelve full
+// month names ("Sept") are wider than a 360px phone's card and pushed the page wider.
 import { ref } from 'vue'
 import type { Grain } from '@/lib/dateRange'
 import PeriodBars, { type BarSeries } from '@/components/charts/PeriodBars.vue'
@@ -15,7 +17,6 @@ defineProps<{
   currency?: string
   showValues?: boolean
   tall?: boolean
-  compact?: boolean
   valueTone?: 'neg' | 'pos'
   titles?: string[]
 }>()
@@ -31,7 +32,10 @@ const shape = ref<ChartShape>('bars')
     </div>
     <slot name="note" />
     <PeriodBars
+      v-for="isCompact in [false, true]"
+      :key="String(isCompact)"
       v-model:selected="selected"
+      :class="isCompact ? 'md:hidden' : 'max-md:hidden'"
       :periods="periods"
       :series="series"
       :grain="grain"
@@ -39,7 +43,7 @@ const shape = ref<ChartShape>('bars')
       :currency="currency"
       :show-values="showValues"
       :tall="tall"
-      :compact="compact"
+      :compact="isCompact"
       :value-tone="valueTone"
       :titles="titles"
       :shape="shape"
