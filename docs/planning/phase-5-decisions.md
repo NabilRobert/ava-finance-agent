@@ -3864,7 +3864,12 @@ holdings, the Sheet, rating, setup and /new come later, one at a time.
 - **Every edit goes through Telegram's route,** `PATCH /v1/entries/drafts/{id}`
   (`AvaClient.change_draft`, as `src/bot/draft_edits.py` and the amount pick use), as one
   request however many fields change. The card comes back with "ya", "ubah" and "batal".
-  An unclear amount ("25") brings the numbered amount choice the first draft would.
+  An unclear amount ("25") brings the numbered amount choice the first draft would; "ya"
+  before a number is picked shows the choices again, since Ava's draft still holds the old
+  amount and would save it.
+- **A new name with a card or account number is refused** with the bot's line, and the edit
+  stays open for another try. Ava refuses it (`draft_changes.py: check_change`, bug 124), as
+  it refuses a new draft's message, so the check lives in one place for every channel.
 - **The way out matches Telegram.** There, the card keeps ✅ and ❌ while the bot waits for
   a typed answer, and a tap ends the wait (`src/bot/typed_waits.py`). So "ya" saves the
   draft as it stands; "batal" during an edit ends the edit and shows the card unchanged;

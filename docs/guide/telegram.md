@@ -163,7 +163,10 @@ flowchart TD
 
 1. **The sensitive check** (`parsing/sensitive.py: looks_sensitive`) runs
    first, in `src/ava/entries/drafts.py`, so a card number is refused whatever else the
-   message says.
+   message says. Every other way a name comes in passes the same check (bug 124): a draft's
+   or a saved entry's new name (`draft_changes.py: check_change`, `changes.py:
+   change_entry`), the web form's name, and the name a receipt upload keeps
+   (`api/receipts.py: AttachForm`).
 2. **The date and time come out first** (`parsing/when.py: take_out_when`, P6): a
    day with a month's name ("16 dec", "16 desember"), digits after "tgl" ("tgl 16/12")
    or with a year ("16/12/2026"), "tgl 16" alone, "kemarin" or "hari ini"
