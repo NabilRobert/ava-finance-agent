@@ -38,8 +38,6 @@ class SignUpLines:
     summary_off: str  # {summary_on}
     summary_on: str
     summary_footer: str  # {summary_off}: for someone with no Account page to reach
-    help_leave: str  # {delete} {summary_off}
-    help_no_web: str
 
 
 ID: Final = SignUpLines(
@@ -110,9 +108,6 @@ ID: Final = SignUpLines(
     summary_off="Ringkasan harian mati. Kirim *{summary_on}* untuk menyalakannya lagi.",
     summary_on="Ringkasan harian nyala: datang bersama pesan pertama Anda setiap hari.",
     summary_footer="Kirim *{summary_off}* untuk mematikan ringkasan ini.",
-    help_leave="*{delete}*: hapus semuanya (bisa diurungkan 3 hari). *{summary_off}*: matikan "
-    "ringkasan harian.",
-    help_no_web="Aplikasi web Yosan untuk saat ini butuh Telegram.",
 )
 
 EN: Final = SignUpLines(
@@ -180,9 +175,6 @@ EN: Final = SignUpLines(
     summary_off="Daily summary off. Send *{summary_on}* to turn it back on.",
     summary_on="Daily summary on: it comes with your first message each day.",
     summary_footer="Send *{summary_off}* to turn this summary off.",
-    help_leave="*{delete}*: delete everything (you can undo it for 3 days). *{summary_off}*: "
-    "turn the daily summary off.",
-    help_no_web="Yosan's web app needs Telegram for now.",
 )
 
 JA: Final = SignUpLines(
@@ -255,8 +247,6 @@ JA: Final = SignUpLines(
     summary_off="毎日のまとめをオフにしました。オンに戻すには *{summary_on}* と送ってください。",
     summary_on="毎日のまとめをオンにしました。毎日最初のメッセージと一緒に届きます。",
     summary_footer="このまとめをオフにするには *{summary_off}* と送ってください。",
-    help_leave="*{delete}*：すべて削除（3日間は元に戻せます）。*{summary_off}*：毎日のまとめをオフ。",
-    help_no_web="Yosan の Web アプリは、今のところ Telegram が必要です。",
 )
 
 SIGN_UP_LINES: Final[dict[Language, SignUpLines]] = {"id": ID, "en": EN, "ja": JA}

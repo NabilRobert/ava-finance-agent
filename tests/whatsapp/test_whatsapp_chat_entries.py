@@ -5,8 +5,9 @@ from sqlalchemy import Row, select
 
 from ava.content.tables import ledger_entries
 from bot import replies
+from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.lines import ID
-from whatsapp.sign_up_lines import ID as SIGN_UP_ID
+from whatsapp.words import Word
 
 from ..conftest import Databases
 from ..support.whatsapp_people import connected_person
@@ -108,9 +109,9 @@ async def test_help_lists_the_typed_words_in_the_persons_language(databases: Dat
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         [help_text] = await chat.say(lid, "bantuan")
-    words = ID.help.format(yes="ya", edit="ubah", cancel="batal")
-    leave = SIGN_UP_ID.help_leave.format(delete="hapus data", summary_off="ringkasan mati")
-    assert help_text == "\n".join((words, leave, ID.help_web.format(web="web")))
+    for word in ("ya", "ubah", "batal", "hapus data", "urungkan", "ringkasan mati", "topik baru"):
+        assert f"*{word}*" in help_text
+    assert f"• *web* · */web*: {HELP_ID.describe[Word.WEB]}" in help_text
 
 
 async def test_help_says_the_web_needs_telegram_for_someone_it_cannot_give_a_link(
@@ -119,9 +120,8 @@ async def test_help_says_the_web_needs_telegram_for_someone_it_cannot_give_a_lin
     _, lid = await connected_person(databases.app, telegram_user_id=None)
     async with talk(databases.app) as chat:
         heard = await chat.say(lid, "bantuan")  # a WhatsApp-only first message: summary first
-    words = ID.help.format(yes="ya", edit="ubah", cancel="batal")
-    leave = SIGN_UP_ID.help_leave.format(delete="hapus data", summary_off="ringkasan mati")
-    assert heard[-1] == "\n".join((words, leave, SIGN_UP_ID.help_no_web))
+    assert f"• {HELP_ID.web_needs_telegram}" in heard[-1]
+    assert "*web*" not in heard[-1]  # no sign-in link to offer
 
 
 async def test_a_superscript_digit_while_choosing_an_amount_is_answered_not_a_crash(

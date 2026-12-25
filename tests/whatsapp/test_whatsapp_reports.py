@@ -12,7 +12,8 @@ from bot.lines_id import ID as BOT_ID
 from bot.report_lines import ID as REPORT_ID
 from bot.report_lines import reply_notice
 from whatsapp.chat_state import REPORT_QUESTION_SECONDS, ChatState, ReportQuestion
-from whatsapp.report_lines import ID as WHATSAPP_ID
+from whatsapp.help_lines import ID as HELP_ID
+from whatsapp.words import Word
 
 from ..conftest import Databases
 from ..support.ava_client import admin_headers
@@ -110,13 +111,16 @@ async def test_a_pending_person_can_t_start_a_report(databases: Databases) -> No
     assert answered == [BOT_ID.still_waiting]
 
 
-async def test_without_reports_on_lapor_is_an_ordinary_message(databases: Databases) -> None:
+async def test_without_reports_on_lapor_gets_help_not_the_report_question(
+    databases: Databases,
+) -> None:
+    """Not sent to Ask either, as it was before bug hunt 113: help, without the report row."""
     _, lid = await connected_person(databases.app, telegram_user_id=None)
     async with talk(databases.app) as chat:
         answered = await chat.say(lid, "lapor")
         helped = await chat.say(lid, "bantuan")
     assert not any(text.startswith(REPORT_ID.ask_kind) for text in answered)
-    assert helped[-1] not in answered  # not taken for an unknown word, which gets help
+    assert helped[-1] in answered and "*lapor*" not in helped[-1]
 
 
 async def test_a_full_width_number_picks_the_kind(databases: Databases) -> None:
@@ -131,7 +135,7 @@ async def test_help_names_lapor_while_reports_are_on(databases: Databases) -> No
     _, lid = await connected_person(databases.app, telegram_user_id=None)
     async with talk(databases.app, is_reports_on=True) as chat:
         helped = await chat.say(lid, "bantuan")
-    assert WHATSAPP_ID.help_line.format(report="lapor") in helped[-1]
+    assert f"• *lapor* · */lapor*: {HELP_ID.describe[Word.REPORT]}" in helped[-1]
 
 
 async def _answer_it(chat: Talk, databases: Databases, reply: str) -> str:

@@ -57,8 +57,8 @@ def _is_a_mistyped_code(text: str) -> bool:
 
 def stranger_language(state: ChatState, whatsapp_id: str, typed: Typed | None) -> Language:
     """The language of a word they typed, else of the summary they were shown, else
-    Indonesian: free text ("kopi 35rb") names no language."""
-    if typed is not None:
+    Indonesian: free text ("kopi 35rb") and Telegram's commands ("/help") name none."""
+    if typed is not None and typed.names_language:
         return typed.language
     shown = state.agreement_shown_to(whatsapp_id)
     return shown.language if shown is not None else FALLBACK_LANGUAGE

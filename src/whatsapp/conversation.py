@@ -10,7 +10,8 @@
    summary with the first message of the day (W6), the admin's fixes (D89), fixed
    replies to their reports (D98) and changed terms (D106).
 4. Then the message itself: a report being written ("lapor", reporting.py, D98), the first
-   setup's answer after a chat sign-up (first_setup.py, D43), a typed word, a photo, an
+   setup's answer after a chat sign-up (first_setup.py, D43), a message past Ava's
+   limit, a typed word (help lists them all, help_list.py), a photo, an
    edit after "ubah" (draft_editing.py, D109), a number picking an amount, an entry, or a
    question (drafts.py, answers.py).
 
@@ -45,6 +46,7 @@ from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
+from whatsapp.help_list import help_text
 from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
 
 
@@ -209,9 +211,7 @@ def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
 async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
-    if typed is not None and typed.word is Word.REPORT and not context.is_reports_on:
-        typed = None  # reports off (D98): "lapor" is read as any message, not as help
-    if typed is not None:
+    if typed is not None:  # "lapor" gets here only while reports are off: it gets help
         return await _word(context, user_id, typed.word, voice)
     if message.has_media:
         return await drafts.photo_entry(context, user_id, message, voice)
@@ -258,30 +258,10 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
         return await draft_editing.answer_draft_word(context, user_id, word, voice)
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
-    if word in commands.SUMMARY_WORDS:
-        return [await commands.switch_summary(context, user_id, word, voice)]
     if word is Word.NOT_ME:
         return await password_notice.remove_password_after_not_me(context, user_id, voice)
-    return [_help(voice, context.is_reports_on)]
-
-
-def _help(voice: Voice, is_reports_on: bool) -> str:
-    """The typed words; "web" for someone it can give a link to (bug 62's rule) or point to
-    email sign-in (D87), and for anyone else, that the web needs Telegram (D89)."""
-    words = {each.value: voice.word(each) for each in (Word.YES, Word.EDIT, Word.CANCEL)}
-    leave = voice.sign_up.help_leave.format(
-        delete=voice.word(Word.DELETE), summary_off=voice.word(Word.SUMMARY_OFF)
-    )
-    if voice.has_web_link:
-        web = voice.own.help_web.format(web=voice.word(Word.WEB))
-    elif voice.has_email:
-        web = voice.own.help_web_email.format(web=voice.word(Word.WEB))
-    else:
-        web = voice.sign_up.help_no_web
-    lines = [voice.own.help.format(**words), leave, web]
-    if is_reports_on:
-        lines.append(reporting.help_line(voice))
-    return "\n".join(lines)
+    command = await commands.answer_command(context, user_id, word, voice)
+    return command if command is not None else [help_text(voice, context.is_reports_on)]
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:

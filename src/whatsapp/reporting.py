@@ -64,11 +64,6 @@ def _own(voice: Voice) -> WhatsAppReportLines:
     return REPORT_LINES[voice.language]
 
 
-def help_line(voice: Voice) -> str:
-    """The line help adds while reports are on."""
-    return _own(voice).help_line.format(report=voice.word(Word.REPORT))
-
-
 async def reply_in_report(
     context: ChatContext,
     user_id: str,

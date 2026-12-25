@@ -19,8 +19,8 @@ from whatsapp.chat_state import SETUP_QUESTION_SECONDS, ChatState, SetupQuestion
 from whatsapp.context import ChatContext
 from whatsapp.first_setup import read_message, reply_in_setup, setup_body, start_setup
 from whatsapp.gateway import IncomingMessage
+from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.lines import EN as OWN_EN
-from whatsapp.lines import ID as OWN_ID
 from whatsapp.setup_lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
@@ -79,7 +79,7 @@ async def test_nanti_with_no_setup_open_gets_the_help(databases: Databases) -> N
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         [heard] = await chat.say(lid, "nanti")
-    assert heard.startswith(OWN_ID.help.split("(")[0])
+    assert heard.startswith(HELP_ID.heading)
 
 
 async def test_a_setup_question_closes_after_ten_minutes() -> None:
@@ -202,7 +202,7 @@ async def test_answers_ava_refuses_keep_the_defaults_and_close_the_setup(
         [closing] = await chat.say(lid, "1")
         heard = await chat.say(lid, "nanti")
     assert closing.startswith(f"{ID.skipped}\n\n")  # in the language it had: nothing kept
-    assert heard[0].startswith(OWN_ID.help.split("(")[0])  # no setup open any more
+    assert heard[0].startswith(HELP_ID.heading)  # no setup open any more
 
 
 def test_a_photo_a_large_number_or_text_with_a_digit_is_an_entry() -> None:

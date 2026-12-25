@@ -23,6 +23,7 @@ from ava.whatsapp import signup as whatsapp_signup
 from bot import replies
 from bot.fix_notice import fix_notice
 from whatsapp.first_setup import STEP_COUNT
+from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.lines import ID as OWN_ID
 from whatsapp.setup_lines import EN as SETUP_EN
 from whatsapp.setup_lines import ID as SETUP_ID
@@ -205,7 +206,7 @@ async def test_help_says_the_web_needs_telegram_and_how_to_leave(databases: Data
     async with talk(databases.app) as chat:
         await _signed_up(chat, lid)
         [help_text] = await chat.say(lid, "bantuan")
-    assert ID.help_no_web in help_text
+    assert HELP_ID.web_needs_telegram in help_text
     assert "*hapus data*" in help_text
     assert "*web*" not in help_text  # no sign-in link to offer (has_web_link stays Telegram's)
 

@@ -1,4 +1,4 @@
-"""Telegram's commands as typed words on WhatsApp (D89): /delete, /undo and /summary.
+"""Telegram's commands as typed words on WhatsApp (D89): /delete, /undo, /summary, /new.
 
 A WhatsApp-only person has no web or Telegram to leave from, so leaving works in the chat:
 "hapus data" asks, as /delete does, and "ya" within 5 minutes asks Ava to delete everything
@@ -7,11 +7,12 @@ work for anyone with an account, before the newest agreement too: deleting is ho
 is withdrawn (D35).
 
 "ringkasan mati" and "ringkasan nyala" switch the daily summary, which such a person can't
-reach on the Account page.
+reach on the Account page. "topik baru" starts Ask's memory afresh, as /new (D37).
 """
 
+from bot.frozen import is_frozen_response
 from bot.layout import day_label
-from whatsapp.context import ChatContext, Voice
+from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.words import Typed, Word
 
 LEAVING_WORDS = frozenset({Word.DELETE, Word.UNDO})
@@ -59,9 +60,32 @@ async def _delete(context: ChatContext, user_id: str, voice: Voice) -> str:
     return voice.sign_up.deletion_pending.format(day=day, undo=voice.word(Word.UNDO))
 
 
+async def answer_command(
+    context: ChatContext, user_id: str, word: Word, voice: Voice
+) -> list[str] | None:
+    """The reply to a summary switch, a new topic, or /aset and /sheet; None for any other
+    word, which the caller answers itself."""
+    if word in SUMMARY_WORDS:
+        return [await switch_summary(context, user_id, word, voice)]
+    if word is Word.NEW_TOPIC:
+        return await start_new_topic(context, user_id, voice)
+    if word is Word.NOT_ON_WHATSAPP:
+        return [voice.own.not_on_whatsapp]
+    return None
+
+
 async def switch_summary(context: ChatContext, user_id: str, word: Word, voice: Voice) -> str:
     is_on = word is Word.SUMMARY_ON
     await context.client.set_daily_summary(user_id, is_on)
     if is_on:
         return voice.sign_up.summary_on
     return voice.sign_up.summary_off.format(summary_on=voice.word(Word.SUMMARY_ON))
+
+
+async def start_new_topic(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    """Ask answers from here without the earlier questions, as the bot's /new: a frozen
+    account hears the paused line (D102), and any other failure nothing, as on Telegram."""
+    response = await context.client.new_topic(user_id, CHANNEL)
+    if response.is_success:
+        return [voice.bot.new_topic]
+    return [voice.bot.frozen] if is_frozen_response(response) else []

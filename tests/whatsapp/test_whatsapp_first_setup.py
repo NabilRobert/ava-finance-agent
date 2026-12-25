@@ -12,7 +12,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.content.tables import entry_drafts, ledger_entries, users
 from bot import replies
 from whatsapp.first_setup import STEP_COUNT
-from whatsapp.lines import ID as OWN_ID
+from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.setup_lines import EN, ID, JA, SetupLines
 from whatsapp.sign_up_lines import EN as SIGN_UP_EN
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
@@ -252,7 +252,7 @@ async def test_other_typed_words_are_answered_and_leave_the_setup_open(
         await _joined(chat, lid)
         [help_text] = await chat.say(lid, "bantuan")
         [asked] = await chat.say(lid, "2")
-    assert help_text.startswith(OWN_ID.help.split("(")[0])
+    assert help_text.startswith(HELP_ID.heading)
     assert asked == ID_CURRENCY_QUESTION
 
 
