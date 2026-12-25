@@ -4,6 +4,9 @@ A burst of sends is what gets a WAHA number banned, so WhatsApp keeps the slow p
 had before D67 moved Telegram to Telegram's own limits:
 - every reply, everyone together, waits for room under 20 a minute: a late confirmation
   beats a lost one;
+- a chat gets at most 1 reply a second, waiting under its own lock (the bot's per-chat
+  window, bot/chat_window.py): one chat's burst is spread out, so a reply to another chat
+  meanwhile needn't wait for the minute behind it, and one chat's replies stay in order;
 - a chat no account has connected gets at most 3 replies per 10 minutes (the bot's
   NewcomerLimit), and all of them together half the replies, then silence;
 - a chat may send 5 wrong connect codes an hour (a code is 6 digits, so guessing one is
@@ -18,7 +21,6 @@ library keeps the windows, as for the bot's newcomers.
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -26,10 +28,13 @@ from limits import RateLimitItemPerHour, RateLimitItemPerMinute
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 
+from bot.chat_window import ChatWindows, Clock, Sleep
 from bot.newcomer_limit import NewcomerLimit
 
 REPLIES_PER_MINUTE: Final = 20  # D38's pace, kept for WhatsApp, where bursts get numbers banned
 REPLIES: Final = RateLimitItemPerMinute(REPLIES_PER_MINUTE)
+REPLIES_PER_CHAT: Final = 1  # in CHAT_WINDOW_SECONDS: as the bot's, a second apart in one chat
+CHAT_WINDOW_SECONDS: Final = 1.0
 ALL_STRANGERS: Final = RateLimitItemPerMinute(REPLIES_PER_MINUTE // 2)
 WRONG_CODES: Final = RateLimitItemPerHour(5)
 TOO_MANY_NOTICES: Final = RateLimitItemPerHour(1)
@@ -46,12 +51,22 @@ def _strangers() -> NewcomerLimit:
 
 @dataclass
 class ReplyPace:
-    """Every reply, everyone together, waits until it fits under REPLIES."""
+    """Every reply waits until its chat has room, then until it fits under REPLIES."""
 
     limiter: MovingWindowRateLimiter = field(default_factory=_limiter)
-    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
+    sleep: Sleep = asyncio.sleep
+    clock: Clock = time.monotonic  # the per-chat windows' clock; `limits` keeps its own
+    chats: ChatWindows = field(init=False)
 
-    async def wait_for_room(self) -> None:
+    def __post_init__(self) -> None:
+        self.chats = ChatWindows(REPLIES_PER_CHAT, CHAT_WINDOW_SECONDS, self.clock, self.sleep)
+
+    async def wait_for_room(self, chat_id: str) -> None:
+        """`chat_id` is where the reply goes (the sender's reply_to)."""
+        async with self.chats.turn(chat_id):
+            await self._wait_for_everyone()
+
+    async def _wait_for_everyone(self) -> None:
         while not self.limiter.hit(REPLIES, "replies"):
             opens_at = self.limiter.get_window_stats(REPLIES, "replies").reset_time
             await self.sleep(max(opens_at - time.time(), SHORTEST_WAIT_SECONDS))
