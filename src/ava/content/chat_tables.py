@@ -19,18 +19,15 @@ from enum import StrEnum
 from sqlalchemy import Column, DateTime, Enum, ForeignKey, Index, LargeBinary, Table, Uuid
 
 from ava.database.schema import metadata, stored_values
+from ava.metadata.vocabulary import ChatChannel  # the requests table names channels too
+
+__all__ = ["ChatChannel", "ChatKind", "DraftOutcome", "chat_messages"]
 
 
 class ChatKind(StrEnum):
     QUESTION = "question"
     ENTRY = "entry"
     TOPIC = "topic"
-
-
-class ChatChannel(StrEnum):
-    TELEGRAM = "telegram"
-    WEB = "web"
-    WHATSAPP = "whatsapp"  # D71
 
 
 class DraftOutcome(StrEnum):

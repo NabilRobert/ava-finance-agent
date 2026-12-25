@@ -95,7 +95,7 @@ async def test_a_web_request_gets_one_span_named_by_its_route(
 
 async def test_the_bot_traces_every_update() -> None:
     async with httpx.AsyncClient(base_url="http://ava") as http:
-        dispatcher = build_dispatcher(BotContext(AvaClient(http, CALLER_KEY), None))
+        dispatcher = build_dispatcher(BotContext(AvaClient(http, CALLER_KEY, "telegram"), None))
     assert any(isinstance(layer, UpdateTracing) for layer in dispatcher.update.outer_middleware)
 
 

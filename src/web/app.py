@@ -186,7 +186,7 @@ def create_web_app(
     notify = notify_admin or telegram_notifier(bot, settings.admin_telegram_id)
     web.state.web = WebState(
         settings,
-        AvaClient(http, caller_key),
+        AvaClient(http, caller_key, "web"),
         notify,
         given.start_setup or telegram_setup_starter(bot),
         given.tell_person or telegram_teller(bot),

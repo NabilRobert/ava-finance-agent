@@ -25,6 +25,7 @@ from ava.ids import uuid7
 from ava.limits.pricing import estimate_cost_microusd
 from ava.metadata.records import RequestRecord, StepRecord
 from ava.metadata.vocabulary import (
+    ChatChannel,
     DocumentType,
     ErrorType,
     RefusalReason,
@@ -34,6 +35,7 @@ from ava.metadata.vocabulary import (
     StepStatus,
 )
 from ava.metadata.writer import record_requests, record_steps
+from ava.request.channel import current_channel
 
 tracer = trace.get_tracer("ava")
 
@@ -110,6 +112,8 @@ class Recorder:
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     steps: list[StepRecord] = field(default_factory=list[StepRecord])
     trace_id: str | None = field(default_factory=_current_trace_id)
+    # The call's channel (request/channel.py); None when it named none, or for Ava's own jobs.
+    channel: ChatChannel | None = field(default_factory=current_channel)
 
     @contextmanager
     def step(self, kind: StepKind, attempt: int = 1) -> Generator[list[ModelUsage]]:
@@ -180,6 +184,7 @@ class Recorder:
             started_at=self.started_at,
             finished_at=finished_at,
             updated_at=finished_at or self.started_at,
+            channel=self.channel,
         )
 
     async def save(self, connection: AsyncConnection, record: RequestRecord) -> None:

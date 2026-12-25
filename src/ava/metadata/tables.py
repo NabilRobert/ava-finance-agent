@@ -30,6 +30,7 @@ from sqlalchemy import (
 
 from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import (
+    ChatChannel,
     DocumentType,
     ErrorType,
     GradedBy,
@@ -82,6 +83,9 @@ requests = Table(
     Column("trace_id", String(32), nullable=True),
     Column("started_at", DateTime(timezone=True), nullable=False),
     Column("finished_at", DateTime(timezone=True), nullable=True),
+    # Where the request came in (migration 0068). Null: not known, for a request from before
+    # 0068 that no Ask exchange names, or one Ava started itself with no caller.
+    Column("channel", _vocabulary(ChatChannel, "request_channel"), nullable=True),
     *_bookkeeping_columns(),
     CheckConstraint(
         "(status = 'refused') = (refusal_reason IS NOT NULL)",

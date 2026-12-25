@@ -87,6 +87,7 @@ from ava.database.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.request.channel import note_channel
 from ava.request.gates import Admission
 from ava.request.request_fields import QuestionFields
 from ava.settings import AvaSettings
@@ -231,6 +232,7 @@ def create_app(
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))
+    app.middleware("http")(note_channel)
     # Every router behind the caller's key, so a new route fails closed; /health alone is
     # open, for compose's healthcheck.
     for each in ROUTERS:

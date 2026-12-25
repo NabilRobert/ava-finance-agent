@@ -15,6 +15,7 @@ from typing import cast
 import httpx
 
 # DraftChanges, Accepting and Person are re-exported ("as"): front ends import them from here.
+from ava_client.channel import CHANNEL_HEADER, CallerChannel
 from ava_client.drafts import DraftChanges as DraftChanges
 from ava_client.people import Accepting as Accepting
 from ava_client.people import (
@@ -62,12 +63,13 @@ def owned_body(
 
 
 class AvaClient:
-    def __init__(self, http: httpx.AsyncClient, caller_key: str) -> None:
+    def __init__(self, http: httpx.AsyncClient, caller_key: str, channel: CallerChannel) -> None:
         self._http = http
         self._caller_key = caller_key
+        self._channel = channel
 
     def _headers(self, with_idempotency: bool = True) -> dict[str, str]:
-        headers = {"X-Caller-Key": self._caller_key}
+        headers = {"X-Caller-Key": self._caller_key, CHANNEL_HEADER: self._channel}
         session = WEB_SESSION.get()
         if session is not None:
             headers[WEB_SESSION_HEADER] = session

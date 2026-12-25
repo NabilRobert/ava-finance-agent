@@ -4,6 +4,7 @@ Nothing is saved without "ya"; a saved entry says it came from WhatsApp (D63).""
 from sqlalchemy import Row, func, select
 
 from ava.content.tables import entry_drafts, ledger_entries
+from ava.metadata.tables import requests
 from bot import replies
 from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
@@ -132,3 +133,16 @@ async def test_help_says_the_web_needs_telegram_for_someone_it_cannot_give_a_lin
     words = ID.help.format(yes="ya", edit="ubah", cancel="batal")
     leave = SIGN_UP_ID.help_leave.format(delete="hapus data", summary_off="ringkasan mati")
     assert heard[-1] == "\n".join((words, leave, SIGN_UP_ID.help_no_web))
+
+
+async def test_the_requests_a_whatsapp_entry_starts_are_tagged_whatsapp(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 35rb")
+        await chat.say(lid, "ya")
+    async with databases.owner.connect() as connection:
+        rows = await connection.execute(select(requests.c.kind, requests.c.channel))
+        tagged = {(str(kind), str(channel)) for kind, channel in rows}
+    assert tagged == {("draft", "whatsapp"), ("confirm", "whatsapp")}

@@ -34,7 +34,7 @@ async def _found(web: Web) -> dict[str, object]:
 
 
 async def test_the_name_telegram_gives_is_kept_and_kept_current(web: Web) -> None:
-    client = AvaClient(web.ava, CALLER_KEY)
+    client = AvaClient(web.ava, CALLER_KEY, "telegram")
     await client.person(
         TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )  # D35
@@ -46,7 +46,7 @@ async def test_the_name_telegram_gives_is_kept_and_kept_current(web: Web) -> Non
 
 
 async def test_a_declined_person_keeps_no_name(web: Web, databases: Databases) -> None:
-    client = AvaClient(web.ava, CALLER_KEY)
+    client = AvaClient(web.ava, CALLER_KEY, "telegram")
     person = await client.person(
         TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )
@@ -59,7 +59,7 @@ async def test_a_declined_person_keeps_no_name(web: Web, databases: Databases) -
 
 
 async def test_a_link_shows_whose_it_is_without_spending_it(web: Web) -> None:
-    client = AvaClient(web.ava, CALLER_KEY)
+    client = AvaClient(web.ava, CALLER_KEY, "telegram")
     person = await client.person(
         TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )

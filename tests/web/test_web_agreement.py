@@ -108,7 +108,7 @@ async def test_someone_from_before_accepts_and_keeps_their_name(
 
 async def test_accepting_on_the_bot_counts_on_the_web(web: Web) -> None:
     await web.sign_in(PERSON_ID, accept=False)
-    bot_client = AvaClient(web.ava, CALLER_KEY)
+    bot_client = AvaClient(web.ava, CALLER_KEY, "telegram")
     await bot_client.person(PERSON_ID, "Tester", "tester888", accepting=Accepting(CURRENT_VERSION))
     me = await _me(web)
     assert (me["status"], me["needs_agreement"]) == ("approved", False)
@@ -117,7 +117,7 @@ async def test_accepting_on_the_bot_counts_on_the_web(web: Web) -> None:
 async def test_accepting_in_two_places_tells_the_admin_once(web: Web) -> None:
     """The bot already told the admin; a second tap on a web page left open says nothing."""
     await web.sign_in(PERSON_ID, accept=False)
-    bot_client = AvaClient(web.ava, CALLER_KEY)
+    bot_client = AvaClient(web.ava, CALLER_KEY, "telegram")
     await bot_client.person(PERSON_ID, "Tester", "tester888", accepting=Accepting(CURRENT_VERSION))
     accepted = await web.accept_agreement()
     assert accepted.json() == {"status": "approved"}

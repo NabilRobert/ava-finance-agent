@@ -49,7 +49,7 @@ class Bot:
 
     @property
     def ava(self) -> AvaClient:
-        return AvaClient(self.http, CALLER_KEY)
+        return AvaClient(self.http, CALLER_KEY, "telegram")
 
 
 class TelegramBody(BaseModel):

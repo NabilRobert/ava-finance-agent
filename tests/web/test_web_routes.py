@@ -76,7 +76,9 @@ async def test_one_person_sees_the_same_entries_on_the_bot_and_the_web(
     web: Web, admin: Web
 ) -> None:
     session = FakeSession()
-    context = BotContext(AvaClient(web.ava, CALLER_KEY), admin_telegram_id=ADMIN_TELEGRAM_ID)
+    context = BotContext(
+        AvaClient(web.ava, CALLER_KEY, "telegram"), admin_telegram_id=ADMIN_TELEGRAM_ID
+    )
     on_telegram = Person(
         build_dispatcher(context), Bot(FAKE_TOKEN, session=session), PERSON_ID, "T"
     )
@@ -260,7 +262,9 @@ async def _thread(web: Web, **params: str) -> list[dict[str, object]]:
 
 
 async def test_a_message_sent_on_telegram_shows_in_the_web_thread(web: Web, admin: Web) -> None:
-    context = BotContext(AvaClient(web.ava, CALLER_KEY), admin_telegram_id=ADMIN_TELEGRAM_ID)
+    context = BotContext(
+        AvaClient(web.ava, CALLER_KEY, "telegram"), admin_telegram_id=ADMIN_TELEGRAM_ID
+    )
     session = FakeSession()
     on_telegram = Person(
         build_dispatcher(context), Bot(FAKE_TOKEN, session=session), PERSON_ID, "T"

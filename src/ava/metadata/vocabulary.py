@@ -8,6 +8,15 @@ database's CHECK constraints list the values.
 from enum import StrEnum
 
 
+class ChatChannel(StrEnum):
+    """Where a person spoke to Yosan: the Ask thread's channels (D37), and since migration
+    0068 also the channel each request came in by (`requests.channel`)."""
+
+    TELEGRAM = "telegram"
+    WEB = "web"
+    WHATSAPP = "whatsapp"  # D71
+
+
 class RequestKind(StrEnum):
     ASK = "ask"
     ATTACH = "attach"

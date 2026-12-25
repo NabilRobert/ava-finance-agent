@@ -106,7 +106,7 @@ def create_whatsapp_app(
     )
     pipeline_settings = PipelineSettings()
     context = ChatContext(
-        AvaClient(ava_http, settings.caller_key),
+        AvaClient(ava_http, settings.caller_key, "whatsapp"),
         gateway,
         settings.web_url,
         newcomers=newcomers or newcomer_notice_from(pipeline_settings),
