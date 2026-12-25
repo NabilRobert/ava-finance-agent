@@ -142,7 +142,8 @@ onMounted(async () => {
         <ChevronRight class="size-[18px] text-muted" aria-hidden="true" />
       </button>
     </div>
-    <div class="card flex min-h-16 items-center gap-3.5 rounded-[22px] px-4 py-1">
+    <!-- With larger text the switch drops under the name, at the right, rather than off screen. -->
+    <div class="card flex min-h-16 flex-wrap items-center justify-end gap-x-3.5 gap-y-2 rounded-[22px] px-4 py-1">
       <span class="grid size-10 shrink-0 place-items-center rounded-full bg-sunk text-brand-ink">
         <Languages class="size-5" aria-hidden="true" />
       </span>

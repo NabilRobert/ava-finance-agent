@@ -129,7 +129,10 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
 
 <template>
   <ErrorState v-if="problem && !waiting" :title="$t('admin.error')" :note="problem" @retry="load" />
-  <div v-else class="grid items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8">
+  <div
+    v-else
+    class="grid grid-cols-1 items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8"
+  >
     <div class="flex flex-col gap-[18px] md:gap-7">
       <p
         v-if="isSelfWaiting"

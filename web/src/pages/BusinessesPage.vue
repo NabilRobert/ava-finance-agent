@@ -41,7 +41,7 @@ onMounted(loadBusinesses)
 </script>
 
 <template>
-  <div class="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-10">
+  <div class="grid grid-cols-1 items-start gap-[22px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-10">
     <div class="flex flex-col gap-[22px] md:gap-7">
       <BusinessCreate v-if="isAdmin" @created="created" />
       <NoteBox

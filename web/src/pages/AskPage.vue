@@ -62,7 +62,7 @@ watch(
 
 <template>
   <!-- data-still: the phone's text box is fixed inside, so the page fades in without moving. -->
-  <div class="grid gap-9 lg:grid-cols-[minmax(0,1fr)_250px]" data-still>
+  <div class="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1fr)_250px]" data-still>
     <div class="flex min-w-0 flex-col gap-3 md:h-[calc(100dvh-170px)]">
       <header v-if="turns.length" class="flex items-center gap-3 md:hidden">
         <AvaMark size="header" />

@@ -27,7 +27,7 @@ const examples = computed(() => [
         >
       </div>
     </div>
-    <div class="grid gap-2.5 md:grid-cols-2">
+    <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
       <button
         v-for="example in examples"
         :key="example.text"

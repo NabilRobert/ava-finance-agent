@@ -603,6 +603,12 @@
     animation-delay: calc(var(--k, 1) * 50ms);
   }
   @media (max-width: 767px) {
+    /* The push starts each block 32px to the right; clip it, or the page is wider than the
+       screen while the blocks slide in, and a phone zooms out and back. clip, not hidden:
+       no scroll box, so sticky parts still stick. */
+    main[data-push] {
+      overflow-x: clip;
+    }
     main[data-push] > * > * {
       animation-name: pg-push;
     }

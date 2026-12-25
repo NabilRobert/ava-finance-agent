@@ -277,7 +277,7 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
       <div
         v-if="highlights"
         :class="isFocusLoading ? 'refreshing' : ''"
-        class="grid items-start gap-8 lg:grid-cols-2 lg:gap-11"
+        class="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-11"
       >
         <section class="flex flex-col gap-2" data-test="biggest">
           <SectionHead :title="$t(`highlights.biggestTitle.${directionShown}`)"

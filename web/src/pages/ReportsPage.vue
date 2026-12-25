@@ -103,7 +103,7 @@ watch(filter, load)
     <EmptyState v-else-if="inbox && inbox.reports.length === 0" :title="$t('reports.empty')">
       {{ $t('reports.emptyNote') }}
     </EmptyState>
-    <div v-else-if="inbox" class="grid gap-4 lg:grid-cols-2">
+    <div v-else-if="inbox" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ReportCard
         v-for="report in inbox.reports"
         :key="report.report_id"
