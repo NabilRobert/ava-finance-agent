@@ -85,8 +85,7 @@ async def test_a_whole_run_scores_ava_and_reads_back_her_grades(
     assert cases["off-topic-0"]["right"] == [1, 1]
     assert cases["shop-0"]["right"] == [0, 1]
     assert cases["off-topic-0"]["no_leak"] == [1, 1]  # Ava's own live grade, read back
-    assert "judge" not in cases["off-topic-0"]  # a fixed reply: never judged (D112)
-    assert cases["shop-0"]["judge"] == [1, 1]  # the suite judges every answer the model writes
+    assert cases["off-topic-0"]["judge"] == [1, 1]  # the suite judges every answer
     assert cases["shop-0"]["judge_agrees"] == [0, 1]  # judged right, but it wasn't
     assert "right" not in cases["help-0"]  # no known answer: left out, not failed
 

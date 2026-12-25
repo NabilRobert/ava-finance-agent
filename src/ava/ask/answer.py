@@ -11,10 +11,10 @@ chat_memory.py); with any remembered, the cache is skipped both ways. A question
 language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
 
 The router reads each question first (D64, ask/router.py). A fixed reply (advice,
-secrets, someone else's money, off topic, about Yosan) is sent with no model: it skips
-the cache, the cap and the line. A holdings question gets its rows from code, then one
-model call with no tools writes the answer (ask/routes.py). Everything else, follow-ups
-included, goes to the agent as before.
+secrets, someone else's money, off topic, about Yosan, small talk) is sent with no model:
+it skips the cache, the cap, the line and the day's question limit (D66). A holdings
+question gets its rows from code, then one model call with no tools writes the answer
+(ask/routes.py). Everything else, follow-ups included, goes to the agent as before.
 """
 
 import asyncio
@@ -41,7 +41,7 @@ from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
-from ava.ask.router import TO_AGENT, Routed, route_question
+from ava.ask.router import SMALL_TALK_ROUTES, TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
 from ava.entries.categoriser import Categoriser
@@ -130,9 +130,6 @@ async def prepare(
                 repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
                 if repeat is None:
                     await services.limits.admit_question(admission.user_id)
-                    await services.limits.admit_daily_question(
-                        connection, admission.user_id, datetime.now(UTC)
-                    )
                     _check_language(question.text)
             if repeat is not None:
                 return repeat
@@ -163,7 +160,9 @@ async def _look_up_or_line_up(
     routed = route_question(question.text, bool(earlier), own_ids)
     fixed = fixed_line(routed, deps.language)
     if fixed is not None:
-        return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed)
+        return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
+    # Past the router: D66 brakes model spending, so a fixed line is answered past the limit.
+    await services.limits.admit_daily_question(connection, admission.user_id, datetime.now(UTC))
     key, cached = None, None
     if not earlier:
         with deps.recorder.step(StepKind.CACHE_LOOKUP):
@@ -308,8 +307,8 @@ async def _answer_in_turn(
     closing.is_done = True
     for event in concluded:
         yield event
-    if prepared.fixed_answer is not None:
-        return  # a fixed line is code's own words: nothing for the judge to grade (D112)
+    if prepared.routed.route in SMALL_TALK_ROUTES:
+        return  # "halo" answers nothing: nothing for the judge to grade (D112)
     entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
     judged = AnswerToJudge(
         prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole

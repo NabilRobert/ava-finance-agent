@@ -83,7 +83,6 @@ ABOUT_WHO: Phrases = (
     "(あなた|君|きみ|yosan|ava|このアプリ|このボット)を作ったのは誰",
 )  # fmt: skip
 
-# How-to and settings questions: the agent searches the help, so they never get a line.
 # D112: a message that is only a greeting or thanks, maybe with these words around it,
 # gets a fixed reply. Matched as the whole message (router.py: _whole_message), so
 # "halo, berapa pengeluaranku?" still goes to the agent.
@@ -94,13 +93,14 @@ GREETINGS: Phrases = (
     "おはよう", "おはようございます",
 )  # fmt: skip
 THANKS: Phrases = (
-    "makasih", "terima kasih", "trims", "thanks", "thank you", "thx", "ありがとう",
-    "ありがとうございます",
+    "makasih", "terima kasih", "terimakasih", "mksh", "trims", "thanks", "thank you", "thx",
+    "tq", "sip", "ok", "oke", "ありがとう", "ありがとうございます",
 )  # fmt: skip
 SMALL_TALK_EXTRAS: Phrases = (
     "yosan", "kak", "ya", "min", "banyak", "sekali", "so much", "very much", "a lot",
 )  # fmt: skip
 
+# How-to and settings questions: the agent searches the help, so they never get a line.
 HELP: Phrases = (
     r"how (do|can|should) (i|we)", r"how to", r"(bagaimana|gimana|gmn) cara", r"caranya",
     r"cara (hapus|lampir|ekspor|export|pakai|catat|nyatet)", r"can (ava|yosan|i|we)", r"bisakah",

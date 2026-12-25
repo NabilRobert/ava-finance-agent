@@ -1,6 +1,7 @@
 """Small talk (D112): a greeting, thanks or a message with no words gets a fixed line in the
 question's language, with no model call and no judge, while a question that only starts
-with a greeting is read as the question it is."""
+with a greeting is read as the question it is. In a follow-up, a greeting word goes to the
+agent, which sees the earlier turns."""
 
 import json
 import uuid
@@ -93,9 +94,38 @@ def test_every_small_talk_line_points_to_the_help_word() -> None:
         assert all(help_words[language] in line for language, line in lines.items())
 
 
-async def test_the_judge_never_samples_an_older_fixed_reply_either(databases: Databases) -> None:
+async def test_the_judge_still_samples_a_refused_piece_of_advice(databases: Databases) -> None:
+    """Only small talk skips the judge: a refusal that shouldn't have been is worth grading."""
     judge = CountingJudge()
 
     await _answer(databases, judge, "Should I buy more gold now?", "en")
 
-    assert judge.seen == []
+    assert len(judge.seen) == 1
+
+
+@pytest.mark.parametrize("word", ["malam", "pagi", "sore", "siang"])
+def test_a_time_of_day_as_a_follow_up_goes_to_the_agent(word: str) -> None:
+    assert route_question(word, True, OWN_IDS).route == Route.AGENT
+
+
+def test_a_time_of_day_with_no_earlier_turns_is_a_greeting() -> None:
+    assert route_question("malam", False, OWN_IDS).route == Route.GREETING
+
+
+def test_thanks_in_a_follow_up_is_still_thanks() -> None:
+    assert route_question("makasih", True, OWN_IDS).route == Route.THANKS
+
+
+@pytest.mark.parametrize("message", ["hiya", "haiya", "malamya", "sorekak"])
+def test_words_glued_to_a_greeting_make_no_greeting(message: str) -> None:
+    assert route_question(message, False, OWN_IDS).route == Route.AGENT
+
+
+@pytest.mark.parametrize("message", ["terimakasih", "tq", "mksh", "sip", "ok", "Oke!"])
+def test_short_ways_of_saying_thanks_are_thanks(message: str) -> None:
+    assert route_question(message, False, OWN_IDS).route == Route.THANKS
+
+
+@pytest.mark.parametrize("message", ["makasih 20rb", "ok kopi 20rb", "sip, saldo emasku berapa?"])
+def test_thanks_with_more_after_it_is_not_thanks(message: str) -> None:
+    assert route_question(message, False, OWN_IDS).route != Route.THANKS
