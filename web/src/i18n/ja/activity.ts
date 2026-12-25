@@ -7,6 +7,7 @@ const activity: typeof activityId = {
     hours: { day: '24時間', week: '7日間' },
     window: '期間',
     allKinds: 'すべての種類',
+    allChannels: 'すべてのチャネル',
     everyone: '全員',
     person: '人',
     onlyProblems: '問題のみ',
@@ -40,6 +41,8 @@ const activity: typeof activityId = {
     saveId: '保存の ID',
     userId: 'ユーザー ID',
     channels: { telegram: 'Telegram', web: 'ウェブ', whatsapp: 'WhatsApp' },
+    // A request recorded before Yosan stored where it came from.
+    channelUnknown: '不明',
     people: {
       title: '利用者',
       empty: 'この期間に Yosan を使った人はいません。',

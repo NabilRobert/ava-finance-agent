@@ -5,6 +5,11 @@ import { addDays } from './dateRange'
 import type { Entry, EntryChanges } from './types'
 import { LOCALES, type Lang } from './preferences'
 
+// Where a request came from (src/ava/metadata/vocabulary.py: ChatChannel), in one list so
+// the filter's options and the tag's words follow it when a channel is added.
+export const CHANNELS = ['telegram', 'web', 'whatsapp'] as const
+export type Channel = (typeof CHANNELS)[number]
+
 export interface ActivityStep {
   step_id: string
   step_kind: string
@@ -36,6 +41,7 @@ export interface ActivityRequest {
   trace_id: string | null
   who: string | null // a short tag from the person's id
   for_business: boolean
+  channel: Channel | null // null: recorded before Yosan stored where a request came from
   steps: ActivityStep[]
   grades: ActivityGrade[]
   details?: ActivityDetails | null // only for requests that may show in full (agreement v3)
@@ -83,7 +89,7 @@ export interface ActivityDetails {
   read?: EntryShape
   answer?: string
   outcome?: string | null
-  channel?: string // telegram or web
+  channel?: Channel // the thread the message was in
   confirm_request_id?: string | null // the save that kept this draft: the story's last step
   draft?: EntryShape
   entry?: Entry // the saved entry as it is now
@@ -120,6 +126,7 @@ export interface Activity {
 // What Proses Yosan and the Logs page both filter by.
 export interface RunFilter {
   kind: string // '' for every kind
+  channel: Channel | '' // '' for every channel
   onlyProblems: boolean
   userId?: string // one person's requests
   requestId?: string // one request by its id, whatever its age
@@ -162,6 +169,7 @@ const SECONDS_UNIT: Record<Lang, string> = { id: 'dtk', en: 's', ja: '秒' }
 function runParams(filter: RunFilter): Record<string, string> {
   return {
     kind: filter.kind,
+    channel: filter.channel,
     only_problems: filter.onlyProblems ? 'true' : '',
     user_id: filter.userId ?? '',
     request_id: filter.requestId ?? '',

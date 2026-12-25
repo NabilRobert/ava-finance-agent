@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// One story on Proses Yosan (boards Activity, DesktopActivity): what kind, its status, who
-// and where, what it came to, its message and grades, and when, how long and what it cost.
+// One story on Proses Yosan (boards Activity, DesktopActivity): what kind, its status, the
+// channel it came from (ChannelTag), who and where, what it came to, its message and grades,
+// and when, how long and what it cost.
 // On a phone it's a card of two lines (kind and status; who, where and what it came to)
 // that opens in place to the rest and the story (RequestStory); on a desktop it's
 // a row that picks the story for the panel beside the list, marked while picked. A request
@@ -9,6 +10,7 @@ import { Check, ChevronDown, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { hasProblem, type ActivityRequest, type FixTarget } from '@/lib/activity'
 import { STATUS_TONES, useRequestFacts } from '@/lib/requestFacts'
+import ChannelTag from './ChannelTag.vue'
 import RequestStory from './RequestStory.vue'
 
 const props = defineProps<{
@@ -44,6 +46,7 @@ const closedOnPhone = computed(() => (props.isOpen ? '' : 'max-md:hidden'))
           <span class="rounded-[10px] px-2 py-px font-bold" :class="STATUS_TONES[request.status]">{{
             word('statuses', request.status)
           }}</span>
+          <ChannelTag :channel="request.channel" />
           <span v-if="request.refusal_reason" class="text-muted">{{ request.refusal_reason }}</span>
           <span v-if="request.cache_hit" class="text-muted">{{ $t('activity.cached') }}</span>
           <span class="font-bold max-md:hidden" data-test="request-who">{{ who }}</span>

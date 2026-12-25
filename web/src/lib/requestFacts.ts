@@ -1,7 +1,7 @@
 // What Proses Yosan says about one story (a request and, for a draft, the save that kept
 // it), shared by its row and the desktop's story panel: when, who, where, what it came to,
-// how long it took and what it cost, and the dictionary's word for a kind, status, channel
-// or grader (a name the dictionary doesn't know yet shows as it's stored).
+// how long it took and what it cost, and the dictionary's word for a kind, status or
+// grader (a name the dictionary doesn't know yet shows as it's stored).
 import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dollars, duration, requestCost, type ActivityRequest } from './activity'
@@ -32,11 +32,8 @@ export function useRequestFacts(props: StoryProps) {
     const said = t(`activity.outcomes.${outcome.value.key}`)
     return outcome.value.detail ? `${said}: ${outcome.value.detail}` : said
   })
-  const where = computed(() => {
-    const scope = props.request.for_business ? t('activity.business') : t('activity.personal')
-    const channel = props.request.details?.channel
-    return channel ? `${scope} · ${word('channels', channel)}` : scope
-  })
+  // The channel has its own tag beside the status (ChannelTag), so where is the scope only.
+  const where = computed(() => (props.request.for_business ? t('activity.business') : t('activity.personal')))
   const time = computed(() =>
     new Date(props.request.started_at).toLocaleString(LOCALES[locale.value], {
       day: 'numeric',

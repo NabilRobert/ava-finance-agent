@@ -40,6 +40,7 @@ const ACTIVITY: Activity = {
       trace_id: 'a'.repeat(32),
       who: '3f2a6c',
       for_business: false,
+      channel: 'telegram',
       steps: [
         {
           step_id: 's1',
@@ -69,6 +70,7 @@ describe('the activity dashboard', () => {
     expect(api.getJson).toHaveBeenCalledWith('/api/admin/activity', {
       hours: 24,
       kind: '',
+      channel: '',
       only_problems: '',
       user_id: '',
       request_id: '',
@@ -112,6 +114,7 @@ describe('the activity dashboard', () => {
     expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/activity', {
       hours: 24,
       kind: '',
+      channel: '',
       only_problems: 'true',
       user_id: '',
       request_id: '',
@@ -159,6 +162,7 @@ describe('how the dashboard writes numbers', () => {
     expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/activity', {
       hours: 24,
       kind: '',
+      channel: '',
       only_problems: '',
       user_id: sari.user_id,
       request_id: '',

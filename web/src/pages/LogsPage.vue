@@ -12,6 +12,7 @@ import {
   loadHistory,
   type ActivityHistory,
   type ActivityRequest,
+  type Channel,
   type FixTarget,
   type HistoryFilter,
   type RunCursor,
@@ -35,9 +36,10 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 
 const { t, locale } = useI18n()
-const { kinds, categories } = useRunChoices()
+const { kinds, channels, categories } = useRunChoices()
 const span = ref<DayRange>({ from: '', to: '' }) // '' leaves that end open
 const kind = ref('')
+const channel = ref<Channel | ''>('') // one channel, or '' for every channel
 const onlyProblems = ref(false)
 const person = ref('') // one person's user id, or '' for everyone
 const category = ref('')
@@ -75,6 +77,7 @@ const shownBackTo = computed(() => {
 function filter(before?: RunCursor): HistoryFilter {
   return {
     kind: kind.value,
+    channel: channel.value,
     onlyProblems: onlyProblems.value,
     userId: person.value || undefined,
     requestId: lookedUp.value || undefined,
@@ -148,7 +151,7 @@ onMounted(() => {
     .then((list) => (everyone.value = list.people))
     .catch(() => undefined)
 })
-watch([span, kind, onlyProblems, person, category, lookedUp], load)
+watch([span, kind, channel, onlyProblems, person, category, lookedUp], load)
 </script>
 
 <template>
@@ -165,11 +168,13 @@ watch([span, kind, onlyProblems, person, category, lookedUp], load)
     </p>
     <ActivityFilters
       v-model:kind="kind"
+      v-model:channel="channel"
       v-model:person="person"
       v-model:category="category"
       v-model:only-problems="onlyProblems"
       v-model:looked-up="lookedUp"
       :kinds="kinds"
+      :channels="channels"
       :people="people"
       :categories="categories"
       :is-loading="isLoading"
