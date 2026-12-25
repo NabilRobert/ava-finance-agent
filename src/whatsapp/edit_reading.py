@@ -31,7 +31,9 @@ from whatsapp.words import without_edit_filler
 # "1", "2" or "3", then what that field becomes; nothing after the number is an empty edit.
 # The number may carry a dot, bracket or colon, as people number a list: "1. kopi", "2) 35rb".
 FIELD_PATTERN: Final = re.compile(r"([123])[.):]?(?: (.*))?")
-NAME_FIELD, AMOUNT_FIELD, CATEGORY_FIELD = "1", "2", "3"
+NAME_FIELD: Final = "1"
+AMOUNT_FIELD: Final = "2"
+CATEGORY_FIELD: Final = "3"
 # The words that file an entry under a built-in category, so "3 makanan" is Makan.
 CATEGORY_WORDS: Final[Mapping[str, frozenset[str]]] = {
     **SPENDING_KEYWORDS,

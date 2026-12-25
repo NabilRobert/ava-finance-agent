@@ -11,7 +11,7 @@
   income filed under a spending category.
 """
 
-from typing import Final
+from typing import Final, Literal
 
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -36,8 +36,23 @@ MAX_NAME_CHARS: Final = 40  # Yosan's limit on a category's name
 FILED_THERE: Final = ("name_taken", "name_is_fixed")  # the name exists: file the draft there
 SENSITIVE: Final = "sensitive_number"
 OTHER_SIDE: Final = "other_side"  # the bot's own reason: the name exists, for the other side
+
+CategoryRefusal = Literal[
+    "bad_name",  # Ava: not a name it takes
+    "sensitive_number",  # Ava: it looks like a card or account number
+    "too_many",  # Ava: the person has the most categories there can be
+    "frozen",  # Ava: the account is paused (D102)
+    "other_side",  # the bot's own: the name exists, for the other side
+    "not_known",  # any other answer from Ava: told as a bad name, and not waited on
+]
+"""Why a new category wasn't made."""
+FiledSaying = Literal["made", "filed_existing"]
+"""What the bot says about where the draft went: a CategoryLines field of that name."""
+
+# Ava's refusals the bot knows by name; any other is "not_known".
+AVA_REFUSALS: Final[tuple[CategoryRefusal, ...]] = ("bad_name", SENSITIVE, "too_many")
 # Refusals another name can mend: the bot keeps waiting for it, as ✏️ Keterangan does.
-MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE, OTHER_SIDE)
+MENDED_BY_ANOTHER_NAME: Final[tuple[CategoryRefusal, ...]] = ("bad_name", SENSITIVE, OTHER_SIDE)
 
 
 class NamingCategory(StatesGroup):
@@ -112,7 +127,7 @@ async def on_new_category(
 
 async def made_or_existing(
     client: AvaClient, user_id: str, name: str, direction: str
-) -> tuple[str, str] | str:
+) -> tuple[str, FiledSaying] | CategoryRefusal:
     """(name to file under, what to say), or the reason it can't be done. WhatsApp's
     typed new category uses it too (D109)."""
     answer = await Categories(client).add(user_id, name, direction)
@@ -120,11 +135,25 @@ async def made_or_existing(
         return answer["category"]["name"], "made"
     if is_frozen(answer):  # a refusal carries `reason`, not `detail`
         return FROZEN
-    reason = str(answer.get("detail"))
-    if reason not in FILED_THERE:
-        return reason
+    detail = str(answer.get("detail"))
+    if detail not in FILED_THERE:
+        return _refusal_of(detail)
     existing = await _existing_on_side(client, user_id, name, direction)
     return (existing, "filed_existing") if existing else OTHER_SIDE
+
+
+def _refusal_of(detail: str) -> CategoryRefusal:
+    """Ava's refusal word as a CategoryRefusal; one the bot doesn't know is "not_known"."""
+    for reason in AVA_REFUSALS:
+        if detail == reason:
+            return reason
+    return "not_known"
+
+
+def filed_line(category_lines: CategoryLines, said: FiledSaying, name: str) -> str:
+    """Where the draft went, in these lines: a category made, or one the person had."""
+    lines = {"made": category_lines.made, "filed_existing": category_lines.filed_existing}
+    return lines[said].format(name=name)
 
 
 async def _existing_on_side(
@@ -141,7 +170,7 @@ async def _existing_on_side(
     return None
 
 
-def _refusal_line(message: Message, reason: str) -> str:
+def _refusal_line(message: Message, reason: CategoryRefusal) -> str:
     if reason == SENSITIVE:
         return replies.lines_for(message.from_user).sensitive
     if reason == FROZEN:
@@ -169,7 +198,7 @@ async def on_category_name(
         return
     await state.clear()
     filed_under, said = result
-    await message.answer(getattr(category_lines, said).format(name=filed_under))
+    await message.answer(filed_line(category_lines, said, filed_under))
     saving = Saving(user_id, str(waiting["draft_id"]), replies.lines_for(message.from_user))
     shown = await changed_draft(context, saving, {"category": filed_under})
     await message.answer(**shown.sendable())

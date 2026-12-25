@@ -23,8 +23,13 @@ from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges, JsonObject
 from bot import layout
 from bot.category_lines import CATEGORY_LINES
-from bot.frozen import FROZEN
-from bot.own_categories import MENDED_BY_ANOTHER_NAME, OTHER_SIDE, SENSITIVE, made_or_existing
+from bot.own_categories import (
+    MENDED_BY_ANOTHER_NAME,
+    SENSITIVE,
+    CategoryRefusal,
+    filed_line,
+    made_or_existing,
+)
 from whatsapp import drafts
 from whatsapp.chat_state import DraftEditing, OpenDraft
 from whatsapp.context import ChatContext, Voice
@@ -238,19 +243,22 @@ async def _make_category(turn: EditTurn, name: str) -> list[str]:
             turn.context.state.forget_edit(turn.user_id)
         return [_refusal_line(result, voice)]
     filed_under, said = result
-    told = getattr(CATEGORY_LINES[voice.language], said).format(name=filed_under)
+    told = filed_line(CATEGORY_LINES[voice.language], said, filed_under)
     return [told, *await _changed(turn, {"category": filed_under})]
 
 
-def _refusal_line(reason: str, voice: Voice) -> str:
+def _refusal_line(reason: CategoryRefusal, voice: Voice) -> str:
     """Why a new category wasn't made, as the bot says it."""
-    if reason == SENSITIVE:
-        return voice.bot.sensitive
-    if reason == FROZEN:
-        return voice.bot.frozen
     category_lines = CATEGORY_LINES[voice.language]
-    refusals = {"too_many": category_lines.too_many, OTHER_SIDE: category_lines.other_side}
-    return refusals.get(reason, category_lines.bad_name)
+    refusals: dict[CategoryRefusal, str] = {
+        "bad_name": category_lines.bad_name,
+        "sensitive_number": voice.bot.sensitive,
+        "too_many": category_lines.too_many,
+        "frozen": voice.bot.frozen,
+        "other_side": category_lines.other_side,
+        "not_known": category_lines.bad_name,
+    }
+    return refusals[reason]
 
 
 async def _leave_unchanged(turn: EditTurn) -> list[str]:
