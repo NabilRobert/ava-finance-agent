@@ -12,8 +12,9 @@ connected yet is told to connect first: a greeting from a WhatsApp no account kn
 start a new account there (D89), not reach this one.
 """
 
+import asyncio
 import logging
-from typing import Literal
+from typing import Final, Literal
 
 import httpx
 from aiogram.filters.callback_data import CallbackData
@@ -31,6 +32,8 @@ from bot.lines import Lines
 from bot.people import BotContext
 
 OK = 200
+# One indexed read in Ava answers in milliseconds; past this, /help goes without the line.
+LOOKUP_TIMEOUT_SECONDS: Final = 2.0
 log = logging.getLogger(__name__)
 
 # Where the WhatsApp line is shown, which says how to connect from there.
@@ -42,11 +45,17 @@ class ConnectWhatsApp(CallbackData, prefix="wa"):
 
 
 async def read_connection(context: BotContext, user_id: str) -> WhatsAppConnectionJson | None:
-    """This person's WhatsApp as Ava sees it; None when it can't be read. A failed look only
-    leaves WhatsApp out: the sign-in link or the help it sits beside matters more."""
+    """This person's WhatsApp as Ava sees it; None when it can't be read in time. A failed or
+    slow look only leaves WhatsApp out: the sign-in link or the help it sits beside matters
+    more, and /help needed no call to Ava before the line was added.
+
+    Read afresh each time, not cached, so someone who has just connected stops being told to
+    connect first. A short timeout on this one call is enough to keep a slow Ava from holding
+    up /help; the bot's client otherwise waits a minute, for streamed answers."""
     try:
-        return await WhatsApp(context.client).connection(user_id)
-    except httpx.HTTPError as error:
+        async with asyncio.timeout(LOOKUP_TIMEOUT_SECONDS):
+            return await WhatsApp(context.client).connection(user_id)
+    except (httpx.HTTPError, TimeoutError) as error:
         log.warning("whatsapp_connection_unavailable error_type=%s", type(error).__name__)
         return None
 
