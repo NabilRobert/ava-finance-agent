@@ -101,7 +101,7 @@ const title = computed(() => {
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
-        class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-5 pt-5 max-md:flex-wrap md:items-end md:gap-4 md:px-12 md:pt-10"
+        class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-page-side pt-5 max-md:flex-wrap md:items-end md:gap-4 md:px-12 md:pt-10"
         :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
       >
         <RouterLink
@@ -113,9 +113,9 @@ const title = computed(() => {
         >
           <ArrowLeft class="size-5" aria-hidden="true" />
         </RouterLink>
-        <!-- The title keeps about a word's room on a phone; with larger text the pill and the
-             flag wrap under it instead of squeezing it to nothing. -->
-        <div class="flex min-w-[min(5rem,100%)] flex-1 flex-col md:min-w-0 md:gap-1">
+        <!-- The title keeps a label's room on a phone; with larger text the pill and the flag
+             wrap under it instead of squeezing it to nothing. -->
+        <div class="flex min-w-label flex-1 flex-col md:min-w-0 md:gap-1">
           <span v-if="kicker" class="kicker max-md:hidden">{{ $t(kicker) }}</span>
           <span v-else class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
           <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
@@ -148,7 +148,7 @@ const title = computed(() => {
            index.html doesn't set: iOS keeps the page above the indicator itself and the inset
            is 0. It stays so the foot is still right if cover is ever turned on. -->
       <main
-        class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-12 md:pt-6 md:pb-10"
+        class="mx-auto w-full max-w-[1196px] flex-1 px-page-side pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-12 md:pt-6 md:pb-10"
         :data-push="isUnderMore ? '' : undefined"
       >
         <NoteBox
