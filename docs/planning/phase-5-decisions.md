@@ -2270,6 +2270,16 @@ accounts). Libraries: WAHA (chosen: self-hosted, an HTTP API with signed webhook
 running in Project 9), whatsapp-web.js and Baileys (a Node service of our own to run and
 patch), and the Cloud API (as above).
 
+*Amended 2026-12-25 (bug hunt 113): help lists every typed word, grouped, with its Telegram
+command beside it (`src/whatsapp/help_list.py`, words in `help_lines.py`), since WhatsApp has
+no command menu; a test fails if a word has no place or description. "bantuan", "/help",
+"/start" and "?" bring it. Telegram's commands are spellings of the same words (/web, /new,
+/delete, /undo, /lapor, /summary on and off); /aset and /sheet say they come to WhatsApp
+later; any other "/..." gets help and never reaches Ask, as on Telegram. "topik baru" starts
+a new Ask topic, as /new (D37). Only text and photos are read: stickers, contact cards and
+locations are dropped, as Telegram drops them. The service sets the httpx and httpcore
+loggers to WARNING, since WAHA's URLs carry numbers and LIDs.*
+
 ## D70: A dedicated number with a spare, and a ban plan (settled 2026-12-19)
 
 Yosan's WhatsApp is a new prepaid SIM used for nothing else, linked to WAHA as a device,
@@ -2291,6 +2301,17 @@ and entries are Ava's, so they hold as on Telegram.
 
 **Considered:** a personal number (a ban would take it, and it would show as Yosan's); one
 SIM with no spare (down until a new number is set up).
+
+*Amended 2026-12-25 (bug hunts 112 and 113): replies are paced at two levels, 1 a second in
+each chat (the bot's per-chat window, shared in `src/bot/chat_window.py`) under the 20 a
+minute for everyone, so one chat's flood no longer holds up the others. A person's messages
+are handled one at a time under a lock that lives only while a message holds or waits for
+it; a message is marked seen before any await and forgotten if handling fails, so a copy
+delivered at once is dropped and WAHA's retry after a 500 is answered. Each message sends
+its own Idempotency-Key per Ava request (a hash of the message id, `gateway.py:
+request_key`), so Ava answers that retry with the first draft or answer and no model runs
+twice. Someone owing a newer agreement counts toward the newcomer limit, as on Telegram, and
+a message over Ava's 4,096 characters is told it is too long.*
 
 ## D71: Connect WhatsApp by sending a code; a chat is keyed on its LID (settled 2026-12-19)
 
@@ -3868,8 +3889,13 @@ holdings, the Sheet, rating, setup and /new come later, one at a time.
   before a number is picked shows the choices again, since Ava's draft still holds the old
   amount and would save it.
 - **A new name with a card or account number is refused** with the bot's line, and the edit
-  stays open for another try. Ava refuses it (`draft_changes.py: check_change`, bug 124), as
-  it refuses a new draft's message, so the check lives in one place for every channel.
+  stays open for another try. Ava refuses it on the `EntryName` type itself
+  (`ava/request/sensitive_names.py`, bugs 124 and hunt 112), so every route that takes a
+  name refuses it, confirming a draft included, and answers 422 `{"status":
+  "sensitive_number"}` for every channel. Superscript and circled digits count as digits.
+  A message refused for one stays in the Ask thread without its words, only the refusal
+  (`api/chat.py: keep_draft_exchange`; the web shows "not kept"), and older rows' words are
+  no longer served (`ask/chat_read.py`).
 - **The way out matches Telegram.** There, the card keeps ✅ and ❌ while the bot waits for
   a typed answer, and a tap ends the wait (`src/bot/typed_waits.py`). So "ya" saves the
   draft as it stands; "batal" during an edit ends the edit and shows the card unchanged;
@@ -3902,7 +3928,16 @@ words in three languages to learn, where the card's numbers are already on scree
 with no "ubah" (any message while a draft waits): a new expense typed while a draft is
 waiting would edit the draft instead of becoming its own entry.
 
-## D110: WhatsApp guides a stranger in, then asks the language and currency (settled 2026-12-25)
+*Amended 2026-12-25 (bug hunt 112): an edit's field number may be followed by ".", ")" or
+":" ("1. kopi susu"); words that only say "change it to" are dropped first ("jadi 25rb",
+"ubah jadi kopi", "change it to", "30000円に変更", `words.py: EDIT_FILLERS_*`; "ganti" alone
+isn't one, since "ganti oli" is a name); a category made only of number-like characters is
+a list position when its value is whole ("3 ²" is item 2) and off the list otherwise, never
+a new category; right after an edit only a read amount counts as a quick fix; and every
+typed choice number goes through one reader that takes at most 3 digits
+(`choice_numbers.py`), so a 4,300-digit message can't crash the webhook.*
+
+## D110: WhatsApp guides a stranger in, then asks the language, currency and time zone (settled 2026-12-25)
 
 Signing up in the chat (D89) showed a stranger the agreement's summary with no word of what
 Yosan is, and "setuju" opened the account with the defaults. Now the first reply guides,
@@ -3924,13 +3959,22 @@ and "setuju" brings Telegram's first setup (D43), cut to what WhatsApp needs.
   is answered past the cap, so typing never locks anyone out. After 10 minutes, a restart
   or another language, the whole guide comes again, so "setuju" accepts what was shown.
   Renewals and the terms-only notice get no newcomer guide.
-- **"setuju" asks two numbered questions,** one reply per answer
+- **"setuju" asks three numbered questions,** one reply per answer
   (`src/whatsapp/first_setup.py`, words in `setup_lines.py`): the language, in the
-  agreement's language, then the home currency (D39) in the language just chosen. The
-  accepted line and the first question are one message. Then a welcome says how to record
-  ("kopi 35rb"), edit ("ubah"), ask and get help ("bantuan"). The summary time and time
-  zone are skipped: under W6 a WhatsApp-only person gets yesterday's summary with their
-  first message. People who connect with a code keep Telegram's or the web's setup.
+  agreement's language; the home currency (D39) in the language just chosen; then the time
+  zone (settled with the owner, 2026-12-25). The accepted line and the first question are
+  one message, and the first question's count comes from `STEP_COUNT`. Then a welcome says
+  how to record ("kopi 35rb"), edit ("ubah"), ask and get help ("bantuan"). The summary
+  time is skipped: under W6 a WhatsApp-only person gets yesterday's summary with their first
+  message. People who connect with a code keep Telegram's or the web's setup.
+- **The time zones are Ava's own** (`bot/setup.py: TIME_ZONE_CODES`, mirroring
+  `ava/people/setup.py: TIME_ZONES`): WIB (Jakarta), WITA (Makassar), WIT (Jayapura) and
+  JST (Tokyo), saved through the same setup call. The currency picks the default (Rupiah →
+  WIB, Yen → JST, `CURRENCY_ZONES`), shown in the question ("bawaan: WIB"), and the
+  currency's answer already saves that zone. So "nanti", an expense typed instead, a
+  question that runs out or a restart after the currency all keep a zone that matches it:
+  a Yen person is never left on Jakarta time. "nanti" before the currency keeps Ava's
+  defaults, Rupiah and Jakarta, which agree.
 - **Each answer is saved at once** with the bot's `answers()` and `AvaClient.save_setup`,
   so nothing answered is lost to a pause or a restart. "nanti" (`Word.LATER`) keeps the
   defaults for the rest, as Telegram's Later does. A question closes after 10 minutes.
@@ -3941,10 +3985,15 @@ and "setuju" brings Telegram's first setup (D43), cut to what WhatsApp needs.
   defaults stay, the setup closes, and the person is told.
 - **After a restart** what was answered is kept and the rest stays at the defaults; with
   nothing answered, Ava's `needs_setup` stays true for Telegram or the web to offer later.
-- **Message count.** From a stranger's first message to the first saved entry: 6 sent and 6
+- **A choice can be typed back.** The number, its list line ("2. Bahasa Indonesia") or its
+  label ("Rupiah", "WIB", "Jakarta"), case and width aside. A label under another option's
+  number is asked again, not guessed.
+- **Message count.** From a stranger's first message to the first saved entry: 7 sent and 7
   replies (first message, guide; "setuju", language question; language, currency question;
-  currency, welcome; "kopi 35rb", card; "ya", saved). With "nanti": 5 and 5. Typing the
-  expense after the first question: 4 and 4.
+  currency, time zone question; zone, welcome; "kopi 35rb", card; "ya", saved). "nanti"
+  still skips all the rest: at the first question, 5 and 5; at the second, 6 and 6; at the
+  third, 7 and 7. Typing the expense after the first question: 4 and 4. From "setuju" to
+  the welcome with every question answered: 4 and 4.
 
 **Considered.** Guide and summary as two messages: doubles the strangers' share of the pace
 (D70). The full summary on every reply: three long blocks in 10 minutes read as spam, and
@@ -3953,7 +4002,7 @@ before consent. Asking Ava for a draft to judge "looked like an entry": a strang
 account. "Finish setup first" for an expense typed halfway: blocks the first entry and
 makes the person retype it. Resuming setup after a restart: the WhatsApp person route
 carries no `needs_setup`, and a lookup per message isn't worth it. All four of Telegram's
-questions: the summary time and time zone don't apply under W6. The bot's own setup lines:
+questions: the summary time doesn't apply under W6. The bot's own setup lines:
 they say "four questions" and point to the Account page, which a WhatsApp-only person can't
 reach.
 
@@ -3999,3 +4048,8 @@ newcomer had no way to find the chat at all. Every way in now opens the chat wit
 places. Ava keeping the greeting texts: UI text lives in the web's i18n. The chat link in
 /api/me: an Ava call on every signed-out page load. URLSearchParams: writes a space as "+".
 The button on the in-app About: signed-in people would open a second account.
+
+*Amended 2026-12-25 (bug hunt 112): the public About offers Chat on WhatsApp only when the
+visitor is known to be signed out; after a failed `/api/me` it isn't known, and the button
+stays hidden. Telegram's /help and /web stop waiting for the WhatsApp lookup after 2 seconds
+(`bot/whatsapp_connect.py: LOOKUP_TIMEOUT_SECONDS`) and leave the WhatsApp line out.*
