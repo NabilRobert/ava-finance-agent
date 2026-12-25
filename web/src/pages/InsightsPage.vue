@@ -223,7 +223,17 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
       />
       <RangePicker v-model:range="range" v-model:grain="grain" :today="today" :first-day="chart?.first_day ?? null" />
       <SegmentedControl v-model="kind" class="max-md:hidden" :options="kinds" :label="$t('entries.direction')" />
-      <SegmentedControl v-model="compare" :options="compares" :label="$t('highlights.compare')" />
+      <SegmentedControl v-model="compare" class="max-md:hidden" :options="compares" :label="$t('highlights.compare')" />
+      <!-- The phone's is dense, like the kind switch above: at full size, with larger text,
+           "The one before" and "Year by year" are wider than a 360px screen's column. -->
+      <SegmentedControl
+        v-model="compare"
+        class="md:hidden"
+        :options="compares"
+        :label="$t('highlights.compare')"
+        stretch
+        dense
+      />
       <CurrencySwitch :available="currencies" />
       <button v-if="isFiltered" class="w-fit text-[15px] whitespace-nowrap text-plum-ink md:ml-auto" @click="reset">
         {{ $t('insights.reset') }}
