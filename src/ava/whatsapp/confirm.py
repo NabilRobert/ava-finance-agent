@@ -16,7 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.whatsapp.connect import WhatsAppChat, is_on_another_account, owner_of
+from ava.whatsapp.connect import (
+    WhatsAppChat,
+    drop_number_row_of_others,
+    is_on_another_account,
+    owner_of,
+)
 from ava.whatsapp.first_chat import is_waiting_for_first_chat, let_in
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 
@@ -53,6 +58,7 @@ async def confirm_connect(
     is_newcomer = is_web_signup_on and await is_waiting_for_first_chat(connection, used.user_id)
     if not await _may_join(connection, chat, used.user_id, is_newcomer):
         return None
+    await drop_number_row_of_others(connection, chat, used.user_id)
     values = {"whatsapp_id": chat.whatsapp_id, "phone": chat.phone, "connected_at": now}
     statement = insert(whatsapp_accounts).values(user_id=used.user_id, **values)
     # Connecting again (a new phone, a new LID) replaces the person's older WhatsApp.

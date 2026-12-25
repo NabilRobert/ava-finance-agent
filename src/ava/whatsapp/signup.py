@@ -27,7 +27,12 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.people.approvals import DEFAULT_TIME_ZONE
-from ava.whatsapp.connect import WhatsAppChat, find_chat_owner, is_on_another_account
+from ava.whatsapp.connect import (
+    WhatsAppChat,
+    drop_number_row_of_others,
+    find_chat_owner,
+    is_on_another_account,
+)
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 
 # One sign-up at a time per phone (or per chat, when WhatsApp gives no phone), so two
@@ -79,6 +84,7 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     if await is_on_another_account(connection, chat, user_id):
         return SignUp(SignUpStatus.TAKEN, None)
     await _add_person(connection, user_id, signing.language, now)
+    await drop_number_row_of_others(connection, chat, user_id)
     await connection.execute(
         insert(whatsapp_accounts).values(
             user_id=user_id, whatsapp_id=chat.whatsapp_id, phone=chat.phone, connected_at=now

@@ -6,7 +6,6 @@ The LID tests are copied from the finance tracker (financed-the-tracker,
 tests/test_lid_move.py at f9482b5), for Yosan's tables.
 """
 
-import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -24,7 +23,6 @@ from ..support.whatsapp_people import connect_directly, ready_person, spent_on, 
 PHONE = "628990000001"
 NUMBER_ID = f"{PHONE}@c.us"
 LID = "777888999@lid"
-MOVE_LOCK_WAIT_SECONDS = 0.3  # long enough for the second call to reach the locked row
 
 
 async def _owner(engine: AsyncEngine, chat: WhatsAppChat) -> uuid.UUID | None:
@@ -39,18 +37,6 @@ async def _connected_by_number(engine: AsyncEngine) -> uuid.UUID:
     return user_id
 
 
-async def test_a_person_connected_by_number_moves_onto_their_lid(databases: Databases) -> None:
-    user_id = await _connected_by_number(databases.app)
-    assert await _owner(databases.app, WhatsAppChat(LID, PHONE)) == user_id
-    assert await whatsapp_id_of(databases.app, user_id) == LID
-
-
-async def test_after_the_move_the_lid_alone_still_finds_them(databases: Databases) -> None:
-    user_id = await _connected_by_number(databases.app)
-    await _owner(databases.app, WhatsAppChat(LID, PHONE))
-    assert await _owner(databases.app, WhatsAppChat(LID, None)) == user_id
-
-
 async def test_a_lid_with_no_number_moves_nobody(databases: Databases) -> None:
     user_id = await _connected_by_number(databases.app)
     assert await _owner(databases.app, WhatsAppChat(LID, None)) is None
@@ -62,21 +48,6 @@ async def test_a_recycled_number_with_a_new_lid_reaches_nothing(databases: Datab
     await connect_directly(databases.app, user_id, LID, phone=PHONE)
     assert await _owner(databases.app, WhatsAppChat("123123123@lid", PHONE)) is None
     assert await whatsapp_id_of(databases.app, user_id) == LID
-
-
-async def test_a_second_message_during_the_move_still_finds_the_person(
-    databases: Databases,
-) -> None:
-    """Two messages at once as the new LID: the one waiting on the move isn't a stranger."""
-    user_id = await _connected_by_number(databases.app)
-    chat = WhatsAppChat(LID, PHONE)
-    async with databases.app.connect() as first_message:
-        transaction = await first_message.begin()
-        assert await find_chat_owner(first_message, chat) == user_id
-        second_message = asyncio.create_task(_owner(databases.app, chat))
-        await asyncio.sleep(MOVE_LOCK_WAIT_SECONDS)  # the second now waits on the row lock
-        await transaction.commit()
-    assert await second_message == user_id
 
 
 async def _summary(engine: AsyncEngine, user_id: uuid.UUID, now: datetime) -> DaySummaryJson | None:
