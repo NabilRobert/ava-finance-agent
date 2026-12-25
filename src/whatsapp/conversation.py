@@ -117,7 +117,7 @@ def _accepting(context: ChatContext, sender: Sender, typed: Typed | None) -> Agr
     """The agreement this chat was shown, when this message accepts it."""
     if typed is None or typed.word not in (Word.AGREE, Word.YES):
         return None
-    return context.state.take_agreement(sender.whatsapp_id)
+    return signing_up.take_shown_agreement(context, sender)
 
 
 async def _not_connected(

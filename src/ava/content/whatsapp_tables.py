@@ -24,10 +24,17 @@ whatsapp_accounts = Table(
     "whatsapp_accounts",
     metadata,
     _person_column(),
-    # The LID when WAHA knows it, else `<number>@c.us`, which moves onto the LID later.
+    # The LID; `<number>@c.us` only for rows from before a chat needed a LID (bug 125), which
+    # the startup re-key moves onto their LID.
     Column("whatsapp_id", String(WHATSAPP_ID_CHARS), nullable=False, unique=True),
     Column("phone", String(PHONE_CHARS), nullable=True),
     Column("connected_at", DateTime(timezone=True), nullable=False),
+    # For number-keyed rows only (migration 0068). When WAHA last answered without a LID to
+    # move onto, so it is asked again a day later; null: not asked yet.
+    Column("lid_asked_at", DateTime(timezone=True), nullable=True),
+    # When the admin was told the row can't move: its number is on another account; null:
+    # not told.
+    Column("flagged_at", DateTime(timezone=True), nullable=True),
 )
 
 whatsapp_connect_codes = Table(

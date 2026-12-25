@@ -1,5 +1,6 @@
 """The setup's time zone question reads a zone named by its offset or by its city in Latin
-letters, never as an expense (bug hunt 115); an offset two zones share is asked again."""
+letters, never as an expense (bug hunts 115, 118); an offset two zones share, or none has,
+is asked again."""
 
 from datetime import UTC, datetime
 
@@ -36,6 +37,8 @@ def _read(text: str) -> tuple[str, int | None]:
         ("gmt +8", "WITA"),
         ("GMT +8", "WITA"),
         ("UTC+07:00", "WIB"),
+        ("+7", "WIB"),
+        ("+ 8", "WITA"),
         ("WIB", "WIB"),
         ("JST", "JST"),
         ("Tokyo", "JST"),
@@ -52,8 +55,13 @@ def test_an_offset_two_zones_share_is_asked_again_not_guessed() -> None:
     assert _read("UTC+9")[0] == "not_an_answer"  # WIT (Jayapura) and JST (Tokyo)
 
 
-def test_an_offset_no_zone_has_is_still_an_entry() -> None:
-    assert _read("GMT+3")[0] == "entry"
+@pytest.mark.parametrize("text", ["GMT+3", "GMT-5", "-5", "UTC+12:00"])
+def test_an_offset_no_zone_has_is_asked_again_not_read_as_an_entry(text: str) -> None:
+    assert _read(text)[0] == "not_an_answer"
+
+
+def test_a_number_without_a_sign_is_still_an_entry_at_the_zone_question() -> None:
+    assert _read("75")[0] == "entry"
 
 
 def test_offsets_and_latin_cities_are_read_only_at_the_zone_question() -> None:

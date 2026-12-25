@@ -120,13 +120,14 @@ def create_whatsapp_app(
         is_web_signup_on=settings.is_web_signup_on,
         is_reports_on=settings.is_reports_on,
     )
-    watch = BanWatch(alerts or alerts_from(pipeline_settings))
+    admin_alerts = alerts or alerts_from(pipeline_settings)
+    watch = BanWatch(admin_alerts)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         await require_locked_waha(gateway)
         # In the background: replies never wait for the clean-up (startup_rekey.py).
-        rekey = asyncio.create_task(rekey_at_startup(gateway, context.whatsapp))
+        rekey = asyncio.create_task(rekey_at_startup(gateway, context.whatsapp, admin_alerts))
         async with heartbeat(session_check(gateway)):  # W2: stops while WAHA isn't WORKING
             yield
         rekey.cancel()

@@ -173,13 +173,14 @@ def whatsapp_rekey_numbers(
     waha_api_key: str = typer.Option(..., envvar="WAHA_API_KEY", show_default=False),
     waha_session: str = typer.Option("default", envvar="WAHA_SESSION"),
 ) -> None:
-    """Once, after the bug 125 deploy: moves the WhatsApps still keyed by number onto the LID
-    WAHA names, so fewer people reconnect. Prints counts only (docs/deploy.md)."""
+    """What the WhatsApp service's startup re-key would do with the WhatsApps still keyed by
+    number, for every such row; with --yes, does it (without telling the admin about
+    flagged rows, which the service does). Prints counts only (docs/deploy.md)."""
 
     async def rekey(connection: AsyncConnection) -> Counter[RekeyOutcome]:
         async with httpx.AsyncClient(timeout=WAHA_TIMEOUT_SECONDS) as client:
             lookup = waha_lid_lookup(client, waha_url, waha_api_key, waha_session)
-            return await rekey_numbers(connection, lookup, is_confirmed=yes)
+            return (await rekey_numbers(connection, lookup, is_confirmed=yes)).outcomes
 
     try:
         outcomes = asyncio.run(_with_connection(AvaSettings(), rekey))

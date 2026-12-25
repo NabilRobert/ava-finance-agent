@@ -136,14 +136,20 @@ class FakeWaha:
     is_lookup_down: bool = False
     is_unlocked: bool = False  # started without WAHA_API_KEY: answers anyone
     refusals_left: int = 0  # connections refused first, as while WAHA is still starting
+    # A number or LID to the raw answer its lookup gets instead (a null body, a bad LID).
+    odd_answers: dict[str, httpx.Response] = field(default_factory=dict[str, httpx.Response])
+    lookups: int = 0  # LID lookups asked, in either direction
 
     def pair(self, lid: str, phone: str) -> None:
         self.pairs.append((lid, phone))
 
     def _lookup(self, path: str) -> httpx.Response:
+        self.lookups += 1
         if self.is_lookup_down:
             return httpx.Response(500)
         key = httpx.URL(path).path.rsplit("/", 1)[-1]
+        if key in self.odd_answers:
+            return self.odd_answers[key]
         for lid, phone in self.pairs:
             if key in (lid, phone):
                 return httpx.Response(200, json={"lid": lid, "pn": f"{phone}@c.us"})
