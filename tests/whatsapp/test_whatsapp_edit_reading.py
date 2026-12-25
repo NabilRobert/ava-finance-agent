@@ -186,6 +186,15 @@ def test_only_a_numbered_edit_or_a_bare_amount_is_a_quick_fix() -> None:
     assert not is_quick_fix("bensin 50rb", Currency.IDR)
 
 
+def test_an_unclear_bare_amount_with_readings_is_a_quick_fix() -> None:
+    assert is_quick_fix("25", Currency.IDR)  # Rp25 or Rp25.000: still an edit
+
+
+def test_a_message_whose_amount_is_refused_outright_is_no_quick_fix() -> None:
+    half = "\u00bd"
+    assert not is_quick_fix(f"ayam {half} kg 30rb", Currency.IDR)  # foreign digits
+
+
 class Clock:
     def __init__(self) -> None:
         self.now = 1000.0

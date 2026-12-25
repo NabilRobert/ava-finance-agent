@@ -76,9 +76,17 @@ def read_edit(text: str, currency: Currency, categories: tuple[str, ...]) -> Rea
 def is_quick_fix(text: str, currency: Currency) -> bool:
     """A numbered edit or a bare amount: still an edit right after one, as no entry reads so."""
     spaced = _spaced(text)
-    return (
-        FIELD_PATTERN.fullmatch(spaced) is not None or parse_amount_in(spaced, currency) is not None
-    )
+    if FIELD_PATTERN.fullmatch(spaced) is not None:
+        return True
+    return _is_amount_read(parse_amount_in(spaced, currency))
+
+
+def _is_amount_read(amount: int | Ambiguous | None) -> bool:
+    """An amount, or readings to pick from. A refusal with nothing to offer (foreign digits,
+    zero, signed, too big) is not: "ayam ½ kg 30rb" is a new entry, not an amount edit."""
+    if isinstance(amount, int):
+        return True
+    return amount is not None and bool(amount.candidates)
 
 
 def _spaced(text: str) -> str:

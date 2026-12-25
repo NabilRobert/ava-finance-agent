@@ -172,3 +172,17 @@ async def test_three_and_a_superscript_two_files_under_the_second_category(
     assert category == "Transport"
     async with databases.owner.connect() as connection:
         assert list(await connection.execute(select(custom_categories))) == []  # none made
+
+
+async def test_a_message_with_a_half_right_after_an_edit_is_read_as_with_no_edit_open(
+    databases: Databases,
+) -> None:
+    chicken = "ayam \u00bd kg 30rb"  # "½" is refused as an amount, as an entry too
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        with_no_edit = await chat.say(lid, chicken)
+        await chat.say(lid, "kopi 35rb")
+        await chat.say(lid, "ubah")
+        await chat.say(lid, "40rb")  # applied: a quick fix may follow
+        right_after = await chat.say(lid, chicken)
+    assert right_after == with_no_edit != [replies.LINES["id"].amount_not_read]
