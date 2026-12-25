@@ -18,7 +18,12 @@ export default {
     byHand: 'Atau kirim {message} ke {number}. Kodenya hanya bisa dipakai sekali, selama {minutes} menit.',
     scan: 'Di komputer? Pindai ini dengan kamera ponsel untuk membuka WhatsApp.',
     qrLabel: 'Kode QR yang membuka WhatsApp dengan kodenya sudah terketik',
-    waiting: 'Lalu balas YA di WhatsApp. Halaman ini akan tahu sendiri.',
+    // The code card's three steps, under Open WhatsApp
+    steps: {
+      open: 'Ketuk Buka WhatsApp. Tak perlu menyimpan nomor Yosan.',
+      send: 'Tekan Kirim. Pesannya sudah terketik.',
+      reply: 'Balas YA di chat itu dalam {minutes} menit. Halaman ini berubah sendiri setelah terhubung.',
+    },
     connected: 'Terhubung',
     disconnect: 'Putuskan',
     disconnectQuestion: 'Putuskan WhatsApp? Yosan berhenti menjawabnya. Catatanmu tetap ada.',

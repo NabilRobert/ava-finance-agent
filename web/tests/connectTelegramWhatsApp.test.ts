@@ -85,10 +85,11 @@ describe('WhatsApp on the Connect Telegram step', () => {
 
   it("folds Telegram's steps away once a WhatsApp code is out, keeping its button", async () => {
     const page = await openConnect(true)
-    expect(page.find('ol').exists()).toBe(true)
+    expect(page.find('[data-test=connect-steps]').exists()).toBe(true)
     await page.get('[data-test=whatsapp-connect]').trigger('click')
     await flushPromises()
-    expect(page.find('ol').exists()).toBe(false)
+    // the WhatsApp code card brings its own numbered steps, so look for Telegram's by name
+    expect(page.find('[data-test=connect-steps]').exists()).toBe(false)
     expect(page.find('[data-test=open-telegram]').exists()).toBe(true)
   })
 })
