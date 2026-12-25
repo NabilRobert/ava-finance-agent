@@ -2350,6 +2350,18 @@ WhatsApp-only person is told the link comes through Telegram for now.
 would start the chat, against D69, and it needs the number stored); keying on the phone
 number (a recycled number would reach the wrong person).
 
+*Amended 2026-12-25 (bug 125, bug hunt 113): the move onto a new LID is gone. The bug hunt
+showed the gap above was a full takeover, not rare records: the new holder was answered as
+the old account, and "web" sent them its one-time sign-in link. WAHA pairs a LID with
+whoever holds the number now, so nothing in a message tells the last holder from the next.
+A chat now reaches an account only by its own id (`connect.py: find_chat_owner`), so a
+number-keyed person whose messages arrive as a LID gets the newcomer guide and reconnects
+once with a fresh code, which replaces their row; Yosan can't warn them first, the accepted
+cost. A number-keyed row no longer refuses a claim, so the new holder can connect or sign
+up, and when they do the old row is dropped (`drop_number_row_of_others`). `ava
+whatsapp-rekey-numbers` re-keys the rows WAHA confirms, once, after the deploy that ships
+this (docs/deploy.md), to shrink how many people need to reconnect.*
+
 ## D72: The WhatsApp service is copied from Project 9's channel, with credit (settled 2026-12-19)
 
 `src/whatsapp/gateway.py` and `waha.py`, the LID move and their tests are copied from the

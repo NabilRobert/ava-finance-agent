@@ -57,7 +57,10 @@ flowchart LR
    LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
-   (`<digits>@c.us`) moves onto the LID the first time it writes from it. A pending person hears "still waiting", a declined one nothing,
+   (`<digits>@c.us`) is found only by that id: a message from a LID never takes it over,
+   since WAHA pairs a LID with whoever holds the number now (bug 125). That person gets the
+   newcomer guide and reconnects with a code; `ava whatsapp-rekey-numbers`
+   (`src/ava/whatsapp/rekey.py`) re-keyed the rows WAHA confirmed, once. A pending person hears "still waiting", a declined one nothing,
    and someone owing a newer agreement is shown it in the chat to accept with "setuju".
    Someone whose deletion is pending hears how to undo it (`urungkan`).
    **Signing up in the chat** (D89, D110). A chat no account owns reaches

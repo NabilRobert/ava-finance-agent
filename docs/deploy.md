@@ -323,6 +323,36 @@ arrives. More strangers mean more replies, but they share half of WhatsApp's 20 
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
 database; nothing is deleted.
 
+### Once, after the bug 125 deploy: re-key WhatsApps kept by number
+
+Since bug 125 (D71) a chat reaches an account only by its own id. Someone connected while
+WAHA didn't know their LID is kept as `<number>@c.us`, and once WAHA knows their LID their
+messages match nobody: they get the newcomer guide and must reconnect with a fresh code.
+This one-off step moves those rows onto the LID WAHA names now, so fewer people have to.
+**It needs the owner's OK, and runs once, soon after that deploy:** WAHA names whoever holds
+a number today, so the longer it waits, the likelier a recycled number's new holder would get
+the old account. A row is left alone when WAHA knows no LID, when that LID or the phone is on
+another account already, or when WAHA can't be asked. It prints counts only (no numbers, LIDs
+or names) and reads no messages.
+
+With WhatsApp running (`--profile whatsapp`, so WAHA answers on the compose network), look
+first; this moves nothing:
+
+```bash
+docker compose -f compose.prod.yaml run --rm ava ava whatsapp-rekey-numbers
+```
+
+Then, if the counts look right (`rekeyed` is how many would move), move them:
+
+```bash
+docker compose -f compose.prod.yaml run --rm ava ava whatsapp-rekey-numbers --yes
+```
+
+`lookup_failed` above 0 means WAHA didn't answer for some rows: check
+`docker compose -f compose.prod.yaml logs waha`, then run it again (rows already moved are on
+a LID and aren't looked at twice). The command reads `WAHA_API_KEY` from `.env`;
+`WAHA_URL` defaults to `http://waha:3000`.
+
 ### Profile text
 
 Yosan's WhatsApp Business profile carries a short command list, set by hand on the phone
