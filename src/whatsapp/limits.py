@@ -7,6 +7,10 @@ had before D67 moved Telegram to Telegram's own limits:
 - a chat gets at most 1 reply a second, waiting under its own lock (the bot's per-chat
   window, bot/chat_window.py): one chat's burst is spread out, so a reply to another chat
   meanwhile needn't wait for the minute behind it, and one chat's replies stay in order;
+- a chat gets at most half the minute's replies (CHAT_SHARE), as all strangers together do:
+  one chat replying once a second would otherwise fill the minute in 20 seconds and leave
+  every other chat waiting about 40 (bug hunt 115). It waits for its share before it takes
+  a place in the shared minute, so it never holds one while waiting;
 - a chat no account has connected gets at most 3 replies per 10 minutes (the bot's
   NewcomerLimit), and all of them together half the replies, then silence;
 - a chat may send 5 wrong connect codes an hour (a code is 6 digits, so guessing one is
@@ -24,7 +28,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Final
 
-from limits import RateLimitItemPerHour, RateLimitItemPerMinute
+from limits import RateLimitItem, RateLimitItemPerHour, RateLimitItemPerMinute
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 
@@ -36,6 +40,8 @@ REPLIES: Final = RateLimitItemPerMinute(REPLIES_PER_MINUTE)
 REPLIES_PER_CHAT: Final = 1  # in CHAT_WINDOW_SECONDS: as the bot's, a second apart in one chat
 CHAT_WINDOW_SECONDS: Final = 1.0
 ALL_STRANGERS: Final = RateLimitItemPerMinute(REPLIES_PER_MINUTE // 2)
+CHAT_SHARE_PER_MINUTE: Final = REPLIES_PER_MINUTE // 2  # one chat's most, as ALL_STRANGERS
+CHAT_SHARE: Final = RateLimitItemPerMinute(CHAT_SHARE_PER_MINUTE)
 WRONG_CODES: Final = RateLimitItemPerHour(5)
 TOO_MANY_NOTICES: Final = RateLimitItemPerHour(1)
 SHORTEST_WAIT_SECONDS: Final = 0.05  # never spin on a window that is just about to open
@@ -64,11 +70,12 @@ class ReplyPace:
     async def wait_for_room(self, chat_id: str) -> None:
         """`chat_id` is where the reply goes (the sender's reply_to)."""
         async with self.chats.turn(chat_id):
-            await self._wait_for_everyone()
+            await self._wait_for(CHAT_SHARE, "chat", chat_id)
+            await self._wait_for(REPLIES, "replies")
 
-    async def _wait_for_everyone(self) -> None:
-        while not self.limiter.hit(REPLIES, "replies"):
-            opens_at = self.limiter.get_window_stats(REPLIES, "replies").reset_time
+    async def _wait_for(self, window: RateLimitItem, *keys: str) -> None:
+        while not self.limiter.hit(window, *keys):
+            opens_at = self.limiter.get_window_stats(window, *keys).reset_time
             await self.sleep(max(opens_at - time.time(), SHORTEST_WAIT_SECONDS))
 
 

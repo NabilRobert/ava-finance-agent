@@ -1,5 +1,6 @@
-"""WhatsApp's own pace (D70): replies wait under 20 a minute, everyone together, and a second
-apart in one chat; strangers get half of that, not the bot's Telegram numbers (D67)."""
+"""WhatsApp's own pace (D70): replies wait under 20 a minute, everyone together, a second
+apart in one chat, and one chat gets at most half the minute; strangers get half of that
+too, not the bot's Telegram numbers (D67)."""
 
 import asyncio
 
@@ -7,15 +8,16 @@ import pytest
 
 from whatsapp.limits import (
     ALL_STRANGERS,
+    CHAT_SHARE_PER_MINUTE,
     CHAT_WINDOW_SECONDS,
     REPLIES_PER_MINUTE,
     ChatLimits,
     ReplyPace,
 )
 
-# A flood that, with the other chat's one reply, just fits the shared minute: the shared
-# window runs on real time, so one more would make the test wait a real minute.
-FLOOD_REPLIES = REPLIES_PER_MINUTE - 1
+# A flood that just fits one chat's share of the minute: the minute's windows run on real
+# time, so one more would make the test wait a real minute.
+FLOOD_REPLIES = CHAT_SHARE_PER_MINUTE
 
 
 class Waited(Exception):
@@ -91,6 +93,27 @@ async def test_one_chats_flood_does_not_hold_up_another_chats_reply() -> None:
     await asyncio.gather(flood(), other())
     assert sent.index("other") <= 1
     assert max(clock.waits) <= CHAT_WINDOW_SECONDS
+
+
+async def test_a_chat_past_its_share_of_the_minute_waits_and_another_chat_goes_at_once() -> None:
+    """One chat replying a second apart can't fill the shared minute and hold up everyone
+    else for about 40 s (bug hunt 115)."""
+    clock = FakeClock()
+    refused: list[str] = []
+
+    async def sleep(seconds: float) -> None:
+        if seconds > CHAT_WINDOW_SECONDS:  # a wait for a minute's window, not the second's
+            refused.append("waited")
+            raise Waited
+        await clock.sleep(seconds)
+
+    pace = ReplyPace(sleep=sleep, clock=clock)
+    for _ in range(CHAT_SHARE_PER_MINUTE):
+        await pace.wait_for_room(_chat(1))
+    with pytest.raises(Waited):
+        await pace.wait_for_room(_chat(1))  # past its share: waits for its own minute
+    await pace.wait_for_room(_chat(2))  # the shared minute still has room
+    assert refused == ["waited"]
 
 
 def test_the_hours_too_many_notice_is_kept_while_the_strangers_share_is_full() -> None:
