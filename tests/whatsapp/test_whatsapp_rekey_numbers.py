@@ -1,17 +1,21 @@
 """`ava whatsapp-rekey-numbers` (bug 125): moves the rows still keyed by number onto the LID
 WAHA names, only when no other account has that chat, and says nothing but counts."""
 
+import asyncio
 import json
 import uuid
 from collections import Counter
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 
 import httpx
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from typer.testing import CliRunner
 
 from ava import cli
+from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.settings import AvaSettings
 from ava.whatsapp.rekey import LidLookup, RekeyOutcome, rekey_numbers, waha_lid_lookup
 
@@ -163,7 +167,75 @@ def test_the_command_prints_counts_only_and_moves_nothing_without_yes(
         "rekeyed: 2",
         "no_lid: 1",
         "taken: 0",
+        "shared_lid: 0",
         "lookup_failed: 0",
     ]
     assert "dry run" in lines[-1]
     assert WAHA_KEY not in result.output and json.dumps(PHONE) not in result.output
+
+
+async def test_two_numbers_waha_pairs_with_one_lid_both_stay_and_the_dry_run_says_so(
+    databases: Databases,
+) -> None:
+    """One LID can't be two people's: neither row moves, in the dry run's count as in --yes."""
+    first = await _by_number(databases.app)
+    second = await ready_person(databases.app, telegram_user_id=2, username="tamu")
+    await connect_directly(databases.app, second, "628990000098@c.us", phone="628990000098")
+    lookup = _waha_knows({PHONE: LID, "628990000098": LID})
+    dry = await _rekey(databases.app, lookup, is_confirmed=False)
+    real = await _rekey(databases.app, lookup, is_confirmed=True)
+    assert dry == real == Counter({RekeyOutcome.SHARED_LID: 2})
+    assert await whatsapp_id_of(databases.app, first) == NUMBER_ID
+    assert await whatsapp_id_of(databases.app, second) == "628990000098@c.us"
+
+
+async def test_a_chat_connecting_mid_run_is_counted_taken_and_other_moves_are_kept(
+    databases: Databases,
+) -> None:
+    """Another transaction connects the LID after the check: the move waits on the unique
+    index, is refused once that commits, and only its own savepoint rolls back."""
+    moved = await _by_number(databases.app)  # its number sorts first, so it moves first
+    late = await ready_person(databases.app, telegram_user_id=2, username="tamu")
+    await connect_directly(databases.app, late, "628990000099@c.us", phone="628990000099")
+    newcomer = await ready_person(databases.app, telegram_user_id=3, username="baru")
+    racing = await databases.app.connect()
+    race = await racing.begin()
+
+    async def lid_for(phone: str) -> str | None:
+        if phone == PHONE:
+            return LID
+        await racing.execute(
+            whatsapp_accounts.insert().values(
+                user_id=newcomer, whatsapp_id="333000999@lid", connected_at=datetime.now(UTC)
+            )
+        )
+        asyncio.get_running_loop().call_later(0.3, lambda: asyncio.ensure_future(race.commit()))
+        return "333000999@lid"
+
+    try:
+        outcomes = await _rekey(databases.app, lid_for, is_confirmed=True)
+    finally:
+        await asyncio.sleep(0.4)
+        await racing.close()
+    assert outcomes == Counter({RekeyOutcome.REKEYED: 1, RekeyOutcome.TAKEN: 1})
+    assert await whatsapp_id_of(databases.app, moved) == LID
+    assert await whatsapp_id_of(databases.app, late) == "628990000099@c.us"
+
+
+def test_a_database_error_prints_no_lid_phone_or_error_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    refused_text = f"duplicate key (whatsapp_id)=({LID}) phone {PHONE}"
+
+    async def refused(
+        _settings: AvaSettings, _work: Callable[[AsyncConnection], Awaitable[object]]
+    ) -> object:
+        raise IntegrityError(refused_text, None, Exception(refused_text))
+
+    monkeypatch.setattr(cli, "_with_connection", refused)
+    result = CliRunner().invoke(
+        cli.app, ["whatsapp-rekey-numbers", "--yes"], env={"WAHA_API_KEY": WAHA_KEY}
+    )
+    assert result.exit_code == 1
+    assert LID not in result.output and PHONE not in result.output
+    assert "nothing moved" in result.output

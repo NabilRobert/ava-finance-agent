@@ -332,7 +332,8 @@ This one-off step moves those rows onto the LID WAHA names now, so fewer people 
 **It needs the owner's OK, and runs once, soon after that deploy:** WAHA names whoever holds
 a number today, so the longer it waits, the likelier a recycled number's new holder would get
 the old account. A row is left alone when WAHA knows no LID, when that LID or the phone is on
-another account already, or when WAHA can't be asked. It prints counts only (no numbers, LIDs
+another account already (`taken`), when WAHA names the same LID for two numbers
+(`shared_lid`: it can't be both people's), or when WAHA can't be asked. It prints counts only (no numbers, LIDs
 or names) and reads no messages.
 
 With WhatsApp running (`--profile whatsapp`, so WAHA answers on the compose network), look

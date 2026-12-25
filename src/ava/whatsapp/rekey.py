@@ -13,7 +13,14 @@ holds the number now, so a number recycled before this runs would go to its new 
 which is what bug 125 closed. That's why it runs once, soon after the deploy, with the
 owner's OK (docs/deploy.md), and not on its own.
 
-Nothing but counts is reported: no number, LID or name, and no message is read.
+Two traps the bug hunt found (115), and how each is closed:
+- WAHA naming one LID for two numbers: it can't be both people's, so neither row moves, and
+  the dry run says so too, since it is decided before any row moves;
+- a chat connecting with the LID mid-run: each move has its own savepoint, so the unique
+  index's refusal counts that row as taken and keeps every other move.
+
+Nothing but counts is reported: no number, LID or name, no database error's text, and no
+message is read.
 """
 
 import uuid
@@ -27,6 +34,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.whatsapp_tables import whatsapp_accounts
@@ -44,6 +52,7 @@ class RekeyOutcome(StrEnum):
     REKEYED = "rekeyed"  # moved onto the LID WAHA named (or would be, in a dry run)
     NO_LID = "no_lid"  # WAHA pairs the number with no LID: left as it is
     TAKEN = "taken"  # that LID or the phone is on another account already: left as it is
+    SHARED_LID = "shared_lid"  # WAHA named this LID for another number too: neither moves
     LOOKUP_FAILED = "lookup_failed"  # WAHA couldn't be asked: left, try again later
 
 
@@ -79,10 +88,20 @@ def waha_lid_lookup(
 async def rekey_numbers(
     connection: AsyncConnection, lookup: LidLookup, is_confirmed: bool
 ) -> Counter[RekeyOutcome]:
-    """How each number-keyed row fared; rows move only when `is_confirmed`."""
+    """How each number-keyed row fared; rows move only when `is_confirmed`. Every row is
+    looked up before any moves, so a dry run counts what a real run does."""
+    rows = await _number_rows(connection)
+    answers = [await _ask_waha(lookup, row) for row in rows]
+    named = Counter(answer for answer in answers if not isinstance(answer, RekeyOutcome))
     outcomes: Counter[RekeyOutcome] = Counter()
-    for row in await _number_rows(connection):
-        outcomes[await _rekey_one(connection, row, lookup, is_confirmed)] += 1
+    for row, answer in zip(rows, answers, strict=True):
+        if isinstance(answer, RekeyOutcome):
+            outcome = answer
+        elif named[answer] > 1:
+            outcome = RekeyOutcome.SHARED_LID
+        else:
+            outcome = await _move(connection, row, answer, is_confirmed)
+        outcomes[outcome] += 1
     return outcomes
 
 
@@ -90,7 +109,9 @@ async def _number_rows(connection: AsyncConnection) -> list[NumberRow]:
     rows = await connection.execute(
         select(
             whatsapp_accounts.c.user_id, whatsapp_accounts.c.whatsapp_id, whatsapp_accounts.c.phone
-        ).where(whatsapp_accounts.c.whatsapp_id.like(f"%{PHONE_SUFFIX}"))
+        )
+        .where(whatsapp_accounts.c.whatsapp_id.like(f"%{PHONE_SUFFIX}"))
+        .order_by(whatsapp_accounts.c.whatsapp_id)
     )
     return [
         NumberRow(row.user_id, row.whatsapp_id, row.phone or row.whatsapp_id[: -len(PHONE_SUFFIX)])
@@ -98,21 +119,29 @@ async def _number_rows(connection: AsyncConnection) -> list[NumberRow]:
     ]
 
 
-async def _rekey_one(
-    connection: AsyncConnection, row: NumberRow, lookup: LidLookup, is_confirmed: bool
-) -> RekeyOutcome:
+async def _ask_waha(lookup: LidLookup, row: NumberRow) -> str | RekeyOutcome:
+    """The LID WAHA names for the row's number, or why there is none to move onto."""
     try:
         lid = await lookup(row.phone)
     except (httpx.HTTPError, ValidationError):  # down, refusing, or an answer it can't read
         return RekeyOutcome.LOOKUP_FAILED
-    if lid is None:
-        return RekeyOutcome.NO_LID
+    return RekeyOutcome.NO_LID if lid is None else lid
+
+
+async def _move(
+    connection: AsyncConnection, row: NumberRow, lid: str, is_confirmed: bool
+) -> RekeyOutcome:
     if await is_on_another_account(connection, WhatsAppChat(lid, row.phone), row.user_id):
         return RekeyOutcome.TAKEN
-    if is_confirmed:
-        await connection.execute(
-            update(whatsapp_accounts)
-            .where(whatsapp_accounts.c.whatsapp_id == row.whatsapp_id)
-            .values(whatsapp_id=lid, phone=row.phone)
-        )
+    if not is_confirmed:
+        return RekeyOutcome.REKEYED
+    try:
+        async with connection.begin_nested():  # a refusal undoes this move only
+            await connection.execute(
+                update(whatsapp_accounts)
+                .where(whatsapp_accounts.c.whatsapp_id == row.whatsapp_id)
+                .values(whatsapp_id=lid, phone=row.phone)
+            )
+    except IntegrityError:  # a chat connected with the LID since the check above
+        return RekeyOutcome.TAKEN
     return RekeyOutcome.REKEYED

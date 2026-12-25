@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 import httpx
 import typer
 import uvicorn
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.app import create_app
@@ -180,7 +181,14 @@ def whatsapp_rekey_numbers(
             lookup = waha_lid_lookup(client, waha_url, waha_api_key, waha_session)
             return await rekey_numbers(connection, lookup, is_confirmed=yes)
 
-    outcomes = asyncio.run(_with_connection(AvaSettings(), rekey))
+    try:
+        outcomes = asyncio.run(_with_connection(AvaSettings(), rekey))
+    except SQLAlchemyError as error:
+        # Its text can carry a LID or a phone number, which this command never prints.
+        typer.echo(
+            f"the database refused the run ({type(error).__name__}); nothing moved", err=True
+        )
+        raise typer.Exit(code=1) from None
     for outcome in RekeyOutcome:
         typer.echo(f"{outcome.value}: {outcomes[outcome]}")
     if not yes:
