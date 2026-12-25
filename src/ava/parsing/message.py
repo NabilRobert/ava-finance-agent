@@ -234,11 +234,14 @@ def name_from(description: str) -> str:
 
 @dataclass(frozen=True)
 class NameReading:
-    """A name typed on its own, after a bare amount (D112): what is kept of it, and the side
-    its words say (spending unless an income word says otherwise)."""
+    """A name typed on its own, after a bare amount (D112): what is kept of it, the side
+    its words say (spending unless an income word says otherwise), and the day and time it
+    writes ("kopi kemarin"), taken out of the name as read_message takes them out."""
 
     description: str
     direction: Direction
+    said_date: SaidDate | None = None  # None: the name says no day
+    said_time: SaidTime | None = None  # None: the name says no time of day
 
 
 def read_name(text: str) -> NameReading | None:
@@ -247,11 +250,12 @@ def read_name(text: str) -> NameReading | None:
     cleaned = clean_text(text)
     if len(cleaned) > MAX_TEXT_CHARS or cleaned.endswith(QUESTION_MARKS):
         return None
+    cleaned, said_date, said_time = take_out_when(cleaned)
     description = _describe(cleaned, [])
     if not any(character.isalpha() for character in description):
         return None
     words = WORD_PATTERN.findall(description)
-    return NameReading(description, _read_direction(words, cleaned))
+    return NameReading(description, _read_direction(words, cleaned), said_date, said_time)
 
 
 def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:

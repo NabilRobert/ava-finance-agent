@@ -30,8 +30,14 @@ from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import AWAITING_NAME, DraftRow, ShownDraft, draft_as_shown
-from ava.entries.name_wait import NextMessage, WaitNote, end_waits, reply_to_waiting
+from ava.entries.draft_changes import (
+    AWAITING_NAME,
+    DraftRow,
+    ShownDraft,
+    StoredChanges,
+    draft_as_shown,
+)
+from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
@@ -111,6 +117,7 @@ class NewDraft(TypedDict):
     occurred_on: date
     occurred_time: time
     source: ChatChannel | None  # where it was written (D63); None: not said
+    changes: NotRequired[StoredChanges]  # a waiting draft's currency flag only (name_wait.py)
 
 
 class DraftNote(TypedDict):
@@ -227,10 +234,11 @@ async def _wait_for_name(
     """D112: a message that is only an amount ("25rb", "35.000 kemarin") is kept with no name
     yet, and the person is asked for one (name_wait.py). Nothing is guessed, so no model is
     paid to file it under Lainnya. `now` is the person's clock, for the draft's day."""
-    await end_waits(connection, request.admission)
     filing = Filing(request.direction or _direction_of(parsed), parsed.category)
     row = _draft_row(parsed, request.admission, now, filing, request.source)
     row["transaction_name"] = AWAITING_NAME
+    # Whether "25rb" had no mark, for D39's question once named; an older wait is gone already.
+    row["changes"] = {"is_currency_implied": parsed.is_currency_implied}
     await _insert(connection, recorder, row)
     return {"status": "needs_name"}
 

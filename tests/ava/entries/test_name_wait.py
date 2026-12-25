@@ -87,10 +87,12 @@ async def test_a_full_entry_instead_of_a_name_is_a_new_entry(databases: Database
 
 
 async def test_a_question_instead_of_a_name_ends_the_wait(databases: Databases) -> None:
+    """A question with no question word; one with ("berapa...?") keeps the wait open
+    (test_name_wait_replies.py)."""
     user_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:
         await _draft(client, user_id, "25rb")
-        asked = await _draft(client, user_id, "berapa pengeluaranku?")
+        asked = await _draft(client, user_id, "gimana cara hapusnya?")
     assert asked["status"] == "not_an_entry"
     assert await _drafts_kept(databases) == 0
 

@@ -20,7 +20,13 @@ from ava.content.tables import entry_drafts, ledger_entries
 from ava.database.owner_scope import scope_to
 from ava.entries.categories import remember_category
 from ava.entries.custom_categories import choices_for
-from ava.entries.draft_changes import DraftChange, DraftProblem, DraftRow, is_named, owns_draft
+from ava.entries.draft_changes import (
+    DraftChange,
+    DraftProblem,
+    DraftRow,
+    named_condition,
+    owns_draft,
+)
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind
 from ava.metadata.writer import record_grades
@@ -157,7 +163,7 @@ async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> 
                 .where(
                     entry_drafts.c.draft_id == request.draft_id,
                     *owns_draft(request.admission),
-                    is_named(),
+                    named_condition(),
                 )
                 .returning(*entry_drafts.c)
             )

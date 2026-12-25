@@ -47,6 +47,17 @@ async def test_the_admins_own_message_shows_what_yosan_read(databases: Databases
     assert details["draft"]["status"] == "draft"  # still waiting for Save
 
 
+async def test_a_bare_amount_waiting_for_its_name_shows_no_nameless_draft(
+    databases: Databases,
+) -> None:
+    admin = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await _draft(client, admin, "25rb")
+        [drafted] = await _requests(client, admin)
+    assert drafted["details"]["message"] == "25rb"
+    assert "draft" not in drafted["details"]  # no draft yet: only its name finishes it
+
+
 async def test_a_saved_entry_shows_as_it_is_now(databases: Databases) -> None:
     admin = await add_person(databases.app)
     async with ava_client(databases.app) as client:

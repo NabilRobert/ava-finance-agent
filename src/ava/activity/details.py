@@ -41,7 +41,7 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import entry_drafts, ledger_entries, users
 from ava.entries.custom_categories import built_in_for
-from ava.entries.draft_changes import shown_draft
+from ava.entries.draft_changes import named_condition, shown_draft
 from ava.entries.search import ENTRY_COLUMNS
 from ava.metadata.tables import request_channels, requests
 from ava.metadata.vocabulary import (
@@ -175,8 +175,9 @@ async def _saved_entries(
 async def _waiting_drafts(
     connection: AsyncConnection, request_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, dict[str, JsonValue]]:
+    # A bare amount still waiting for its name (D112) is no draft yet: nothing to show.
     rows = await connection.execute(
-        select(entry_drafts).where(entry_drafts.c.request_id.in_(request_ids))
+        select(entry_drafts).where(entry_drafts.c.request_id.in_(request_ids), named_condition())
     )
     # Read across owners for the operator: their own categories stay theirs (row-level
     # security), so the choices shown here are the built-ins.

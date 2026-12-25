@@ -44,8 +44,12 @@ from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
 from ava.request.gates import Admission
 
 # The draft route's answers that are entries, kept in the thread: a draft, or the note
-# saying why there is none. "not_an_entry" goes on to be asked as a question instead.
-ENTRY_STATUSES = frozenset({"draft", "choose_amount", "sensitive_number", "unreadable"})
+# saying why there is none. "not_an_entry" goes on to be asked as a question instead. A
+# bare amount's question and its cancelling (D112) are kept too, so a reload or a second
+# tab still shows what the next message will name.
+ENTRY_STATUSES = frozenset(
+    {"draft", "choose_amount", "sensitive_number", "unreadable", "needs_name", "name_cancelled"}
+)
 DRAFT_STATUSES = frozenset({"draft", "choose_amount"})
 
 router = APIRouter()

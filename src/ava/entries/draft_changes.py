@@ -40,6 +40,9 @@ class StoredChanges(TypedDict, total=False):
     occurred_on: str  # "2026-12-16"
     occurred_time: str  # "19:30:00"
     direction: str  # "spending" or "income"
+    # Only while a bare amount waits for its name (D112, name_wait.py), never a change:
+    # "25rb" was read as rupiah with no mark, so a yen-home person confirms it once named.
+    is_currency_implied: bool
 
 
 @dataclass(frozen=True)
@@ -247,7 +250,7 @@ async def _refiled(
 AWAITING_NAME = ""
 
 
-def is_named() -> ColumnElement[bool]:
+def named_condition() -> ColumnElement[bool]:
     """The WHERE condition for a draft that has its name: any but a waiting one."""
     return entry_drafts.c.transaction_name != AWAITING_NAME
 
@@ -272,7 +275,9 @@ async def change_draft(
         (
             await connection.execute(
                 select(entry_drafts)
-                .where(entry_drafts.c.draft_id == draft_id, *owns_draft(admission), is_named())
+                .where(
+                    entry_drafts.c.draft_id == draft_id, *owns_draft(admission), named_condition()
+                )
                 .with_for_update()
             )
         )
