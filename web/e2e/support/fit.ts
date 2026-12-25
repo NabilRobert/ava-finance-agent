@@ -10,7 +10,14 @@
 // fitClip.ts and fitFrame.ts), installed as init scripts by `installFitMeasures`.
 import type { BrowserContext, Disposable, Page, Request } from '@playwright/test'
 import { installClipFinder, installEdgeFinder, installFinders } from './fitClip'
-import { installBarReader, installFrameReader, readFootBlock, readLowestTap, type LowestTap } from './fitFrame'
+import {
+  installBarReader,
+  installFrameReader,
+  readFootBlock,
+  readFootRoomShort,
+  readLowestTap,
+  type LowestTap,
+} from './fitFrame'
 import { installContentWalk, installGeometry, type FitSettings, type Frame } from './fitPage'
 
 export const BAR_SELECTOR = '[data-test=bottom-bar]' // BottomNav.vue
@@ -33,6 +40,11 @@ export async function installFitMeasures(context: BrowserContext): Promise<void>
     await context.addInitScript(install, SETTINGS)
 }
 
+const BLANK_PAGE = 'about:blank'
+const hasReader = (page: Page): Promise<boolean> => page.evaluate(() => '__fitReader' in window)
+const missingReader = (page: Page): string =>
+  `the fit reader isn't installed in ${page.url()}: open the page from a phoneContext (installFitMeasures)`
+
 // A page opened by its address is a new document: this script, added while recording, has it
 // record from its own first frame too.
 const recordingNextDocuments = new WeakMap<Page, Disposable>()
@@ -40,7 +52,10 @@ const recordingNextDocuments = new WeakMap<Page, Disposable>()
 /** Starts recording a frame on every animation frame, here and in pages opened next, until
  * `stopFrames`. */
 export async function startFrames(page: Page): Promise<void> {
-  await page.evaluate(() => window.__fitReader.startRecording())
+  // A new tab's first blank page has no reader in WebKit (init scripts skip it there); the
+  // script below starts recording in the page it opens next, which is the one measured.
+  if (await hasReader(page)) await page.evaluate(() => window.__fitReader.startRecording())
+  else if (page.url() !== BLANK_PAGE) throw new Error(missingReader(page))
   const script = await page.addInitScript(() => {
     window.__fitStartWhenReady = true // for the reader, if it is installed after this script
     if ('__fitReader' in window) window.__fitReader.startRecording()
@@ -52,6 +67,7 @@ export async function startFrames(page: Page): Promise<void> {
 export async function stopFrames(page: Page): Promise<Frame[]> {
   await recordingNextDocuments.get(page)?.dispose()
   recordingNextDocuments.delete(page)
+  if (!(await hasReader(page))) throw new Error(missingReader(page))
   return page.evaluate(() => {
     const reader = window.__fitReader
     reader.isRecording = false
@@ -104,6 +120,7 @@ export function problemsWhileOpening(frames: Frame[], isInApp: boolean): string[
 
 export interface Foot {
   under: string | null // the page's foot ending under the bar, in words; null when it is clear
+  roomShort: number // px main's bottom padding lacks against the bar's height; 0: room enough
   tap: LowestTap | null // null: no bar, or nothing to tap
 }
 
@@ -112,9 +129,10 @@ export interface Foot {
 export async function readFoot(page: Page): Promise<Foot> {
   const block = await page.evaluate(readFootBlock, SETTINGS)
   const tap = await page.evaluate(readLowestTap, { ...SETTINGS, tinyTapPx: TINY_TAP_PX })
+  const roomShort = await page.evaluate(readFootRoomShort, SETTINGS)
   const under =
     block && block.overlap > 0 ? `the page's foot "${block.text}" ends ${block.overlap}px under the bar` : null
-  return { under, tap }
+  return { under, roomShort, tap }
 }
 
 const openRequests = new WeakMap<Page, Set<Request>>()

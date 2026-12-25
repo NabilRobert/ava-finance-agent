@@ -174,16 +174,16 @@
 @utility button-row {
   @apply flex gap-2.5 max-md:flex-wrap;
 }
-/* Text that may hold a word longer than its box: an email address, a link, a name typed
-   with no spaces, a person's own message. Such a word breaks at any letter rather than run
-   past the screen, and it no longer sets the box's least width, so a flex or grid child can
-   still shrink. Prose wraps at its spaces as before. Codes in mono use break-all instead. */
 /* The least room a row's name or a page's title keeps on a phone (about two short words)
    before the control beside it drops under it; never more than its box. Pair it with
    md:min-w-0, as a desktop row always has the room. */
 @utility min-w-label {
   min-width: min(5.5rem, 100%);
 }
+/* Text that may hold a word longer than its box: an email address, a link, a name typed
+   with no spaces, a person's own message. Such a word breaks at any letter rather than run
+   past the screen, and it no longer sets the box's least width, so a flex or grid child can
+   still shrink. Prose wraps at its spaces as before. Codes in mono use break-all instead. */
 @utility wraps-anywhere {
   overflow-wrap: anywhere;
 }

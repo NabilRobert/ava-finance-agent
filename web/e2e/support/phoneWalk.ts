@@ -56,7 +56,8 @@ export const openByAddress =
 // without force (judged in the page: a button briefly disabled while its page refreshes
 // still counts).
 async function expectFootClearOfBar(page: Page, where: string, testInfo: TestInfo): Promise<void> {
-  const { under, tap } = await readFoot(page)
+  const { under, roomShort, tap } = await readFoot(page)
+  expect.soft(roomShort, `${where}: the page's bottom padding is ${roomShort}px short of the bar`).toBe(0)
   const isTapHidden = tap !== null && (tap.overlap > 0 || !tap.isOnTop)
   if (under || isTapHidden) {
     const body = await page.screenshot() // as it was judged: scrolled to the end, or to the tap

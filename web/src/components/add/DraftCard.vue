@@ -248,7 +248,7 @@ function leftThePage(event: AnimationEvent): void {
       <!-- On a phone Change and Don't save share a row while both fit; in Ask's narrower
            column, with larger text, Don't save wraps under Change rather than squeezing both.
            On a desktop they are equal halves under Save, as the board draws them. -->
-      <div class="button-row gap-2 md:grid md:grid-cols-2">
+      <div class="button-row md:grid md:grid-cols-2">
         <button
           type="button"
           class="btn btn-primary mb-1 w-full md:col-span-2"

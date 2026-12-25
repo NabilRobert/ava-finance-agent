@@ -123,3 +123,14 @@ export function readLowestTap(settings: FitSettings & { tinyTapPx: number }): Lo
     text: (element.textContent ?? '').trim().slice(0, settings.textChars),
   }
 }
+
+/** Run by `page.evaluate`: px by which main's bottom padding falls short of the bar's height
+ * (0 when it has the room, or there is no bar or main). A page too short to reach the bar
+ * passes the foot check, so this keeps it honest: its room is there for when it grows. */
+export function readFootRoomShort(settings: FitSettings): number {
+  const main = document.querySelector('main')
+  const bar = document.querySelector(settings.barSelector)
+  if (!main || !bar || getComputedStyle(bar).display === 'none') return 0
+  const padding = parseFloat(getComputedStyle(main).paddingBottom)
+  return Math.max(0, Math.round(bar.getBoundingClientRect().height - padding))
+}
