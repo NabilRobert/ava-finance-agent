@@ -34,10 +34,11 @@ class ConnectCodeJson(AnsweredJson):
 
 
 class WhatsAppConnectionJson(TypedDict):
-    """Whether Yosan has a WhatsApp number, and when this person connected theirs
-    (Ava's WhatsAppConnectionResponse)."""
+    """Whether Yosan has a WhatsApp number, the link that opens its chat, and when this person
+    connected theirs (Ava's WhatsAppConnectionResponse)."""
 
     is_on: bool
+    chat_link: str | None  # wa.me/<number> with nothing typed; None while WhatsApp is off
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
 
 
@@ -147,7 +148,8 @@ class WhatsApp:
         return made
 
     async def connection(self, user_id: str) -> WhatsAppConnectionJson:
-        """`is_on`: Yosan has a WhatsApp number; `connected_at`: when this person connected."""
+        """`is_on`: Yosan has a WhatsApp number; `chat_link`: its chat, empty; `connected_at`:
+        when this person connected."""
         response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp")
         response.raise_for_status()
         connection: WhatsAppConnectionJson = response.json()
