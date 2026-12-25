@@ -24,7 +24,12 @@ from whatsapp import first_setup
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import Sender
-from whatsapp.newcomer_guide import guide_text, is_reminder_due, reminder_text
+from whatsapp.newcomer_guide import (
+    claim_waiting_text,
+    guide_text,
+    is_reminder_due,
+    reminder_text,
+)
 from whatsapp.words import Word
 
 CONFLICT = 409  # Ava's answer when the agreement changed after it was shown
@@ -35,8 +40,11 @@ async def guide_newcomer(
 ) -> list[str]:
     """A stranger's reply, in one message (D70): the whole guide with the summary, or, soon
     after it while that summary still waits for "setuju", a short reminder. Ava is asked
-    for the agreement only when it is shown, so "setuju" accepts what was shown."""
+    for the agreement only when it is shown, so "setuju" accepts what was shown. While a
+    code they sent is held, they're told "ya" finishes connecting it instead."""
     voice = Voice(language)
+    if context.state.is_claim_held(sender.whatsapp_id):
+        return [claim_waiting_text(voice, has_sent_an_entry)]  # "ya" connects, not "setuju"
     if is_reminder_due(context.state, sender.whatsapp_id, language):
         return [reminder_text(voice, has_sent_an_entry)]
     shown = await _remember_shown(context, sender, language, is_terms_only=False)
