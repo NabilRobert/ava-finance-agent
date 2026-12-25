@@ -1,0 +1,190 @@
+"""The first setup's unhappy paths (D43 on WhatsApp): a number in the wrong place, a pause, a
+restart, two quick answers, someone blocked or deleting, and Ava refusing the answers. None
+leaves a person stuck in the setup."""
+
+import asyncio
+import json
+import uuid
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+from sqlalchemy import Row, select
+
+from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus
+from ava_client import AvaClient
+from whatsapp.chat_state import SETUP_QUESTION_SECONDS, ChatState, SetupQuestion
+from whatsapp.context import ChatContext
+from whatsapp.first_setup import read_message, reply_in_setup, start_setup
+from whatsapp.gateway import IncomingMessage
+from whatsapp.lines import EN as OWN_EN
+from whatsapp.lines import ID as OWN_ID
+from whatsapp.setup_lines import ID
+from whatsapp.sign_up_lines import ID as SIGN_UP_ID
+
+from ..conftest import Databases
+from ..support.whatsapp_fixtures import WEB_URL, FakeWaha, gateway_for, new_lid
+from ..support.whatsapp_people import connected_person, set_status
+from ..support.whatsapp_talk import Talk, talk
+
+
+async def _joined(chat: Talk, lid: str) -> str:
+    """A stranger shown the agreement who accepted it: their user id."""
+    await chat.say(lid, "halo")
+    await chat.say(lid, "setuju")
+    return chat.newcomers.told[-1]
+
+
+async def _person(databases: Databases, user_id: str) -> Row[*tuple[object, ...]]:
+    async with databases.owner.connect() as connection:
+        query = select(users).where(users.c.user_id == uuid.UUID(user_id))
+        return (await connection.execute(query)).one()
+
+
+def _message(text: str | None, has_media: bool = False) -> IncomingMessage:
+    return IncomingMessage("message-1", "chat@lid", text, datetime.now(UTC), has_media)
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+async def test_a_number_after_the_setup_is_finished_is_no_answer(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        await chat.say(lid, "2")
+        await chat.say(lid, "1")
+        heard = await chat.say(lid, "3")
+    assert not any(text.startswith(ID.off_list.split("{")[0]) for text in heard)
+    person = await _person(databases, user_id)
+    assert (person.language, person.home_currency) == ("id", "IDR")  # unchanged by the "3"
+
+
+async def test_nanti_with_no_setup_open_gets_the_help(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        [heard] = await chat.say(lid, "nanti")
+    assert heard.startswith(OWN_ID.help.split("(")[0])
+
+
+async def test_a_setup_question_closes_after_ten_minutes() -> None:
+    clock = Clock()
+    state = ChatState(clock=clock)
+    state.ask_setup("person", SetupQuestion(clock(), "id"))
+    clock.now += SETUP_QUESTION_SECONDS - 1
+    assert state.setup_of("person") is not None
+    clock.now += 1
+    assert state.setup_of("person") is None
+    assert state.setting_up == {}  # forgotten, not kept until a restart
+
+
+async def test_after_a_restart_the_person_goes_on_with_the_defaults(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+    async with talk(databases.app) as restarted:
+        [card] = await restarted.say(lid, "kopi 35rb")
+    assert "Rp35.000" in card
+    # Nothing was answered, so Telegram or the web may still offer the setup.
+    assert (await _person(databases, user_id)).setup_done_at is None
+
+
+async def test_after_a_restart_the_language_already_chosen_is_kept(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        await chat.say(lid, "1")  # English; the currency question is open
+    async with talk(databases.app) as restarted:
+        [card] = await restarted.say(lid, "kopi 35rb")
+    assert card.endswith(OWN_EN.draft_words.format(yes="yes", edit="edit", cancel="cancel"))
+    person = await _person(databases, user_id)
+    assert (person.language, person.home_currency) == ("en", "IDR")
+
+
+async def test_two_quick_answers_are_each_read_once() -> None:
+    """Two messages handled at once: the first moves the setup on before it waits for Ava,
+    so the second answers the currency rather than the language again. (The in-process
+    harness answers one message at a time, so this drives the setup directly.)"""
+    saved: list[object] = []
+
+    async def slow_ava(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.01)  # Ava is slow: the other message runs meanwhile
+        saved.append(json.loads(request.content))
+        return httpx.Response(200, json={"status": "set_up"})
+
+    transport = httpx.MockTransport(slow_ava)
+    async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
+        context = ChatContext(AvaClient(http, "key"), gateway_for(FakeWaha()), WEB_URL)
+        start_setup(context, "person", "id")
+        heard = await asyncio.gather(
+            reply_in_setup(context, "person", _message("2"), None),
+            reply_in_setup(context, "person", _message("2"), None),
+        )
+    first, second = (replies[0] for replies in heard if replies is not None)
+    assert first.startswith(ID.currency_question)
+    assert second.startswith(ID.done.format(language="Bahasa Indonesia", currency="Yen (¥)"))
+    assert saved == [{"language": "id"}, {"language": "id", "home_currency": "JPY"}]
+
+
+async def test_someone_blocked_mid_setup_hears_nothing(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        await set_status(databases.app, uuid.UUID(user_id), ApprovalStatus.DECLINED)
+        heard = [await chat.say(lid, text) for text in ("1", "nanti")]
+    assert heard == [[], []]
+    assert (await _person(databases, user_id)).setup_done_at is None
+
+
+async def test_someone_deleting_mid_setup_is_told_how_to_undo_then_resumes(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        await _joined(chat, lid)
+        await chat.say(lid, "hapus data")
+        await chat.say(lid, "ya")
+        waiting = await chat.say(lid, "1")
+        await chat.say(lid, "urungkan")
+        [asked] = await chat.say(lid, "2")
+    assert waiting == [SIGN_UP_ID.deleting_waits.format(undo="urungkan")]
+    assert asked.startswith(ID.currency_question)  # the setup was still open
+
+
+async def test_answers_ava_refuses_keep_the_defaults_and_close_the_setup(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def refuse(_client: AvaClient, user_id: str, _choices: object) -> None:
+        request = httpx.Request("PUT", f"http://ava/v1/people/{user_id}/setup")
+        raise httpx.HTTPStatusError("refused", request=request, response=httpx.Response(404))
+
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        await _joined(chat, lid)
+        monkeypatch.setattr(AvaClient, "save_setup", refuse)
+        [closing] = await chat.say(lid, "1")
+        heard = await chat.say(lid, "nanti")
+    assert closing.startswith(f"{ID.skipped}\n\n")  # in the language it had: nothing kept
+    assert heard[0].startswith(OWN_ID.help.split("(")[0])  # no setup open any more
+
+
+def test_a_photo_a_large_number_or_text_with_a_digit_is_an_entry() -> None:
+    for message in (_message("", has_media=True), _message("35000"), _message("kopi 35rb")):
+        assert read_message(message, option_count=3).kind == "entry"
+
+
+def test_a_full_width_number_is_read_as_an_answer() -> None:
+    full_width_two = "\uff12"  # what a Japanese keyboard types for 2
+    reading = read_message(_message(full_width_two), option_count=3)
+    assert (reading.kind, reading.number) == ("answer", 2)
+
+
+def test_a_sticker_or_a_word_is_not_an_answer() -> None:
+    for message in (_message(None), _message("inggris"), _message("²")):
+        assert read_message(message, option_count=3).kind == "not_an_answer"
