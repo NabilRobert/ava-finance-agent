@@ -1,21 +1,29 @@
 """A name with a card or account number is refused wherever it comes in (bug 124).
 
 A new draft's message is refused when it looks like it carries a card or account number
-(drafts.py). A draft's or a saved entry's new name, the web form's name and the name a
-receipt upload keeps pass the same check, so none can store what a message couldn't.
+(drafts.py). A draft's or a saved entry's new name, a name given while confirming, the web
+form's name and the name a receipt upload keeps pass the same check on the EntryName type
+(request/sensitive_names.py), so none can store what a message couldn't. Each is a 422
+{"status": "sensitive_number"}, the answer the bot, WhatsApp and the web read.
 """
 
 import uuid
+from collections.abc import AsyncGenerator
+from pathlib import Path
 
 import httpx
+import pytest
 from sqlalchemy import select
 
 from ava.content.tables import entry_drafts, ledger_entries
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
+from ...support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
 
 CARD_NAME = "kartu 4111111111111111"  # a test card number that passes the Luhn check
+REFUSED = {"status": "sensitive_number"}
+PERSON_TELEGRAM_ID = 4242
 
 
 async def _draft_id(client: httpx.AsyncClient, user_id: uuid.UUID) -> str:
@@ -87,7 +95,8 @@ async def test_a_form_entry_named_with_a_card_number_is_refused(databases: Datab
     }
     async with ava_client(databases.app) as client:
         response = await client.post("/v1/entries/drafts/form", json=body, headers=headers())
-    assert response.json()["status"] == "sensitive_number"
+    assert response.status_code == 422, response.text
+    assert response.json() == REFUSED
     assert await _names(databases) == []
 
 
@@ -102,3 +111,52 @@ async def test_a_receipt_upload_naming_a_new_entry_with_a_card_number_is_refused
     assert response.status_code == 422, response.text
     assert "sensitive_number" in response.text
     assert await _names(databases) == []
+
+
+async def test_confirming_with_a_card_number_name_is_refused(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = await _draft_id(client, me)
+        body = {"user_id": str(me), "transaction_name": CARD_NAME}
+        path = f"/v1/entries/drafts/{draft_id}/confirm"
+        response = await client.post(path, json=body, headers=headers())
+    assert response.status_code == 422, response.text
+    assert response.json() == REFUSED
+    assert not any("4111" in name for name in await _names(databases))
+
+
+async def test_any_other_bad_value_keeps_the_usual_validation_answer(
+    databases: Databases,
+) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = await _draft_id(client, me)
+        body = {"user_id": str(me), "transaction_name": "   "}
+        path = f"/v1/entries/drafts/{draft_id}/confirm"
+        response = await client.post(path, json=body, headers=headers())
+    assert response.status_code == 422, response.text
+    assert isinstance(response.json()["detail"], list)
+
+
+@pytest.fixture
+async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
+    async with ava_http(databases, tmp_path) as ava, web_for(ava) as harness:
+        yield harness
+
+
+async def test_confirming_on_the_web_with_a_card_number_name_is_refused(
+    web: Web, databases: Databases
+) -> None:
+    async with web_for(web.ava) as admin:
+        await admin.sign_in(ADMIN_TELEGRAM_ID)
+        await sign_in_approved(web, admin, PERSON_TELEGRAM_ID)
+    message = {"text": "kopi 35rb"}
+    draft = await web.browser.post(
+        "/api/entries/drafts", json=message, headers=web.change_headers()
+    )
+    path = f"/api/entries/drafts/{draft.json()['draft_id']}/confirm"
+    body = {"transaction_name": CARD_NAME}
+    response = await web.browser.post(path, json=body, headers=web.change_headers())
+    assert response.status_code == 422, response.text
+    assert response.json() == REFUSED
+    assert not any("4111" in name for name in await _names(databases))

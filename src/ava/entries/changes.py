@@ -23,7 +23,6 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
-from ava.parsing.sensitive import looks_sensitive
 
 
 @dataclass(frozen=True)
@@ -88,9 +87,6 @@ async def change_entry(
     amount = changes.amount_minor or current.amount_minor
     if amount > MAX_ENTRY_BY_CURRENCY[Currency(current.currency)]:
         raise EntryProblemError("amount_out_of_range")  # ¥10,000,000 for yen (D39)
-    # As a new draft's message is checked (drafts.py): no card number in a new name (bug 124).
-    if changes.transaction_name is not None and looks_sensitive(changes.transaction_name):
-        raise EntryProblemError("sensitive_number")
     transaction_name = changes.transaction_name or current.transaction_name
     category = _category_after(current, changes, choices)
     values: dict[str, object] = {

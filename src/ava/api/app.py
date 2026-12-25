@@ -89,6 +89,7 @@ from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
 from ava.request.gates import Admission
 from ava.request.request_fields import QuestionFields
+from ava.request.sensitive_names import answer_sensitive_names
 from ava.settings import AvaSettings
 from ava.sheet.queue import queue_running
 from ava.sheet.services import sheet_services
@@ -237,4 +238,5 @@ def create_app(
         app.include_router(each, dependencies=[Depends(caller_only)])
     app.include_router(health_router)
     answer_problems(app)
+    answer_sensitive_names(app)
     return app

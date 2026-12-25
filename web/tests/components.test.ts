@@ -1,7 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { Lock } from 'lucide-vue-next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import AddEntry from '@/components/add/AddEntry.vue'
+import EntryForm from '@/components/add/EntryForm.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AccountPage from '@/pages/AccountPage.vue'
 import AddPage from '@/pages/AddPage.vue'
@@ -44,6 +47,21 @@ describe('adding an entry', () => {
     await flushPromises()
     expect(form.get('[data-test=note]').text()).toContain('card or account number')
     expect(form.emitted('draft')).toBeUndefined()
+  })
+
+  it("shows the lock line when the form's name carries a card number", async () => {
+    const refused = new ApiError(422, 'Unprocessable Entity', { status: 'sensitive_number' })
+    vi.mocked(api.postJson).mockRejectedValue(refused)
+    const page = mount(AddEntry, { props: { businessId: null } })
+    const form = page.findComponent(EntryForm)
+    await form.findAll('input')[0]!.setValue('kartu 4111111111111111')
+    await form.findAll('input')[1]!.setValue('35000')
+    await form.get('form').trigger('submit')
+    await flushPromises()
+    const note = page.get('[data-test=note]')
+    expect(note.text()).toContain('card or account number')
+    expect(note.findComponent(Lock).exists()).toBe(true)
+    expect(page.emitted('draft')).toBeUndefined()
   })
 })
 

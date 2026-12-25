@@ -16,7 +16,7 @@ from typing import Annotated, Self
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from ava.api.ledger_models import AttachedResponse, DeletedResponse
 from ava.api.shared import (
@@ -31,7 +31,6 @@ from ava.entries.files import MAX_FILE_BYTES
 from ava.entries.receipts import DamagedFileError, delete_receipt, open_receipt
 from ava.metadata.vocabulary import DocumentType
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
-from ava.parsing.sensitive import looks_sensitive
 from ava.request.fields import BoundedDay, EntryName
 from ava.request.gates import Admission, Transaction
 from ava.request.owners import owner_of
@@ -115,19 +114,10 @@ class AttachForm(BaseModel):
     business_id: uuid.UUID | None = None
     document_type: DocumentType
     entry_id: uuid.UUID | None = None
-    transaction_name: EntryName | None = None
+    transaction_name: EntryName | None = None  # a new entry's: no card number (EntryName)
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     currency: str | None = None
     occurred_on: BoundedDay
-
-    @field_validator("transaction_name")
-    @classmethod
-    def name_has_no_card_number(cls, name: str | None) -> str | None:
-        # A new entry is kept from this name (attach.py: _keep_entry), so it passes the check
-        # a message does (bug 124). Callers send a saved entry's name, which already passed.
-        if name is not None and looks_sensitive(name):
-            raise ValueError("sensitive_number: the name looks like a card or account number")
-        return name
 
     @model_validator(mode="after")
     def yen_fits_its_limit(self) -> Self:
