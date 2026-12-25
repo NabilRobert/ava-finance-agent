@@ -18,6 +18,7 @@ shown. After a restart the service has forgotten, and the summary is shown again
 import httpx
 
 from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
+from ava_client.whatsapp import SignUpStatusName
 from bot.agreement import RENEWED, newest_change, terms_url
 from bot.language import Language
 from whatsapp import first_setup
@@ -30,6 +31,7 @@ from whatsapp.newcomer_guide import (
     is_reminder_due,
     reminder_text,
 )
+from whatsapp.waha import PHONE_SUFFIX
 from whatsapp.words import Word
 
 CONFLICT = 409  # Ava's answer when the agreement changed after it was shown
@@ -120,8 +122,18 @@ def _summary(voice: Voice, version: int, url: str, is_renewal: bool) -> str:
     return f"*{renewed}*\n{change}\n\n{points}" if change else f"*{renewed}*\n{points}"
 
 
+def take_shown_agreement(context: ChatContext, sender: Sender) -> AgreementShown | None:
+    """The agreement shown to this chat, taken. Also one shown under its number while WAHA
+    had no LID for it (wait_for_lid), so the "setuju" sent once the LID arrives accepts it
+    rather than bringing the guide round again (bug hunt 118)."""
+    shown = context.state.take_agreement(sender.whatsapp_id)
+    if shown is None and sender.phone is not None:
+        shown = context.state.take_agreement(f"{sender.phone}{PHONE_SUFFIX}")
+    return shown
+
+
 def _refused(
-    context: ChatContext, sender: Sender, shown: AgreementShown, status: str
+    context: ChatContext, sender: Sender, shown: AgreementShown, status: SignUpStatusName
 ) -> list[str] | None:
     """What a "setuju" Ava turned down hears; None when it wasn't turned down."""
     voice = Voice(shown.language)

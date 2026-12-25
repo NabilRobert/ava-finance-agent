@@ -10,7 +10,7 @@ A chat no account has connected is shown the agreement instead, to sign up in th
 (signing_up.py, D89); connecting is for an account the person already has.
 """
 
-from ava_client.whatsapp import ConfirmationJson
+from ava_client.whatsapp import ClaimStatusName, ConfirmationJson
 from bot.agreement import terms_url
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import Sender
@@ -44,7 +44,7 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
 
 
 def _refused(
-    context: ChatContext, sender: Sender, voice: Voice, status: str | None
+    context: ChatContext, sender: Sender, voice: Voice, status: ClaimStatusName | None
 ) -> list[str] | None:
     """A claim Ava turned down for who the chat is, not for a wrong code; None otherwise."""
     if status == "blocked":

@@ -64,6 +64,20 @@ async def test_the_next_message_after_waha_learns_the_lid_signs_up_as_usual(
     assert await whatsapp_id_of(databases.app, uuid.UUID(joined)) == LID
 
 
+async def test_setuju_once_waha_learns_the_lid_accepts_the_agreement_already_shown(
+    databases: Databases,
+) -> None:
+    """The agreement was kept under the chat's number: no second round of the guide."""
+    async with talk(databases.app) as chat:
+        await chat.say(NUMBER_ID, "halo")
+        await chat.say(NUMBER_ID, "setuju")
+        chat.waha.pairs.append((LID, PHONE))
+        answered = await chat.say(NUMBER_ID, "setuju")
+        [joined] = chat.newcomers.told
+    assert not is_agreement(answered)
+    assert await whatsapp_id_of(databases.app, uuid.UUID(joined)) == LID
+
+
 async def test_a_code_from_a_chat_with_no_lid_is_kept_for_the_retry(databases: Databases) -> None:
     """Not counted as a wrong code, nor held by the chat: the same code works once WAHA
     names the LID."""

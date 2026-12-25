@@ -32,7 +32,8 @@ class SignUpLines:
     accepted: str  # {version}
     welcome: str  # {edit} {help}: how to use Yosan, after the first setup
     taken: str  # {connect}: this phone is on another account
-    no_lid_yet: str  # WAHA knows no LID for the chat yet: nothing kept, send again later
+    no_lid_yet: str  # WAHA knows no LID for the chat yet: nothing kept, send again later,
+    # or use the Telegram bot if it lasts
     deleting_waits: str  # {undo}: their deletion waits out its 3 days
     delete_confirm: str  # {yes}, under the bot's "Delete everything…?"
     deletion_pending: str  # {day} {undo}
@@ -96,7 +97,10 @@ ID: Final = SignUpLines(
         "• Tanya: misalnya *bulan ini habis berapa untuk makan?*\n"
         "• Bantuan: kirim *{help}*."
     ),
-    no_lid_yet="Yosan belum bisa menyambungkan chat ini. Tunggu sebentar, lalu kirim lagi.",
+    no_lid_yet=(
+        "Yosan belum bisa menyambungkan chat ini. Tunggu sebentar, lalu kirim lagi. "
+        "Kalau besok masih begini, pakai Yosan lewat bot Telegram dulu."
+    ),
     taken=(
         "Nomor ini sudah ada di akun Yosan. Hubungkan dengan mengirim *{connect} <kode>*, "
         "kodenya dari web Yosan atau /web di bot Telegram."
@@ -165,7 +169,10 @@ EN: Final = SignUpLines(
         "• Ask: for example *how much did I spend on food this month?*\n"
         "• Help: send *{help}*."
     ),
-    no_lid_yet="Yosan can't link this chat yet. Wait a moment, then send it again.",
+    no_lid_yet=(
+        "Yosan can't link this chat yet. Wait a moment, then send it again. If it still "
+        "happens tomorrow, use Yosan through the Telegram bot for now."
+    ),
     taken=(
         "This number is already on a Yosan account. Connect it by sending *{connect} <code>*, "
         "with the code from Yosan's web app or /web in the Telegram bot."
@@ -239,6 +246,7 @@ JA: Final = SignUpLines(
     ),
     no_lid_yet=(
         "Yosan はまだこのチャットをつなげられません。少し待ってから、もう一度送ってください。"
+        "明日もこのままなら、当面は Telegram ボットで Yosan を使ってください。"
     ),
     taken=(
         "この番号はすでに Yosan のアカウントにあります。Yosan の Web か Telegram ボットの /web で"

@@ -139,8 +139,9 @@ def _read_zone(text: str, zone_codes: tuple[str, ...]) -> Reading | None:
     position = zone_position(text, zone_codes, datetime.now(UTC))
     if position is None:
         return None
-    if position == "shared":
-        return Reading("not_an_answer")  # "UTC+9" is WIT and JST: asked again, not guessed
+    if position in ("shared", "unlisted"):
+        # "UTC+9" is WIT and JST, "GMT-5" none of them: asked again, never read as an entry.
+        return Reading("not_an_answer")
     return Reading("answer", position)
 
 
