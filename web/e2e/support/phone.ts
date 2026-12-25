@@ -5,7 +5,7 @@
 // the zoom. The bar must sit at the screen's foot, as wide as the screen.
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import { LATEST } from '../../src/lib/whatsNew'
-import { installFrameReader, watchRequests } from './fit'
+import { installFrameFinders, installFrameReader, watchRequests } from './fit'
 import { standInForThirdParties } from './thirdParty'
 
 export interface PhoneSize {
@@ -77,6 +77,7 @@ export async function phoneContext(
     window.localStorage.setItem('ava-lang', 'en')
     window.localStorage.setItem('ava-seen-release', latest)
   }, LATEST.id)
+  await context.addInitScript(installFrameFinders)
   await context.addInitScript(installFrameReader)
   if (textScale !== 1) await context.addInitScript(enlargeText, textScale)
   return context

@@ -14,25 +14,31 @@ export interface Frame {
   innerHeight: number
   bar: { left: number; width: number; bottom: number } | null // null: no bottom bar shown
   wide: string[] // what sticks out, when the page is too wide
+  cut: string[] // what runs past the screen's edge but is clipped (a page opened from More)
 }
 
 const SLACK_PX = 1 // sub-pixel rounding
 
 interface FrameWindow {
+  __findWide: (client: number) => string[]
+  __findCut: (client: number) => string[]
   __readFrame: () => Frame
   __frames: Frame[]
   __recording: boolean
 }
 
-/** Installed in every page by phoneContext (an init script, so the page's CSP allows it):
- * `__readFrame` measures a frame; `__frames` records one per animation frame while
- * `__recording` is on. One function, so Playwright can send it whole. */
-export function installFrameReader(): void {
+/** Installed in every page before `installFrameReader` (init scripts, so the page's CSP
+ * allows them; each is one function, so Playwright can send it whole): `__findWide` names
+ * what makes the page too wide, `__findCut` what runs past the screen's edge but is clipped.
+ * Each names the first element in a chain that sticks out, whose parent still fits. */
+export function installFrameFinders(): void {
   const store = window as unknown as FrameWindow
   const sticksOut = (el: Element, client: number): boolean => {
     const box = el.getBoundingClientRect()
     return box.width > 0 && (box.right > client + 1 || box.left < -1)
   }
+  const firstOut = (el: Element, client: number): boolean =>
+    sticksOut(el, client) && !sticksOut(el.parentElement ?? document.body, client)
   const describe = (el: Element): string => {
     const box = el.getBoundingClientRect()
     const where = el.closest('[data-test]')?.getAttribute('data-test') ?? ''
@@ -40,12 +46,27 @@ export function installFrameReader(): void {
     const classes = (el.getAttribute('class') ?? '').slice(0, 80)
     return `${el.tagName.toLowerCase()}[${where}] ${Math.round(box.width)}px at ${Math.round(box.left)} "${text}" .${classes}`
   }
-  const widest = (client: number): string[] =>
-    Array.from(document.querySelectorAll('body *'))
-      .filter((el) => !el.closest('nav.fixed') && sticksOut(el, client))
-      .filter((el) => !sticksOut(el.parentElement ?? document.body, client))
-      .slice(0, 6)
-      .map(describe)
+  // Nothing of its own scrolls or clips it: only main (a page opened from More clips its
+  // slide-in) stands between it and the screen's edge.
+  const isCutByPage = (el: Element): boolean => {
+    for (let up = el.parentElement; up && up.tagName !== 'MAIN'; up = up.parentElement) {
+      if (getComputedStyle(up).overflowX !== 'visible') return false
+    }
+    return true
+  }
+  const named = (elements: Element[]): string[] => elements.slice(0, 6).map(describe)
+  store.__findWide = (client) =>
+    named(
+      Array.from(document.querySelectorAll('body *')).filter((el) => !el.closest('nav.fixed') && firstOut(el, client)),
+    )
+  store.__findCut = (client) =>
+    named(Array.from(document.querySelectorAll('main *')).filter((el) => firstOut(el, client) && isCutByPage(el)))
+}
+
+/** Installed after `installFrameFinders`: `__readFrame` measures a frame; `__frames` records
+ * one per animation frame while `__recording` is on. */
+export function installFrameReader(): void {
+  const store = window as unknown as FrameWindow
   store.__readFrame = () => {
     const client = document.documentElement.clientWidth
     const scroll = document.documentElement.scrollWidth
@@ -57,7 +78,8 @@ export function installFrameReader(): void {
       scroll,
       innerHeight: window.innerHeight,
       bar: navBox ? { left: navBox.left, width: navBox.width, bottom: navBox.bottom } : null,
-      wide: scroll > client + 1 ? widest(client) : [],
+      wide: scroll > client + 1 ? store.__findWide(client) : [],
+      cut: store.__findCut(client),
     }
   }
   store.__frames = []
@@ -92,18 +114,26 @@ export async function stopFrames(page: Page): Promise<Frame[]> {
 export const frameNow = (page: Page): Promise<Frame> =>
   page.evaluate(() => (window as unknown as FrameWindow).__readFrame())
 
-/** What is wrong in a frame, in words; empty when it fits. */
-export function problemsIn(frame: Frame): string[] {
+function barProblems(frame: Frame): string[] {
+  const bar = frame.bar
+  if (!bar) return []
   const problems: string[] = []
+  if (Math.abs(bar.left) > SLACK_PX || Math.abs(bar.width - frame.client) > SLACK_PX)
+    problems.push(`bottom bar ${Math.round(bar.width)}px wide at ${Math.round(bar.left)}`)
+  if (Math.abs(bar.bottom - frame.innerHeight) > SLACK_PX)
+    problems.push(`bottom bar ends at ${Math.round(bar.bottom)}, the screen at ${frame.innerHeight}`)
+  return problems
+}
+
+/** What is wrong in a frame, in words; empty when it fits. `isSettled`: also what is cut
+ * off at the screen's edge, which only counts once the page's slide-in has finished. */
+export function problemsIn(frame: Frame, isSettled = false): string[] {
+  const problems: string[] = []
+  if (isSettled && frame.cut.length > 0) problems.push(`cut off at the screen's edge: ${frame.cut.join(' | ')}`)
   if (frame.scroll > frame.client + SLACK_PX)
     problems.push(`page ${frame.scroll}px wide on a ${frame.client}px screen: ${frame.wide.join(' | ')}`)
   if (frame.inner > frame.client + SLACK_PX) problems.push(`zoomed out: ${frame.inner}px shown on ${frame.client}px`)
-  const bar = frame.bar
-  if (bar && (Math.abs(bar.left) > SLACK_PX || Math.abs(bar.width - frame.client) > SLACK_PX))
-    problems.push(`bottom bar ${Math.round(bar.width)}px wide at ${Math.round(bar.left)}`)
-  if (bar && Math.abs(bar.bottom - frame.innerHeight) > SLACK_PX)
-    problems.push(`bottom bar ends at ${Math.round(bar.bottom)}, the screen at ${frame.innerHeight}`)
-  return problems
+  return [...problems, ...barProblems(frame)]
 }
 
 const overflowOf = (frame: Frame): number =>
@@ -117,23 +147,42 @@ export function problemsWhileOpening(frames: Frame[]): string[] {
   const last = frames[frames.length - 1]
   const worst = frames.reduce((most, frame) => (overflowOf(frame) > overflowOf(most) ? frame : most), last)
   const whileOpening = problemsIn(worst).map((problem) => `while opening: ${problem}`)
-  const settled = problemsIn(last).map((problem) => `settled: ${problem}`)
+  const settled = problemsIn(last, true).map((problem) => `settled: ${problem}`)
   return worst === last ? settled : [...whileOpening, ...settled]
 }
 
-/** The page scrolled to its end: how far its last link or button sits below the bottom bar's
- * top edge (0 or less: clear of the bar), or null when there is no bar or nothing to tap. */
-export async function lastTapBelowBar(page: Page): Promise<{ overlap: number; text: string } | null> {
+export interface LastTap {
+  overlap: number // px its foot sits below the bar's top edge: 0 or less is clear of the bar
+  isOnTop: boolean // nothing covers its centre, so a tap lands on it (what force: true skips)
+  text: string
+}
+
+/** The page scrolled to its end, and its lowest link or button on screen (the one nearest
+ * the bar; a visually hidden input doesn't count): whether it sits clear of the bottom bar
+ * and takes a tap. Null when there is no bar or nothing to tap. */
+export async function lastTap(page: Page): Promise<LastTap | null> {
   return page.evaluate(() => {
     window.scrollTo(0, document.documentElement.scrollHeight)
     const nav = document.querySelector('nav.fixed')
-    const taps = Array.from(
-      document.querySelectorAll('main a, main button:enabled, main input:enabled, main select:enabled'),
-    ).filter((element) => element.getBoundingClientRect().height > 0)
-    const last = taps[taps.length - 1]
-    if (!nav || getComputedStyle(nav).display === 'none' || !last) return null
-    const overlap = last.getBoundingClientRect().bottom - nav.getBoundingClientRect().top
-    return { overlap: Math.round(overlap), text: (last.textContent ?? '').trim().slice(0, 40) }
+    const client = document.documentElement.clientWidth
+    const isTappable = (box: DOMRect): boolean =>
+      box.width > 4 && box.height > 4 && box.left >= 0 && box.right <= client + 1
+    const taps = Array.from(document.querySelectorAll('main a, main button, main input, main select'))
+      .map((element) => ({ element, box: element.getBoundingClientRect() }))
+      .filter(({ box }) => isTappable(box))
+    if (!nav || getComputedStyle(nav).display === 'none' || taps.length === 0) return null
+    const { element, box } = taps.reduce((lowest, tap) => (tap.box.bottom > lowest.box.bottom ? tap : lowest))
+    const overlap = Math.round(box.bottom - nav.getBoundingClientRect().top)
+    // A page whose foot is text or a chart leaves its lowest link above the screen: bring it
+    // into view, as a person would scroll to it, then see what a tap at its centre lands on.
+    element.scrollIntoView({ block: 'center' })
+    const shown = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(shown.left + shown.width / 2, shown.top + shown.height / 2)
+    return {
+      overlap,
+      isOnTop: hit !== null && (hit === element || element.contains(hit)),
+      text: (element.textContent ?? '').trim().slice(0, 40),
+    }
   })
 }
 

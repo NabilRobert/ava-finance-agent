@@ -6,7 +6,7 @@
 // once settled, must fit (support/fit.ts). The data is at the widths' limits (support/phone.ts).
 import type { Page, TestInfo } from '@playwright/test'
 import { test, expect } from '../support/fixtures'
-import { lastTapBelowBar, problemsWhileOpening, settle, startFrames, stopFrames } from '../support/fit'
+import { lastTap, problemsWhileOpening, settle, startFrames, stopFrames } from '../support/fit'
 import {
   LONG,
   PHONE_SIZES,
@@ -90,16 +90,14 @@ async function expectFits(page: Page, where: string, testInfo: TestInfo, open: (
   await expectLastTapClearOfBar(page, where)
 }
 
-// The page's last link or button scrolls clear of the bar and takes a tap: Playwright's
-// trial click checks nothing covers it, without force.
+// The page's lowest link or button scrolls clear of the bar, and nothing covers it, so a tap
+// lands without force (a check made in the page: a button that is briefly disabled while its
+// page refreshes still counts).
 async function expectLastTapClearOfBar(page: Page, where: string): Promise<void> {
-  const last = await lastTapBelowBar(page)
+  const last = await lastTap(page)
   if (!last) return
   expect.soft(last.overlap, `${where}: "${last.text}" ends under the bottom bar`).toBeLessThanOrEqual(0)
-  const tap = page.locator('main a:visible, main button:visible:enabled').last()
-  await expect
-    .soft(tap.click({ trial: true, timeout: 5_000 }), `${where}: "${last.text}" can be tapped`)
-    .resolves.toBeUndefined()
+  expect.soft(last.isOnTop, `${where}: "${last.text}" is covered, so a tap misses it`).toBe(true)
 }
 
 async function walk(page: Page, paths: string[], testInfo: TestInfo): Promise<void> {
