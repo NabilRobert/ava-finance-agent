@@ -140,8 +140,11 @@ def _correction(spaced: str, currency: Currency, categories: tuple[str, ...]) ->
     if len(amounts) != 1:
         return "not_read"
     found = amounts[0]
-    # clean_text lower-cases; slice the text as typed when that kept every position.
-    source = spaced if cleaned == spaced.lower() else cleaned
+    # clean_text lower-cases; slice the text as typed only when that kept every position.
+    # Lower-casing can lengthen a letter ("İ" becomes "i" and a combining dot), which would
+    # shift the split into the amount, so then the cleaned text is sliced instead.
+    is_same_positions = len(cleaned) == len(spaced) and cleaned == spaced.lower()
+    source = spaced if is_same_positions else cleaned
     amount = _amount(parse_amount_in(cleaned[found.start : found.end], currency))
     if not isinstance(amount, EditReading):
         return amount
