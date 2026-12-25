@@ -23,7 +23,9 @@ jobs:
           # A throwaway server for the tests only, never real data.
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
-          - 55450:5432
+          # Below 32768, outside Linux's ephemeral range (32768-60999): 55450, the local port,
+          # sometimes clashed there with an outgoing connection and the service never started.
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
@@ -31,7 +33,7 @@ jobs:
           --health-retries 10
     env:
       AVA_REQUIRE_DB: "1"
-      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:55450/postgres
+      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:15432/postgres  # the port above
       GITLEAKS_VERSION: "8.30.1"
     steps:
       - uses: actions/checkout@v4
@@ -146,14 +148,16 @@ jobs:
           # A throwaway server for the journeys only, never real data.
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
-          - 55450:5432
+          # Below 32768, outside Linux's ephemeral range (32768-60999): 55450, the local port,
+          # sometimes clashed there with an outgoing connection and the service never started.
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:55450/postgres
+      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:15432/postgres  # the port above
     defaults:
       run:
         working-directory: web
