@@ -239,8 +239,10 @@ async def _skip(context: ChatContext, user_id: str, question: SetupQuestion) -> 
 
 
 async def _is_saved(context: ChatContext, user_id: str, choices: tuple[str, ...]) -> bool:
-    """Sends the answers so far to Ava. A refusal or an outage is logged, not raised: the
-    webhook would answer 500 and WAHA's retry would be read as the next answer."""
+    """Sends the answers so far to Ava. A refusal or an outage is logged, not raised: a 500
+    makes WAHA send the message again, and the webhook answers that retry (it forgets the
+    message was seen), which would be read as the next answer, since the setup has already
+    moved on. A copy delivered at the same moment is dropped by the webhook."""
     try:
         await context.client.save_setup(user_id, setup_body(choices))
     except httpx.HTTPError as error:
