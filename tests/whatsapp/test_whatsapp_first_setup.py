@@ -5,13 +5,15 @@ an entry typed halfway is recorded as usual."""
 
 import uuid
 
+import pytest
 from sqlalchemy import Row, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import entry_drafts, ledger_entries, users
 from bot import replies
+from whatsapp.first_setup import STEP_COUNT
 from whatsapp.lines import ID as OWN_ID
-from whatsapp.setup_lines import EN, ID, JA
+from whatsapp.setup_lines import EN, ID, JA, SetupLines
 from whatsapp.sign_up_lines import EN as SIGN_UP_EN
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 from whatsapp.sign_up_lines import JA as SIGN_UP_JA
@@ -24,7 +26,11 @@ from ..support.whatsapp_talk import Talk, talk
 ID_LANGUAGES = "1. English\n2. Bahasa Indonesia\n3. 日本語"
 ID_CURRENCIES = "1. Rupiah (Rp)\n2. Yen (¥)"
 ID_LANGUAGE_QUESTION = "\n".join(
-    [ID.language_question, ID_LANGUAGES, ID.reply_hint.format(later="nanti")]
+    [
+        ID.language_question.format(count=STEP_COUNT),
+        ID_LANGUAGES,
+        ID.reply_hint.format(later="nanti"),
+    ]
 )
 ID_CURRENCY_QUESTION = "\n".join(
     [ID.currency_question, ID_CURRENCIES, ID.reply_hint.format(later="nanti")]
@@ -262,3 +268,9 @@ async def test_a_list_line_typed_back_answers_instead_of_making_a_draft(
         assert list(await connection.execute(select(entry_drafts))) == []
     person = await _person(databases, user_id)
     assert (person.language, person.language_chosen) == ("id", True)
+
+
+@pytest.mark.parametrize("lines", [ID, EN, JA])
+def test_the_first_question_names_how_many_questions_the_setup_asks(lines: SetupLines) -> None:
+    first = lines.language_question.format(count=STEP_COUNT)
+    assert str(STEP_COUNT) in first and "{" not in first

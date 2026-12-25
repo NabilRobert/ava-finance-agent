@@ -22,6 +22,7 @@ from ava.metadata.vocabulary import AgreementChannel
 from ava.whatsapp import signup as whatsapp_signup
 from bot import replies
 from bot.fix_notice import fix_notice
+from whatsapp.first_setup import STEP_COUNT
 from whatsapp.lines import ID as OWN_ID
 from whatsapp.setup_lines import EN as SETUP_EN
 from whatsapp.setup_lines import ID as SETUP_ID
@@ -63,7 +64,7 @@ async def test_a_stranger_accepts_with_setuju_and_starts_at_once(databases: Data
     # One message: accepted, and the first setup's first question (D43).
     [accepted_and_asked] = accepted
     assert accepted_and_asked.startswith(f"{ID.accepted.format(version=CURRENT_VERSION)}\n\n")
-    assert SETUP_ID.language_question in accepted_and_asked
+    assert SETUP_ID.language_question.format(count=STEP_COUNT) in accepted_and_asked
     [user_id] = chat.newcomers.told  # the admin hears of it, with Block
     person = await _person(databases, user_id)
     assert (person.approval_status, person.telegram_user_id) == ("approved", None)
@@ -77,7 +78,7 @@ async def test_ya_right_after_the_agreement_accepts_it_too(databases: Databases)
         accepted = await chat.say(lid, "yes")
     [accepted_and_asked] = accepted
     assert accepted_and_asked.startswith(f"{EN.accepted.format(version=CURRENT_VERSION)}\n\n")
-    assert SETUP_EN.language_question in accepted_and_asked
+    assert SETUP_EN.language_question.format(count=STEP_COUNT) in accepted_and_asked
     assert len(chat.newcomers.told) == 1
 
 

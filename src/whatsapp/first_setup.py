@@ -156,7 +156,7 @@ def question_text(question: SetupQuestion) -> str:
 def _heading(question: SetupQuestion) -> str:
     lines = SETUP_LINES[question.language]
     if not question.choices:
-        return lines.language_question
+        return lines.language_question.format(count=STEP_COUNT)
     if len(question.choices) == 1:
         return lines.currency_question
     return lines.zone_question.format(default=CURRENCY_ZONES[question.choices[1]])

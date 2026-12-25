@@ -18,7 +18,7 @@ from bot.language import Language
 
 @dataclass(frozen=True)
 class SetupLines:
-    language_question: str  # the first question, under "you accepted"; the languages follow
+    language_question: str  # {count}: how many questions; under "you accepted"; languages follow
     currency_question: str  # in the language just chosen; the currencies follow
     zone_question: str  # {default}: the zone the currency points to; the zones follow
     zone_cities: dict[str, str]  # per bot/setup.py TIME_ZONE_CODES: the city in its label
@@ -30,7 +30,7 @@ class SetupLines:
 
 
 ID: Final = SetupLines(
-    language_question="Dua pertanyaan singkat dulu. Mau pakai bahasa apa?",
+    language_question="Ada {count} pertanyaan singkat dulu. Mau pakai bahasa apa?",
     currency_question=(
         "Biasanya belanja pakai mata uang apa? Jumlah tanpa tanda seperti *kopi 500* dibaca "
         "dalam mata uang ini."
@@ -45,7 +45,7 @@ ID: Final = SetupLines(
 )
 
 EN: Final = SetupLines(
-    language_question="Two quick questions first. Which language should I use?",
+    language_question="{count} quick questions first. Which language should I use?",
     currency_question=(
         "Which currency do you spend in? Plain amounts such as *kopi 500* are read in it."
     ),
@@ -59,7 +59,7 @@ EN: Final = SetupLines(
 )
 
 JA: Final = SetupLines(
-    language_question="はじめに2つだけ質問します。何語で話しましょうか？",
+    language_question="はじめに{count}つだけ質問します。何語で話しましょうか？",
     currency_question=(
         "普段使う通貨はどちらですか？*kopi 500* のような記号なしの金額はこの通貨で読みます。"
     ),
