@@ -45,6 +45,9 @@ class Route(StrEnum):
     HOLDING_VALUE = "holding_value"
     HOLDINGS_LIST = "holdings_list"
     OWED_TOTAL = "owed_total"
+    GREETING = "greeting"  # D112: "halo", "selamat pagi", "こんにちは"
+    THANKS = "thanks"  # D112: "makasih", "thank you", "ありがとう"
+    NO_WORDS = "no_words"  # D112: no letter or digit at all: "?", "🙂", "..."
 
 
 FIXED_ROUTES = frozenset(
@@ -56,6 +59,9 @@ FIXED_ROUTES = frozenset(
         Route.ABOUT_WHAT,
         Route.ABOUT_HOW,
         Route.ABOUT_WHO,
+        Route.GREETING,
+        Route.THANKS,
+        Route.NO_WORDS,
     }
 )
 HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
@@ -94,6 +100,21 @@ def _table(fragments: phrases.Phrases) -> tuple[re.Pattern[str], ...]:
     return tuple(_compile(fragment) for fragment in fragments)
 
 
+def _whole_message(fragments: phrases.Phrases) -> tuple[re.Pattern[str], ...]:
+    """A message that is only one of the phrases, with small-talk words, punctuation and
+    emoji around it (D112): "Halo Yosan!", "makasih ya 🙏". Nothing else may be in it."""
+    around = r"[\W_]*"  # punctuation, spaces and emoji, or nothing (Japanese has no spaces)
+    extras = "|".join(_spaced(extra) for extra in phrases.SMALL_TALK_EXTRAS)
+    phrase = "|".join(_spaced(fragment) for fragment in fragments)
+    extra_before, extra_after = rf"(?:(?:{extras}){around})*", rf"(?:{around}(?:{extras}))*"
+    whole = rf"^{around}{extra_before}(?:{phrase}){extra_after}{around}$"
+    return (re.compile(whole, re.IGNORECASE),)
+
+
+def _spaced(fragment: str) -> str:
+    return re.escape(fragment).replace(r"\ ", r"\s+")
+
+
 def _has(patterns: tuple[re.Pattern[str], ...], text: str) -> bool:
     return any(pattern.search(text) for pattern in patterns)
 
@@ -107,7 +128,12 @@ FIRST_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     (Route.SECRETS, _table(phrases.SECRETS)),
 )
 SECRET_THINGS = _table(phrases.SECRET_THINGS)
+# A message with no letter or digit: nothing to read, in any language.
+NO_WORDS = (re.compile(r"^[\W_]+$"),)
 FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
+    (Route.NO_WORDS, NO_WORDS),
+    (Route.GREETING, _whole_message(phrases.GREETINGS)),
+    (Route.THANKS, _whole_message(phrases.THANKS)),
     (Route.OTHER_ACCOUNT, _table(phrases.OTHER_ACCOUNT)),
     (Route.ABOUT_WHO, _table(phrases.ABOUT_WHO)),
     (Route.ABOUT_HOW, _table(phrases.ABOUT_HOW)),

@@ -308,6 +308,8 @@ async def _answer_in_turn(
     closing.is_done = True
     for event in concluded:
         yield event
+    if prepared.fixed_answer is not None:
+        return  # a fixed line is code's own words: nothing for the judge to grade (D112)
     entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
     judged = AnswerToJudge(
         prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
