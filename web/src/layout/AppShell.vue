@@ -143,7 +143,10 @@ const title = computed(() => {
         </RouterLink>
       </header>
       <!-- On a phone the foot keeps room for the fixed bar (in rem, so it grows with the text,
-           as the bar does) and for the home indicator under it, so the last item scrolls clear. -->
+           as the bar does), so the last item scrolls clear. The safe-area inset is the home
+           indicator's room, but env() reports it only under viewport-fit=cover, which
+           index.html doesn't set: iOS keeps the page above the indicator itself and the inset
+           is 0. It stays so the foot is still right if cover is ever turned on. -->
       <main
         class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-12 md:pt-6 md:pb-10"
         :data-push="isUnderMore ? '' : undefined"
