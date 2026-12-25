@@ -245,12 +245,13 @@ function leftThePage(event: AnimationEvent): void {
         {{ $t('draft.changed') }}
       </p>
       <span class="mt-0.5 text-base font-semibold">{{ $t('draft.question') }}</span>
-      <!-- Change and Don't save share a row while both fit; in Ask's narrower column, with
-           larger text, Don't save wraps under Change rather than squeezing both. -->
-      <div class="flex flex-wrap gap-2">
+      <!-- On a phone Change and Don't save share a row while both fit; in Ask's narrower
+           column, with larger text, Don't save wraps under Change rather than squeezing both.
+           On a desktop they are equal halves under Save, as the board draws them. -->
+      <div class="flex flex-wrap gap-2 md:grid md:grid-cols-2">
         <button
           type="button"
-          class="btn btn-primary mb-1 w-full"
+          class="btn btn-primary mb-1 w-full md:col-span-2"
           :class="problem ? 'yb-breathe' : ''"
           data-test="save"
           :disabled="isSaving"
