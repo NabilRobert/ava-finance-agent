@@ -8,8 +8,10 @@ one "ya" points to; the person writes the entry again.
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
 saves; the chats just shown the agreement, with its version and language, so their "setuju"
 or "ya" accepts what they saw (D89); the people just asked whether to delete everything; a
-report being written, step by step (D98); a draft being edited after "ubah" (D109); and the
-message ids already answered, so WAHA sending a message twice gets one reply.
+report being written, step by step (D98); a draft being edited after "ubah" (D109); the
+first setup's open question after "setuju" (D110); the chats shown the newcomer guide and
+when, so a stranger's next messages get a short reminder (D110); and the message ids
+already answered, so WAHA sending a message twice gets one reply.
 Every dict is bounded (`keep_newest`), so a flood can't grow memory.
 """
 
@@ -216,3 +218,21 @@ class ChatState:
 
     def forget_setup(self, user_id: str) -> None:
         self.setting_up.pop(user_id, None)
+
+    # The newcomer guide: the chats shown it and when, so a stranger's next messages soon
+    # after get a short reminder rather than the whole summary again (newcomer_guide.py).
+    # Declared here, after the methods, to keep it in one block; every field has a default.
+    guided: dict[str, float] = field(default_factory=dict[str, float])
+
+    def mark_guided(self, whatsapp_id: str) -> None:
+        keep_newest(self.guided, whatsapp_id, self.clock(), MAX_PEOPLE)
+
+    def seconds_since_guided(self, whatsapp_id: str) -> float | None:
+        """None: this chat hasn't been shown the guide since the service started."""
+        guided_at = self.guided.get(whatsapp_id)
+        return None if guided_at is None else self.clock() - guided_at
+
+    def agreement_shown_to(self, whatsapp_id: str) -> AgreementShown | None:
+        """What this chat was shown, still waiting for "setuju"; None: nothing is waiting.
+        Unlike take_agreement it leaves it there, so "setuju" still accepts it."""
+        return self.agreement_shown.get(whatsapp_id)

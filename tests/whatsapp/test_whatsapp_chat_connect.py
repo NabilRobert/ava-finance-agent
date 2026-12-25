@@ -4,6 +4,7 @@
 from bot import replies
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.lines import EN, ID, JA
+from whatsapp.newcomer_lines import ID as NEWCOMER_ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 from ..conftest import Databases
@@ -127,13 +128,15 @@ async def test_a_chat_connected_to_one_account_cannot_be_claimed_by_another(
     assert await whatsapp_id_of(databases.app, second) is None
 
 
-async def test_an_unconnected_chat_is_shown_the_agreement_three_times_then_nothing(
+async def test_an_unconnected_chat_hears_the_agreement_then_two_reminders_then_nothing(
     databases: Databases,
 ) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         heard = [await chat.say(lid, "halo") for _ in range(STRANGER_REPLIES + 1)]
-    assert all(is_agreement(each) for each in heard[:STRANGER_REPLIES])
+    reminder = NEWCOMER_ID.reminder.format(agree="setuju", connect="HUBUNGKAN")
+    assert is_agreement(heard[0])
+    assert heard[1:STRANGER_REPLIES] == [[reminder]] * (STRANGER_REPLIES - 1)
     assert heard[STRANGER_REPLIES] == []
 
 

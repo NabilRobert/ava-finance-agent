@@ -33,6 +33,7 @@ from whatsapp import (
     draft_editing,
     drafts,
     first_setup,
+    newcomer_guide,
     password_notice,
     reporting,
     signing_up,
@@ -42,7 +43,7 @@ from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
-from whatsapp.words import FALLBACK_LANGUAGE, Typed, Word, read_word
+from whatsapp.words import Typed, Word, read_word
 
 # Choices are numbered 1 to 9 at most, so a bare number up to 9 is a choice, never an amount.
 LARGEST_CHOICE_NUMBER = 9
@@ -55,7 +56,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
         return answered
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
-        return await _not_connected(context, sender, typed, person.get("status"))
+        return await _not_connected(context, message, sender, typed, person.get("status"))
     voice = voice_for(
         person.get("language"), bool(person["has_web_link"]), bool(person["has_email"])
     )
@@ -116,10 +117,15 @@ def _accepting(context: ChatContext, sender: Sender, typed: Typed | None) -> Agr
 
 
 async def _not_connected(
-    context: ChatContext, sender: Sender, typed: Typed | None, status: str | None
+    context: ChatContext,
+    message: IncomingMessage,
+    sender: Sender,
+    typed: Typed | None,
+    status: str | None,
 ) -> list[str]:
-    """A chat no account owns: a "ya" may still finish a connect, else the agreement. One
-    that belonged to a deleted blocked person (D91) hears nothing and uses no share."""
+    """A chat no account owns: a "ya" may still finish a connect, else the newcomer guide
+    with the agreement. One that belonged to a deleted blocked person (D91) hears nothing
+    and uses no share."""
     if status == "declined":
         return []
     if _is_yes(typed):
@@ -128,8 +134,9 @@ async def _not_connected(
             return connected
     if not context.limits.strangers.may_reply(sender.whatsapp_id):
         return []  # the bot's newcomer limit: past it, strangers hear nothing
-    language = typed.language if typed else FALLBACK_LANGUAGE
-    return await signing_up.show_agreement(context, sender, language)
+    language = newcomer_guide.stranger_language(context.state, sender.whatsapp_id, typed)
+    has_sent_an_entry = newcomer_guide.looks_like_an_entry(message)
+    return await signing_up.guide_newcomer(context, sender, language, has_sent_an_entry)
 
 
 async def _held_back(

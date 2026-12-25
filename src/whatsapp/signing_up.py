@@ -1,9 +1,10 @@
 """Signing up in the WhatsApp chat, as a Telegram newcomer does (D89, D78).
 
-A chat no account owns is shown the agreement's summary, with two choices: "setuju" (or
-"ya") accepts it and opens the account at once, or "HUBUNGKAN <code>" connects an account
-the person already has (connecting.py). Ava keeps nothing until "setuju". Then the admin
-is told in Telegram, with Block, and the person hears what they can do.
+A chat no account owns is shown the agreement's summary inside the newcomer guide
+(newcomer_guide.py): what Yosan is and two ways in. "setuju" (or "ya") accepts it and opens
+the account at once, or "HUBUNGKAN <code>" connects an account the person already has
+(connecting.py). Ava keeps nothing until "setuju". Then the admin is told in Telegram, with
+Block, and the person hears what they can do.
 
 Someone already in who owes a newer agreement is shown it the same way, headed by what
 changed, since a WhatsApp-only person can't read it on the web or Telegram. Someone who
@@ -23,17 +24,36 @@ from whatsapp import first_setup
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import Sender
+from whatsapp.newcomer_guide import guide_text, is_reminder_due, reminder_text
 from whatsapp.words import Word
 
 CONFLICT = 409  # Ava's answer when the agreement changed after it was shown
+
+
+async def guide_newcomer(
+    context: ChatContext, sender: Sender, language: Language, has_sent_an_entry: bool
+) -> list[str]:
+    """A stranger's reply, in one message (D70): the whole guide with the summary, or, soon
+    after it while that summary still waits for "setuju", a short reminder. Ava is asked
+    for the agreement only when it is shown, so "setuju" accepts what was shown."""
+    voice = Voice(language)
+    if is_reminder_due(context.state, sender.whatsapp_id, language):
+        return [reminder_text(voice, has_sent_an_entry)]
+    shown = await _remember_shown(context, sender, language, is_terms_only=False)
+    if shown is None:
+        return [voice.sign_up.unavailable]  # Yosan shows no agreement naming nobody
+    context.state.mark_guided(sender.whatsapp_id)
+    summary = _summary(voice, shown.version, terms_url(context.web_url), is_renewal=False)
+    return [guide_text(voice, summary, has_sent_an_entry)]
 
 
 async def show_agreement(
     context: ChatContext, sender: Sender, language: Language, is_renewal: bool = False
 ) -> list[str]:
     """The summary and the choices in one message, or "not ready" while the operator isn't
-    set. One message, since the strangers' share counts replies: two would let strangers
-    use the whole sending pace, which is what gets a number banned (D70)."""
+    set: for someone in who owes a newer agreement, and again when it changed before
+    "setuju". One message, since the strangers' share counts replies: two would let
+    strangers use the whole sending pace, which is what gets a number banned (D70)."""
     voice = Voice(language)
     shown = await _remember_shown(context, sender, language, is_terms_only=False)
     if shown is None:
