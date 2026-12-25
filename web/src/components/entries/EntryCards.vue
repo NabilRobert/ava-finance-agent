@@ -20,13 +20,16 @@ import ReceiptCell from './ReceiptCell.vue'
 import type { Lang } from '@/lib/preferences'
 
 const PLACEHOLDER_ROWS = 6
-// The board's columns: date 76 (pinned), name 150, amount 104, category 132, receipt 52 (64
-// in English, where the header reads "Receipt": board EntriesEn). Whole class names, so
-// Tailwind finds them; the table's least width is their sum.
-const COLUMNS_BY_LANG: Record<Lang, { grid: string; width: string }> = {
-  id: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
-  en: { grid: 'grid-cols-[76px_150px_104px_132px_64px]', width: 'min-w-[526px]' },
-  ja: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
+// The board's columns: date 76 (pinned), name 150, amount, category 132, receipt 52 (64
+// in English, where the header reads "Receipt": board EntriesEn). The date and the amount
+// are in rem, so they grow with a phone's larger text rather than running into the next
+// column; the board's 104px amount held only small amounts, and the largest entry,
+// +Rp987.654.321, needs about 134px. The table is as wide as its columns (w-max), at
+// least the card. Whole class names, so Tailwind finds them.
+const COLUMNS_BY_LANG: Record<Lang, string> = {
+  id: 'grid-cols-[4.75rem_150px_8.5rem_132px_52px]',
+  en: 'grid-cols-[4.75rem_150px_8.5rem_132px_64px]',
+  ja: 'grid-cols-[4.75rem_150px_8.5rem_132px_52px]',
 }
 const PINNED = 'sticky left-0 z-[1] flex flex-col justify-center self-stretch pl-3.5 shadow-[1px_0_0_var(--line)]'
 
@@ -43,8 +46,7 @@ const filters = defineModel<ColumnFilters>('filters')
 const range = defineModel<DayRange>('range') // the page's span, for the Date header
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
-const layout = computed(() => COLUMNS_BY_LANG[locale.value as Lang])
-const columns = computed(() => `grid ${layout.value.grid} items-center`)
+const columns = computed(() => `grid ${COLUMNS_BY_LANG[locale.value as Lang]} items-center`)
 const { hasMoreRight, measure } = useSideScroll()
 </script>
 
@@ -58,7 +60,7 @@ const { hasMoreRight, measure } = useSideScroll()
       tabindex="0"
       @scroll="measure"
     >
-      <div :class="layout.width" role="table">
+      <div class="w-max min-w-full" role="table">
         <div :class="columns" class="kicker h-[34px] bg-sunk text-[11px]" role="row">
           <span :class="PINNED" class="bg-sunk" role="columnheader">
             <FilterableHeader
