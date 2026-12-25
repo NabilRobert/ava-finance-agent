@@ -23,6 +23,9 @@ from ava.metadata.vocabulary import ChatChannel
 
 CHANNEL_HEADER: Final = "X-Ava-Channel"
 BAD_REQUEST: Final = 400
+# Compose's healthcheck starts no request, so the header means nothing there and is never
+# refused: a misconfigured client must not make Ava look down.
+UNCHANNELLED_PATHS: Final = frozenset({"/health"})
 
 # None: the call named no channel (or there is no call: one of Ava's own jobs).
 _channel: ContextVar[ChatChannel | None] = ContextVar("ava_request_channel", default=None)
@@ -46,7 +49,7 @@ def _channel_of(header: str) -> ChatChannel | None:
 async def note_channel(request: Request, call_next: Handler) -> Response:
     """Keeps the call's channel for the requests it starts, then forgets it."""
     header = request.headers.get(CHANNEL_HEADER)
-    if header is None:
+    if header is None or request.url.path in UNCHANNELLED_PATHS:
         return await call_next(request)
     channel = _channel_of(header)
     if channel is None:

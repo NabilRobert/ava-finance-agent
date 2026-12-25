@@ -91,6 +91,12 @@ async def test_a_channel_header_naming_no_channel_is_refused(databases: Database
     assert "pigeon" not in response.text  # what was sent is never echoed
 
 
+async def test_the_health_check_ignores_a_channel_header(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        response = await client.get("/health", headers={CHANNEL_HEADER: "pigeon"})
+    assert response.status_code == 200
+
+
 @pytest.mark.parametrize("path", [DASHBOARD, HISTORY])
 async def test_the_list_cut_to_a_channel_shows_only_that_channel(
     databases: Databases, path: str
