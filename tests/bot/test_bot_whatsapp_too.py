@@ -2,6 +2,7 @@
 a WhatsApp number, so nobody has to save the number, and tell someone not connected yet to
 connect first, since a greeting from an unknown WhatsApp would open a new account there."""
 
+import asyncio
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import httpx
 import pytest
 
 from ava_client.whatsapp import WhatsApp
+from bot import whatsapp_connect
 from bot.lines_en import EN
 
 from ..conftest import Databases
@@ -18,6 +20,8 @@ from ..support.whatsapp_people import connect_directly
 NUMBER = "628000000001"
 CHAT = f"https://wa.me/{NUMBER}"
 ON_WHATSAPP = EN.whatsapp_too.format(link=CHAT)
+SHORT_TIMEOUT_SECONDS = 0.05  # the lookup's limit in the slow-Ava test
+HELP_DEADLINE_SECONDS = 5.0  # /help must answer well within this, though Ava never does
 
 
 @pytest.fixture
@@ -73,6 +77,20 @@ async def test_help_still_answers_when_whatsapp_cannot_be_looked_up(
 
     monkeypatch.setattr(WhatsApp, "connection", failing)
     await talk.person.say("/help")
+    assert talk.seen()[-1].startswith(EN.help_intro)
+    assert "WhatsApp" not in talk.seen()[-1]
+
+
+async def test_help_does_not_wait_on_a_slow_whatsapp_lookup(
+    talk: Conversation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def never_answers(*_: object) -> dict[str, object]:
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable: the event is never set")
+
+    monkeypatch.setattr(WhatsApp, "connection", never_answers)
+    monkeypatch.setattr(whatsapp_connect, "LOOKUP_TIMEOUT_SECONDS", SHORT_TIMEOUT_SECONDS)
+    await asyncio.wait_for(talk.person.say("/help"), timeout=HELP_DEADLINE_SECONDS)
     assert talk.seen()[-1].startswith(EN.help_intro)
     assert "WhatsApp" not in talk.seen()[-1]
 

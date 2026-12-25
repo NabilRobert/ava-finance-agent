@@ -22,7 +22,6 @@ ENTRY_PROBLEM_STATUS = {
     "entry_not_found": 404,
     "unknown_category": 422,
     "amount_out_of_range": 422,
-    "sensitive_number": 422,  # a card or account number in the new name (bug 124)
 }
 
 router = APIRouter()

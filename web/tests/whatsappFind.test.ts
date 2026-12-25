@@ -92,10 +92,10 @@ describe('Chat on WhatsApp on the sign-in page', () => {
   })
 })
 
-async function publicAbout(isSignedIn: boolean): Promise<VueWrapper> {
+async function publicAbout(signedIn: boolean | null): Promise<VueWrapper> {
   const router = createAvaRouter(createMemoryHistory())
   await router.push('/about')
-  const page = mount(PublicAboutPage, { props: { isSignedIn }, global: { plugins: [router] } })
+  const page = mount(PublicAboutPage, { props: { signedIn }, global: { plugins: [router] } })
   await flushPromises()
   return page
 }
@@ -110,6 +110,11 @@ describe('Chat on WhatsApp on the public About', () => {
   it('is not offered to someone signed in and waiting', async () => {
     vi.mocked(api.getJson).mockResolvedValue(ON)
     expect(chatLink(await publicAbout(true)).exists()).toBe(false)
+  })
+
+  it('is not offered while it is not known whether they are signed in', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ON)
+    expect(chatLink(await publicAbout(null)).exists()).toBe(false)
   })
 })
 
