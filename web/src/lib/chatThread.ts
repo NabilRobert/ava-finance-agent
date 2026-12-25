@@ -117,10 +117,18 @@ function withEntryReply(turn: ChatTurn, message: ChatMessage): void {
   turn.isDiscarded = message.outcome === 'discarded'
 }
 
+// A message refused for a card or account number is kept without its words, only the refusal
+// (bug hunt 112), so the thread says what stood there instead of showing an empty bubble.
+function shownText(message: ChatMessage): string {
+  if (message.text !== undefined) return message.text
+  const isRefusedNumber = message.kind === 'entry' && message.reply?.status === 'sensitive_number'
+  return isRefusedNumber ? i18n.global.t('ask.numberNotKept') : ''
+}
+
 export function turnFromMessage(id: number, message: ChatMessage): ChatTurn {
   const at = new Date(message.created_at)
   const turn: ChatTurn = {
-    ...newTurn(id, message.text ?? '', [], message.kind),
+    ...newTurn(id, shownText(message), [], message.kind),
     messageId: message.message_id,
     channel: message.channel,
     day: dayOf(at),

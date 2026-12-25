@@ -113,6 +113,7 @@ const pages: typeof pagesId = {
     tooBig: "{name} is over {size}, so it wasn't attached.",
     removeFile: 'Remove {name}',
     filesNeedEntry: 'Receipts are kept with an entry. Write the entry too, e.g. “belanja 87rb”.',
+    numberNotKept: '(A message with a card or account number, not kept)',
     newChat: 'New topic',
     topicStarted: 'New topic · Yosan starts afresh',
     refusals: {

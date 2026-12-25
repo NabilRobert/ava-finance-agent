@@ -42,10 +42,11 @@ from ava.ask.chat_read import read_thread
 from ava.ask.record import AnswerEvent
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
 from ava.request.gates import Admission
+from ava.request.sensitive_names import SENSITIVE_NUMBER
 
 # The draft route's answers that are entries, kept in the thread: a draft, or the note
 # saying why there is none. "not_an_entry" goes on to be asked as a question instead.
-ENTRY_STATUSES = frozenset({"draft", "choose_amount", "sensitive_number", "unreadable"})
+ENTRY_STATUSES = frozenset({"draft", "choose_amount", SENSITIVE_NUMBER, "unreadable"})
 DRAFT_STATUSES = frozenset({"draft", "choose_amount"})
 
 router = APIRouter()
@@ -145,15 +146,22 @@ async def keep_draft_exchange(
     text: str,
     result: dict[str, object],
 ) -> None:
-    """Keeps a message that was read as an entry, with its draft or the note saying why not."""
+    """Keeps a message that was read as an entry, with its draft or the note saying why not.
+
+    A message refused for a card or account number is kept without its words, only the
+    refusal: the number is never stored (drafts.py), and the thread still shows, here and on
+    the other channels, that a message was sent and why nothing came of it."""
     status = result.get("status")
     if channel is None or status not in ENTRY_STATUSES:
         return
     is_draft = status in DRAFT_STATUSES
+    body: ExchangeBody = {"reply": result}
+    if status != SENSITIVE_NUMBER:
+        body["text"] = text
     exchange = Exchange(
         ChatKind.ENTRY,
         channel,
-        {"text": text, "reply": result},
+        body,
         request_id=uuid.UUID(str(result["request_id"])),
         draft_id=uuid.UUID(str(result["draft_id"])) if is_draft else None,
         outcome=DraftOutcome.PENDING if is_draft else None,
