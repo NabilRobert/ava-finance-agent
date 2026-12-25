@@ -1,6 +1,6 @@
 """Migration 0068's backfill on a copy of the test database: a request from before it gets
 the channel of the Ask exchange that names it (as its request, or as the save of its
-draft), and a request no exchange names stays null, "not known"."""
+draft), and a request no exchange names gets no channel, "not known"."""
 
 import asyncio
 import uuid
@@ -32,7 +32,10 @@ SEED: tuple[tuple[str, dict[str, object]], ...] = (
     (EXCHANGE, {"channel": "whatsapp", "request": ASKED, "confirm": None}),
     (EXCHANGE, {"channel": "telegram", "request": DRAFTED, "confirm": SAVED}),
 )
-CHANNELS = "SELECT request_id, channel FROM requests"
+CHANNELS = (
+    "SELECT requests.request_id, request_channels.channel FROM requests"
+    " LEFT JOIN request_channels USING (request_id)"
+)
 
 
 async def _run(database: str, statements: tuple[tuple[str, dict[str, object]], ...]) -> None:

@@ -43,7 +43,7 @@ from ava.content.tables import entry_drafts, ledger_entries, users
 from ava.entries.custom_categories import built_in_for
 from ava.entries.draft_changes import shown_draft
 from ava.entries.search import ENTRY_COLUMNS
-from ava.metadata.tables import requests
+from ava.metadata.tables import request_channels, requests
 from ava.metadata.vocabulary import (
     ChatChannel,
     EntryDirection,
@@ -109,8 +109,8 @@ type RequestSelect = Select[
 
 
 def listed_requests() -> RequestSelect:
-    """The columns of a RequestRow, in its order."""
-    return select(
+    """The columns of a RequestRow, in its order, with each request's channel if known."""
+    statement = select(
         requests.c.request_id,
         requests.c.user_id,
         requests.c.business_id,
@@ -121,8 +121,9 @@ def listed_requests() -> RequestSelect:
         requests.c.trace_id,
         requests.c.started_at,
         latency_ms().label("latency_ms"),
-        requests.c.channel,
+        request_channels.c.channel,
     )
+    return statement.select_from(requests.outerjoin(request_channels))
 
 
 def _exchange_of(body: dict[str, JsonValue], row: RowMapping) -> ThreadDetailsResponse:

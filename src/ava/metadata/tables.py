@@ -83,9 +83,6 @@ requests = Table(
     Column("trace_id", String(32), nullable=True),
     Column("started_at", DateTime(timezone=True), nullable=False),
     Column("finished_at", DateTime(timezone=True), nullable=True),
-    # Where the request came in (migration 0068). Null: not known, for a request from before
-    # 0068 that no Ask exchange names, or one Ava started itself with no caller.
-    Column("channel", _vocabulary(ChatChannel, "request_channel"), nullable=True),
     *_bookkeeping_columns(),
     CheckConstraint(
         "(status = 'refused') = (refusal_reason IS NOT NULL)",
@@ -151,6 +148,23 @@ grades = Table(
     Column("score", Integer, nullable=True),  # the judge's 1-5; None for a fixed check
     *_bookkeeping_columns(),
     CheckConstraint("score IS NULL OR score BETWEEN 1 AND 5", name="score_one_to_five"),
+)
+
+# Where each request came in (migration 0068), for Yosan at work's channel tag. Its own
+# table, not a column on `requests`: the ingest freezes the columns of the tables it reads
+# (pipeline/ingest/run.py), so a new column there stops it, and the warehouse needs no
+# channel. Like grades, the ingest doesn't read it. A request with no row here has no known
+# channel: from before 0068 with no Ask exchange naming it, or started with no caller.
+request_channels = Table(
+    "request_channels",
+    metadata,
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("channel", _vocabulary(ChatChannel, "request_channel"), nullable=False),
 )
 
 deletions = Table(

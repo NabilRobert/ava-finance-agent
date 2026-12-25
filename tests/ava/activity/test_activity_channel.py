@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from ava.ask.answer import AskServices
-from ava.metadata.tables import requests
+from ava.metadata.tables import request_channels, requests
 
 from ...conftest import Databases
 from ...support.activity_json import ActivityHistoryJson
@@ -40,14 +40,17 @@ async def _channels(client: httpx.AsyncClient, path: str, **params: str) -> list
 
 
 async def _ran(databases: Databases, channel: str | None, minutes_ago: int) -> None:
-    at = NOW - timedelta(minutes=minutes_ago)
+    request_id, at = uuid.uuid4(), NOW - timedelta(minutes=minutes_ago)
     async with databases.owner.begin() as connection:
         await connection.execute(
             requests.insert().values(
-                request_id=uuid.uuid4(), kind="ask", status="succeeded", started_at=at,
-                finished_at=at, schema_version=1, updated_at=at, channel=channel,
+                request_id=request_id, kind="ask", status="succeeded", started_at=at,
+                finished_at=at, schema_version=1, updated_at=at,
             )
         )  # fmt: skip
+        if channel is not None:
+            row = {"request_id": request_id, "channel": channel}
+            await connection.execute(request_channels.insert().values(row))
 
 
 def _answering() -> AskServices:

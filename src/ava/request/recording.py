@@ -34,7 +34,7 @@ from ava.metadata.vocabulary import (
     StepKind,
     StepStatus,
 )
-from ava.metadata.writer import record_requests, record_steps
+from ava.metadata.writer import record_channel, record_requests, record_steps
 from ava.request.channel import current_channel
 
 tracer = trace.get_tracer("ava")
@@ -184,11 +184,12 @@ class Recorder:
             started_at=self.started_at,
             finished_at=finished_at,
             updated_at=finished_at or self.started_at,
-            channel=self.channel,
         )
 
     async def save(self, connection: AsyncConnection, record: RequestRecord) -> None:
-        """Writes the request row, then any steps not yet written."""
+        """Writes the request row and its channel, then any steps not yet written."""
         await record_requests(connection, [record])
+        if self.channel is not None:
+            await record_channel(connection, self.request_id, self.channel)
         await record_steps(connection, self.steps)
         self.steps = []

@@ -34,7 +34,7 @@ from ava.api.activity_models import (
     StepResponse,
     ThreadDetailsResponse,
 )
-from ava.metadata.tables import grades, requests, steps
+from ava.metadata.tables import grades, request_channels, requests, steps
 from ava.metadata.vocabulary import ChatChannel
 
 TAG_LENGTH = 6  # "3f2a6c": tells requests apart without naming anyone
@@ -105,7 +105,7 @@ async def _request_rows(
     if query.kind:
         conditions.append(requests.c.kind == query.kind)
     if query.channel is not None:
-        conditions.append(requests.c.channel == query.channel)
+        conditions.append(request_channels.c.channel == query.channel)
     if query.only_problems:
         conditions.append(_problem())
     statement = (

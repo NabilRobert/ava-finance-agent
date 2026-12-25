@@ -10,7 +10,6 @@ from typing import Self
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from ava.metadata.vocabulary import (
-    ChatChannel,
     DocumentType,
     ErrorType,
     GradedBy,
@@ -42,7 +41,6 @@ class RequestRecord(_Record):
     started_at: AwareDatetime
     finished_at: AwareDatetime | None = None
     updated_at: AwareDatetime
-    channel: ChatChannel | None = None  # None: no caller said where (tables.py: requests)
 
     @model_validator(mode="after")
     def _check_consistency(self) -> Self:

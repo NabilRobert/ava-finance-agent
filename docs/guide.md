@@ -217,12 +217,12 @@ them, it reports what it finds.
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/ask/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api/chat.py: start_topic` |
 | Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Yosan is sent with a new question | `src/ava/ask/chat_memory.py` |
-| Channel | Where a message was written (`telegram`, `web` or `whatsapp`); a question without one stays one-shot. Each request also keeps the channel it came in by (`requests.channel`, the channel tag) | `src/ava/metadata/vocabulary.py: ChatChannel` |
+| Channel | Where a message was written (`telegram`, `web` or `whatsapp`); a question without one stays one-shot. Each request also keeps the channel it came in by (`request_channels`, the channel tag) | `src/ava/metadata/vocabulary.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
 | Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
-| Channel tag | The Telegram, WhatsApp or Web tag on each request on Proses Yosan and the Logs page, from `requests.channel`, which the front end names on each call (`X-Ava-Channel`); Unknown for older requests no Ask exchange names | `web/src/components/admin/ChannelTag.vue`, `src/ava/request/channel.py` ([how](guide/channel-tag.md)) |
+| Channel tag | The Telegram, WhatsApp or Web tag on each request on Proses Yosan and the Logs page, from `request_channels`, which the front end names on each call (`X-Ava-Channel`); Unknown for older requests no Ask exchange names | `web/src/components/admin/ChannelTag.vue`, `src/ava/request/channel.py` ([how](guide/channel-tag.md)) |
 | Logs page | Every request Yosan handled, at any age, newest first and grouped by day; opened from Proses Yosan, which only looks back a day or a week (D101) | `web/src/pages/LogsPage.vue`, `src/ava/api/activity.py: history` |
 | Keyset page (cursor) | A page that starts after the last row of the page before, by `(started_at, request_id)`, rather than at a row number, so new rows can't shift it; `next_cursor` says where the next page starts | `src/ava/activity/overview.py: next_cursor`, migration 0062 |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
@@ -534,11 +534,12 @@ them, it reports what it finds.
   outside the gates must call `scope_to` first.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
-  and `records.py`, then run `uv run alembic revision --autogenerate -m "..."`. The ingest
-  picks up the column by itself. Raise `SCHEMA_VERSION` (and `expected_schema_version` in
-  `transform/dbt_project.yml`) only when an existing column changes meaning: dbt accepts
-  one version, so raising it for a nullable column added on its own would block the marts
-  on every older row (migration 0068 kept it at 1).
+  and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
+  --autogenerate -m "..."`. A fresh warehouse picks the column up, but on a pipeline that
+  has already run, the ingest refuses it: `FROZEN_COLUMNS` in
+  `src/pipeline/ingest/run.py` freezes the columns dlt already knows. So plan the
+  pipeline's side first. For data only Yosan reads, a table beside it that the ingest
+  doesn't read avoids that (`request_channels`, migration 0068).
 - **Add a request kind, status, step or error:** edit
   `src/ava/metadata/vocabulary.py`, then add a migration that replaces the
   column's CHECK constraint (see `migrations/versions/0002_*.py`).
