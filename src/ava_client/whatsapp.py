@@ -6,12 +6,21 @@ a fresh idempotency key go with every request. Answers come back as they are, wi
 HTTP status beside them, so callers read `status` and `http_status`.
 """
 
+from collections.abc import Mapping
 from typing import Literal, NotRequired, Protocol, TypedDict, TypeGuard
 
 from ava_client import AvaClient
 from ava_client.email import PersonStatus
 from ava_client.people import DaySummaryJson
 from ava_client.reports import RepliedKindName, ReplyKeyName
+
+
+class NumberRowsJson(TypedDict):
+    phones: list[str]
+
+
+class RekeyJson(TypedDict):
+    counts: dict[str, int]  # rekeyed, no_lid, taken, shared_lid, lookup_failed
 
 
 class AnsweredJson(TypedDict):
@@ -204,6 +213,21 @@ class WhatsApp:
         signed: SignUpJson = response.json()
         signed["http_status"] = response.status_code
         return signed
+
+    async def number_phones(self) -> list[str]:
+        """The numbers of the rows still keyed by one, for the startup re-key to ask WAHA."""
+        response = await self._client.call("GET", "/v1/whatsapp/number-rows")
+        response.raise_for_status()
+        rows: NumberRowsJson = response.json()
+        return rows["phones"]
+
+    async def rekey_numbers(self, lids: Mapping[str, str | None]) -> dict[str, int]:
+        """What WAHA answered, phone to LID or None; how many rows each outcome had."""
+        body = {"lids": dict(lids)}
+        response = await self._client.call("POST", "/v1/whatsapp/number-rows/rekeys", body=body)
+        response.raise_for_status()
+        rekeyed: RekeyJson = response.json()
+        return rekeyed["counts"]
 
     async def notices(self, user_id: str) -> WhatsAppNoticesJson:
         """The admin's fixes, report replies, a password change and the changed-terms notice

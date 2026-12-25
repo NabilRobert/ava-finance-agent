@@ -1,5 +1,6 @@
 """`ava whatsapp-rekey-numbers` (bug 125): moves the rows still keyed by number onto the LID
-WAHA names, only when no other account has that chat, and says nothing but counts."""
+WAHA names, only when no other account has that chat, drops a row whose number is now another
+account's (on a real run only), and says nothing but counts."""
 
 import asyncio
 import json
@@ -75,23 +76,51 @@ async def test_a_number_waha_pairs_with_no_lid_is_left(databases: Databases) -> 
     assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
 
 
-async def test_a_lid_already_on_another_account_is_left(databases: Databases) -> None:
+async def test_a_row_whose_lid_is_another_accounts_is_dropped_on_a_real_run(
+    databases: Databases,
+) -> None:
+    """It can't move onto a chat that is someone else's, and kept it would only let the
+    number reach the old account."""
     person = await _by_number(databases.app)
     other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
     await connect_directly(databases.app, other, LID, phone="628990000099")
     outcomes = await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=True)
     assert outcomes == Counter({RekeyOutcome.TAKEN: 1})
+    assert await whatsapp_id_of(databases.app, person) is None
+    assert await whatsapp_id_of(databases.app, other) == LID
+
+
+async def test_a_dry_run_counts_a_taken_row_and_keeps_it(databases: Databases) -> None:
+    person = await _by_number(databases.app)
+    other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
+    await connect_directly(databases.app, other, LID, phone="628990000099")
+    outcomes = await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=False)
+    assert outcomes == Counter({RekeyOutcome.TAKEN: 1})
     assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
 
 
-async def test_a_number_now_on_another_accounts_lid_is_left(databases: Databases) -> None:
+async def test_a_row_whose_number_is_on_another_accounts_lid_is_dropped(
+    databases: Databases,
+) -> None:
     """The number has moved on: someone else connected it from their LID already."""
     person = await _by_number(databases.app)
     other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
     await connect_directly(databases.app, other, "333000111@lid", phone=PHONE)
     outcomes = await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=True)
     assert outcomes == Counter({RekeyOutcome.TAKEN: 1})
-    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
+    assert await whatsapp_id_of(databases.app, person) is None
+
+
+async def test_a_dropped_row_is_logged_as_a_count_only(
+    databases: Databases, caplog: pytest.LogCaptureFixture
+) -> None:
+    await _by_number(databases.app)
+    other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
+    await connect_directly(databases.app, other, LID, phone="628990000099")
+    with caplog.at_level("WARNING", logger="ava.whatsapp.number_rows"):
+        await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=True)
+    assert "whatsapp_number_rows_dropped count=1" in caplog.text
+    assert PHONE not in caplog.text and LID not in caplog.text
 
 
 async def test_waha_down_leaves_the_row_and_counts_it(databases: Databases) -> None:
@@ -219,7 +248,7 @@ async def test_a_chat_connecting_mid_run_is_counted_taken_and_other_moves_are_ke
         await racing.close()
     assert outcomes == Counter({RekeyOutcome.REKEYED: 1, RekeyOutcome.TAKEN: 1})
     assert await whatsapp_id_of(databases.app, moved) == LID
-    assert await whatsapp_id_of(databases.app, late) == "628990000099@c.us"
+    assert await whatsapp_id_of(databases.app, late) is None  # its LID is the newcomer's
 
 
 def test_a_database_error_prints_no_lid_phone_or_error_text(

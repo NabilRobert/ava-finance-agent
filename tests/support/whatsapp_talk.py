@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Final
 
 import httpx
+from fastapi import FastAPI
 from pydantic_ai.models.function import FunctionModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -84,6 +85,7 @@ class Talk:
     waha: FakeWaha
     alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
     newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
+    service_app: FastAPI | None = None  # the service itself, to run its lifespan; None: not kept
 
     async def post(self, event: WahaEvent) -> httpx.Response:
         body = json.dumps(event).encode()
@@ -150,4 +152,4 @@ async def talk(
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts, newcomers)
+            yield Talk(service, ava, waha, alerts, newcomers, service_app)
