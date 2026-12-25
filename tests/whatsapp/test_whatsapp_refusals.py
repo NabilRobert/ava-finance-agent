@@ -3,14 +3,15 @@
 reaching Ava's real limit takes more replies than the 20-a-minute send window allows."""
 
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import cast
 
 import pytest
 
 from whatsapp.answers import answer
+from whatsapp.chat_state import ChatState
 from whatsapp.context import ChatContext, voice_for
-from whatsapp.drafts import shown_draft
+from whatsapp.drafts import drop, shown_draft
 from whatsapp.name_wait import Sent
 
 
@@ -21,10 +22,14 @@ class RefusingAva:
     async def ask(self, *_: object, **__: object) -> AsyncIterator[dict[str, object]]:
         yield {"type": "refused", "reason": self.reason}
 
+    async def draft(self, *_: object, **__: object) -> dict[str, object]:
+        return {"status": "refused", "reason": self.reason}
+
 
 @dataclass
 class Context:
     client: RefusingAva
+    state: ChatState = field(default_factory=ChatState)
 
 
 @pytest.mark.parametrize(
@@ -59,3 +64,11 @@ def test_a_refused_entry_gets_the_bots_line_for_its_reason(reason: str, line: st
     context = cast(ChatContext, Context(RefusingAva(reason)))
     refused = {"status": "refused", "reason": reason}
     assert shown_draft(context, "person", refused, voice, Sent()) == [getattr(voice.bot, line)]
+
+
+async def test_batal_with_no_card_open_for_a_frozen_person_says_they_are_paused() -> None:
+    voice = voice_for("en")
+    context = cast(ChatContext, Context(RefusingAva("frozen")))
+    assert await drop(context, "person", voice, "whatsapp:draft:key") == [
+        voice.bot.frozen
+    ]  # not "nothing open"

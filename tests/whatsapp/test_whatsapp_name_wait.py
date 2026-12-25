@@ -3,6 +3,7 @@ the name brings back the usual draft, and "batal" ends the wait, not an older dr
 keeps the wait, so it outlasts a restart of the service, and a captioned photo waits with
 its amount."""
 
+import pytest
 from sqlalchemy import Table, func, select
 
 from ava.content.tables import attachments, entry_drafts, ledger_entries
@@ -10,7 +11,7 @@ from bot.lines_id import ID as BOT_ID
 from whatsapp.lines import ID
 
 from ..conftest import Databases
-from ..support.ava_client import jpeg
+from ..support.ava_client import headers, jpeg
 from ..support.whatsapp_fixtures import photo_event
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
@@ -98,5 +99,34 @@ async def test_a_typed_bold_mark_does_not_break_the_question_s_bold(
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         [asked] = await chat.say(lid, "*25rb*")
+    assert asked.startswith("25rb untuk apa?")
+    assert asked.endswith("*kopi 25rb*")
+
+
+async def test_a_waiting_photo_never_goes_to_an_amount_that_replaced_its_wait(
+    databases: Databases,
+) -> None:
+    user_id, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        chat.waha.photo = jpeg(400, 300)
+        await chat.send(photo_event(lid, "25rb", "image/jpeg"))
+        await chat.ava.post(  # a new wait on the web replaces the photo's
+            "/v1/entries/drafts",
+            json={"user_id": str(user_id), "text": "50rb"},
+            headers={**headers(), "X-Ava-Channel": "web"},
+        )
+        await chat.say(lid, "bensin")
+        await chat.say(lid, "ya")
+    assert await _count(databases, ledger_entries) == 1  # bensin 50rb, saved
+    assert await _count(databases, attachments) == 0  # without the 25rb's receipt
+
+
+@pytest.mark.parametrize("typed", ["_25rb_", "~25rb~", "```25rb```"])
+async def test_no_typed_formatting_mark_breaks_the_question_s_bold(
+    databases: Databases, typed: str
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        [asked] = await chat.say(lid, typed)
     assert asked.startswith("25rb untuk apa?")
     assert asked.endswith("*kopi 25rb*")

@@ -30,6 +30,7 @@ from ava.whatsapp.connect import CONNECT_CODE_LIFETIME
 from ava_client.reports import ReportKindName
 from bot.language import Language
 from bot.people import keep_newest
+from bot.waiting_photos import WaitingPhotos
 
 MAX_PEOPLE: Final = 2000
 MAX_SEEN_MESSAGES: Final = 5000
@@ -142,8 +143,9 @@ class ChatState:
     owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
     reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
     editing: dict[str, DraftEditing] = field(default_factory=dict[str, DraftEditing])
-    # A photo whose caption was only an amount, until that amount is named (D112).
-    waiting_photos: dict[str, Photo] = field(default_factory=dict[str, Photo])
+    # A photo whose caption was only an amount, with its wait's draft id, until that amount
+    # is named (D112, bot/waiting_photos.py).
+    waiting_photos: WaitingPhotos[Photo] = field(default_factory=WaitingPhotos[Photo])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -223,9 +225,6 @@ class ChatState:
 
     def forget_edit(self, user_id: str) -> None:
         self.editing.pop(user_id, None)
-
-    def keep_waiting_photo(self, user_id: str, photo: Photo) -> None:
-        keep_newest(self.waiting_photos, user_id, photo, MAX_PEOPLE)
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen

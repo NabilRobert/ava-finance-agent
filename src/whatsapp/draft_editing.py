@@ -30,6 +30,7 @@ from bot.own_categories import (
     filed_line,
     made_or_existing,
 )
+from bot.waiting_photos import is_shown
 from whatsapp import drafts
 from whatsapp.chat_state import DraftEditing, OpenDraft
 from whatsapp.context import ChatContext, Voice
@@ -83,7 +84,7 @@ class EditTurn:
         changed = await self.context.client.change_draft(
             self.user_id, self.open_draft.draft_id, changes
         )
-        if changed.get("status") in drafts.SHOWN_STATUSES:
+        if is_shown(changed):
             return changed
         if changed.get("status") == SENSITIVE:
             self.keep_editing()
@@ -110,7 +111,7 @@ def _category_list(categories: tuple[str, ...], voice: Voice) -> str:
 
 
 async def answer_draft_word(
-    context: ChatContext, user_id: str, word: Word, voice: Voice
+    context: ChatContext, user_id: str, word: Word, voice: Voice, key: str
 ) -> list[str]:
     """ "ubah" asks what to change; "batal" ends an edit, or drops the draft when none is
     open; "ya" makes an offered category, or saves the draft."""
@@ -121,7 +122,7 @@ async def answer_draft_word(
     # Right after an edit the card is back with its words: "batal" and "ya" mean what it says.
     if editing is None or editing.is_follow_up or open_draft is None:
         if word is Word.CANCEL:
-            return await drafts.drop(context, user_id, voice)
+            return await drafts.drop(context, user_id, voice, key)
         return await _save(context, user_id, voice)
     turn = EditTurn(context, user_id, editing, open_draft, voice)
     if word is Word.CANCEL:

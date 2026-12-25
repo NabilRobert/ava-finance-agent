@@ -213,7 +213,7 @@ async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
     if typed is not None:  # "lapor" gets here only while reports are off: it gets help
-        return await _word(context, user_id, typed.word, voice)
+        return await _word(context, user_id, typed.word, voice, message.request_key("draft"))
     if message.has_media:
         return await drafts.photo_entry(context, user_id, message, voice)
     if message.text is None:
@@ -262,9 +262,12 @@ async def _picked_amount(
     return None
 
 
-async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) -> list[str]:
+async def _word(
+    context: ChatContext, user_id: str, word: Word, voice: Voice, key: str
+) -> list[str]:
+    """A typed word; `key` is the message's own idempotency key, for a word Ava is asked."""
     if word in draft_editing.DRAFT_WORDS:
-        return await draft_editing.answer_draft_word(context, user_id, word, voice)
+        return await draft_editing.answer_draft_word(context, user_id, word, voice, key)
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
     if word is Word.NOT_ME:

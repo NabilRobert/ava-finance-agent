@@ -37,7 +37,7 @@ from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.frozen import is_frozen, is_frozen_response
 from bot.lines import Lines
-from bot.name_wait_photos import keep_waiting_photo, settle_waiting_photo
+from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
@@ -130,7 +130,7 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
 async def entry_from_text(message: Message, context: BotContext, user_id: str, text: str) -> None:
     """The text as an entry's draft, or as a question when it isn't one."""
     draft = await context.client.draft(user_id, text, CHANNEL)
-    settle_waiting_photo(context, user_id, text, draft)
+    settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
         await stream_answer(message, context.client, user_id, text)
         return
@@ -157,9 +157,7 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
     file_id = message.photo[-1].file_id  # the largest size
-    settle_waiting_photo(context, user_id, message.caption, draft)
-    if draft.get("status") == "needs_name":  # only an amount: the photo waits for its name
-        keep_waiting_photo(context, user_id, file_id)
+    settle_waiting_photo(context, user_id, draft, file_id)  # only an amount: it waits
     if await _reply_to_draft(message, draft):
         context.photos[str(draft["draft_id"])] = file_id
 

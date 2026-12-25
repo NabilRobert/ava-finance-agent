@@ -1,25 +1,25 @@
 """A bare amount on WhatsApp (D112): Yosan asks what it was for, and the next message names it.
 
 Ava keeps the wait (ava/entries/name_wait.py), so it holds across a restart of this service
-and for a wait begun on Telegram or the web. This module only words Ava's answers, and keeps
-a captioned photo with the amount it waits with, since WAHA's photo is fetched only on "ya".
+and for a wait begun on Telegram or the web. This module words Ava's answers, and keeps a
+captioned photo with the wait it came with (bot/waiting_photos.py), since WAHA's photo is
+fetched only on "ya".
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from ava.parsing.message import read_message
+from ava_client import JsonObject
 from bot import replies
 from whatsapp.chat_state import Photo
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.words import Word
 
-SHOWN_STATUSES: Final = frozenset({"draft", "choose_amount"})
-# Ava's answers that end a waiting amount: named, cancelled, replaced by a new bare amount,
-# or ended by a message with its own amount. Small talk ("not_an_entry") leaves it waiting.
-WAIT_ENDING_STATUSES: Final = SHOWN_STATUSES | {"needs_name", "name_cancelled", "unreadable"}
 BOLD_MARK: Final = "*"
+# WhatsApp's formatting marks, none of which can be escaped: typed around an amount, they
+# would turn the question's own bold, italics or strike-through inside out.
+FORMATTING_MARKS: Final = ("```", "*", "_", "~")
 
 
 @dataclass(frozen=True)
@@ -35,9 +35,10 @@ def _bold(text: str) -> str:
     return f"{BOLD_MARK}{text}{BOLD_MARK}"
 
 
-def _without_bold_marks(typed: str) -> str:
-    """WhatsApp has no escape for its bold mark, so a typed "*" would end the bold early."""
-    return typed.replace(BOLD_MARK, "")
+def _without_formatting_marks(typed: str) -> str:
+    for mark in FORMATTING_MARKS:
+        typed = typed.replace(mark, "")
+    return typed
 
 
 def reply_to_wait(
@@ -51,38 +52,36 @@ def reply_to_wait(
     answer. The open card goes when Yosan asks, so "ya" can't save it while the name waits."""
     status = draft.get("status")
     if status == "name_cancelled":
-        context.state.waiting_photos.pop(user_id, None)
+        context.state.waiting_photos.drop(user_id)
         return [voice.bot.name_wait_cancelled]
     if status != "needs_name":
         return None
     context.state.take_draft(user_id)
     context.state.forget_edit(user_id)
-    context.state.waiting_photos.pop(user_id, None)
-    if sent.photo is not None:
-        context.state.keep_waiting_photo(user_id, sent.photo)
+    if sent.photo is None:
+        context.state.waiting_photos.drop(user_id)  # an older wait was replaced
+    else:
+        context.state.waiting_photos.keep(user_id, draft, sent.photo, context.state.clock())
     typed = sent.typed or ""
-    return [replies.name_question(typed, voice.bot, _bold, _without_bold_marks)]
+    return [replies.name_question(typed, voice.bot, _bold, _without_formatting_marks)]
 
 
-def photo_for(
+def take_photo(
     context: ChatContext, user_id: str, draft: Mapping[str, object], sent: Sent
 ) -> Photo | None:
-    """The photo a shown draft keeps: its own, or the waiting amount's when the message named
-    it. Ava names a wait only with a message that has no amount; one with an amount is an
-    entry of its own."""
-    if sent.typed is None or draft.get("status") not in WAIT_ENDING_STATUSES:
+    """The photo a shown draft keeps: its own, or the waiting one when this draft is the wait
+    it came with, now named. A change to an open draft (no `typed`) leaves the wait alone."""
+    if sent.typed is None:
         return sent.photo
-    waiting = context.state.waiting_photos.pop(user_id, None)
-    if sent.photo is not None or draft.get("status") not in SHOWN_STATUSES:
-        return sent.photo
-    return waiting if read_message(sent.typed) is None else None
+    now = context.state.clock()
+    waiting = context.state.waiting_photos.take_for(user_id, draft, now)
+    return sent.photo if sent.photo is not None else waiting
 
 
-async def cancel_in_ava(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+async def cancel_in_ava(context: ChatContext, user_id: str, voice: Voice, key: str) -> JsonObject:
     """ "batal" with no card open here: the wait may live only in Ava, begun before a restart
-    or on another channel, so Ava is asked to end it and its answer is told."""
-    answer = await context.client.draft(user_id, voice.word(Word.CANCEL), CHANNEL)
-    if answer.get("status") != "name_cancelled":
-        return [voice.own.nothing_open]
-    context.state.waiting_photos.pop(user_id, None)
-    return [voice.bot.name_wait_cancelled]
+    or on another channel, so Ava is asked to end it; drafts.drop words its answer. `key` is
+    the message's own, so WAHA's retry gets "cancelled" again, not "nothing open"."""
+    context.state.waiting_photos.drop(user_id)
+    cancel = voice.word(Word.CANCEL)
+    return await context.client.draft(user_id, cancel, CHANNEL, idempotency_key=key)

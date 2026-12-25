@@ -76,7 +76,8 @@ def read_edit(text: str, currency: Currency, categories: tuple[str, ...]) -> Rea
 
 
 def is_quick_fix(text: str, currency: Currency) -> bool:
-    """A numbered edit or a bare amount: still an edit right after one, as no entry reads so."""
+    """A numbered edit or a bare amount: still an edit right after one (D109). Elsewhere a bare
+    amount waits for its name (D112); right after an edit it changes the open card instead."""
     spaced = _spaced(text)
     if FIELD_PATTERN.fullmatch(spaced) is not None:
         return True

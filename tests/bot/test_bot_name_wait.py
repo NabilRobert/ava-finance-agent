@@ -123,3 +123,13 @@ async def test_the_help_word_is_read_as_whatsapp_reads_it(talk: Conversation) ->
     # A full-width letter, upper case and a final "!": all read away, as on WhatsApp.
     await talk.person.say("\N{FULLWIDTH LATIN CAPITAL LETTER B}ANTUAN!")
     assert talk.seen()[-1] == layout.help_message(EN).as_kwargs()["text"]
+
+
+async def test_a_waiting_photo_never_goes_to_an_amount_that_replaced_its_wait(
+    talk: Conversation,
+) -> None:
+    await talk.person.send_photo(caption="25rb")
+    await talk.client.draft(str(await talk.user_id()), "50rb", "web")  # a new wait, elsewhere
+    await talk.person.say("bensin")  # names the 50rb
+    await talk.person.tap(last_buttons(talk.session)[0])  # ✅
+    assert await talk.count(attachments) == 0

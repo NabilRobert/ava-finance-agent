@@ -19,6 +19,7 @@ from ava.parsing.amount import Currency
 from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
+from bot.waiting_photos import is_shown
 from whatsapp import name_wait
 from whatsapp.chat_state import OpenDraft, Photo
 from whatsapp.context import CHANNEL, ChatContext, Voice
@@ -28,7 +29,6 @@ from whatsapp.name_wait import Sent
 from whatsapp.words import Word
 
 log = logging.getLogger(__name__)
-SHOWN_STATUSES = ("draft", "choose_amount")
 
 
 def _photo_of(message: IncomingMessage) -> Photo | None:
@@ -91,8 +91,8 @@ def shown_draft(
     waiting = name_wait.reply_to_wait(context, user_id, draft, sent, voice)
     if waiting is not None:
         return waiting
-    photo = name_wait.photo_for(context, user_id, draft, sent)
-    if draft.get("status") not in SHOWN_STATUSES:
+    photo = name_wait.take_photo(context, user_id, draft, sent)
+    if not is_shown(draft):
         why = _why_not(draft, voice)
         return [why] if why else []
     entry = card_entry_of(draft)
@@ -141,7 +141,7 @@ async def pick_amount(
     changed = await context.client.change_draft(
         user_id, open_draft.draft_id, {"amount_minor": amount}
     )
-    if changed.get("status") not in SHOWN_STATUSES:
+    if not is_shown(changed):
         return [as_whatsapp(layout.gone_card(changed, voice.bot))]
     return shown_draft(context, user_id, changed, voice, Sent(open_draft.photo))
 
@@ -177,13 +177,23 @@ async def _attach(context: ChatContext, user_id: str, entry: JsonObject, photo: 
     return response.is_success
 
 
-async def drop(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+async def drop(context: ChatContext, user_id: str, voice: Voice, key: str) -> list[str]:
     """ "batal" drops the newest draft, when no edit is open on it (D109); with no card open,
     a bare amount Ava keeps waiting for its name (D112)."""
     open_draft = context.state.take_draft(user_id)
     if open_draft is None:
-        return await name_wait.cancel_in_ava(context, user_id, voice)
+        cancelled = await name_wait.cancel_in_ava(context, user_id, voice, key)
+        return _cancelled_in_ava(cancelled, voice)
     dropped = await context.client.discard(user_id, open_draft.draft_id)
     if dropped.get("status") != "discarded":
         return [as_whatsapp(layout.gone_card(dropped, voice.bot))]
     return [as_whatsapp(layout.not_saved_card(open_draft.card, voice.bot))]
+
+
+def _cancelled_in_ava(answer: Mapping[str, object], voice: Voice) -> list[str]:
+    """Ava's answer to a "batal" sent for a wait it may keep: cancelled, refused (frozen,
+    limited), or nothing waiting."""
+    if answer.get("status") == "name_cancelled":
+        return [voice.bot.name_wait_cancelled]
+    why = _why_not(answer, voice)
+    return [why] if why else [voice.own.nothing_open]
