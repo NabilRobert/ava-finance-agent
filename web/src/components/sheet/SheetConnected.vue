@@ -121,13 +121,20 @@ async function retry(): Promise<void> {
     <StatusToast v-if="said" :text="said" />
     <NoteBox v-if="notice" kind="info" :text="notice" />
     <ProblemNote v-if="problem" :text="problem" />
-    <div class="flex gap-2.5">
-      <button type="button" class="btn btn-quiet flex-1" data-test="replace-sheet" @click="$emit('replace')">
+    <!-- On a phone the two can't share a line at every text size: each takes its own
+         width and the second drops under the first when they don't fit. -->
+    <div class="flex gap-2.5 max-md:flex-wrap">
+      <button
+        type="button"
+        class="btn btn-quiet flex-1 max-md:flex-auto"
+        data-test="replace-sheet"
+        @click="$emit('replace')"
+      >
         <Repeat2 class="size-[18px]" aria-hidden="true" />{{ $t('sheet.replace') }}
       </button>
       <button
         type="button"
-        class="btn flex-1 bg-transparent font-bold text-neg"
+        class="btn flex-1 bg-transparent font-bold text-neg max-md:flex-auto"
         data-test="disconnect-sheet"
         @click="$emit('disconnect')"
       >

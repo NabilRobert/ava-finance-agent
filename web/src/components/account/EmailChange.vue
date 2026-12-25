@@ -74,7 +74,12 @@ async function saveWithCode(): Promise<void> {
 <template>
   <div class="flex flex-col gap-3 pt-1" data-test="email-change">
     <form v-if="sent" class="flex flex-col gap-3" data-test="email-code" @submit.prevent="saveWithCode">
-      <i18n-t keypath="email.code.sent" tag="p" class="m-0 text-[14px] leading-normal text-pretty" scope="global">
+      <i18n-t
+        keypath="email.code.sent"
+        tag="p"
+        class="m-0 text-[14px] leading-normal text-pretty break-words"
+        scope="global"
+      >
         <template #email
           ><b>{{ email }}</b></template
         >

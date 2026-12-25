@@ -110,9 +110,11 @@ function askToDelete(item: OwnItem): void {
           data-test="delete-category-form"
           @submit.prevent="run(() => list.remove(item.id, moveTo))"
         >
-          <label class="flex items-center gap-2 text-sm">
+          <!-- A select is as wide as its longest name (up to 40 characters): capped at the
+               form's width, it shrinks rather than pushing a phone's page wider. -->
+          <label class="flex max-w-full items-center gap-2 text-sm">
             {{ $t(`${list.messages}.moveTo`) }}
-            <select v-model="moveTo" class="field h-9 px-2 text-sm">
+            <select v-model="moveTo" class="field h-9 min-w-0 px-2 text-sm">
               <option v-for="choice in moveChoices" :key="choice.value" :value="choice.value">
                 {{ choice.label }}
               </option>

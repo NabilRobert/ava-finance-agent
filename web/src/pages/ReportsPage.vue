@@ -75,8 +75,26 @@ watch(filter, load)
 <template>
   <div class="flex flex-col gap-5">
     <div class="flex flex-wrap items-center gap-3">
-      <SegmentedControl v-model="kind" :options="kinds" :label="$t('reports.kindFilter')" dense />
-      <SegmentedControl v-model="status" :options="statuses" :label="$t('reports.statusFilter')" dense />
+      <!-- Filter strips: with larger text on a phone a strip can outgrow the screen, so it
+           scrolls inside its own box rather than widening the page. -->
+      <div class="max-md:max-w-full max-md:overflow-x-auto">
+        <SegmentedControl
+          v-model="kind"
+          class="max-md:w-max"
+          :options="kinds"
+          :label="$t('reports.kindFilter')"
+          dense
+        />
+      </div>
+      <div class="max-md:max-w-full max-md:overflow-x-auto">
+        <SegmentedControl
+          v-model="status"
+          class="max-md:w-max"
+          :options="statuses"
+          :label="$t('reports.statusFilter')"
+          dense
+        />
+      </div>
       <input
         v-model.lazy="reference"
         type="search"

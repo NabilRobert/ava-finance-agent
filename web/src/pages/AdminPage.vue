@@ -154,7 +154,17 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
           @decide="approvals.decide"
         >
           <template #head>
-            <SegmentedControl v-model="kind" class="md:w-auto" :options="kinds" :label="$t('admin.queue')" stretch />
+            <!-- A filter strip: on a phone with larger text its choices outgrow the screen, so
+                 it scrolls inside itself; on a desktop the box steps aside (md:contents). -->
+            <div class="w-full overflow-x-auto md:contents">
+              <SegmentedControl
+                v-model="kind"
+                class="max-md:w-max max-md:min-w-full md:w-auto"
+                :options="kinds"
+                :label="$t('admin.queue')"
+                stretch
+              />
+            </div>
             <button
               v-if="shown.length"
               class="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-plum-ink md:ml-auto md:text-sm"
@@ -197,7 +207,15 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
         <LoadingBlock v-if="!approved" kind="rows" :rows="4" />
         <p v-else-if="!approved.people.length" class="m-0 text-muted">{{ $t('admin.noneApproved') }}</p>
         <template v-else>
-          <SegmentedControl v-model="peopleFilter" :options="peopleFilters" :label="$t('adminPeople.filter')" stretch />
+          <div class="overflow-x-auto md:contents">
+            <SegmentedControl
+              v-model="peopleFilter"
+              class="max-md:w-max max-md:min-w-full"
+              :options="peopleFilters"
+              :label="$t('adminPeople.filter')"
+              stretch
+            />
+          </div>
           <p v-if="!shownPeople.length" class="m-0 text-muted" data-test="none-shown">
             {{ $t('adminPeople.noneShown') }}
           </p>
