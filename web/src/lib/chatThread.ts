@@ -3,6 +3,7 @@
 // for Riwayat, and tells which kept exchange a turn sent from this tab became.
 import type { NoteKind } from '@/components/ui/NoteBox.vue'
 import { i18n } from '@/i18n'
+import { nameWaitNote } from './nameQuestion'
 import { LOCALES } from './preferences'
 import type { Draft, Receipt } from './types'
 
@@ -62,7 +63,11 @@ const NOTES: Record<string, { kind: NoteKind; key: string }> = {
 }
 const DRAFT_STATUSES = new Set(['draft', 'choose_amount'])
 
-export function noteFor(status: string): ChatTurn['note'] {
+// The note shown in place of a draft, live or reloaded alike. `typed` is the person's own
+// message: a bare amount's question (D112) quotes it, so a reload asks the same words.
+export function noteFor(status: string, typed: string): ChatTurn['note'] {
+  const waiting = nameWaitNote(status, typed)
+  if (waiting) return waiting
   const note = NOTES[status]
   return note ? { kind: note.kind, text: i18n.global.t(note.key) } : null
 }
@@ -109,7 +114,7 @@ function withEntryReply(turn: ChatTurn, message: ChatMessage): void {
   const reply = message.reply
   if (!reply) return
   if (!DRAFT_STATUSES.has(reply.status)) {
-    turn.note = noteFor(reply.status)
+    turn.note = noteFor(reply.status, message.text ?? '')
     return
   }
   if (message.outcome === 'pending') turn.draft = reply

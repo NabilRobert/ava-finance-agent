@@ -18,7 +18,6 @@ import {
   turnFromMessage,
 } from './chatThread'
 import { failureMessage, savedReceiptMessage } from './failure'
-import { nameWaitNote } from './nameQuestion'
 import { attachReceipts } from './receipts'
 import type { Draft, SavedEntry } from './types'
 
@@ -54,7 +53,7 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
 async function readAsEntry(turn: ChatTurn, businessId: string | null): Promise<boolean> {
   const draft = await postJson<Draft>('/api/entries/drafts', { text: turn.text, business_id: businessId })
   const isDraft = draft.status === 'draft' || draft.status === 'choose_amount'
-  turn.note = isDraft ? null : (nameWaitNote(draft.status, turn.text) ?? noteFor(draft.status))
+  turn.note = isDraft ? null : noteFor(draft.status, turn.text)
   if (!isDraft && !turn.note) return false
   turn.kind = 'entry'
   turn.draft = isDraft ? draft : null

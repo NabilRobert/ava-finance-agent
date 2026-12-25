@@ -163,6 +163,17 @@ describe('the Ask thread kept by Yosan', () => {
     const turn = turnFromMessage(1, kept({ kind: 'entry', outcome: 'discarded', reply: DRAFT }))
     expect([turn.draft, turn.isDiscarded]).toEqual([null, true])
   })
+
+  it('a kept bare amount shows its name question again after a reload', () => {
+    const waiting = kept({ kind: 'entry', channel: 'telegram', text: '25rb', reply: { status: 'needs_name' } })
+    const turn = turnFromMessage(1, waiting)
+    expect(turn.note).toEqual({ kind: 'question', text: expect.stringContaining('25rb for what?') })
+  })
+
+  it('a kept batal shows that the amount was not noted after a reload', () => {
+    const turn = turnFromMessage(1, kept({ kind: 'entry', text: 'batal', reply: { status: 'name_cancelled' } }))
+    expect(turn.note).toEqual({ kind: 'info', text: "Okay, I won't note that amount." })
+  })
 })
 
 describe('Riwayat', () => {
