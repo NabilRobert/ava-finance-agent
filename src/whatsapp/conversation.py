@@ -95,15 +95,20 @@ async def _answer_to_a_question(
     shown = _accepting(context, sender, typed)
     if shown is None:
         return None
-    if _is_yes(typed):  # "ya" finishes a connect Ava still holds before it signs up
-        connected = await connecting.confirm_held_claim(context, sender)
-        if connected is not None:
-            return connected
+    # "ya" or "setuju" finishes a connect Ava still holds before it signs up, so a chat that
+    # sent a code never opens a second account (bug hunt 112).
+    connected = await connecting.confirm_held_claim(context, sender)
+    if connected is not None:
+        return connected
     return await signing_up.accept(context, sender, shown)
 
 
 def _is_yes(typed: Typed | None) -> bool:
     return typed is not None and typed.word is Word.YES
+
+
+def _finishes_a_held_connect(typed: Typed | None) -> bool:
+    return typed is not None and typed.word in (Word.YES, Word.AGREE)
 
 
 def _accepting(context: ChatContext, sender: Sender, typed: Typed | None) -> AgreementShown | None:
@@ -120,12 +125,12 @@ async def _not_connected(
     typed: Typed | None,
     status: str | None,
 ) -> list[str]:
-    """A chat no account owns: a "ya" may still finish a connect, else the newcomer guide
-    with the agreement. One that belonged to a deleted blocked person (D91) hears nothing
-    and uses no share."""
+    """A chat no account owns: a "ya" or "setuju" may still finish a connect, else the
+    newcomer guide with the agreement. One that belonged to a deleted blocked person (D91)
+    hears nothing and uses no share."""
     if status == "declined":
         return []
-    if _is_yes(typed):
+    if _finishes_a_held_connect(typed):
         connected = await connecting.confirm_held_claim(context, sender)
         if connected is not None:
             return connected

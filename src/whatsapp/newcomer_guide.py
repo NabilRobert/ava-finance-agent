@@ -77,6 +77,14 @@ def reminder_text(voice: Voice, has_sent_an_entry: bool) -> str:
     return f"{lines.not_saved}\n{reminder}" if has_sent_an_entry else reminder
 
 
+def claim_waiting_text(voice: Voice, has_sent_an_entry: bool) -> str:
+    """While Ava holds a code this chat sent: "ya" connects it. Not the guide, whose
+    "setuju" would sign a person who has an account up a second time."""
+    lines = NEWCOMER_LINES[voice.language]
+    waiting = lines.claim_waiting.format(yes=voice.word(Word.YES))
+    return f"{lines.not_saved}\n{waiting}" if has_sent_an_entry else waiting
+
+
 def _typed_words(voice: Voice) -> tuple[str, str]:
     """ "setuju" and "HUBUNGKAN" in the person's language, the connect word in capitals as
     Ava's connect message writes it."""

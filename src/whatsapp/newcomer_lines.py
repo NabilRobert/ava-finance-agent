@@ -24,6 +24,7 @@ class NewcomerLines:
     ways: str  # {agree} {connect}: new here, or already on Telegram or the web
     start: str  # {agree}: under the summary, the one step that accepts it
     reminder: str  # {agree} {connect}: the next messages, with the summary just above
+    claim_waiting: str  # {yes}: instead of the guide while a code they sent waits for "ya"
 
 
 ID: Final = NewcomerLines(
@@ -45,6 +46,10 @@ ID: Final = NewcomerLines(
     reminder=(
         "Untuk mulai, balas *{agree}* (ringkasan ketentuannya ada di pesan sebelumnya). "
         "Sudah pakai Yosan di Telegram atau web? Kirim *{connect} <kode>*."
+    ),
+    claim_waiting=(
+        "Kode yang Anda kirim masih menunggu: balas *{yes}* untuk menghubungkan WhatsApp ini "
+        "ke akun Anda."
     ),
 )
 
@@ -68,6 +73,10 @@ EN: Final = NewcomerLines(
         "To start, reply *{agree}* (the summary of the terms is in the message before). "
         "Already on Yosan in Telegram or on the web? Send *{connect} <code>*."
     ),
+    claim_waiting=(
+        "The code you sent is still waiting: reply *{yes}* to connect this WhatsApp to your "
+        "account."
+    ),
 )
 
 JA: Final = NewcomerLines(
@@ -86,6 +95,10 @@ JA: Final = NewcomerLines(
     reminder=(
         "はじめるには *{agree}* と返信してください（規約のまとめは前のメッセージにあります）。"
         "Telegram か Web ですでにお使いの方は *{connect} <コード>* と送ってください。"
+    ),
+    claim_waiting=(
+        "送られたコードはまだ待機中です。この WhatsApp をアカウントにつなぐには *{yes}* と"
+        "返信してください。"
     ),
 )
 

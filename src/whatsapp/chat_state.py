@@ -6,13 +6,13 @@ has at most one open draft here: a new entry replaces it, which closes the older
 one "ya" points to; the person writes the entry again.
 
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
-saves; the chats just shown the agreement, with its version and language, so their "setuju"
-or "ya" accepts what they saw (D89); the people just asked whether to delete everything; a
-report being written, step by step (D98); a draft being edited after "ubah" (D109); the
-first setup's open question after "setuju" (D110); the chats shown the newcomer guide and
-when, so a stranger's next messages get a short reminder (D110); the message ids already
-answered, so WAHA sending a message twice gets one reply; and a lock per person, so one
-chat's messages are handled one at a time.
+saves, and those whose code Ava still holds; the chats just shown the agreement, with its
+version and language, so their "setuju" or "ya" accepts what they saw (D89); the people just
+asked whether to delete everything; a report being written, step by step (D98); a draft
+being edited after "ubah" (D109); the first setup's open question after "setuju" (D110); the
+chats shown the newcomer guide and when, so a stranger's next messages get a short reminder
+(D110); the message ids already answered, so WAHA sending a message twice gets one reply;
+and a lock per person, so one chat's messages are handled one at a time.
 Every dict is bounded (`keep_newest`), so a flood can't grow memory; the locks are kept
 only while a message holds or waits for one.
 """
@@ -132,6 +132,9 @@ class ChatState:
     clock: Callable[[], float] = time.monotonic
     drafts: dict[str, OpenDraft] = field(default_factory=dict[str, OpenDraft])
     asked_to_connect: dict[str, float] = field(default_factory=dict[str, float])
+    # Chats whose code Ava holds until "ya" finishes it or it runs out. Unlike the question
+    # above, a message in between doesn't close it: the guide then says "ya" (bug hunt 112).
+    claims_held: dict[str, float] = field(default_factory=dict[str, float])
     agreement_shown: dict[str, AgreementShown] = field(default_factory=dict[str, AgreementShown])
     asked_to_delete: dict[str, float] = field(default_factory=dict[str, float])
     seen: dict[str, None] = field(default_factory=dict[str, None])
@@ -156,6 +159,17 @@ class ChatState:
 
     def forget_connect(self, whatsapp_id: str) -> None:
         self.asked_to_connect.pop(whatsapp_id, None)
+
+    def hold_claim(self, whatsapp_id: str) -> None:
+        keep_newest(self.claims_held, whatsapp_id, self.clock(), MAX_PEOPLE)
+
+    def is_claim_held(self, whatsapp_id: str) -> bool:
+        held_at = self.claims_held.get(whatsapp_id)
+        lifetime = CONNECT_CODE_LIFETIME.total_seconds()
+        return held_at is not None and self.clock() - held_at < lifetime
+
+    def drop_claim(self, whatsapp_id: str) -> None:
+        self.claims_held.pop(whatsapp_id, None)
 
     def show_agreement(self, whatsapp_id: str, shown: AgreementShown) -> None:
         keep_newest(self.agreement_shown, whatsapp_id, shown, MAX_PEOPLE)
