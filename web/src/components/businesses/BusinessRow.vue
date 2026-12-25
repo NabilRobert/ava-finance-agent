@@ -75,7 +75,8 @@ function open(): void {
           /></span>
           <template v-else>{{ business.name }}</template>
         </span>
-        <span class="mt-0.5 flex items-center gap-2 text-[13px] text-muted md:mt-0 md:text-sm">
+        <!-- With larger text a long status ("Waiting for owner") drops under the role. -->
+        <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted md:mt-0 md:text-sm">
           {{ $t(`businesses.${business.role}`) }}
           <span class="rounded-xl px-[9px] py-0.5 text-xs font-bold whitespace-nowrap md:hidden" :class="pill.tone">{{
             pill.short

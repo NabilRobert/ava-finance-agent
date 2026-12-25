@@ -121,14 +121,18 @@ function save(): void {
     </div>
     <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
     <div class="flex items-center gap-2.5">
+      <!-- The new name rides in the button ("Add …"): a 40-character one is cut short
+           rather than pushing the row past a phone's edge. -->
       <button
-        class="btn btn-primary h-10 rounded-[14px] px-4"
+        class="btn btn-primary h-10 min-w-0 rounded-[14px] px-4"
         :disabled="!tidied || isSaving"
         data-test="save-category"
       >
-        {{ editing ? $t('categories.saveChange') : $t('categories.add', { name: tidied || '…' }) }}
+        <span class="truncate">{{
+          editing ? $t('categories.saveChange') : $t('categories.add', { name: tidied || '…' })
+        }}</span>
       </button>
-      <button type="button" class="btn btn-quiet h-10 rounded-[14px] px-4" @click="emit('cancel')">
+      <button type="button" class="btn btn-quiet h-10 shrink-0 rounded-[14px] px-4" @click="emit('cancel')">
         {{ $t('common.cancel') }}
       </button>
     </div>

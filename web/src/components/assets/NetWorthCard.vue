@@ -42,7 +42,9 @@ const owedShare = computed(() => {
       data-test="net"
     />
     <span v-if="emptyNote" class="text-[14.5px] leading-[1.45]">{{ emptyNote }}</span>
-    <div v-else class="flex gap-7 text-[17px] font-bold md:gap-10">
+    <!-- Two amounts near the cap don't fit side by side with larger text on a phone: the
+         second drops under the first. -->
+    <div v-else class="flex flex-wrap gap-x-7 gap-y-2 text-[17px] font-bold md:gap-10">
       <span class="flex flex-col gap-0.5">
         <span class="text-sm font-medium text-on-brand-muted">{{ $t('assets.sides.owned') }}</span>
         <span class="text-mint" data-test="owned">{{ formatMoney(owned, currency) }}</span>
