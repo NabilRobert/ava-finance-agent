@@ -3,9 +3,9 @@
 // measures the journey checks. The page must be no wider than the screen; if it is, a
 // phone browser zooms the whole page out to fit it, and the fixed bottom bar moves with
 // the zoom. The bar must sit at the screen's foot, as wide as the screen.
-import type { Browser, BrowserContext, Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { LATEST } from '../../src/lib/whatsNew'
-import { installFrameFinders, installFrameReader, watchRequests } from './fit'
+import { installFrameFinders, installFrameReader, settle, watchRequests } from './fit'
 import { standInForThirdParties } from './thirdParty'
 
 export interface PhoneSize {
@@ -149,6 +149,12 @@ export async function showLongBusiness(page: Page): Promise<void> {
     })
   }, LONG.business)
   await page.goto('/')
-  await page.locator('[data-test=scope-switch]:visible').last().click()
+  await settle(page)
+  // A tap while Home is still drawing can land on a switch that is then replaced, so the
+  // sheet never opens: tap again until it shows.
+  await expect(async () => {
+    await page.locator('[data-test=scope-switch]:visible').last().click()
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: PHONE_STEP_TIMEOUT_MS })
   await page.getByRole('dialog').getByRole('button', { name: LONG.business }).click()
 }
