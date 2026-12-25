@@ -145,9 +145,11 @@
   - field: a 48px input with a 14px radius; field-label is the 13px label above it.
   - card: the rounded card colour block with its soft shadow; chip: a 34px tinted pill.
   Press, ripple and hover motion is in interaction.css; focus and the rest in motion.css.
+  On a phone a long label (larger text, Indonesian, Japanese) wraps onto a second line
+  inside the same height rather than running past the screen.
 */
 @utility btn {
-  @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
+  @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap max-md:text-center max-md:leading-tight max-md:whitespace-normal md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
 }
 @utility btn-sm {
   @apply h-10 rounded-[14px] px-3.5 text-sm md:h-10 md:rounded-[14px] md:text-sm;

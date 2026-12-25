@@ -3,7 +3,9 @@
 // the chosen option on the brand colour. dense is the small track (currency, language,
 // Account rows: 32px options); stretch fills the width with equal options; onBrand sits
 // on the brand colour (Home's business header): a faint track, the choice in the light ink.
-// Arrow keys move the choice, as a radio group should.
+// Arrow keys move the choice, as a radio group should. Stretched options may wrap their
+// label onto two lines (a minimum height, not a fixed one), so larger text on a phone
+// doesn't push the last option off screen.
 import type { Option } from '@/lib/options'
 import { stepChoice } from '@/lib/radioGroup'
 
@@ -46,11 +48,12 @@ function step(offset: number, event: KeyboardEvent): void {
       role="radio"
       :aria-checked="model === option.value"
       :tabindex="model === option.value ? 0 : -1"
-      class="flex items-center justify-center whitespace-nowrap transition-colors duration-(--dur-ui)"
+      class="flex items-center justify-center transition-colors duration-(--dur-ui)"
       :class="[
-        dense ? 'h-8 rounded-[11px] px-2.5 text-[13px]' : 'h-9 rounded-xl px-4 text-sm',
+        dense ? 'rounded-[11px] px-2.5 text-[13px]' : 'rounded-xl px-4 text-sm',
+        stretch ? 'min-w-0 flex-1 text-center leading-tight max-md:px-2' : 'whitespace-nowrap',
+        stretch ? (dense ? 'min-h-8' : 'min-h-9') : dense ? 'h-8' : 'h-9',
         choiceLook(model === option.value),
-        stretch ? 'flex-1' : '',
       ]"
       @click="model = option.value"
       @keydown.right.prevent="step(1, $event)"

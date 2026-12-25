@@ -120,7 +120,7 @@ const title = computed(() => {
           <span v-else class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
           <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
         </div>
-        <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
+        <ScopeSwitch v-if="showsScope" look="header" class="min-w-0 md:hidden" />
         <div :id="PAGE_ACTIONS" class="flex shrink-0 items-center gap-2 empty:hidden" />
         <button
           v-if="canReport"
