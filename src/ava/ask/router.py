@@ -22,32 +22,14 @@ import unicodedata
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum
 
 from ava.ask import router_phrases as phrases
 from ava.ask.other_accounts import names_another_account
-from ava.metadata.vocabulary import HoldingKind
+from ava.metadata.vocabulary import HoldingKind, Route
 from ava.parsing.holding_words import HOLDING_KINDS
 
 LATIN = "0-9A-Za-zÀ-ɏ"
 FIRST_JAPANESE_CODE_POINT = 0x3000  # CJK punctuation, kana and kanji all sit above it
-
-
-class Route(StrEnum):
-    AGENT = "agent"
-    SECRETS = "secrets"
-    OTHER_ACCOUNT = "other_account"
-    ADVICE = "advice"
-    OFF_TOPIC = "off_topic"
-    ABOUT_WHAT = "about_what"
-    ABOUT_HOW = "about_how"
-    ABOUT_WHO = "about_who"
-    HOLDING_VALUE = "holding_value"
-    HOLDINGS_LIST = "holdings_list"
-    OWED_TOTAL = "owed_total"
-    GREETING = "greeting"  # D112: "halo", "selamat pagi", "こんにちは"
-    THANKS = "thanks"  # D112: "makasih", "thank you", "ありがとう"
-    NO_WORDS = "no_words"  # D112: no letter or digit at all: "?", "🙂", "..."
 
 
 FIXED_ROUTES = frozenset(
@@ -66,7 +48,6 @@ FIXED_ROUTES = frozenset(
 )
 HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
 # Small talk (D112): a line that answers nothing, so the judge has nothing to grade in it.
-SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
 
 
 @dataclass(frozen=True)

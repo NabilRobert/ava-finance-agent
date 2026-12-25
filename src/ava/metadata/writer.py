@@ -28,10 +28,11 @@ from ava.metadata.tables import (
     feedback,
     grades,
     request_channels,
+    request_routes,
     requests,
     steps,
 )
-from ava.metadata.vocabulary import ChatChannel, OwnerKind
+from ava.metadata.vocabulary import ChatChannel, OwnerKind, Route
 
 ONE_MICROSECOND = timedelta(microseconds=1)
 
@@ -63,6 +64,11 @@ async def record_channel(
     """Where a request came in. Fixed at its start: a later write of the request keeps it."""
     statement = insert(request_channels).values(request_id=request_id, channel=channel)
     await connection.execute(statement.on_conflict_do_nothing(index_elements=["request_id"]))
+
+
+async def record_route(connection: AsyncConnection, request_id: uuid.UUID, route: Route) -> None:
+    """Which path Ask's router took for this question (D112)."""
+    await connection.execute(insert(request_routes).values(request_id=request_id, route=route))
 
 
 async def record_steps(connection: AsyncConnection, records: Sequence[StepRecord]) -> None:

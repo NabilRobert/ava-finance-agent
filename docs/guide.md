@@ -223,7 +223,7 @@ them, it reports what it finds.
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/ask/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/ask/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api/chat.py: start_topic` |
-| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Yosan is sent with a new question | `src/ava/ask/chat_memory.py` |
+| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens (Japanese counted a token a character), that Yosan is sent with a new question; the judge reads at most 1,000 of them | `src/ava/ask/chat_memory.py` |
 | Channel | Where a message was written (`telegram`, `web` or `whatsapp`); a question without one stays one-shot. Each request also keeps the channel it came in by (`request_channels`, the channel tag) | `src/ava/metadata/vocabulary.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
@@ -342,7 +342,7 @@ them, it reports what it finds.
 | Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice, questions and entry categorising together (`ensure_fair_share`; past it, questions get `daily_limit` and entries go to Lainnya) (D65) | `src/ava/limits/budget.py`, `src/ava/limits/budget_alerts.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
-| Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, one of the three about-Yosan answers, or a small-talk line (D112); small-talk lines are never sampled by the judge, and no fixed line uses a daily question | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
+| Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, one of the three about-Yosan answers, or a small-talk line (D112); small-talk lines are never sampled by the judge and use no daily question; refusals count like any question | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
 | Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask/routes.py: holdings_rows`, `src/ava/ask/agent.py: build_rows_agent` |
 | Closed set | A holding a question names counts only if it is one of the person's own (its kind, its own kind's name, a word of its name); otherwise the agent answers | `src/ava/ask/routes.py: is_held` |
 | Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/ava/ask/test_ask_router_eval.py`, `evals/ask_router/` |
@@ -677,7 +677,7 @@ them, it reports what it finds.
   `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the question limit for
   a benchmark; `QUESTIONS_PER_DAY` (30, `AVA_QUESTIONS_PER_DAY`), counted in Postgres
   from the person's local midnight by `questions_asked_today`, so a restart can't reset
-  it (past it, `daily_limit`, 429, "back tomorrow", D66; answers no model wrote don't count, D112); the bot's reply cap,
+  it (past it, `daily_limit`, 429, "back tomorrow", D66; small talk doesn't count, read from `request_routes`, D112); the bot's reply cap,
   `REPLIES_PER_SECOND` (25 in total) and `REPLIES_PER_CHAT_SECOND` (1 in one chat) in
   `src/bot/reply_limit.py`, or `BOT_REPLIES_PER_SECOND` and
   `BOT_REPLIES_PER_CHAT_SECOND` (D67); how often the bot answers people not yet let in

@@ -41,14 +41,21 @@ from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
-from ava.ask.router import SMALL_TALK_ROUTES, TO_AGENT, Routed, route_question
+from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
 from ava.entries.categoriser import Categoriser
 from ava.languages import is_answer_language
 from ava.limits.budget import ensure_budget, ensure_fair_share
 from ava.limits.rate_limits import PersonLimits
-from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import (
+    SMALL_TALK_ROUTES,
+    RefusalReason,
+    RequestKind,
+    RequestStatus,
+    StepKind,
+)
+from ava.metadata.writer import record_route
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
@@ -135,6 +142,7 @@ async def prepare(
                 return repeat
             prepared = await _look_up_or_line_up(connection, deps, question, services)
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
+            await record_route(connection, recorder.request_id, prepared.routed.route)
     except RefusedError as refusal:
         return await refused(engine, recorder, refusal)
     return prepared
@@ -158,11 +166,14 @@ async def _look_up_or_line_up(
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
     routed = route_question(question.text, bool(earlier), own_ids)
+    # Small talk costs nothing, so it is answered past the day's limit and isn't counted
+    # (D112). Every other question counts, fixed refusals too: they are still judged.
+    if routed.route not in SMALL_TALK_ROUTES:
+        now = datetime.now(UTC)
+        await services.limits.admit_daily_question(connection, admission.user_id, now)
     fixed = fixed_line(routed, deps.language)
     if fixed is not None:
         return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
-    # Past the router: D66 brakes model spending, so a fixed line is answered past the limit.
-    await services.limits.admit_daily_question(connection, admission.user_id, datetime.now(UTC))
     key, cached = None, None
     if not earlier:
         with deps.recorder.step(StepKind.CACHE_LOOKUP):

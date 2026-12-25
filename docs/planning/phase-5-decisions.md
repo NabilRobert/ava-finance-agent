@@ -4066,7 +4066,7 @@ visitor is known to be signed out; after a failed `/api/me` it isn't known, and 
 stays hidden. Telegram's /help and /web stop waiting for the WhatsApp lookup after 2 seconds
 (`bot/whatsapp_connect.py: LOOKUP_TIMEOUT_SECONDS`) and leave the WhatsApp line out.*
 
-## D112: A bare amount asks for its name; greetings, thanks and empty messages get fixed replies (amends D66) (settled 2026-12-25)
+## D112: A bare amount asks for its name; greetings, thanks and empty messages get fixed replies (amends D66 for small talk) (settled 2026-12-25)
 
 **Why.** The bug hunter's count (evidence 113) found model calls that bought nothing. A
 message that was only an amount ("25rb") became a draft named "Lainnya", and the category
@@ -4141,15 +4141,27 @@ fixed replies too, grading code's own words.
   likely an answer, not a hello. The short replies point to the help word (`ask/prompts.py:
   SMALL_TALK_LINES`). Telegram now reads that word typed alone (bantuan, help, ヘルプ) as
   /help, as WhatsApp already did.
-- **The judge skips only small talk** (`ask/answer.py`, `router.py: SMALL_TALK_ROUTES`).
+- **The judge skips only small talk** (`ask/answer.py`, `metadata/vocabulary.py: SMALL_TALK_ROUTES`).
   Refusals (advice, secrets, another account, off-topic) are still sampled, so a wrong
   refusal still shows up in the grades.
-- **Fixed lines use no daily question** (amends D66). The daily check now runs after the
-  router, and a request whose answer no model wrote isn't counted
-  (`limits/rate_limits.py: questions_asked_today`). D66 brakes model spend, and a fixed
-  line costs none. This covers refusals too: nothing recorded tells small talk from other
-  fixed lines without a migration, and a refusal's judge sample is still capped by the
-  budget. The per-minute guard still applies to every question.
+- **Only small talk uses no daily question** (amends D66 for small talk only). The router
+  runs before the daily check; small talk skips it and isn't counted. Every other
+  question counts and is refused past the limit as before, fixed refusals included
+  (`limits/rate_limits.py: questions_asked_today`). Each admitted question keeps its route
+  in `request_routes` (migration 0069; its own table for the reason `request_channels` is
+  one), so the count can tell small talk apart.
+  - *Why refusals count:* an earlier version let every fixed line off, and the bug hunter
+    (114 re-check) showed 43 long refusals, each judged, spending $1.49 of a $1.43 daily
+    slice, so the next person's real question got `budget_exhausted`. A refusal is still
+    judged, so it costs.
+- **What the judge reads is bounded** (`ask/chat_memory.py: for_the_judge`): the question
+  cut to 1,000 characters and the newest earlier turns within 1,000 tokens, a quarter of
+  the answer model's memory. A judged long refusal now costs about $0.001, against
+  $0.00025 for a short one.
+- **Japanese counts a token a character** (`limits/pricing.py: estimate_tokens`). The
+  estimate counted words between spaces, so a 2,000-character Japanese question was one
+  word, and up to 100 of them fit D37's 4,000-token memory, for the answer model and the
+  judge alike (about 200,000 tokens, roughly $0.15 a judgement).
 
 **The count.** The hunter's 20-message sample with a counting fake model, Telegram beside
 WhatsApp, on the same branch before and after the change.
@@ -4179,8 +4191,8 @@ agent. That is a separate decision.
 - *A model call for greetings.* It answers more warmly, but costs an agent run (and a
   judge sample) for "halo". A fixed line in the person's language says what to do next, at
   no cost.
-- *Exempting only small talk from the daily limit.* It needs the route recorded with each
-  request, which is a migration, for refusals that cost no model call either.
+- *Exempting every fixed line from the daily limit, with no migration.* Built first, then
+  reversed: refusals are judged, so free refusals let one person drain the shared budget.
 - *Keeping the wait in each front end's memory* (WhatsApp's first version). A restart, or
   a wait begun on another channel, left "batal" saying nothing was waiting while the
   next "kopi" still named the amount (bug hunt 114).

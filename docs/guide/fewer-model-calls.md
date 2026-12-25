@@ -101,9 +101,12 @@ sequenceDiagram
 
 The lines are `ask/prompts.py: SMALL_TALK_LINES`. Telegram reads the help word typed alone
 (bantuan, help, ヘルプ) as /help (`ava/parsing/typed_words.py: HELP_WORDS`).
-`ask/answer.py` hands no small-talk reply to the judge (`router.py: SMALL_TALK_ROUTES`);
-refusals are still sampled. Fixed lines come before the daily question check and don't
-count toward it (`limits/rate_limits.py: questions_asked_today`, amending D66).
+`ask/answer.py` hands no small-talk reply to the judge (`metadata/vocabulary.py: SMALL_TALK_ROUTES`);
+refusals are still sampled, and count toward the 30 questions a day like any question.
+Only small talk skips the daily check and isn't counted: each question's route is kept in
+`request_routes` (migration 0069), which `limits/rate_limits.py: questions_asked_today`
+reads. The judge reads a bounded prompt (`ask/chat_memory.py: for_the_judge`: the question
+cut to 1,000 characters, earlier turns within 1,000 tokens).
 
 ## Where to change things
 

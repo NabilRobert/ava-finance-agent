@@ -29,6 +29,12 @@ from ava.content.tables import users
 from ava.limits.pricing import estimate_tokens
 
 MEMORY_TOKEN_BUDGET = 4_000  # D37: about $0.003 a question at most, under the $3 cap
+# What the judge reads of a thread, kept smaller than the answer model's: a long question,
+# or a run of them, made each judgement cost many times a short one (bug hunt 114
+# re-check). The newest turns and the question's start are what a grade leans on.
+JUDGE_MEMORY_TOKEN_BUDGET = 1_000
+MAX_JUDGED_QUESTION_CHARS = 1_000
+CUT_MARK = "…"
 MAX_ROWS_OPENED = 100  # 4,000 tokens is far fewer exchanges; this bounds the decrypting
 
 
@@ -95,12 +101,15 @@ def _turn(body: dict[str, JsonValue], created_at: datetime, zone: ZoneInfo) -> R
     return RememberedTurn(asked_on, str(body["text"]), without_citations(str(body["answer"])))
 
 
-def within_budget(newest_first: list[RememberedTurn]) -> list[RememberedTurn]:
+def within_budget(
+    newest_first: Sequence[RememberedTurn], budget: int = MEMORY_TOKEN_BUDGET
+) -> list[RememberedTurn]:
+    """The newest turns that fit in `budget` estimated tokens, oldest first."""
     kept: list[RememberedTurn] = []
     spent = 0
     for turn in newest_first:
         spent += _tokens(turn)
-        if spent > MEMORY_TOKEN_BUDGET:
+        if spent > budget:
             break
         kept.append(turn)
     return list(reversed(kept))
@@ -115,9 +124,17 @@ def as_message_history(turns: Sequence[RememberedTurn]) -> list[ModelMessage]:
     return history
 
 
+def _cut(text: str) -> str:
+    if len(text) <= MAX_JUDGED_QUESTION_CHARS:
+        return text
+    return text[:MAX_JUDGED_QUESTION_CHARS] + CUT_MARK
+
+
 def for_the_judge(turns: Sequence[RememberedTurn], question: str) -> str:
-    """The question as the judge reads it: with the earlier turns in front, when there are any."""
-    if not turns:
-        return question
-    earlier = "\n".join(f"[{turn.asked_on}] Q: {turn.question}\nA: {turn.answer}" for turn in turns)
-    return f"Earlier in this conversation:\n{earlier}\n\nNow asked: {question}"
+    """The question as the judge reads it, cut to a bounded size: with the newest earlier
+    turns that fit the judge's smaller budget in front, when there are any."""
+    kept = within_budget(list(reversed(turns)), JUDGE_MEMORY_TOKEN_BUDGET)
+    if not kept:
+        return _cut(question)
+    earlier = "\n".join(f"[{turn.asked_on}] Q: {turn.question}\nA: {turn.answer}" for turn in kept)
+    return f"Earlier in this conversation:\n{earlier}\n\nNow asked: {_cut(question)}"

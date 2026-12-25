@@ -42,6 +42,7 @@ from ava.metadata.vocabulary import (
     RefusalReason,
     RequestKind,
     RequestStatus,
+    Route,
     StepKind,
     StepStatus,
 )
@@ -165,6 +166,20 @@ request_channels = Table(
         primary_key=True,
     ),
     Column("channel", _vocabulary(ChatChannel, "request_channel"), nullable=False),
+)
+
+# Which path Ask's router took for each question (D112): the daily count leaves small talk
+# out. Its own table for the reason request_channels is one (migration 0069).
+request_routes = Table(
+    "request_routes",
+    metadata,
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("route", _vocabulary(Route, "request_route"), nullable=False),
 )
 
 deletions = Table(
