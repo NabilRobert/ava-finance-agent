@@ -50,7 +50,10 @@ CONNECT_CODE_LIFETIME = timedelta(minutes=5)  # as the sign-in plan's codes (Q8,
 CODE_DIGITS = 6
 CODE_TRIES = 5  # fresh codes drawn before giving up on one nobody else holds
 CONNECT_WORD = "HUBUNGKAN"  # the message is "HUBUNGKAN 482913" (W3)
-CHAT_LINK = "https://wa.me/{number}?text={text}"  # WhatsApp's own link to a chat, text typed
+# WhatsApp's own link to a chat (W1: it only opens a chat the person then starts), and the
+# one parameter it takes: text typed in, ready to send. Every wa.me link is built here.
+CHAT_LINK = "https://wa.me/{number}"
+TYPED_TEXT = "?text={text}"
 PHONE_SUFFIX = "@c.us"  # a chat keyed on its number, before WAHA knew its LID
 
 
@@ -73,7 +76,16 @@ class ConnectCode:
 
     def chat_link(self, number: str) -> str:
         """Opens a chat with Yosan's number with the message typed in, ready to send."""
-        return CHAT_LINK.format(number=number, text=quote(self.message))
+        return chat_link(number, self.message)
+
+
+def chat_link(number: str, text: str | None = None) -> str:
+    """Opens a chat with Yosan's number, with `text` typed in; None opens it empty. Nobody
+    needs to save the number first, and Yosan still never writes first (W1)."""
+    link = CHAT_LINK.format(number=number)
+    if text is None:
+        return link
+    return link + TYPED_TEXT.format(text=quote(text))
 
 
 @dataclass(frozen=True)

@@ -18,7 +18,19 @@ export default {
     byHand: 'Or send {message} to {number}. The code works once, for {minutes} minutes.',
     scan: 'On a computer? Scan this with your phone camera to open WhatsApp.',
     qrLabel: 'QR code that opens WhatsApp with the code typed in',
-    waiting: 'Then reply YA in WhatsApp. This page notices by itself.',
+    // The code card's three steps, under Open WhatsApp
+    steps: {
+      open: "Tap Open WhatsApp. No need to save Yosan's number.",
+      send: 'Press Send. The message is already typed in.',
+      reply: "Reply YA in that chat within {minutes} minutes. This page changes by itself once you're connected.",
+    },
+    openChat: 'Open chat',
+    // "Chat on WhatsApp" for someone new: the sign-in page and the public About
+    chat: {
+      button: 'Chat on WhatsApp',
+      note: 'New to Yosan? Say hi on WhatsApp and sign up in the chat. No need to save the number.',
+      greeting: 'Hi Yosan',
+    },
     connected: 'Connected',
     disconnect: 'Disconnect',
     disconnectQuestion: 'Disconnect WhatsApp? Yosan stops answering it. Your entries stay.',

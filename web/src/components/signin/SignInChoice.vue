@@ -5,14 +5,17 @@
 // chosen for them: the two buttons are drawn from one list, so they can't drift apart in
 // look or size. SignIn shows the way that was picked (SignInWays). The foot (the agreement,
 // "What is Yosan?") comes from WelcomeLayout, as on every screen before Yosan's pages.
-// Above the buttons, WhatYosanIs says in a few lines what Yosan is, for someone new.
+// Above the buttons, WhatYosanIs says in a few lines what Yosan is, for someone new; below
+// them, while Yosan has a WhatsApp number, "Chat on WhatsApp" signs them up in the chat.
 import { LogIn, UserPlus } from 'lucide-vue-next'
 import type { SignInWay } from '@/lib/signInWay'
+import ChatOnWhatsApp from './ChatOnWhatsApp.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
 import WhatYosanIs from './WhatYosanIs.vue'
 
 type ChosenWay = Exclude<SignInWay, 'choose'>
 
+defineProps<{ whatsappGreeting: string | null }>() // null: Yosan has no WhatsApp number
 const emit = defineEmits<{ choose: [way: ChosenWay] }>()
 
 const OPTIONS = [
@@ -35,6 +38,7 @@ const OPTIONS = [
       >
         <component :is="option.icon" class="size-5" aria-hidden="true" />{{ $t(option.label) }}
       </button>
+      <ChatOnWhatsApp v-if="whatsappGreeting" :link="whatsappGreeting" />
     </div>
   </WelcomeLayout>
 </template>
