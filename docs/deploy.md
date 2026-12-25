@@ -328,8 +328,10 @@ database; nothing is deleted.
 Some people are still kept as `<number>@c.us`, from before a chat needed a LID to sign up
 or connect (bug 125, D71). Each time the WhatsApp service starts, once WAHA's session is
 WORKING, it re-keys them in the background (`src/whatsapp/startup_rekey.py`): a row moves
-onto the LID WAHA names for its number now, or is dropped when that number is now another
-account's. Replies don't wait for it. After a deploy, check its one line:
+onto the LID WAHA names for its number now. Replies don't wait for it. To spare the number,
+it asks WAHA about one number every 3 seconds, at most 30 per start (never-asked rows
+first), and a number WAHA answered for is asked again only a day later. After a deploy,
+check its one line:
 
 ```bash
 docker compose -f compose.prod.yaml logs whatsapp | grep whatsapp_startup_rekey
@@ -338,26 +340,42 @@ docker compose -f compose.prod.yaml logs whatsapp | grep whatsapp_startup_rekey
 `whatsapp_startup_rekey rekeyed=… no_lid=… taken=… shared_lid=… lookup_failed=…` is counts only,
 never a number, LID or name:
 - `rekeyed`: moved onto their LID;
-- `no_lid`: WAHA knows no LID for the number yet: left, tried again at the next start;
-- `taken`: the number is now another account's: dropped (Ava's log says
-  `whatsapp_number_rows_dropped`);
+- `no_lid`: WAHA knows no LID for the number yet: left, asked again a day later;
+- `taken`: the number's LID or phone is another account's: left and flagged (below);
 - `shared_lid`: WAHA named one LID for two numbers, which can't both be it: both left;
-- `lookup_failed`: WAHA didn't answer for some rows: check
-  `docker compose -f compose.prod.yaml logs waha`; the next start tries again.
+- `lookup_failed`: WAHA didn't answer, or answered with something that isn't a LID: check
+  `docker compose -f compose.prod.yaml logs waha`; the next start asks again.
 
-No line at all means there were no such rows. `whatsapp_startup_rekey_skipped` means WAHA's
-session wasn't WORKING within 10 minutes; `whatsapp_startup_rekey_failed error_type=…` means
-the run failed, and the next start tries again. Neither stops replies.
+No line at all means no row was due. `whatsapp_startup_rekey_skipped` means WAHA's session
+wasn't WORKING within 10 minutes; `whatsapp_startup_rekey_failed error_type=…` means the run
+failed, and the next start tries again. Neither stops replies.
 
-To see what a run would do without changing anything (the same counts, from the server's
-shell, with WhatsApp running so WAHA answers on the compose network):
+To see what a run would do without changing anything (the same counts, for every row rather
+than the ones due, from the server's shell, with WhatsApp running so WAHA answers on the
+compose network):
 
 ```bash
 docker compose -f compose.prod.yaml run --rm ava ava whatsapp-rekey-numbers
 ```
 
-`--yes` makes that run real, which the service's start already does. The command reads
-`WAHA_API_KEY` from `.env`; `WAHA_URL` defaults to `http://waha:3000`.
+`--yes` makes that run real, which the service's start already does (it flags nothing). The
+command reads `WAHA_API_KEY` from `.env`; `WAHA_URL` defaults to `http://waha:3000`.
+
+#### A flagged row
+
+A `taken` row is never dropped by itself. The admin gets one Telegram alert per row, naming
+the row's Yosan id and the other account's (`row -> other`), and Ava logs
+`whatsapp_number_row_blocked user_id=… blocking_user_id=…`. Until it's settled nothing
+breaks: the LID reaches only the other account. To settle it, look both ids up on the admin
+pages:
+- **The old account has no other way in (no Telegram, no email) and the other opened
+  recently in the chat:** most likely one person whose LID reached Yosan before its phone
+  did, so "setuju" opened a second account (D71). Ask them in the chat which account to keep.
+- **Otherwise:** most likely a recycled number. The old row only lets the number reach the
+  old account; its owner can still use Telegram or the web.
+
+There is no merge tool yet; any change to the rows is made by hand with the owner's
+database login.
 
 ### Profile text
 

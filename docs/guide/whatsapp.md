@@ -59,8 +59,9 @@ flowchart LR
    (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
    (`<digits>@c.us`, from before chats needed a LID) is found only by that id: a message
    from a LID never takes it over (bug 125). The service's start re-keys such rows onto the
-   LID WAHA names now, or drops one whose number is another account's
-   (`src/whatsapp/startup_rekey.py` → `src/ava/whatsapp/rekey.py`, counts only in the log);
+   LID WAHA names now; one whose number is another account's is left and flagged to the admin
+   (`src/whatsapp/startup_rekey.py` → `src/ava/whatsapp/rekey.py`; counts in the log, Yosan
+   ids for a flagged row);
    a "setuju" from the LID takes its row over too (`number_rows.py: adopt_number_row`).
    A chat WAHA names no LID for can't sign up or connect: it hears "wait, then send
    again" at most once in 10 minutes, and nothing is kept (D71, bug hunt 115). A pending person hears "still waiting", a declined one nothing,
@@ -88,7 +89,7 @@ flowchart LR
    (`bot/setup.py: answers`, `AvaClient.save_setup`), then the currency question, then the
    time zone (Ava's `TIME_ZONE_CODES`, the currency's zone pre-picked by `CURRENCY_ZONES`
    and saved with the currency), then the welcome (`sign_up_lines.welcome`). A choice is its
-   number, its list line or its label; a zone also answers to its offset ("GMT+7") or its
+   number, its list line or its label; a zone also answers to its offset ("GMT+7", "+7"; one no choice has is asked again) or its
    city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" keeps the defaults; an expense closes the
    setup and is recorded as usual; anything else gets the list again. Words:
    `setup_lines.py`; to add a step, extend `_options`, `question_text` and `STEP_COUNT`.

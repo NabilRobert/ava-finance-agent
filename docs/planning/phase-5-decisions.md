@@ -2382,20 +2382,30 @@ first lost its only way in. So:*
 - *The clean-up runs by itself. The WhatsApp service re-keys at each start, in the
   background, once WAHA's session is WORKING, and logs counts only
   (`src/whatsapp/startup_rekey.py`; deploy.md says what to check). It asks WAHA before
-  Ava's one short transaction, catches every failure, and never holds a reply. `ava
+  Ava's one short transaction, catches every failure, and never holds a reply. It asks
+  one number every 3 seconds, at most 30 per start, and a number WAHA answered for only a
+  day later (bug hunt 118), since on GOWS a lookup can reach WhatsApp's servers and bursts
+  risk a ban. Both runs read WAHA's answer one way (`waha_lids.py`), so a dry run counts
+  what a start does, and nothing but a LID Ava accepts is ever keyed on. `ava
   whatsapp-rekey-numbers` stays for a dry run.*
-- *A row is dropped only when it can't be resolved: the re-key finds its number's LID or
-  phone on another account (`taken`), or a code connects its number's LID to another
-  account. Never at the first sight of a new LID. A "setuju" from a LID whose number keys a
-  row takes that row over instead of opening a second account, as the next start's re-key
-  would (`adopt_number_row`). Each drop is logged as a count.*
+- *A row is never dropped by itself, nor at the first sight of a new LID. A "setuju" from a
+  LID whose number keys a row takes that row over instead of opening a second account, as
+  the next start's re-key would (`adopt_number_row`). A row whose number's LID or phone is
+  on another account (`taken`) is left and flagged: a log line with both accounts' Yosan
+  ids, and one alert to the admin per row, who reconciles it by hand (deploy.md). Bug hunt
+  118 showed why not drop it: when a LID reaches Yosan before WAHA names its phone, "setuju"
+  can't find the person's row and opens a second account, and dropping the first would
+  leave it no way in. A code connecting the LID to another account leaves the row too.*
 
 *The residual, stated plainly. (1) A row still keyed by a number is reached by a chat that
 arrives as that number while WAHA knows no LID for it. If the number was recycled, that is
 the new holder, answered as the old account. (2) The re-key, and a "setuju" from the LID,
 move a row onto whichever LID holds the number now, which for a recycled number is the new
 holder. Both apply only to rows from before this amendment that WAHA can't resolve yet, and
-the startup re-key shrinks them at every start. No new row can join them.*
+the startup re-key shrinks them at every start. No new row can join them. (3) A
+WhatsApp-only person kept by number whose LID arrives before WAHA names its phone opens a
+second account on "setuju". The first keeps its row, and the admin is alerted once the
+re-key finds the pair, to settle by hand.*
 
 ## D72: The WhatsApp service is copied from Project 9's channel, with credit (settled 2026-12-19)
 
@@ -4024,7 +4034,9 @@ and "setuju" brings Telegram's first setup (D43), cut to what WhatsApp needs.
   defaults, Rupiah and Jakarta, which agree. The zone question also reads an offset
   ("GMT+7") or a city in Latin letters ("Tokyo"), built from `TIME_ZONES`
   (`src/whatsapp/zone_names.py`), so neither closes the setup as an expense; an offset two
-  zones share (UTC+9: WIT and JST) is asked again (bug hunt 115).
+  zones share (UTC+9: WIT and JST) is asked again (bug hunt 115). A bare "+7" is read as
+  WIB, and an offset no choice has ("GMT-5") is asked again rather than saved as an expense
+  (bug hunt 118).
 - **Each answer is saved at once** with the bot's `answers()` and `AvaClient.save_setup`,
   so nothing answered is lost to a pause or a restart. "nanti" (`Word.LATER`) keeps the
   defaults for the rest, as Telegram's Later does. A question closes after 10 minutes.
