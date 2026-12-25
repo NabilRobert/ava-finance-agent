@@ -5,7 +5,8 @@
 // the zoom. The bar must sit at the screen's foot, as wide as the screen.
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { LATEST } from '../../src/lib/whatsNew'
-import { installFrameFinders, installFrameReader, settle, watchRequests } from './fit'
+import { installFitMeasures, settle, watchRequests } from './fit'
+import { enlargeInlineText, enlargeSheetText } from './textSize'
 import { standInForThirdParties } from './thirdParty'
 
 export interface PhoneSize {
@@ -36,41 +37,18 @@ export const LONG = {
   business: 'Toko Kelontong Sumber Rejeki Abadi Nusantara Jaya',
 }
 
-/** Every px font size in the page's stylesheets, and the root size that rem and em follow,
- * grows by `factor`, as a browser's text size setting does; boxes in px stay as they are. */
-function enlargeText(factor: number): void {
-  const scaled = new WeakSet<CSSStyleSheet>()
-  const scaleRules = (rules: CSSRuleList): void => {
-    for (const rule of Array.from(rules)) {
-      const px = rule instanceof CSSStyleRule ? /^([\d.]+)px$/.exec(rule.style.fontSize) : null
-      if (px && rule instanceof CSSStyleRule) rule.style.fontSize = `${Number(px[1]) * factor}px`
-      if ('cssRules' in rule) scaleRules((rule as CSSGroupingRule).cssRules)
-    }
-  }
-  const scaleSheets = (): void => {
-    document.documentElement.style.fontSize = `${100 * factor}%`
-    for (const sheet of Array.from(document.styleSheets)) {
-      if (scaled.has(sheet)) continue
-      scaled.add(sheet)
-      scaleRules(sheet.cssRules)
-    }
-  }
-  // A page's stylesheet can arrive later (a lazy page's CSS), so new ones are scaled too.
-  new MutationObserver(scaleSheets).observe(document, { childList: true, subtree: true })
-  document.addEventListener('load', scaleSheets, true)
-}
-
-/** A phone of this size: touch, the phone's zoom-to-fit (Chromium), larger text if asked, in
- * English with "what's new" already seen, and the third-party scripts stood in. */
+/** A phone of this size: touch, the phone's zoom-to-fit, larger text if asked, in English
+ * with "what's new" already seen, and the third-party scripts stood in. */
 export async function phoneContext(
   browser: Browser,
   baseURL: string,
   size: PhoneSize,
   textScale: number,
 ): Promise<BrowserContext> {
-  const isChromium = browser.browserType().name() === 'chromium'
-  // WebKit has no isMobile mode; its viewport still checks the page against the screen.
-  const context = await browser.newContext({ viewport: size, isMobile: isChromium, hasTouch: true, baseURL })
+  // isMobile gives the phone's meta viewport and zoom-to-fit, in Chromium and WebKit; Playwright
+  // doesn't support it in Firefox, whose viewport still checks the page against the screen.
+  const isMobile = browser.browserType().name() !== 'firefox'
+  const context = await browser.newContext({ viewport: size, isMobile, hasTouch: true, baseURL })
   context.setDefaultTimeout(PHONE_STEP_TIMEOUT_MS)
   context.on('page', watchRequests)
   await standInForThirdParties(context)
@@ -78,15 +56,16 @@ export async function phoneContext(
     window.localStorage.setItem('ava-lang', 'en')
     window.localStorage.setItem('ava-seen-release', latest)
   }, LATEST.id)
-  await context.addInitScript(installFrameFinders)
-  await context.addInitScript(installFrameReader)
-  if (textScale !== 1) await context.addInitScript(enlargeText, textScale)
+  await installFitMeasures(context)
+  if (textScale !== 1) {
+    await context.addInitScript(enlargeSheetText, textScale)
+    await context.addInitScript(enlargeInlineText, textScale)
+  }
   return context
 }
 
-async function seedThroughPage(): Promise<void> {
-  // Runs in the page, through the app's own API, with the session's CSRF token.
-  const arg = (window as unknown as { __fill: typeof LONG }).__fill
+// Runs in the page, through the app's own API, with the session's CSRF token.
+async function seedThroughPage(arg: typeof LONG): Promise<void> {
   const me = (await (await fetch('/api/me')).json()) as { csrf_token: string }
   const headers = { 'content-type': 'application/json', 'X-CSRF-Token': me.csrf_token }
   const send = async (path: string, body: object): Promise<{ draft_id?: string }> => {
@@ -121,8 +100,7 @@ async function seedThroughPage(): Promise<void> {
 /** The signed-in person's widest data: assets on, long kinds and a category at the name
  * limit, a holding and an entry of Rp 987.654.321. Made through the page's own API calls. */
 export async function fillForWidths(page: Page): Promise<void> {
-  await page.evaluate((fill) => Reflect.set(window, '__fill', fill), LONG)
-  await page.evaluate(seedThroughPage)
+  await page.evaluate(seedThroughPage, LONG)
 }
 
 /** WhatsApp shows as connected on Account: the row the report came from. Only the read is

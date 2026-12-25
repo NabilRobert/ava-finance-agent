@@ -4,9 +4,8 @@
 // text). Each page is opened as a person would open it, from the bar or from More, with
 // Yosan's answers slowed so the loading state shows. Every frame while it opens, and the page
 // once settled, must fit (support/fit.ts). The data is at the widths' limits (support/phone.ts).
-import type { Page, TestInfo } from '@playwright/test'
+// The sheets, drawers and menus are opened once, at the narrowest size: phoneFitSheets.spec.ts.
 import { test, expect } from '../support/fixtures'
-import { lastTap, problemsWhileOpening, settle, startFrames, stopFrames } from '../support/fit'
 import {
   LONG,
   PHONE_SIZES,
@@ -17,15 +16,13 @@ import {
   showWhatsAppConnected,
   type PhoneSize,
 } from '../support/phone'
-import { expectHome, openChoice, useTelegram } from '../support/steps'
+import { expectFits, openByAddress, signInAdmin, signInLongPerson, slowYosanDown, walk } from '../support/phoneWalk'
+import { acceptAgreement, askForCode, connectLinkOn, openChoice, skipFirstSetup, typeCode } from '../support/steps'
 import { say } from '../support/words'
 
-const PASSWORD = 'Lokal-Coba-2026' // made up for these journeys
-const ADMIN_TELEGRAM_ID = 9000 // tests/support/web_harness.py: ADMIN_TELEGRAM_ID
-const SLOW_ANSWER_MS = 400 // long enough for a page's loading state to show
 const WALK_TIMEOUT_MS = 240_000 // a dozen pages, each with its answers slowed
+// Home comes first, opened by its address once the data is in (support/phone.ts: fillForWidths).
 const PERSON_PAGES = [
-  '/',
   '/entries',
   '/add',
   '/ask',
@@ -38,85 +35,26 @@ const PERSON_PAGES = [
   '/more',
 ]
 const ADMIN_PAGES = ['/admin', '/admin/activity', '/admin/activity/logs', '/admin/reports']
-// A business's pages carry its name in the header's switch on a phone.
+// A business's pages carry its name in the header's switch on a phone. Then More, and the
+// personal-only pages on it, reached while the business is chosen (Assets drops the choice
+// back to Personal, so it comes last).
 const BUSINESS_PAGES = ['/', '/entries', '/add', '/ask', '/insights']
+const BUSINESS_MORE_PAGES = ['/more', '/sheet', '/assets']
+const PUBLIC_PAGES = ['/terms', '/about', '/report'] // open to anyone, by their address
 
+const [NARROW, , COMMON] = PHONE_SIZES
+const [DEFAULT_TEXT, LARGER_TEXT, LARGEST_TEXT] = TEXT_SCALES
 // The guard: the narrowest phone at the browser's text size and at the largest, and a common
 // iPhone in between. PHONE_FIT_ALL=1 runs every size at every text size.
 const GUARDED = [
-  { size: PHONE_SIZES[0], textScale: TEXT_SCALES[0] },
-  { size: PHONE_SIZES[0], textScale: TEXT_SCALES[2] },
-  { size: PHONE_SIZES[2], textScale: TEXT_SCALES[1] },
+  { size: NARROW, textScale: DEFAULT_TEXT },
+  { size: NARROW, textScale: LARGEST_TEXT },
+  { size: COMMON, textScale: LARGER_TEXT },
 ]
 const RUNS =
   process.env.PHONE_FIT_ALL === '1'
     ? PHONE_SIZES.flatMap((size) => TEXT_SCALES.map((textScale) => ({ size, textScale })))
     : GUARDED
-
-async function slowYosanDown(page: Page): Promise<void> {
-  await page.route('**/api/**', async (route) => {
-    await new Promise((done) => setTimeout(done, SLOW_ANSWER_MS))
-    await route.continue()
-  })
-}
-
-// Follows a link as the router sees a tap. A DOM click, because Playwright's own waits until
-// nothing covers the link, and a link low on More sits under the fixed bar until scrolled.
-async function follow(page: Page, path: string): Promise<boolean> {
-  const link = page.locator(`a[href="${path}"]:visible`).first()
-  if ((await link.count()) === 0) return false
-  await link.evaluate((element: HTMLElement) => element.click())
-  await page.waitForURL((url) => url.pathname === path)
-  return true
-}
-
-// Opens the page where a person would find its link: on screen, else on More.
-async function openFromNavigation(page: Page, path: string): Promise<void> {
-  if (await follow(page, path)) return
-  if (!page.url().endsWith('/more') && (await follow(page, '/more'))) {
-    await settle(page)
-    if (await follow(page, path)) return
-  }
-  await page.goto(path) // not linked on a phone (Logs): opened by its address
-}
-
-async function expectFits(page: Page, where: string, testInfo: TestInfo, open: () => Promise<void>): Promise<void> {
-  await startFrames(page)
-  await open()
-  await settle(page)
-  const frames = await stopFrames(page)
-  const problems = problemsWhileOpening(frames)
-  if (problems.length > 0) {
-    await testInfo.attach(where, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
-  }
-  expect.soft(problems, `${where} at ${page.viewportSize()?.width}px`).toEqual([])
-  await expectLastTapClearOfBar(page, where)
-}
-
-// The page's lowest link or button scrolls clear of the bar, and nothing covers it, so a tap
-// lands without force (a check made in the page: a button that is briefly disabled while its
-// page refreshes still counts).
-async function expectLastTapClearOfBar(page: Page, where: string): Promise<void> {
-  const last = await lastTap(page)
-  if (!last) return
-  expect.soft(last.overlap, `${where}: "${last.text}" ends under the bottom bar`).toBeLessThanOrEqual(0)
-  expect.soft(last.isOnTop, `${where}: "${last.text}" is covered, so a tap misses it`).toBe(true)
-}
-
-async function walk(page: Page, paths: string[], testInfo: TestInfo): Promise<void> {
-  for (const path of paths) {
-    await expectFits(page, path, testInfo, () => openFromNavigation(page, path))
-  }
-}
-
-async function signInByPassword(page: Page, email: string): Promise<void> {
-  await openChoice(page, 'sign-in')
-  await page.getByTestId('use-password').click()
-  await page.getByLabel(say('email.field.label')).fill(email)
-  await page.getByLabel(say('email.password.label'), { exact: true }).fill(PASSWORD)
-  await page.getByTestId('password-sign-in').click()
-  await expectHome(page)
-}
 
 const label = (size: PhoneSize, textScale: number): string =>
   `${size.width}×${size.height}, text ${Math.round(textScale * 100)}%`
@@ -124,58 +62,91 @@ const label = (size: PhoneSize, textScale: number): string =>
 for (const { size, textScale } of RUNS) {
   test.describe(`a phone at ${label(size, textScale)}`, () => {
     test.describe.configure({ timeout: WALK_TIMEOUT_MS })
-    test('the sign-in and sign-up screens fit', async ({ browser, stack }, testInfo) => {
+    test('the sign-in screens and the public pages fit', async ({ browser, stack }, testInfo) => {
       const context = await phoneContext(browser, stack.web, size, textScale)
       const page = await context.newPage()
-      await expectFits(page, 'first screen', testInfo, () => page.goto('/').then(() => undefined))
-      await expectFits(page, 'sign-in choice', testInfo, () => openChoice(page, 'sign-in'))
-      await expectFits(page, 'password', testInfo, () => page.getByTestId('use-password').click())
+      await expectFits(page, 'first screen', testInfo, openByAddress(page, '/'), 'outside')
+      await expectFits(page, 'sign-in choice', testInfo, () => openChoice(page, 'sign-in'), 'outside')
+      await expectFits(page, 'password', testInfo, () => page.getByTestId('use-password').click(), 'outside')
       await page.getByTestId('way-back').click()
-      await expectFits(page, 'sign-up choice', testInfo, () => openChoice(page, 'sign-up'))
-      await expectFits(page, 'terms', testInfo, () => page.goto('/terms').then(() => undefined))
+      await expectFits(page, 'sign-up choice', testInfo, () => openChoice(page, 'sign-up'), 'outside')
+      for (const path of PUBLIC_PAGES) {
+        await expectFits(page, `${path}, signed out`, testInfo, openByAddress(page, path), 'outside')
+      }
+      // A new tab: this one keeps the way picked (sign-up), and would open on it.
+      const tab = await context.newPage()
+      await openChoice(tab, 'sign-in')
+      await tab.getByTestId('use-password').click()
+      await tab.getByLabel(say('email.field.label')).fill(LONG.email)
+      const forgot = () => tab.getByTestId('forgot-password').click()
+      await expectFits(tab, 'forgot password, its code', testInfo, forgot, 'outside')
+      await context.close()
+    })
+
+    test('the sign-up screens fit, from the code to the first setup', async ({ browser, stack, yosan }, testInfo) => {
+      const context = await phoneContext(browser, stack.web, size, textScale)
+      const page = await context.newPage()
+      const newcomer = yosan.newPerson()
+      const person = { ...newcomer, email: LONG.email.replace('@', `.${newcomer.telegramId}@`) }
+      await openChoice(page, 'sign-up')
+      await expectFits(page, 'sign-up code', testInfo, () => askForCode(page, person.email), 'outside')
+      const code = await yosan.codeTo(person.email)
+      await expectFits(page, 'agreement', testInfo, () => typeCode(page, code), 'outside')
+      await expectFits(page, 'connect telegram', testInfo, () => acceptAgreement(page), 'outside')
+      // The link opens Telegram in a new tab: kept on this page, so the run calls no one outside.
+      const openTelegram = () =>
+        page.getByTestId('open-telegram').evaluate((link: HTMLElement) => {
+          link.addEventListener('click', (event) => event.preventDefault(), { once: true })
+          link.click()
+        })
+      await expectFits(page, 'waiting for telegram', testInfo, openTelegram, 'outside')
+      const connect = async () => {
+        await yosan.connectInBot(await connectLinkOn(page), person)
+        await expect(page.getByTestId('connect-done')).toBeVisible()
+      }
+      await expectFits(page, 'connected', testInfo, connect, 'outside')
+      const continueOn = () => page.getByRole('button', { name: say('email.connect.continue') }).click()
+      await expectFits(page, 'first setup', testInfo, continueOn, 'outside')
+      await skipFirstSetup(page)
       await context.close()
     })
 
     test('every page fits, with the bar still at the foot', async ({ browser, stack, yosan }, testInfo) => {
       const context = await phoneContext(browser, stack.web, size, textScale)
       const page = await context.newPage()
-      const person = { ...yosan.newPerson(), name: LONG.name }
-      const email = LONG.email.replace('@', `.${person.telegramId}@`)
-      await yosan.emailAccount({ ...person, email }, PASSWORD)
-      await signInByPassword(page, email)
+      await signInLongPerson(page, yosan)
       await fillForWidths(page)
       await showWhatsAppConnected(page)
       await slowYosanDown(page)
+      await expectFits(page, '/, with data', testInfo, openByAddress(page, '/'), 'app')
       await walk(page, PERSON_PAGES, testInfo)
       await context.close()
     })
 
-    test('the admin pages fit', async ({ browser, stack, yosan }, testInfo) => {
+    test('the admin pages fit, and a filter menu near the edge', async ({ browser, stack, yosan }, testInfo) => {
       const context = await phoneContext(browser, stack.web, size, textScale)
       const page = await context.newPage()
-      const admin = { ...yosan.newPerson(), telegramId: ADMIN_TELEGRAM_ID, name: LONG.name }
-      await yosan.telegramAccount(admin)
-      await openChoice(page, 'sign-in')
-      await useTelegram(page, yosan, admin)
-      await expectHome(page)
+      await signInAdmin(page, yosan)
       await slowYosanDown(page)
       await walk(page, ADMIN_PAGES, testInfo)
+      // A filter menu opens leftwards when its chip sits near the right edge (at 360 wide with
+      // the browser's text size, the category chip does), rather than off the screen.
+      await page.goto('/admin/activity/logs')
+      const categoryChip = page.getByRole('button', { name: say('common.category') })
+      await expectFits(page, 'logs, category menu', testInfo, () => categoryChip.click(), 'overlay')
       await context.close()
     })
 
     test("a business's pages fit, with its long name in the header", async ({ browser, stack, yosan }, testInfo) => {
       const context = await phoneContext(browser, stack.web, size, textScale)
       const page = await context.newPage()
-      const admin = { ...yosan.newPerson(), telegramId: ADMIN_TELEGRAM_ID, name: LONG.name }
-      await yosan.telegramAccount(admin)
-      await openChoice(page, 'sign-in')
-      await useTelegram(page, yosan, admin)
-      await expectHome(page)
+      await signInAdmin(page, yosan)
       await showLongBusiness(page)
       await slowYosanDown(page)
       await walk(page, BUSINESS_PAGES, testInfo)
       // Still the business: a page opened by its address would have dropped back to Personal.
       await expect(page.locator('[data-test=scope-switch]:visible').last()).toContainText(LONG.business.slice(0, 4))
+      await walk(page, BUSINESS_MORE_PAGES, testInfo)
       await context.close()
     })
   })
