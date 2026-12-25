@@ -24,6 +24,7 @@ export default {
       send: 'Tekan Kirim. Pesannya sudah terketik.',
       reply: 'Balas YA di chat itu dalam {minutes} menit. Halaman ini berubah sendiri setelah terhubung.',
     },
+    openChat: 'Buka chat',
     // "Chat on WhatsApp" for someone new: the sign-in page and the public About
     chat: {
       button: 'Chat di WhatsApp',

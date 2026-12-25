@@ -24,6 +24,7 @@ export default {
       send: 'Press Send. The message is already typed in.',
       reply: "Reply YA in that chat within {minutes} minutes. This page changes by itself once you're connected.",
     },
+    openChat: 'Open chat',
     // "Chat on WhatsApp" for someone new: the sign-in page and the public About
     chat: {
       button: 'Chat on WhatsApp',

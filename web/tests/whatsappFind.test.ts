@@ -1,9 +1,11 @@
 // WhatsApp easy to find and start, with no number to save: signed-out pages offer "Chat on
-// WhatsApp" with a greeting typed in, only while Yosan has a number. Every wa.me link is
-// Yosan's (src/ava/whatsapp/connect.py); the page only adds a greeting (lib/whatsapp.ts).
+// WhatsApp" with a greeting typed in, only while Yosan has a number; Account's connected row
+// opens the chat. Every wa.me link is Yosan's (src/ava/whatsapp/connect.py); the page only adds
+// a greeting (lib/whatsapp.ts).
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
+import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
 import SignIn from '@/components/signin/SignIn.vue'
 import * as api from '@/lib/api'
 import { withTypedText } from '@/lib/whatsapp'
@@ -21,6 +23,28 @@ const OFF = { is_on: false, chat_link: null }
 const GREETING = `${CHAT}?text=Hi%20Yosan`
 
 beforeEach(() => vi.clearAllMocks())
+
+async function row(state: object): Promise<VueWrapper> {
+  vi.mocked(api.getJson).mockResolvedValue(state)
+  const view = mount(WhatsAppRow)
+  await flushPromises()
+  return view
+}
+
+describe('WhatsApp on Account', () => {
+  it('once connected, offers Open chat with Yosan’s plain chat link beside Disconnect', async () => {
+    const view = await row({ ...ON, connected_at: '2026-12-19T10:00:00+00:00' })
+    const open = view.get('[data-test=whatsapp-open-chat]')
+    expect(open.attributes('href')).toBe(CHAT)
+    expect(open.attributes('target')).toBe('_blank')
+    expect(open.element.parentElement).toBe(view.get('[data-test=whatsapp-disconnect]').element.parentElement)
+  })
+
+  it('offers no Open chat before WhatsApp is connected', async () => {
+    const view = await row({ ...ON, connected_at: null })
+    expect(view.find('[data-test=whatsapp-open-chat]').exists()).toBe(false)
+  })
+})
 
 async function openSignIn(emailSiteKey: string | null, isSignUpOn: boolean): Promise<VueWrapper> {
   const router = createAvaRouter(createMemoryHistory())

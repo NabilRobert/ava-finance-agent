@@ -3,7 +3,9 @@
 // disconnect it. Hidden while Yosan has no WhatsApp number. "Connect" shows the wa.me link
 // that opens Yosan's chat with the code typed in, and the code itself for typing by hand;
 // the row then asks every few seconds until the chat's "YA" lands or the code runs out. On a
-// computer it also shows the link as a QR code, since WhatsApp lives on the phone.
+// computer it also shows the link as a QR code, since WhatsApp lives on the phone. Once
+// connected, "Open chat" beside Disconnect opens Yosan's chat (nothing typed), so nobody has to
+// save the number; it only opens a chat the person starts (W1).
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
@@ -26,6 +28,7 @@ const problem = ref('')
 const isAsking = ref(false) // the disconnect question is open
 const isPhone = ref(false) // read when a code is made: a phone opens the link, not a QR code
 const isConnected = computed(() => Boolean(state.value?.connected_at))
+const chatLink = computed(() => state.value?.chat_link ?? null) // null while WhatsApp is off
 let timer: ReturnType<typeof setInterval> | undefined
 
 function stopChecking(): void {
@@ -86,15 +89,20 @@ onUnmounted(stopChecking)
     phone-note
     data-test="whatsapp-row"
   >
-    <button
-      v-if="isConnected"
-      type="button"
-      class="btn btn-sm btn-quiet shrink-0"
-      data-test="whatsapp-disconnect"
-      @click="isAsking = true"
-    >
-      {{ $t('whatsapp.disconnect') }}
-    </button>
+    <span v-if="isConnected" class="flex min-w-0 flex-wrap justify-end gap-2">
+      <a
+        v-if="chatLink"
+        :href="chatLink"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-sm btn-primary no-underline"
+        data-test="whatsapp-open-chat"
+        >{{ $t('whatsapp.openChat') }}</a
+      >
+      <button type="button" class="btn btn-sm btn-quiet" data-test="whatsapp-disconnect" @click="isAsking = true">
+        {{ $t('whatsapp.disconnect') }}
+      </button>
+    </span>
     <button
       v-else-if="!code"
       type="button"

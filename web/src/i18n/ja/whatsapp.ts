@@ -24,6 +24,7 @@ export default {
       send: '送信を押してください。メッセージはもう入力されています。',
       reply: '{minutes}分以内にそのチャットで YA と返信してください。つながると、このページは自動で切り替わります。',
     },
+    openChat: 'チャットを開く',
     // "Chat on WhatsApp" for someone new: the sign-in page and the public About
     chat: {
       button: 'WhatsApp でチャット',
