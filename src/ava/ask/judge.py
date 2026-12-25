@@ -3,8 +3,9 @@
 It reads what the answer model read (the question and the entries the tools returned)
 plus the answer, and gives a score from 1 to 5; 4 or 5 passes. Only the score is kept,
 as a `judge` grade, with the call as a `judge` step priced like any other, under the
-same daily cap (N1). A sampled answer is judged in the background, so nobody waits for
-it; a failure, a timeout or a spent cap just leaves that answer unjudged.
+same daily cap (N1) and the person's fair share of it. A sampled answer is judged in the
+background, so nobody waits for it; a failure, a timeout, a spent cap or a spent share
+just leaves that answer unjudged. A fixed line is judged on its question alone, cut short.
 
 The judge is the answer model itself by default, which may go easy on its own answers;
 the fixed graders (src/ava/ask/graders.py) don't share that blind spot. Checking the judge
@@ -14,6 +15,7 @@ against answers whose right score is known is the offline suite's job (D33, next
 import asyncio
 import json
 import random
+import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -25,8 +27,9 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.ask.chat_memory import CUT_MARK, RememberedTurn, for_the_judge
 from ava.ask.graders import Grade
-from ava.limits.budget import add_spend, ensure_budget
+from ava.limits.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.metadata.vocabulary import GradedBy, Grader, StepKind
 from ava.metadata.writer import record_grades, record_steps
 from ava.request.gates import RefusedError
@@ -34,6 +37,11 @@ from ava.request.recording import ModelUsage, Recorder, StepFailedError, model_e
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 JUDGE_TIMEOUT_SECONDS = 20.0  # nobody waits for it; this only stops a hung call
+# A fixed line (D64) is the same refusal whatever was said before, so it is graded on its
+# question alone: remembered turns only made each judgement dearer (bug hunt 117). Whether
+# the refusal fits shows in the question's first words; a few hundred characters keep a
+# judgement on a 2,000-character refusal about as cheap as on a short one.
+MAX_JUDGED_FIXED_QUESTION_CHARS = 300
 PASSING_SCORE = 4
 INSTRUCTIONS = (
     "You grade one answer from Yosan, a money assistant that may answer only from the user's "
@@ -125,12 +133,32 @@ async def finish_judging() -> None:
     await asyncio.gather(*_judging)
 
 
-async def judge_answer(engine: AsyncEngine, judging: Judging, item: AnswerToJudge) -> None:
+def question_to_judge(earlier: Sequence[RememberedTurn], question: str, is_fixed_line: bool) -> str:
+    """What the judge reads as the question: a model's answer with the turns it leaned on,
+    a fixed line with its question alone, cut short."""
+    if not is_fixed_line:
+        return for_the_judge(earlier, question)
+    if len(question) <= MAX_JUDGED_FIXED_QUESTION_CHARS:
+        return question
+    return question[:MAX_JUDGED_FIXED_QUESTION_CHARS] + CUT_MARK
+
+
+async def _may_spend(engine: AsyncEngine, budget_usd: float, user_id: uuid.UUID) -> bool:
+    """Whether a judgement fits today's slice and this person's share of it: past their
+    share, one person's refusals, which skip the share check, could spend everyone's day."""
+    now = datetime.now(UTC)
     async with engine.connect() as connection:
         try:
-            await ensure_budget(connection, judging.monthly_budget_usd, datetime.now(UTC))
+            await ensure_budget(connection, budget_usd, now)
+            await ensure_fair_share(connection, budget_usd, user_id, now)
         except RefusedError:
-            return  # the day's cap is spent: this answer goes unjudged
+            return False
+    return True
+
+
+async def judge_answer(engine: AsyncEngine, judging: Judging, item: AnswerToJudge) -> None:
+    if not await _may_spend(engine, judging.monthly_budget_usd, item.recorder.user_id):
+        return  # the day's cap, or the person's share of it, is spent: this goes unjudged
     grades: list[Grade] = []
     try:
         with item.recorder.step(StepKind.JUDGE) as usage:

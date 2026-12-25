@@ -12,7 +12,7 @@ language Yosan doesn't answer in is refused at the gate step (D41, languages.py)
 
 The router reads each question first (D64, ask/router.py). A fixed reply (advice,
 secrets, someone else's money, off topic, about Yosan, small talk) is sent with no model:
-it skips the cache, the cap, the line and the day's question limit (D66). A holdings
+it skips the cache, the cap and the line; only small talk skips the day's limit (D112). A holdings
 question gets its rows from code, then one model call with no tools writes the answer
 (ask/routes.py). Everything else, follow-ups included, goes to the agent as before.
 """
@@ -34,10 +34,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.ask.agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
 from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, find_answer
 from ava.ask.answer_tables import TableFiller
-from ava.ask.chat_memory import RememberedTurn, as_message_history, for_the_judge
+from ava.ask.chat_memory import RememberedTurn, as_message_history
 from ava.ask.deadline import Deadline
 from ava.ask.help_index import Embedder
-from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
+from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
@@ -321,7 +321,6 @@ async def _answer_in_turn(
     if prepared.routed.route in SMALL_TALK_ROUTES:
         return  # "halo" answers nothing: nothing for the judge to grade (D112)
     entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
-    judged = AnswerToJudge(
-        prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
-    )
+    question = question_to_judge(prepared.earlier, text, prepared.fixed_answer is not None)
+    judged = AnswerToJudge(prepared.deps.recorder, question, entries, whole)
     maybe_judge(engine, services.judging, judged)

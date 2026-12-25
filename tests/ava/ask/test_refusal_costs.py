@@ -12,11 +12,19 @@ import httpx
 from sqlalchemy import select
 
 from ava.ask.answer import AskServices
-from ava.ask.judge import INSTRUCTIONS, Judged, Judging, finish_judging
+from ava.ask.judge import (
+    INSTRUCTIONS,
+    MAX_JUDGED_FIXED_QUESTION_CHARS,
+    Judged,
+    Judging,
+    finish_judging,
+)
 from ava.limits.budget import FAIR_SHARE, budget_today, person_spent_today
+from ava.limits.pricing import MICROUSD_PER_INPUT_TOKEN
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.tables import request_routes
-from ava.request.recording import ModelUsage
+from ava.metadata.vocabulary import RequestKind, RequestStatus, StepKind
+from ava.request.recording import ModelUsage, Recorder
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
@@ -36,10 +44,12 @@ class PricedJudge:
     character (the Japanese filler), 20 tokens out. Always passes."""
 
     prompt_chars: list[int] = field(default_factory=list[int])
+    questions: list[str] = field(default_factory=list[str])
 
     async def judge(
         self, question: str, entries: Sequence[dict[str, object]], answer: str
     ) -> Judged:
+        self.questions.append(question)
         prompt = json.dumps(
             {"question": question, "entries": list(entries), "answer": answer}, ensure_ascii=False
         )
@@ -99,3 +109,38 @@ async def test_each_question_keeps_the_route_it_took(databases: Databases) -> No
     async with databases.owner.connect() as connection:
         routes = set((await connection.execute(select(request_routes.c.route))).scalars())
     assert routes == {"greeting", "advice"}
+
+
+async def _spend_past_fair_share(databases: Databases, user_id: uuid.UUID) -> None:
+    """One earlier request of theirs today that cost twice their share of today's slice."""
+    async with databases.owner.connect() as connection:
+        today = await budget_today(connection, MONTHLY_BUDGET_USD, datetime.now(UTC))
+    twice_the_share = today.slice * FAIR_SHARE * 2
+    input_tokens = round(twice_the_share / MICROUSD_PER_INPUT_TOKEN["gpt-5.4-mini"])
+    recorder = Recorder(user_id, None, RequestKind.ASK)
+    with recorder.step(StepKind.GENERATE) as usage:
+        usage.append(ModelUsage("gpt-5.4-mini", input_tokens, 0))
+    async with databases.owner.begin() as connection:
+        await recorder.save(connection, recorder.request_record(RequestStatus.SUCCEEDED))
+
+
+async def test_a_refusal_from_someone_past_their_fair_share_is_not_judged(
+    databases: Databases,
+) -> None:
+    judge = PricedJudge()
+    me = await add_person(databases.app)
+    await _spend_past_fair_share(databases, me)
+    async with ava_client(databases.app, _services(judge)) as client:
+        await _ask(client, me, ADVICE)
+    assert judge.questions == []
+
+
+async def test_a_refusal_is_judged_on_its_question_alone_cut_short(databases: Databases) -> None:
+    judge = PricedJudge()
+    me = await add_person(databases.app)
+    async with ava_client(databases.app, _services(judge)) as client:
+        await _ask(client, me, "berapa pengeluaranku bulan ini?")  # remembered for the next
+        await _ask(client, me, LONG_SECRET)
+    refusal_judged = judge.questions[-1]
+    assert "pengeluaranku" not in refusal_judged
+    assert len(refusal_judged) <= MAX_JUDGED_FIXED_QUESTION_CHARS + len("…")
