@@ -6,6 +6,7 @@
 // month names ("Sept") are wider than a 360px phone's card and pushed the page wider.
 import { ref } from 'vue'
 import type { Grain } from '@/lib/dateRange'
+import { usePhoneScreen } from '@/lib/screen'
 import PeriodBars, { type BarSeries } from '@/components/charts/PeriodBars.vue'
 import ChartShapeSwitch, { type ChartShape } from './ChartShapeSwitch.vue'
 
@@ -22,6 +23,7 @@ defineProps<{
 }>()
 const selected = defineModel<string>('selected')
 const shape = ref<ChartShape>('bars')
+const isPhone = usePhoneScreen()
 </script>
 
 <template>
@@ -32,10 +34,7 @@ const shape = ref<ChartShape>('bars')
     </div>
     <slot name="note" />
     <PeriodBars
-      v-for="isCompact in [false, true]"
-      :key="String(isCompact)"
       v-model:selected="selected"
-      :class="isCompact ? 'md:hidden' : 'max-md:hidden'"
       :periods="periods"
       :series="series"
       :grain="grain"
@@ -43,7 +42,7 @@ const shape = ref<ChartShape>('bars')
       :currency="currency"
       :show-values="showValues"
       :tall="tall"
-      :compact="isCompact"
+      :compact="isPhone"
       :value-tone="valueTone"
       :titles="titles"
       :shape="shape"
