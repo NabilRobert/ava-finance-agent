@@ -155,3 +155,9 @@ async def test_one_with_a_dot_and_a_name_renames_without_touching_the_amount(
 ) -> None:
     await _edited(databases, "kopi 35rb", "1. kopi susu")
     assert await _saved(databases) == [("kopi susu", 35000, "Makan")]
+
+
+async def test_jadi_before_an_amount_changes_only_the_amount(databases: Databases) -> None:
+    await _edited(databases, "kopi 35rb", "jadi 25rb")
+    [(name, amount, category)] = await _saved(databases)
+    assert (name.lower(), amount, category) == ("kopi", 25000, "Makan")

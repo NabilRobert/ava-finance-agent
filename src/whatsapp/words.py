@@ -8,7 +8,8 @@ notice's "Not me" button (D92), "lapor" is /lapor (D98), and "nanti" is the firs
 "Later" (D43). Each word is understood in Indonesian, English and Japanese whatever the
 person's language, since people mix them; Yosan shows the first word of their own language.
 A word must be the whole message, case and spacing aside, so "ya ampun mahal" is an entry,
-not a yes.
+not a yes. The edit fillers ("jadi", "change it to") are the one exception: they are dropped
+from the edge of an edit, never read as a message on their own.
 """
 
 import re
@@ -62,6 +63,22 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     Word.REPORT: {"id": ("lapor", "/lapor"), "en": ("report", "/lapor"), "ja": ("報告", "/lapor")},
     Word.LATER: {"id": ("nanti", "nanti saja"), "en": ("later",), "ja": ("あとで", "後で")},
 }
+# Words that only say "change it to" around an edit after "ubah" (D109). They are dropped
+# before the edit is read, so "jadi 25rb" changes the amount rather than renaming the draft
+# "jadi". Not Words: a Word is a whole message, while these sit at the edge of one, so "ubah"
+# alone stays the Word that opens an edit. "ganti" alone is left out, since "ganti oli 150rb"
+# (an oil change) is a name; "ganti jadi" is never one. Japanese puts the verb last, so its
+# filler ends the edit: "30000円に変更".
+EDIT_FILLERS_BEFORE: Final[dict[Language, tuple[str, ...]]] = {
+    "id": ("ubah jadi", "ganti jadi", "ubah", "jadi"),
+    "en": ("change it to", "change to", "make it", "change"),
+    "ja": ("変更",),
+}
+EDIT_FILLERS_AFTER: Final[dict[Language, tuple[str, ...]]] = {
+    "id": (),
+    "en": (),
+    "ja": ("に変更", "へ変更"),
+}
 CODE_PATTERN: Final = re.compile(r"\d{6}")
 FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in is Indonesian
 # Numbered choices (amounts, setup answers) go up to 9, so a bare number up to 9 is a choice,
@@ -103,6 +120,26 @@ def read_word(text: str | None) -> Typed | None:
         return Typed(Word.CONNECT, found[1], code) if CODE_PATTERN.fullmatch(code) else None
     found = _find(normal)
     return Typed(*found) if found is not None else None
+
+
+def _longest_first(table: dict[Language, tuple[str, ...]]) -> list[str]:
+    """Every language's fillers, longest first, so "ubah jadi" goes whole before "ubah"."""
+    fillers = [filler for spellings in table.values() for filler in spellings]
+    return sorted(fillers, key=len, reverse=True)
+
+
+def without_edit_filler(spaced: str) -> str:
+    """`spaced` (single-spaced) without a filler before or after the edit, in any language
+    and any case; as it was when the filler is all there is."""
+    for filler in _longest_first(EDIT_FILLERS_BEFORE):
+        head, rest = spaced[: len(filler)], spaced[len(filler) :]
+        if head.casefold() == filler and rest.startswith(" "):
+            spaced = rest.strip()
+            break
+    for filler in _longest_first(EDIT_FILLERS_AFTER):
+        if spaced.endswith(filler) and len(spaced) > len(filler):
+            return spaced[: -len(filler)].strip()
+    return spaced
 
 
 def shown(word: Word, language: Language) -> str:

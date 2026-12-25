@@ -5,6 +5,8 @@
 - Anything else is a full correction, split by its one amount: the words before it are the
   name and the words after it the category ("kopi latte 25rb makan"). With the amount first
   ("60rb kopi makan"), a known category at the end is the category and the rest the name.
+- A filler around the edit ("jadi 25rb", "ubah kopi 25rb", "500円に変更") is dropped first
+  (words.py), so it never becomes the name.
 - A category is known by its name or, for a built-in, by one of the words that file an
   entry there ("makanan" is Makan). A name that isn't known is offered as a new category.
 
@@ -23,6 +25,7 @@ from ava.parsing.keywords import SALARY_CATEGORY, SALARY_WORDS, SPENDING_KEYWORD
 from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges
 from whatsapp.choice_numbers import read_choice_number
+from whatsapp.words import without_edit_filler
 
 # "1", "2" or "3", then what that field becomes; nothing after the number is an empty edit.
 # The number may carry a dot, bracket or colon, as people number a list: "1. kopi", "2) 35rb".
@@ -59,7 +62,7 @@ type Reading = EditReading | EditProblem
 
 def read_edit(text: str, currency: Currency, categories: tuple[str, ...]) -> Reading:
     """The changes `text` asks for, with `categories` the numbered list Yosan showed."""
-    spaced = " ".join(text.split())
+    spaced = _spaced(text)
     field = FIELD_PATTERN.fullmatch(spaced)
     if field is not None:
         return _field(field[1], field[2] or "", currency, categories)
@@ -71,10 +74,15 @@ def read_edit(text: str, currency: Currency, categories: tuple[str, ...]) -> Rea
 
 def is_quick_fix(text: str, currency: Currency) -> bool:
     """A numbered edit or a bare amount: still an edit right after one, as no entry reads so."""
-    spaced = " ".join(text.split())
+    spaced = _spaced(text)
     return (
         FIELD_PATTERN.fullmatch(spaced) is not None or parse_amount_in(spaced, currency) is not None
     )
+
+
+def _spaced(text: str) -> str:
+    """Single-spaced, without a filler such as "jadi" or "change it to" around the edit."""
+    return without_edit_filler(" ".join(text.split()))
 
 
 def _field(number: str, value: str, currency: Currency, categories: tuple[str, ...]) -> Reading:

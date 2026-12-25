@@ -35,6 +35,7 @@ def test_a_typed_word_is_read_in_its_language(text: str, word: Word, language: s
 
 def test_a_word_inside_a_sentence_is_not_a_command() -> None:
     assert read_word("ya ampun kopi 35rb") is None
+    assert read_word("ubah kopi susu 25rb") is None  # an edit's filler, not the word "ubah"
 
 
 def test_hapus_is_not_cancel_so_it_never_sounds_like_deleting_data() -> None:

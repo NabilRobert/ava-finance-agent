@@ -51,6 +51,45 @@ def test_a_field_number_with_a_dot_bracket_or_colon_is_still_the_field(
     assert _read(text) == EditReading(changes)
 
 
+@pytest.mark.parametrize(
+    ("text", "changes"),
+    [
+        ("jadi 25rb", {"amount_minor": 25000}),
+        ("Ubah kopi susu 25rb", {"transaction_name": "kopi susu", "amount_minor": 25000}),
+        ("ganti jadi 30rb", {"amount_minor": 30000}),
+        ("ubah 1 roti", {"transaction_name": "roti"}),
+        ("change it to 30rb", {"amount_minor": 30000}),
+        ("make it 30rb", {"amount_minor": 30000}),
+    ],
+)
+def test_a_filler_before_the_edit_is_dropped_not_made_the_name(
+    text: str, changes: DraftChanges
+) -> None:
+    assert _read(text) == EditReading(changes)
+
+
+def test_a_japanese_filler_after_the_edit_is_dropped() -> None:
+    change_to = "\u306b\u5909\u66f4"  # "に変更", "change to", which ends the sentence
+    reading = read_edit(f"30000\u5186{change_to}", Currency.JPY, CATEGORIES)
+    assert reading == EditReading({"amount_minor": 30000})
+
+
+def test_ganti_alone_is_kept_as_part_of_a_name() -> None:
+    assert _read("ganti oli 150rb") == EditReading(
+        {"transaction_name": "ganti oli", "amount_minor": 150000}
+    )
+
+
+def test_a_filler_is_dropped_only_as_a_whole_word() -> None:
+    assert _read("Jadilah Kafe 25rb") == EditReading(
+        {"transaction_name": "Jadilah Kafe", "amount_minor": 25000}
+    )
+
+
+def test_a_filler_alone_is_not_dropped_into_an_empty_edit() -> None:
+    assert _read("jadi") == "not_read"
+
+
 def test_a_correction_splits_name_before_the_amount_and_category_after() -> None:
     assert _read("Kopi Latte 25rb makanan") == EditReading(
         {"transaction_name": "Kopi Latte", "amount_minor": 25000, "category": "Makan"}
