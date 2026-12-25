@@ -42,6 +42,12 @@ for it. A question Yosan won't answer because of its language gets
    `approved_user` once after a handler's filters have picked it: one reply that
    says why, and no second handler tries. `/start`, `/delete`, `/undo` and the
    agreement and setup buttons stay outside it.
+   `/help` and `/web` also say Yosan is on WhatsApp too, with its chat link, while a
+   number is set (D111): `src/bot/whatsapp_connect.py: read_connection` reads the
+   person's WhatsApp once, and `whatsapp_too` builds the line from Ava's `chat_link`,
+   adding "connect it first" for someone not connected yet. If Ava can't be reached the
+   reply still goes, without the line. Lines: `whatsapp_too`,
+   `whatsapp_connect_first_help` and `whatsapp_connect_first_web` in `bot/lines_*.py`.
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Yosan as a draft. The
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft as a card with buttons, or offers the amounts to

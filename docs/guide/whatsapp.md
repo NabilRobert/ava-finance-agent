@@ -25,6 +25,17 @@ flowchart LR
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
    (`web/src/components/ui/QrCode.vue`, the `qrcode` library, loaded only then).
+   The card (`web/src/components/signin/WhatsAppCodeCard.vue`) leads with Open WhatsApp,
+   then three steps (open, send, reply YA), then the by-hand message (D111).
+   **Finding the chat** (D111). Every wa.me link comes from `connect.py: chat_link(number,
+   text)`. Ava returns the plain link as `chat_link` in `GET /v1/people/{id}/whatsapp` and in
+   `GET /v1/whatsapp/chat`, which is about no one; the web passes that on publicly as
+   `GET /api/whatsapp/chat` (`src/web/routes/whatsapp.py: read_chat`, cached 5 minutes).
+   `web/src/lib/whatsapp.ts: useWhatsAppGreeting` reads it and adds the page's greeting
+   (`withTypedText`) for `components/signin/ChatOnWhatsApp.vue`, on the sign-in page's
+   first screen and the public About. Account's row shows Open chat once connected; the
+   bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
+   greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once (`ChatState.is_seen`).

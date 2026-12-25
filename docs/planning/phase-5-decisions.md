@@ -3955,3 +3955,43 @@ reach.
 
 **Open.** A WhatsApp-only person can't change their language or currency later (no typed
 word, no Account page); the new lines promise no "change it later". A follow-up word.
+
+## D111: WhatsApp is easy to find and start, with no number to save (settled 2026-12-25)
+
+People had to read Yosan's number off the code card and type the message by hand, and a
+newcomer had no way to find the chat at all. Every way in now opens the chat with one tap.
+
+- **The code card leads with "Open WhatsApp"** (`web/src/components/signin/WhatsAppCodeCard.vue`):
+  full width on phones, then three numbered steps (tap Open WhatsApp, no number to save;
+  press Send, the message is typed in; reply YA within the code's minutes, and the page
+  turns to Connected by itself). The by-hand message and number stay below as a fallback.
+  When the code runs out, the card and its steps go and Connect asks for a new code.
+- **"Chat on WhatsApp" for people who are signed out**
+  (`web/src/components/signin/ChatOnWhatsApp.vue`), while Yosan has a number: on the
+  sign-in page's first screen (the choice when web sign-up is on, else Sign in) and on the
+  public About. It opens the chat with a greeting typed in ("Halo Yosan", "Hi Yosan",
+  "こんにちは Yosan", `whatsapp.chat.greeting`), which the newcomer guide (D110) answers and
+  never takes for an expense. The in-app About and signed-in people don't get it: a
+  WhatsApp no account knows would open a second account; they connect with a code.
+- **"Open chat"** beside Disconnect on Account's WhatsApp row once connected.
+- **Telegram's /help and /web say Yosan is on WhatsApp too,** with the chat link
+  (`src/bot/whatsapp_connect.py: whatsapp_too`), only while a number is set. Someone not
+  connected yet is told to connect first (/help points to /web's button). If Ava can't be
+  reached, the reply still goes, without the line.
+- **Every wa.me link is built once,** in `src/ava/whatsapp/connect.py: chat_link(number,
+  text)`. Ava returns the plain link as `chat_link`; the web adds only WhatsApp's `text`
+  parameter, for the greeting in the page's language (`web/src/lib/whatsapp.ts:
+  withTypedText`, `encodeURIComponent`, so a space is %20 as in Ava's links).
+- **A public read** for the signed-out pages: `GET /api/whatsapp/chat` (from Ava's
+  `GET /v1/whatsapp/chat`) answers only whether WhatsApp is on and the plain link. It takes
+  no input, reads settings only and says nothing about anyone, like the public agreement;
+  a 200 is cached 5 minutes, an error never.
+- **W1 holds:** every link opens a chat the person starts; Yosan still never writes first.
+  Links are plain https in a new tab (no `window.open`, no `intent://`), which Telegram's
+  in-app browser and Samsung Internet open as they should; without WhatsApp, wa.me shows its
+  own page. With no number set, nothing about WhatsApp shows anywhere.
+
+**Considered.** wa.me URLs typed into components or the bot: the format would live in many
+places. Ava keeping the greeting texts: UI text lives in the web's i18n. The chat link in
+/api/me: an Ava call on every signed-out page load. URLSearchParams: writes a space as "+".
+The button on the in-app About: signed-in people would open a second account.
