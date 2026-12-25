@@ -3836,3 +3836,93 @@ Warisan Keluarga" that can't be sold, so whole names only, and the person switch
 rest. Moving existing "dana pensiun" holdings: it rewrites people's data on a guess, as
 D103 refused for bonds. Pension funds with no fixed kind, for the person to pick: the
 DANA wallet word would win first.
+
+## D112: A bare amount asks for its name; greetings, thanks and empty messages get fixed replies (settled 2026-12-25)
+
+**Why.** The bug hunter's count (evidence 113) found model calls that bought nothing. A
+message that was only an amount ("25rb") became a draft named "Lainnya", and the category
+model was paid to file a name with no words in it under Lainnya. "halo", "makasih", "?"
+and "🙂" each cost a full agent run, on Telegram and WhatsApp alike. And the judge sampled
+fixed replies too, grading code's own words.
+
+**What changed.**
+
+- **A bare amount asks what it was for.** A message whose amount leaves no words behind
+  ("25rb", "35.000", "Rp 50rb", "25rb kemarin") makes no draft to show. Ava answers
+  `needs_name`, and the front end asks: "25rb untuk apa? Balas namanya, misalnya *kopi*.
+  Lain kali bisa langsung: *kopi 25rb*". The example is built from the amount as typed,
+  and the words are in each language's lines (bot `bare_amount_question`, `example_name`;
+  the web's `add.needsName`). Telegram and WhatsApp send the same line
+  (`bot/replies.py: name_question`), each with its own bold.
+- **The flow lives in Ava's entry path**, so every channel behaves alike
+  (`ava/entries/name_wait.py`). The bare amount is kept as a draft with no name yet
+  (`AWAITING_NAME`). The next message the person writes, on any channel, is read against it
+  first:
+  - a cancel word (batal, cancel, 取消, キャンセル) ends the wait and drops the amount
+    (`name_cancelled`);
+  - a name ("kopi", "gaji", "コーヒー") finishes the draft. Its side comes from the name's
+    words, and its category from the name, as any message's would. The usual draft comes
+    back, and only now may the category model be asked, about a real name;
+  - anything else ends the wait and is read as itself. An amount ("kopi 35rb") is a new
+    entry, and a question ("...?") is a question.
+- **Race-safe, time-limited, private.** The waiting draft is read `FOR UPDATE` inside the
+  draft's transaction. Of two messages at once, one names it and the other is read as
+  itself. After 10 minutes (`NAME_WAIT`) it is never named, and the 7-day draft purge
+  removes it. As a draft row it has drafts' row security and deletion. A waiting draft can't
+  be saved or changed (`draft_changes.py: is_named`). Telegram needs no state of its own.
+  WhatsApp remembers that it asked (`ChatState.asked_for_name`, 10 minutes), so its typed
+  "batal" ends the wait rather than dropping an older draft. Asking also forgets the open
+  draft before it, so "ya" can't save that one by mistake.
+- **WhatsApp's picks and open edit mode come first.** A numbered pick ("2" while choosing
+  an amount) is read before the message reaches Ava, as before. D109's open edit mode, on
+  its own branch, also reads a bare amount as the open draft's new amount before Ava sees
+  it. Ava's question is only for a bare amount with no draft being edited. Asking forgets
+  the open draft, which ends any edit of it.
+- **Amounts to choose from with no words** ("3 2", "25") still ask which amount, as before,
+  but no model is asked to file them under Lainnya (`drafts.py: _read_message`).
+- **On the web form the name is simply required**, as it already was. Its name field now
+  shows the example ("misalnya kopi", `add.namePlaceholder`). The web's write box and
+  chat show the same question and take the next message the same way.
+- **Fixed replies, no model, for small talk** (`ask/router.py: FIXED_TABLES`). Three
+  tables:
+  - greetings: halo, hai, hello, selamat pagi, こんにちは and the like;
+  - thanks: makasih, terima kasih, thanks, ありがとう;
+  - messages with no letter or digit at all: "?", "🙂", "👍", "...".
+  A greeting or thanks counts only as the whole message, with words like "Yosan", "kak"
+  or "ya", punctuation and emoji around it. So "halo, berapa pengeluaranku?" still goes to
+  the agent. The short replies point to the help word (`ask/prompts.py:
+  SMALL_TALK_LINES`). Telegram now reads that word typed alone (bantuan, help, ヘルプ) as
+  /help, as WhatsApp already did.
+- **The judge never samples a fixed reply** (`ask/answer.py`). This covers every fixed
+  route, not only the new ones.
+
+**The count.** The hunter's 20-message sample with a counting fake model, Telegram beside
+WhatsApp, on the same branch before and after the change.
+
+| | Telegram | WhatsApp |
+|---|---|---|
+| Before | 16 | 12 |
+| After | 9 | 5 |
+
+The savings: "25rb" and its name "kopi" (the name had gone to the agent), "3 2", and the
+greeting, thanks, "?" and "🙂". Telegram's remaining extras are "ya", "batal", "ubah" and
+"hapus data". Telegram has buttons for these, not typed words, so typed they go to the
+agent. That is a separate decision.
+
+**Considered.**
+- *Guessing "Lainnya" as before.* Free to build, but each bare amount paid a model call to
+  learn nothing, and it left a draft named "Lainnya" that the person had to fix. Worse, a
+  correction taught "lainnya" as a remembered word, so every later bare amount took that
+  category silently.
+- *Skipping only the model for a bare amount.* That would save the call but still save
+  nameless entries.
+- *Keeping the wait in each front end.* That means three copies (Python twice,
+  TypeScript once). Re-sending "name + amount" would also re-read numbers in the name
+  ("pulsa 3").
+- *A table of its own for waiting amounts.* It would need a migration, grants, row
+  security, retention and deletion, all of which a draft row already has.
+- *A model call for greetings.* It answers more warmly, but costs an agent run (and a
+  judge sample) for "halo". A fixed line in the person's language says what to do next, at
+  no cost.
+- *Not counting fixed replies against the daily question limit.* Left as is: the gate runs
+  before the router, and changing that is a separate decision.
