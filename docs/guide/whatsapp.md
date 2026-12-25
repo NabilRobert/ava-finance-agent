@@ -85,7 +85,8 @@ flowchart LR
    (`bot/setup.py: answers`, `AvaClient.save_setup`), then the currency question, then the
    time zone (Ava's `TIME_ZONE_CODES`, the currency's zone pre-picked by `CURRENCY_ZONES`
    and saved with the currency), then the welcome (`sign_up_lines.welcome`). A choice is its
-   number, its list line or its label. "nanti" keeps the defaults; an expense closes the
+   number, its list line or its label; a zone also answers to its offset ("GMT+7") or its
+   city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" keeps the defaults; an expense closes the
    setup and is recorded as usual; anything else gets the list again. Words:
    `setup_lines.py`; to add a step, extend `_options`, `question_text` and `STEP_COUNT`.
    **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
@@ -108,7 +109,7 @@ flowchart LR
    spellings: `/web`, `/new`, `/delete`), a photo, a number picking an amount, an entry or
    a question. **Help** (`help_list.py: help_text`, words in `help_lines.py`) lists every
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
-   "/..." message, which never reaches Ask. To add a word: add it to `Word` and `WORDS`,
+   message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
    to the profile text in `docs/deploy.md` if people should find it there. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
