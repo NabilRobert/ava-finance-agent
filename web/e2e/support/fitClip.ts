@@ -105,22 +105,35 @@ export function installFinders(settings: FitSettings): void {
  * confirm box, a button) around a piece of content, which it must not spill out of, even on
  * screen. Null when none is found before a box that clips (judged as cut off instead), for a
  * box placed over others on purpose (absolute or fixed: a menu, a badge), and while an
- * animation moves it (judged once settled). The page's own background doesn't count. */
+ * animation moves it (judged once settled). The page's own background doesn't count.
+ * "Moves it" includes an animation on a box further out that carries the content and its
+ * edge together (a page's blocks sliding in from More): a shared move can't open a gap
+ * between them, yet WebKit has measured one mid-slide (CI, /admin/activity: a segmented
+ * option 21px into the 32px push, outside its own track for one frame, inside it once
+ * settled). The settled frame still judges every spill. */
 export function installEdgeFinder(): void {
   const hasVisibleEdge = (style: CSSStyleDeclaration): boolean => {
     const hasBorder = parseFloat(style.borderLeftWidth) > 0 || parseFloat(style.borderRightWidth) > 0
     const isTransparent = style.backgroundColor === 'rgba(0, 0, 0, 0)' || style.backgroundColor === 'transparent'
     return hasBorder || !isTransparent || style.backgroundImage !== 'none'
   }
-  window.__fitEdgeOf = (node, moving) => {
-    if (node instanceof Element) {
-      const position = getComputedStyle(node).position
-      if (position === 'absolute' || position === 'fixed' || moving.has(node)) return null
+  const isMovedFromOutside = (edge: Element, moving: Set<Element>): boolean => {
+    for (let box = edge.parentElement; box && box !== document.body; box = box.parentElement) {
+      if (moving.has(box)) return true
     }
+    return false
+  }
+  const isPlacedOverOrMoving = (node: Element | Text, moving: Set<Element>): boolean => {
+    if (!(node instanceof Element)) return false
+    const position = getComputedStyle(node).position
+    return position === 'absolute' || position === 'fixed' || moving.has(node)
+  }
+  window.__fitEdgeOf = (node, moving) => {
+    if (isPlacedOverOrMoving(node, moving)) return null
     for (let box = node.parentElement; box && box !== document.body; box = box.parentElement) {
       const style = getComputedStyle(box)
       if (style.overflowX !== 'visible' || moving.has(box)) return null
-      if (hasVisibleEdge(style)) return box.getBoundingClientRect()
+      if (hasVisibleEdge(style)) return isMovedFromOutside(box, moving) ? null : box.getBoundingClientRect()
     }
     return null
   }
