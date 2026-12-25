@@ -345,6 +345,7 @@ Yosan adalah buku catatan uang yang kamu isi lewat chat, di WhatsApp, Telegram a
 • Catat: kopi 35rb, atau kirim foto struk
 • Draf: ya = simpan · ubah = edit · batal
 • Tanya: berapa belanja makan bulan ini?
+• topik baru = mulai pertanyaan dari awal
 • web = masuk ke aplikasi web
 • lapor = laporkan masalah
 • bantuan = semua perintah
@@ -354,7 +355,8 @@ Sudah punya akun? Kirim HUBUNGKAN <kode> dari halaman Akun.
 
 The wording matches the web's "What is Yosan" block (`WhatYosanIs`) and `web/src/lib/maker.ts`.
 
-Words it names: `ya`, `ubah`, `batal`, `web`, `lapor`, `bantuan`, `hapus data`, `hubungkan`.
+Words it names: `ya`, `ubah`, `batal`, `topik baru`, `web`, `lapor`, `bantuan`,
+`hapus data`, `hubungkan`.
 
 ## When something is wrong
 
