@@ -7,8 +7,10 @@ only through `ava_client`, like the bot and the web (D19). The service binds to 
 or the compose network only: WAHA is its one caller.
 """
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Final
 
 import httpx
 import typer
@@ -44,6 +46,9 @@ WAHA_START_WAIT_SECONDS = 30.0
 WAHA_START_RETRY_SECONDS = 1.0
 WEBHOOK_PATH = "/webhook"
 HEALTH_PATH = "/health"
+# httpx logs every request's URL at INFO, and WAHA's URLs carry the chat's LID or phone
+# number (/lids/pn/628...): kept to warnings, so turning on INFO elsewhere can't log them.
+HTTP_CLIENT_LOGGERS: Final = ("httpx", "httpcore")
 
 app = typer.Typer(no_args_is_help=True, help="Yosan's WhatsApp service, behind WAHA.")
 
@@ -143,9 +148,16 @@ def create_whatsapp_app(
     return whatsapp
 
 
+def quiet_http_client_logs() -> None:
+    """Keeps the HTTP clients' own logs to warnings and worse (no request URLs)."""
+    for name in HTTP_CLIENT_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
 @app.command()
 def run(host: str = "127.0.0.1", port: int = 8090) -> None:
     """Answers WhatsApp messages until stopped. Inside compose, WAHA reaches it by name."""
+    quiet_http_client_logs()
     provider = configure_tracing(SERVICE_NAME)
     try:
         whatsapp = create_whatsapp_app(WhatsAppSettings().checked())

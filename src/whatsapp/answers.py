@@ -6,6 +6,11 @@ out (src/bot/formatting.py) and rewritten in WhatsApp's marks. The question join
 person's Ask thread with the `whatsapp` channel, as Telegram's does with `telegram` (D37).
 Refusals are the bot's own lines (`bot.answers.refusal_line`), so a refusal added for
 Telegram reads the same here.
+
+The question carries the message's own idempotency key (IncomingMessage.request_key), so
+WAHA's retry of a message, or a second copy of it, gets the first answer back from Ava
+without running the model again: Ava then sends only the first answer's `done` event, its
+whole text in `answer`, and that is what is sent again.
 """
 
 from bot.answers import refusal_line
@@ -14,12 +19,19 @@ from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
 
 
-async def answer(context: ChatContext, user_id: str, question: str, voice: Voice) -> str:
+async def answer(
+    context: ChatContext, user_id: str, question: str, voice: Voice, request_key: str
+) -> str:
+    """`request_key` is the message's key for its question (IncomingMessage.request_key)."""
     pieces: list[str] = []
-    async for event in context.client.ask(user_id, question, channel=CHANNEL):
-        if event.get("type") == "text":
+    events = context.client.ask(user_id, question, channel=CHANNEL, idempotency_key=request_key)
+    async for event in events:
+        kind = event.get("type")
+        if kind == "text":
             pieces.append(str(event["text"]))
-        elif event.get("type") != "done":
+        elif kind == "done" and not pieces:  # a repeat: only the first answer's done event
+            pieces.append(str(event.get("answer") or ""))
+        elif kind != "done":
             return refusal_line(event.get("reason"), voice.bot)
     written = as_whatsapp(answer_text("".join(pieces), voice.bot))
     return written or voice.bot.answer_failed

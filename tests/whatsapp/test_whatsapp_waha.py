@@ -36,6 +36,8 @@ from ..support.whatsapp_fixtures import (
 )
 
 LID = "12345@lid"
+# A contact card as WhatsApp sends it: someone else's name and number (invented).
+CONTACT_CARD = "BEGIN:VCARD\nVERSION:3.0\nFN:Budi Contoh\nTEL;type=CELL:0812345678\nEND:VCARD"
 PHONE = "628120000021"
 PHONE_CHAT = f"{PHONE}@c.us"
 
@@ -87,13 +89,44 @@ def test_a_photos_caption_is_its_text() -> None:
     assert (message.text, message.has_media) == ("kopi 35rb", True)
 
 
-@pytest.mark.parametrize("mimetype", ["audio/ogg; codecs=opus", "image/webp", None])
-def test_media_that_says_it_is_not_a_photo_is_ignored(mimetype: str | None) -> None:
+@pytest.mark.parametrize("mimetype", ["audio/ogg; codecs=opus", "application/pdf"])
+def test_media_that_says_it_is_not_a_photo_is_ignored(mimetype: str) -> None:
+    assert read(photo_event(LID, "kopi 35rb", mimetype=mimetype)) is None
+
+
+@pytest.mark.parametrize("mimetype", ["image/jpeg", None])
+def test_a_photo_or_media_of_no_known_type_is_read_as_a_photo(mimetype: str | None) -> None:
     message = read(photo_event(LID, "kopi 35rb", mimetype=mimetype))
-    if mimetype is None or mimetype.startswith("image/"):
-        assert isinstance(message, IncomingMessage)
-    else:
-        assert message is None
+    assert isinstance(message, IncomingMessage)
+    assert message.has_media
+
+
+def test_a_sticker_is_ignored() -> None:
+    assert read(photo_event(LID, "", mimetype="image/webp")) is None
+
+
+def test_a_contact_card_is_ignored() -> None:
+    event = text_event(LID, "")
+    event["payload"]["vCards"] = [CONTACT_CARD]
+    assert read(event) is None
+
+
+def test_a_contact_cards_text_in_the_body_is_ignored() -> None:
+    assert read(text_event(LID, CONTACT_CARD)) is None
+
+
+def test_a_shared_location_is_ignored() -> None:
+    event = text_event(LID, "Warung Kopi, Jl. Contoh 1")
+    event["payload"]["location"] = {"latitude": -6.2, "longitude": 106.8}
+    assert read(event) is None
+
+
+def test_a_text_with_waha_s_empty_card_list_is_still_read() -> None:
+    event = text_event(LID, "makan 25rb")
+    event["payload"]["vCards"] = []
+    message = read(event)
+    assert isinstance(message, IncomingMessage)
+    assert message.text == "makan 25rb"
 
 
 def test_a_missing_from_me_is_malformed_rather_than_assumed() -> None:

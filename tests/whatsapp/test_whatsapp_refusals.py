@@ -41,7 +41,8 @@ class Context:
 async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
-    assert await answer(context, "person", "how much on coffee?", voice) == getattr(voice.bot, line)
+    refused = await answer(context, "person", "how much on coffee?", voice, "whatsapp:ask:key")
+    assert refused == getattr(voice.bot, line)
 
 
 @pytest.mark.parametrize(

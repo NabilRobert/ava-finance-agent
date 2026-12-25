@@ -3,17 +3,20 @@ WAHA only once "ya" saves it, and a photo that can't be fetched leaves the entry
 
 from sqlalchemy import Table, func, select
 
-from ava.content.tables import attachments, ledger_entries
+from ava.content.chat_tables import chat_messages
+from ava.content.tables import attachments, entry_drafts, ledger_entries
 from bot import replies
 from whatsapp.lines import ID
 
 from ..conftest import Databases
 from ..support.ava_client import jpeg
-from ..support.whatsapp_fixtures import photo_event
+from ..support.whatsapp_fixtures import photo_event, text_event
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import Talk, talk
 
 RECEIPT = jpeg(400, 300)
+# A contact card as WhatsApp sends it: someone else's name and number (invented).
+CONTACT_CARD = "BEGIN:VCARD\nVERSION:3.0\nFN:Budi Contoh\nTEL;type=CELL:0812345678\nEND:VCARD"
 
 
 async def _count(databases: Databases, table: Table) -> int:
@@ -86,3 +89,24 @@ async def test_a_file_that_is_not_a_photo_gets_no_reply(databases: Databases) ->
         heard = await chat.send(photo_event(lid, "kopi 35rb", "application/pdf"))
     assert heard == []
     assert await _count(databases, ledger_entries) == 0
+
+
+async def test_a_sticker_gets_no_reply_and_keeps_nothing(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        heard = await chat.send(photo_event(lid, "", "image/webp"))
+    assert heard == []
+    assert await _count(databases, entry_drafts) == 0
+    assert await _count(databases, chat_messages) == 0
+
+
+async def test_a_contact_card_gets_no_reply_and_keeps_nothing(databases: Databases) -> None:
+    """Kept, a card would put someone else's name and number in the person's Ask thread."""
+    _, lid = await connected_person(databases.app)
+    card = text_event(lid, CONTACT_CARD)
+    card["payload"]["vCards"] = [CONTACT_CARD]
+    async with talk(databases.app) as chat:
+        heard = await chat.send(card)
+    assert heard == []
+    assert await _count(databases, entry_drafts) == 0
+    assert await _count(databases, chat_messages) == 0
