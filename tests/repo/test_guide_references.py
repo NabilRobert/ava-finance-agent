@@ -21,7 +21,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GUIDES = [ROOT / "docs" / "guide.md", *sorted((ROOT / "docs" / "guide").glob("*.md"))]
 # Where referenced code lives; build output, dependencies and caches are left out.
-CODE_FOLDERS = ("src", "web/src", "web/scripts", "web/tests", "ops", "transform", "scripts")
+CODE_FOLDERS = (
+    "src",
+    "web/src",
+    "web/scripts",
+    "web/tests",
+    "web/e2e",
+    "tests/support",
+    "ops",
+    "transform",
+    "scripts",
+)
 CODE_SUFFIXES = (".py", ".ts", ".vue", ".sql", ".yaml", ".yml", ".sh", ".js")
 # Found stale at 21ab711, when this test was added: names renamed, moved or gone.
 KNOWN_STALE = frozenset(

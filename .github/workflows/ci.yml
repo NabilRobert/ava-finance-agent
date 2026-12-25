@@ -23,7 +23,9 @@ jobs:
           # A throwaway server for the tests only, never real data.
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
-          - 55450:5432
+          # Below 32768, outside Linux's ephemeral range (32768-60999): 55450, the local port,
+          # sometimes clashed there with an outgoing connection and the service never started.
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
@@ -31,7 +33,7 @@ jobs:
           --health-retries 10
     env:
       AVA_REQUIRE_DB: "1"
-      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:55450/postgres
+      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:15432/postgres  # the port above
       GITLEAKS_VERSION: "8.30.1"
     steps:
       - uses: actions/checkout@v4
@@ -132,6 +134,68 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run check
+
+  # The sign-in journeys (web/e2e) in real browsers, Chromium and WebKit: the built page
+  # against Ava and the web back end, started by web/e2e/stack.py with a fake email sender,
+  # on a throwaway Postgres. Telegram and Turnstile are stood in, so the run calls no one.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          # A throwaway server for the journeys only, never real data.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          # Below 32768, outside Linux's ephemeral range (32768-60999): 55450, the local port,
+          # sometimes clashed there with an outgoing connection and the service never started.
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:15432/postgres  # the port above
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+      - run: uv sync --locked --python 3.12 --extra bigquery
+        working-directory: .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # The browsers are cached by Playwright's version; the system libraries they need
+      # are installed either way, since the cache holds only ~/.cache/ms-playwright.
+      - name: Playwright's version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+      - run: npm run e2e
+      # The traces of failed journeys, to open with `npx playwright show-trace`.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces
+          path: web/e2e/results/
+          retention-days: 7
 
   # The BigQuery setup (ADR-001): formatted and valid. No plan or apply here,
   # since CI has no Google sign-in; Arthur applies it from his machine.

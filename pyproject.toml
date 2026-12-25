@@ -139,8 +139,8 @@ max-complexity = 10
 "src/pipeline/orchestration/assets.py" = ["TID251"]
 
 [tool.pyright]
-include = ["src", "tests", "migrations", "scripts"]
-strict = ["src", "tests"]
+include = ["src", "tests", "migrations", "scripts", "web/e2e"]
+strict = ["src", "tests", "web/e2e"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"

@@ -30,6 +30,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/whatsapp/` | Yosan on WhatsApp behind WAHA: a signed webhook, typed words for the bot's buttons, the bot's own lines and cards, replies only, and the ban watch ([flow](docs/guide.md#the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72)) |
 | `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Yosan's API behind it; its routes are in `routes/`, one module per area |
 | `src/ava_client/` | The one client the front ends (bot, web, WhatsApp) use to call Yosan's API |
+| `web/e2e/` | The browser journeys (Playwright) through sign-in and sign-up, and the launcher that starts Ava and the web back end for them with a fake email sender ([how](docs/guide/e2e.md)) |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Assets, Sheet, Businesses, Activity, Admin, Account, More, About and Terms, in Indonesian, English or Japanese; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Yosan would record it, and people with entries for Yosan's real runs |
 | `src/evals/` | The offline suite: questions with known answers, asked of a real Yosan and graded (Inspect AI, D34); `make evals` |
@@ -76,6 +77,7 @@ For development:
 make test-db   # a throwaway Postgres on localhost:55450
 uv sync
 make check     # what CI runs: commit messages, secrets, lint, types, tests
+cd web && npm run e2e   # the browser journeys, Chromium only (CI adds WebKit)
 ```
 
 To fill a database and ingest it by hand, copy `.env.example` to `.env`,
