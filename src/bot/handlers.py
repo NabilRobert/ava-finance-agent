@@ -22,6 +22,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
 from ava.people.businesses import INVITE_TOKEN_BYTES
+from ava_client.whatsapp import WhatsAppConnectionJson
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
@@ -35,7 +36,7 @@ from bot.frozen import is_frozen, is_frozen_response
 from bot.lines import Lines
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
-from bot.whatsapp_connect import connect_button
+from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 # A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
@@ -140,10 +141,16 @@ async def on_delete(message: Message, context: BotContext) -> None:
     await approved_user(message.from_user, message, context)  # says why not
 
 
-async def on_help(message: Message) -> None:
-    """`/help`: what the bot does and its commands, for people already let in."""
-    help_message = layout.help_message(replies.lines_for(message.from_user))
-    await message.answer(**sendable(help_message))
+async def on_help(message: Message, context: BotContext, user_id: str) -> None:
+    """`/help`: what the bot does and its commands, for people already let in, and that Yosan
+    is on WhatsApp too while it has a number."""
+    lines = replies.lines_for(message.from_user)
+    whatsapp = whatsapp_too(await read_connection(context, user_id), lines, "help")
+    # No preview card for the wa.me link: the help is a list, not an invitation.
+    await message.answer(
+        **sendable(layout.help_message(lines, whatsapp)),
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
 
 
 async def on_new_topic(message: Message, context: BotContext, user_id: str) -> None:
@@ -157,29 +164,33 @@ async def on_new_topic(message: Message, context: BotContext, user_id: str) -> N
         await message.answer(lines.frozen)
 
 
-async def _web_buttons(
-    context: BotContext, user_id: str, code: str, lines: Lines
+def _web_buttons(
+    code: str, connection: WhatsAppConnectionJson | None, lines: Lines
 ) -> InlineKeyboardMarkup:
     """Copy code, and under it Connect WhatsApp when there is one to offer."""
     rows = replies.copy_code_button(code, lines).inline_keyboard
-    whatsapp = await connect_button(context, user_id, lines)
+    whatsapp = connect_button(connection, lines)
     if whatsapp is not None:
         rows = [*rows, *whatsapp.inline_keyboard]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 async def on_web(message: Message, context: BotContext, user_id: str) -> None:
-    """A one-time link and code that sign this person in on the web app (D30, 2.2), and a
-    button to connect WhatsApp while it's on and not yet connected (D71).
+    """A one-time link and code that sign this person in on the web app (D30, 2.2), and,
+    while Yosan has a WhatsApp number, its chat link, with a button to connect it until
+    connected (D71).
 
     Protected: Telegram won't let it be forwarded, saved or copied as a message, so it
     stays in this chat. Another device sends /web from there."""
     link = await context.client.signin_link(user_id)
     lines = replies.lines_for(message.from_user)
+    connection = await read_connection(context, user_id)
+    text = replies.signin_link(context.web_url, link, lines)
+    whatsapp = whatsapp_too(connection, lines, "web")
     await message.answer(
-        replies.signin_link(context.web_url, link, lines),
+        text if whatsapp is None else f"{text}\n\n{whatsapp}",
         parse_mode=None,
-        reply_markup=await _web_buttons(context, user_id, link.code, lines),
+        reply_markup=_web_buttons(link.code, connection, lines),
         protect_content=True,
         # Telegram would open the link to draw a preview; the page needs the code anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),

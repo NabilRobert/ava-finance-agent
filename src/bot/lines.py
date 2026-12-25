@@ -33,6 +33,10 @@ class Lines:
     connect_whatsapp_button: str  # under /web's link, while WhatsApp is on (D71)
     whatsapp_code: str  # {code} {minutes} {link}
     whatsapp_off: str
+    # Under /help and /web while Yosan has a WhatsApp number (bot/whatsapp_connect.py).
+    whatsapp_too: str  # {link}: Yosan's chat, nothing typed
+    whatsapp_connect_first_help: str  # not connected yet: how to, from /help
+    whatsapp_connect_first_web: str  # not connected yet: the button under /web
     join_requested: str
     already_member: str
     invite_invalid: str
