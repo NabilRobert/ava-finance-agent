@@ -10,13 +10,17 @@ saves; the chats just shown the agreement, with its version and language, so the
 or "ya" accepts what they saw (D89); the people just asked whether to delete everything; a
 report being written, step by step (D98); a draft being edited after "ubah" (D109); the
 first setup's open question after "setuju" (D110); the chats shown the newcomer guide and
-when, so a stranger's next messages get a short reminder (D110); and the message ids
-already answered, so WAHA sending a message twice gets one reply.
-Every dict is bounded (`keep_newest`), so a flood can't grow memory.
+when, so a stranger's next messages get a short reminder (D110); the message ids already
+answered, so WAHA sending a message twice gets one reply; and a lock per person, so one
+chat's messages are handled one at a time.
+Every dict is bounded (`keep_newest`), so a flood can't grow memory; the locks are kept
+only while a message holds or waits for one.
 """
 
+import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
@@ -114,6 +118,16 @@ class SetupQuestion:
 
 
 @dataclass
+class PersonTurn:
+    """One person's lock, and how many of their messages hold it or wait for it."""
+
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # Counted before the wait starts, so a lock just released to a waiter isn't dropped:
+    # a new lock then would let that person's next message run beside the waiter.
+    users: int = 0
+
+
+@dataclass
 class ChatState:
     clock: Callable[[], float] = time.monotonic
     drafts: dict[str, OpenDraft] = field(default_factory=dict[str, OpenDraft])
@@ -199,6 +213,29 @@ class ChatState:
 
     def mark_seen(self, message_id: str) -> None:
         keep_newest(self.seen, message_id, None, MAX_SEEN_MESSAGES)
+
+    def forget_seen(self, message_id: str) -> None:
+        """Handling failed: WAHA sends the message again, and that copy is answered."""
+        self.seen.pop(message_id, None)
+
+    # One lock per person (by WhatsApp id), so two messages from one chat never interleave:
+    # a "batal" arriving while an edit awaits Ava would otherwise be undone by it. A lock
+    # lives only while a message holds or waits for it, which bounds the dict by the
+    # messages in flight and never drops a lock in use (keep_newest could).
+    turns: dict[str, PersonTurn] = field(default_factory=dict[str, PersonTurn])
+
+    @asynccontextmanager
+    async def one_at_a_time(self, whatsapp_id: str) -> AsyncGenerator[None]:
+        """Holds this person's lock: their other messages wait until this one is done."""
+        turn = self.turns.setdefault(whatsapp_id, PersonTurn())
+        turn.users += 1
+        try:
+            async with turn.lock:
+                yield
+        finally:
+            turn.users -= 1
+            if turn.users == 0:
+                del self.turns[whatsapp_id]
 
     # The first setup (D43 on WhatsApp), by user id, while one of its questions is open.
     # A restart forgets it, and the person goes on with what was saved and the defaults.
