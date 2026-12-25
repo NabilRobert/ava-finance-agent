@@ -19,7 +19,6 @@ minutes (chat_state.py); a photo, a new draft or saving ends it.
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ava.parsing.amount import Currency
 from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges, JsonObject
 from bot import layout
@@ -160,7 +159,7 @@ async def reply_in_edit(
     open_draft = context.state.drafts.get(user_id)
     if editing is None or open_draft is None:
         return None
-    currency = Currency(open_draft.currency)
+    currency = open_draft.currency
     if editing.is_follow_up and not is_quick_fix(text, currency):
         context.state.forget_edit(user_id)
         return None

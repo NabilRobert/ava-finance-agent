@@ -114,7 +114,7 @@ class SetupQuestion:
 
     asked_at: float
     language: Language  # the questions' language: the agreement's, then the one chosen
-    choices: tuple[str, ...] = ()  # in bot/setup.py's order: the language, then the currency
+    choices: tuple[str, ...] = ()  # bot/setup.py's order: language, currency, time zone
 
 
 @dataclass
