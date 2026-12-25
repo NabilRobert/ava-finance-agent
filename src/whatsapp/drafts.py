@@ -65,6 +65,8 @@ def _card(draft: Mapping[str, object], entry: CardEntry, voice: Voice) -> str:
 
 def _why_not(draft: Mapping[str, object], voice: Voice) -> str | None:
     """Why a message has no draft, as the bot says it; None for nothing worth saying."""
+    if isinstance(draft.get("detail"), list):  # FastAPI's 422 for a request Ava can't take
+        return voice.own.not_read  # never silence, whatever the reason (bug hunt 115)
     if draft.get("status") == "sensitive_number":
         return voice.bot.sensitive
     if draft.get("status") == "unreadable":

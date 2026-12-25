@@ -58,3 +58,12 @@ def test_a_refused_entry_gets_the_bots_line_for_its_reason(reason: str, line: st
     context = cast(ChatContext, Context(RefusingAva(reason)))
     refused = {"status": "refused", "reason": reason}
     assert shown_draft(context, "person", refused, voice, None) == [getattr(voice.bot, line)]
+
+
+def test_any_other_422_from_ava_gets_a_reply_not_silence() -> None:
+    """FastAPI's validation answer names no status: the person still hears that nothing was
+    saved (bug hunt 115)."""
+    voice = voice_for("id")
+    context = cast(ChatContext, Context(RefusingAva("any")))
+    refused = {"detail": [{"type": "string_too_long", "loc": ["body", "text"]}]}
+    assert shown_draft(context, "person", refused, voice, None) == [voice.own.not_read]
