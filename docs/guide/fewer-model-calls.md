@@ -113,7 +113,7 @@ The lines are `ask/prompts.py: SMALL_TALK_LINES`. Telegram reads the help word t
 `ask/answer.py` hands no small-talk reply to the judge (`metadata/vocabulary.py: SMALL_TALK_ROUTES`);
 refusals are still sampled, and count toward the 30 questions a day like any question.
 Only small talk skips the daily check and isn't counted: each question's route is kept in
-`request_routes` (migration 0069), which `limits/rate_limits.py: questions_asked_today`
+`request_routes` (migration 0070), which `limits/rate_limits.py: questions_asked_today`
 reads. The judge checks the person's fair share of the day's budget (`judge.py:
 _may_spend`) and reads a bounded prompt (`judge.py: question_to_judge`): a fixed line's
 question alone, cut to 300 characters; a model answer's question cut to 1,000 characters

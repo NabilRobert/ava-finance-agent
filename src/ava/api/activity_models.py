@@ -116,7 +116,7 @@ class RequestActivityResponse(BaseModel):
     started_at: datetime
     latency_ms: int | None  # None while it hasn't finished
     trace_id: str | None  # None when no trace was recorded
-    channel: ChatChannel | None  # where it came in; None: not known (from before migration 0068)
+    channel: ChatChannel | None  # where it came in; None: not known (from before migration 0069)
     who: str | None  # a short tag from the user id; None once the person was deleted
     person: ShownPersonResponse | None  # None unless they may show by name
     for_business: bool

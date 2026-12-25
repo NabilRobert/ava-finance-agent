@@ -8,13 +8,13 @@ apart needs the route kept with each question; Ava writes a row here when a ques
 admitted (src/ava/ask/answer.py: prepare).
 
 Its own table, not a column on `requests`, for the reason `request_channels` is one
-(migration 0068): the ingest freezes the columns of the tables it reads. The pipeline's
+(migration 0069): the ingest freezes the columns of the tables it reads. The pipeline's
 login gets no grant here. Older questions get no row and count, as they always did.
 
 Written by hand.
 
-Revision ID: 0069
-Revises: 0068
+Revision ID: 0070
+Revises: 0069
 """
 
 from collections.abc import Sequence
@@ -22,8 +22,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0069"
-down_revision: str | None = "0068"
+revision: str = "0070"
+down_revision: str | None = "0069"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -60,7 +60,7 @@ def upgrade() -> None:
         sa.Column("route", sa.String(40), nullable=False),
         sa.CheckConstraint(f"route IN ({LISTED})", name="request_route"),
     )
-    # DELETE as for request_channels (0068): an owner's deletion cascades from requests.
+    # DELETE as for request_channels (0069): an owner's deletion cascades from requests.
     op.execute("GRANT SELECT, INSERT, DELETE ON request_routes TO ava_app")
 
 

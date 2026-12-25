@@ -1,4 +1,4 @@
-"""Each request's channel on Yosan at work and the Logs page (migration 0068): the client
+"""Each request's channel on Yosan at work and the Logs page (migration 0069): the client
 service names it on every call (src/ava/request/channel.py), the request keeps it, and
 the list can be cut to one channel."""
 

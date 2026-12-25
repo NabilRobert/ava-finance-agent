@@ -10,7 +10,7 @@ from enum import StrEnum
 
 class ChatChannel(StrEnum):
     """Where a person spoke to Yosan: the Ask thread's channels (D37), and since migration
-    0068 also the channel each request came in by (`request_channels`)."""
+    0069 also the channel each request came in by (`request_channels`)."""
 
     TELEGRAM = "telegram"
     WEB = "web"
@@ -19,7 +19,7 @@ class ChatChannel(StrEnum):
 
 class Route(StrEnum):
     """Which path Ask's router sent a question down (ask/router.py, D64); kept per question
-    in `request_routes` since migration 0069, so the daily count can leave small talk out."""
+    in `request_routes` since migration 0070, so the daily count can leave small talk out."""
 
     AGENT = "agent"
     SECRETS = "secrets"

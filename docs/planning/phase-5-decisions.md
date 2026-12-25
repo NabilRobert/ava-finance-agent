@@ -4220,7 +4220,7 @@ fixed replies too, grading code's own words.
   runs before the daily check; small talk skips it and isn't counted. Every other
   question counts and is refused past the limit as before, fixed refusals included
   (`limits/rate_limits.py: questions_asked_today`). Each admitted question keeps its route
-  in `request_routes` (migration 0069; its own table for the reason `request_channels` is
+  in `request_routes` (migration 0070; its own table for the reason `request_channels` is
   one), so the count can tell small talk apart.
   - *Why refusals count:* an earlier version let every fixed line off, and the bug hunter
     (114 re-check) showed 43 long refusals, each judged, spending $1.49 of a $1.43 daily

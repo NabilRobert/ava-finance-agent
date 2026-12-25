@@ -114,7 +114,7 @@ async def questions_asked_today(
 
 
 def _is_small_talk() -> Exists:
-    """The router sent the question to small talk (request_routes, since migration 0069)."""
+    """The router sent the question to small talk (request_routes, since migration 0070)."""
     return exists().where(
         request_routes.c.request_id == requests.c.request_id,
         request_routes.c.route.in_(SMALL_TALK_ROUTES),

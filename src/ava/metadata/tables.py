@@ -151,11 +151,11 @@ grades = Table(
     CheckConstraint("score IS NULL OR score BETWEEN 1 AND 5", name="score_one_to_five"),
 )
 
-# Where each request came in (migration 0068), for Yosan at work's channel tag. Its own
+# Where each request came in (migration 0069), for Yosan at work's channel tag. Its own
 # table, not a column on `requests`: the ingest freezes the columns of the tables it reads
 # (pipeline/ingest/run.py), so a new column there stops it, and the warehouse needs no
 # channel. Like grades, the ingest doesn't read it. A request with no row here has no known
-# channel: from before 0068 with no Ask exchange naming it, or started with no caller.
+# channel: from before 0069 with no Ask exchange naming it, or started with no caller.
 request_channels = Table(
     "request_channels",
     metadata,
@@ -169,7 +169,7 @@ request_channels = Table(
 )
 
 # Which path Ask's router took for each question (D112): the daily count leaves small talk
-# out. Its own table for the reason request_channels is one (migration 0069).
+# out. Its own table for the reason request_channels is one (migration 0070).
 request_routes = Table(
     "request_routes",
     metadata,

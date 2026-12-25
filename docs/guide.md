@@ -551,7 +551,7 @@ them, it reports what it finds.
   has already run, the ingest refuses it: `FROZEN_COLUMNS` in
   `src/pipeline/ingest/run.py` freezes the columns dlt already knows. So plan the
   pipeline's side first. For data only Yosan reads, a table beside it that the ingest
-  doesn't read avoids that (`request_channels`, migration 0068).
+  doesn't read avoids that (`request_channels`, migration 0069).
 - **Add a request kind, status, step or error:** edit
   `src/ava/metadata/vocabulary.py`, then add a migration that replaces the
   column's CHECK constraint (see `migrations/versions/0002_*.py`).

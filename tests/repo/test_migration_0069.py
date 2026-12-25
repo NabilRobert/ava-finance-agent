@@ -1,4 +1,4 @@
-"""Migration 0068's backfill on a copy of the test database: a request from before it gets
+"""Migration 0069's backfill on a copy of the test database: a request from before it gets
 the channel of the Ask exchange that names it (as its request, or as the save of its
 draft), and a request no exchange names gets no channel, "not known"."""
 
@@ -58,16 +58,16 @@ async def _channels(database: str) -> dict[uuid.UUID, str | None]:
         await engine.dispose()
 
 
-def test_0068_gives_old_requests_their_exchange_s_channel_and_leaves_the_rest_unknown(
+def test_0069_gives_old_requests_their_exchange_s_channel_and_leaves_the_rest_unknown(
     template_database: str,
 ) -> None:
-    name = f"ava_0068_{uuid.uuid4().hex[:8]}"
+    name = f"ava_0069_{uuid.uuid4().hex[:8]}"
     create = f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner'
     asyncio.run(run_as_admin(create))
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     try:
-        command.downgrade(config, "0067")
+        command.downgrade(config, "0068")
         asyncio.run(_run(name, SEED))
         command.upgrade(config, "head")
         channels = asyncio.run(_channels(name))

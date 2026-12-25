@@ -58,7 +58,7 @@ sequenceDiagram
 
 ## Older requests
 
-Migration `migrations/versions/0068_request_channel.py` makes the table and fills it for
+Migration `migrations/versions/0069_request_channel.py` makes the table and fills it for
 requests from before. Each one gets the channel of the Ask exchange (`chat_messages`) that
 names it, either as its own request or as the save of its draft. A receipt, a holding or a
 web-form draft from before left no record of where it came from, so it gets no row
@@ -95,4 +95,4 @@ channel, so `request_channels` sits beside `requests`, unread by the ingest, lik
 | Channel | Where a request came in: Telegram, WhatsApp or Web | `ChatChannel` in `src/ava/metadata/vocabulary.py` |
 | `X-Ava-Channel` | The header each front end puts on every call to Ava, naming its channel | `src/ava_client/channel.py`, `src/ava/request/channel.py` |
 | Context variable | A value Python keeps per task, so each call sees only its own; here, the call's channel | `src/ava/request/channel.py: _channel` |
-| Unknown | A request with no recorded channel: from before migration 0068 with no Ask exchange naming it, or started by Ava itself | `ChannelTag.vue` |
+| Unknown | A request with no recorded channel: from before migration 0069 with no Ask exchange naming it, or started by Ava itself | `ChannelTag.vue` |

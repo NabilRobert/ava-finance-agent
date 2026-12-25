@@ -89,7 +89,7 @@ class RequestRow:
     trace_id: str | None
     started_at: datetime
     latency_ms: float | None  # None while it hasn't finished
-    channel: ChatChannel | None  # None: not known (from before migration 0068, or no caller)
+    channel: ChatChannel | None  # None: not known (from before migration 0069, or no caller)
 
 
 # A statement of RequestRow's columns, in its order, as SQLAlchemy types it.
