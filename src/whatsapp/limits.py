@@ -13,6 +13,10 @@ had before D67 moved Telegram to Telegram's own limits:
   a place in the shared minute, so it never holds one while waiting;
 - a chat no account has connected gets at most 3 replies per 10 minutes (the bot's
   NewcomerLimit), and all of them together half the replies, then silence;
+- a chat WAHA knows no LID for yet is told to wait and send again at most once in 10
+  minutes (NO_LID_NOTICES), and each counts toward the strangers' half: WAHA may never learn
+  that LID, so a chat retrying "setuju" can neither loop on replies nor use up the share
+  real newcomers need (bug hunt 115);
 - a chat may send 5 wrong connect codes an hour (a code is 6 digits, so guessing one is
   slow), then gets one "too many" reply an hour; those replies count toward the strangers'
   half too, so many numbers sending made-up codes can't crowd out connected people.
@@ -44,6 +48,7 @@ CHAT_SHARE_PER_MINUTE: Final = REPLIES_PER_MINUTE // 2  # one chat's most, as AL
 CHAT_SHARE: Final = RateLimitItemPerMinute(CHAT_SHARE_PER_MINUTE)
 WRONG_CODES: Final = RateLimitItemPerHour(5)
 TOO_MANY_NOTICES: Final = RateLimitItemPerHour(1)
+NO_LID_NOTICES: Final = RateLimitItemPerMinute(1, multiples=10)  # one "wait" per 10 minutes
 SHORTEST_WAIT_SECONDS: Final = 0.05  # never spin on a window that is just about to open
 
 
@@ -100,6 +105,16 @@ class ChatLimits:
         if not self.codes.hit(TOO_MANY_NOTICES, "notice", whatsapp_id):
             return False
         return self.may_answer_a_wrong_code()
+
+    def may_say_wait_for_lid(self, whatsapp_id: str) -> bool:
+        """This chat's "wait, then send again", while WAHA has no LID for it: one per 10
+        minutes, and only while the strangers' share has room, which it then takes."""
+        strangers = self.strangers
+        if not strangers.limiter.test(strangers.all_newcomers, "all"):
+            return False
+        if not self.codes.hit(NO_LID_NOTICES, "no_lid", whatsapp_id):
+            return False
+        return strangers.limiter.hit(strangers.all_newcomers, "all")
 
     def may_answer_a_wrong_code(self) -> bool:
         """Counts a wrong-code reply toward the strangers' total only: the wrong-code limits

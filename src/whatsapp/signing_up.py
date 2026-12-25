@@ -120,16 +120,38 @@ def _summary(voice: Voice, version: int, url: str, is_renewal: bool) -> str:
     return f"*{renewed}*\n{change}\n\n{points}" if change else f"*{renewed}*\n{points}"
 
 
+def _refused(
+    context: ChatContext, sender: Sender, shown: AgreementShown, status: str
+) -> list[str] | None:
+    """What a "setuju" Ava turned down hears; None when it wasn't turned down."""
+    voice = Voice(shown.language)
+    if status == "blocked":
+        return []  # listed after the summary was shown (D91): nothing kept, nothing said
+    if status == "taken":
+        return [voice.sign_up.taken.format(connect=voice.word(Word.CONNECT).upper())]
+    if status == "no_lid":
+        context.state.show_agreement(sender.whatsapp_id, shown)  # the next "setuju" retries
+        return wait_for_lid(context, sender, voice)
+    return None
+
+
+def wait_for_lid(context: ChatContext, sender: Sender, voice: Voice) -> list[str]:
+    """WAHA knows no LID for this chat yet, so nothing is kept (bug hunt 115): "wait, then
+    send again", within its own limit; silence past it."""
+    if context.limits.may_say_wait_for_lid(sender.whatsapp_id):
+        return [voice.sign_up.no_lid_yet]
+    return []
+
+
 async def accept(context: ChatContext, sender: Sender, shown: AgreementShown) -> list[str]:
     """ "setuju" after the summary: a new account, or the newer version accepted."""
     voice = Voice(shown.language)
     signed = await context.whatsapp.sign_up((sender.whatsapp_id, sender.phone), shown)
     if signed["http_status"] == CONFLICT:
         return await show_agreement(context, sender, shown.language)
-    if signed["status"] == "blocked":
-        return []  # listed after the summary was shown (D91): nothing kept, nothing said
-    if signed["status"] == "taken":
-        return [voice.sign_up.taken.format(connect=voice.word(Word.CONNECT).upper())]
+    refused = _refused(context, sender, shown, signed["status"])
+    if refused is not None:
+        return refused
     if shown.is_terms_only:
         return [voice.sign_up.terms_accepted]  # the agreement they had adds no new row
     accepted = voice.sign_up.accepted.format(version=shown.version)

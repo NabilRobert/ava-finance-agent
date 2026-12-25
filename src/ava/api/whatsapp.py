@@ -11,7 +11,7 @@ DELETE /v1/people/{user_id}/whatsapp         disconnect it
 For the WhatsApp service, about a chat:
 POST   /v1/whatsapp/claims                   "HUBUNGKAN <code>": whose account, masked
 POST   /v1/whatsapp/confirmations            "YA": connect the chat that claimed a code
-POST   /v1/whatsapp/people                   the person behind a chat (moving it onto its LID)
+POST   /v1/whatsapp/people                   the person behind a chat, by its own id
 POST   /v1/whatsapp/sign-ups                 "setuju": a stranger's account opens, or a
                                              connected person's newer agreement is accepted (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
@@ -19,7 +19,8 @@ POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes, report replies, 
                                           password change and the changed-terms notice
                                           owed to them, now told (D89, D98, D92, D106)
 
-No route returns a person's phone number: the admin never sees it, and the person needn't.
+No route here returns a person's phone number: the admin never sees it, and the person
+needn't. The service's startup clean-up (whatsapp_rekey.py) is the one exception.
 """
 
 import uuid
@@ -183,7 +184,8 @@ async def _is_blocked_chat(request: Request, connection: AsyncConnection, body: 
 
 @router.post("/v1/whatsapp/claims", response_model=ClaimResponse)
 async def claim(request: Request, body: ClaimBody) -> ClaimResponse:
-    """`status` ask, unknown, taken, or blocked (the service stays silent)."""
+    """`status` ask, unknown, taken, no_lid (WAHA knows no LID for the chat yet: nothing is
+    kept, send again later) or blocked (the service stays silent)."""
     async with state_of(request).engine.begin() as connection:
         if await _is_blocked_chat(request, connection, body):
             return ClaimResponse(status=ClaimStatus.BLOCKED, account=None)
@@ -242,7 +244,8 @@ async def summary(request: Request, user_id: uuid.UUID) -> WhatsAppSummaryRespon
 async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
     """`status` is joined (a new person, let in), known (the chat already has an account,
     whose acceptance is now recorded), taken (its phone is on another account, which
-    connects it with a code instead) or blocked (D91: nothing is kept)."""
+    connects it with a code instead), no_lid (WAHA knows no LID for the chat yet: nothing
+    is kept) or blocked (D91: nothing is kept)."""
     signing = Signing(body.chat(), body.accepted_version, body.terms_version, body.language)
     try:
         async with state_of(request).engine.begin() as connection:

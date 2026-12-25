@@ -45,7 +45,7 @@ class WhatsAppConnectionJson(TypedDict):
 class ClaimJson(AnsweredJson):
     """Whose account a "HUBUNGKAN <code>" connects (Ava's ClaimResponse)."""
 
-    status: Literal["ask", "unknown", "taken", "blocked"]
+    status: Literal["ask", "unknown", "taken", "no_lid", "blocked"]
     account: str | None  # the masked account when status is ask; None otherwise
 
 
@@ -85,7 +85,7 @@ def is_connected(person: UnconnectedChatJson | ChatPersonJson) -> TypeGuard[Chat
 class SignUpJson(AnsweredJson):
     """What a "setuju" did (Ava's SignUpResponse)."""
 
-    status: Literal["joined", "known", "taken", "blocked"]
+    status: Literal["joined", "known", "taken", "no_lid", "blocked"]
     user_id: str | None  # None when taken or blocked
 
 
@@ -189,8 +189,9 @@ class WhatsApp:
         return summary
 
     async def sign_up(self, chat: tuple[str, str | None], shown: SignUpShown) -> SignUpJson:
-        """A "setuju" (D89) from (whatsapp id, phone): `status` joined, known or taken; 409
-        when the agreement or WhatsApp's clauses shown are old."""
+        """A "setuju" (D89) from (whatsapp id, phone): `status` joined, known, taken or no_lid
+        (WAHA knows no LID for the chat yet); 409 when the agreement or WhatsApp's clauses
+        shown are old."""
         whatsapp_id, phone = chat
         body = {
             "whatsapp_id": whatsapp_id,
