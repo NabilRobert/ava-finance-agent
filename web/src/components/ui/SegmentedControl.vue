@@ -3,9 +3,10 @@
 // the chosen option on the brand colour. dense is the small track (currency, language,
 // Account rows: 32px options); stretch fills the width with equal options; onBrand sits
 // on the brand colour (Home's business header): a faint track, the choice in the light ink.
-// Arrow keys move the choice, as a radio group should. Stretched options may wrap their
-// label onto two lines (a minimum height, not a fixed one), so larger text on a phone
-// doesn't push the last option off screen.
+// Arrow keys move the choice, as a radio group should. On a phone, stretched options may
+// shrink and wrap their label onto two lines (a minimum height, not a fixed one), so larger
+// text doesn't push the last option off screen. On a desktop they keep one line at the fixed
+// height, as the boards draw them: an admin filter's "Members 0" never breaks.
 import type { Option } from '@/lib/options'
 import { stepChoice } from '@/lib/radioGroup'
 
@@ -51,8 +52,10 @@ function step(offset: number, event: KeyboardEvent): void {
       class="flex items-center justify-center transition-colors duration-(--dur-ui)"
       :class="[
         dense ? 'rounded-[11px] px-2.5 text-[13px]' : 'rounded-xl px-4 text-sm',
-        stretch ? 'min-w-0 flex-1 text-center leading-tight max-md:px-2' : 'whitespace-nowrap',
-        stretch ? (dense ? 'min-h-8' : 'min-h-9') : dense ? 'h-8' : 'h-9',
+        stretch
+          ? 'flex-1 max-md:min-w-0 max-md:px-2 max-md:text-center max-md:leading-tight md:whitespace-nowrap'
+          : 'whitespace-nowrap',
+        stretch ? (dense ? 'min-h-8 md:h-8' : 'min-h-9 md:h-9') : dense ? 'h-8' : 'h-9',
         choiceLook(model === option.value),
       ]"
       @click="model = option.value"
