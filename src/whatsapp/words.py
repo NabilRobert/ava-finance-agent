@@ -4,10 +4,11 @@ WAHA's reply buttons don't work, so every button becomes a word: "ya" saves the 
 "ubah" edits it, "batal" drops it (W1). Telegram's commands become words too: "setuju"
 accepts the agreement, "hapus data" and "urungkan" are /delete and /undo, and "ringkasan
 mati" and "ringkasan nyala" are /summary off and on (D89), and "bukan saya" is a password
-notice's "Not me" button (D92), and "lapor" is /lapor (D98). Each word is understood in
-Indonesian, English and Japanese whatever the person's language, since people mix them;
-Yosan shows the first word of their own language. A word must be the whole message, case
-and spacing aside, so "ya ampun mahal" is an entry, not a yes.
+notice's "Not me" button (D92), "lapor" is /lapor (D98), and "nanti" is the first setup's
+"Later" (D43). Each word is understood in Indonesian, English and Japanese whatever the
+person's language, since people mix them; Yosan shows the first word of their own language.
+A word must be the whole message, case and spacing aside, so "ya ampun mahal" is an entry,
+not a yes.
 """
 
 import re
@@ -34,6 +35,7 @@ class Word(StrEnum):
     SUMMARY_ON = "summary_on"  # as /summary on
     NOT_ME = "not_me"  # the answer to a password notice: "Not me" (D92)
     REPORT = "report"  # report a problem or suggest an idea, as /lapor (D98)
+    LATER = "later"  # the first setup's way out, as Telegram's "Later": defaults for the rest
 
 
 # Per word, per language: the word shown first, then other spellings people type.
@@ -58,6 +60,7 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     Word.SUMMARY_ON: {"id": ("ringkasan nyala",), "en": ("summary on",), "ja": ("まとめオン",)},
     Word.NOT_ME: {"id": ("bukan saya",), "en": ("not me",), "ja": ("私ではない", "自分ではない")},
     Word.REPORT: {"id": ("lapor", "/lapor"), "en": ("report", "/lapor"), "ja": ("報告", "/lapor")},
+    Word.LATER: {"id": ("nanti", "nanti saja"), "en": ("later",), "ja": ("あとで", "後で")},
 }
 CODE_PATTERN: Final = re.compile(r"\d{6}")
 FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in is Indonesian
