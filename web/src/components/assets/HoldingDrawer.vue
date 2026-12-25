@@ -120,7 +120,7 @@ onMounted(load)
       >
         <p
           v-if="detail?.description"
-          class="m-0 text-sm break-words whitespace-pre-line"
+          class="m-0 text-sm wraps-anywhere whitespace-pre-line"
           data-test="holding-description-text"
         >
           {{ detail.description }}

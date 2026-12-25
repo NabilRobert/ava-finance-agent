@@ -121,9 +121,9 @@ async function retry(): Promise<void> {
     <StatusToast v-if="said" :text="said" />
     <NoteBox v-if="notice" kind="info" :text="notice" />
     <ProblemNote v-if="problem" :text="problem" />
-    <!-- On a phone the two can't share a line at every text size: each takes its own
-         width and the second drops under the first when they don't fit. -->
-    <div class="flex gap-2.5 max-md:flex-wrap">
+    <!-- On a phone each button takes its own width (flex-auto), so the second drops under
+         the first as soon as they don't fit, rather than squeezing both. -->
+    <div class="button-row">
       <button
         type="button"
         class="btn btn-quiet flex-1 max-md:flex-auto"

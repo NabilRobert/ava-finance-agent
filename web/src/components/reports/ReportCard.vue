@@ -89,7 +89,7 @@ function sendReply(): void {
       }}</span>
       <span class="min-w-0 text-[13px] text-muted">{{ facts }}</span>
     </div>
-    <p class="m-0 text-[15px] leading-normal break-words whitespace-pre-wrap" data-test="report-text">
+    <p class="m-0 text-[15px] leading-normal wraps-anywhere whitespace-pre-wrap" data-test="report-text">
       {{ report.text }}
     </p>
     <SegmentedControl v-model="status" :options="statuses" :label="$t('reports.statusFilter')" dense />
@@ -119,7 +119,7 @@ function sendReply(): void {
         $t('reports.replied', { when: when(report.replied_at ?? report.sent_at) })
       }}</span>
       <span class="text-sm">{{ $t(`reports.replies.${report.reply}`) }}</span>
-      <span v-if="report.reason" class="text-sm break-words whitespace-pre-wrap" data-test="report-reason">{{
+      <span v-if="report.reason" class="text-sm wraps-anywhere whitespace-pre-wrap" data-test="report-reason">{{
         $t('reports.reasonShown', { reason: report.reason })
       }}</span>
     </div>

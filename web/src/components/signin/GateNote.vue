@@ -34,7 +34,7 @@ defineEmits<{ retry: [] }>()
       <component :is="ICONS[kind]" class="size-6" aria-hidden="true" />
     </span>
     <!-- min-w-0: a long word or an unbroken Japanese run would push the card past the screen -->
-    <span class="flex min-w-0 flex-col gap-1.5 break-words">
+    <span class="flex min-w-0 flex-col gap-1.5 wraps-anywhere">
       <span v-if="title" class="text-xl font-bold">{{ title }}</span>
       <span class="text-base leading-normal">{{ text }}</span>
     </span>

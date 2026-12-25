@@ -47,7 +47,7 @@ function partClass(part: Inline): Record<string, boolean> {
           <span
             v-for="(word, wordIndex) in words(part)"
             :key="wordIndex"
-            class="inline-block max-w-full whitespace-pre-wrap wrap-anywhere animate-word"
+            class="inline-block max-w-full whitespace-pre-wrap wraps-anywhere animate-word"
             :class="partClass(part)"
             >{{ word }}</span
           >

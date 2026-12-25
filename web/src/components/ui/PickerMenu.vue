@@ -7,6 +7,7 @@
 // a menu past the edge would widen the page, and a phone would zoom out while it's open.
 import { Check, ChevronDown } from 'lucide-vue-next'
 import { computed, ref, type Component } from 'vue'
+import { MENU_MIN_REM } from '@/lib/menuWidth'
 
 export interface PickerOption<V> {
   value: V
@@ -26,7 +27,6 @@ const isOpen = ref(false)
 const opensLeft = ref(false)
 const root = ref<HTMLElement | null>(null)
 const current = computed(() => props.options.find((option) => option.value === model.value))
-const MENU_MIN_REM = 14 // the menu's min-w-56
 
 function toggle(): void {
   isOpen.value = !isOpen.value
@@ -64,10 +64,13 @@ function choose(value: T): void {
       <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
     </button>
     <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
+    <!-- The menu is never wider than the screen less the page's side padding on both sides,
+         so a menu opened from either edge stays on screen. -->
     <ul
       v-if="isOpen"
-      class="absolute top-12 z-30 m-0 flex max-h-80 w-full max-w-[calc(100vw-2.5rem)] min-w-56 list-none flex-col overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-(--shadow-pop) animate-drop"
+      class="absolute top-12 z-30 m-0 flex max-h-80 w-full max-w-[calc(100vw-2*var(--spacing-page-side))] list-none flex-col overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-(--shadow-pop) animate-drop"
       :class="opensLeft ? 'right-0' : 'left-0'"
+      :style="{ minWidth: `${MENU_MIN_REM}rem` }"
       role="listbox"
       :aria-label="label"
     >

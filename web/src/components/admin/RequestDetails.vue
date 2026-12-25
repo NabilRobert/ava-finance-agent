@@ -51,11 +51,11 @@ const rows = computed(() => {
   >
     <template v-if="details.message">
       <dt class="text-muted">{{ $t('activity.details.message') }}</dt>
-      <dd class="m-0 font-semibold break-words">{{ $t('common.quoted', { text: details.message }) }}</dd>
+      <dd class="m-0 font-semibold wraps-anywhere">{{ $t('common.quoted', { text: details.message }) }}</dd>
     </template>
     <template v-for="row in rows" :key="row.label">
       <dt class="text-muted">{{ $t(row.label) }}</dt>
-      <dd class="m-0 break-words">
+      <dd class="m-0 wraps-anywhere">
         <template v-for="(part, index) in row.parts" :key="index"
           ><template v-if="index"> · </template
           ><span :class="{ 'font-bold text-neg': part.tone === 'neg', 'font-bold text-pos': part.tone === 'pos' }">{{
@@ -66,7 +66,7 @@ const rows = computed(() => {
     </template>
     <template v-if="details.answer">
       <dt class="text-muted">{{ $t('activity.details.answer') }}</dt>
-      <dd class="m-0 break-words whitespace-pre-line">{{ details.answer }}</dd>
+      <dd class="m-0 wraps-anywhere whitespace-pre-line">{{ details.answer }}</dd>
     </template>
     <template v-if="details.outcome">
       <dt class="text-muted">{{ $t('activity.details.outcome') }}</dt>

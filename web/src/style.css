@@ -28,6 +28,8 @@
   Body text is Plus Jakarta Sans in every theme.
 */
 @theme {
+  /* The page's side padding on a phone (AppShell's header and main): px-page-side. */
+  --spacing-page-side: 1.25rem;
   /* Plus Jakarta Sans has no Japanese: a Japanese sans follows it (D41). */
   --font-sans: 'Plus Jakarta Sans', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Alfa Slab One', var(--font-sans); /* headings, big amounts */
@@ -165,6 +167,25 @@
 }
 @utility btn-danger {
   @apply border border-neg bg-transparent font-semibold text-neg;
+}
+/* Two or three buttons side by side (Save and Skip, Accept and Decline, Yes and No). On a
+   phone, with larger text or a longer language, they can't always share a line: the last
+   one drops under the others rather than running off the screen. A desktop keeps one row. */
+@utility button-row {
+  @apply flex gap-2.5 max-md:flex-wrap;
+}
+/* Text that may hold a word longer than its box: an email address, a link, a name typed
+   with no spaces, a person's own message. Such a word breaks at any letter rather than run
+   past the screen, and it no longer sets the box's least width, so a flex or grid child can
+   still shrink. Prose wraps at its spaces as before. Codes in mono use break-all instead. */
+/* The least room a row's name or a page's title keeps on a phone (about two short words)
+   before the control beside it drops under it; never more than its box. Pair it with
+   md:min-w-0, as a desktop row always has the room. */
+@utility min-w-label {
+  min-width: min(5.5rem, 100%);
+}
+@utility wraps-anywhere {
+  overflow-wrap: anywhere;
 }
 @utility field {
   @apply h-12 rounded-[14px] border border-line bg-card px-3.5 text-[15px] font-medium text-ink placeholder:text-muted focus:outline-none;

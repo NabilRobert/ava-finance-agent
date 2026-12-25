@@ -66,8 +66,7 @@ onMounted(() => box.value?.focus())
         >{{ noteLength }} / {{ noteMax }}</span
       >
     </span>
-    <!-- With larger text or a longer label the two buttons stack rather than run off screen. -->
-    <div class="flex flex-wrap gap-2.5">
+    <div class="button-row">
       <button
         type="button"
         class="btn btn-sm flex-1 bg-neg font-bold text-card"
