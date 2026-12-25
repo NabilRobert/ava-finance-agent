@@ -14,9 +14,10 @@ import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 import { useAboutSteps } from '@/lib/about'
 import { useWhatsAppGreeting } from '@/lib/whatsapp'
 
-// isSignedIn: they're signed in but have no pages yet, so the button opens Yosan rather
-// than offering to sign in.
-defineProps<{ isSignedIn: boolean }>()
+// signedIn: true when they're signed in but have no pages yet, so the button opens Yosan
+// rather than offering to sign in; null when it isn't known (Yosan couldn't be reached).
+// Chat on WhatsApp waits for a known false: an unknown visitor may be signed in (bug hunt 112).
+defineProps<{ signedIn: boolean | null }>()
 
 const steps = useAboutSteps()
 const whatsappGreeting = useWhatsAppGreeting()
@@ -33,9 +34,9 @@ const whatsappGreeting = useWhatsAppGreeting()
     <p class="m-0 text-base leading-normal text-pretty">{{ $t('about.public.intro') }}</p>
     <StepList :steps="steps" />
     <RouterLink to="/" class="btn btn-primary no-underline" data-test="about-way-in">
-      {{ isSignedIn ? $t('agreement.openAva') : $t('about.public.signIn') }}
+      {{ signedIn ? $t('agreement.openAva') : $t('about.public.signIn') }}
       <ArrowRight class="size-[18px]" aria-hidden="true" />
     </RouterLink>
-    <ChatOnWhatsApp v-if="whatsappGreeting && !isSignedIn" :link="whatsappGreeting" />
+    <ChatOnWhatsApp v-if="whatsappGreeting && signedIn === false" :link="whatsappGreeting" />
   </WelcomeLayout>
 </template>
