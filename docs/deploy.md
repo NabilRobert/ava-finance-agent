@@ -335,26 +335,26 @@ WhatsApp's limits (About 139 characters, Description 512).
 About:
 
 ```text
-Catat keuangan lewat chat. Kirim bantuan untuk semua perintah · Send help for all commands
+Yosan: buku catatan uang yang kamu isi lewat chat. Catat pengeluaran, tanya ke mana uangmu pergi. Dibuat oleh Nabil Robert.
 ```
 
 Description:
 
 ```text
-Yosan mencatat keuangan Anda lewat chat.
-• Catat: kopi 35rb (atau kirim foto struk)
+Yosan adalah buku catatan uang yang kamu isi lewat chat, di WhatsApp, Telegram atau web. Dibuat oleh Nabil Robert (nabilrobert.my.id).
+• Catat: kopi 35rb, atau kirim foto struk
 • Draf: ya = simpan · ubah = edit · batal
 • Tanya: berapa belanja makan bulan ini?
 • web = masuk ke aplikasi web
-• ringkasan mati / ringkasan nyala
 • lapor = laporkan masalah
-• hapus data · urungkan
 • bantuan = semua perintah
+Datamu tetap milikmu: hapus data kapan saja.
 Sudah punya akun? Kirim HUBUNGKAN <kode> dari halaman Akun.
 ```
 
-Words it names: `bantuan`, `ya`, `ubah`, `batal`, `web`, `ringkasan mati`,
-`ringkasan nyala`, `lapor`, `hapus data`, `urungkan`, `hubungkan`.
+The wording matches the web's "What is Yosan" block (`WhatYosanIs`) and `web/src/lib/maker.ts`.
+
+Words it names: `ya`, `ubah`, `batal`, `web`, `lapor`, `bantuan`, `hapus data`, `hubungkan`.
 
 ## When something is wrong
 
