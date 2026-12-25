@@ -148,3 +148,10 @@ async def test_a_new_entry_right_after_an_edit_is_read_as_an_entry(databases: Da
     await _edited(databases, "kopi 35rb", "40rb", "bensin 50rb")
     [(name, amount, category)] = await _saved(databases)
     assert (name.lower(), amount, category) == ("bensin", 50000, "Transport")
+
+
+async def test_one_with_a_dot_and_a_name_renames_without_touching_the_amount(
+    databases: Databases,
+) -> None:
+    await _edited(databases, "kopi 35rb", "1. kopi susu")
+    assert await _saved(databases) == [("kopi susu", 35000, "Makan")]

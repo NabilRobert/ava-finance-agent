@@ -36,6 +36,21 @@ def test_a_numbered_field_or_a_bare_amount_changes_only_that(
     assert _read(text) == EditReading(changes)
 
 
+@pytest.mark.parametrize(
+    ("text", "changes"),
+    [
+        ("1. kopi susu", {"transaction_name": "kopi susu"}),
+        ("1: kopi", {"transaction_name": "kopi"}),
+        ("2) 35rb", {"amount_minor": 35000}),
+        ("3. makan", {"category": "Makan"}),
+    ],
+)
+def test_a_field_number_with_a_dot_bracket_or_colon_is_still_the_field(
+    text: str, changes: DraftChanges
+) -> None:
+    assert _read(text) == EditReading(changes)
+
+
 def test_a_correction_splits_name_before_the_amount_and_category_after() -> None:
     assert _read("Kopi Latte 25rb makanan") == EditReading(
         {"transaction_name": "Kopi Latte", "amount_minor": 25000, "category": "Makan"}

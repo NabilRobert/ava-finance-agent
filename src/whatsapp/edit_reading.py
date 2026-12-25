@@ -25,7 +25,8 @@ from ava_client import DraftChanges
 from whatsapp.choice_numbers import read_choice_number
 
 # "1", "2" or "3", then what that field becomes; nothing after the number is an empty edit.
-FIELD_PATTERN: Final = re.compile(r"([123])(?: (.*))?")
+# The number may carry a dot, bracket or colon, as people number a list: "1. kopi", "2) 35rb".
+FIELD_PATTERN: Final = re.compile(r"([123])[.):]?(?: (.*))?")
 NAME_FIELD, AMOUNT_FIELD, CATEGORY_FIELD = "1", "2", "3"
 # The words that file an entry under a built-in category, so "3 makanan" is Makan.
 CATEGORY_WORDS: Final[Mapping[str, frozenset[str]]] = {
