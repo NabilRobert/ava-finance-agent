@@ -9,12 +9,15 @@
 // With the choice on (`hasChoice`), a quiet row at the foot of the card switches to the other
 // way or goes back to the choice (SignInChoice); one row, not two, to keep the fit. SignIn
 // owns what outlives a way: the Telegram script, the code step and the way itself.
+// Without a choice, Sign in is the first screen, so it also offers "Chat on WhatsApp" for
+// someone new while Yosan has a WhatsApp number (with the choice, SignInChoice offers it).
 import { ArrowLeft, ChevronDown, Send } from 'lucide-vue-next'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { handle } from '@/lib/person'
 import type { CodeSent } from '@/lib/emailSignin'
 import StepList from '../ui/StepList.vue'
+import ChatOnWhatsApp from './ChatOnWhatsApp.vue'
 import EmailStart from './EmailStart.vue'
 import GateNote from './GateNote.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
@@ -28,6 +31,7 @@ const props = defineProps<{
   isTelegramReady: boolean // Telegram's script has loaded
   startEmail: string // the address back from the code page, to fix a typo
   problem: string // why Telegram's sign-in failed, or '' while it hasn't
+  whatsappGreeting: string | null // the "Chat on WhatsApp" link; null: Yosan has no number
 }>()
 const emit = defineEmits<{
   'code-sent': [email: string, sent: CodeSent, isReset: boolean]
@@ -130,6 +134,7 @@ const otherWay = computed(() =>
           }}</span>
         </div>
       </template>
+      <ChatOnWhatsApp v-if="whatsappGreeting && !hasChoice && !isSignUp" :link="whatsappGreeting" />
       <GateNote v-if="problem" kind="link" :text="problem" />
       <div
         v-if="hasChoice"

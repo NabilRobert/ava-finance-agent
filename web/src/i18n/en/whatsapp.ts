@@ -24,6 +24,12 @@ export default {
       send: 'Press Send. The message is already typed in.',
       reply: "Reply YA in that chat within {minutes} minutes. This page changes by itself once you're connected.",
     },
+    // "Chat on WhatsApp" for someone new: the sign-in page and the public About
+    chat: {
+      button: 'Chat on WhatsApp',
+      note: 'New to Yosan? Say hi on WhatsApp and sign up in the chat. No need to save the number.',
+      greeting: 'Hi Yosan',
+    },
     connected: 'Connected',
     disconnect: 'Disconnect',
     disconnectQuestion: 'Disconnect WhatsApp? Yosan stops answering it. Your entries stay.',

@@ -24,6 +24,12 @@ export default {
       send: 'Tekan Kirim. Pesannya sudah terketik.',
       reply: 'Balas YA di chat itu dalam {minutes} menit. Halaman ini berubah sendiri setelah terhubung.',
     },
+    // "Chat on WhatsApp" for someone new: the sign-in page and the public About
+    chat: {
+      button: 'Chat di WhatsApp',
+      note: 'Baru di Yosan? Sapa Yosan di WhatsApp dan daftar di chat. Tak perlu menyimpan nomornya.',
+      greeting: 'Halo Yosan',
+    },
     connected: 'Terhubung',
     disconnect: 'Putuskan',
     disconnectQuestion: 'Putuskan WhatsApp? Yosan berhenti menjawabnya. Catatanmu tetap ada.',
