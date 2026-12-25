@@ -80,10 +80,11 @@ def test_dbt_inside_a_checkout_with_a_dotenv_leaves_the_environment_alone(
 ) -> None:
     # dagster-dbt runs dbt from transform/, and each dbt run starts by loading the .env it
     # finds up from there (dbtRunner.invoke), so a chdir away from the checkout cannot stop it.
+    # --help, not --version: --version asks PyPI for the latest release.
     from dbt.cli.main import dbtRunner  # here, so collection still imports no dbt
 
     monkeypatch.chdir(_checkout_with_a_dotenv(tmp_path))
-    dbtRunner().invoke(["--version"])  # pyright: ignore[reportUnknownMemberType] -- dbt leaves its **kwargs untyped
+    dbtRunner().invoke(["--help"])  # pyright: ignore[reportUnknownMemberType] -- dbt leaves its **kwargs untyped
     assert LEAKED_NAME not in os.environ
 
 
