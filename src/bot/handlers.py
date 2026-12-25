@@ -6,7 +6,8 @@ is let in at once (open sign-up, D78); the admin, and only the admin, is told
 (bot/decisions.py). An approved person's message is read into a draft entry;
 if it isn't an entry, it is asked as a question and the answer streams into
 one message. A photo with a caption drafts its entry and is attached when the
-person saves it. Nothing is saved without a ✅.
+person saves it; one captioned with only an amount waits for its name with it
+(bot/name_wait_photos.py). Nothing is saved without a ✅.
 
 The chat is the person's Ask thread, the same one the web shows (D37): every message
 reaches Ava with the `telegram` channel, so Ava remembers the thread and keeps each
@@ -22,6 +23,7 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
+from ava.parsing.typed_words import is_help_word
 from ava.people.businesses import INVITE_TOKEN_BYTES
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
@@ -34,6 +36,7 @@ from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.frozen import is_frozen, is_frozen_response
 from bot.lines import Lines
+from bot.name_wait_photos import keep_waiting_photo, settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button
@@ -76,14 +79,11 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         await message.answer(**sendable(layout.welcome(replies.lines_for(message.from_user))))
 
 
-# The help word typed alone, as WhatsApp reads it (whatsapp/words.py: Word.HELP): Yosan's
-# fixed replies to a greeting or thanks point to it (D112, ava/ask/prompts.py).
-HELP_WORDS = frozenset({"bantuan", "help", "ヘルプ"})
-
-
 def _is_help_word(text: str | None) -> bool:
-    """None for a message with no text, such as a photo with no caption."""
-    return text is not None and text.strip().casefold() in HELP_WORDS
+    """The help word typed alone, read as WhatsApp reads it (ava/parsing/typed_words.py):
+    Yosan's fixed replies to a greeting or thanks point to it (D112, ava/ask/prompts.py).
+    `text` is None for a message with no text, such as a photo with no caption."""
+    return text is not None and is_help_word(text)
 
 
 def _bold(text: str) -> str:
@@ -93,8 +93,9 @@ def _bold(text: str) -> str:
 async def _reply_to_name_wait(message: Message, status: object, lines: Lines) -> bool:
     """D112: a bare amount is asked its name, and "batal" ends that wait. True if replied."""
     if status == "needs_name":
-        typed = html.escape(message.text or "")
-        await message.answer(replies.name_question(typed, lines, _bold), parse_mode="HTML")
+        typed = message.text if message.text is not None else message.caption  # a photo's
+        question = replies.name_question(typed or "", lines, _bold, html.escape)
+        await message.answer(question, parse_mode="HTML")
         return True
     if status == "name_cancelled":
         await message.answer(lines.name_wait_cancelled)
@@ -128,6 +129,7 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
 async def entry_from_text(message: Message, context: BotContext, user_id: str, text: str) -> None:
     """The text as an entry's draft, or as a question when it isn't one."""
     draft = await context.client.draft(user_id, text, CHANNEL)
+    settle_waiting_photo(context, user_id, text, draft)
     if draft.get("status") == "not_an_entry":
         await stream_answer(message, context.client, user_id, text)
         return
@@ -153,8 +155,12 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     # answer (a tap ends a wait the same way, bot/typed_waits.py).
     await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
+    file_id = message.photo[-1].file_id  # the largest size
+    settle_waiting_photo(context, user_id, message.caption, draft)
+    if draft.get("status") == "needs_name":  # only an amount: the photo waits for its name
+        keep_waiting_photo(context, user_id, file_id)
     if await _reply_to_draft(message, draft):
-        context.photos[str(draft["draft_id"])] = message.photo[-1].file_id  # the largest size
+        context.photos[str(draft["draft_id"])] = file_id
 
 
 async def on_delete(message: Message, context: BotContext) -> None:

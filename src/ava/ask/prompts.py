@@ -50,7 +50,7 @@ ABOUT_YOSAN_LINES = {
 }
 # D112: the short replies to a greeting, thanks or a message with no words, sent with no
 # model. Each points to the help word, the same on WhatsApp (whatsapp/words.py) and
-# Telegram (bot/handlers.py: HELP_WORDS).
+# Telegram (ava/parsing/typed_words.py: HELP_WORDS).
 SMALL_TALK_LINES = {
     "greeting": {
         "en": 'Hi! Write an entry like "coffee 35k", ask about your money, or type help to '

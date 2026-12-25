@@ -31,6 +31,9 @@ class BotContext:
     admin_key: str | None = None
     # Photos waiting for their draft's ✅, by draft id: Telegram's file id, not the photo.
     photos: dict[str, str] = field(default_factory=dict[str, str])
+    # A photo whose caption was only an amount, by user id, until the amount is named (D112,
+    # bot/name_wait_photos.py).
+    waiting_photos: dict[str, str] = field(default_factory=dict[str, str])
     # Assets (bot/assets.py): a message waiting for "spending or holding?", by a short token,
     # and the holdings a draft may update when several share its name, by draft id.
     waiting_texts: dict[str, str] = field(default_factory=dict[str, str])
