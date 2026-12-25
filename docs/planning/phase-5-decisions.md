@@ -2366,6 +2366,37 @@ up, and when they do the old row is dropped (`drop_number_row_of_others`). `ava
 whatsapp-rekey-numbers` re-keys the rows WAHA confirms, once, after the deploy that ships
 this (docs/deploy.md), to shrink how many people need to reconnect.*
 
+*Amended again 2026-12-25 (bug hunt 115): wait for the LID, and clean up by itself. The
+hunt showed dropping a number-keyed row when a new LID signed up could strand a
+WhatsApp-only person: their own LID appeared, "setuju" opened a second account, and the
+first lost its only way in. So:*
+- *No new number-keyed rows. Sign-up and connect link a chat only when WAHA names its LID
+  (`number_rows.py: is_waiting_for_lid`). Otherwise the chat hears "wait a moment, then send
+  again" (id, en, ja) and nothing is kept; its code stays free. WAHA's docs don't say how
+  often a LID is missing: they say incoming direct messages usually come from a LID, a
+  number lookup returns no LID when the number isn't among the session's contacts, and GOWS
+  (2026.8.1) asks WhatsApp's servers for unknown LIDs. So it can't loop or burn the strangers'
+  share however long it lasts: the line comes at most once in 10 minutes per chat
+  (`limits.py: NO_LID_NOTICES`), each takes a place in the strangers' half, and past that
+  the chat hears nothing.*
+- *The clean-up runs by itself. The WhatsApp service re-keys at each start, in the
+  background, once WAHA's session is WORKING, and logs counts only
+  (`src/whatsapp/startup_rekey.py`; deploy.md says what to check). It asks WAHA before
+  Ava's one short transaction, catches every failure, and never holds a reply. `ava
+  whatsapp-rekey-numbers` stays for a dry run.*
+- *A row is dropped only when it can't be resolved: the re-key finds its number's LID or
+  phone on another account (`taken`), or a code connects its number's LID to another
+  account. Never at the first sight of a new LID. A "setuju" from a LID whose number keys a
+  row takes that row over instead of opening a second account, as the next start's re-key
+  would (`adopt_number_row`). Each drop is logged as a count.*
+
+*The residual, stated plainly. (1) A row still keyed by a number is reached by a chat that
+arrives as that number while WAHA knows no LID for it. If the number was recycled, that is
+the new holder, answered as the old account. (2) The re-key, and a "setuju" from the LID,
+move a row onto whichever LID holds the number now, which for a recycled number is the new
+holder. Both apply only to rows from before this amendment that WAHA can't resolve yet, and
+the startup re-key shrinks them at every start. No new row can join them.*
+
 ## D72: The WhatsApp service is copied from Project 9's channel, with credit (settled 2026-12-19)
 
 `src/whatsapp/gateway.py` and `waha.py`, the LID move and their tests are copied from the

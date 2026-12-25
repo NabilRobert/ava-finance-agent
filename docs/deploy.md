@@ -323,36 +323,41 @@ arrives. More strangers mean more replies, but they share half of WhatsApp's 20 
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
 database; nothing is deleted.
 
-### Once, after the bug 125 deploy: re-key WhatsApps kept by number
+### After each deploy: check the startup re-key counts
 
-Since bug 125 (D71) a chat reaches an account only by its own id. Someone connected while
-WAHA didn't know their LID is kept as `<number>@c.us`, and once WAHA knows their LID their
-messages match nobody: they get the newcomer guide and must reconnect with a fresh code.
-This one-off step moves those rows onto the LID WAHA names now, so fewer people have to.
-**It needs the owner's OK, and runs once, soon after that deploy:** WAHA names whoever holds
-a number today, so the longer it waits, the likelier a recycled number's new holder would get
-the old account. A row is left alone when WAHA knows no LID, when that LID or the phone is on
-another account already (`taken`), when WAHA names the same LID for two numbers
-(`shared_lid`: it can't be both people's), or when WAHA can't be asked. It prints counts only (no numbers, LIDs
-or names) and reads no messages.
+Some people are still kept as `<number>@c.us`, from before a chat needed a LID to sign up
+or connect (bug 125, D71). Each time the WhatsApp service starts, once WAHA's session is
+WORKING, it re-keys them in the background (`src/whatsapp/startup_rekey.py`): a row moves
+onto the LID WAHA names for its number now, or is dropped when that number is now another
+account's. Replies don't wait for it. After a deploy, check its one line:
 
-With WhatsApp running (`--profile whatsapp`, so WAHA answers on the compose network), look
-first; this moves nothing:
+```bash
+docker compose -f compose.prod.yaml logs whatsapp | grep whatsapp_startup_rekey
+```
+
+`whatsapp_startup_rekey rekeyed=… no_lid=… taken=… shared_lid=… lookup_failed=…` is counts only,
+never a number, LID or name:
+- `rekeyed`: moved onto their LID;
+- `no_lid`: WAHA knows no LID for the number yet: left, tried again at the next start;
+- `taken`: the number is now another account's: dropped (Ava's log says
+  `whatsapp_number_rows_dropped`);
+- `shared_lid`: WAHA named one LID for two numbers, which can't both be it: both left;
+- `lookup_failed`: WAHA didn't answer for some rows: check
+  `docker compose -f compose.prod.yaml logs waha`; the next start tries again.
+
+No line at all means there were no such rows. `whatsapp_startup_rekey_skipped` means WAHA's
+session wasn't WORKING within 10 minutes; `whatsapp_startup_rekey_failed error_type=…` means
+the run failed, and the next start tries again. Neither stops replies.
+
+To see what a run would do without changing anything (the same counts, from the server's
+shell, with WhatsApp running so WAHA answers on the compose network):
 
 ```bash
 docker compose -f compose.prod.yaml run --rm ava ava whatsapp-rekey-numbers
 ```
 
-Then, if the counts look right (`rekeyed` is how many would move), move them:
-
-```bash
-docker compose -f compose.prod.yaml run --rm ava ava whatsapp-rekey-numbers --yes
-```
-
-`lookup_failed` above 0 means WAHA didn't answer for some rows: check
-`docker compose -f compose.prod.yaml logs waha`, then run it again (rows already moved are on
-a LID and aren't looked at twice). The command reads `WAHA_API_KEY` from `.env`;
-`WAHA_URL` defaults to `http://waha:3000`.
+`--yes` makes that run real, which the service's start already does. The command reads
+`WAHA_API_KEY` from `.env`; `WAHA_URL` defaults to `http://waha:3000`.
 
 ### Profile text
 
