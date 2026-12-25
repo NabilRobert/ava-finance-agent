@@ -109,7 +109,9 @@ async function skip(): Promise<void> {
       </div>
       <div class="flex flex-col gap-[7px] border-b border-line py-3" data-test="setup-summary">
         <span class="setup-title"><span class="setup-number">3</span>{{ $t('setup.summary') }}</span>
-        <div class="flex items-center gap-2.5">
+        <!-- wraps: with a phone's larger text the time box was squeezed to a sliver beside the
+             choice; its basis is the width it needs, so the line breaks before it gets narrower -->
+        <div class="flex flex-wrap items-center gap-2.5">
           <SegmentedControl v-model="summary" :options="summaryStates" :label="$t('setup.summary')" />
           <template v-if="summary === 'on'">
             <label for="setup-time" class="text-[13px] font-semibold text-muted">{{ $t('setup.summaryTime') }}</label>
@@ -117,7 +119,7 @@ async function skip(): Promise<void> {
               id="setup-time"
               v-model="at"
               type="time"
-              class="h-[42px] min-w-0 flex-1 rounded-xl border border-line bg-page px-2.5 text-[15px]"
+              class="h-[42px] min-w-0 grow basis-28 rounded-xl border border-line bg-page px-2.5 text-[15px]"
               data-test="setup-time"
             />
           </template>
@@ -129,7 +131,8 @@ async function skip(): Promise<void> {
       </div>
     </div>
     <ProblemNote v-if="problem" :text="problem" />
-    <div class="flex gap-2.5">
+    <!-- wraps: with a phone's larger text the two labels outgrow the card side by side -->
+    <div class="flex flex-wrap gap-2.5">
       <button class="btn btn-primary flex-[1.5]" :disabled="isSaving" data-test="setup-save" @click="save">
         <BusyLabel :busy="isSaving" :label="$t('setup.save')" :busy-label="$t('setup.saving')" />
         <ArrowRight v-if="!isSaving" class="size-[18px]" aria-hidden="true" />
