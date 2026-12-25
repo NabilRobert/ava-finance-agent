@@ -53,8 +53,10 @@ const hasReply = computed(() =>
   </div>
   <div v-else class="flex flex-col gap-3">
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
+      <!-- max-w-full and wraps-anywhere: a word longer than the bubble (a name with no
+           spaces) breaks inside it instead of pushing the bubble off the screen. -->
       <div
-        class="flex flex-col gap-2 rounded-[20px_20px_6px_20px] bg-brand px-2 py-1 text-on-brand shadow-[0_3px_0_var(--color-ledge-brand)] animate-drop"
+        class="flex max-w-full flex-col gap-2 rounded-[20px_20px_6px_20px] bg-brand px-2 py-1 text-on-brand shadow-[0_3px_0_var(--color-ledge-brand)] wraps-anywhere animate-drop"
       >
         <span
           v-for="file in turn.files"
@@ -133,7 +135,8 @@ const hasReply = computed(() =>
             @closed="$emit('discarded')"
           />
         </template>
-        <p v-if="turn.savedName" class="m-0 text-[17px] text-pos" role="status">
+        <!-- The saved name is the person's own words: a long one without spaces breaks in the column. -->
+        <p v-if="turn.savedName" class="m-0 text-[17px] wraps-anywhere text-pos" role="status">
           ✓ {{ $t('ask.recorded', { name: turn.savedName }) }}
         </p>
         <p v-if="turn.isDiscarded" class="m-0 text-[17px] text-muted">{{ $t('ask.discarded') }}</p>

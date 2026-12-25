@@ -41,14 +41,15 @@ onMounted(loadKnown)
 
 <template>
   <div class="border-t border-line bg-sunk animate-tab">
+    <!-- On a phone with larger text the line wraps (the button grows) rather than being cut off. -->
     <button
-      class="flex h-10 w-full items-center gap-2.5 px-[18px] text-left text-sm text-muted"
+      class="flex min-h-10 w-full items-center gap-2.5 px-[18px] text-left text-sm text-muted max-md:py-2"
       :aria-expanded="isOpen"
       :aria-label="$t('ask.showSources')"
       @click="isOpen = !isOpen"
     >
       <FileSearch class="size-4 shrink-0 text-ink" aria-hidden="true" />
-      <span class="whitespace-nowrap text-ink">{{ $t('ask.sources', { n: ids.length }) }}</span>
+      <span class="min-w-0 text-ink md:whitespace-nowrap">{{ $t('ask.sources', { n: ids.length }) }}</span>
       <span class="ml-auto flex items-center gap-1.5 whitespace-nowrap max-sm:hidden"
         ><Lock class="size-3.5" aria-hidden="true" />{{ $t('ask.onlyYours') }}</span
       >

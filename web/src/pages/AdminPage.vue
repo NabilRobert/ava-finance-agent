@@ -129,7 +129,10 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
 
 <template>
   <ErrorState v-if="problem && !waiting" :title="$t('admin.error')" :note="problem" @retry="load" />
-  <div v-else class="grid items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8">
+  <div
+    v-else
+    class="grid grid-cols-1 items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8"
+  >
     <div class="flex flex-col gap-[18px] md:gap-7">
       <p
         v-if="isSelfWaiting"
@@ -151,7 +154,14 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
           @decide="approvals.decide"
         >
           <template #head>
-            <SegmentedControl v-model="kind" class="md:w-auto" :options="kinds" :label="$t('admin.queue')" stretch />
+            <SegmentedControl
+              v-model="kind"
+              class="md:w-auto"
+              :options="kinds"
+              :label="$t('admin.queue')"
+              stretch
+              scrolls-on-phone
+            />
             <button
               v-if="shown.length"
               class="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-plum-ink md:ml-auto md:text-sm"
@@ -194,7 +204,13 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
         <LoadingBlock v-if="!approved" kind="rows" :rows="4" />
         <p v-else-if="!approved.people.length" class="m-0 text-muted">{{ $t('admin.noneApproved') }}</p>
         <template v-else>
-          <SegmentedControl v-model="peopleFilter" :options="peopleFilters" :label="$t('adminPeople.filter')" stretch />
+          <SegmentedControl
+            v-model="peopleFilter"
+            :options="peopleFilters"
+            :label="$t('adminPeople.filter')"
+            stretch
+            scrolls-on-phone
+          />
           <p v-if="!shownPeople.length" class="m-0 text-muted" data-test="none-shown">
             {{ $t('adminPeople.noneShown') }}
           </p>

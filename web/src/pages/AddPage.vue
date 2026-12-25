@@ -73,7 +73,7 @@ async function saved(entry: SavedEntry): Promise<void> {
 </script>
 
 <template>
-  <div class="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
     <AddEntry v-model:files="receipts" :business-id="session.businessId" @draft="show" @reading="isReading = $event" />
     <div ref="draftColumn" class="flex flex-col gap-4">
       <section v-if="isReading" class="card flex flex-col gap-3 rounded-[22px] p-5" role="status">

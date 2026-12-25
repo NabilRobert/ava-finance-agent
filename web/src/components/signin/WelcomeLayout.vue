@@ -38,6 +38,10 @@ import WelcomeFooter from './WelcomeFooter.vue'
 
 // `scrolls`: the card may shrink to the screen, as a box inside it scrolls (the agreement).
 // Otherwise a card that can't fit pushes the page down rather than spill over the foot.
+// On a phone the scrolling card fills the column instead, and stops shrinking at its
+// content's minimum (the box gives its own floor, AgreementScreen): with a phone's larger
+// text there is no room for that floor, and a card free to shrink to nothing spilled its
+// buttons over the foot (360x640, 130% text). The page scrolls then, as it does elsewhere.
 // `hidesAboutLink`: the public About itself, whose foot has no link to it.
 defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boolean; hidesAboutLink?: boolean }>()
 </script>
@@ -105,7 +109,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         <div v-if="$slots.steps" class="max-md:hidden" data-test="welcome-steps"><slot name="steps" /></div>
         <div
           class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:gap-3.5 mid:md:p-6 short:md:p-5"
-          :class="{ 'min-h-0': scrolls }"
+          :class="{ 'max-md:flex-1 md:min-h-0': scrolls }"
           data-test="welcome-card"
         >
           <div v-if="(kicker || head) && !compact" class="flex flex-col gap-0.5 md:gap-1">

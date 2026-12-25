@@ -66,7 +66,7 @@ onMounted(() => box.value?.focus())
         >{{ noteLength }} / {{ noteMax }}</span
       >
     </span>
-    <div class="flex gap-2.5">
+    <div class="button-row">
       <button
         type="button"
         class="btn btn-sm flex-1 bg-neg font-bold text-card"

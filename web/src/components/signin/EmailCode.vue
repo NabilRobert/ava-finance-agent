@@ -186,10 +186,11 @@ async function sendAgain(): Promise<void> {
         </button>
       </template>
       <form v-else class="flex flex-col gap-3.5 short:gap-2.5" data-test="code-form" @submit.prevent="signIn">
+        <!-- wraps-anywhere: an address has no space to wrap at, and a long one ran off the screen -->
         <i18n-t
           :keypath="isSignUpOn && !isReset ? 'email.code.sent' : 'email.code.sentIfKnown'"
           tag="p"
-          class="m-0 text-[15px] leading-normal text-pretty"
+          class="m-0 text-[15px] leading-normal wraps-anywhere text-pretty"
           scope="global"
         >
           <template #email

@@ -122,10 +122,13 @@ async def ava_http(
     email_sender: EmailSender | None = None,
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
+    whatsapp_number: str | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
     `email_sender` (a FakeEmailSender), email codes go there (D74). Web sign-up (D94) is
-    set here either way, so a developer's .env can't switch it on in a test."""
+    set here either way, so a developer's .env can't switch it on in a test. With
+    `whatsapp_number`, Yosan has that number (WhatsApp on, D70) and Account shows its row;
+    None leaves the settings' number (AVA_WHATSAPP_NUMBER, which tests set) as it is."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -144,6 +147,8 @@ async def ava_http(
         is_web_signup_on=is_web_signup_on,
         reports=reports_on() if is_reports_on else None,
     )
+    if whatsapp_number is not None:
+        ava.state.ava = replace(ava.state.ava, whatsapp_number=whatsapp_number)
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         yield http

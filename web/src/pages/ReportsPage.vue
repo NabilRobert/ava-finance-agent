@@ -75,8 +75,14 @@ watch(filter, load)
 <template>
   <div class="flex flex-col gap-5">
     <div class="flex flex-wrap items-center gap-3">
-      <SegmentedControl v-model="kind" :options="kinds" :label="$t('reports.kindFilter')" dense />
-      <SegmentedControl v-model="status" :options="statuses" :label="$t('reports.statusFilter')" dense />
+      <SegmentedControl v-model="kind" :options="kinds" :label="$t('reports.kindFilter')" dense scrolls-on-phone />
+      <SegmentedControl
+        v-model="status"
+        :options="statuses"
+        :label="$t('reports.statusFilter')"
+        dense
+        scrolls-on-phone
+      />
       <input
         v-model.lazy="reference"
         type="search"
@@ -103,7 +109,7 @@ watch(filter, load)
     <EmptyState v-else-if="inbox && inbox.reports.length === 0" :title="$t('reports.empty')">
       {{ $t('reports.emptyNote') }}
     </EmptyState>
-    <div v-else-if="inbox" class="grid gap-4 lg:grid-cols-2">
+    <div v-else-if="inbox" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ReportCard
         v-for="report in inbox.reports"
         :key="report.report_id"

@@ -38,7 +38,7 @@ const promises = computed(() => [
 
 <template>
   <div class="flex flex-col gap-5 md:gap-7">
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-12">
       <div
         class="flex flex-col gap-3.5 rounded-[28px] bg-pattern-brand px-5 pt-5 pb-[22px] text-on-brand md:gap-4 md:p-7"
       >

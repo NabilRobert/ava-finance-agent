@@ -37,20 +37,17 @@ import { useToday } from '@/lib/today'
 import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
 import type { Entry, RangeHighlights, RangeTotals } from '@/lib/types'
-import CurrencySwitch from '@/components/ui/CurrencySwitch.vue'
 import EntryRows from '@/components/entries/EntryRows.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import InsightsFilters, { type Compare } from '@/components/insights/InsightsFilters.vue'
 import SpanCategories from '@/components/insights/SpanCategories.vue'
 import SpanChart, { type Kind } from '@/components/insights/SpanChart.vue'
 import SpanSummary from '@/components/insights/SpanSummary.vue'
 import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
-import RangePicker from '@/components/range/RangePicker.vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
-import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import UncategorisedNote from '@/components/categories/UncategorisedNote.vue'
 
-type Compare = 'before' | 'yearAgo'
 const today = useToday() // moves on at midnight, so a page left open can pick the new day
 const DEFAULT_GRAIN: Grain = 'month'
 const defaultRange = (): DayRange => presets(today.value, null).find((preset) => preset.key === 'last12')!.range
@@ -130,19 +127,10 @@ const isFiltered = computed(
     compare.value !== 'before' ||
     hidden.value.size > 0,
 )
-const kindsShort = computed((): Option<Kind>[] => [
-  { value: 'spending', label: t('common.out') },
-  { value: 'income', label: t('common.in') },
-  { value: 'both', label: t('common.all') },
-])
 const kinds = computed((): Option<Kind>[] => [
   { value: 'spending', label: t('common.spending') },
   { value: 'income', label: t('common.income') },
   { value: 'both', label: t('common.both') },
-])
-const compares = computed((): Option<Compare>[] => [
-  { value: 'before', label: t('highlights.compareTo.before') },
-  { value: 'yearAgo', label: t('highlights.compareTo.yearAgo') },
 ])
 
 async function loadFocus(): Promise<void> {
@@ -212,23 +200,18 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
 
 <template>
   <div class="flex flex-col gap-[18px] md:gap-6">
-    <div class="flex flex-wrap items-center gap-3 max-md:flex-col max-md:items-stretch max-md:gap-2">
-      <SegmentedControl
-        v-model="kind"
-        class="md:hidden"
-        :options="kindsShort"
-        :label="$t('entries.direction')"
-        stretch
-        dense
-      />
-      <RangePicker v-model:range="range" v-model:grain="grain" :today="today" :first-day="chart?.first_day ?? null" />
-      <SegmentedControl v-model="kind" class="max-md:hidden" :options="kinds" :label="$t('entries.direction')" />
-      <SegmentedControl v-model="compare" :options="compares" :label="$t('highlights.compare')" />
-      <CurrencySwitch :available="currencies" />
-      <button v-if="isFiltered" class="w-fit text-[15px] whitespace-nowrap text-plum-ink md:ml-auto" @click="reset">
-        {{ $t('insights.reset') }}
-      </button>
-    </div>
+    <InsightsFilters
+      v-model:range="range"
+      v-model:grain="grain"
+      v-model:kind="kind"
+      v-model:compare="compare"
+      :kinds="kinds"
+      :today="today"
+      :first-day="chart?.first_day ?? null"
+      :currencies="currencies"
+      :is-filtered="isFiltered"
+      @reset="reset"
+    />
     <ErrorState
       v-if="isBroken"
       :title="$t('insights.error')"
@@ -277,7 +260,7 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
       <div
         v-if="highlights"
         :class="isFocusLoading ? 'refreshing' : ''"
-        class="grid items-start gap-8 lg:grid-cols-2 lg:gap-11"
+        class="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-11"
       >
         <section class="flex flex-col gap-2" data-test="biggest">
           <SectionHead :title="$t(`highlights.biggestTitle.${directionShown}`)"

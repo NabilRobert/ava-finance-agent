@@ -6,8 +6,8 @@
 // cards clip what spills out of them; a tap outside or Escape closes it. ColumnFilter and
 // AmountFilter fill the panel.
 import { onBeforeUnmount, ref, type Component } from 'vue'
+import { PANEL_WIDTH_PX as PANEL_WIDTH } from '@/lib/menuWidth'
 
-const PANEL_WIDTH = 240 // px, as PickerMenu's min-w-56 plus room for a tick
 const GAP = 6 // px between the header and the panel
 const EDGE = 16 // px kept clear of the screen's edge, the page's side gutter
 

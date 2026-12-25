@@ -64,6 +64,61 @@ sequenceDiagram
 5. **The spec.** It uses test ids (`data-test`) and the English words from the i18n files
    (`web/e2e/support/words.ts: say`), never typed English.
 
+## The phone fit journey
+
+`web/e2e/specs/phoneFit.spec.ts` checks that every screen fits a phone. A page wider than
+the screen makes a phone browser zoom the whole page out, and the fixed bottom bar moves
+with the zoom: that was the report it guards (Account on a Samsung phone, larger text).
+`web/e2e/specs/phoneFitSheets.spec.ts` opens the sheets, drawers and confirm boxes once, at
+360 wide with 130% text, where they spill first. Logs' filter menu is opened at every size
+in the admin walk, since its chip sits near the screen's edge only at some.
+
+1. **The phone.** `web/e2e/support/phone.ts: phoneContext` opens a 360×640 (or 390×844)
+   screen with touch and the phone's zoom-to-fit (`isMobile`, in Chromium and WebKit; Playwright
+   has none in Firefox). With a text scale, `web/e2e/support/textSize.ts` grows the text as a
+   browser's text size setting does (130%: Samsung Internet's larger text): every px font size
+   in the stylesheets, the custom properties a font size reads (`var(--label-size, 13px)`), px
+   font sizes the page sets on an element's own style, and the root size that rem follows.
+   `fillForWidths` gives the person data at the app's limits: 40-character kind and category
+   names, one without a space, and Rp 987.654.321.
+2. **The walk.** `web/e2e/support/phoneWalk.ts` opens each page as a person opens it, from the
+   bar or from More, with every answer from Yosan slowed by 400ms so the loading state shows.
+   Home with data is opened by its address once the data is in. The walks: the sign-in screens
+   and the public pages (`/terms`, `/about`, `/report`, signed out); the sign-up screens from
+   the code to the first setup (the agreement, Connect Telegram, its wait); every person page;
+   the admin pages; and a business's pages with its long name in the header (`showLongBusiness`),
+   then More, Sheet and Assets.
+3. **The measure.** `web/e2e/support/fit.ts` records a frame on every animation frame while a
+   screen opens (`startFrames`, `stopFrames`; a page opened by its address records from its own
+   first frame), and one once it has settled (`settle`: no request for 300ms, finite animations
+   done; it fails, naming what it waited on, after 10s of requests or 5s of animations). The
+   measuring runs in the page, installed as init scripts: `fitPage.ts` (boxes of elements and
+   of runs of text), `fitClip.ts` (what clips what) and `fitFrame.ts` (the frame, the bar, the
+   foot). In every frame:
+   - the page is no wider than the screen, and not zoomed out;
+   - no element and no text runs past the box that clips it (the screen's left edge, a page
+     opened from More, the sign-in layout, a card that hides its overflow), unless a box that
+     scrolls sideways (`overflow-x: auto`; a list that only scrolls up and down doesn't count)
+     or an ellipsis (`truncate`) holds it. While an animation moves content (a slide-in), only
+     its width is judged: it must not be wider than the box it lands in;
+   - no element and no text spills out of the nearest box with a visible edge (a card, a
+     confirm box, a button: a border or a background), even on screen. Menus and badges placed
+     over the page (absolute or fixed) may;
+   - the bar (`[data-test=bottom-bar]`) is `position: fixed`, spans the screen, and sits at its
+     foot. A signed-in page must show it.
+
+   Then, scrolled to the end, main's last block and the lowest link or button must end clear of
+   the bar (and of the raised Ask button, which rises about 18px above it in the middle), and a
+   trial tap must land on that link. A failure names the element or text that sticks out, and
+   attaches a screenshot.
+
+It runs 360 wide at 100% and 130% text and 390 wide at 115%; `PHONE_FIT_ALL=1` runs every
+size at every text size. Run just it with
+`npx playwright test -c e2e/playwright.config.ts e2e/specs/phoneFit`.
+
+**What it doesn't see:** text spilling out of a box up or down (a label that wraps inside a
+fixed-height button), and the walk is in English only.
+
 ## Where to change things
 
 - **Add a journey:** a new `web/e2e/specs/<topic>.spec.ts`, importing `test` and `expect`
@@ -72,6 +127,12 @@ sequenceDiagram
 - **Give the bot or the inbox a new move:** a route in `web/e2e/outbox.py` and a method
   on `Yosan` in `web/e2e/support/fixtures.ts`.
 - **Change a switch the journeys run with:** `web/e2e/stack.py: web_app_on` and `main`.
+- **Check a new page on a phone:** add its path to `PERSON_PAGES` or `ADMIN_PAGES` in
+  `web/e2e/specs/phoneFit.spec.ts`; a public page to `PUBLIC_PAGES`. A new sheet or menu: a
+  line in `web/e2e/specs/phoneFitSheets.spec.ts` that opens it.
+- **Change what counts as fitting:** the in-page measures in `web/e2e/support/fitClip.ts`
+  (cut off, spilled) and `fitFrame.ts` (the bar and the foot); their limits in
+  `fit.ts: SETTINGS`.
 - **Browsers, workers, retries:** `web/e2e/playwright.config.ts`.
 - **Two runs at once on one machine** (two terminals, or agents): each needs its own
   `--output <folder>`, because Playwright empties its output folder when a run starts.

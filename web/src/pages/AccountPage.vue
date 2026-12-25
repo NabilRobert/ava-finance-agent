@@ -77,7 +77,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10">
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10">
     <div class="flex flex-col gap-3.5 md:gap-4">
       <div
         class="flex items-center gap-3.5 rounded-3xl bg-pattern-brand p-[18px] text-on-brand md:gap-4 md:px-6 md:py-[22px]"

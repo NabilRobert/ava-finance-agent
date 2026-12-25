@@ -151,7 +151,9 @@ function leftThePage(event: AnimationEvent): void {
     <div class="relative flex flex-col gap-2.5" :class="isStriking ? 'text-muted' : ''">
       <div class="flex items-center gap-3">
         <CategoryIcon :category="category || shown.category || null" />
-        <div class="flex min-w-0 flex-col">
+        <!-- A container, so the amount's digits shrink to the card (OdometerAmount): in Ask's
+             narrower reply column, Rp 987.654.321 at full size is wider than the card. -->
+        <div class="@container flex min-w-0 flex-1 flex-col">
           <span class="truncate text-xl font-bold">{{ shown.transaction_name }}</span>
           <OdometerAmount
             v-if="shown.amount_minor != null"
@@ -168,13 +170,14 @@ function leftThePage(event: AnimationEvent): void {
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <label
           v-if="shown.category_choices?.length && !isStamped"
-          class="flex h-8 items-center gap-1.5 rounded-xl px-2.5 font-bold"
+          class="flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-xl px-2.5 font-bold"
           :style="{ background: lookOf(category || null).tint, color: lookOf(category || null).ink }"
         >
-          <component :is="lookOf(category || null).icon" class="size-4" aria-hidden="true" />
+          <component :is="lookOf(category || null).icon" class="size-4 shrink-0" aria-hidden="true" />
+          <!-- A select is as wide as its longest choice (40 characters): min-w-0 lets it shrink to the card. -->
           <select
             v-model="category"
-            class="bg-transparent underline decoration-dashed underline-offset-4 focus:outline-none"
+            class="min-w-0 bg-transparent underline decoration-dashed underline-offset-4 focus:outline-none"
             :aria-label="$t('common.category')"
             data-test="category"
             @change="change({ category })"
@@ -216,7 +219,7 @@ function leftThePage(event: AnimationEvent): void {
     <template v-else-if="shown.amount_minor == null">
       <span v-if="raw" class="text-sm text-muted">“{{ raw }}”</span>
       <span class="text-lg font-bold">{{ $t('draft.choose') }}</span>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button
           v-for="choice in shown.amount_choices ?? []"
           :key="choice"
@@ -242,10 +245,13 @@ function leftThePage(event: AnimationEvent): void {
         {{ $t('draft.changed') }}
       </p>
       <span class="mt-0.5 text-base font-semibold">{{ $t('draft.question') }}</span>
-      <div class="grid grid-cols-2 gap-2">
+      <!-- On a phone Change and Don't save share a row while both fit; in Ask's narrower
+           column, with larger text, Don't save wraps under Change rather than squeezing both.
+           On a desktop they are equal halves under Save, as the board draws them. -->
+      <div class="button-row md:grid md:grid-cols-2">
         <button
           type="button"
-          class="btn btn-primary col-span-2 mb-1"
+          class="btn btn-primary mb-1 w-full md:col-span-2"
           :class="problem ? 'yb-breathe' : ''"
           data-test="save"
           :disabled="isSaving"
@@ -256,12 +262,12 @@ function leftThePage(event: AnimationEvent): void {
             <Check class="size-[18px]" aria-hidden="true" />
           </BusyLabel>
         </button>
-        <button type="button" class="btn btn-quiet h-11 rounded-[14px] md:h-11" @click="isEditing = !isEditing">
+        <button type="button" class="btn btn-quiet h-11 flex-1 rounded-[14px] md:h-11" @click="isEditing = !isEditing">
           <Pencil class="size-4" aria-hidden="true" />{{ $t('common.change') }}
         </button>
         <button
           type="button"
-          class="flex h-11 items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted hover:text-ink"
+          class="flex h-11 flex-1 items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted hover:text-ink"
           data-test="discard"
           @click="discard"
         >

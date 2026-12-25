@@ -22,7 +22,7 @@ const outline = computed(() => (agreement.value ? outlineOf(agreement.value.text
       <LangSwitch on-brand />
     </header>
     <main
-      class="mx-auto grid max-w-[1100px] items-start gap-6 px-5 py-8 md:px-12 md:pt-10 md:pb-16 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10"
+      class="mx-auto grid grid-cols-1 max-w-[1100px] items-start gap-6 px-5 py-8 md:px-12 md:pt-10 md:pb-16 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10"
     >
       <nav class="flex flex-col gap-3.5 lg:sticky lg:top-6" :aria-label="$t('agreement.termsLink')">
         <RouterLink to="/" class="flex w-fit items-center gap-2 text-[15px] font-semibold text-ink no-underline">

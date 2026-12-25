@@ -17,7 +17,9 @@ defineProps<{ name: string | null; greeting: string; onBrand?: boolean; isBusine
       <ScopeSwitch v-if="onBrand && isBusiness" class="-ml-2.5 max-w-[calc(100%+10px)]" look="onBrandTitle" />
       <span v-else class="max-w-full truncate text-[17px] font-bold">{{ name }}</span>
     </span>
-    <ScopeSwitch v-if="!(onBrand && isBusiness)" :look="onBrand ? 'onBrand' : 'header'" class="shrink-0" />
+    <!-- Capped at 60% of the row, so a long business name truncates in the pill rather than
+         pushing the row wider (ScopeSwitch's button must also be free to shrink to the cap). -->
+    <ScopeSwitch v-if="!(onBrand && isBusiness)" :look="onBrand ? 'onBrand' : 'header'" class="max-w-[60%] shrink-0" />
     <slot />
   </div>
 </template>

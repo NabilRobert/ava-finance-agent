@@ -177,7 +177,7 @@ watch([span, kind, onlyProblems, person, category, lookedUp], load)
       @refresh="load"
     >
       <template #span>
-        <DayRangeFields v-model="span" class="basis-full md:max-w-[340px] md:basis-auto" is-open-ended />
+        <DayRangeFields v-model="span" class="basis-full max-md:min-w-0 md:max-w-[340px] md:basis-auto" is-open-ended />
       </template>
     </ActivityFilters>
     <ErrorState v-if="problem" :title="$t('activity.logs.loadFailed')" :note="problem" @retry="load" />

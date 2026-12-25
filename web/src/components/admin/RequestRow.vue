@@ -38,7 +38,9 @@ const closedOnPhone = computed(() => (props.isOpen ? '' : 'max-md:hidden'))
       data-test="request-row"
       @click="emit('toggle')"
     >
-      <span class="flex min-w-0 flex-1 flex-col gap-1 md:gap-[5px]">
+      <!-- Reasons, step names and graders are codes with no space to break at: on a phone
+           with larger text they break anywhere rather than widen the page. -->
+      <span class="flex min-w-0 flex-1 flex-col gap-1 wraps-anywhere md:gap-[5px]">
         <span class="flex w-full flex-wrap items-center gap-1.5">
           <span class="text-[15px] font-bold">{{ word('kinds', request.kind) }}</span>
           <span class="rounded-[10px] px-2 py-px font-bold" :class="STATUS_TONES[request.status]">{{

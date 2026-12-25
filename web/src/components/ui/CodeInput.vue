@@ -6,6 +6,7 @@
 // one-time-code autofill. It only edits the code: the page decides what a full code does
 // (`complete`), and shows why a code was refused (`error`, with a FieldProblem under it).
 // The boxes take the page colour, as the boards' text fields do, so they still show on a card.
+// They may shrink below 46px on a narrow phone, where larger text widens the gaps between them.
 import { computed, ref, watch } from 'vue'
 
 const code = defineModel<string>({ required: true })
@@ -94,7 +95,7 @@ defineExpose({ focus: () => focusBox(code.value.length) })
       :aria-label="$t('common.codeDigit', { index: index + 1, length })"
       :aria-invalid="error || undefined"
       :disabled="disabled"
-      class="h-[58px] w-[46px] rounded-[14px] p-0 text-center text-[26px] font-bold tabular-nums transition-colors duration-(--dur-ui) outline-none focus:border-2 focus:border-brand md:h-16 md:w-14 md:text-[28px]"
+      class="h-[58px] w-[46px] min-w-0 rounded-[14px] p-0 text-center text-[26px] font-bold tabular-nums transition-colors duration-(--dur-ui) outline-none focus:border-2 focus:border-brand md:h-16 md:w-14 md:text-[28px]"
       :class="[error ? 'border-2 border-neg' : 'border border-line', disabled ? 'bg-sunk' : 'bg-page']"
       @input="onInput(index, $event)"
       @paste="onPaste"

@@ -4,7 +4,8 @@
 // choices (ScopeChoices) open as the board's bottom sheet on a phone (ScopeSwitch) and as a
 // menu under the button on a desktop. Three looks for the button from the design: the
 // sidebar's field, a page header's pill on a phone, and a pill on the brand colour (Home's
-// header on a phone).
+// header on a phone). The button never grows past its box, so a long business name is cut
+// short instead of widening the page.
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BriefcaseBusiness, ChevronDown } from 'lucide-vue-next'
@@ -56,7 +57,7 @@ function create(): void {
 <template>
   <div class="relative">
     <button
-      class="flex items-center gap-1.5 whitespace-nowrap"
+      class="flex max-w-full items-center gap-1.5 whitespace-nowrap"
       :class="LOOKS[look]"
       :aria-expanded="isOpen"
       :aria-label="`${$t('shell.showing')}: ${current?.name ?? $t('shell.personal')}`"

@@ -28,6 +28,8 @@
   Body text is Plus Jakarta Sans in every theme.
 */
 @theme {
+  /* The page's side padding on a phone (AppShell's header and main): px-page-side. */
+  --spacing-page-side: 1.25rem;
   /* Plus Jakarta Sans has no Japanese: a Japanese sans follows it (D41). */
   --font-sans: 'Plus Jakarta Sans', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Alfa Slab One', var(--font-sans); /* headings, big amounts */
@@ -145,9 +147,11 @@
   - field: a 48px input with a 14px radius; field-label is the 13px label above it.
   - card: the rounded card colour block with its soft shadow; chip: a 34px tinted pill.
   Press, ripple and hover motion is in interaction.css; focus and the rest in motion.css.
+  On a phone a long label (larger text, Indonesian, Japanese) wraps onto a second line
+  inside the same height rather than running past the screen.
 */
 @utility btn {
-  @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
+  @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap max-md:text-center max-md:leading-tight max-md:whitespace-normal md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
 }
 @utility btn-sm {
   @apply h-10 rounded-[14px] px-3.5 text-sm md:h-10 md:rounded-[14px] md:text-sm;
@@ -163,6 +167,25 @@
 }
 @utility btn-danger {
   @apply border border-neg bg-transparent font-semibold text-neg;
+}
+/* Two or three buttons side by side (Save and Skip, Accept and Decline, Yes and No). On a
+   phone, with larger text or a longer language, they can't always share a line: the last
+   one drops under the others rather than running off the screen. A desktop keeps one row. */
+@utility button-row {
+  @apply flex gap-2.5 max-md:flex-wrap;
+}
+/* The least room a row's name or a page's title keeps on a phone (about two short words)
+   before the control beside it drops under it; never more than its box. Pair it with
+   md:min-w-0, as a desktop row always has the room. */
+@utility min-w-label {
+  min-width: min(5.5rem, 100%);
+}
+/* Text that may hold a word longer than its box: an email address, a link, a name typed
+   with no spaces, a person's own message. Such a word breaks at any letter rather than run
+   past the screen, and it no longer sets the box's least width, so a flex or grid child can
+   still shrink. Prose wraps at its spaces as before. Codes in mono use break-all instead. */
+@utility wraps-anywhere {
+  overflow-wrap: anywhere;
 }
 @utility field {
   @apply h-12 rounded-[14px] border border-line bg-card px-3.5 text-[15px] font-medium text-ink placeholder:text-muted focus:outline-none;

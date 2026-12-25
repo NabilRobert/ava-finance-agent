@@ -51,7 +51,7 @@ const tiles = computed<StatTile[]>(() => {
 </script>
 
 <template>
-  <div class="grid items-stretch gap-4 lg:grid-cols-2 lg:gap-6">
+  <div class="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 lg:gap-6">
     <BusinessCard
       v-if="isBusiness"
       :label="$t('home.business.label', { month: focusName })"

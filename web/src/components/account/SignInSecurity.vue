@@ -75,9 +75,11 @@ onMounted(load)
     <ProblemNote v-if="loadProblem" :text="loadProblem" class="my-3" />
     <template v-if="ways">
       <template v-if="siteKey">
-        <SettingRow :label="$t('email.account.email')" :note="$t('email.account.emailWhy')" data-test="email-row">
+        <SettingRow :label="$t('email.account.email')" :note="$t('email.account.emailWhy')" wraps data-test="email-row">
           <template #aside>
-            <span class="truncate text-[14px] text-muted">{{ ways.email ?? $t('email.account.noEmail') }}</span>
+            <span class="text-[14px] wraps-anywhere text-muted md:truncate">{{
+              ways.email ?? $t('email.account.noEmail')
+            }}</span>
           </template>
           <button
             v-if="opened !== 'email'"

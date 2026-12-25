@@ -23,7 +23,9 @@ const blocks = computed(() =>
   ),
 )
 
-// A part's words and the spaces between them, so each word can settle in.
+// A part's words and the spaces between them, so each word can settle in. Each is an
+// inline-block that keeps its spaces (pre-wrap) and, when one word is wider than the card
+// (a name with no spaces, a link), breaks anywhere rather than running off the card.
 function words(part: Inline): string[] {
   return part.text.split(/(\s+)/).filter(Boolean)
 }
@@ -45,7 +47,7 @@ function partClass(part: Inline): Record<string, boolean> {
           <span
             v-for="(word, wordIndex) in words(part)"
             :key="wordIndex"
-            class="inline-block whitespace-pre animate-word"
+            class="inline-block max-w-full whitespace-pre-wrap wraps-anywhere animate-word"
             :class="partClass(part)"
             >{{ word }}</span
           >

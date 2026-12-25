@@ -160,6 +160,10 @@ async def serve(apps: dict[str, FastAPI]) -> None:
     await asyncio.gather(*tasks, return_exceptions=True)
 
 
+# Made up (an Indonesian mobile prefix and zeros), so Account shows its WhatsApp row.
+WHATSAPP_NUMBER = "6280000000000"
+
+
 async def main() -> None:
     if not STATIC_DIR.joinpath("index.html").exists():
         sys.exit("web/dist is missing: run `npm run build` in web/ first (npm run e2e does)")
@@ -174,6 +178,7 @@ async def main() -> None:
                 email_sender=sender,
                 is_web_signup_on=True,
                 is_reports_on=True,
+                whatsapp_number=WHATSAPP_NUMBER,
             ) as http,
         ):
             bot = Bot(http, databases.owner, sender)

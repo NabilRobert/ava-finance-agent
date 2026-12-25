@@ -76,7 +76,7 @@ at each step.
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
-| [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, against a real stack with a fake email sender |
+| [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, and every page on a phone, against a real stack with a fake email sender |
 
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.
@@ -195,7 +195,7 @@ them, it reports what it finds.
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/signin/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/deletion/unconnected.py` |
 | Changed-terms notice | A changed agreement that needs no acceptance, told once in chat (D106): `ava-bot tell-terms`, run by hand after a deploy, queues it for WhatsApp-only people's next reply and sends it on Telegram one a second; `--dry-run` only counts. `users.terms_told_version` keeps who was told | `src/ava/agreement/chat_notice.py`, `src/ava/api/terms_notice.py`, `src/bot/tell_terms.py` |
 | Cancel sign-up | Connect Telegram's way out (D104): the sign-up's email is freed and its sessions and connect codes end at once, and the next daily purge deletes the account. Adding that email to another account, with its code, cancels the sign-up the same way | `src/ava/signin/signup_cancel.py`, `web/src/components/signin/ConnectLeave.vue` |
-| Browser journey (e2e) | A Playwright test that goes through sign-in or sign-up in a real browser (Chromium and WebKit in CI) against Ava, the web back end and the built page, started by a launcher with a fake email sender and an outbox the test reads codes from. Telegram and Turnstile are stood in | `web/e2e/` ([how](guide/e2e.md)) |
+| Browser journey (e2e) | A Playwright test that goes through sign-in or sign-up, or opens every page on a phone-sized screen with larger text (the phone fit journey), in a real browser (Chromium and WebKit in CI) against Ava, the web back end and the built page, started by a launcher with a fake email sender and an outbox the test reads codes from. Telegram and Turnstile are stood in | `web/e2e/` ([how](guide/e2e.md)) |
 | Connect from another device | Connect Telegram's link for a computer without the app (D104, bug 113): a QR code, Copy link, Telegram Web, and `/start connect_<token>` to send by hand, folded behind "No Telegram on this device?" so the way out stays on screen (bug 115) | `web/src/components/signin/ConnectElsewhere.vue`, `src/bot/handlers.py: on_start` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |

@@ -5,7 +5,9 @@
 // Declining as a newcomer signs out, so the cookie, all there was, goes too; someone
 // already in Ava keeps their data and can read the text again or delete it.
 // The text's box takes what height the screen has left and scrolls inside, so the two
-// buttons stay in view without a page scroll (WelcomeLayout).
+// buttons stay in view without a page scroll (WelcomeLayout). On a phone its size is
+// contained, so the card's minimum counts the box at its 120px floor, not the whole text:
+// when even the floor has no room, the page scrolls rather than the buttons spilling.
 import { Check } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -70,7 +72,15 @@ async function leave(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout hides-about-link :kicker="$t('agreement.kicker')" :head="$t('agreement.head')" compact scrolls>
+  <!-- Only the agreement's text box scrolls; the declined note has none, so its card must not
+       shrink to the screen, or its button spills over the foot (360x640, Indonesian, 130% text). -->
+  <WelcomeLayout
+    hides-about-link
+    :kicker="$t('agreement.kicker')"
+    :head="$t('agreement.head')"
+    compact
+    :scrolls="!hasDeclined"
+  >
     <template v-if="hasDeclined">
       <GateNote kind="declined" :text="$t(isNewcomer ? 'agreement.declinedNewcomer' : 'agreement.declinedUser')" />
       <button v-if="isNewcomer" class="btn btn-primary w-fit" @click="emit('done')">
@@ -95,7 +105,7 @@ async function leave(): Promise<void> {
       </p>
       <p v-if="note" class="m-0 text-[15px] text-plum-ink" role="status">{{ note }}</p>
       <article
-        class="card min-h-[120px] overflow-y-auto rounded-[22px] px-[22px] py-[18px] short:py-3.5"
+        class="card min-h-[120px] overflow-y-auto rounded-[22px] px-[22px] py-[18px] short:py-3.5 max-md:flex-1 max-md:contain-size"
         tabindex="0"
         :aria-label="$t('agreement.head')"
         data-test="agreement-text"
@@ -114,7 +124,7 @@ async function leave(): Promise<void> {
         {{ isFullText ? $t('agreement.readSummary') : $t('agreement.readFull') }}
       </button>
       <span class="kicker">{{ $t('agreement.version', { version: agreement.version }) }}</span>
-      <div class="flex gap-2.5">
+      <div class="button-row">
         <button class="btn btn-primary flex-[1.5]" :disabled="isAccepting" data-test="accept" @click="accept">
           <BusyLabel :busy="isAccepting" :label="$t('agreement.accept')" :busy-label="$t('agreement.accepting')">
             <Check class="size-4" aria-hidden="true" />
