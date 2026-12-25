@@ -14,6 +14,8 @@ from typing import cast
 
 import httpx
 
+from ava.metadata.vocabulary import EntryDirection
+from ava.parsing.amount import Currency
 from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
@@ -98,8 +100,11 @@ def shown_draft(
         choices,
         photo,
         choices_text,
-        currency=entry.currency,
-        direction=entry.direction or "spending",  # a shown draft always has one
+        # Ava sends only the values these name, so an unknown one is a broken answer and
+        # raises here, at the edge, rather than when the draft is edited. A shown draft
+        # always has a direction: the spending fallback only satisfies the type.
+        currency=Currency(entry.currency),
+        direction=EntryDirection(entry.direction or EntryDirection.SPENDING),
         category_choices=_category_choices(draft),
     )
     context.state.keep_draft(user_id, kept)

@@ -20,6 +20,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
+from ava.metadata.vocabulary import EntryDirection
+from ava.parsing.amount import Currency
 from ava.whatsapp.connect import CONNECT_CODE_LIFETIME
 from ava_client.reports import ReportKindName
 from bot.language import Language
@@ -54,8 +56,8 @@ class OpenDraft:
     photo: Photo | None = None
     choices_text: str = ""  # "Reply with its number:" and the amounts, as sent
     # Set from Ava's draft by drafts.shown_draft, the one place an OpenDraft is made.
-    currency: str = "IDR"  # the draft's currency: an edited amount is read in it (D109)
-    direction: str = "spending"  # "spending" or "income": a new category's side
+    currency: Currency = Currency.IDR  # the draft's currency: an edited amount is read in it (D109)
+    direction: EntryDirection = EntryDirection.SPENDING  # a new category's side
     category_choices: tuple[str, ...] = ()  # the categories it may go in, as "ubah" lists them
 
 
