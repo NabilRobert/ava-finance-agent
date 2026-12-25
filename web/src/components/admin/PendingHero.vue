@@ -32,7 +32,8 @@ defineProps<{
         <OdometerAmount :text="count === null ? LOADING_COUNT : String(count)" :is-loading="count === null" />
         <ConfettiBurst v-if="celebrateKey" :key="celebrateKey" class="top-6 left-4" />
       </span>
-      <span v-if="count === null" class="loading-bar h-3.5 w-48 bg-on-brand/30" aria-hidden="true" />
+      <!-- At most 12rem, and never wider than its column, which larger text narrows on a phone. -->
+      <span v-if="count === null" class="loading-bar h-3.5 w-full max-w-48 bg-on-brand/30" aria-hidden="true" />
       <span v-else class="text-sm leading-[1.35] md:text-on-brand-muted">{{ summary }}</span>
     </span>
     <ShieldCheck class="size-[34px] shrink-0 text-gold md:size-16" aria-hidden="true" />
