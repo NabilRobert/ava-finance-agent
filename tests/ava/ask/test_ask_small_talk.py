@@ -1,7 +1,7 @@
 """Small talk (D112): a greeting, thanks or a message with no words gets a fixed line in the
 question's language, with no model call and no judge, while a question that only starts
-with a greeting is read as the question it is. In a follow-up, a greeting word goes to the
-agent, which sees the earlier turns."""
+with a greeting is read as the question it is. In a follow-up, a bare time of day ("malam")
+goes to the agent, which sees the earlier turns; any other greeting is still a greeting."""
 
 import json
 import uuid
@@ -112,6 +112,11 @@ def test_a_time_of_day_with_no_earlier_turns_is_a_greeting() -> None:
     assert route_question("malam", False, OWN_IDS).route == Route.GREETING
 
 
+@pytest.mark.parametrize("message", ["halo", "hi", "Halo Yosan", "こんにちは", "selamat malam"])
+def test_a_greeting_in_a_follow_up_is_still_a_greeting(message: str) -> None:
+    assert route_question(message, True, OWN_IDS).route == Route.GREETING
+
+
 def test_thanks_in_a_follow_up_is_still_thanks() -> None:
     assert route_question("makasih", True, OWN_IDS).route == Route.THANKS
 
@@ -123,6 +128,11 @@ def test_words_glued_to_a_greeting_make_no_greeting(message: str) -> None:
 
 @pytest.mark.parametrize("message", ["terimakasih", "tq", "mksh", "sip", "ok", "Oke!"])
 def test_short_ways_of_saying_thanks_are_thanks(message: str) -> None:
+    assert route_question(message, False, OWN_IDS).route == Route.THANKS
+
+
+@pytest.mark.parametrize("message", ["siap", "Mantap!", "wkwk", "hehe", "ok sip", "siap kak"])
+def test_an_acknowledgement_is_answered_as_thanks(message: str) -> None:
     assert route_question(message, False, OWN_IDS).route == Route.THANKS
 
 

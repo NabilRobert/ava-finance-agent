@@ -9,10 +9,18 @@ word of a language is the one shown to people.
 A word must be the whole message, read the way WhatsApp reads it (`normal_word`):
 full-width letters folded, case and edge spaces aside, and a final "!" or "." dropped. So
 "Batal!" cancels, and "batal beli kopi 20rb" is an entry.
+
+QUESTION_WORDS (parsing/holding_words.py) and REPORT_WORDS open a question or a report
+("berapa pengeluaranku", "apa?", "cek saldo"), so that wait answers them as themselves too.
+NEVER_A_NAME holds every word WhatsApp reads as a button (whatsapp/words.py), so a bare
+amount's wait (entries/name_wait.py) never takes "ya" or "simpan" typed on Telegram or the
+web as the amount's name. A test keeps the two in step.
 """
 
 import unicodedata
 from typing import Final, Literal
+
+from ava.parsing.holding_words import QUESTION_WORDS
 
 type WordLanguage = Literal["id", "en", "ja"]
 
@@ -27,6 +35,40 @@ HELP_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
     "ja": ("ヘルプ",),
 }
 TRAILING_MARKS: Final = "!.。！"
+# A question with no question word, asking for a sum or a report: "total belanja minggu
+# ini", "laporan", "sisa uang". Read as the first word, as a question word is, so "isi
+# saldo gopay" can still name an amount.
+REPORT_WORDS: Final = (
+    "total", "jumlah", "rekap", "laporan", "ringkasan", "saldo", "sisa", "pengeluaran",
+)  # fmt: skip
+# Words that only ask to look, before what to look at: "cek saldo". Alone, "cek" can name.
+LOOK_WORDS: Final = ("cek", "check")
+OWNED_ENDINGS: Final = ("ku", "mu", "nya")  # "pengeluaranku", "apanya"
+QUESTION_MARKS: Final = "?？"  # normal_word keeps them: "apa?" is still "apa" here
+
+
+def _spellings(words: dict[WordLanguage, tuple[str, ...]]) -> frozenset[str]:
+    return frozenset(spelling for spellings in words.values() for spelling in spellings)
+
+
+# WhatsApp's typed words (whatsapp/words.py: WORDS) as normal_word reads them, slash
+# commands and the connect code aside: none of them is ever an amount's name. Kept here,
+# not read from WhatsApp's table, as Ava never imports a front end.
+NEVER_A_NAME: Final[frozenset[str]] = frozenset(
+    {
+        "ya", "iya", "y", "simpan", "yes", "save", "はい", "保存",
+        "ubah", "ganti", "edit", "change", "変更", "修正",
+        "web", "ウェブ", "hubungkan", "connect", "接続", "?",
+        "setuju", "agree", "i agree", "同意", "同意する",
+        "hapus data", "delete my data", "データ削除", "urungkan", "undo", "元に戻す",
+        "ringkasan mati", "summary off", "まとめオフ", "ringkasan nyala", "summary on", "まとめオン",
+        "bukan saya", "not me", "私ではない", "自分ではない",
+        "lapor", "report", "報告", "nanti", "nanti saja", "later", "あとで", "後で",
+        "topik baru", "new topic", "新しい話題",
+        *_spellings(CANCEL_WORDS),
+        *_spellings(HELP_WORDS),
+    }
+)  # fmt: skip
 
 
 def normal_word(text: str) -> str:
@@ -45,3 +87,19 @@ def is_cancel_word(text: str) -> bool:
 
 def is_help_word(text: str) -> bool:
     return _is_one_of(text, HELP_WORDS)
+
+
+def is_never_a_name(text: str) -> bool:
+    return normal_word(text) in NEVER_A_NAME
+
+
+def opens_a_question(text: str) -> bool:
+    """The message's first word (after a look word) is a question or report word, maybe
+    with an -ku, -mu or -nya ending: "berapa pengeluaranku", "apa?", "cek saldo"."""
+    words = normal_word(text).rstrip(QUESTION_MARKS).split()
+    if len(words) > 1 and words[0] in LOOK_WORDS:
+        words = words[1:]
+    if not words:
+        return False
+    opening_words = (*QUESTION_WORDS, *REPORT_WORDS)
+    return any(words[0].removesuffix(ending) in opening_words for ending in ("", *OWNED_ENDINGS))

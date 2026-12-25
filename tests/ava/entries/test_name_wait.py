@@ -37,8 +37,16 @@ async def test_a_bare_amount_asks_for_its_name_and_pays_no_model(databases: Data
     async with ava_client(databases.app, services_for(model)) as client:
         asked = await _draft(client, user_id, "25rb")
     assert asked["status"] == "needs_name"
-    assert "draft_id" not in asked  # nothing to show, save or change yet
     assert model.asked == []
+
+
+async def test_needs_name_carries_the_waiting_drafts_id(databases: Databases) -> None:
+    """A front end keys what waits with the amount (a photo) by this id."""
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        asked = await _draft(client, user_id, "25rb")
+        named = await _draft(client, user_id, "kopi")
+    assert asked["draft_id"] == named["draft_id"]
 
 
 async def test_the_next_message_names_it_and_files_it_by_that_name(databases: Databases) -> None:
@@ -92,7 +100,7 @@ async def test_a_question_instead_of_a_name_ends_the_wait(databases: Databases) 
     user_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:
         await _draft(client, user_id, "25rb")
-        asked = await _draft(client, user_id, "gimana cara hapusnya?")
+        asked = await _draft(client, user_id, "bisa dihapus?")
     assert asked["status"] == "not_an_entry"
     assert await _drafts_kept(databases) == 0
 

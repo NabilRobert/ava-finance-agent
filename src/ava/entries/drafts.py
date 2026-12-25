@@ -37,7 +37,7 @@ from ava.entries.draft_changes import (
     StoredChanges,
     draft_as_shown,
 )
-from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting
+from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting, wait_changes
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
@@ -237,10 +237,9 @@ async def _wait_for_name(
     filing = Filing(request.direction or _direction_of(parsed), parsed.category)
     row = _draft_row(parsed, request.admission, now, filing, request.source)
     row["transaction_name"] = AWAITING_NAME
-    # Whether "25rb" had no mark, for D39's question once named; an older wait is gone already.
-    row["changes"] = {"is_currency_implied": parsed.is_currency_implied}
+    row["changes"] = wait_changes(request.admission, parsed.is_currency_implied)
     await _insert(connection, recorder, row)
-    return {"status": "needs_name"}
+    return {"status": "needs_name", "draft_id": str(row["draft_id"])}
 
 
 async def _insert(connection: AsyncConnection, recorder: Recorder, row: NewDraft) -> None:

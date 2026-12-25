@@ -54,6 +54,8 @@ class DraftNoteResponse(ResponseModel):
         "sensitive_number", "not_an_entry", "unreadable", "needs_name", "name_cancelled"
     ]
     why: str | None = None  # unreadable only: what made it so
+    # needs_name only: the waiting draft's id, which a front end keys a waiting photo by.
+    draft_id: str | None = None
 
 
 class RefusalResponse(ResponseModel):

@@ -43,6 +43,7 @@ class StoredChanges(TypedDict, total=False):
     # Only while a bare amount waits for its name (D112, name_wait.py), never a change:
     # "25rb" was read as rupiah with no mark, so a yen-home person confirms it once named.
     is_currency_implied: bool
+    answer_key: str  # the bare amount's idempotency key as kept, to update its kept answer
 
 
 @dataclass(frozen=True)

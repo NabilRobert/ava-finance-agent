@@ -87,14 +87,20 @@ ABOUT_WHO: Phrases = (
 # gets a fixed reply. Matched as the whole message (router.py: _whole_message), so
 # "halo, berapa pengeluaranku?" still goes to the agent.
 GREETINGS: Phrases = (
-    "halo", "hallo", "helo", "hai", "hi", "hello", "hey", "pagi", "siang", "sore", "malam",
+    "halo", "hallo", "helo", "hai", "hi", "hello", "hey",
     "selamat pagi", "selamat siang", "selamat sore", "selamat malam", "good morning",
     "good afternoon", "good evening", "assalamualaikum", "こんにちは", "こんばんは",
     "おはよう", "おはようございます",
 )  # fmt: skip
+# A bare time of day is a greeting only when nothing came before it: in a follow-up,
+# "malam" is more likely "and tonight?" (router.py: _fixed_route). "selamat malam" is
+# always a greeting, so it stays in GREETINGS.
+TIME_OF_DAY_GREETINGS: Phrases = ("pagi", "siang", "sore", "malam")
+# Acknowledgements ("siap", "wkwk") answer nothing either, so they share the thanks line.
 THANKS: Phrases = (
     "makasih", "terima kasih", "terimakasih", "mksh", "trims", "thanks", "thank you", "thx",
-    "tq", "sip", "ok", "oke", "ありがとう", "ありがとうございます",
+    "tq", "sip", "ok", "oke", "ok sip", "oke sip", "siap", "mantap", "wkwk", "wkwkwk", "hehe",
+    "ありがとう", "ありがとうございます",
 )  # fmt: skip
 SMALL_TALK_EXTRAS: Phrases = (
     "yosan", "kak", "ya", "min", "banyak", "sekali", "so much", "very much", "a lot",

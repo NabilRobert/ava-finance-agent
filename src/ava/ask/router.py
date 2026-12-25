@@ -47,7 +47,6 @@ FIXED_ROUTES = frozenset(
     }
 )
 HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
-# Small talk (D112): a line that answers nothing, so the judge has nothing to grade in it.
 
 
 @dataclass(frozen=True)
@@ -120,9 +119,11 @@ FIRST_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
 SECRET_THINGS = _table(phrases.SECRET_THINGS)
 # A message with no letter or digit: nothing to read, in any language.
 NO_WORDS = (re.compile(r"^[\W_]+$"),)
+TIME_OF_DAY_GREETING = _whole_message(phrases.TIME_OF_DAY_GREETINGS)
 SMALL_TALK_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     (Route.NO_WORDS, NO_WORDS),
     (Route.GREETING, _whole_message(phrases.GREETINGS)),
+    (Route.GREETING, TIME_OF_DAY_GREETING),
     (Route.THANKS, _whole_message(phrases.THANKS)),
 )
 FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
@@ -178,13 +179,6 @@ def find_holdings(text: str) -> list[HoldingWord]:
     return found
 
 
-def is_small_talk(text: str) -> bool:
-    """A greeting, thanks or a message with no words, as the whole message (D112). A bare
-    amount's wait (entries/name_wait.py) never takes one as the amount's name."""
-    normal = unicodedata.normalize("NFKC", text).strip()
-    return any(_has(patterns, normal) for _route, patterns in SMALL_TALK_TABLES)
-
-
 def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
     asks_about_money = _has(MONEY_QUESTION, text)
     for route, patterns in FIRST_TABLES:
@@ -194,8 +188,8 @@ def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
         return Route.SECRETS
     for route, patterns in FIXED_TABLES:
         # In a follow-up, "malam" or "pagi" is more likely "and tonight?" than a hello: the
-        # agent, which sees the earlier turns, answers it.
-        if route is Route.GREETING and has_earlier_turns:
+        # agent, which sees the earlier turns, answers it. "halo" is a hello whenever.
+        if patterns is TIME_OF_DAY_GREETING and has_earlier_turns:
             continue
         if _has(patterns, text):
             return route
@@ -241,3 +235,11 @@ def route_question(
     if has_earlier_turns:
         return TO_AGENT
     return _holdings_route(text)
+
+
+def has_fixed_reply(text: str) -> bool:
+    """Whether the router answers this message with a fixed line (small talk, a refusal,
+    about Yosan), read as a first message. A bare amount's wait (entries/name_wait.py)
+    never takes such a message as the amount's name. Holdings questions don't count: a
+    name such as "servis motor" names a holding word too."""
+    return route_question(text, False, ()).route in FIXED_ROUTES

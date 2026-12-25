@@ -106,8 +106,12 @@ HAVE_WORDS = ("punya", "i have", "持っている")
 # "saldo" (balance) is savings only when no other holding word says more: "saldo ovo" is
 # the OVO wallet, "saldo bca" a bank account.
 BALANCE_WORDS = ("saldo", "balance", "残高")
-# A question about holdings is for Ask, not a draft: "harga emas hari ini?"
-QUESTION_WORDS = ("berapa", "apa", "bagaimana", "kapan", "how", "what", "いくら", "どう")
+# A question about holdings is for Ask, not a draft: "harga emas hari ini?". A bare
+# amount's wait (entries/name_wait.py) reads them too: "gimana keuanganku" is no name.
+QUESTION_WORDS = (
+    "berapa", "brp", "apa", "apakah", "bagaimana", "gimana", "gmn", "kapan", "kenapa", "knp",
+    "siapa", "maksudnya", "how", "what", "why", "who", "いくら", "どう",
+)  # fmt: skip
 # Buying or selling a holding thing: spending, or the holding itself? The person picks.
 TRADE_WORDS = ("beli", "jual", "buy", "sell", "bought", "sold", "買", "売")
 # Money going out for a holding thing is spending: petrol for the car, a loan repayment.

@@ -7,15 +7,18 @@ writes comes back to `draft_entry`, on whichever channel, and this module reads 
 
 - a cancel word ("batal", "Batal!", read as WhatsApp reads it: parsing/typed_words.py)
   ends the wait, and the waiting draft goes;
-- small talk ("halo", "makasih", "ok") or a question starting with a question word
-  ("berapa pengeluaran bulan ini") is never a name: it is answered as itself, and the
-  amount still waits;
+- a message the router answers with a fixed line ("halo", "siap", "siapa kamu"), one of
+  WhatsApp's typed words ("ya", "simpan": parsing/typed_words.py), or a question or report
+  that starts with its word ("berapa pengeluaran bulan ini", "apa?", "cek saldo") is never
+  a name: it is answered as itself, and the amount still waits;
 - a name ("kopi") finishes the draft: the name, its side and its category, chosen from the
   name as any message's is, and a day or time it writes ("kopi kemarin"). The usual draft
   comes back;
 - anything else ends the wait and is read as itself: an amount ("kopi 35rb") is a new
   entry, a question ("...?") a question.
 
+The bare amount's answer kept for repeats (its idempotency key) is brought up to date when
+the wait ends: a repeat after "kopi" shows the kopi draft, never a stale "untuk apa?".
 The wait is kept as a draft row, so it is the person's own data under the same row
 security, retention and deletion as any draft, and every channel shares it.
 Race-safe: each of a person's messages takes their turn first (an advisory lock), so two
@@ -26,6 +29,8 @@ drops it, whatever that message is; the retention purge (deletion/retention.py) 
 wait nobody wrote after.
 """
 
+import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Final, Literal, TypedDict
@@ -33,8 +38,8 @@ from typing import Final, Literal, TypedDict
 from sqlalchemy import ColumnElement, delete, null, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.ask.router import is_small_talk
-from ava.content.tables import entry_drafts
+from ava.ask.router import has_fixed_reply
+from ava.content.tables import entry_drafts, idempotency_keys
 from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
@@ -42,22 +47,20 @@ from ava.entries.draft_changes import (
     AWAITING_NAME,
     DraftRow,
     ShownDraft,
+    StoredChanges,
     draft_as_shown,
     owns_draft,
 )
 from ava.lists.own_lists import take_turn
-from ava.metadata.vocabulary import EntryDirection, StepKind
+from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import Currency
-from ava.parsing.holding_words import QUESTION_WORDS
 from ava.parsing.message import Direction, NameReading, name_from, read_name
-from ava.parsing.typed_words import is_cancel_word, is_help_word, normal_word
-from ava.request.gates import Admission
+from ava.parsing.typed_words import is_cancel_word, is_never_a_name, opens_a_question
+from ava.request.gates import Admission, stored_key
 from ava.request.owners import owner_home_currency, owner_now, owner_of
 from ava.request.recording import Recorder
 
 NAME_WAIT = timedelta(minutes=10)  # as long as WhatsApp's open questions stay open
-# A question with no question word, asking for a sum: "total belanja minggu ini".
-TOTAL_WORDS: Final = ("total", "jumlah", "rekap")
 # The advisory lock's name, with the person's id: one turn per person, every scope.
 TURN_NAME: Final = "name_wait"
 
@@ -72,10 +75,27 @@ class NextMessage:
     has_amount: bool  # the parser found an amount, or amounts to choose from
 
 
-class WaitNote(TypedDict):
-    """No draft to show: the amount waits for its name, or the wait was cancelled."""
+class NameAsked(TypedDict):
+    """No draft to show yet: the amount waits for its name."""
 
-    status: Literal["needs_name", "name_cancelled"]
+    status: Literal["needs_name"]
+    # The waiting draft's: a front end keys what waits with the amount (a photo) by it.
+    draft_id: str
+
+
+class WaitCancelled(TypedDict):
+    status: Literal["name_cancelled"]
+
+
+type WaitNote = NameAsked | WaitCancelled
+CANCELLED: Final[WaitCancelled] = {"status": "name_cancelled"}
+
+
+def wait_changes(admission: Admission, is_currency_implied: bool) -> StoredChanges:
+    """A waiting draft's `changes`: whether "25rb" had no currency mark, for D39's question
+    once named, and where the bare amount's answer is kept, to update when the wait ends."""
+    answer_key = stored_key(admission, RequestKind.DRAFT)
+    return {"is_currency_implied": is_currency_implied, "answer_key": answer_key}
 
 
 def _is_waiting() -> ColumnElement[bool]:
@@ -84,15 +104,40 @@ def _is_waiting() -> ColumnElement[bool]:
 
 async def end_waits(connection: AsyncConnection, admission: Admission) -> None:
     """Drops every draft of the person's still waiting for a name, timed out or not."""
-    await connection.execute(delete(entry_drafts).where(_is_waiting(), *owns_draft(admission)))
+    await _drop_waits(connection, *owns_draft(admission))
 
 
 async def _end_timed_out_waits(connection: AsyncConnection, admission: Admission) -> None:
     """A wait past NAME_WAIT goes at the person's next message, whatever it is, so it never
     lingers as a nameless row until the retention purge."""
     timed_out = entry_drafts.c.created_at <= datetime.now(UTC) - NAME_WAIT
-    statement = delete(entry_drafts).where(_is_waiting(), timed_out, *owns_draft(admission))
-    await connection.execute(statement)
+    await _drop_waits(connection, timed_out, *owns_draft(admission))
+
+
+async def _drop_waits(connection: AsyncConnection, *conditions: ColumnElement[bool]) -> None:
+    statement = delete(entry_drafts).where(_is_waiting(), *conditions)
+    returned = entry_drafts.c.request_id, entry_drafts.c.changes
+    for request_id, changes in await connection.execute(statement.returning(*returned)):
+        await _restate_answer(connection, request_id, changes, CANCELLED)
+
+
+async def _restate_answer(
+    connection: AsyncConnection,
+    request_id: uuid.UUID,
+    changes: StoredChanges | None,
+    answer: Mapping[str, object],
+) -> None:
+    """Replaces a bare amount's kept answer (needs_name) with what became of its wait. A
+    repeat of "25rb" (a client retrying after a restart) would otherwise replay needs_name
+    after the amount was named or dropped, asking for a name with nothing waiting. Not kept
+    at all, the repeat would be read again and wait a second time. `changes` None, or with
+    no key: a wait from before keys were kept, left as it is."""
+    answer_key = (changes or {}).get("answer_key")
+    if answer_key is None:
+        return
+    kept = {"request_id": str(request_id), **answer}
+    statement = update(idempotency_keys).where(idempotency_keys.c.idempotency_key == answer_key)
+    await connection.execute(statement.values(response=kept))
 
 
 async def _waiting_draft(connection: AsyncConnection, admission: Admission) -> DraftRow | None:
@@ -118,13 +163,10 @@ def _side_of(reading: NameReading, picked: EntryDirection | None) -> EntryDirect
 
 
 def _is_said_as_itself(text: str) -> bool:
-    """Small talk, the help word, or a question that starts with a question word, "?" or
-    not: the person is talking to Yosan, not naming the amount. Another question ("kopi?")
-    still ends the wait, as read_name refuses it."""
-    if is_small_talk(text) or is_help_word(text):
-        return True
-    words = normal_word(text).split()
-    return bool(words) and words[0] in (*QUESTION_WORDS, *TOTAL_WORDS)
+    """A fixed line's message, a typed word, or a question or report that starts with its
+    word, "?" or not: the person is talking to Yosan, not naming the amount. Another
+    question ("kopi?") still ends the wait, as read_name refuses it."""
+    return has_fixed_reply(text) or is_never_a_name(text) or opens_a_question(text)
 
 
 async def reply_to_waiting(
@@ -147,7 +189,7 @@ async def reply_to_waiting(
         return None
     if is_cancel_word(message.text):
         await end_waits(connection, message.admission)
-        return {"status": "name_cancelled"}
+        return CANCELLED
     if not message.has_amount and _is_said_as_itself(message.text):
         return None  # answered as itself (not_an_entry, then Ask); the amount still waits
     reading = None if message.has_amount else read_name(message.text)
@@ -218,7 +260,12 @@ async def _named(
     await _store_name(connection, recorder, named)
     owner = owner_for(admission.user_id, admission.business_id)
     shown = await draft_as_shown(connection, owner, named)
-    return {**shown, "confirm_currency": await _confirms_currency(connection, admission, waiting)}
+    answer: ShownDraft = {
+        **shown,
+        "confirm_currency": await _confirms_currency(connection, admission, waiting),
+    }
+    await _restate_answer(connection, waiting.request_id, waiting.changes, answer)
+    return answer
 
 
 async def _store_name(connection: AsyncConnection, recorder: Recorder, named: DraftRow) -> None:
