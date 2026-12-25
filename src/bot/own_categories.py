@@ -19,6 +19,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from ava.lists.category_names import tidy_name
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+from ava_client import AvaClient
 from ava_client.categories import Categories
 from bot import replies
 from bot.approval import Tapped
@@ -109,11 +110,12 @@ async def on_new_category(
     await callback.answer()
 
 
-async def _made_or_existing(
-    context: BotContext, user_id: str, name: str, direction: str
+async def made_or_existing(
+    client: AvaClient, user_id: str, name: str, direction: str
 ) -> tuple[str, str] | str:
-    """(name to file under, what to say), or the reason it can't be done."""
-    answer = await Categories(context.client).add(user_id, name, direction)
+    """(name to file under, what to say), or the reason it can't be done. WhatsApp's
+    typed new category uses it too (D109)."""
+    answer = await Categories(client).add(user_id, name, direction)
     if "category" in answer:
         return answer["category"]["name"], "made"
     if is_frozen(answer):  # a refusal carries `reason`, not `detail`
@@ -121,17 +123,17 @@ async def _made_or_existing(
     reason = str(answer.get("detail"))
     if reason not in FILED_THERE:
         return reason
-    existing = await _existing_on_side(context, user_id, name, direction)
+    existing = await _existing_on_side(client, user_id, name, direction)
     return (existing, "filed_existing") if existing else OTHER_SIDE
 
 
 async def _existing_on_side(
-    context: BotContext, user_id: str, name: str, direction: str
+    client: AvaClient, user_id: str, name: str, direction: str
 ) -> str | None:
     """The category of this name on the draft's side, built-in or the person's own; None
     when the name is the other side's."""
     built_in = INCOME_CATEGORIES if direction == "income" else SPENDING_CATEGORIES
-    own = await Categories(context.client).own_names(user_id, direction)
+    own = await Categories(client).own_names(user_id, direction)
     wanted = tidy_name(name).casefold()
     for existing in [*built_in, *own]:
         if existing.casefold() == wanted:
@@ -159,7 +161,7 @@ async def on_category_name(
         await message.answer(category_lines.bad_name)  # still waiting for a name
         return
     waiting = await state.get_data()
-    result = await _made_or_existing(context, user_id, name, str(waiting["direction"]))
+    result = await made_or_existing(context.client, user_id, name, str(waiting["direction"]))
     if isinstance(result, str):
         await message.answer(_refusal_line(message, result))
         if result not in MENDED_BY_ANOTHER_NAME:
