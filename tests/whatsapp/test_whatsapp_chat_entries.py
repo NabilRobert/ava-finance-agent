@@ -1,9 +1,9 @@
 """Entries on WhatsApp (D69): the same draft card as Telegram, then typed words decide.
 Nothing is saved without "ya"; a saved entry says it came from WhatsApp (D63)."""
 
-from sqlalchemy import Row, func, select
+from sqlalchemy import Row, select
 
-from ava.content.tables import entry_drafts, ledger_entries
+from ava.content.tables import ledger_entries
 from bot import replies
 from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
@@ -41,16 +41,6 @@ async def test_batal_drops_the_draft_and_saves_nothing(databases: Databases) -> 
     assert replies.LINES["id"].not_saved_heading in dropped
     assert after == [ID.nothing_open]
     assert await _entries(databases) == []
-
-
-async def test_ubah_drops_the_draft_and_asks_for_the_entry_again(databases: Databases) -> None:
-    _, lid = await connected_person(databases.app)
-    async with talk(databases.app) as chat:
-        await chat.say(lid, "kopi 35rb")
-        assert await chat.say(lid, "ubah") == [ID.write_again]
-    async with databases.owner.connect() as connection:
-        drafts_left = await connection.scalar(select(func.count()).select_from(entry_drafts))
-    assert drafts_left == 0
 
 
 async def test_ya_with_no_draft_waiting_says_so(databases: Databases) -> None:

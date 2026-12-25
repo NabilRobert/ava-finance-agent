@@ -19,7 +19,6 @@ class WhatsAppLines:
     draft_words: str  # under a draft's card: {yes} {edit} {cancel}
     pick_amount: str  # under "which amount?": the numbered amounts follow
     nothing_open: str
-    write_again: str  # after {edit}
     connect_ask: str  # {account} {yes}
     connect_unknown: str
     # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
@@ -43,12 +42,9 @@ class WhatsAppLines:
 
 
 ID: Final = WhatsAppLines(
-    draft_words=(
-        "Balas *{yes}* untuk simpan, *{edit}* untuk menulis ulang, *{cancel}* untuk batal."
-    ),
+    draft_words=("Balas *{yes}* untuk simpan, *{edit}* untuk mengubah, *{cancel}* untuk batal."),
     pick_amount="Balas dengan nomornya:",
     nothing_open="Tidak ada draf yang menunggu. Tulis catatannya, misalnya kopi 35rb.",
-    write_again="Oke, draf itu kubuang. Tulis lagi catatannya seperti seharusnya.",
     connect_ask="Hubungkan WhatsApp ini ke akun Yosan {account}? Balas *{yes}*.",
     connect_unknown=(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
@@ -70,7 +66,7 @@ ID: Final = WhatsAppLines(
     help=(
         "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
         "keterangan, atau tanya soal uangmu.\n"
-        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
+        "Di bawah draf: *{yes}* simpan, *{edit}* ubah, *{cancel}* batal."
     ),
     help_web="*{web}*: tautan masuk ke aplikasi web.",
     help_web_email="*{web}*: cara masuk ke aplikasi web dengan email Anda.",
@@ -80,10 +76,9 @@ ID: Final = WhatsAppLines(
 )
 
 EN: Final = WhatsAppLines(
-    draft_words="Reply *{yes}* to save, *{edit}* to write it again, *{cancel}* to drop it.",
+    draft_words="Reply *{yes}* to save, *{edit}* to change it, *{cancel}* to drop it.",
     pick_amount="Reply with its number:",
     nothing_open="No draft is waiting. Write the entry, for example kopi 35rb.",
-    write_again="OK, that draft is gone. Write the entry again as it should read.",
     connect_ask="Connect this WhatsApp to the Yosan account {account}? Reply *{yes}*.",
     connect_unknown=(
         "That code is wrong or expired. Make a new one on Yosan's web app "
@@ -103,7 +98,7 @@ EN: Final = WhatsAppLines(
     help=(
         "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
         "a caption, or ask about your money.\n"
-        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
+        "Under a draft: *{yes}* saves, *{edit}* changes it, *{cancel}* drops it."
     ),
     help_web="*{web}*: a sign-in link for the web app.",
     help_web_email="*{web}*: how to sign in to the web app with your email.",
@@ -113,10 +108,9 @@ EN: Final = WhatsAppLines(
 )
 
 JA: Final = WhatsAppLines(
-    draft_words="保存は *{yes}*、書き直しは *{edit}*、取り消しは *{cancel}* と返信してください。",
+    draft_words="保存は *{yes}*、変更は *{edit}*、取り消しは *{cancel}* と返信してください。",
     pick_amount="番号で返信してください：",
     nothing_open="待っている下書きはありません。「kopi 35rb」のように書いてください。",
-    write_again="その下書きは消しました。正しい内容でもう一度書いてください。",
     connect_ask=(
         "このWhatsAppをYosanのアカウント {account} につなぎますか？ *{yes}* と返信してください。"
     ),
@@ -140,7 +134,7 @@ JA: Final = WhatsAppLines(
     help=(
         "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"
         "お金について質問してください。\n"
-        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
+        "下書きには *{yes}* で保存、*{edit}* で変更、*{cancel}* で取り消し。"
     ),
     help_web="*{web}*：Webアプリのサインインリンク。",
     help_web_email="*{web}*：メールでWebアプリにサインインする方法。",

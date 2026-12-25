@@ -1,0 +1,258 @@
+"""Editing a draft on WhatsApp (D109): the typed form of Telegram's draft buttons.
+
+1. "ubah" asks what to change, in the card's order (1 name, 2 amount, 3 category), with the
+   draft's categories numbered. The draft stays; it used to be dropped (D69).
+2. The next message is the edit (edit_reading.py). It changes the draft through the same
+   route Telegram's buttons use (PATCH /v1/entries/drafts/{id}) and the card comes back
+   with "ya", "ubah" and "batal". Right after, a second numbered edit or a bare amount still
+   edits, so two quick fixes both land; anything else is read as usual.
+3. An unclear amount brings the numbered amount choice; a category that doesn't exist is
+   offered, and "ya" makes it as Telegram's "➕ Kategori baru" does (own_categories.py).
+
+The way out matches Telegram, where the card keeps its buttons while Yosan waits for a typed
+answer: "ya" saves the draft as it stands, and "batal" ends the edit and shows the card
+unchanged. Only with no edit open does "batal" drop the draft. Each edit stays open 10
+minutes (chat_state.py); a photo, a new draft or saving ends it.
+"""
+
+from dataclasses import dataclass, replace
+from typing import Final
+
+from ava.parsing.amount import Currency
+from ava.request.fields import MAX_ENTRY_NAME_CHARS
+from ava_client import DraftChanges, JsonObject
+from bot import layout
+from bot.category_lines import CATEGORY_LINES
+from bot.frozen import FROZEN
+from bot.own_categories import MENDED_BY_ANOTHER_NAME, OTHER_SIDE, SENSITIVE, made_or_existing
+from whatsapp import drafts
+from whatsapp.chat_state import DraftEditing, OpenDraft
+from whatsapp.context import ChatContext, Voice
+from whatsapp.edit_lines import EDIT_LINES, EditLines
+from whatsapp.edit_reading import EditProblem, EditReading, is_quick_fix, read_edit
+from whatsapp.formatting import as_whatsapp
+from whatsapp.words import Word
+
+DRAFT_WORDS: Final = (Word.YES, Word.EDIT, Word.CANCEL)
+# Problems answered with the category list under them, to pick from again.
+LIST_AGAIN: Final[tuple[EditProblem, ...]] = ("no_category", "off_list")
+
+
+@dataclass(frozen=True)
+class Gone:
+    """The draft was saved, dropped or ran out meanwhile, and the reply that says so."""
+
+    reply: list[str]
+
+
+@dataclass(frozen=True)
+class EditTurn:
+    """One message that answers an open edit."""
+
+    context: ChatContext
+    user_id: str
+    editing: DraftEditing
+    open_draft: OpenDraft
+    voice: Voice
+
+    def keep_editing(
+        self, offered_category: str | None = None, is_follow_up: bool | None = None
+    ) -> None:
+        """Keeps the edit open, timed from now, with this category offered (None: none);
+        `is_follow_up` None keeps it as it was."""
+        follow_up = self.editing.is_follow_up if is_follow_up is None else is_follow_up
+        kept = replace(
+            self.editing,
+            asked_at=self.context.state.clock(),
+            offered_category=offered_category,
+            is_follow_up=follow_up,
+        )
+        self.context.state.ask_edit(self.user_id, kept)
+
+    async def change(self, changes: DraftChanges) -> JsonObject | Gone:
+        """The draft changed by Ava, or Gone: then the open draft and the edit are
+        forgotten. No changes at all reads the draft as it stands."""
+        changed = await self.context.client.change_draft(
+            self.user_id, self.open_draft.draft_id, changes
+        )
+        if changed.get("status") in drafts.SHOWN_STATUSES:
+            return changed
+        self.context.state.take_draft(self.user_id)
+        self.context.state.forget_edit(self.user_id)
+        return Gone([as_whatsapp(layout.gone_card(changed, self.voice.bot))])
+
+    def shown(self, changed: JsonObject) -> list[str]:
+        """The changed draft's card, kept as the open draft with its photo."""
+        return drafts.shown_draft(
+            self.context, self.user_id, changed, self.voice, self.open_draft.photo
+        )
+
+
+def _lines(voice: Voice) -> EditLines:
+    return EDIT_LINES[voice.language]
+
+
+def _category_list(categories: tuple[str, ...], voice: Voice) -> str:
+    lines = _lines(voice)
+    numbered = [f"{number}. {name}" for number, name in enumerate(categories, start=1)]
+    return "\n".join([lines.categories, *numbered, lines.new_category])
+
+
+async def answer_draft_word(
+    context: ChatContext, user_id: str, word: Word, voice: Voice
+) -> list[str]:
+    """ "ubah" asks what to change; "batal" ends an edit, or drops the draft when none is
+    open; "ya" makes an offered category, or saves the draft."""
+    if word is Word.EDIT:
+        return _ask_what_to_change(context, user_id, voice)
+    editing = context.state.editing_of(user_id)
+    open_draft = context.state.drafts.get(user_id)
+    # Right after an edit the card is back with its words: "batal" and "ya" mean what it says.
+    if editing is None or editing.is_follow_up or open_draft is None:
+        if word is Word.CANCEL:
+            return await drafts.drop(context, user_id, voice)
+        return await _save(context, user_id, voice)
+    turn = EditTurn(context, user_id, editing, open_draft, voice)
+    if word is Word.CANCEL:
+        return await _leave_unchanged(turn)
+    if editing.offered_category is not None:
+        return await _make_category(turn, editing.offered_category)
+    return await _save(context, user_id, voice)
+
+
+async def _save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    """ "ya" saves the draft; while its amount is being picked, the choices come again.
+    An edit's unclear amount leaves Ava's draft with its old one, which "ya" would save."""
+    waiting = context.state.drafts.get(user_id)
+    if waiting is not None and waiting.amount_choices:
+        return [waiting.choices_text]
+    return await drafts.save(context, user_id, voice)
+
+
+def _ask_what_to_change(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    open_draft = context.state.drafts.get(user_id)
+    if open_draft is None:
+        return [voice.own.nothing_open]
+    categories = open_draft.category_choices
+    asked = DraftEditing(open_draft.draft_id, context.state.clock(), categories)
+    context.state.ask_edit(user_id, asked)
+    ask = _lines(voice).ask.format(cancel=voice.word(Word.CANCEL))
+    return [f"{ask}\n\n{_category_list(categories, voice)}"]
+
+
+async def reply_in_edit(
+    context: ChatContext, user_id: str, text: str, voice: Voice
+) -> list[str] | None:
+    """The answer to a message while a draft is edited. None with no edit open, or for a
+    message right after an edit that isn't a quick fix: that one is read as usual."""
+    editing = context.state.editing_of(user_id)
+    open_draft = context.state.drafts.get(user_id)
+    if editing is None or open_draft is None:
+        return None
+    currency = Currency(open_draft.currency)
+    if editing.is_follow_up and not is_quick_fix(text, currency):
+        context.state.forget_edit(user_id)
+        return None
+    turn = EditTurn(context, user_id, editing, open_draft, voice)
+    reading = read_edit(text, currency, editing.categories)
+    if not isinstance(reading, EditReading):
+        turn.keep_editing()
+        return [_problem_line(reading, text, turn)]
+    if reading.amount_choices:
+        return await _choose_amount(turn, reading)
+    if reading.new_category is not None:
+        return await _offer_category(turn, reading)
+    return await _changed(turn, reading.changes)
+
+
+def _problem_line(problem: EditProblem, text: str, turn: EditTurn) -> str:
+    voice, lines = turn.voice, _lines(turn.voice)
+    said = {
+        "empty_name": lines.empty_name,
+        "long_name": voice.bot.name_not_read.format(max_chars=MAX_ENTRY_NAME_CHARS),
+        "sensitive_name": voice.bot.sensitive,
+        "amount_not_read": voice.bot.amount_not_read,
+        "no_category": lines.no_category,
+        "off_list": lines.off_list.format(number=text.split()[-1]),
+        "not_read": lines.not_read.format(cancel=voice.word(Word.CANCEL)),
+    }[problem]
+    if problem not in LIST_AGAIN:
+        return said
+    return f"{said}\n\n{_category_list(turn.editing.categories, voice)}"
+
+
+async def _changed(turn: EditTurn, changes: DraftChanges) -> list[str]:
+    """The draft changed and its card shown again; a quick fix may follow."""
+    changed = await turn.change(changes)
+    if isinstance(changed, Gone):
+        return changed.reply
+    card = turn.shown(changed)
+    turn.keep_editing(is_follow_up=True)
+    return card
+
+
+async def _choose_amount(turn: EditTurn, reading: EditReading) -> list[str]:
+    """The rest of the edit kept, then the amounts to pick from by number, as for a new
+    draft whose amount was unclear (conversation.py reads the number)."""
+    if reading.changes:
+        changed = await turn.change(reading.changes)
+        if isinstance(changed, Gone):
+            return changed.reply
+    text = drafts.amount_choices_text(reading.amount_choices, turn.open_draft.currency, turn.voice)
+    choosing = replace(turn.open_draft, amount_choices=reading.amount_choices, choices_text=text)
+    turn.context.state.keep_draft(turn.user_id, choosing)
+    turn.context.state.forget_edit(turn.user_id)
+    return [text]
+
+
+async def _offer_category(turn: EditTurn, reading: EditReading) -> list[str]:
+    """The rest of the edit kept, then the new category offered: "ya" makes it."""
+    assert reading.new_category is not None  # the caller checked
+    card: list[str] = []
+    if reading.changes:
+        changed = await turn.change(reading.changes)
+        if isinstance(changed, Gone):
+            return changed.reply
+        card = turn.shown(changed)
+    turn.keep_editing(offered_category=reading.new_category, is_follow_up=False)
+    offer = _lines(turn.voice).offer_category.format(
+        name=reading.new_category, yes=turn.voice.word(Word.YES)
+    )
+    return [*card, offer]
+
+
+async def _make_category(turn: EditTurn, name: str) -> list[str]:
+    """ "ya" to an offered category: made, or the existing one, and the draft filed there."""
+    voice = turn.voice
+    result = await made_or_existing(
+        turn.context.client, turn.user_id, name, turn.open_draft.direction
+    )
+    if isinstance(result, str):
+        if result in MENDED_BY_ANOTHER_NAME:
+            turn.keep_editing()  # "3" and another name mends it
+        else:
+            turn.context.state.forget_edit(turn.user_id)
+        return [_refusal_line(result, voice)]
+    filed_under, said = result
+    told = getattr(CATEGORY_LINES[voice.language], said).format(name=filed_under)
+    return [told, *await _changed(turn, {"category": filed_under})]
+
+
+def _refusal_line(reason: str, voice: Voice) -> str:
+    """Why a new category wasn't made, as the bot says it."""
+    if reason == SENSITIVE:
+        return voice.bot.sensitive
+    if reason == FROZEN:
+        return voice.bot.frozen
+    category_lines = CATEGORY_LINES[voice.language]
+    refusals = {"too_many": category_lines.too_many, OTHER_SIDE: category_lines.other_side}
+    return refusals.get(reason, category_lines.bad_name)
+
+
+async def _leave_unchanged(turn: EditTurn) -> list[str]:
+    """ "batal" during an edit: the edit ends and the draft is shown as it stands."""
+    turn.context.state.forget_edit(turn.user_id)
+    changed = await turn.change({})
+    if isinstance(changed, Gone):
+        return changed.reply
+    return [_lines(turn.voice).unchanged, *turn.shown(changed)]

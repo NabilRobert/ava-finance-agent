@@ -10,8 +10,8 @@
    summary with the first message of the day (W6), the admin's fixes (D89), fixed
    replies to their reports (D98) and changed terms (D106).
 4. Then the message itself: a report being written ("lapor", reporting.py, D98), a typed
-   word, a photo, a number picking an amount, an entry, or a question (drafts.py,
-   answers.py).
+   word, a photo, an edit after "ubah" (draft_editing.py, D109), a number picking an
+   amount, an entry, or a question (drafts.py, answers.py).
 
 `handle` returns the replies; only the webhook sends them, after an inbound message, so
 Yosan never starts a chat (W1).
@@ -26,7 +26,15 @@ from bot import replies
 from bot.daily_summary import summary_message
 from bot.fix_notice import fix_notice
 from bot.report_lines import reply_notice, report_lines_in
-from whatsapp import commands, connecting, drafts, password_notice, reporting, signing_up
+from whatsapp import (
+    commands,
+    connecting,
+    draft_editing,
+    drafts,
+    password_notice,
+    reporting,
+    signing_up,
+)
 from whatsapp.answers import answer
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -186,13 +194,23 @@ async def _answer(
         return await drafts.photo_entry(context, user_id, message, voice)
     if message.text is None:
         return []  # a sticker or a voice note: nothing to read
-    picked = await _picked_amount(context, user_id, message.text, voice)
-    if picked is not None:
-        return picked
+    about_draft = await _about_open_draft(context, user_id, message.text, voice)
+    if about_draft is not None:
+        return about_draft
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
         return [await answer(context, user_id, message.text, voice)]
     return drafts.shown_draft(context, user_id, draft, voice, None)
+
+
+async def _about_open_draft(
+    context: ChatContext, user_id: str, text: str, voice: Voice
+) -> list[str] | None:
+    """An edit after "ubah" (D109), or a number picking an amount; None for anything else."""
+    edited = await draft_editing.reply_in_edit(context, user_id, text, voice)
+    if edited is not None:
+        return edited
+    return await _picked_amount(context, user_id, text, voice)
 
 
 async def _picked_amount(
@@ -213,10 +231,8 @@ async def _picked_amount(
 
 
 async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) -> list[str]:
-    if word is Word.YES:
-        return await drafts.save(context, user_id, voice)
-    if word in (Word.EDIT, Word.CANCEL):
-        return await drafts.drop(context, user_id, voice, is_rewrite=word is Word.EDIT)
+    if word in draft_editing.DRAFT_WORDS:
+        return await draft_editing.answer_draft_word(context, user_id, word, voice)
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
     if word in commands.SUMMARY_WORDS:

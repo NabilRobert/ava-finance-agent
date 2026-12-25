@@ -8,8 +8,8 @@ one "ya" points to; the person writes the entry again.
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
 saves; the chats just shown the agreement, with its version and language, so their "setuju"
 or "ya" accepts what they saw (D89); the people just asked whether to delete everything; a
-report being written, step by step (D98); and the message ids already answered, so WAHA
-sending a message twice gets one reply.
+report being written, step by step (D98); a draft being edited after "ubah" (D109); and the
+message ids already answered, so WAHA sending a message twice gets one reply.
 Every dict is bounded (`keep_newest`), so a flood can't grow memory.
 """
 
@@ -31,6 +31,9 @@ DELETE_QUESTION_SECONDS: Final = 5 * 60  # as long as a connect code lives
 NOT_ME_QUESTION_SECONDS: Final = 24 * 60 * 60
 # A report's questions (D98) stay open 10 minutes: time to type a few sentences.
 REPORT_QUESTION_SECONDS: Final = 10 * 60
+# An edit after "ubah" (D109) stays open 10 minutes too: long enough to fix a draft, short
+# enough that tomorrow's "kopi 35rb" is an entry, not an edit of a forgotten draft.
+EDIT_QUESTION_SECONDS: Final = 10 * 60
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,10 @@ class OpenDraft:
     amount_choices: tuple[int, ...] = ()  # set while Yosan asks which amount was meant
     photo: Photo | None = None
     choices_text: str = ""  # "Reply with its number:" and the amounts, as sent
+    # Set from Ava's draft by drafts.shown_draft, the one place an OpenDraft is made.
+    currency: str = "IDR"  # the draft's currency: an edited amount is read in it (D109)
+    direction: str = "spending"  # "spending" or "income": a new category's side
+    category_choices: tuple[str, ...] = ()  # the categories it may go in, as "ubah" lists them
 
 
 @dataclass(frozen=True)
@@ -75,6 +82,19 @@ class ReportQuestion:
     text: str | None = None  # None until the text is written
 
 
+@dataclass(frozen=True)
+class DraftEditing:
+    """A draft being edited after "ubah" (D109): the next message changes it."""
+
+    draft_id: str  # the open draft it edits; a newer draft, or none, ends the edit
+    asked_at: float
+    categories: tuple[str, ...]  # the numbered list as shown: "3 2" is the second
+    # After an edit is applied, only a numbered edit or a bare amount still edits, so a
+    # second quick fix lands while a new entry ("bensin 50rb") is read as one.
+    is_follow_up: bool = False
+    offered_category: str | None = None  # a new category's name waiting for "ya"; None: none
+
+
 @dataclass
 class ChatState:
     clock: Callable[[], float] = time.monotonic
@@ -86,6 +106,7 @@ class ChatState:
     # People told their password changed (D92), whose "Not me" is still open.
     owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
     reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
+    editing: dict[str, DraftEditing] = field(default_factory=dict[str, DraftEditing])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -137,6 +158,23 @@ class ChatState:
         if question is None or self.clock() - question.asked_at >= REPORT_QUESTION_SECONDS:
             return None
         return question
+
+    def ask_edit(self, user_id: str, editing: DraftEditing) -> None:
+        keep_newest(self.editing, user_id, editing, MAX_PEOPLE)
+
+    def editing_of(self, user_id: str) -> DraftEditing | None:
+        """The edit open on this person's open draft; None when there is none, it ran out,
+        or the draft it was for has been saved, dropped or replaced since."""
+        editing = self.editing.get(user_id)
+        open_draft = self.drafts.get(user_id)
+        if editing is None or open_draft is None or open_draft.draft_id != editing.draft_id:
+            return None
+        if self.clock() - editing.asked_at >= EDIT_QUESTION_SECONDS:
+            return None
+        return editing
+
+    def forget_edit(self, user_id: str) -> None:
+        self.editing.pop(user_id, None)
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen
