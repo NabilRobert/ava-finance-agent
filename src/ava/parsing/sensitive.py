@@ -7,7 +7,7 @@ and an unofficial channel makes it matter more, not less.
 People group these numbers with dots, dashes, colons, spaces or anything else, and
 phones type look-alike characters. So the check doesn't list separators: any short run
 of characters that aren't letters or digits joins two groups of digits. It runs on a view
-where every digit, of any script, is 0-9.
+where every digit, of any script or look ("²", "①"), is 0-9.
 """
 
 import re
@@ -80,12 +80,13 @@ _NUMBER_IN_TEXT: Final = re.compile(r"\d+(?:(?:[^\w]|_){1,3}\d+)*")
 
 
 def _digit_view(text: str) -> str:
-    """The text cleaned as the parser sees it, with every digit made 0-9."""
+    """The text cleaned as the parser sees it, with every digit made 0-9: other scripts'
+    digits, and look-alikes with a digit's value such as superscript "²" or circled "①",
+    so a card number typed in them is caught too. "½" and "°" have no digit value and stay."""
     characters: list[str] = []
     for character in clean_text(text):
-        characters.append(
-            str(unicodedata.decimal(character)) if character.isdecimal() else character
-        )
+        value = unicodedata.digit(character, None)  # None: not a digit of any kind
+        characters.append(character if value is None else str(value))
     return "".join(characters)
 
 

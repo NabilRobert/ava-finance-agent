@@ -14,8 +14,8 @@ from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.confirm import confirm_connect
 from ava.whatsapp.connect import WhatsAppChat, claim_connect_code, create_connect_code
 from ava.whatsapp.notices import is_whatsapp_only
+from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.lines import ID
-from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 from ..conftest import Databases
 from ..support.ava_client import headers
@@ -141,8 +141,8 @@ async def test_web_points_a_whatsapp_first_person_to_email_sign_in(databases: Da
         web = await chat.say(lid, "web")
         helped = await chat.say(lid, "bantuan")
     assert web == [ID.web_by_email.format(url=WEB_URL)]
-    assert ID.help_web_email.format(web="web") in helped[0]
-    assert SIGN_UP_ID.help_no_web not in helped[0]
+    assert f"• *web* · */web*: {HELP_ID.web_by_email}" in helped[0]
+    assert HELP_ID.web_needs_telegram not in helped[0]
 
 
 async def test_with_the_switch_on_a_wrong_code_points_to_the_connect_page(

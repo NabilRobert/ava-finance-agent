@@ -9,9 +9,11 @@
 3. A WhatsApp-only person's message brings what the bot would have pushed: yesterday's
    summary with the first message of the day (W6), the admin's fixes (D89), fixed
    replies to their reports (D98) and changed terms (D106).
-4. Then the message itself: a report being written ("lapor", reporting.py, D98), a typed
-   word, a photo, a number picking an amount, an entry, or a question (drafts.py,
-   answers.py).
+4. Then the message itself: a report being written ("lapor", reporting.py, D98), the first
+   setup's answer after a chat sign-up (first_setup.py, D43), a message past Ava's
+   limit, a typed word (help lists them all, help_list.py), a photo, an
+   edit after "ubah" (draft_editing.py, D109), a number picking an amount, an entry, or a
+   question (drafts.py, answers.py).
 
 `handle` returns the replies; only the webhook sends them, after an inbound message, so
 Yosan never starts a chat (W1).
@@ -21,21 +23,32 @@ from dataclasses import replace
 
 import httpx
 
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
 from bot.fix_notice import fix_notice
 from bot.report_lines import reply_notice, report_lines_in
-from whatsapp import commands, connecting, drafts, password_notice, reporting, signing_up
+from whatsapp import (
+    commands,
+    connecting,
+    draft_editing,
+    drafts,
+    first_setup,
+    newcomer_guide,
+    password_notice,
+    reporting,
+    signing_up,
+)
 from whatsapp.answers import answer
 from whatsapp.chat_state import AgreementShown
-from whatsapp.context import CHANNEL, ChatContext, Voice, voice_for
+from whatsapp.choice_numbers import read_choice_number
+from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
-from whatsapp.words import FALLBACK_LANGUAGE, Typed, Word, read_word
-
-# Choices are numbered 1 to 9 at most, so a bare number up to 9 is a choice, never an amount.
-LARGEST_CHOICE_NUMBER = 9
+from whatsapp.help_list import help_text
+from whatsapp.name_wait import Sent
+from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
 
 
 async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> list[str]:
@@ -45,7 +58,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
         return answered
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
-        return await _not_connected(context, sender, typed, person.get("status"))
+        return await _not_connected(context, message, sender, typed, person.get("status"))
     voice = voice_for(
         person.get("language"), bool(person["has_web_link"]), bool(person["has_email"])
     )
@@ -63,6 +76,10 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
     answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
+    if answered is None:  # the first setup's answer, before drafts, amounts and entries (D43)
+        answered = await first_setup.reply_in_setup(context, user_id, message, typed)
+    if answered is None:  # a message past Ava's limit is told so, whatever it is
+        answered = _too_long(message, voice)
     if answered is None:
         answered = await _answer(context, user_id, message, typed, voice)
     pushed = await _first_summary(context, person, voice) + await _due_notices(
@@ -85,10 +102,10 @@ async def _answer_to_a_question(
     shown = _accepting(context, sender, typed)
     if shown is None:
         return None
-    if _is_yes(typed):  # "ya" finishes a connect Ava still holds before it signs up
-        connected = await connecting.confirm_held_claim(context, sender)
-        if connected is not None:
-            return connected
+    # "setuju" too, so a chat that sent a code never opens a second account (bug hunt 112).
+    connected = await connecting.confirm_held_claim(context, sender)
+    if connected is not None:
+        return connected
     return await signing_up.accept(context, sender, shown)
 
 
@@ -104,33 +121,42 @@ def _accepting(context: ChatContext, sender: Sender, typed: Typed | None) -> Agr
 
 
 async def _not_connected(
-    context: ChatContext, sender: Sender, typed: Typed | None, status: str | None
+    context: ChatContext,
+    message: IncomingMessage,
+    sender: Sender,
+    typed: Typed | None,
+    status: str | None,
 ) -> list[str]:
-    """A chat no account owns: a "ya" may still finish a connect, else the agreement. One
-    that belonged to a deleted blocked person (D91) hears nothing and uses no share."""
+    """A chat no account owns: a "ya" or "setuju" may still finish a connect, else the
+    newcomer guide with the agreement. One that belonged to a deleted blocked person (D91)
+    hears nothing and uses no share."""
     if status == "declined":
         return []
-    if _is_yes(typed):
+    if typed is not None and typed.word in (Word.YES, Word.AGREE):
         connected = await connecting.confirm_held_claim(context, sender)
         if connected is not None:
             return connected
     if not context.limits.strangers.may_reply(sender.whatsapp_id):
         return []  # the bot's newcomer limit: past it, strangers hear nothing
-    language = typed.language if typed else FALLBACK_LANGUAGE
-    return await signing_up.show_agreement(context, sender, language)
+    language = newcomer_guide.stranger_language(context.state, sender.whatsapp_id, typed)
+    has_sent_an_entry = newcomer_guide.looks_like_an_entry(message)
+    return await signing_up.guide_newcomer(context, sender, language, has_sent_an_entry)
 
 
 async def _held_back(
     context: ChatContext, sender: Sender, person: ChatPersonJson, voice: Voice
 ) -> list[str] | None:
-    """The reply for an approved person not let in yet; None for someone who is."""
+    """The reply for an approved person not let in yet; None for someone who is. What's owed
+    counts toward the newcomer limit, as on Telegram (bot/people.py): past it, silence."""
     if person["is_deleting"]:
         return [voice.sign_up.deleting_waits.format(undo=voice.word(Word.UNDO))]
+    if not (person["needs_agreement"] or person["needs_terms"]):
+        return None
+    if not context.limits.strangers.may_reply(sender.whatsapp_id):
+        return []
     if person["needs_agreement"]:
         return await signing_up.show_agreement(context, sender, voice.language, is_renewal=True)
-    if person["needs_terms"]:
-        return await signing_up.show_terms(context, sender, voice.language)
-    return None
+    return await signing_up.show_terms(context, sender, voice.language)
 
 
 async def _first_summary(context: ChatContext, person: ChatPersonJson, voice: Voice) -> list[str]:
@@ -175,34 +201,48 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
     return fixes + answers + password + terms
 
 
+def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
+    """Past Ava's limit its draft route answers 422 and nothing would be sent, so it's said
+    before an edit, an amount pick or a draft reads it (bug hunt 113). None: short enough."""
+    if message.text is None or len(message.text) <= MAX_MESSAGE_CHARS:
+        return None
+    return [report_lines_in(voice.language).too_long.format(limit=MAX_MESSAGE_CHARS)]
+
+
 async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
-    if typed is not None and typed.word is Word.REPORT and not context.is_reports_on:
-        typed = None  # reports off (D98): "lapor" is read as any message, not as help
-    if typed is not None:
+    if typed is not None:  # "lapor" gets here only while reports are off: it gets help
         return await _word(context, user_id, typed.word, voice)
     if message.has_media:
         return await drafts.photo_entry(context, user_id, message, voice)
     if message.text is None:
         return []  # a sticker or a voice note: nothing to read
-    picked = await _picked_amount(context, user_id, message.text, voice)
-    if picked is not None:
-        return picked
-    return await _entry_or_question(context, user_id, message.text, voice)
+    about_draft = await _about_open_draft(context, user_id, message.text, voice)
+    if about_draft is not None:
+        return about_draft
+    return await _entry_or_question(context, user_id, message, voice)
 
 
 async def _entry_or_question(
-    context: ChatContext, user_id: str, text: str, voice: Voice
+    context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str]:
-    """The text's draft; its name question when it's a bare amount (D112); else its answer."""
-    draft = await context.client.draft(user_id, text, CHANNEL)
-    asked_for_name = drafts.name_wait_reply(context, user_id, draft, text, voice)
-    if asked_for_name is not None:
-        return asked_for_name
+    """The text's draft, its name question when it's a bare amount (D112), or its answer."""
+    assert message.text is not None  # the caller checked
+    draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
-        return [await answer(context, user_id, text, voice)]
-    return drafts.shown_draft(context, user_id, draft, voice, None)
+        return [await answer(context, user_id, message.text, voice, message.request_key("ask"))]
+    return drafts.shown_draft(context, user_id, draft, voice, Sent(typed=message.text))
+
+
+async def _about_open_draft(
+    context: ChatContext, user_id: str, text: str, voice: Voice
+) -> list[str] | None:
+    """An edit after "ubah" (D109), or a number picking an amount; None for anything else."""
+    edited = await draft_editing.reply_in_edit(context, user_id, text, voice)
+    if edited is not None:
+        return edited
+    return await _picked_amount(context, user_id, text, voice)
 
 
 async def _picked_amount(
@@ -212,47 +252,25 @@ async def _picked_amount(
     small number past them ("3" of two would be an entry of Rp 3). None for anything else,
     so a large number is an entry, as a typed number is on Telegram."""
     open_draft = context.state.drafts.get(user_id)
-    number = text.strip()
-    if open_draft is None or not open_draft.amount_choices or not number.isdigit():
+    number = read_choice_number(text.strip())
+    if open_draft is None or not open_draft.amount_choices or number is None:
         return None
-    if 1 <= int(number) <= len(open_draft.amount_choices):
-        return await drafts.pick_amount(context, user_id, int(number), open_draft, voice)
-    if int(number) <= LARGEST_CHOICE_NUMBER:
+    if 1 <= number <= len(open_draft.amount_choices):
+        return await drafts.pick_amount(context, user_id, number, open_draft, voice)
+    if number <= LARGEST_CHOICE_NUMBER:
         return [open_draft.choices_text]
     return None
 
 
 async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) -> list[str]:
-    if word is Word.YES:
-        return await drafts.save(context, user_id, voice)
-    if word in (Word.EDIT, Word.CANCEL):
-        return await drafts.drop(context, user_id, voice, is_rewrite=word is Word.EDIT)
+    if word in draft_editing.DRAFT_WORDS:
+        return await draft_editing.answer_draft_word(context, user_id, word, voice)
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
-    if word in commands.SUMMARY_WORDS:
-        return [await commands.switch_summary(context, user_id, word, voice)]
     if word is Word.NOT_ME:
         return await password_notice.remove_password_after_not_me(context, user_id, voice)
-    return [_help(voice, context.is_reports_on)]
-
-
-def _help(voice: Voice, is_reports_on: bool) -> str:
-    """The typed words; "web" for someone it can give a link to (bug 62's rule) or point to
-    email sign-in (D87), and for anyone else, that the web needs Telegram (D89)."""
-    words = {each.value: voice.word(each) for each in (Word.YES, Word.EDIT, Word.CANCEL)}
-    leave = voice.sign_up.help_leave.format(
-        delete=voice.word(Word.DELETE), summary_off=voice.word(Word.SUMMARY_OFF)
-    )
-    if voice.has_web_link:
-        web = voice.own.help_web.format(web=voice.word(Word.WEB))
-    elif voice.has_email:
-        web = voice.own.help_web_email.format(web=voice.word(Word.WEB))
-    else:
-        web = voice.sign_up.help_no_web
-    lines = [voice.own.help.format(**words), leave, web]
-    if is_reports_on:
-        lines.append(reporting.help_line(voice))
-    return "\n".join(lines)
+    command = await commands.answer_command(context, user_id, word, voice)
+    return command if command is not None else [help_text(voice, context.is_reports_on)]
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:

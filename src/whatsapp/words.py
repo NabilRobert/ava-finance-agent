@@ -4,10 +4,15 @@ WAHA's reply buttons don't work, so every button becomes a word: "ya" saves the 
 "ubah" edits it, "batal" drops it (W1). Telegram's commands become words too: "setuju"
 accepts the agreement, "hapus data" and "urungkan" are /delete and /undo, and "ringkasan
 mati" and "ringkasan nyala" are /summary off and on (D89), and "bukan saya" is a password
-notice's "Not me" button (D92), and "lapor" is /lapor (D98). Each word is understood in
+notice's "Not me" button (D92), "lapor" is /lapor (D98), and "nanti" is the first setup's
+"Later" (D43), and "topik baru" is /new. Telegram's commands are spellings too ("/web",
+"/help"), so habits from Telegram work, and any other "/..." is read as help, never sent to
+Ask, as Telegram never sends one to the model (bug hunt 113). Each word is understood in
 Indonesian, English and Japanese whatever the person's language, since people mix them;
-Yosan shows the first word of their own language. A word must be the whole message, case
-and spacing aside, so "ya ampun mahal" is an entry, not a yes.
+Yosan shows the first word of their own language.
+A word must be the whole message, case and spacing aside, so "ya ampun mahal" is an entry,
+not a yes. The edit fillers ("jadi", "change it to") are the one exception: they are dropped
+from the edge of an edit, never read as a message on their own.
 """
 
 import re
@@ -34,6 +39,9 @@ class Word(StrEnum):
     SUMMARY_ON = "summary_on"  # as /summary on
     NOT_ME = "not_me"  # the answer to a password notice: "Not me" (D92)
     REPORT = "report"  # report a problem or suggest an idea, as /lapor (D98)
+    LATER = "later"  # the first setup's way out, as Telegram's "Later": defaults for the rest
+    NEW_TOPIC = "new_topic"  # Ask answers without the earlier questions, as /new (D37)
+    NOT_ON_WHATSAPP = "not_on_whatsapp"  # Telegram's /aset and /sheet: not on WhatsApp yet
 
 
 # Per word, per language: the word shown first, then other spellings people type.
@@ -41,8 +49,12 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     Word.YES: {"id": ("ya", "iya", "y", "simpan"), "en": ("yes", "save"), "ja": ("はい", "保存")},
     Word.EDIT: {"id": ("ubah", "ganti"), "en": ("edit", "change"), "ja": ("変更", "修正")},
     Word.CANCEL: CANCEL_WORDS,  # shared with Ava's bare-amount wait (D112)
-    Word.WEB: {"id": ("web",), "en": ("web",), "ja": ("ウェブ", "web")},
-    Word.HELP: HELP_WORDS,  # shared with Telegram and the small-talk lines (D112)
+    Word.WEB: {"id": ("web", "/web"), "en": ("web", "/web"), "ja": ("ウェブ", "web", "/web")},
+    # The help word is shared with Telegram and the small-talk lines (D112); "/start" from
+    # someone already in: a newcomer's is answered by the guide before words.
+    Word.HELP: {
+        language: (*spellings, "/help", "/start", "?") for language, spellings in HELP_WORDS.items()
+    },
     # Yosan fills this word in for the person (Ava's connect message), so it comes from there.
     Word.CONNECT: {"id": (CONNECT_WORD.lower(),), "en": ("connect",), "ja": ("接続",)},
     Word.AGREE: {"id": ("setuju",), "en": ("agree", "i agree"), "ja": ("同意", "同意する")},
@@ -54,13 +66,54 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
         "ja": ("データ削除", "/delete"),
     },
     Word.UNDO: {"id": ("urungkan", "/undo"), "en": ("undo", "/undo"), "ja": ("元に戻す", "/undo")},
-    Word.SUMMARY_OFF: {"id": ("ringkasan mati",), "en": ("summary off",), "ja": ("まとめオフ",)},
-    Word.SUMMARY_ON: {"id": ("ringkasan nyala",), "en": ("summary on",), "ja": ("まとめオン",)},
+    Word.SUMMARY_OFF: {
+        "id": ("ringkasan mati", "/summary off"),
+        "en": ("summary off", "/summary off"),
+        "ja": ("まとめオフ", "/summary off"),
+    },
+    Word.SUMMARY_ON: {
+        "id": ("ringkasan nyala", "/summary on"),
+        "en": ("summary on", "/summary on"),
+        "ja": ("まとめオン", "/summary on"),
+    },
     Word.NOT_ME: {"id": ("bukan saya",), "en": ("not me",), "ja": ("私ではない", "自分ではない")},
     Word.REPORT: {"id": ("lapor", "/lapor"), "en": ("report", "/lapor"), "ja": ("報告", "/lapor")},
+    Word.LATER: {"id": ("nanti", "nanti saja"), "en": ("later",), "ja": ("あとで", "後で")},
+    Word.NEW_TOPIC: {
+        "id": ("topik baru", "/new"),
+        "en": ("new topic", "/new"),
+        "ja": ("新しい話題", "/new"),
+    },
+    Word.NOT_ON_WHATSAPP: {
+        "id": ("/aset", "/sheet"),
+        "en": ("/aset", "/sheet"),
+        "ja": ("/aset", "/sheet"),
+    },
+}
+# Telegram's command shape: a slash, then a letter. Any such message no word names is read
+# as help, so "/foo" or "/summary" alone never reaches Ask (bug hunt 113).
+SLASH_COMMAND: Final = re.compile(r"/[^\W\d_]")
+# Words that only say "change it to" around an edit after "ubah" (D109). They are dropped
+# before the edit is read, so "jadi 25rb" changes the amount rather than renaming the draft
+# "jadi". Not Words: a Word is a whole message, while these sit at the edge of one, so "ubah"
+# alone stays the Word that opens an edit. "ganti" alone is left out, since "ganti oli 150rb"
+# (an oil change) is a name; "ganti jadi" is never one. Japanese puts the verb last, so its
+# filler ends the edit: "30000円に変更".
+EDIT_FILLERS_BEFORE: Final[dict[Language, tuple[str, ...]]] = {
+    "id": ("ubah jadi", "ganti jadi", "ubah", "jadi"),
+    "en": ("change it to", "change to", "make it", "change"),
+    "ja": ("変更",),
+}
+EDIT_FILLERS_AFTER: Final[dict[Language, tuple[str, ...]]] = {
+    "id": (),
+    "en": (),
+    "ja": ("に変更", "へ変更"),
 }
 CODE_PATTERN: Final = re.compile(r"\d{6}")
 FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in is Indonesian
+# Numbered choices (amounts, setup answers) go up to 9, so a bare number up to 9 is a choice,
+# never an amount: "5" off a list of three gets the list again, while "35000" is an entry.
+LARGEST_CHOICE_NUMBER: Final = 9
 
 
 @dataclass(frozen=True)
@@ -68,8 +121,11 @@ class Typed:
     """A message read as a word: which one, in which language it was typed, and a code."""
 
     word: Word
-    language: Language
-    code: str | None = None
+    language: Language  # FALLBACK_LANGUAGE when the spelling names none (see names_language)
+    code: str | None = None  # None: no code; only CONNECT carries one
+    # False for a spelling every language shares ("/help", "?"): it says nothing about which
+    # language the person speaks, so a stranger's language comes from elsewhere.
+    names_language: bool = True
 
 
 def _find(text: str) -> tuple[Word, Language] | None:
@@ -91,7 +147,36 @@ def read_word(text: str | None) -> Typed | None:
         code = rest.replace(" ", "")
         return Typed(Word.CONNECT, found[1], code) if CODE_PATTERN.fullmatch(code) else None
     found = _find(normal)
-    return Typed(*found) if found is not None else None
+    if found is not None:
+        return Typed(*found, names_language=not _is_shared(found[0], normal))
+    if SLASH_COMMAND.match(normal):
+        return Typed(Word.HELP, FALLBACK_LANGUAGE, names_language=False)
+    return None
+
+
+def _is_shared(word: Word, spelling: str) -> bool:
+    """Whether every language spells the word this way, as Telegram's commands are."""
+    return all(spelling in spellings for spellings in WORDS[word].values())
+
+
+def _longest_first(table: dict[Language, tuple[str, ...]]) -> list[str]:
+    """Every language's fillers, longest first, so "ubah jadi" goes whole before "ubah"."""
+    fillers = [filler for spellings in table.values() for filler in spellings]
+    return sorted(fillers, key=len, reverse=True)
+
+
+def without_edit_filler(spaced: str) -> str:
+    """`spaced` (single-spaced) without a filler before or after the edit, in any language
+    and any case; as it was when the filler is all there is."""
+    for filler in _longest_first(EDIT_FILLERS_BEFORE):
+        head, rest = spaced[: len(filler)], spaced[len(filler) :]
+        if head.casefold() == filler and rest.startswith(" "):
+            spaced = rest.strip()
+            break
+    for filler in _longest_first(EDIT_FILLERS_AFTER):
+        if spaced.endswith(filler) and len(spaced) > len(filler):
+            return spaced[: -len(filler)].strip()
+    return spaced
 
 
 def shown(word: Word, language: Language) -> str:

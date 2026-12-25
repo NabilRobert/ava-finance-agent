@@ -54,6 +54,11 @@ ID = Lines(
         "Kodenya hanya bisa dipakai sekali, selama {minutes} menit."
     ),
     whatsapp_off="WhatsApp belum tersedia.",
+    whatsapp_too="Yosan juga ada di WhatsApp, tanpa perlu menyimpan nomor: {link}",
+    whatsapp_connect_first_help=(
+        "Supaya memakai akun ini, hubungkan dulu: kirim /web lalu ketuk Hubungkan WhatsApp."
+    ),
+    whatsapp_connect_first_web="Supaya memakai akun ini, hubungkan dulu dengan tombol di bawah.",
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",
     sensitive=(

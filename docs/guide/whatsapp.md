@@ -25,10 +25,26 @@ flowchart LR
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
    (`web/src/components/ui/QrCode.vue`, the `qrcode` library, loaded only then).
+   The card (`web/src/components/signin/WhatsAppCodeCard.vue`) leads with Open WhatsApp,
+   then three steps (open, send, reply YA), then the by-hand message (D111).
+   **Finding the chat** (D111). Every wa.me link comes from `connect.py: chat_link(number,
+   text)`. Ava returns the plain link as `chat_link` in `GET /v1/people/{id}/whatsapp` and in
+   `GET /v1/whatsapp/chat`, which is about no one; the web passes that on publicly as
+   `GET /api/whatsapp/chat` (`src/web/routes/whatsapp.py: read_chat`, cached 5 minutes).
+   `web/src/lib/whatsapp.ts: useWhatsAppGreeting` reads it and adds the page's greeting
+   (`withTypedText`) for `components/signin/ChatOnWhatsApp.vue`, on the sign-in page's
+   first screen and the public About. Account's row shows Open chat once connected; the
+   bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
+   greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
-   than a day, and answers a redelivered message id once (`ChatState.is_seen`).
-   `waha.py: identify` gives the chat's LID and, when WAHA knows it, the phone number.
+   than a day, and answers a redelivered message id once: `_reply_to` marks it seen before
+   any await and forgets it if handling fails, so WAHA's retry after a 500 is answered.
+   One person's messages are handled and replied to one at a time
+   (`ChatState.one_at_a_time`, a lock that lives only while a message holds or waits for
+   it). `waha.py: _read_message` reads only text and photos (stickers, contact cards and
+   locations are dropped), and `identify` gives the chat's LID and, when WAHA knows it, the
+   phone number.
 3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
    read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
    the first chat to send a live code holds it, and Yosan asks back with the account masked
@@ -41,13 +57,20 @@ flowchart LR
    LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
-   (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
-   number reaches nobody. A pending person hears "still waiting", a declined one nothing,
+   (`<digits>@c.us`) is found only by that id: a message from a LID never takes it over,
+   since WAHA pairs a LID with whoever holds the number now (bug 125). That person gets the
+   newcomer guide and reconnects with a code; `ava whatsapp-rekey-numbers`
+   (`src/ava/whatsapp/rekey.py`) re-keyed the rows WAHA confirmed, once. A pending person hears "still waiting", a declined one nothing,
    and someone owing a newer agreement is shown it in the chat to accept with "setuju".
    Someone whose deletion is pending hears how to undo it (`urungkan`).
-   **Signing up in the chat** (D89). A chat no account owns gets the agreement's summary in
-   one message, at most 3 times per 10 minutes (`signing_up.py: show_agreement`), with two
-   choices: "setuju" (or "ya") opens an account, or a connect code links one. "setuju"
+   **Signing up in the chat** (D89, D110). A chat no account owns reaches
+   `conversation.py: _not_connected`: a blocked chat and one past the strangers' share hear
+   nothing. Otherwise `signing_up.py: guide_newcomer` answers in one message: what Yosan
+   is, "not saved" when the message looked like an entry (`newcomer_guide.py:
+   looks_like_an_entry`), the two ways in, then the summary. Within 10 minutes, while that
+   summary still waits in the same language (`is_reminder_due`), the next replies are a
+   short reminder instead. Words: `newcomer_lines.py`. "setuju" (or "ya") opens an account,
+   or a connect code links one. "setuju"
    sends the version it showed to `POST /v1/whatsapp/sign-ups`
    (`src/ava/whatsapp/signup.py: sign_up_chat`). One transaction makes the person (approved
    at once), their WhatsApp and their acceptance. A phone already on an account is sent to
@@ -55,6 +78,16 @@ flowchart LR
    hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
    summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
+   **The first setup** (D110). After "setuju" opens the account, `first_setup.start_setup`
+   adds the language question to the "accepted" message and keeps a `SetupQuestion` in
+   `ChatState.setting_up`. `handle` passes the next messages to `first_setup.reply_in_setup`
+   (after the report check, before drafts): a number answers and is saved at once
+   (`bot/setup.py: answers`, `AvaClient.save_setup`), then the currency question, then the
+   time zone (Ava's `TIME_ZONE_CODES`, the currency's zone pre-picked by `CURRENCY_ZONES`
+   and saved with the currency), then the welcome (`sign_up_lines.welcome`). A choice is its
+   number, its list line or its label. "nanti" keeps the defaults; an expense closes the
+   setup and is recorded as usual; anything else gets the list again. Words:
+   `setup_lines.py`; to add a step, extend `_options`, `question_text` and `STEP_COUNT`.
    **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
    on the web by email waits, pending, at Connect Telegram; "Connect WhatsApp" below it
    (`web/src/components/signin/ConnectWhatsAppOption.vue`) gets them a code though they
@@ -69,19 +102,40 @@ flowchart LR
    and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
    (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp/notices.py: take_due_fixes`).
-6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
-   or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
-   or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+6. **The message itself.** A message over Ava's 4,096 characters is told it's too long
+   (`conversation.py: _too_long`). Otherwise a typed word (`ya`, `ubah`, `batal`, `web`,
+   `bantuan`, in id, en or ja, from the one table in `words.py`, with Telegram's commands as
+   spellings: `/web`, `/new`, `/delete`), a photo, a number picking an amount, an entry or
+   a question. **Help** (`help_list.py: help_text`, words in `help_lines.py`) lists every
+   word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
+   "/..." message, which never reaches Ask. To add a word: add it to `Word` and `WORDS`,
+   place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
+   to the profile text in `docs/deploy.md` if people should find it there. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+   "ubah" keeps the draft and asks what to change, in the card's order (D109,
+   `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
+   amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by
+   the amount (`edit_reading.py: read_edit`; "jadi" or "change it to" in front is dropped,
+   `words.py: without_edit_filler`). Typed choice numbers go through
+   `choice_numbers.py: read_choice_number`, which takes at most 3 digits. Each edit is Telegram's
+   `PATCH /v1/entries/drafts/{id}`, and the card comes back to confirm. "batal" during an
+   edit leaves the draft as it was; a category that doesn't exist is offered, and "ya"
+   makes it. The edit stays open until "ya" or "batal", and the card says so after each
+   change ("kirim ya untuk simpan").
 7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
    WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
    `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.
 8. **Questions** go to Ask with the `whatsapp` channel (`answers.py: answer`), so they join
    the same thread the web and Telegram show. Ava's per-person limits hold as everywhere.
+   Each question and draft carries the message's own Idempotency-Key
+   (`gateway.py: IncomingMessage.request_key`, a hash of the message id per request kind),
+   so Ava answers a retried message with its first answer and no model runs twice.
+   "topik baru" or "/new" starts a new topic (`commands.py: start_new_topic`), as /new.
 9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
-   room under WhatsApp's own pace, 20 a minute for everyone together
+   room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
+   `src/bot/chat_window.py`), then 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
    (`tests/whatsapp/test_whatsapp_text.py`) checks no other file calls `send_text`.
 10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin

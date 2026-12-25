@@ -48,6 +48,12 @@ JA = Lines(
         "コードは{minutes}分間、1回だけ使えます。"
     ),
     whatsapp_off="WhatsApp はまだ使えません。",
+    whatsapp_too="Yosan は WhatsApp にもいます。番号を保存しなくても開けます：{link}",
+    whatsapp_connect_first_help=(
+        "このアカウントで使うには、先につないでください："
+        "/web を送って「WhatsApp をつなぐ」をタップします。"
+    ),
+    whatsapp_connect_first_web="このアカウントで使うには、先に下のボタンでつないでください。",
     already_member="その事業にはすでに参加を申し込んでいるか、参加しています。",
     invite_invalid="その招待リンクはもう使えません。事業のオーナーに新しいリンクをもらってください。",
     sensitive="カード番号か口座番号のようなので、何も保存しませんでした。番号を外してもう一度お試しください。",

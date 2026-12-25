@@ -18,7 +18,11 @@ from ava.request.gates import Admission
 from ava.request.owners import owner_of
 from ava.request.request_fields import EntryChangeFields
 
-ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422, "amount_out_of_range": 422}
+ENTRY_PROBLEM_STATUS = {
+    "entry_not_found": 404,
+    "unknown_category": 422,
+    "amount_out_of_range": 422,
+}
 
 router = APIRouter()
 

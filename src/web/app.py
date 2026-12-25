@@ -23,6 +23,7 @@ from starlette.types import Scope
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.request.sensitive_names import answer_sensitive_names
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,
     Check,
@@ -201,6 +202,8 @@ def create_web_app(
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     web.exception_handler(httpx.HTTPStatusError)(_ava_failed)
     web.exception_handler(SessionEndedError)(session_ended)
+    # The browser's entry names are checked here as Yosan checks them, and answered alike.
+    answer_sensitive_names(web)
     instrument_app(web)
     for module in ROUTE_MODULES:
         web.include_router(module.router)

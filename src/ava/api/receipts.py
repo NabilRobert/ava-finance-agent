@@ -114,7 +114,7 @@ class AttachForm(BaseModel):
     business_id: uuid.UUID | None = None
     document_type: DocumentType
     entry_id: uuid.UUID | None = None
-    transaction_name: EntryName | None = None
+    transaction_name: EntryName | None = None  # a new entry's: no card number (EntryName)
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     currency: str | None = None
     occurred_on: BoundedDay

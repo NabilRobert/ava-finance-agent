@@ -1,20 +1,28 @@
 """On WhatsApp, a bare amount asks what it was for (D112), with the line Telegram sends;
-the name brings back the usual draft, and "batal" ends the wait, not an older draft."""
+the name brings back the usual draft, and "batal" ends the wait, not an older draft. Ava
+keeps the wait, so it outlasts a restart of the service, and a captioned photo waits with
+its amount."""
 
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 
-from ava.content.tables import entry_drafts
+from ava.content.tables import attachments, entry_drafts, ledger_entries
 from bot.lines_id import ID as BOT_ID
 from whatsapp.lines import ID
 
 from ..conftest import Databases
+from ..support.ava_client import jpeg
+from ..support.whatsapp_fixtures import photo_event
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
 
 
-async def _drafts_kept(databases: Databases) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
-        return await connection.scalar(select(func.count()).select_from(entry_drafts)) or 0
+        return await connection.scalar(select(func.count()).select_from(table)) or 0
+
+
+async def _drafts_kept(databases: Databases) -> int:
+    return await _count(databases, entry_drafts)
 
 
 async def test_a_bare_amount_asks_its_name_in_whatsapp_bold(databases: Databases) -> None:
@@ -48,3 +56,47 @@ async def test_batal_ends_the_wait_and_leaves_the_older_draft_alone(
     assert cancelled == BOT_ID.name_wait_cancelled
     assert nothing_open == ID.nothing_open  # "ya" can't save the older draft
     assert await _drafts_kept(databases) == 1  # the older draft, forgotten by the chat
+
+
+async def test_a_photo_captioned_with_only_an_amount_is_asked_its_name_and_kept(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        chat.waha.photo = jpeg(400, 300)
+        [asked] = await chat.send(photo_event(lid, "25rb", "image/jpeg"))
+        await chat.say(lid, "kopi")
+        await chat.say(lid, "ya")
+    assert asked.startswith("25rb untuk apa?")
+    assert await _count(databases, attachments) == 1
+
+
+async def test_a_photo_that_names_the_wait_leaves_no_question_open(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "25rb")
+        await chat.send(photo_event(lid, "kopi", "image/jpeg"))
+        await chat.say(lid, "batal")
+        [nothing_open] = await chat.say(lid, "ya")
+    assert nothing_open == ID.nothing_open  # the named card went with "batal"
+    assert await _count(databases, ledger_entries) == 0
+
+
+async def test_batal_after_a_restart_still_ends_the_wait(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "25rb")
+    async with talk(databases.app) as restarted:  # a new service: nothing in memory
+        [cancelled] = await restarted.say(lid, "batal")
+    assert cancelled == BOT_ID.name_wait_cancelled
+    assert await _drafts_kept(databases) == 0
+
+
+async def test_a_typed_bold_mark_does_not_break_the_question_s_bold(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        [asked] = await chat.say(lid, "*25rb*")
+    assert asked.startswith("25rb untuk apa?")
+    assert asked.endswith("*kopi 25rb*")

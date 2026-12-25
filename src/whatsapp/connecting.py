@@ -3,7 +3,8 @@
 "HUBUNGKAN 482913" asks Ava whose code it is; Yosan answers with the account masked,
 "Reply YA", and WhatsApp's clauses (D90), and "YA" connects and accepts them. Ava keeps
 the code and who claimed it; the service only remembers that it asked, so the chat's "ya"
-connects rather than saves a draft.
+connects rather than saves a draft, and that the claim is held, so the newcomer guide asks
+for "ya" rather than "setuju" until it's finished or runs out.
 
 A chat no account has connected is shown the agreement instead, to sign up in the chat
 (signing_up.py, D89); connecting is for an account the person already has.
@@ -36,6 +37,7 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
         limits.count_wrong_code(sender.whatsapp_id)
         return [_code_failed(context, voice)] if limits.may_answer_a_wrong_code() else []
     context.state.ask_to_connect(sender.whatsapp_id)
+    context.state.hold_claim(sender.whatsapp_id)
     yes = voice.word(Word.YES)
     question = voice.own.connect_ask.format(account=claimed["account"], yes=yes)
     return [f"{question}\n\n{_whatsapp_terms(context, voice, yes)}"]
@@ -51,6 +53,7 @@ def _whatsapp_terms(context: ChatContext, voice: Voice, yes: str) -> str:
 async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list[str]:
     """ "ya" after the question: connected, said in the account's own language."""
     context.state.forget_connect(sender.whatsapp_id)
+    context.state.drop_claim(sender.whatsapp_id)  # finished or gone: Ava holds it no more
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return [_code_failed(context, typed_in)]
@@ -66,9 +69,10 @@ def _code_failed(context: ChatContext, voice: Voice) -> str:
 
 
 async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] | None:
-    """A "ya" whose connect question the service forgot (a restart, or a message in
-    between) still finishes the connect while Ava holds this chat's claim; None when it
-    holds none."""
+    """A "ya" or "setuju" whose connect question the service forgot (a restart, or a message
+    in between) still finishes the connect while Ava holds this chat's claim; None when it
+    holds none. "setuju" too, or a chat that sent a code would open a second account."""
+    context.state.drop_claim(sender.whatsapp_id)  # finished or gone: Ava holds it no more
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return None

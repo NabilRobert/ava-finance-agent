@@ -47,6 +47,13 @@ EN = Lines(
         "Or send HUBUNGKAN {code} to Yosan's number. The code works once, for {minutes} minutes."
     ),
     whatsapp_off="WhatsApp isn't available yet.",
+    whatsapp_too="Yosan is on WhatsApp too, with no number to save: {link}",
+    whatsapp_connect_first_help=(
+        "To use it with this account, connect it first: send /web and tap Connect WhatsApp."
+    ),
+    whatsapp_connect_first_web=(
+        "To use it with this account, connect it first with the button below."
+    ),
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."

@@ -13,13 +13,20 @@ from typing import Final
 
 from bot.language import Language
 
+# Where the web's Connect button is, in the web's own labels (web/src/i18n/*/whatsapp.ts), so a
+# person can follow it. A wrong code and the newcomer guide both quote it, from here.
+WEB_CONNECT_PATH: Final[dict[Language, str]] = {
+    "id": "Akun → WhatsApp → Hubungkan",
+    "en": "Account → WhatsApp → Connect",
+    "ja": "アカウント → WhatsApp → つなぐ",
+}
+
 
 @dataclass(frozen=True)
 class WhatsAppLines:
     draft_words: str  # under a draft's card: {yes} {edit} {cancel}
     pick_amount: str  # under "which amount?": the numbered amounts follow
     nothing_open: str
-    write_again: str  # after {edit}
     connect_ask: str  # {account} {yes}
     connect_unknown: str
     # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
@@ -31,10 +38,8 @@ class WhatsAppLines:
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary
-    help: str  # {yes} {edit} {cancel}
-    help_web: str  # {web}; added below help only for someone "web" can give a link to
+    not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
     # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
-    help_web_email: str  # {web}
     web_by_email: str  # {url}
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
@@ -43,16 +48,13 @@ class WhatsAppLines:
 
 
 ID: Final = WhatsAppLines(
-    draft_words=(
-        "Balas *{yes}* untuk simpan, *{edit}* untuk menulis ulang, *{cancel}* untuk batal."
-    ),
+    draft_words=("Balas *{yes}* untuk simpan, *{edit}* untuk mengubah, *{cancel}* untuk batal."),
     pick_amount="Balas dengan nomornya:",
     nothing_open="Tidak ada draf yang menunggu. Tulis catatannya, misalnya kopi 35rb.",
-    write_again="Oke, draf itu kubuang. Tulis lagi catatannya seperti seharusnya.",
     connect_ask="Hubungkan WhatsApp ini ke akun Yosan {account}? Balas *{yes}*.",
     connect_unknown=(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
-        "(Akun → Hubungkan WhatsApp) atau lewat /web di bot Telegram."
+        f"({WEB_CONNECT_PATH['id']}) atau lewat /web di bot Telegram."
     ),
     connect_unknown_web_sign_up="Mendaftar di situs web? Ambil kode baru di halaman Hubungkan.",
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
@@ -67,27 +69,20 @@ ID: Final = WhatsAppLines(
     ),
     photo_not_attached_no_web="Catatannya tersimpan, tapi fotonya tidak.",
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
-    help=(
-        "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
-        "keterangan, atau tanya soal uangmu.\n"
-        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
-    ),
-    help_web="*{web}*: tautan masuk ke aplikasi web.",
-    help_web_email="*{web}*: cara masuk ke aplikasi web dengan email Anda.",
+    not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
     web_by_email="Buka {url} dan masuk dengan email Anda: Yosan mengirim kodenya ke email itu.",
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
     not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
 )
 
 EN: Final = WhatsAppLines(
-    draft_words="Reply *{yes}* to save, *{edit}* to write it again, *{cancel}* to drop it.",
+    draft_words="Reply *{yes}* to save, *{edit}* to change it, *{cancel}* to drop it.",
     pick_amount="Reply with its number:",
     nothing_open="No draft is waiting. Write the entry, for example kopi 35rb.",
-    write_again="OK, that draft is gone. Write the entry again as it should read.",
     connect_ask="Connect this WhatsApp to the Yosan account {account}? Reply *{yes}*.",
     connect_unknown=(
         "That code is wrong or expired. Make a new one on Yosan's web app "
-        "(Account → Connect WhatsApp) or under /web in the Telegram bot."
+        f"({WEB_CONNECT_PATH['en']}) or under /web in the Telegram bot."
     ),
     connect_unknown_web_sign_up="Signing up on the website? Get a new code on the Connect page.",
     connect_taken="This WhatsApp is already connected to another Yosan account.",
@@ -100,28 +95,21 @@ EN: Final = WhatsAppLines(
     ),
     photo_not_attached_no_web="The entry is saved, but its photo wasn't kept.",
     summary_footer="Change or turn off this summary on the Account page.",
-    help=(
-        "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
-        "a caption, or ask about your money.\n"
-        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
-    ),
-    help_web="*{web}*: a sign-in link for the web app.",
-    help_web_email="*{web}*: how to sign in to the web app with your email.",
+    not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
     web_by_email="Open {url} and sign in with your email: Yosan sends the code there.",
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
     not_me_unasked="There's no password change to answer.",
 )
 
 JA: Final = WhatsAppLines(
-    draft_words="保存は *{yes}*、書き直しは *{edit}*、取り消しは *{cancel}* と返信してください。",
+    draft_words="保存は *{yes}*、変更は *{edit}*、取り消しは *{cancel}* と返信してください。",
     pick_amount="番号で返信してください：",
     nothing_open="待っている下書きはありません。「kopi 35rb」のように書いてください。",
-    write_again="その下書きは消しました。正しい内容でもう一度書いてください。",
     connect_ask=(
         "このWhatsAppをYosanのアカウント {account} につなぎますか？ *{yes}* と返信してください。"
     ),
     connect_unknown=(
-        "そのコードは違うか、期限切れです。YosanのWeb（アカウント → WhatsAppをつなぐ）か、"
+        f"そのコードは違うか、期限切れです。YosanのWeb（{WEB_CONNECT_PATH['ja']}）か、"
         "Telegramのボットの /web で新しいコードを作ってください。"
     ),
     connect_unknown_web_sign_up="ウェブサイトで登録中ですか？「つなぐ」ページで新しいコードを取得してください。",
@@ -137,13 +125,9 @@ JA: Final = WhatsAppLines(
     ),
     photo_not_attached_no_web="記録は保存しましたが、写真は保存できませんでした。",
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
-    help=(
-        "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"
-        "お金について質問してください。\n"
-        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
+    not_on_whatsapp=(
+        "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"
     ),
-    help_web="*{web}*：Webアプリのサインインリンク。",
-    help_web_email="*{web}*：メールでWebアプリにサインインする方法。",
     web_by_email=(
         "{url} を開いて、メールアドレスでサインインしてください。コードはそのメールに届きます。"
     ),

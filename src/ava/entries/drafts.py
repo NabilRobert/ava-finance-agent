@@ -276,6 +276,7 @@ async def _store_form(
     request: FormDraftRequest,
     categorising: Categorising,
 ) -> ShownDraft:
+    # The name's card-number check is the request's (EntryName), before anything is counted.
     await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
     row: NewDraft = {

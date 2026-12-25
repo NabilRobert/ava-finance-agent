@@ -2,7 +2,10 @@
 
 For the web and the bot, about a signed-in person:
 POST   /v1/people/{user_id}/whatsapp/codes   a connect code, Yosan's number and a wa.me link
-GET    /v1/people/{user_id}/whatsapp         whether WhatsApp is on, and when it connected
+GET    /v1/people/{user_id}/whatsapp         whether WhatsApp is on, its chat link, and when
+                                             this person connected
+GET    /v1/whatsapp/chat                     whether WhatsApp is on and its chat link, about
+                                             no one: the web's public "Chat on WhatsApp"
 DELETE /v1/people/{user_id}/whatsapp         disconnect it
 
 For the WhatsApp service, about a chat:
@@ -16,7 +19,7 @@ POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes, report replies, 
                                           password change and the changed-terms notice
                                           owed to them, now told (D89, D98, D92, D106)
 
-No route returns the phone number: the admin never sees it, and the person needn't.
+No route returns a person's phone number: the admin never sees it, and the person needn't.
 """
 
 import uuid
@@ -44,6 +47,7 @@ from ava.api.whatsapp_models import (
     DueReplyResponse,
     SignUpResponse,
     UnconnectedChatResponse,
+    WhatsAppChatResponse,
     WhatsAppConnectionResponse,
     WhatsAppNoticesResponse,
     WhatsAppPersonResponse,
@@ -60,6 +64,7 @@ from ava.whatsapp.connect import (
     CONNECT_CODE_LIFETIME,
     ClaimStatus,
     WhatsAppChat,
+    chat_link,
     claim_connect_code,
     create_connect_code,
     find_chat_owner,
@@ -135,13 +140,28 @@ async def _is_first_chat(state: AvaState, connection: AsyncConnection, user_id: 
     return state.is_web_signup_on and await is_waiting_for_first_chat(connection, user_id)
 
 
+def _chat(state: AvaState) -> WhatsAppChatResponse:
+    number = state.whatsapp_number
+    return WhatsAppChatResponse(
+        is_on=number is not None, chat_link=chat_link(number) if number else None
+    )
+
+
+@router.get("/v1/whatsapp/chat", response_model=WhatsAppChatResponse)
+async def read_chat(request: Request) -> WhatsAppChatResponse:
+    """Settings only, no database: the web passes it to signed-out pages."""
+    return _chat(state_of(request))
+
+
 @router.get("/v1/people/{user_id}/whatsapp", response_model=WhatsAppConnectionResponse)
 async def read_connection(request: Request, user_id: uuid.UUID) -> WhatsAppConnectionResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         since = await connected_at(connection, user_id)
+    chat = _chat(state)
     return WhatsAppConnectionResponse(
-        is_on=state.whatsapp_number is not None,
+        is_on=chat.is_on,
+        chat_link=chat.chat_link,
         connected_at=since.isoformat() if since else None,
     )
 

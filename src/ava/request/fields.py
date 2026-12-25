@@ -11,6 +11,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
+from ava.request.sensitive_names import refuse_sensitive_name
+
 BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount column
 INTEGER_MAX = 2**31 - 1  # Postgres integer, the type of a notice's version
 MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
@@ -38,7 +40,13 @@ def _trimmed(max_length: int) -> StringConstraints:
 
 
 # A name kept as typed: an entry's, a category's, a person's, a business's or a holding's.
-EntryName = Annotated[str, _trimmed(MAX_ENTRY_NAME_CHARS), AfterValidator(_refuse_nul)]
+# An entry's never keeps a card or account number (bug 124, sensitive_names.py).
+EntryName = Annotated[
+    str,
+    _trimmed(MAX_ENTRY_NAME_CHARS),
+    AfterValidator(_refuse_nul),
+    AfterValidator(refuse_sensitive_name),
+]
 CategoryName = Annotated[str, _trimmed(40), AfterValidator(_refuse_nul)]
 PersonName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
 BusinessName = Annotated[str, _trimmed(100), AfterValidator(_refuse_nul)]

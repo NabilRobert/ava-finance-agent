@@ -29,10 +29,17 @@ class ConnectCodeResponse(BaseModel):
     link: str  # a wa.me link with the message typed in
 
 
-class WhatsAppConnectionResponse(BaseModel):
-    """Whether Yosan has a WhatsApp number, and when this person connected theirs."""
+class WhatsAppChatResponse(BaseModel):
+    """Whether Yosan has a WhatsApp number, and the link that opens its chat. Nothing about
+    any person, so the web may show it to anyone (the sign-in page's "Chat on WhatsApp")."""
 
     is_on: bool
+    chat_link: str | None  # wa.me/<number> with nothing typed; None while WhatsApp is off
+
+
+class WhatsAppConnectionResponse(WhatsAppChatResponse):
+    """The chat as above, and when this person connected their WhatsApp."""
+
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
 
 

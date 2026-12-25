@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TypedDict
 
+from pydantic import JsonValue
 from sqlalchemy import ColumnElement, RowMapping, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -17,6 +18,7 @@ from ava.ask.answer_feedback import ratings_for
 from ava.ask.chat import Thread, in_thread, open_body, person_key, scope_to_thread
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
 from ava.entries.receipts import receipts_for
+from ava.request.sensitive_names import SENSITIVE_NUMBER
 
 MAX_LISTED_MESSAGES = 200  # the newest exchanges the web shows at once
 THREAD_ORDER = (chat_messages.c.created_at, chat_messages.c.message_id)  # time, then id for ties
@@ -82,6 +84,14 @@ class ChatMessage(TypedDict):
     rating: str | None  # the person's thumb on an answer, if any
 
 
+def _drop_refused_words(body: dict[str, JsonValue]) -> None:
+    """A message refused for a card or account number is kept without its words (api/chat.py:
+    keep_draft_exchange); one kept before that still holds them, and isn't served."""
+    reply = body.get("reply")
+    if isinstance(reply, dict) and reply.get("status") == SENSITIVE_NUMBER:
+        body.pop("text", None)
+
+
 async def _rows(
     connection: AsyncConnection, thread: Thread, after: uuid.UUID | None
 ) -> list[ChatRow]:
@@ -122,6 +132,7 @@ def _shown(
     ratings: dict[uuid.UUID, str],
 ) -> dict[str, object]:
     body = open_body(key, row.message_id, row.sealed_body) if row.sealed_body else {}
+    _drop_refused_words(body)
     entry_id = row.entry_id
     shown: ChatMessage = {
         "message_id": str(row.message_id),

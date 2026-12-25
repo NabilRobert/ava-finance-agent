@@ -119,6 +119,7 @@ const pages: typeof pagesId = {
     tooBig: '{name} は {size} を超えているため、添付されませんでした。',
     removeFile: '{name} を外す',
     filesNeedEntry: 'レシートは記録と一緒に保管されます。記録も書いてください。例：「belanja 87rb」',
+    numberNotKept: '（カード番号か口座番号を含むメッセージ。保存していません）',
     newChat: '新しい話題',
     topicStarted: '新しい話題・Yosan は最初から考えます',
     refusals: {

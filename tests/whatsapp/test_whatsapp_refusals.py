@@ -11,6 +11,7 @@ import pytest
 from whatsapp.answers import answer
 from whatsapp.context import ChatContext, voice_for
 from whatsapp.drafts import shown_draft
+from whatsapp.name_wait import Sent
 
 
 @dataclass
@@ -41,7 +42,8 @@ class Context:
 async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
-    assert await answer(context, "person", "how much on coffee?", voice) == getattr(voice.bot, line)
+    refused = await answer(context, "person", "how much on coffee?", voice, "whatsapp:ask:key")
+    assert refused == getattr(voice.bot, line)
 
 
 @pytest.mark.parametrize(
@@ -56,4 +58,4 @@ def test_a_refused_entry_gets_the_bots_line_for_its_reason(reason: str, line: st
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
     refused = {"status": "refused", "reason": reason}
-    assert shown_draft(context, "person", refused, voice, None) == [getattr(voice.bot, line)]
+    assert shown_draft(context, "person", refused, voice, Sent()) == [getattr(voice.bot, line)]

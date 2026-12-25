@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { i18n } from '@/i18n'
 import { useChat } from '@/lib/chat'
 import { type ChatMessage, dayLabel, historyByDay, turnFromMessage } from '@/lib/chatThread'
 import type { AnswerEvent, Draft } from '@/lib/types'
@@ -173,6 +174,13 @@ describe('the Ask thread kept by Yosan', () => {
   it('a kept batal shows that the amount was not noted after a reload', () => {
     const turn = turnFromMessage(1, kept({ kind: 'entry', text: 'batal', reply: { status: 'name_cancelled' } }))
     expect(turn.note).toEqual({ kind: 'info', text: "Okay, I won't note that amount." })
+  })
+
+  it('a message refused for a card number says it was not kept, with the lock note', () => {
+    const refused = kept({ kind: 'entry', request_id: 'r1', reply: { status: 'sensitive_number' } })
+    const turn = turnFromMessage(1, refused)
+    expect(turn.text).toBe(i18n.global.t('ask.numberNotKept'))
+    expect(turn.note).toEqual({ kind: 'lock', text: i18n.global.t('add.sensitive') })
   })
 })
 

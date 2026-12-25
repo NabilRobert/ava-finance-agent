@@ -18,7 +18,19 @@ export default {
     byHand: 'または {number} に {message} と送ってください。コードは{minutes}分間、1回だけ使えます。',
     scan: 'パソコンで見ていますか？スマホのカメラでこれを読み取るとWhatsAppが開きます。',
     qrLabel: 'コードが入力された状態でWhatsAppを開くQRコード',
-    waiting: 'そのあと WhatsApp で YA と返信してください。このページは自動で気づきます。',
+    // The code card's three steps, under Open WhatsApp
+    steps: {
+      open: '「WhatsApp を開く」をタップ。Yosan の番号を保存する必要はありません。',
+      send: '送信を押してください。メッセージはもう入力されています。',
+      reply: '{minutes}分以内にそのチャットで YA と返信してください。つながると、このページは自動で切り替わります。',
+    },
+    openChat: 'チャットを開く',
+    // "Chat on WhatsApp" for someone new: the sign-in page and the public About
+    chat: {
+      button: 'WhatsApp でチャット',
+      note: 'Yosan は初めてですか？WhatsApp であいさつして、チャットで登録できます。番号の保存は不要です。',
+      greeting: 'こんにちは Yosan',
+    },
     connected: 'つながっています',
     disconnect: '切る',
     disconnectQuestion: 'WhatsApp を切りますか？ Yosan は答えなくなります。記録は残ります。',

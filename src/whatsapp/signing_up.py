@@ -1,9 +1,10 @@
 """Signing up in the WhatsApp chat, as a Telegram newcomer does (D89, D78).
 
-A chat no account owns is shown the agreement's summary, with two choices: "setuju" (or
-"ya") accepts it and opens the account at once, or "HUBUNGKAN <code>" connects an account
-the person already has (connecting.py). Ava keeps nothing until "setuju". Then the admin
-is told in Telegram, with Block, and the person hears what they can do.
+A chat no account owns is shown the agreement's summary inside the newcomer guide
+(newcomer_guide.py): what Yosan is and two ways in. "setuju" (or "ya") accepts it and opens
+the account at once, or "HUBUNGKAN <code>" connects an account the person already has
+(connecting.py). Ava keeps nothing until "setuju". Then the admin is told in Telegram, with
+Block, and the person hears what they can do.
 
 Someone already in who owes a newer agreement is shown it the same way, headed by what
 changed, since a WhatsApp-only person can't read it on the web or Telegram. Someone who
@@ -19,20 +20,48 @@ import httpx
 from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from bot.agreement import RENEWED, newest_change, terms_url
 from bot.language import Language
+from whatsapp import first_setup
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import Sender
+from whatsapp.newcomer_guide import (
+    claim_waiting_text,
+    guide_text,
+    is_reminder_due,
+    reminder_text,
+)
 from whatsapp.words import Word
 
 CONFLICT = 409  # Ava's answer when the agreement changed after it was shown
+
+
+async def guide_newcomer(
+    context: ChatContext, sender: Sender, language: Language, has_sent_an_entry: bool
+) -> list[str]:
+    """A stranger's reply, in one message (D70): the whole guide with the summary, or, soon
+    after it while that summary still waits for "setuju", a short reminder. Ava is asked
+    for the agreement only when it is shown, so "setuju" accepts what was shown. While a
+    code they sent is held, they're told "ya" finishes connecting it instead."""
+    voice = Voice(language)
+    if context.state.is_claim_held(sender.whatsapp_id):
+        return [claim_waiting_text(voice, has_sent_an_entry)]  # "ya" connects, not "setuju"
+    if is_reminder_due(context.state, sender.whatsapp_id, language):
+        return [reminder_text(voice, has_sent_an_entry)]
+    shown = await _remember_shown(context, sender, language, is_terms_only=False)
+    if shown is None:
+        return [voice.sign_up.unavailable]  # Yosan shows no agreement naming nobody
+    context.state.mark_guided(sender.whatsapp_id)
+    summary = _summary(voice, shown.version, terms_url(context.web_url), is_renewal=False)
+    return [guide_text(voice, summary, has_sent_an_entry)]
 
 
 async def show_agreement(
     context: ChatContext, sender: Sender, language: Language, is_renewal: bool = False
 ) -> list[str]:
     """The summary and the choices in one message, or "not ready" while the operator isn't
-    set. One message, since the strangers' share counts replies: two would let strangers
-    use the whole sending pace, which is what gets a number banned (D70)."""
+    set: for someone in who owes a newer agreement, and again when it changed before
+    "setuju". One message, since the strangers' share counts replies: two would let
+    strangers use the whole sending pace, which is what gets a number banned (D70)."""
     voice = Voice(language)
     shown = await _remember_shown(context, sender, language, is_terms_only=False)
     if shown is None:
@@ -106,5 +135,10 @@ async def accept(context: ChatContext, sender: Sender, shown: AgreementShown) ->
     accepted = voice.sign_up.accepted.format(version=shown.version)
     if signed["status"] != "joined":
         return [accepted]  # someone already in, now on the newer version
-    await context.newcomers.tell(str(signed["user_id"]), "whatsapp_chat")
-    return [accepted, voice.sign_up.welcome]
+    user_id = str(signed["user_id"])
+    # Opened before the admin's notice is awaited, so a quick "1" finds the question open.
+    # The welcome comes once the setup is answered (first_setup.py, D43).
+    question = first_setup.start_setup(context, user_id, shown.language)
+    await context.newcomers.tell(user_id, "whatsapp_chat")
+    # One message, so the strangers' share and the sending pace count one reply (D70).
+    return [f"{accepted}\n\n{question}"]

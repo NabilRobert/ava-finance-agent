@@ -146,7 +146,10 @@ class ShownDraft(TypedDict):
 
 # Why a draft can't be changed or saved, as the caller is told it.
 type DraftProblem = Literal[
-    "draft_not_found", "choose_amount", "amount_out_of_range", "unknown_category"
+    "draft_not_found",
+    "choose_amount",
+    "amount_out_of_range",
+    "unknown_category",
 ]
 
 
@@ -219,7 +222,7 @@ async def draft_as_shown(connection: AsyncConnection, owner: Owner, draft: Draft
 
 def check_change(draft: DraftRow, change: DraftChange, choices: Sequence[str]) -> None:
     """Refuses what saving would refuse, so a draft never shows what ✅ can't keep. A
-    name's length and blanks are the request's to refuse (EntryName)."""
+    name's length, blanks and card numbers are the request's to refuse (EntryName)."""
     amount = change.amount_minor
     most = MAX_ENTRY_BY_CURRENCY[Currency(draft.currency)]
     if amount is not None and not 0 < amount <= most:

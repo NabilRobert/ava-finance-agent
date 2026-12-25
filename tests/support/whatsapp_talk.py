@@ -50,10 +50,11 @@ NUMBER: Final = "628000000001"  # Yosan's number, invented
 
 
 def is_agreement(texts: list[str], language: Language = "id") -> bool:
-    """One reply: the agreement's summary, headed in bold, with the choices under it (D89)."""
+    """One reply holding the agreement's summary, its heading in bold on a line of its own
+    (D89): alone, or inside a stranger's newcomer guide."""
     summary = SIGN_UP_LINES[language].summary
     heading = summary.partition("\n")[0].format(version=CURRENT_VERSION)
-    return len(texts) == 1 and texts[0].startswith(f"*{heading}*")
+    return len(texts) == 1 and f"*{heading}*\n" in texts[0]
 
 
 class RecordedAlerts:

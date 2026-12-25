@@ -119,6 +119,7 @@ export default {
     tooBig: '{name} lebih dari {size}, jadi tidak dilampirkan.',
     removeFile: 'Hapus {name}',
     filesNeedEntry: 'Struk disimpan bersama catatan. Tulis catatannya juga, mis. “belanja 87rb”.',
+    numberNotKept: '(Pesan berisi nomor kartu atau rekening, tidak disimpan)',
     newChat: 'Topik baru',
     topicStarted: 'Topik baru · Yosan mulai dari awal',
     refusals: {

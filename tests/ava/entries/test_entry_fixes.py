@@ -123,3 +123,16 @@ async def test_only_the_admin_can_fix(databases: Databases) -> None:
         path = f"/v1/admin/entries/{entry_id}"
         response = await client.patch(path, json=body, headers=admin_headers(admin_key=None))
     assert response.status_code in (401, 403)
+
+
+async def test_an_admin_fix_with_a_card_number_in_the_name_is_refused(
+    databases: Databases,
+) -> None:
+    someone = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        request_id, entry_id = await _saved(client, someone)
+        await _join_telegram(databases, someone, CURRENT_VERSION)
+        response = await _fix(client, entry_id, request_id, transaction_name="4111111111111111")
+    assert response.status_code == 422, response.text
+    assert response.json()["status"] == "sensitive_number"  # bug 124
+    assert await _fixes(databases) == []

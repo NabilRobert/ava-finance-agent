@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { Lock } from 'lucide-vue-next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
 import AddEntry from '@/components/add/AddEntry.vue'
+import EntryForm from '@/components/add/EntryForm.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AccountPage from '@/pages/AccountPage.vue'
 import AddPage from '@/pages/AddPage.vue'
@@ -13,7 +15,7 @@ import DrawerHead from '@/components/ui/DrawerHead.vue'
 import type { ChatTurn as ChatTurnData } from '@/lib/chat'
 import { newTurn } from '@/lib/chatThread'
 import { session } from '@/lib/session'
-import type { Draft } from '@/lib/types'
+import { afterTheStamp, DRAFT } from './draftFixtures'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -24,106 +26,7 @@ vi.mock('@/lib/api', async (original) => ({
   postForm: vi.fn(),
 }))
 
-const DRAFT: Draft = {
-  status: 'draft',
-  draft_id: 'd1',
-  transaction_name: 'kopi',
-  amount_minor: 35000,
-  currency: 'IDR',
-  direction: 'spending',
-  category: 'Makan',
-  occurred_on: '2026-12-04',
-}
-
-// Save shows its stamp before the card moves on, so a saved draft is reported a beat later.
-const afterTheStamp = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 300))
-
 beforeEach(() => vi.clearAllMocks())
-
-describe('a draft', () => {
-  it('is saved only when Save is pressed', async () => {
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
-    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
-    expect(card.text()).toContain('Rp35.000')
-    expect(api.postJson).not.toHaveBeenCalled()
-    await card.get('[data-test=save]').trigger('click')
-    await flushPromises()
-    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
-      amount_minor: undefined,
-      business_id: null,
-    })
-    await afterTheStamp()
-    expect(card.emitted('saved')).toHaveLength(1)
-  })
-
-  it('sends no category when it was left as drafted', async () => {
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
-    const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan'] }
-    const card = mount(DraftCard, { props: { draft, businessId: null } })
-    await card.get('[data-test=save]').trigger('click')
-    const body = vi.mocked(api.postJson).mock.calls[0]?.[1] as Record<string, unknown>
-    expect(body.category).toBeUndefined()
-  })
-
-  it('with an unclear amount offers each reading, then asks to save the one picked', async () => {
-    vi.mocked(api.patchJson).mockResolvedValue({ ...DRAFT, amount_minor: 25000, is_changed: true })
-    const unclear = { ...DRAFT, status: 'choose_amount' as const, amount_minor: null, amount_choices: [25, 25000] }
-    const card = mount(DraftCard, { props: { draft: unclear, businessId: 'b1' } })
-    const choices = card.findAll('button').filter((button) => button.text().startsWith('Rp'))
-    expect(choices.map((button) => button.text())).toEqual(['Rp25', 'Rp25.000'])
-    await choices[1]?.trigger('click')
-    await flushPromises()
-    expect(api.patchJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { amount_minor: 25000, business_id: 'b1' })
-    expect(api.postJson).not.toHaveBeenCalled()
-    expect(card.find('[data-test=save]').exists()).toBe(true)
-  })
-
-  it("is dropped with Don't save", async () => {
-    vi.mocked(api.deleteJson).mockResolvedValue({ status: 'discarded' })
-    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
-    await card.get('[data-test=discard]').trigger('click')
-    await flushPromises()
-    expect(api.deleteJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { business_id: null })
-    expect(card.emitted('closed')).toBeUndefined() // struck through first
-    await card.get('[data-test=draft]').trigger('animationend') // then it has lifted off
-    expect(card.emitted('closed')).toHaveLength(1)
-  })
-})
-
-describe('a draft handled already, on Telegram or in another tab', () => {
-  const savedElsewhere = new ApiError(404, 'no such draft', {
-    status: 'draft_not_found',
-    outcome: 'saved',
-    entry: { transaction_name: 'kopi', amount_minor: 35000, currency: 'IDR' },
-  })
-
-  it('says it is already saved when saved again', async () => {
-    vi.mocked(api.postJson).mockRejectedValue(savedElsewhere)
-    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
-    await card.get('[data-test=save]').trigger('click')
-    await flushPromises()
-    expect(card.get('[data-test=settled]').text()).toBe('Already saved: kopi, Rp35.000.')
-    expect(card.find('[data-test=save]').exists()).toBe(false)
-  })
-
-  it('says it is already saved, not that it was dropped', async () => {
-    vi.mocked(api.deleteJson).mockRejectedValue(savedElsewhere)
-    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
-    await card.get('[data-test=discard]').trigger('click')
-    await flushPromises()
-    expect(card.get('[data-test=settled]').text()).toBe('Already saved: kopi, Rp35.000.')
-    expect(card.emitted('closed')).toBeUndefined()
-  })
-
-  it('says it was turned down when saved later', async () => {
-    const turnedDown = new ApiError(404, 'gone', { status: 'draft_not_found', outcome: 'discarded' })
-    vi.mocked(api.postJson).mockRejectedValue(turnedDown)
-    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
-    await card.get('[data-test=save]').trigger('click')
-    await flushPromises()
-    expect(card.get('[data-test=settled]').text()).toBe('That draft was already turned down, so nothing was saved.')
-  })
-})
 
 describe('adding an entry', () => {
   it('passes on the draft Yosan read from a message', async () => {
@@ -144,6 +47,21 @@ describe('adding an entry', () => {
     await flushPromises()
     expect(form.get('[data-test=note]').text()).toContain('card or account number')
     expect(form.emitted('draft')).toBeUndefined()
+  })
+
+  it("shows the lock line when the form's name carries a card number", async () => {
+    const refused = new ApiError(422, 'Unprocessable Entity', { status: 'sensitive_number' })
+    vi.mocked(api.postJson).mockRejectedValue(refused)
+    const page = mount(AddEntry, { props: { businessId: null } })
+    const form = page.findComponent(EntryForm)
+    await form.findAll('input')[0]!.setValue('kartu 4111111111111111')
+    await form.findAll('input')[1]!.setValue('35000')
+    await form.get('form').trigger('submit')
+    await flushPromises()
+    const note = page.get('[data-test=note]')
+    expect(note.text()).toContain('card or account number')
+    expect(note.findComponent(Lock).exists()).toBe(true)
+    expect(page.emitted('draft')).toBeUndefined()
   })
 })
 
