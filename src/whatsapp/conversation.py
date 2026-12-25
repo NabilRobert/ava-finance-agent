@@ -22,6 +22,7 @@ from dataclasses import replace
 
 import httpx
 
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
@@ -73,6 +74,8 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
     if answered is None:  # the first setup's answer, before drafts, amounts and entries (D43)
         answered = await first_setup.reply_in_setup(context, user_id, message, typed)
+    if answered is None:  # a message past Ava's limit is told so, whatever it is
+        answered = _too_long(message, voice)
     if answered is None:
         answered = await _answer(context, user_id, message, typed, voice)
     pushed = await _first_summary(context, person, voice) + await _due_notices(
@@ -192,6 +195,14 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
     return fixes + answers + password + terms
+
+
+def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
+    """Past Ava's limit its draft route answers 422 and nothing would be sent, so it's said
+    before an edit, an amount pick or a draft reads it (bug hunt 113). None: short enough."""
+    if message.text is None or len(message.text) <= MAX_MESSAGE_CHARS:
+        return None
+    return [report_lines_in(voice.language).too_long.format(limit=MAX_MESSAGE_CHARS)]
 
 
 async def _answer(
