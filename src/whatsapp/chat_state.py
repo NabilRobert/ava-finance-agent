@@ -181,3 +181,21 @@ class ChatState:
 
     def mark_seen(self, message_id: str) -> None:
         keep_newest(self.seen, message_id, None, MAX_SEEN_MESSAGES)
+
+    # The newcomer guide: the chats shown it and when, so a stranger's next messages soon
+    # after get a short reminder rather than the whole summary again (newcomer_guide.py).
+    # Declared here, after the methods, to keep it in one block; every field has a default.
+    guided: dict[str, float] = field(default_factory=dict[str, float])
+
+    def mark_guided(self, whatsapp_id: str) -> None:
+        keep_newest(self.guided, whatsapp_id, self.clock(), MAX_PEOPLE)
+
+    def seconds_since_guided(self, whatsapp_id: str) -> float | None:
+        """None: this chat hasn't been shown the guide since the service started."""
+        guided_at = self.guided.get(whatsapp_id)
+        return None if guided_at is None else self.clock() - guided_at
+
+    def agreement_shown_to(self, whatsapp_id: str) -> AgreementShown | None:
+        """What this chat was shown, still waiting for "setuju"; None: nothing is waiting.
+        Unlike take_agreement it leaves it there, so "setuju" still accepts it."""
+        return self.agreement_shown.get(whatsapp_id)
