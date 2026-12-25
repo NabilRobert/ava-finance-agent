@@ -164,6 +164,8 @@ them, it reports what it finds.
 | LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp/connect.py: find_chat_owner` |
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp/connect.py` |
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
+| First setup on WhatsApp (D110) | After "setuju", two numbered questions (language, then home currency), each saved at once, then a welcome; "nanti" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
+| Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp/notices.py` |
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/password_notice.py`, `src/ava/signin/password_notices.py` |
 | Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
@@ -402,8 +404,9 @@ them, it reports what it finds.
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
-  `src/whatsapp/lines.py`, sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`, and
-  a draft edit's are `src/whatsapp/edit_lines.py`. How an edit is read (field numbers, the
+  `src/whatsapp/lines.py`, sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`, the
+  newcomer guide's `src/whatsapp/newcomer_lines.py`, the first setup's
+  `src/whatsapp/setup_lines.py`, and a draft edit's are `src/whatsapp/edit_lines.py`. How an edit is read (field numbers, the
   split by amount, the words that name a built-in category) is
   `src/whatsapp/edit_reading.py`. The typed words are the table in `src/whatsapp/words.py`; the
   connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in

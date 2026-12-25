@@ -3897,3 +3897,61 @@ and no way to correct everything at once. One-message words only ("nama mcdonald
 words in three languages to learn, where the card's numbers are already on screen. Editing
 with no "ubah" (any message while a draft waits): a new expense typed while a draft is
 waiting would edit the draft instead of becoming its own entry.
+
+## D110: WhatsApp guides a stranger in, then asks the language and currency (settled 2026-12-25)
+
+Signing up in the chat (D89) showed a stranger the agreement's summary with no word of what
+Yosan is, and "setuju" opened the account with the defaults. Now the first reply guides,
+and "setuju" brings Telegram's first setup (D43), cut to what WhatsApp needs.
+
+- **The first reply is the newcomer guide, in one message**
+  (`src/whatsapp/newcomer_guide.py`, words in `newcomer_lines.py`): what Yosan is in a line;
+  "not saved, send it again after signing up" when the message looked like an entry or
+  was a photo; the two ways in (new here: read the summary and reply "setuju"; already on
+  Telegram or the web: get a code at Akun → WhatsApp → Hubungkan or Telegram's /web, then
+  send "HUBUNGKAN <code>"); then the unchanged summary and "Balas setuju". One message,
+  since two per stranger would let strangers use the whole sending pace (D70).
+- **Nothing is held before "setuju".** "Looked like an entry" is the rules' own pure reader
+  (`ava/parsing/message.py: read_message`), so Ava is never asked for a stranger's draft;
+  counts and dates ("2 orang", "tgl 16") don't count, an unsure "123" does.
+- **The cap holds.** Replies 2 and 3 within a stranger's 10 minutes are a short reminder of
+  both ways in, while the summary they were shown still waits in the same language; then
+  silence until the window opens. The first reply always carries the way in, and "setuju"
+  is answered past the cap, so typing never locks anyone out. After 10 minutes, a restart
+  or another language, the whole guide comes again, so "setuju" accepts what was shown.
+  Renewals and the terms-only notice get no newcomer guide.
+- **"setuju" asks two numbered questions,** one reply per answer
+  (`src/whatsapp/first_setup.py`, words in `setup_lines.py`): the language, in the
+  agreement's language, then the home currency (D39) in the language just chosen. The
+  accepted line and the first question are one message. Then a welcome says how to record
+  ("kopi 35rb"), edit ("ubah"), ask and get help ("bantuan"). The summary time and time
+  zone are skipped: under W6 a WhatsApp-only person gets yesterday's summary with their
+  first message. People who connect with a code keep Telegram's or the web's setup.
+- **Each answer is saved at once** with the bot's `answers()` and `AvaClient.save_setup`,
+  so nothing answered is lost to a pause or a restart. "nanti" (`Word.LATER`) keeps the
+  defaults for the rest, as Telegram's Later does. A question closes after 10 minutes.
+- **An expense typed halfway is recorded as usual:** a photo, a bare number over 9 or text
+  with a digit closes the setup and goes on as a normal message, as a report's questions
+  do. Other typed words ("bantuan", "lapor") are answered and leave the setup open; a small
+  number off the list, or other text, gets the list again. If Ava refuses the save, the
+  defaults stay, the setup closes, and the person is told.
+- **After a restart** what was answered is kept and the rest stays at the defaults; with
+  nothing answered, Ava's `needs_setup` stays true for Telegram or the web to offer later.
+- **Message count.** From a stranger's first message to the first saved entry: 6 sent and 6
+  replies (first message, guide; "setuju", language question; language, currency question;
+  currency, welcome; "kopi 35rb", card; "ya", saved). With "nanti": 5 and 5. Typing the
+  expense after the first question: 4 and 4.
+
+**Considered.** Guide and summary as two messages: doubles the strangers' share of the pace
+(D70). The full summary on every reply: three long blocks in 10 minutes read as spam, and
+it is just above. Keeping the first expense and saving it after "setuju": keeps data
+before consent. Asking Ava for a draft to judge "looked like an entry": a stranger has no
+account. "Finish setup first" for an expense typed halfway: blocks the first entry and
+makes the person retype it. Resuming setup after a restart: the WhatsApp person route
+carries no `needs_setup`, and a lookup per message isn't worth it. All four of Telegram's
+questions: the summary time and time zone don't apply under W6. The bot's own setup lines:
+they say "four questions" and point to the Account page, which a WhatsApp-only person can't
+reach.
+
+**Open.** A WhatsApp-only person can't change their language or currency later (no typed
+word, no Account page); the new lines promise no "change it later". A follow-up word.

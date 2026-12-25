@@ -45,9 +45,14 @@ flowchart LR
    number reaches nobody. A pending person hears "still waiting", a declined one nothing,
    and someone owing a newer agreement is shown it in the chat to accept with "setuju".
    Someone whose deletion is pending hears how to undo it (`urungkan`).
-   **Signing up in the chat** (D89). A chat no account owns gets the agreement's summary in
-   one message, at most 3 times per 10 minutes (`signing_up.py: show_agreement`), with two
-   choices: "setuju" (or "ya") opens an account, or a connect code links one. "setuju"
+   **Signing up in the chat** (D89, D110). A chat no account owns reaches
+   `conversation.py: _not_connected`: a blocked chat and one past the strangers' share hear
+   nothing. Otherwise `signing_up.py: guide_newcomer` answers in one message: what Yosan
+   is, "not saved" when the message looked like an entry (`newcomer_guide.py:
+   looks_like_an_entry`), the two ways in, then the summary. Within 10 minutes, while that
+   summary still waits in the same language (`is_reminder_due`), the next replies are a
+   short reminder instead. Words: `newcomer_lines.py`. "setuju" (or "ya") opens an account,
+   or a connect code links one. "setuju"
    sends the version it showed to `POST /v1/whatsapp/sign-ups`
    (`src/ava/whatsapp/signup.py: sign_up_chat`). One transaction makes the person (approved
    at once), their WhatsApp and their acceptance. A phone already on an account is sent to
@@ -55,6 +60,14 @@ flowchart LR
    hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
    summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
+   **The first setup** (D110). After "setuju" opens the account, `first_setup.start_setup`
+   adds the language question to the "accepted" message and keeps a `SetupQuestion` in
+   `ChatState.setting_up`. `handle` passes the next messages to `first_setup.reply_in_setup`
+   (after the report check, before drafts): a number answers and is saved at once
+   (`bot/setup.py: answers`, `AvaClient.save_setup`), then the currency question, then the
+   welcome (`sign_up_lines.welcome`). "nanti" keeps the defaults; an expense closes the
+   setup and is recorded as usual; anything else gets the list again. Words:
+   `setup_lines.py`; to add a step, extend `_options`, `question_text` and `STEP_COUNT`.
    **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
    on the web by email waits, pending, at Connect Telegram; "Connect WhatsApp" below it
    (`web/src/components/signin/ConnectWhatsAppOption.vue`) gets them a code though they
