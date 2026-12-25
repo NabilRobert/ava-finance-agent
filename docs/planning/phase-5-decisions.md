@@ -3875,9 +3875,13 @@ holdings, the Sheet, rating, setup and /new come later, one at a time.
   draft as it stands; "batal" during an edit ends the edit and shows the card unchanged;
   only with no edit open does "batal" drop the draft. Right after an edit is applied, the
   card's words mean what it says: "batal" drops, "ya" saves.
-- **Two quick edits both land.** Right after an edit, a second numbered edit or a bare
-  amount still edits; anything else ("bensin 50rb") ends the edit and is read as usual.
-  Edits sent at once are both read as edits, since the edit stays open until applied.
+- **Edit mode stays open until "ya" or "batal"** (settled with the owner, 2026-12-25).
+  After each change the card says so and how to save ("kirim *ya* untuk simpan"), so
+  several fixes need one "ubah". Right after a change, a numbered edit or a bare amount
+  still edits; anything else ("bensin 50rb") ends the edit and is read as usual. The
+  trade-off, accepted: an expense that starts with 1, 2 or 3, sent before the draft is
+  saved, is read as a field edit ("2 kopi 30rb" changes the amount, and fails to read as
+  one), so the person saves or cancels the draft first.
 - **An edit stays open 10 minutes** (`chat_state.py: EDIT_QUESTION_SECONDS`), and only for
   the draft it was asked about: a photo, a new draft, saving or dropping ends it.
 - **No new typed words.** The field numbers aren't words, and "ya", "ubah" and "batal" keep
