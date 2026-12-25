@@ -122,3 +122,12 @@ async def test_help_says_the_web_needs_telegram_for_someone_it_cannot_give_a_lin
     words = ID.help.format(yes="ya", edit="ubah", cancel="batal")
     leave = SIGN_UP_ID.help_leave.format(delete="hapus data", summary_off="ringkasan mati")
     assert heard[-1] == "\n".join((words, leave, SIGN_UP_ID.help_no_web))
+
+
+async def test_a_superscript_digit_while_choosing_an_amount_is_answered_not_a_crash(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 25")
+        assert await chat.say(lid, "²")  # int("²") fails though "²".isdigit() is true

@@ -32,14 +32,11 @@ from whatsapp.chat_state import SetupQuestion
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 from whatsapp.setup_lines import SETUP_LINES
-from whatsapp.words import Typed, Word
+from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word
 
 log: Final = logging.getLogger(__name__)
 
 STEP_COUNT: Final = 2  # the language, then the home currency
-# As conversation.py's amount choices: a bare number up to 9 is a choice, never an amount, so
-# "5" off a list of three gets the list again, while "35000" is an entry.
-LARGEST_CHOICE_NUMBER: Final = 9
 
 ReadingKind = Literal["answer", "off_list", "entry", "not_an_answer"]
 

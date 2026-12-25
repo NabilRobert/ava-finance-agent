@@ -43,10 +43,7 @@ from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
-from whatsapp.words import Typed, Word, read_word
-
-# Choices are numbered 1 to 9 at most, so a bare number up to 9 is a choice, never an amount.
-LARGEST_CHOICE_NUMBER = 9
+from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
 
 
 async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> list[str]:
@@ -232,7 +229,8 @@ async def _picked_amount(
     so a large number is an entry, as a typed number is on Telegram."""
     open_draft = context.state.drafts.get(user_id)
     number = text.strip()
-    if open_draft is None or not open_draft.amount_choices or not number.isdigit():
+    # isdecimal, not isdigit: "²" is a digit that int() refuses, which would crash the reply.
+    if open_draft is None or not open_draft.amount_choices or not number.isdecimal():
         return None
     if 1 <= int(number) <= len(open_draft.amount_choices):
         return await drafts.pick_amount(context, user_id, int(number), open_draft, voice)

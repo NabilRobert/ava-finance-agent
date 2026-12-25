@@ -82,7 +82,7 @@ def _field(number: str, value: str, currency: Currency, categories: tuple[str, .
         return _amount(parse_amount_in(value, currency)) if value else "amount_not_read"
     if not value:
         return "no_category"
-    if value.isdigit():
+    if value.isdecimal():  # not isdigit: int() refuses "²", a digit to isdigit
         return _listed(int(value), categories)
     return _category(value, categories)
 

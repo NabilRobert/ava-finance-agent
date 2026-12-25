@@ -64,6 +64,9 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
 }
 CODE_PATTERN: Final = re.compile(r"\d{6}")
 FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in is Indonesian
+# Numbered choices (amounts, setup answers) go up to 9, so a bare number up to 9 is a choice,
+# never an amount: "5" off a list of three gets the list again, while "35000" is an entry.
+LARGEST_CHOICE_NUMBER: Final = 9
 
 
 @dataclass(frozen=True)
