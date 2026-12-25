@@ -51,6 +51,7 @@ class RequestActivityJson(TypedDict):
     request_id: str
     kind: str
     status: str
+    channel: str | None  # telegram, web or whatsapp; None: not known (before migration 0068)
     who: str | None  # a short tag from the user id; None once the person was deleted
     person: ShownPersonJson | None  # None unless they may show by name
     steps: list[StepJson]

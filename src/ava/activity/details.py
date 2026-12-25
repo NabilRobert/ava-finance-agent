@@ -44,7 +44,13 @@ from ava.entries.custom_categories import built_in_for
 from ava.entries.draft_changes import shown_draft
 from ava.entries.search import ENTRY_COLUMNS
 from ava.metadata.tables import requests
-from ava.metadata.vocabulary import EntryDirection, RefusalReason, RequestKind, RequestStatus
+from ava.metadata.vocabulary import (
+    ChatChannel,
+    EntryDirection,
+    RefusalReason,
+    RequestKind,
+    RequestStatus,
+)
 
 SHOWN_FROM_VERSION = 3  # the agreement that tells people the admin page shows their text
 MILLISECONDS = 1000
@@ -83,6 +89,7 @@ class RequestRow:
     trace_id: str | None
     started_at: datetime
     latency_ms: float | None  # None while it hasn't finished
+    channel: ChatChannel | None  # None: not known (from before migration 0068, or no caller)
 
 
 # A statement of RequestRow's columns, in its order, as SQLAlchemy types it.
@@ -97,6 +104,7 @@ type RequestSelect = Select[
     str | None,
     datetime,
     float,
+    ChatChannel | None,
 ]
 
 
@@ -113,6 +121,7 @@ def listed_requests() -> RequestSelect:
         requests.c.trace_id,
         requests.c.started_at,
         latency_ms().label("latency_ms"),
+        requests.c.channel,
     )
 
 
@@ -127,7 +136,7 @@ def _exchange_of(body: dict[str, JsonValue], row: RowMapping) -> ThreadDetailsRe
         read=read,
         answer=answer[:MAX_ANSWER_CHARS] if isinstance(answer, str) else None,
         outcome=str(row["outcome"]) if row["outcome"] else None,
-        channel=str(row["channel"]),
+        channel=ChatChannel(row["channel"]),
         # The save request of this draft (migration 0029): the story's last step.
         confirm_request_id=row["confirm_request_id"],
     )

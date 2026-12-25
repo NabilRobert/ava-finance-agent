@@ -62,3 +62,17 @@ def test_a_page_the_admin_left_unsized_takes_avas_page_size() -> None:
     """The web sends no limit of its own, so Ava's HISTORY_PAGE alone sizes the page."""
     assert "limit" not in HistoryFilter().model_dump(exclude_none=True)
     assert "limit" not in ActivityFilter().model_dump(exclude_none=True)
+
+
+async def test_a_request_made_on_the_web_is_tagged_web_and_its_channel_filters(
+    admin: Web,
+) -> None:
+    drafted = await admin.browser.post(
+        "/api/entries/drafts", json={"text": "kopi 10rb"}, headers=admin.change_headers()
+    )
+    assert drafted.status_code == 200, drafted.text
+    history = "/api/admin/activity/history"
+    web_only = (await admin.browser.get(history, params={"channel": "web"})).json()
+    telegram_only = (await admin.browser.get(history, params={"channel": "telegram"})).json()
+    assert [request["channel"] for request in web_only["requests"]] == ["web"]
+    assert telegram_only["requests"] == []
