@@ -13,6 +13,14 @@ from typing import Final
 
 from bot.language import Language
 
+# Where the web's Connect button is, in the web's own labels (web/src/i18n/*/whatsapp.ts), so a
+# person can follow it. A wrong code and the newcomer guide both quote it, from here.
+WEB_CONNECT_PATH: Final[dict[Language, str]] = {
+    "id": "Akun → WhatsApp → Hubungkan",
+    "en": "Account → WhatsApp → Connect",
+    "ja": "アカウント → WhatsApp → つなぐ",
+}
+
 
 @dataclass(frozen=True)
 class WhatsAppLines:
@@ -48,7 +56,7 @@ ID: Final = WhatsAppLines(
     connect_ask="Hubungkan WhatsApp ini ke akun Yosan {account}? Balas *{yes}*.",
     connect_unknown=(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
-        "(Akun → Hubungkan WhatsApp) atau lewat /web di bot Telegram."
+        f"({WEB_CONNECT_PATH['id']}) atau lewat /web di bot Telegram."
     ),
     connect_unknown_web_sign_up="Mendaftar di situs web? Ambil kode baru di halaman Hubungkan.",
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
@@ -82,7 +90,7 @@ EN: Final = WhatsAppLines(
     connect_ask="Connect this WhatsApp to the Yosan account {account}? Reply *{yes}*.",
     connect_unknown=(
         "That code is wrong or expired. Make a new one on Yosan's web app "
-        "(Account → Connect WhatsApp) or under /web in the Telegram bot."
+        f"({WEB_CONNECT_PATH['en']}) or under /web in the Telegram bot."
     ),
     connect_unknown_web_sign_up="Signing up on the website? Get a new code on the Connect page.",
     connect_taken="This WhatsApp is already connected to another Yosan account.",
@@ -115,7 +123,7 @@ JA: Final = WhatsAppLines(
         "このWhatsAppをYosanのアカウント {account} につなぎますか？ *{yes}* と返信してください。"
     ),
     connect_unknown=(
-        "そのコードは違うか、期限切れです。YosanのWeb（アカウント → WhatsAppをつなぐ）か、"
+        f"そのコードは違うか、期限切れです。YosanのWeb（{WEB_CONNECT_PATH['ja']}）か、"
         "Telegramのボットの /web で新しいコードを作ってください。"
     ),
     connect_unknown_web_sign_up="ウェブサイトで登録中ですか？「つなぐ」ページで新しいコードを取得してください。",

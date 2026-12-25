@@ -4,15 +4,16 @@ stays in sign_up_lines.py, so its wording and versioning don't move. One record 
 language, every field filled.
 
 Placeholders: the typed words {agree} and {connect}, filled in the person's language
-(words.py). The web's labels (Akun, WhatsApp, Hubungkan) and the Telegram button's
-(Hubungkan WhatsApp) are quoted as the web and the bot show them, so a person can find
-them.
+(words.py). The web's labels come from lines.py's WEB_CONNECT_PATH, shared with a wrong
+code's reply, and the Telegram button's (Hubungkan WhatsApp) is quoted as the bot shows
+it, so a person can find them.
 """
 
 from dataclasses import dataclass
 from typing import Final
 
 from bot.language import Language
+from whatsapp.lines import WEB_CONNECT_PATH
 
 
 @dataclass(frozen=True)
@@ -38,8 +39,8 @@ ID: Final = NewcomerLines(
     ),
     ways=(
         "*Baru di sini?* Baca ringkasan di bawah, lalu balas *{agree}*.\n"
-        "*Sudah pakai Yosan di Telegram atau web?* Ambil kode di web (Akun → WhatsApp → "
-        "Hubungkan) atau di /web bot Telegram (tombol Hubungkan WhatsApp), lalu kirim "
+        f"*Sudah pakai Yosan di Telegram atau web?* Ambil kode di web ({WEB_CONNECT_PATH['id']}) "
+        "atau di /web bot Telegram (tombol Hubungkan WhatsApp), lalu kirim "
         "*{connect} <kode>* ke sini."
     ),
     start="Balas *{agree}* untuk setuju dan mulai. Tidak ada yang disimpan sebelum itu.",
@@ -64,9 +65,9 @@ EN: Final = NewcomerLines(
     ),
     ways=(
         "*New here?* Read the summary below, then reply *{agree}*.\n"
-        "*Already on Yosan in Telegram or on the web?* Get a code on the web (Account → "
-        "WhatsApp → Connect) or from /web in the Telegram bot (the Connect WhatsApp button), "
-        "then send *{connect} <code>* here."
+        "*Already on Yosan in Telegram or on the web?* Get a code on the web "
+        f"({WEB_CONNECT_PATH['en']}) or from /web in the Telegram bot (the Connect WhatsApp "
+        "button), then send *{connect} <code>* here."
     ),
     start="Reply *{agree}* to accept and start. Nothing is kept until you do.",
     reminder=(
@@ -87,8 +88,8 @@ JA: Final = NewcomerLines(
     ),
     ways=(
         "*はじめての方：* 下のまとめを読んで *{agree}* と返信してください。\n"
-        "*Telegram か Web ですでに Yosan をお使いの方：* Web（アカウント → WhatsApp → "
-        "つなぐ）か Telegram ボットの /web（WhatsAppをつなぐ ボタン）でコードを受け取り、"
+        f"*Telegram か Web ですでに Yosan をお使いの方：* Web（{WEB_CONNECT_PATH['ja']}）"
+        "か Telegram ボットの /web（WhatsAppをつなぐ ボタン）でコードを受け取り、"
         "ここに *{connect} <コード>* と送ってください。"
     ),
     start="同意してはじめるには *{agree}* と返信してください。それまで何も保管しません。",

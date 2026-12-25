@@ -1,7 +1,8 @@
 """A stranger's first WhatsApp message gets the newcomer guide (newcomer_guide.py): what
 Yosan is, that an entry sent before signing up wasn't saved, the two ways in, and the
 agreement's summary, all in one message (D70). The next messages soon after get a short
-reminder, and "setuju" still accepts the summary shown first."""
+reminder, and "setuju" still accepts the summary shown first. A mistyped code isn't an entry,
+so it isn't told it "wasn't saved" (bug hunt 112)."""
 
 from datetime import UTC, datetime
 
@@ -10,11 +11,14 @@ from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
+from bot.language import Language
 from whatsapp.chat_state import AgreementShown, ChatState
 from whatsapp.gateway import IncomingMessage
+from whatsapp.lines import LINES, WEB_CONNECT_PATH
 from whatsapp.newcomer_guide import GUIDE_REMINDER_SECONDS, is_reminder_due, looks_like_an_entry
 from whatsapp.newcomer_lines import EN as NEWCOMER_EN
 from whatsapp.newcomer_lines import ID as NEWCOMER_ID
+from whatsapp.newcomer_lines import NEWCOMER_LINES
 
 from ..conftest import Databases
 from ..support.whatsapp_fixtures import new_lid, photo_event
@@ -83,6 +87,28 @@ def test_money_in_a_message_looks_like_an_entry(text: str) -> None:
 def test_a_greeting_or_question_does_not_look_like_an_entry(text: str | None) -> None:
     message = IncomingMessage("message-1", CHAT, text, datetime.now(UTC))
     assert not looks_like_an_entry(message)
+
+
+async def test_a_mistyped_code_gets_the_guide_without_not_saved(databases: Databases) -> None:
+    async with talk(databases.app) as chat:
+        heard = await chat.say(new_lid(), "HUBUNGKAN 12345")
+    assert is_agreement(heard)
+    assert NEWCOMER_ID.not_saved not in heard[0]
+
+
+@pytest.mark.parametrize(
+    "text", ["HUBUNGKAN 12345", "connect 1234567", "接続 12 34", "Hubungkan 1"]
+)
+def test_the_connect_word_and_digits_do_not_look_like_an_entry(text: str) -> None:
+    message = IncomingMessage("message-1", CHAT, text, datetime.now(UTC))
+    assert not looks_like_an_entry(message)
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+def test_a_wrong_code_and_the_guide_name_the_webs_connect_page_alike(language: Language) -> None:
+    path = WEB_CONNECT_PATH[language]
+    assert path in LINES[language].connect_unknown
+    assert path in NEWCOMER_LINES[language].ways
 
 
 async def test_the_next_message_soon_after_gets_a_short_reminder(databases: Databases) -> None:
