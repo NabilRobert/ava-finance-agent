@@ -62,7 +62,9 @@ def test_help_leaves_out_lapor_while_reports_are_off() -> None:
     assert "*lapor*" not in help_text(Voice("id"), is_reports_on=False)
 
 
-@pytest.mark.parametrize("text", ["/help", "/start", "?", "/foo", "/summary"])
+@pytest.mark.parametrize(
+    "text", ["/help", "/start", "?", "/foo", "/summary", "/", "//new", "/😀", "/ new", "/35rb"]
+)
 def test_a_slash_command_or_a_question_mark_is_help_and_names_no_language(text: str) -> None:
     typed = read_word(text)
     assert typed is not None and typed.word is Word.HELP and not typed.names_language
@@ -80,6 +82,9 @@ def test_a_slash_command_or_a_question_mark_is_help_and_names_no_language(text: 
         ("/new", Word.NEW_TOPIC),
         ("/aset", Word.NOT_ON_WHATSAPP),
         ("/sheet", Word.NOT_ON_WHATSAPP),
+        ("/new@yosan_bot", Word.NEW_TOPIC),  # Telegram's group form names the bot
+        ("/summary@yosan_bot off", Word.SUMMARY_OFF),
+        ("/new please", Word.NEW_TOPIC),  # as Telegram, what follows a command is ignored
     ],
 )
 def test_telegrams_commands_are_read_as_the_same_words(text: str, word: Word) -> None:
@@ -87,9 +92,8 @@ def test_telegrams_commands_are_read_as_the_same_words(text: str, word: Word) ->
     assert typed is not None and typed.word is word
 
 
-def test_a_slash_inside_a_message_or_before_a_number_is_no_command() -> None:
+def test_a_slash_inside_a_message_is_no_command() -> None:
     assert read_word("kopi 2/3 gelas") is None
-    assert read_word("/35rb") is None
 
 
 def test_topik_baru_names_its_language() -> None:

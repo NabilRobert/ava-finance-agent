@@ -7,6 +7,7 @@ only through `ava_client`, like the bot and the web (D19). The service binds to 
 or the compose network only: WAHA is its one caller.
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -35,6 +36,7 @@ from whatsapp.admin_notice import NewcomerNotice, newcomer_notice_from
 from whatsapp.ban_watch import BanWatch, session_check
 from whatsapp.context import ChatContext
 from whatsapp.settings import CheckedSettings, WhatsAppSettings
+from whatsapp.startup_rekey import rekey_at_startup
 from whatsapp.waha import WahaGateway
 
 SERVICE_NAME = "ava-whatsapp"
@@ -123,8 +125,11 @@ def create_whatsapp_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         await require_locked_waha(gateway)
+        # In the background: replies never wait for the clean-up (startup_rekey.py).
+        rekey = asyncio.create_task(rekey_at_startup(gateway, context.whatsapp))
         async with heartbeat(session_check(gateway)):  # W2: stops while WAHA isn't WORKING
             yield
+        rekey.cancel()
         await waha_http.aclose()
         await ava_http.aclose()
 

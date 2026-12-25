@@ -10,9 +10,14 @@ Telegram reads the same here.
 The question carries the message's own idempotency key (IncomingMessage.request_key), so
 WAHA's retry of a message, or a second copy of it, gets the first answer back from Ava
 without running the model again: Ava then sends only the first answer's `done` event, its
-whole text in `answer`, and that is what is sent again.
+whole text in `answer`, and that is what is sent again. The first answer's ungrounded
+warning came as its own text event, which isn't kept, so it is added back from the `done`
+event's `is_grounded`, in Ava's own words (bug hunt 115).
 """
 
+from collections.abc import Mapping
+
+from ava.ask.grounding import ungrounded_warning
 from bot.answers import refusal_line
 from bot.formatting import answer_text
 from whatsapp.context import CHANNEL, ChatContext, Voice
@@ -30,8 +35,16 @@ async def answer(
         if kind == "text":
             pieces.append(str(event["text"]))
         elif kind == "done" and not pieces:  # a repeat: only the first answer's done event
-            pieces.append(str(event.get("answer") or ""))
+            pieces.extend(_repeated(event))
         elif kind != "done":
             return refusal_line(event.get("reason"), voice.bot)
     written = as_whatsapp(answer_text("".join(pieces), voice.bot))
     return written or voice.bot.answer_failed
+
+
+def _repeated(done: Mapping[str, object]) -> list[str]:
+    """A repeat's answer, with the warning its first answer carried when it wasn't grounded."""
+    first_answer = str(done.get("answer") or "")
+    if done.get("is_grounded") is False and first_answer:
+        return [first_answer, ungrounded_warning(first_answer)]
+    return [first_answer]

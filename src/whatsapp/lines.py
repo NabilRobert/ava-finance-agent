@@ -39,6 +39,7 @@ class WhatsAppLines:
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary
     not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
+    not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
     # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
     web_by_email: str  # {url}
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
@@ -70,6 +71,9 @@ ID: Final = WhatsAppLines(
     photo_not_attached_no_web="Catatannya tersimpan, tapi fotonya tidak.",
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
+    not_read=(
+        "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
+    ),
     web_by_email="Buka {url} dan masuk dengan email Anda: Yosan mengirim kodenya ke email itu.",
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
     not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
@@ -96,6 +100,10 @@ EN: Final = WhatsAppLines(
     photo_not_attached_no_web="The entry is saved, but its photo wasn't kept.",
     summary_footer="Change or turn off this summary on the Account page.",
     not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
+    not_read=(
+        "I couldn't read that message, so nothing was saved. "
+        "Try writing it again, like *coffee 35k*."
+    ),
     web_by_email="Open {url} and sign in with your email: Yosan sends the code there.",
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
     not_me_unasked="There's no password change to answer.",
@@ -127,6 +135,10 @@ JA: Final = WhatsAppLines(
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     not_on_whatsapp=(
         "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"
+    ),
+    not_read=(
+        "そのメッセージは読み取れなかったので、保存していません。"
+        "「コーヒー 500円」のように書き直してください。"
     ),
     web_by_email=(
         "{url} を開いて、メールアドレスでサインインしてください。コードはそのメールに届きます。"

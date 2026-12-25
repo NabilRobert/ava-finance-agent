@@ -14,6 +14,7 @@ from ava_client.whatsapp import ConfirmationJson
 from bot.agreement import terms_url
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import Sender
+from whatsapp.signing_up import wait_for_lid
 from whatsapp.words import Typed, Word
 
 GONE = 410
@@ -29,10 +30,9 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
     assert typed.code is not None  # read_word gives CONNECT only with a code
     context.state.take_agreement(sender.whatsapp_id)  # connecting, not signing up
     claimed = await context.whatsapp.claim(typed.code, sender.whatsapp_id, sender.phone)
-    if claimed.get("status") == "blocked":
-        return []  # a deleted blocked person's chat hears nothing (D91)
-    if claimed.get("status") == "taken":
-        return [voice.own.connect_taken]
+    refused = _refused(context, sender, voice, claimed.get("status"))
+    if refused is not None:
+        return refused
     if claimed.get("status") != "ask":
         limits.count_wrong_code(sender.whatsapp_id)
         return [_code_failed(context, voice)] if limits.may_answer_a_wrong_code() else []
@@ -41,6 +41,19 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
     yes = voice.word(Word.YES)
     question = voice.own.connect_ask.format(account=claimed["account"], yes=yes)
     return [f"{question}\n\n{_whatsapp_terms(context, voice, yes)}"]
+
+
+def _refused(
+    context: ChatContext, sender: Sender, voice: Voice, status: str | None
+) -> list[str] | None:
+    """A claim Ava turned down for who the chat is, not for a wrong code; None otherwise."""
+    if status == "blocked":
+        return []  # a deleted blocked person's chat hears nothing (D91)
+    if status == "taken":
+        return [voice.own.connect_taken]
+    if status == "no_lid":
+        return wait_for_lid(context, sender, voice)  # the code stays free for a retry
+    return None
 
 
 def _whatsapp_terms(context: ChatContext, voice: Voice, yes: str) -> str:

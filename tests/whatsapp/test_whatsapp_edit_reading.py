@@ -120,12 +120,17 @@ def test_a_correction_splits_name_before_the_amount_and_category_after() -> None
     )
 
 
-def test_a_letter_that_lengthens_in_lower_case_does_not_shift_the_split() -> None:
+def test_a_letter_that_lengthens_in_lower_case_keeps_the_split_and_its_capital() -> None:
     dotted_capital_i = "\u0130"  # "İ": lower() makes it "i" and a combining dot
     reading = _read(f"{dotted_capital_i}kan 25rb makan")
     assert reading == EditReading(
-        {"transaction_name": "i\u0307kan", "amount_minor": 25000, "category": "Makan"}
+        {"transaction_name": f"{dotted_capital_i}kan", "amount_minor": 25000, "category": "Makan"}
     )
+
+
+def test_a_name_after_a_lengthening_letter_keeps_the_split_too() -> None:
+    reading = _read("Kopi \u0130stanbul 30rb")
+    assert reading == EditReading({"transaction_name": "Kopi \u0130stanbul", "amount_minor": 30000})
 
 
 def test_an_amount_first_takes_a_listed_category_of_several_words_at_the_end() -> None:

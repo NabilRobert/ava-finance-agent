@@ -2275,7 +2275,9 @@ command beside it (`src/whatsapp/help_list.py`, words in `help_lines.py`), since
 no command menu; a test fails if a word has no place or description. "bantuan", "/help",
 "/start" and "?" bring it. Telegram's commands are spellings of the same words (/web, /new,
 /delete, /undo, /lapor, /summary on and off); /aset and /sheet say they come to WhatsApp
-later; any other "/..." gets help and never reaches Ask, as on Telegram. "topik baru" starts
+later; any other message starting with "/" (even "/" or "/ new") gets help and never
+reaches Ask; "/new@yosan_bot" and "/new please" are /new, as Telegram reads them (bug hunt
+115). "topik baru" starts
 a new Ask topic, as /new (D37). Only text and photos are read: stickers, contact cards and
 locations are dropped, as Telegram drops them. The service sets the httpx and httpcore
 loggers to WARNING, since WAHA's URLs carry numbers and LIDs.*
@@ -2304,7 +2306,9 @@ SIM with no spare (down until a new number is set up).
 
 *Amended 2026-12-25 (bug hunts 112 and 113): replies are paced at two levels, 1 a second in
 each chat (the bot's per-chat window, shared in `src/bot/chat_window.py`) under the 20 a
-minute for everyone, so one chat's flood no longer holds up the others. A person's messages
+minute for everyone, and one chat takes at most half that minute, as all strangers together
+do (bug hunt 115), so one chat's flood no longer holds up the others. The cost: someone
+sending more than 10 messages in a minute waits for their own minute. A person's messages
 are handled one at a time under a lock that lives only while a message holds or waits for
 it; a message is marked seen before any await and forgotten if handling fails, so a copy
 delivered at once is dropped and WAHA's retry after a 500 is answered. Each message sends
@@ -2361,6 +2365,37 @@ cost. A number-keyed row no longer refuses a claim, so the new holder can connec
 up, and when they do the old row is dropped (`drop_number_row_of_others`). `ava
 whatsapp-rekey-numbers` re-keys the rows WAHA confirms, once, after the deploy that ships
 this (docs/deploy.md), to shrink how many people need to reconnect.*
+
+*Amended again 2026-12-25 (bug hunt 115): wait for the LID, and clean up by itself. The
+hunt showed dropping a number-keyed row when a new LID signed up could strand a
+WhatsApp-only person: their own LID appeared, "setuju" opened a second account, and the
+first lost its only way in. So:*
+- *No new number-keyed rows. Sign-up and connect link a chat only when WAHA names its LID
+  (`number_rows.py: is_waiting_for_lid`). Otherwise the chat hears "wait a moment, then send
+  again" (id, en, ja) and nothing is kept; its code stays free. WAHA's docs don't say how
+  often a LID is missing: they say incoming direct messages usually come from a LID, a
+  number lookup returns no LID when the number isn't among the session's contacts, and GOWS
+  (2026.8.1) asks WhatsApp's servers for unknown LIDs. So it can't loop or burn the strangers'
+  share however long it lasts: the line comes at most once in 10 minutes per chat
+  (`limits.py: NO_LID_NOTICES`), each takes a place in the strangers' half, and past that
+  the chat hears nothing.*
+- *The clean-up runs by itself. The WhatsApp service re-keys at each start, in the
+  background, once WAHA's session is WORKING, and logs counts only
+  (`src/whatsapp/startup_rekey.py`; deploy.md says what to check). It asks WAHA before
+  Ava's one short transaction, catches every failure, and never holds a reply. `ava
+  whatsapp-rekey-numbers` stays for a dry run.*
+- *A row is dropped only when it can't be resolved: the re-key finds its number's LID or
+  phone on another account (`taken`), or a code connects its number's LID to another
+  account. Never at the first sight of a new LID. A "setuju" from a LID whose number keys a
+  row takes that row over instead of opening a second account, as the next start's re-key
+  would (`adopt_number_row`). Each drop is logged as a count.*
+
+*The residual, stated plainly. (1) A row still keyed by a number is reached by a chat that
+arrives as that number while WAHA knows no LID for it. If the number was recycled, that is
+the new holder, answered as the old account. (2) The re-key, and a "setuju" from the LID,
+move a row onto whichever LID holds the number now, which for a recycled number is the new
+holder. Both apply only to rows from before this amendment that WAHA can't resolve yet, and
+the startup re-key shrinks them at every start. No new row can join them.*
 
 ## D72: The WhatsApp service is copied from Project 9's channel, with credit (settled 2026-12-19)
 
@@ -3986,7 +4021,10 @@ and "setuju" brings Telegram's first setup (D43), cut to what WhatsApp needs.
   currency's answer already saves that zone. So "nanti", an expense typed instead, a
   question that runs out or a restart after the currency all keep a zone that matches it:
   a Yen person is never left on Jakarta time. "nanti" before the currency keeps Ava's
-  defaults, Rupiah and Jakarta, which agree.
+  defaults, Rupiah and Jakarta, which agree. The zone question also reads an offset
+  ("GMT+7") or a city in Latin letters ("Tokyo"), built from `TIME_ZONES`
+  (`src/whatsapp/zone_names.py`), so neither closes the setup as an expense; an offset two
+  zones share (UTC+9: WIT and JST) is asked again (bug hunt 115).
 - **Each answer is saved at once** with the bot's `answers()` and `AvaClient.save_setup`,
   so nothing answered is lost to a pause or a restart. "nanti" (`Word.LATER`) keeps the
   defaults for the rest, as Telegram's Later does. A question closes after 10 minutes.

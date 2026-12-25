@@ -40,12 +40,14 @@ def _trimmed(max_length: int) -> StringConstraints:
 
 
 # A name kept as typed: an entry's, a category's, a person's, a business's or a holding's.
-# An entry's never keeps a card or account number (bug 124, sensitive_names.py).
+# An entry's never keeps a card or account number (bug 124, sensitive_names.py). That check
+# is a before-validator, so it runs first: a too-long name with a card number is refused
+# for the number, never echoed back in a length error (bug hunt 115).
 EntryName = Annotated[
     str,
     _trimmed(MAX_ENTRY_NAME_CHARS),
     AfterValidator(_refuse_nul),
-    AfterValidator(refuse_sensitive_name),
+    BeforeValidator(refuse_sensitive_name),
 ]
 CategoryName = Annotated[str, _trimmed(40), AfterValidator(_refuse_nul)]
 PersonName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]

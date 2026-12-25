@@ -90,9 +90,11 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
         "ja": ("/aset", "/sheet"),
     },
 }
-# Telegram's command shape: a slash, then a letter. Any such message no word names is read
-# as help, so "/foo" or "/summary" alone never reaches Ask (bug hunt 113).
-SLASH_COMMAND: Final = re.compile(r"/[^\W\d_]")
+# Any message starting with "/" is a command: one no word names is read as help, so "/foo",
+# "/summary" alone, "/" or "/ new" never reach Ask (bug hunts 113, 115). Telegram's group
+# form names the bot after an "@" ("/new@yosan_bot"); that name is dropped before reading.
+COMMAND_START: Final = "/"
+BOT_NAME_AFTER_COMMAND: Final = re.compile(r"^(/[^\W\d_]\w*)@\w+")
 # Words that only say "change it to" around an edit after "ubah" (D109). They are dropped
 # before the edit is read, so "jadi 25rb" changes the amount rather than renaming the draft
 # "jadi". Not Words: a Word is a whole message, while these sit at the edge of one, so "ubah"
@@ -149,9 +151,20 @@ def read_word(text: str | None) -> Typed | None:
     found = _find(normal)
     if found is not None:
         return Typed(*found, names_language=not _is_shared(found[0], normal))
-    if SLASH_COMMAND.match(normal):
-        return Typed(Word.HELP, FALLBACK_LANGUAGE, names_language=False)
+    if normal.startswith(COMMAND_START):
+        return _command(normal)
     return None
+
+
+def _command(normal: str) -> Typed:
+    """A message starting with "/": the word its command names, read as Telegram reads it
+    (what follows a known command is ignored: "/new please" is /new), else help."""
+    command = BOT_NAME_AFTER_COMMAND.sub(r"\1", normal)
+    for spelling in (command, command.partition(" ")[0]):
+        found = _find(spelling)
+        if found is not None:
+            return Typed(*found, names_language=not _is_shared(found[0], spelling))
+    return Typed(Word.HELP, FALLBACK_LANGUAGE, names_language=False)
 
 
 def _is_shared(word: Word, spelling: str) -> bool:

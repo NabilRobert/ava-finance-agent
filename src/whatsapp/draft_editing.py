@@ -200,8 +200,17 @@ async def _changed(turn: EditTurn, changes: DraftChanges) -> list[str]:
         return changed.reply
     card = turn.shown(changed)
     turn.keep_editing(is_follow_up=True)
-    still_open = _lines(turn.voice).still_open.format(yes=turn.voice.word(Word.YES))
-    return [*card[:-1], f"{card[-1]}\n\n{still_open}"] if card else card
+    return [*card[:-1], _still_open(card[-1], turn.voice)] if card else card
+
+
+def _still_open(card: str, voice: Voice) -> str:
+    """The card with its usual reply line swapped for the edit's, so it names one way to
+    save, not two (bug hunt 115)."""
+    still_open = _lines(voice).still_open.format(yes=voice.word(Word.YES))
+    words = drafts.draft_words(voice)
+    if card.endswith(words):
+        return card.removesuffix(words) + still_open
+    return f"{card}\n\n{still_open}"
 
 
 async def _choose_amount(turn: EditTurn, reading: EditReading) -> list[str]:

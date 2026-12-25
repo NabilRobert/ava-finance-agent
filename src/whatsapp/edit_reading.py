@@ -181,18 +181,28 @@ def _correction(spaced: str, currency: Currency, categories: tuple[str, ...]) ->
     if len(amounts) != 1:
         return "not_read"
     found = amounts[0]
-    # clean_text lower-cases; slice the text as typed only when that kept every position.
-    # Lower-casing can lengthen a letter ("İ" becomes "i" and a combining dot), which would
-    # shift the split into the amount, so then the cleaned text is sliced instead.
-    is_same_positions = len(cleaned) == len(spaced) and cleaned == spaced.lower()
-    source = spaced if is_same_positions else cleaned
     amount = _amount(parse_amount_in(cleaned[found.start : found.end], currency))
     if not isinstance(amount, EditReading):
         return amount
-    before, after = source[: found.start].strip(), source[found.end :].strip()
+    source, start, end = _in_typed_text(spaced, cleaned, found.start, found.end)
+    before, after = source[:start].strip(), source[end:].strip()
     if before:
         return _joined(amount, _name(before), _category(after, categories) if after else None)
     return _joined(amount, *_trailing_category(after, categories))
+
+
+def _in_typed_text(spaced: str, cleaned: str, start: int, end: int) -> tuple[str, int, int]:
+    """The text to cut the name and category from, and the amount's span in it. That is the
+    text as typed when clean_text only lower-cased it, so the name keeps its capitals; since
+    lower-casing can lengthen a letter ("İ" becomes "i" and a combining dot), the span is
+    mapped back letter by letter. Anything else clean_text changed: the cleaned text."""
+    if cleaned != spaced.lower():
+        return cleaned, start, end
+    typed_at: list[int] = []  # for each lower-cased position, the typed letter it came from
+    for index, letter in enumerate(spaced):
+        typed_at.extend([index] * len(letter.lower()))
+    typed_at.append(len(spaced))
+    return spaced, typed_at[start], typed_at[end]
 
 
 def _trailing_category(

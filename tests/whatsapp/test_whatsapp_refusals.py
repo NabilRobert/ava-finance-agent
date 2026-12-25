@@ -72,3 +72,12 @@ async def test_batal_with_no_card_open_for_a_frozen_person_says_they_are_paused(
     assert await drop(context, "person", voice, "whatsapp:draft:key") == [
         voice.bot.frozen
     ]  # not "nothing open"
+
+
+def test_any_other_422_from_ava_gets_a_reply_not_silence() -> None:
+    """FastAPI's validation answer names no status: the person still hears that nothing was
+    saved (bug hunt 115)."""
+    voice = voice_for("id")
+    context = cast(ChatContext, Context(RefusingAva("any")))
+    refused = {"detail": [{"type": "string_too_long", "loc": ["body", "text"]}]}
+    assert shown_draft(context, "person", refused, voice, Sent()) == [voice.own.not_read]

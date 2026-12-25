@@ -201,3 +201,4 @@ async def test_an_applied_change_says_the_edit_is_still_open_and_how_to_save(
         await chat.say(lid, "edit")
         [card] = await chat.say(lid, "40rb")
     assert card.endswith(f"\n\n{EDIT_EN.still_open.format(yes='yes')}")  # in their language
+    assert card.count("*yes*") == 1  # the card's usual reply line gives way (bug hunt 115)

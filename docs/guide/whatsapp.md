@@ -57,10 +57,13 @@ flowchart LR
    LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
-   (`<digits>@c.us`) is found only by that id: a message from a LID never takes it over,
-   since WAHA pairs a LID with whoever holds the number now (bug 125). That person gets the
-   newcomer guide and reconnects with a code; `ava whatsapp-rekey-numbers`
-   (`src/ava/whatsapp/rekey.py`) re-keyed the rows WAHA confirmed, once. A pending person hears "still waiting", a declined one nothing,
+   (`<digits>@c.us`, from before chats needed a LID) is found only by that id: a message
+   from a LID never takes it over (bug 125). The service's start re-keys such rows onto the
+   LID WAHA names now, or drops one whose number is another account's
+   (`src/whatsapp/startup_rekey.py` → `src/ava/whatsapp/rekey.py`, counts only in the log);
+   a "setuju" from the LID takes its row over too (`number_rows.py: adopt_number_row`).
+   A chat WAHA names no LID for can't sign up or connect: it hears "wait, then send
+   again" at most once in 10 minutes, and nothing is kept (D71, bug hunt 115). A pending person hears "still waiting", a declined one nothing,
    and someone owing a newer agreement is shown it in the chat to accept with "setuju".
    Someone whose deletion is pending hears how to undo it (`urungkan`).
    **Signing up in the chat** (D89, D110). A chat no account owns reaches
@@ -85,7 +88,8 @@ flowchart LR
    (`bot/setup.py: answers`, `AvaClient.save_setup`), then the currency question, then the
    time zone (Ava's `TIME_ZONE_CODES`, the currency's zone pre-picked by `CURRENCY_ZONES`
    and saved with the currency), then the welcome (`sign_up_lines.welcome`). A choice is its
-   number, its list line or its label. "nanti" keeps the defaults; an expense closes the
+   number, its list line or its label; a zone also answers to its offset ("GMT+7") or its
+   city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" keeps the defaults; an expense closes the
    setup and is recorded as usual; anything else gets the list again. Words:
    `setup_lines.py`; to add a step, extend `_options`, `question_text` and `STEP_COUNT`.
    **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
@@ -108,7 +112,7 @@ flowchart LR
    spellings: `/web`, `/new`, `/delete`), a photo, a number picking an amount, an entry or
    a question. **Help** (`help_list.py: help_text`, words in `help_lines.py`) lists every
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
-   "/..." message, which never reaches Ask. To add a word: add it to `Word` and `WORDS`,
+   message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
    to the profile text in `docs/deploy.md` if people should find it there. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into

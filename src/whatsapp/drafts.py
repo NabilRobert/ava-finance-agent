@@ -59,14 +59,20 @@ def _card(draft: Mapping[str, object], entry: CardEntry, voice: Voice) -> str:
     card = as_whatsapp(layout.draft_card(draft, voice.bot))
     if entry.amount_minor is None:
         return f"{card}\n{amount_choices_text(entry.amount_choices, entry.currency, voice)}"
-    words = voice.own.draft_words.format(
+    return f"{card}\n\n{draft_words(voice)}"
+
+
+def draft_words(voice: Voice) -> str:
+    """The line under a draft's card: how to save, change or drop it."""
+    return voice.own.draft_words.format(
         yes=voice.word(Word.YES), edit=voice.word(Word.EDIT), cancel=voice.word(Word.CANCEL)
     )
-    return f"{card}\n\n{words}"
 
 
 def _why_not(draft: Mapping[str, object], voice: Voice) -> str | None:
     """Why a message has no draft, as the bot says it; None for nothing worth saying."""
+    if isinstance(draft.get("detail"), list):  # FastAPI's 422 for a request Ava can't take
+        return voice.own.not_read  # never silence, whatever the reason (bug hunt 115)
     if draft.get("status") == "sensitive_number":
         return voice.bot.sensitive
     if draft.get("status") == "unreadable":

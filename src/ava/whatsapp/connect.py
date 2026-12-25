@@ -15,18 +15,13 @@ A WhatsApp already connected to another account is refused: no merging of accoun
 (src/whatsapp/limits.py), and the masked account plus the web's "Connected" status catch
 a guess that lands.
 
-People are keyed on WhatsApp's LID. When WAHA doesn't know a LID at first contact, a person
-is connected as `<number>@c.us`. A chat reaches an account only by its own id, never by
-its phone: a number-keyed row is never moved onto a new LID (bug 125). WAHA pairs a LID with
-whoever holds the number now, so moving would hand the account to the next holder of a
-recycled number. Once WAHA knows such a person's LID, their messages arrive as it and match
-nobody: they get the newcomer guide, and reconnect once with a fresh code, which replaces
-their row. `ava whatsapp-rekey-numbers` re-keys the rows WAHA confirms, once, after a deploy.
+People are keyed on WhatsApp's LID. A chat WAHA knows no LID for yet can't claim a code
+(`no_lid`): it is asked to wait and send again, so no new row is keyed on a number. A chat
+reaches an account only by its own id, never by its phone. Rows keyed by a number before
+that rule are re-keyed or retired by number_rows.py and rekey.py (bug 125, bug hunt 115).
 
 A phone kept on another account's LID refuses a claim, so one phone never joins two accounts
-(bug 59b); a number-keyed row doesn't, since it may be the number's last holder. When a
-chat with a LID connects or signs up, another account's row keyed on that number is dropped:
-the number has just shown it belongs to this chat.
+(bug 59b); a number-keyed row doesn't, since it may be the number's last holder.
 """
 
 import secrets
@@ -63,6 +58,7 @@ class ClaimStatus(StrEnum):
     UNKNOWN = "unknown"  # wrong, used or expired
     TAKEN = "taken"  # this WhatsApp is already another account's
     BLOCKED = "blocked"  # it belonged to a blocked person (D91): no answer
+    NO_LID = "no_lid"  # WAHA knows no LID for this chat yet: wait and send again
 
 
 @dataclass(frozen=True)
@@ -193,26 +189,13 @@ async def is_on_another_account(
     return bool(await connection.scalar(select(exists(phone_owner))))
 
 
-async def drop_number_row_of_others(
-    connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
-) -> None:
-    """Another account's row keyed on this chat's number goes once a chat with a LID and
-    that phone joins `user_id`: the number belongs to this chat now, so the old row must not
-    be reached by the number, nor re-keyed onto this LID later (bug 125)."""
-    if chat.phone is None or chat.whatsapp_id.endswith(PHONE_SUFFIX):
-        return
-    await connection.execute(
-        delete(whatsapp_accounts).where(
-            whatsapp_accounts.c.whatsapp_id == f"{chat.phone}{PHONE_SUFFIX}",
-            whatsapp_accounts.c.user_id != user_id,
-        )
-    )
-
-
 async def claim_connect_code(
     connection: AsyncConnection, code: str, chat: WhatsAppChat, now: datetime
 ) -> Claim:
-    """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it."""
+    """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it. A chat
+    still named by its number holds nothing, so its code stays free for a retry."""
+    if chat.whatsapp_id.endswith(PHONE_SUFFIX):
+        return Claim(ClaimStatus.NO_LID)
     found = (
         await connection.execute(
             select(

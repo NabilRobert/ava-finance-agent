@@ -28,10 +28,12 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Final, Literal
 
 import httpx
 
+from ava.parsing.amount import Currency
 from bot import replies
 from bot.language import LANGUAGES, Language
 from bot.lines import Lines
@@ -42,13 +44,14 @@ from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 from whatsapp.setup_lines import SETUP_LINES
 from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word
+from whatsapp.zone_names import zone_position
 
 log: Final = logging.getLogger(__name__)
 
 STEP_COUNT: Final = 3  # the language, the home currency, then the time zone
 # The zone a home currency points to: pre-picked in the zone question, and kept when it's
 # skipped. Ava's codes (bot/setup.py TIME_ZONE_CODES).
-CURRENCY_ZONES: Final[dict[str, str]] = {"IDR": "WIB", "JPY": "JST"}
+CURRENCY_ZONES: Final[dict[Currency, str]] = {Currency.IDR: "WIB", Currency.JPY: "JST"}
 # A line of the list typed back: its number, a dot, bracket or colon, then the label.
 LIST_LINE: Final = re.compile(r"(\d+)[.):]? (.+)")
 
@@ -81,7 +84,7 @@ async def reply_in_setup(
     if typed is not None:
         is_later = typed.word is Word.LATER
         return await _skip(context, user_id, question) if is_later else None
-    reading = read_message(message, _labels(question))
+    reading = read_message(message, _labels(question), _zone_codes(question))
     if reading.kind == "entry":
         context.state.forget_setup(user_id)  # the answers given are saved; the rest default
         return None
@@ -90,17 +93,21 @@ async def reply_in_setup(
     return [_asked_again(question, reading)]
 
 
-def read_message(message: IncomingMessage, labels: tuple[str, ...]) -> Reading:
+def read_message(
+    message: IncomingMessage, labels: tuple[str, ...], zone_codes: tuple[str, ...] = ()
+) -> Reading:
     """A bare number on the list, or a label typed back with or without its number, is an
-    answer; a number up to 9 past the list is off it. A photo, a larger number or other text
-    with a digit is an entry, since every entry carries an amount."""
+    answer; a number up to 9 past the list is off it. At the time zone question
+    (`zone_codes` are its choices; empty at the others) an offset or a Latin city name is
+    one too. A photo, a larger number or other text with a digit is an entry, since every
+    entry carries an amount."""
     if message.has_media:
         return Reading("entry")
     text = " ".join((message.text or "").split()).rstrip(".")
     number = read_choice_number(text)
     if number is not None:
         return _numbered(number, len(labels))
-    labelled = _read_label(text, labels)
+    labelled = _read_label(text, labels) or _read_zone(text, zone_codes)
     if labelled is not None:
         return labelled
     if any(character.isdecimal() for character in text):
@@ -125,6 +132,21 @@ def _read_label(text: str, labels: tuple[str, ...]) -> Reading | None:
     if typed_number is not None and read_choice_number(typed_number) != position:
         return Reading("not_an_answer")
     return Reading("answer", position)
+
+
+def _read_zone(text: str, zone_codes: tuple[str, ...]) -> Reading | None:
+    """A zone named by its offset or Latin city (zone_names.py); None when it names none."""
+    position = zone_position(text, zone_codes, datetime.now(UTC))
+    if position is None:
+        return None
+    if position == "shared":
+        return Reading("not_an_answer")  # "UTC+9" is WIT and JST: asked again, not guessed
+    return Reading("answer", position)
+
+
+def _zone_codes(question: SetupQuestion) -> tuple[str, ...]:
+    """The time zone question's choices; empty at the questions before it."""
+    return TIME_ZONE_CODES if len(question.choices) == STEP_COUNT - 1 else ()
 
 
 def _label_position(typed: str, labels: tuple[str, ...]) -> int | None:
@@ -159,7 +181,7 @@ def _heading(question: SetupQuestion) -> str:
         return lines.language_question.format(count=STEP_COUNT)
     if len(question.choices) == 1:
         return lines.currency_question
-    return lines.zone_question.format(default=CURRENCY_ZONES[question.choices[1]])
+    return lines.zone_question.format(default=CURRENCY_ZONES[Currency(question.choices[1])])
 
 
 def _options(question: SetupQuestion) -> tuple[str, ...]:
@@ -260,7 +282,7 @@ def setup_body(choices: tuple[str, ...]) -> dict[str, object]:
     if len(choices) == STEP_COUNT:
         body["time_zone"] = choices[2]
     elif len(choices) == STEP_COUNT - 1:
-        body["time_zone"] = CURRENCY_ZONES[choices[1]]
+        body["time_zone"] = CURRENCY_ZONES[Currency(choices[1])]
     return body
 
 
