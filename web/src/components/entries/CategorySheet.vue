@@ -58,7 +58,7 @@ async function save(): Promise<void> {
       <CategoryGrid v-model="chosen" :categories="categoriesFor(entry.direction)" :label="$t('common.category')" />
       <QuickAddCategory :direction="entry.direction" :business-id="businessId" @added="chosen = $event" />
       <div class="flex min-h-12 items-center gap-3 text-base">
-        <span class="min-w-0 flex-1 leading-snug break-words">{{ $t('move.rememberLong', { word }) }}</span>
+        <span class="min-w-0 flex-1 leading-snug wraps-anywhere">{{ $t('move.rememberLong', { word }) }}</span>
         <ToggleSwitch v-model="remember" :label="$t('move.rememberLong', { word })" />
       </div>
       <ProblemNote v-if="problem" :text="problem" />

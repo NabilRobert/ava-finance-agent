@@ -77,7 +77,7 @@ async function saveWithCode(): Promise<void> {
       <i18n-t
         keypath="email.code.sent"
         tag="p"
-        class="m-0 text-[14px] leading-normal text-pretty break-words"
+        class="m-0 text-[14px] leading-normal text-pretty wraps-anywhere"
         scope="global"
       >
         <template #email

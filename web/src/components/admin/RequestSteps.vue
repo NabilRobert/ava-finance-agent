@@ -21,7 +21,7 @@ function stepName(key: string): string {
   <!-- A step without a name in the messages shows its code, which has no space to break at:
        in the fixed first column it breaks anywhere rather than run off a phone's screen. -->
   <div
-    class="grid grid-cols-[104px_minmax(0,1fr)_52px] wrap-anywhere items-center gap-x-2.5 gap-y-1.5 md:grid-cols-[120px_minmax(0,1fr)_60px] md:gap-x-3 md:gap-y-1"
+    class="grid grid-cols-[104px_minmax(0,1fr)_52px] wraps-anywhere items-center gap-x-2.5 gap-y-1.5 md:grid-cols-[120px_minmax(0,1fr)_60px] md:gap-x-3 md:gap-y-1"
     data-test="request-steps-list"
   >
     <span class="kicker col-span-3 mb-1 text-xs!">{{ title }}</span>

@@ -14,7 +14,7 @@ const EDGE_CELLS = 'first:pl-[18px] last:pr-[18px]'
 
 function cellClass(isAmount: boolean, column: number): string {
   if (isAmount) return 'text-right whitespace-nowrap tabular-nums'
-  return column > 0 ? 'whitespace-nowrap' : 'min-w-36 max-w-64 break-words'
+  return column > 0 ? 'whitespace-nowrap' : 'min-w-36 max-w-64 wraps-anywhere'
 }
 </script>
 

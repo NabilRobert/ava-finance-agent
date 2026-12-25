@@ -77,7 +77,7 @@ onMounted(load)
       <template v-if="siteKey">
         <SettingRow :label="$t('email.account.email')" :note="$t('email.account.emailWhy')" wraps data-test="email-row">
           <template #aside>
-            <span class="text-[14px] break-words text-muted md:truncate">{{
+            <span class="text-[14px] wraps-anywhere text-muted md:truncate">{{
               ways.email ?? $t('email.account.noEmail')
             }}</span>
           </template>

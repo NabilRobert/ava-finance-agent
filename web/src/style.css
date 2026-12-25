@@ -172,6 +172,13 @@
 @utility button-row {
   @apply flex gap-2.5 max-md:flex-wrap;
 }
+/* Text that may hold a word longer than its box: an email address, a link, a name typed
+   with no spaces, a person's own message. Such a word breaks at any letter rather than run
+   past the screen, and it no longer sets the box's least width, so a flex or grid child can
+   still shrink. Prose wraps at its spaces as before. Codes in mono use break-all instead. */
+@utility wraps-anywhere {
+  overflow-wrap: anywhere;
+}
 @utility field {
   @apply h-12 rounded-[14px] border border-line bg-card px-3.5 text-[15px] font-medium text-ink placeholder:text-muted focus:outline-none;
 }
