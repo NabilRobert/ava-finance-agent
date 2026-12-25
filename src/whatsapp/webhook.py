@@ -78,7 +78,7 @@ async def _send(context: ChatContext, sender: Sender, answers: list[str]) -> Non
     again for Ava to repeat what it already saved."""
     try:
         for text in answers:
-            await context.limits.replies.wait_for_room()
+            await context.limits.replies.wait_for_room(sender.reply_to)
             await context.gateway.send_text(sender.reply_to, text)
     except Exception as error:  # any send failure is reported the same way, by type alone
         log.error("whatsapp_reply_failed error_type=%s", type(error).__name__)

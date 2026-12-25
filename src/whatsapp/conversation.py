@@ -222,7 +222,7 @@ async def _answer(
         return about_draft
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
-        return [await answer(context, user_id, message.text, voice)]
+        return [await answer(context, user_id, message.text, voice, message.request_key("ask"))]
     return drafts.shown_draft(context, user_id, draft, voice, None)
 
 

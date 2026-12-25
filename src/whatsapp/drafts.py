@@ -114,7 +114,8 @@ def shown_draft(
 async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:
     """The message read as an entry: Ava's draft, or `not_an_entry` for a question."""
     assert message.text is not None  # the caller checked
-    return await context.client.draft(user_id, message.text, CHANNEL)
+    key = message.request_key("draft")  # a retried message gets its first draft back
+    return await context.client.draft(user_id, message.text, CHANNEL, idempotency_key=key)
 
 
 async def photo_entry(
