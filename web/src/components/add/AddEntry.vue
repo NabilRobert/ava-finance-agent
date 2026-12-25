@@ -131,8 +131,9 @@ function pick(event: Event): void {
           @keydown.enter.exact.prevent="fromMessage"
         />
         <div class="flex items-center gap-2.5">
+          <!-- On a phone the file's name gives way (it truncates) so Add stays on screen. -->
           <label
-            class="flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold max-md:h-[46px] max-md:border-on-brand/35 max-md:bg-on-brand/10 md:h-[42px] md:rounded-[14px] md:border-line md:bg-page"
+            class="flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold max-md:min-w-0 max-md:shrink max-md:h-[46px] max-md:border-on-brand/35 max-md:bg-on-brand/10 md:h-[42px] md:rounded-[14px] md:border-line md:bg-page"
           >
             <Paperclip class="size-[18px]" aria-hidden="true" />
             <span class="max-w-40 truncate">{{

@@ -99,7 +99,11 @@ function swiped(event: TouchEvent): void {
     @close="emit('close')"
   >
     <div v-if="shown" class="flex min-h-full flex-col">
-      <header class="flex items-center gap-2 pt-2.5 pr-4 pb-3 pl-2 md:items-start md:gap-3 md:px-6 md:pt-6 md:pb-4">
+      <!-- On a phone with larger text the count wraps to its own line (the name's 7rem basis
+           runs out first), so the name isn't cut to its first letter. -->
+      <header
+        class="flex items-center gap-2 pt-2.5 pr-4 pb-3 pl-2 max-md:flex-wrap md:items-start md:gap-3 md:px-6 md:pt-6 md:pb-4"
+      >
         <button
           type="button"
           class="grid size-11 shrink-0 place-items-center md:hidden"
@@ -109,7 +113,7 @@ function swiped(event: TouchEvent): void {
           <ArrowLeft class="size-5" aria-hidden="true" />
         </button>
         <CategoryIcon class="md:hidden" :category="entry.category" size="picker" />
-        <div class="flex min-w-0 flex-1 flex-col md:gap-0.5">
+        <div class="flex min-w-0 flex-1 flex-col max-md:basis-28 md:gap-0.5">
           <span class="kicker max-md:hidden">{{ $t('receipt.kicker', { n: receipts.length }) }}</span>
           <span class="truncate text-lg font-bold md:text-[26px] md:font-semibold">{{ entry.transaction_name }}</span>
           <span class="text-[13px] text-muted md:text-[15px]"
@@ -117,7 +121,7 @@ function swiped(event: TouchEvent): void {
             {{ formatMoney(entry.amount_minor, entry.currency) }}</span
           >
         </div>
-        <span class="shrink-0 rounded-xl bg-sunk px-2.5 py-[5px] text-xs font-bold text-muted md:hidden">{{
+        <span class="ml-auto shrink-0 rounded-xl bg-sunk px-2.5 py-[5px] text-xs font-bold text-muted md:hidden">{{
           $t('receipt.kicker', { n: receipts.length })
         }}</span>
         <button

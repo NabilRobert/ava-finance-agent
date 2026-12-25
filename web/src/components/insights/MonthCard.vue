@@ -80,7 +80,8 @@ function choiceLook(isChosen: boolean): string {
     class="@container flex flex-col bg-pattern-brand text-on-brand"
     :class="large ? 'gap-[18px] rounded-[28px] px-8 py-7' : 'gap-3.5 rounded-3xl px-6 py-[22px]'"
   >
-    <div class="flex items-center justify-between gap-2">
+    <!-- With larger text on a phone the switch wraps under the heading, not squeezing it. -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="kicker text-on-brand-muted!">{{ heading }}</span>
       <span
         class="flex shrink-0 rounded-xl bg-on-brand/12 p-[3px]"
