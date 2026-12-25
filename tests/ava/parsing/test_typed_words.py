@@ -23,4 +23,5 @@ def test_the_help_word_is_read_like_the_cancel_word() -> None:
 
 def test_whatsapp_reads_the_same_cancel_and_help_words_as_ava() -> None:
     assert WORDS[Word.CANCEL] is CANCEL_WORDS
-    assert WORDS[Word.HELP] is HELP_WORDS
+    for language, spellings in HELP_WORDS.items():  # WhatsApp adds /help, /start and "?"
+        assert set(spellings) <= set(WORDS[Word.HELP][language])
