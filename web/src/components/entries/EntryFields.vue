@@ -67,15 +67,17 @@ watch(
     </div>
     <div class="col-span-2 flex flex-col gap-1.5 md:hidden">
       <span class="field-label">{{ $t('common.category') }}</span>
+      <!-- A least height, not a fixed one: a long category name (up to 40 characters) wraps
+           onto a second line with larger text, and the field grows to hold it. -->
       <button
         type="button"
-        class="field flex h-11 items-center gap-2.5 bg-page pr-3 pl-1.5 text-left"
+        class="field flex h-auto min-h-11 items-center gap-2.5 bg-page py-2 pr-3 pl-1.5 text-left"
         :aria-label="$t('edit.categoryIs', { name: categoryName })"
         data-test="edit-category-button"
         @click="isPicking = true"
       >
         <CategoryIcon :category="edited.category || null" size="sm" />
-        <span class="flex-1" :class="edited.category ? '' : 'text-muted'">{{ categoryName }}</span>
+        <span class="min-w-0 flex-1 leading-snug" :class="edited.category ? '' : 'text-muted'">{{ categoryName }}</span>
         <ChevronRight class="size-4 text-muted" aria-hidden="true" />
       </button>
     </div>
