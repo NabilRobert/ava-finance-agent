@@ -179,6 +179,10 @@ def test_a_photo_a_large_number_or_text_with_a_digit_is_an_entry() -> None:
         assert read_message(message, option_count=3).kind == "entry"
 
 
+def test_a_number_too_long_for_int_is_an_entry_not_a_crash() -> None:
+    assert read_message(_message("9" * 4400), option_count=3).kind == "entry"
+
+
 def test_a_full_width_number_is_read_as_an_answer() -> None:
     full_width_two = "\uff12"  # what a Japanese keyboard types for 2
     reading = read_message(_message(full_width_two), option_count=3)

@@ -29,6 +29,7 @@ from bot.language import LANGUAGES, Language
 from bot.lines import Lines
 from bot.setup import CURRENCIES, LANGUAGE_NAMES, answers
 from whatsapp.chat_state import SetupQuestion
+from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 from whatsapp.setup_lines import SETUP_LINES
@@ -82,10 +83,8 @@ def read_message(message: IncomingMessage, option_count: int) -> Reading:
     if message.has_media:
         return Reading("entry")
     text = (message.text or "").strip().rstrip(".")
-    # isdecimal, not isdigit: int("²") fails, while a Japanese keyboard's full-width
-    # digits are decimal and read as numbers.
-    if text.isdecimal():
-        number = int(text)
+    number = read_choice_number(text)
+    if number is not None:
         if 1 <= number <= option_count:
             return Reading("answer", number)
         return Reading("off_list" if number <= LARGEST_CHOICE_NUMBER else "entry", number)

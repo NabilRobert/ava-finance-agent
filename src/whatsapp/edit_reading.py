@@ -22,6 +22,7 @@ from ava.parsing.home_currency import parse_amount_in
 from ava.parsing.keywords import SALARY_CATEGORY, SALARY_WORDS, SPENDING_KEYWORDS
 from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges
+from whatsapp.choice_numbers import read_choice_number
 
 # "1", "2" or "3", then what that field becomes; nothing after the number is an empty edit.
 FIELD_PATTERN: Final = re.compile(r"([123])(?: (.*))?")
@@ -82,8 +83,11 @@ def _field(number: str, value: str, currency: Currency, categories: tuple[str, .
         return _amount(parse_amount_in(value, currency)) if value else "amount_not_read"
     if not value:
         return "no_category"
-    if value.isdecimal():  # not isdigit: int() refuses "²", a digit to isdigit
-        return _listed(int(value), categories)
+    position = read_choice_number(value)
+    if position is not None:
+        return _listed(position, categories)
+    if value.isdecimal():
+        return "off_list"  # a number too long to be on any list
     return _category(value, categories)
 
 
