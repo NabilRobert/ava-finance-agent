@@ -323,6 +323,39 @@ arrives. More strangers mean more replies, but they share half of WhatsApp's 20 
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
 database; nothing is deleted.
 
+### Profile text
+
+Yosan's WhatsApp Business profile carries a short command list, set by hand on the phone
+(Settings → Business tools → Profile). WhatsApp has no command autocomplete, so this is
+where a newcomer first sees what to type. **Update it, here and on the phone, whenever a
+word in `src/whatsapp/words.py` changes.** `tests/whatsapp/test_whatsapp_profile_text.py`
+checks that every word it names is a real Indonesian word there and that both texts fit
+WhatsApp's limits (About 139 characters, Description 512).
+
+About:
+
+```text
+Catat keuangan lewat chat. Kirim bantuan untuk semua perintah · Send help for all commands
+```
+
+Description:
+
+```text
+Yosan mencatat keuangan Anda lewat chat.
+• Catat: kopi 35rb (atau kirim foto struk)
+• Draf: ya = simpan · ubah = edit · batal
+• Tanya: berapa belanja makan bulan ini?
+• web = masuk ke aplikasi web
+• ringkasan mati / ringkasan nyala
+• lapor = laporkan masalah
+• hapus data · urungkan
+• bantuan = semua perintah
+Sudah punya akun? Kirim HUBUNGKAN <kode> dari halaman Akun.
+```
+
+Words it names: `bantuan`, `ya`, `ubah`, `batal`, `web`, `ringkasan mati`,
+`ringkasan nyala`, `lapor`, `hapus data`, `urungkan`, `hubungkan`.
+
 ## When something is wrong
 
 - **The web app says Yosan can't be reached:** `docker compose -f
