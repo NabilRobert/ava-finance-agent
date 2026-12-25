@@ -70,6 +70,7 @@ for (const { size, textScale } of RUNS) {
       await expectFits(page, 'password', testInfo, () => page.getByTestId('use-password').click(), 'outside')
       await page.getByTestId('way-back').click()
       await expectFits(page, 'sign-up choice', testInfo, () => openChoice(page, 'sign-up'), 'outside')
+      await slowYosanDown(page) // so each public page's loading state shows, as in the walks
       for (const path of PUBLIC_PAGES) {
         await expectFits(page, `${path}, signed out`, testInfo, openByAddress(page, path), 'outside')
       }
