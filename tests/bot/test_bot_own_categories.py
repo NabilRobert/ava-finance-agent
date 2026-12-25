@@ -140,7 +140,9 @@ async def _refusal_for(detail: str) -> object:
 
     transport = httpx.MockTransport(refuse)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
-        return await made_or_existing(AvaClient(http, "key", "telegram"), "person", "Kopi", "spending")
+        return await made_or_existing(
+            AvaClient(http, "key", "telegram"), "person", "Kopi", "spending"
+        )
 
 
 async def test_a_refusal_ava_names_is_kept_as_that_reason() -> None:
