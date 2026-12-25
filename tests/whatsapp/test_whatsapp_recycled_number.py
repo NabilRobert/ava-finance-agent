@@ -7,12 +7,11 @@ and all. Now a chat reaches an account only by its own id, so a first message fr
 LID reaches nobody. A "setuju" from it takes over the row its number keys, as the startup
 re-key would (number_rows.py): that keeps a WhatsApp-only person's account when their own
 LID appears, and is the residual D71 states for a recycled number. A code connecting the
-LID to another account drops the old row instead.
+LID to another account leaves the old row, for the admin to reconcile.
 """
 
 import uuid
 
-import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.whatsapp.connect import WhatsAppChat, find_chat_owner, is_on_another_account
@@ -84,20 +83,18 @@ async def test_a_whatsapp_only_person_kept_by_number_keeps_their_account_when_th
     assert await whatsapp_id_of(databases.app, person) == NEW_HOLDERS_LID
 
 
-async def test_connecting_the_new_lid_by_code_drops_the_old_number_row(
-    databases: Databases, caplog: pytest.LogCaptureFixture
+async def test_connecting_the_new_lid_by_code_leaves_the_old_number_row(
+    databases: Databases,
 ) -> None:
-    """The LID now belongs to the code's account, so Rina's row can't move onto it, and kept
-    it would only let the number reach her. The drop is logged as a count, never an id."""
+    """The LID now belongs to the code's account. Rina's row isn't dropped, since nothing
+    tells it from a WhatsApp-only person's (bug hunt 118): it stays keyed by the number, is
+    never reached by the LID, and the next start's re-key flags it for the admin."""
     rina = await _connected_by_number(databases.app)
     new_holder = await ready_person(databases.app, telegram_user_id=4343, username="tamu")
-    with caplog.at_level("WARNING", logger="ava.whatsapp.number_rows"):
-        async with talk(databases.app) as chat:
-            chat.waha.pairs.append((NEW_HOLDERS_LID, PHONE))
-            code = await chat.new_code(new_holder)
-            await chat.say(NEW_HOLDERS_LID, f"HUBUNGKAN {code}")
-            await chat.say(NEW_HOLDERS_LID, "ya")
-    assert await whatsapp_id_of(databases.app, rina) is None
-    assert await whatsapp_id_of(databases.app, new_holder) == NEW_HOLDERS_LID
-    assert "whatsapp_number_rows_dropped count=1" in caplog.text
-    assert PHONE not in caplog.text and NEW_HOLDERS_LID not in caplog.text
+    async with talk(databases.app) as chat:
+        chat.waha.pairs.append((NEW_HOLDERS_LID, PHONE))
+        code = await chat.new_code(new_holder)
+        await chat.say(NEW_HOLDERS_LID, f"HUBUNGKAN {code}")
+        await chat.say(NEW_HOLDERS_LID, "ya")
+    assert await whatsapp_id_of(databases.app, rina) == RINAS_NUMBER_ID
+    assert await _owner(databases.app, WhatsAppChat(NEW_HOLDERS_LID, PHONE)) == new_holder

@@ -1,27 +1,42 @@
-"""`ava whatsapp-rekey-numbers` (bug 125): moves the rows still keyed by number onto the LID
-WAHA names, only when no other account has that chat, drops a row whose number is now another
-account's (on a real run only), and says nothing but counts."""
+"""The re-key behind `ava whatsapp-rekey-numbers` and the service's startup run (bug 125):
+moves the rows still keyed by number onto the LID WAHA names, only when no other account has
+that chat, leaves and flags a row whose number is another account's (bug hunt 118), reads
+WAHA's answers one way for both, and says nothing but counts and Yosan ids."""
 
 import asyncio
 import json
 import uuid
 from collections import Counter
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from typer.testing import CliRunner
 
 from ava import cli
+from ava.api import whatsapp_rekey
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.settings import AvaSettings
-from ava.whatsapp.rekey import LidLookup, RekeyOutcome, rekey_numbers, waha_lid_lookup
+from ava.whatsapp.number_rows import BlockedRow
+from ava.whatsapp.rekey import (
+    LidLookup,
+    RekeyOutcome,
+    RekeyResult,
+    number_phones,
+    rekey_known_lids,
+    rekey_numbers,
+    waha_lid_lookup,
+)
+from ava.whatsapp.waha_lids import UnreadableLookupError
 
 from ..conftest import Databases
+from ..support.ava_client import headers
 from ..support.whatsapp_people import connect_directly, ready_person, whatsapp_id_of
+from ..support.whatsapp_talk import talk
 
 PHONE = "628990000088"  # placeholder numbers, as elsewhere in the tests
 NUMBER_ID = f"{PHONE}@c.us"
@@ -45,7 +60,7 @@ async def _rekey(
     engine: AsyncEngine, lookup: LidLookup, is_confirmed: bool
 ) -> Counter[RekeyOutcome]:
     async with engine.begin() as connection:
-        return await rekey_numbers(connection, lookup, is_confirmed)
+        return (await rekey_numbers(connection, lookup, is_confirmed)).outcomes
 
 
 async def _by_number(engine: AsyncEngine, telegram_user_id: int = 1) -> uuid.UUID:
@@ -76,30 +91,21 @@ async def test_a_number_waha_pairs_with_no_lid_is_left(databases: Databases) -> 
     assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
 
 
-async def test_a_row_whose_lid_is_another_accounts_is_dropped_on_a_real_run(
+async def test_a_row_whose_lid_is_another_accounts_is_left_and_counted_taken(
     databases: Databases,
 ) -> None:
-    """It can't move onto a chat that is someone else's, and kept it would only let the
-    number reach the old account."""
+    """It can't move onto a chat that is someone else's, and is never dropped: it may be a
+    person whose LID reached Yosan before its phone did (bug hunt 118)."""
     person = await _by_number(databases.app)
     other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
     await connect_directly(databases.app, other, LID, phone="628990000099")
     outcomes = await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=True)
     assert outcomes == Counter({RekeyOutcome.TAKEN: 1})
-    assert await whatsapp_id_of(databases.app, person) is None
+    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
     assert await whatsapp_id_of(databases.app, other) == LID
 
 
-async def test_a_dry_run_counts_a_taken_row_and_keeps_it(databases: Databases) -> None:
-    person = await _by_number(databases.app)
-    other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
-    await connect_directly(databases.app, other, LID, phone="628990000099")
-    outcomes = await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=False)
-    assert outcomes == Counter({RekeyOutcome.TAKEN: 1})
-    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
-
-
-async def test_a_row_whose_number_is_on_another_accounts_lid_is_dropped(
+async def test_a_row_whose_number_is_on_another_accounts_lid_is_left(
     databases: Databases,
 ) -> None:
     """The number has moved on: someone else connected it from their LID already."""
@@ -108,19 +114,60 @@ async def test_a_row_whose_number_is_on_another_accounts_lid_is_dropped(
     await connect_directly(databases.app, other, "333000111@lid", phone=PHONE)
     outcomes = await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=True)
     assert outcomes == Counter({RekeyOutcome.TAKEN: 1})
-    assert await whatsapp_id_of(databases.app, person) is None
+    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
 
 
-async def test_a_dropped_row_is_logged_as_a_count_only(
+async def _startup_rekey(
+    engine: AsyncEngine, lids: dict[str, str | None]
+) -> tuple[RekeyResult, list[BlockedRow]]:
+    async with engine.begin() as connection:
+        return await rekey_known_lids(connection, lids, [], datetime.now(UTC))
+
+
+async def _forget_asked(engine: AsyncEngine) -> None:
+    """As if a day has passed: every row is due a lookup again."""
+    async with engine.begin() as connection:
+        await connection.execute(update(whatsapp_accounts).values(lid_asked_at=None))
+
+
+async def test_a_blocked_row_is_logged_with_both_yosan_ids_and_flagged_once(
     databases: Databases, caplog: pytest.LogCaptureFixture
 ) -> None:
-    await _by_number(databases.app)
+    person = await _by_number(databases.app)
     other = await ready_person(databases.app, telegram_user_id=2, username="tamu")
     await connect_directly(databases.app, other, LID, phone="628990000099")
     with caplog.at_level("WARNING", logger="ava.whatsapp.number_rows"):
-        await _rekey(databases.app, _waha_knows({PHONE: LID}), is_confirmed=True)
-    assert "whatsapp_number_rows_dropped count=1" in caplog.text
+        _, first = await _startup_rekey(databases.app, {PHONE: LID})
+        await _forget_asked(databases.app)
+        _, second = await _startup_rekey(databases.app, {PHONE: LID})
+    assert [(row.user_id, row.blocking_user_id) for row in first] == [(person, other)]
+    assert second == []  # the admin is told once per row
+    assert f"user_id={person} blocking_user_id={other}" in caplog.text
     assert PHONE not in caplog.text and LID not in caplog.text
+
+
+async def test_rows_waha_answered_for_wait_a_day_and_failed_ones_do_not(
+    databases: Databases,
+) -> None:
+    await _by_number(databases.app)
+    failed = await ready_person(databases.app, telegram_user_id=3, username="baru")
+    await connect_directly(databases.app, failed, "628990000097@c.us", phone="628990000097")
+    async with databases.app.begin() as connection:
+        await rekey_known_lids(connection, {PHONE: None}, ["628990000097"], datetime.now(UTC))
+        due = await number_phones(connection, datetime.now(UTC))
+        tomorrow = await number_phones(connection, datetime.now(UTC) + timedelta(days=1, hours=1))
+    assert due == ["628990000097"]
+    assert sorted(tomorrow) == sorted(["628990000097", PHONE])
+
+
+async def test_a_number_the_service_did_not_mention_is_left_uncounted(
+    databases: Databases,
+) -> None:
+    """Past the service's cap for one start: left for a later start, not counted failed."""
+    person = await _by_number(databases.app)
+    result, _ = await _startup_rekey(databases.app, {})
+    assert result.outcomes == Counter()
+    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
 
 
 async def test_waha_down_leaves_the_row_and_counts_it(databases: Databases) -> None:
@@ -164,10 +211,42 @@ async def test_the_waha_lookup_reads_the_lid_it_pairs_with_the_number(
     assert WAHA_KEY not in str(request.url)  # never in a URL, which can reach a log
 
 
-async def test_the_waha_lookup_raises_when_waha_fails() -> None:
-    async with _waha(httpx.Response(500), []) as client:
-        with pytest.raises(httpx.HTTPStatusError):
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(500),
+        httpx.Response(200, content=b"null"),
+        httpx.Response(200, json=[]),
+        httpx.Response(200, json={"lid": 123}),
+        httpx.Response(200, json={"lid": "garbage"}),
+        httpx.Response(200, json={"lid": "1" * 51 + "@lid"}),
+    ],
+    ids=["500", "null", "list", "lid-not-text", "not-a-lid", "lid-ava-refuses"],
+)
+async def test_the_waha_lookup_refuses_any_answer_but_a_lid_or_none(
+    answer: httpx.Response,
+) -> None:
+    async with _waha(answer, []) as client:
+        with pytest.raises(UnreadableLookupError):
             await waha_lid_lookup(client, WAHA_URL, WAHA_KEY, "default")(PHONE)
+
+
+async def test_the_command_never_keys_a_row_on_something_that_is_not_a_lid(
+    databases: Databases,
+) -> None:
+    person = await _by_number(databases.app)
+    async with _waha(httpx.Response(200, json={"lid": "garbage"}), []) as client:
+        lookup = waha_lid_lookup(client, WAHA_URL, WAHA_KEY, "default")
+        outcomes = await _rekey(databases.app, lookup, is_confirmed=True)
+    assert outcomes == Counter({RekeyOutcome.LOOKUP_FAILED: 1})
+    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
+
+
+async def test_a_lookup_handing_back_anything_but_a_lid_fails(databases: Databases) -> None:
+    person = await _by_number(databases.app)
+    outcomes = await _rekey(databases.app, _waha_knows({PHONE: "garbage"}), is_confirmed=True)
+    assert outcomes == Counter({RekeyOutcome.LOOKUP_FAILED: 1})
+    assert await whatsapp_id_of(databases.app, person) == NUMBER_ID
 
 
 def test_the_command_prints_counts_only_and_moves_nothing_without_yes(
@@ -177,9 +256,9 @@ def test_the_command_prints_counts_only_and_moves_nothing_without_yes(
 
     async def counted(
         _connection: AsyncConnection, _lookup: LidLookup, is_confirmed: bool
-    ) -> Counter[RekeyOutcome]:
+    ) -> RekeyResult:
         asked.append(is_confirmed)
-        return Counter({RekeyOutcome.REKEYED: 2, RekeyOutcome.NO_LID: 1})
+        return RekeyResult(Counter({RekeyOutcome.REKEYED: 2, RekeyOutcome.NO_LID: 1}))
 
     async def without_a_database[T](
         _settings: AvaSettings, work: Callable[[AsyncConnection], Awaitable[T]]
@@ -248,7 +327,7 @@ async def test_a_chat_connecting_mid_run_is_counted_taken_and_other_moves_are_ke
         await racing.close()
     assert outcomes == Counter({RekeyOutcome.REKEYED: 1, RekeyOutcome.TAKEN: 1})
     assert await whatsapp_id_of(databases.app, moved) == LID
-    assert await whatsapp_id_of(databases.app, late) is None  # its LID is the newcomer's
+    assert await whatsapp_id_of(databases.app, late) == "628990000099@c.us"  # left, flagged
 
 
 def test_a_database_error_prints_no_lid_phone_or_error_text(
@@ -268,3 +347,25 @@ def test_a_database_error_prints_no_lid_phone_or_error_text(
     assert result.exit_code == 1
     assert LID not in result.output and PHONE not in result.output
     assert "nothing moved" in result.output
+
+
+async def test_a_database_error_in_the_rekey_route_answers_503_and_logs_its_type_only(
+    databases: Databases, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The engine's error carries the statement's parameters, a number and a LID here: the
+    route never lets them reach a log or the answer."""
+
+    async def refused(*_args: object) -> tuple[RekeyResult, list[BlockedRow]]:
+        raise OperationalError(
+            "UPDATE whatsapp_accounts", {"lid": LID, "phone": PHONE}, Exception(PHONE)
+        )
+
+    monkeypatch.setattr(whatsapp_rekey, "rekey_known_lids", refused)
+    async with talk(databases.app) as chat:
+        with caplog.at_level("WARNING"):
+            response = await chat.ava.post(
+                "/v1/whatsapp/number-rows/rekeys", json={"lids": {PHONE: LID}}, headers=headers()
+            )
+    assert response.status_code == 503
+    assert "whatsapp_rekey_database_error error_type=OperationalError" in caplog.text
+    assert PHONE not in caplog.text + response.text and LID not in caplog.text + response.text

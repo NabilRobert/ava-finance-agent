@@ -170,50 +170,45 @@ async def _keep_phone(connection: AsyncConnection, user_id: uuid.UUID, phone: st
 async def is_on_another_account(
     connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
 ) -> bool:
-    """Whether this chat already belongs to an account other than `user_id`: by its own id,
-    or by its phone on another account's LID row, for the same phone writing as its number
-    while WAHA can't look its LID up (bug 59b). A number-keyed row with the phone doesn't
-    count: it may be the number's last holder, and the new one must be able to connect
-    (bug 125). Matching by phone only refuses a claim; messages never reach an account by
-    phone."""
+    """Whether this chat already belongs to an account other than `user_id` (see
+    blocking_account). Matching by phone only refuses a claim; messages never reach an
+    account by phone."""
+    return await blocking_account(connection, chat, user_id) is not None
+
+
+async def blocking_account(
+    connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
+) -> uuid.UUID | None:
+    """The account other than `user_id` this chat belongs to: by its own id, or by its phone
+    on another account's LID row, for the same phone writing as its number while WAHA can't
+    look its LID up (bug 59b). None when there is none. A number-keyed row with the phone
+    doesn't count: it may be the number's last holder, and the new one must be able to
+    connect (bug 125)."""
     owner = await owner_of(connection, chat.whatsapp_id)
     if owner is not None:
-        return owner != user_id
+        return owner if owner != user_id else None
     if chat.phone is None:
-        return False
-    phone_owner = select(whatsapp_accounts.c.user_id).where(
-        whatsapp_accounts.c.phone == chat.phone,
-        whatsapp_accounts.c.user_id != user_id,
-        whatsapp_accounts.c.whatsapp_id.not_like(f"%{PHONE_SUFFIX}"),
+        return None
+    return await connection.scalar(
+        select(whatsapp_accounts.c.user_id)
+        .where(
+            whatsapp_accounts.c.phone == chat.phone,
+            whatsapp_accounts.c.user_id != user_id,
+            whatsapp_accounts.c.whatsapp_id.not_like(f"%{PHONE_SUFFIX}"),
+        )
+        .limit(1)
     )
-    return bool(await connection.scalar(select(exists(phone_owner))))
 
 
 async def claim_connect_code(
     connection: AsyncConnection, code: str, chat: WhatsAppChat, now: datetime
 ) -> Claim:
     """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it. A chat
-    still named by its number holds nothing, so its code stays free for a retry."""
+    still named by its number holds nothing, and is told so before the code is looked at, so
+    it learns nothing about the code, which stays free for a retry."""
     if chat.whatsapp_id.endswith(PHONE_SUFFIX):
         return Claim(ClaimStatus.NO_LID)
-    found = (
-        await connection.execute(
-            select(
-                whatsapp_connect_codes.c.user_id,
-                users.c.display_name,
-                users.c.username,
-                account_emails.c.email,
-            )
-            .join(users, users.c.user_id == whatsapp_connect_codes.c.user_id)
-            .outerjoin(account_emails, account_emails.c.user_id == users.c.user_id)
-            .where(
-                whatsapp_connect_codes.c.code_hash == token_hash(code),
-                whatsapp_connect_codes.c.expires_at > now,
-                whatsapp_connect_codes.c.claimed_by.is_(None)
-                | (whatsapp_connect_codes.c.claimed_by == chat.whatsapp_id),
-            )
-        )
-    ).first()
+    found = await _live_code(connection, code, chat.whatsapp_id, now)
     if found is None:
         return Claim(ClaimStatus.UNKNOWN)
     if await is_on_another_account(connection, chat, found.user_id):
@@ -231,3 +226,41 @@ async def claim_connect_code(
     )
     masked = masked_account(found.display_name, found.username, found.email)
     return Claim(ClaimStatus.ASK, masked)
+
+
+@dataclass(frozen=True)
+class _CodeOwner:
+    """The account behind a code, with what its masked name is made from."""
+
+    user_id: uuid.UUID
+    display_name: str | None
+    username: str | None
+    email: str | None
+
+
+async def _live_code(
+    connection: AsyncConnection, code: str, whatsapp_id: str, now: datetime
+) -> _CodeOwner | None:
+    """The account behind a live code no other chat holds; None for a wrong, used or
+    expired code."""
+    found = (
+        await connection.execute(
+            select(
+                whatsapp_connect_codes.c.user_id,
+                users.c.display_name,
+                users.c.username,
+                account_emails.c.email,
+            )
+            .join(users, users.c.user_id == whatsapp_connect_codes.c.user_id)
+            .outerjoin(account_emails, account_emails.c.user_id == users.c.user_id)
+            .where(
+                whatsapp_connect_codes.c.code_hash == token_hash(code),
+                whatsapp_connect_codes.c.expires_at > now,
+                whatsapp_connect_codes.c.claimed_by.is_(None)
+                | (whatsapp_connect_codes.c.claimed_by == whatsapp_id),
+            )
+        )
+    ).first()
+    if found is None:
+        return None
+    return _CodeOwner(found.user_id, found.display_name, found.username, found.email)

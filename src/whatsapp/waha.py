@@ -27,6 +27,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_exponential
 
+from ava.whatsapp.waha_lids import lid_from_answer
 from ava_client import JsonObject, json_object
 from whatsapp.gateway import (
     ChannelStopped,
@@ -102,6 +103,16 @@ class WahaGateway:
         pairing = await self._read_pairing(f"lids/pn/{quote(phone, safe='')}")
         lid = pairing.get("lid")
         return Sender(lid if isinstance(lid, str) and lid else chat_id, phone, chat_id)
+
+    async def lid_for_phone(self, phone: str) -> str | None:
+        """The LID WAHA pairs with the number now, or None when it knows none, read as `ava
+        whatsapp-rekey-numbers` reads it (ava/whatsapp/waha_lids.py). Raises httpx.HTTPError
+        when WAHA can't be asked, UnreadableLookupError for any other answer."""
+        response = await self.client.get(
+            f"{self.base_url}/api/{self.session}/lids/pn/{quote(phone, safe='')}",
+            headers=self._key(),
+        )
+        return lid_from_answer(response.status_code, response.content)
 
     async def send_text(self, to: str, text: str) -> None:
         """Marks the chat seen, as WAHA advises, then replies. Link previews stay off."""

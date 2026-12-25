@@ -6,7 +6,7 @@ a fresh idempotency key go with every request. Answers come back as they are, wi
 HTTP status beside them, so callers read `status` and `http_status`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Literal, NotRequired, Protocol, TypedDict, TypeGuard
 
 from ava_client import AvaClient
@@ -19,8 +19,22 @@ class NumberRowsJson(TypedDict):
     phones: list[str]
 
 
+# Ava's RekeyOutcome, by name.
+RekeyOutcomeName = Literal["rekeyed", "no_lid", "taken", "shared_lid", "lookup_failed"]
+ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "blocked"]
+SignUpStatusName = Literal["joined", "known", "taken", "no_lid", "blocked"]
+
+
+class FlaggedRowJson(TypedDict):
+    """A number-keyed row left in place: its number's LID or phone is another account's."""
+
+    user_id: str  # the row's account
+    blocking_user_id: str  # the account holding its number's LID or phone
+
+
 class RekeyJson(TypedDict):
-    counts: dict[str, int]  # rekeyed, no_lid, taken, shared_lid, lookup_failed
+    counts: dict[RekeyOutcomeName, int]
+    flagged: list[FlaggedRowJson]  # rows the admin hasn't been told of before
 
 
 class AnsweredJson(TypedDict):
@@ -54,7 +68,7 @@ class WhatsAppConnectionJson(TypedDict):
 class ClaimJson(AnsweredJson):
     """Whose account a "HUBUNGKAN <code>" connects (Ava's ClaimResponse)."""
 
-    status: Literal["ask", "unknown", "taken", "no_lid", "blocked"]
+    status: ClaimStatusName
     account: str | None  # the masked account when status is ask; None otherwise
 
 
@@ -94,7 +108,7 @@ def is_connected(person: UnconnectedChatJson | ChatPersonJson) -> TypeGuard[Chat
 class SignUpJson(AnsweredJson):
     """What a "setuju" did (Ava's SignUpResponse)."""
 
-    status: Literal["joined", "known", "taken", "no_lid", "blocked"]
+    status: SignUpStatusName
     user_id: str | None  # None when taken or blocked
 
 
@@ -221,13 +235,16 @@ class WhatsApp:
         rows: NumberRowsJson = response.json()
         return rows["phones"]
 
-    async def rekey_numbers(self, lids: Mapping[str, str | None]) -> dict[str, int]:
-        """What WAHA answered, phone to LID or None; how many rows each outcome had."""
-        body = {"lids": dict(lids)}
+    async def rekey_numbers(
+        self, lids: Mapping[str, str | None], failed: Sequence[str]
+    ) -> RekeyJson:
+        """What WAHA answered (phone to LID, or None for none) and the phones it failed on:
+        how many rows each outcome had, and the rows the admin is to be told of."""
+        body = {"lids": dict(lids), "failed": list(failed)}
         response = await self._client.call("POST", "/v1/whatsapp/number-rows/rekeys", body=body)
         response.raise_for_status()
         rekeyed: RekeyJson = response.json()
-        return rekeyed["counts"]
+        return rekeyed
 
     async def notices(self, user_id: str) -> WhatsAppNoticesJson:
         """The admin's fixes, report replies, a password change and the changed-terms notice

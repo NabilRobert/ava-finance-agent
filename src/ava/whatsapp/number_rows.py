@@ -1,7 +1,7 @@
-"""The rows still keyed by a number (`<number>@c.us`), and the rules that retire them (bug 125).
+"""The rows still keyed by a number (`<number>@c.us`), and the rules for them (bug 125).
 
 A row is keyed on WAHA's LID for the chat. Before bug 125 a chat WAHA knew no LID for was
-connected by its number. Since then (D71, amended 2026-12-25 after bug hunt 115):
+connected by its number. Since then (D71, amended after bug hunts 115 and 118):
 
 - No new number-keyed rows: a chat with no LID yet can't sign up or connect. It is asked to
   wait and send again (`is_waiting_for_lid`), and nothing is kept.
@@ -9,9 +9,10 @@ connected by its number. Since then (D71, amended 2026-12-25 after bug hunt 115)
   the re-key at startup (rekey.py), and a sign-up from a LID chat with that phone takes the
   row over (`adopt_number_row`), so a WhatsApp-only person whose LID appears keeps their
   account and no second one opens.
-- A row is dropped only when it can't be moved: its number is now another account's, either
-  found by the re-key (`taken`) or by a code connecting that LID to another account
-  (`drop_number_row_of_others`). Each drop is logged as a count, never an id.
+- A row is never dropped by itself. One that can't move because its number's LID or phone
+  is on another account is left and flagged: a log line with both accounts' Yosan ids, and
+  the admin told once (`flag_blocked_rows`), to reconcile by hand. Dropping it could strand
+  a person whose LID reached Yosan before its phone did, so a second account opened.
 
 The trap these accept: WAHA pairs a LID with whoever holds the number now, so a recycled
 number's next holder takes over a row still keyed by it. The startup re-key keeps such rows
@@ -20,9 +21,11 @@ few, and the rest is a documented residual (D71).
 
 import logging
 import uuid
-from typing import Literal
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import delete, update
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.whatsapp_tables import whatsapp_accounts
@@ -30,9 +33,14 @@ from ava.whatsapp.connect import PHONE_SUFFIX, WhatsAppChat, is_on_another_accou
 
 log = logging.getLogger(__name__)
 
-# Why rows went: the re-key found their number's LID or phone on another account, or a code
-# connected their number's LID to another account.
-DropReason = Literal["rekey_taken", "connected_elsewhere"]
+
+@dataclass(frozen=True)
+class BlockedRow:
+    """A number-keyed row the re-key couldn't move, and the account in its way."""
+
+    whatsapp_id: str  # `<number>@c.us`: used to mark the row, never logged or sent
+    user_id: uuid.UUID  # the row's account
+    blocking_user_id: uuid.UUID  # the account holding its number's LID or phone
 
 
 def is_waiting_for_lid(chat: WhatsAppChat) -> bool:
@@ -59,33 +67,39 @@ async def adopt_number_row(connection: AsyncConnection, chat: WhatsAppChat) -> u
     return owner
 
 
-async def drop_number_row_of_others(
-    connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
-) -> int:
-    """How many rows went: another account's row keyed on this LID chat's number, once a code
-    connects that LID to `user_id`. It can't be moved onto a LID that is now `user_id`'s, so
-    it would only let the number reach the old account."""
-    if chat.phone is None or is_waiting_for_lid(chat):
-        return 0
-    dropped = await connection.execute(
-        delete(whatsapp_accounts).where(
-            whatsapp_accounts.c.whatsapp_id == f"{chat.phone}{PHONE_SUFFIX}",
-            whatsapp_accounts.c.user_id != user_id,
+async def mark_asked(
+    connection: AsyncConnection, whatsapp_ids: Sequence[str], now: datetime
+) -> None:
+    """WAHA answered for these rows without a LID they could move onto: ask again later."""
+    if whatsapp_ids:
+        await connection.execute(
+            update(whatsapp_accounts)
+            .where(whatsapp_accounts.c.whatsapp_id.in_(whatsapp_ids))
+            .values(lid_asked_at=now)
         )
-    )
-    log_drops(dropped.rowcount, "connected_elsewhere")
-    return dropped.rowcount
 
 
-async def drop_number_row(connection: AsyncConnection, whatsapp_id: str) -> None:
-    """One number-keyed row the re-key couldn't move, since its number is another account's."""
-    await connection.execute(
-        delete(whatsapp_accounts).where(whatsapp_accounts.c.whatsapp_id == whatsapp_id)
-    )
-
-
-def log_drops(count: int, reason: DropReason) -> None:
-    """A count and a reason: never a number, LID or person. WARNING, so it shows in the
-    server's logs, where no INFO handler is set up."""
-    if count:
-        log.warning("whatsapp_number_rows_dropped count=%d reason=%s", count, reason)
+async def flag_blocked_rows(
+    connection: AsyncConnection, blocked: Sequence[BlockedRow], now: datetime
+) -> list[BlockedRow]:
+    """The blocked rows the admin hasn't been told about yet, now marked told, each logged
+    with both Yosan ids: never a number or LID."""
+    newly: list[BlockedRow] = []
+    for row in blocked:
+        marked = await connection.execute(
+            update(whatsapp_accounts)
+            .where(
+                whatsapp_accounts.c.whatsapp_id == row.whatsapp_id,
+                whatsapp_accounts.c.flagged_at.is_(None),
+            )
+            .values(flagged_at=now)
+        )
+        if marked.rowcount:
+            newly.append(row)
+        # WARNING, so it shows in the server's logs, where no INFO handler is set up.
+        log.warning(
+            "whatsapp_number_row_blocked user_id=%s blocking_user_id=%s",
+            row.user_id,
+            row.blocking_user_id,
+        )
+    return newly
