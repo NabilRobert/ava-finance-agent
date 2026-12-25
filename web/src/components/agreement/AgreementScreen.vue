@@ -124,8 +124,7 @@ async function leave(): Promise<void> {
         {{ isFullText ? $t('agreement.readSummary') : $t('agreement.readFull') }}
       </button>
       <span class="kicker">{{ $t('agreement.version', { version: agreement.version }) }}</span>
-      <!-- wraps: with a phone's larger text the two labels outgrow the card side by side -->
-      <div class="flex flex-wrap gap-2.5">
+      <div class="button-row">
         <button class="btn btn-primary flex-[1.5]" :disabled="isAccepting" data-test="accept" @click="accept">
           <BusyLabel :busy="isAccepting" :label="$t('agreement.accept')" :busy-label="$t('agreement.accepting')">
             <Check class="size-4" aria-hidden="true" />

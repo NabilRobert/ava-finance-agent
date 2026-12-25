@@ -166,6 +166,12 @@
 @utility btn-danger {
   @apply border border-neg bg-transparent font-semibold text-neg;
 }
+/* Two or three buttons side by side (Save and Skip, Accept and Decline, Yes and No). On a
+   phone, with larger text or a longer language, they can't always share a line: the last
+   one drops under the others rather than running off the screen. A desktop keeps one row. */
+@utility button-row {
+  @apply flex gap-2.5 max-md:flex-wrap;
+}
 @utility field {
   @apply h-12 rounded-[14px] border border-line bg-card px-3.5 text-[15px] font-medium text-ink placeholder:text-muted focus:outline-none;
 }

@@ -131,8 +131,7 @@ async function skip(): Promise<void> {
       </div>
     </div>
     <ProblemNote v-if="problem" :text="problem" />
-    <!-- wraps: with a phone's larger text the two labels outgrow the card side by side -->
-    <div class="flex flex-wrap gap-2.5">
+    <div class="button-row">
       <button class="btn btn-primary flex-[1.5]" :disabled="isSaving" data-test="setup-save" @click="save">
         <BusyLabel :busy="isSaving" :label="$t('setup.save')" :busy-label="$t('setup.saving')" />
         <ArrowRight v-if="!isSaving" class="size-[18px]" aria-hidden="true" />

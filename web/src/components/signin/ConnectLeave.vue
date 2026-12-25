@@ -41,8 +41,7 @@ async function leave(action: () => Promise<void>, failed: string): Promise<void>
       @confirm="leave(cancelSignUp, t('email.connect.leave.cancelFailed'))"
       @cancel="isConfirming = false"
     />
-    <!-- wraps: Indonesian's longer labels with a phone's larger text outgrow one row -->
-    <div v-else class="flex flex-wrap gap-2.5">
+    <div v-else class="button-row">
       <button
         type="button"
         class="btn btn-sm btn-quiet flex-1"
