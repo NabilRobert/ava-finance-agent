@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
 
-from .support.environment import restore_environment, stop_reading_dotenv
+from .support.environment import restore_environment, stop_loading_dotenv, stop_reading_dotenv
 from .support.spans import EXPORTER
 
 # The marts' pseudonym key has no default (transform/macros/owner_key.sql); the tests set
@@ -36,9 +36,11 @@ from .support.spans import EXPORTER
 os.environ.setdefault("AVA_OWNER_PSEUDONYM_KEY", "test-pseudonym-key")
 
 # A checkout's real .env never reaches a test (bug 123, tests/support/environment.py): the
-# settings classes stop reading it, and each test starts and ends with the environment as it
-# was here. Taken now, before collection imports dbt, which loads a .env on import.
+# settings classes stop reading it, load_dotenv loads nothing (dbt and Inspect call it), and
+# each test starts and ends with the environment as it was here. Taken now, before
+# collection imports dbt, which loads a .env on import.
 stop_reading_dotenv()
+stop_loading_dotenv()
 ENVIRONMENT_AT_START = dict(os.environ)
 
 ADMIN_URL_ENV = "AVA_TEST_ADMIN_URL"

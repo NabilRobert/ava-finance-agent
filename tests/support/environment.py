@@ -8,12 +8,19 @@ Two ways it got in:
   of the run, so a later test saw a real-looking admin id.
 
 CI has no .env, so only a developer's machine was hit, with its real keys.
+
+A chdir away from the checkout does not stop the second one everywhere: dagster-dbt changes
+into transform/ inside the checkout (dagster_dbt/core/resource.py, pushd(project_dir)) and
+imports dbt there for the first time, so dbt's find_dotenv walks up to the checkout's .env.
+So load_dotenv itself loads nothing in the tests (stop_loading_dotenv).
 """
 
 import os
 from collections.abc import Mapping
 from typing import Final
 
+import dotenv
+import dotenv.main
 from pydantic_settings import BaseSettings
 
 from ava.ask.load_shedding import LoadSettings
@@ -46,6 +53,18 @@ def stop_reading_dotenv() -> None:
     """No settings class reads a .env in the tests: a test gives it what it needs."""
     for settings_class in SETTINGS_CLASSES:
         settings_class.model_config["env_file"] = None
+
+
+def _load_nothing(*_arguments: object, **_options: object) -> bool:
+    """Takes whatever load_dotenv takes and loads nothing: False is its own "loaded none"."""
+    return False
+
+
+def stop_loading_dotenv() -> None:
+    """Every later `from dotenv import load_dotenv` (dbt, Inspect) gets the no-op. Called at
+    conftest import, before collection or a test imports either of them."""
+    dotenv.load_dotenv = _load_nothing
+    dotenv.main.load_dotenv = _load_nothing
 
 
 def restore_environment(baseline: Mapping[str, str]) -> None:
