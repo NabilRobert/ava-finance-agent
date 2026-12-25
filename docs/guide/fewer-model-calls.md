@@ -42,8 +42,14 @@ to 5 on WhatsApp.
 5. **"kopi" comes back to the same route.** `reply_to_waiting` takes the person's lock
    (`lists/own_lists.py: take_turn`, key `name_wait:<user id>`), closes a wait older than
    `NAME_WAIT`, and finds the waiting draft (`_waiting_draft`, locked `FOR UPDATE`). A
-   cancel word ends it (`typed_words.is_cancel_word`). Small talk, the help word or a
-   question word first (`_is_said_as_itself`) is answered as itself, and the wait stays.
+   cancel word ends it (`typed_words.is_cancel_word`). What isn't a name
+   (`_is_said_as_itself`) is answered as itself, and the wait stays: a message the router
+   answers with a fixed line (`router.py: has_fixed_reply`), one of WhatsApp's typed words
+   (`typed_words.py: NEVER_A_NAME`), or one opening with a question or report word
+   (`typed_words.py: opens_a_question`, "?" allowed). Ava's `needs_name` carries the
+   waiting draft's id; its stored answer is updated when the wait ends, so a retried
+   "25rb" shows the named draft or "cancelled", never the question again
+   (`name_wait.py: _restate_answer`).
    `parsing/message.py: read_name` reads "kopi" as a name: it has letters, it isn't a
    question, and it has no amount; a day word in it ("kemarin") dates the draft. `_named` picks its side from its words, picks its
    category with `entries/categories.py: choose_category` (a model only when the words
@@ -81,9 +87,11 @@ sequenceDiagram
   "batal" with no card open asks Ava to end the wait (`whatsapp/name_wait.py:
   cancel_in_ava`), so a restart or a wait begun on another channel still ends. Asking
   forgets the open card before it, so "ya" can't save the older one.
-- **Photos.** Telegram keeps a captioned photo in `BotContext.waiting_photos`
-  (`bot/name_wait_photos.py`), WhatsApp in `ChatState.waiting_photos`. Each moves to the
-  draft whose message named the amount: one with no amount of its own.
+- **Photos.** A photo captioned with only an amount is kept with the draft id of Ava's
+  `needs_name` answer (`bot/waiting_photos.py: WaitingPhotos`, used by Telegram's
+  `bot/name_wait_photos.py` and WhatsApp's `whatsapp/name_wait.py`). It moves only to the
+  shown draft with that same id, within the wait's 10 minutes, so a wait replaced or
+  cancelled on another channel never hands its receipt to a different amount.
 - **A yen-home person** who wrote "Rp 50rb" isn't asked to confirm rupiah once it is
   named; one who wrote "50rb" is.
 - **Amounts to choose from with no words** ("3 2") still ask which amount, but no
@@ -96,8 +104,9 @@ sequenceDiagram
 - `NO_WORDS`: no letter or digit at all;
 - greetings and thanks: `router_phrases.py: GREETINGS`, `THANKS`, with
   `SMALL_TALK_EXTRAS` ("yosan", "kak", "ya"...), punctuation and emoji allowed around them
-  and between Latin words a gap (`_whole_message`). Greetings count only on a first turn:
-  "malam" after a question goes to the agent.
+  and between Latin words a gap (`_whole_message`). A bare time of day
+  (`TIME_OF_DAY_GREETINGS`: pagi, siang, sore, malam) counts only on a first turn: "malam"
+  after a question goes to the agent. "halo" or "selamat malam" is a greeting always.
 
 The lines are `ask/prompts.py: SMALL_TALK_LINES`. Telegram reads the help word typed alone
 (bantuan, help, ヘルプ) as /help (`ava/parsing/typed_words.py: HELP_WORDS`).
@@ -105,8 +114,11 @@ The lines are `ask/prompts.py: SMALL_TALK_LINES`. Telegram reads the help word t
 refusals are still sampled, and count toward the 30 questions a day like any question.
 Only small talk skips the daily check and isn't counted: each question's route is kept in
 `request_routes` (migration 0069), which `limits/rate_limits.py: questions_asked_today`
-reads. The judge reads a bounded prompt (`ask/chat_memory.py: for_the_judge`: the question
-cut to 1,000 characters, earlier turns within 1,000 tokens).
+reads. The judge checks the person's fair share of the day's budget (`judge.py:
+_may_spend`) and reads a bounded prompt (`judge.py: question_to_judge`): a fixed line's
+question alone, cut to 300 characters; a model answer's question cut to 1,000 characters
+with earlier turns within 1,000 tokens. One answer's model requests stop at 50,000 input
+tokens (`agent.py: MAX_INPUT_TOKENS`).
 
 ## Where to change things
 
@@ -117,7 +129,11 @@ cut to 1,000 characters, earlier turns within 1,000 tokens).
 - **The question's words:** `bare_amount_question` and `example_name` in
   `src/bot/lines_{id,en,ja}.py`, and `add.needsName`, `add.exampleName` in
   `web/src/i18n/*/pages.ts`.
-- **A greeting or thanks to add:** `GREETINGS` or `THANKS` in `ava/ask/router_phrases.py`;
+- **Words that are never a name:** `NEVER_A_NAME` (WhatsApp's typed words, kept in step
+  by a test) and `REPORT_WORDS` in `ava/parsing/typed_words.py`; question words in
+  `ava/parsing/holding_words.py: QUESTION_WORDS`.
+- **A greeting or thanks to add:** `GREETINGS`, `TIME_OF_DAY_GREETINGS` or `THANKS` in
+  `ava/ask/router_phrases.py`;
   then run `tests/ava/ask/test_ask_small_talk.py` and the router eval.
 
 ## Glossary

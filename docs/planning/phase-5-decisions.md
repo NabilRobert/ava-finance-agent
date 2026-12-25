@@ -4090,10 +4090,16 @@ fixed replies too, grading code's own words.
   - a cancel word (batal, cancel, 取消, キャンセル) ends the wait and drops the amount
     (`name_cancelled`). It is read as WhatsApp reads its words ("Batal!", full width),
     from one shared table (`ava/parsing/typed_words.py`);
-  - small talk (a greeting, thanks, a message with no words), the help word, or a question
-    that starts with a question word ("berapa pengeluaran bulan ini", "total belanja
-    minggu ini", "?" or not) is answered as itself, and the amount keeps waiting
-    (bug hunt 114: these had become the name and paid the category model);
+  - anything that is not a name is answered as itself, and the amount keeps waiting (bug
+    hunts 114 and 117: these had become the name and paid the category model). That is a
+    message the router answers with a fixed line (`router.py: has_fixed_reply`: small talk,
+    "siap", "wkwk", "ok sip", a refusal); one of WhatsApp's typed words, on any channel
+    (`typed_words.py: NEVER_A_NAME`: ya, simpan, ubah, lapor, web...); or one that opens
+    with a question or report word, "cek" allowed before it and a "?" after it
+    (`typed_words.py: opens_a_question`: "brp pengeluaran bulan ini", "gimana keuanganku",
+    "cek saldo", "laporan", "apa?"). The question words live once, in
+    `holding_words.QUESTION_WORDS`, which the router reads too. A name that opens with a
+    report word ("saldo gopay") is answered as itself, the price of one table;
   - a name ("kopi", "gaji", "コーヒー") finishes the draft. Its side comes from the name's
     words, and its category from the name, as any message's would. A day or time in it
     dates the amount ("kopi kemarin"), as one message would. The usual draft comes back,
@@ -4111,12 +4117,19 @@ fixed replies too, grading code's own words.
   asked to confirm rupiah again once it is named.
 - **The front ends keep no wait of their own.** WhatsApp asks Ava to end a wait when
   "batal" finds no card open there, so a restart or a wait begun on another channel is
-  still ended (`whatsapp/name_wait.py: cancel_in_ava`). Asking forgets the open card
-  before it, so "ya" can't save that one by mistake. A photo captioned with only an amount
-  is kept, on Telegram and WhatsApp, and moves to the draft that names the amount
-  (`bot/name_wait_photos.py`, `whatsapp/name_wait.py`). The question quotes at most 40
-  characters of the amount, so a long one still fits a Telegram message, and WhatsApp
-  drops a typed `*` that would break its bold. The question and its cancelling stay in
+  still ended (`whatsapp/name_wait.py: cancel_in_ava`, with the message's own idempotency
+  key; a frozen or limited person is told why rather than "nothing open"). Asking forgets
+  the open card before it, so "ya" can't save that one by mistake.
+- **A waiting photo goes only to its own wait.** A photo captioned with only an amount is
+  kept, on Telegram and WhatsApp, with the draft id Ava's `needs_name` answer carries
+  (`bot/waiting_photos.py`, one store and one bound for both bots). It moves only to a
+  shown draft with that id, within the wait's 10 minutes; any other shown draft drops it.
+  So a wait replaced on the web, cancelled elsewhere or run out never hands its receipt to
+  another amount (bug hunt 117: a photo "25rb", then "50rb" on the web, then "bensin" had
+  saved Rp50.000 with the 25rb receipt). The question quotes at most 40 characters of the
+  amount, so a long one still fits a Telegram message, and WhatsApp drops its formatting
+  marks (`*`, `_`, `~`, three backticks), which can't be escaped and would turn its bold
+  inside out. The question and its cancelling stay in
   the Ask thread, so the web shows them again after a reload.
 - **WhatsApp's picks and open edit mode come first.** A numbered pick ("2" while choosing
   an amount) and D109's open edit mode are read before the message reaches Ava, as before
@@ -4124,6 +4137,10 @@ fixed replies too, grading code's own words.
   only for a bare amount with no draft being edited. Asking forgets the open card, which
   ends any edit of it. The bare amount and its name are two messages, each with its own
   idempotency key, under WhatsApp's per-person lock.
+  - *Not a bug, by D109's choice:* a bare amount sent while a WhatsApp edit is still open,
+    or within its follow-up window, changes that card's amount (`edit_reading.py:
+    is_quick_fix`); it is not asked its name. D109 chose this so "40rb" right after "ubah"
+    fixes the card in one word.
 - **Amounts to choose from with no words** ("3 2", "25") still ask which amount, as before,
   but no model is asked to file them under Lainnya (`drafts.py: _read_message`).
 - **On the web form the name is simply required**, as it already was. Its name field now
@@ -4137,13 +4154,18 @@ fixed replies too, grading code's own words.
   A greeting or thanks counts only as the whole message, with words like "Yosan", "kak"
   or "ya", punctuation and emoji around it, and Latin words need a gap between them
   ("hiya" is no greeting). So "halo, berapa pengeluaranku?" still goes to the agent. A
-  greeting word after earlier turns ("malam", "pagi") goes to the agent too: it is
-  likely an answer, not a hello. The short replies point to the help word (`ask/prompts.py:
+  bare time of day after earlier turns ("pagi", "siang", "sore", "malam") goes to the
+  agent: it is likely an answer, not a hello (`router_phrases.py:
+  TIME_OF_DAY_GREETINGS`). Every other greeting ("halo", "hi", "Halo Yosan", "こんにちは",
+  "selamat malam") stays a fixed reply after earlier turns too (bug hunt 117 found the
+  whole table skipped). The short replies point to the help word (`ask/prompts.py:
   SMALL_TALK_LINES`). Telegram now reads that word typed alone (bantuan, help, ヘルプ) as
   /help, as WhatsApp already did.
 - **The judge skips only small talk** (`ask/answer.py`, `metadata/vocabulary.py: SMALL_TALK_ROUTES`).
   Refusals (advice, secrets, another account, off-topic) are still sampled, so a wrong
-  refusal still shows up in the grades.
+  refusal still shows up in the grades. The judge checks the person's fair share of the
+  day's budget as well as the budget itself (`judge.py: _may_spend`), so one person can't
+  spend the shared slice through judgements; past it, the answer just isn't graded.
 - **Only small talk uses no daily question** (amends D66 for small talk only). The router
   runs before the daily check; small talk skips it and isn't counted. Every other
   question counts and is refused past the limit as before, fixed refusals included
@@ -4154,14 +4176,23 @@ fixed replies too, grading code's own words.
     (114 re-check) showed 43 long refusals, each judged, spending $1.49 of a $1.43 daily
     slice, so the next person's real question got `budget_exhausted`. A refusal is still
     judged, so it costs.
-- **What the judge reads is bounded** (`ask/chat_memory.py: for_the_judge`): the question
-  cut to 1,000 characters and the newest earlier turns within 1,000 tokens, a quarter of
-  the answer model's memory. A judged long refusal now costs about $0.001, against
-  $0.00025 for a short one.
-- **Japanese counts a token a character** (`limits/pricing.py: estimate_tokens`). The
-  estimate counted words between spaces, so a 2,000-character Japanese question was one
-  word, and up to 100 of them fit D37's 4,000-token memory, for the answer model and the
-  judge alike (about 200,000 tokens, roughly $0.15 a judgement).
+- **What the judge reads is bounded** (`judge.py: question_to_judge`). A fixed line is
+  judged on its question alone, cut to 300 characters, with no earlier turns: a refusal
+  is the same whatever came before. A model's answer is judged with the question cut to
+  1,000 characters and the newest turns within 1,000 tokens, a quarter of the answer
+  model's memory (`chat_memory.py: for_the_judge`). A judged long refusal now costs about
+  what a short one does.
+- **The token estimate counts characters** (`limits/pricing.py: estimate_tokens`). It
+  counted words between spaces, so a 2,000-character Japanese question was one word, and
+  up to 100 of them fit D37's 4,000-token memory, for the answer model and the judge alike
+  (about 200,000 tokens, roughly $0.15 a judgement). Kana, CJK and hangul now count a
+  token each, and other text the larger of 1.3 a word and one per 4 characters, so a long
+  unspaced run or URL counts too. Indonesian estimates a little higher than before, which
+  errs safe.
+- **The answer model has an input cap** (`agent.py: MAX_INPUT_TOKENS`, 50,000 for one
+  answer, all its requests together): four requests of about 7,500 tokens each, plus a
+  full page of entries each tool round. Past it the answer fails as a model error. The
+  request that crosses it is still paid for; the cap stops the ones after it.
 
 **The count.** The hunter's 20-message sample with a counting fake model, Telegram beside
 WhatsApp, on the same branch before and after the change.
