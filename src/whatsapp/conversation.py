@@ -23,7 +23,7 @@ from dataclasses import replace
 
 import httpx
 
-from ava.request.request_fields import MAX_MESSAGE_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS, MAX_QUESTION_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
@@ -203,9 +203,14 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
 def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
     """Past Ava's limit its draft route answers 422 and nothing would be sent, so it's said
     before an edit, an amount pick or a draft reads it (bug hunt 113). None: short enough."""
-    if message.text is None or len(message.text) <= MAX_MESSAGE_CHARS:
+    return _past_limit(message.text, MAX_MESSAGE_CHARS, voice)
+
+
+def _past_limit(text: str | None, limit: int, voice: Voice) -> list[str] | None:
+    """The bot's "too long" line naming `limit`; None when the text fits (or there is none)."""
+    if text is None or len(text) <= limit:
         return None
-    return [report_lines_in(voice.language).too_long.format(limit=MAX_MESSAGE_CHARS)]
+    return [report_lines_in(voice.language).too_long.format(limit=limit)]
 
 
 async def _answer(
@@ -222,8 +227,19 @@ async def _answer(
         return about_draft
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
-        return [await answer(context, user_id, message.text, voice, message.request_key("ask"))]
+        return await _ask(context, user_id, message.text, message.request_key("ask"), voice)
     return drafts.shown_draft(context, user_id, draft, voice, None)
+
+
+async def _ask(
+    context: ChatContext, user_id: str, question: str, request_key: str, voice: Voice
+) -> list[str]:
+    """A question past Ask's limit, shorter than a message's, is told so: Ava would refuse it
+    with a 422 and the person would only hear "try again" (bug hunt 115)."""
+    too_long = _past_limit(question, MAX_QUESTION_CHARS, voice)
+    if too_long is not None:
+        return too_long
+    return [await answer(context, user_id, question, voice, request_key)]
 
 
 async def _about_open_draft(

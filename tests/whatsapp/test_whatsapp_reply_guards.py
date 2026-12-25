@@ -6,7 +6,7 @@ than Ava takes is told it's too long, instead of getting Ava's 422 and silence.
 """
 
 from ava.agreement import CURRENT_VERSION
-from ava.request.request_fields import MAX_MESSAGE_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS, MAX_QUESTION_CHARS
 from bot.newcomer_limit import PER_PERSON
 from bot.report_lines import report_lines_in
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
@@ -17,6 +17,8 @@ from ..support.whatsapp_talk import talk
 
 MESSAGES = PER_PERSON.amount + 3  # past the newcomer limit's replies for one chat
 TOO_LONG = report_lines_in("id").too_long.format(limit=MAX_MESSAGE_CHARS)
+TOO_LONG_A_QUESTION = report_lines_in("id").too_long.format(limit=MAX_QUESTION_CHARS)
+QUESTION_WORDS = "kenapa pengeluaranku naik terus "  # no amount: read as a question
 ENTRY = "kopi 35rb "
 
 
@@ -73,3 +75,25 @@ async def test_a_too_long_message_while_a_draft_is_edited_is_told_it_is_too_long
         await chat.say(lid, "ubah")
         heard = await chat.say(lid, _entry_of_length(MAX_MESSAGE_CHARS + 1))
     assert heard == [TOO_LONG]
+
+
+def _question_of_length(length: int) -> str:
+    return (QUESTION_WORDS * (length // len(QUESTION_WORDS) + 1))[:length]
+
+
+async def test_a_question_past_asks_limit_is_told_it_is_too_long(databases: Databases) -> None:
+    """Under a message's limit but past a question's: Ava's Ask would refuse it (bug hunt 115)."""
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "bantuan")
+        heard = await chat.say(lid, _question_of_length(MAX_QUESTION_CHARS + 1))
+    assert heard == [TOO_LONG_A_QUESTION]
+
+
+async def test_a_question_of_exactly_asks_limit_is_answered(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "bantuan")
+        heard = await chat.say(lid, _question_of_length(MAX_QUESTION_CHARS))
+    assert len(heard) == 1
+    assert heard != [TOO_LONG_A_QUESTION]
