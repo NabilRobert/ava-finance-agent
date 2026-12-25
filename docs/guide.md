@@ -73,6 +73,7 @@ at each step.
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
+| [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
@@ -216,11 +217,12 @@ them, it reports what it finds.
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/ask/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api/chat.py: start_topic` |
 | Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Yosan is sent with a new question | `src/ava/ask/chat_memory.py` |
-| Channel | Where a message was written (`telegram` or `web`); a request without one stays one-shot | `src/ava/content/chat_tables.py: ChatChannel` |
+| Channel | Where a message was written (`telegram`, `web` or `whatsapp`); a question without one stays one-shot. Each request also keeps the channel it came in by (`requests.channel`, the channel tag) | `src/ava/metadata/vocabulary.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
 | Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Channel tag | The Telegram, WhatsApp or Web tag on each request on Proses Yosan and the Logs page, from `requests.channel`, which the front end names on each call (`X-Ava-Channel`); Unknown for older requests no Ask exchange names | `web/src/components/admin/ChannelTag.vue`, `src/ava/request/channel.py` ([how](guide/channel-tag.md)) |
 | Logs page | Every request Yosan handled, at any age, newest first and grouped by day; opened from Proses Yosan, which only looks back a day or a week (D101) | `web/src/pages/LogsPage.vue`, `src/ava/api/activity.py: history` |
 | Keyset page (cursor) | A page that starts after the last row of the page before, by `(started_at, request_id)`, rather than at a row number, so new rows can't shift it; `next_cursor` says where the next page starts | `src/ava/activity/overview.py: next_cursor`, migration 0062 |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
@@ -393,7 +395,8 @@ them, it reports what it finds.
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
   in `src/web/routes/business.py` and in `web/src/lib/activity.ts`, and the kinds and
   categories offered are `web/src/lib/runChoices.ts`. The words are `activity.logs` in
-  `web/src/i18n/*/activity.ts`.
+  `web/src/i18n/*/activity.ts`. The channel tag and its filter: [the channel
+  tag](guide/channel-tag.md).
 - **Change reports (D98):** the limits are `MAX_REPORT_CHARS` in
   `src/ava/content/report_tables.py`, `REPORTS_PER_DAY` and `DONE_RETENTION` in
   `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
@@ -531,8 +534,11 @@ them, it reports what it finds.
   outside the gates must call `scope_to` first.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
-  and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
-  --autogenerate -m "..."`. The ingest picks up the column by itself.
+  and `records.py`, then run `uv run alembic revision --autogenerate -m "..."`. The ingest
+  picks up the column by itself. Raise `SCHEMA_VERSION` (and `expected_schema_version` in
+  `transform/dbt_project.yml`) only when an existing column changes meaning: dbt accepts
+  one version, so raising it for a nullable column added on its own would block the marts
+  on every older row (migration 0068 kept it at 1).
 - **Add a request kind, status, step or error:** edit
   `src/ava/metadata/vocabulary.py`, then add a migration that replaces the
   column's CHECK constraint (see `migrations/versions/0002_*.py`).
