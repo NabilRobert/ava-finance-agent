@@ -11,11 +11,14 @@ ava people block ID       # Block someone for abuse: the account shuts and its s
 
 import asyncio
 import uuid
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
+import httpx
 import typer
 import uvicorn
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.app import create_app
@@ -27,6 +30,7 @@ from ava.holdings.price_fetch import run_fetch_prices
 from ava.people.approvals import block_person
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing
+from ava.whatsapp.rekey import RekeyOutcome, rekey_numbers, waha_lid_lookup
 
 SERVICE_NAME = "ava"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
 
@@ -157,3 +161,36 @@ def people_block(user_id: uuid.UUID) -> None:
         typer.echo(f"{user_id} is not a person Yosan knows, or is already blocked", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"{user_id} blocked; their data is deleted after {deadline:%Y-%m-%d %H:%M} UTC")
+
+
+WAHA_TIMEOUT_SECONDS = 10.0  # one lookup per number-keyed row; a hung WAHA fails the row
+
+
+@app.command(name="whatsapp-rekey-numbers")
+def whatsapp_rekey_numbers(
+    yes: bool = typer.Option(False, "--yes", help="Move the rows; without it, only count."),
+    waha_url: str = typer.Option("http://waha:3000", envvar="WAHA_URL"),
+    waha_api_key: str = typer.Option(..., envvar="WAHA_API_KEY", show_default=False),
+    waha_session: str = typer.Option("default", envvar="WAHA_SESSION"),
+) -> None:
+    """What the WhatsApp service's startup re-key would do with the WhatsApps still keyed by
+    number, for every such row; with --yes, does it (without telling the admin about
+    flagged rows, which the service does). Prints counts only (docs/deploy.md)."""
+
+    async def rekey(connection: AsyncConnection) -> Counter[RekeyOutcome]:
+        async with httpx.AsyncClient(timeout=WAHA_TIMEOUT_SECONDS) as client:
+            lookup = waha_lid_lookup(client, waha_url, waha_api_key, waha_session)
+            return (await rekey_numbers(connection, lookup, is_confirmed=yes)).outcomes
+
+    try:
+        outcomes = asyncio.run(_with_connection(AvaSettings(), rekey))
+    except SQLAlchemyError as error:
+        # Its text can carry a LID or a phone number, which this command never prints.
+        typer.echo(
+            f"the database refused the run ({type(error).__name__}); nothing moved", err=True
+        )
+        raise typer.Exit(code=1) from None
+    for outcome in RekeyOutcome:
+        typer.echo(f"{outcome.value}: {outcomes[outcome]}")
+    if not yes:
+        typer.echo("dry run: nothing moved; run again with --yes to move the rekeyed rows")

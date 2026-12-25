@@ -33,6 +33,10 @@ class Lines:
     connect_whatsapp_button: str  # under /web's link, while WhatsApp is on (D71)
     whatsapp_code: str  # {code} {minutes} {link}
     whatsapp_off: str
+    # Under /help and /web while Yosan has a WhatsApp number (bot/whatsapp_connect.py).
+    whatsapp_too: str  # {link}: Yosan's chat, nothing typed
+    whatsapp_connect_first_help: str  # not connected yet: how to, from /help
+    whatsapp_connect_first_web: str  # not connected yet: the button under /web
     join_requested: str
     already_member: str
     invite_invalid: str
@@ -45,6 +49,11 @@ class Lines:
     ask_amount: str
     amount_not_read: str
     ask_name: str
+    # D112: what a bare amount ("25rb") is asked. {amount} as typed; {name} and {example}
+    # in bold, the example name alone and with the amount (replies.name_question).
+    bare_amount_question: str  # {amount} {name} {example}
+    example_name: str  # a name to show in bare_amount_question: "kopi"
+    name_wait_cancelled: str  # after "batal" while a bare amount waits for its name
     name_not_read: str  # {max_chars}
     draft_gone: str
     already_saved: str

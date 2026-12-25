@@ -84,7 +84,7 @@ async def test_no_code_while_whatsapp_is_off(databases: Databases) -> None:
         response = await ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
         state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
     assert response.status_code == 404
-    assert state == {"is_on": False, "connected_at": None}
+    assert state == {"is_on": False, "chat_link": None, "connected_at": None}
 
 
 async def test_someone_not_let_in_gets_no_code(
@@ -186,32 +186,49 @@ async def test_a_whatsapp_on_one_account_cannot_join_another(
     assert await whatsapp_id_of(databases.app, second) is None
 
 
-async def test_a_phone_kept_on_its_number_cannot_join_another_account_by_its_lid(
+async def test_a_new_holder_on_a_lid_connects_past_an_old_number_row_and_leaves_it(
     databases: Databases, ava: httpx.AsyncClient
 ) -> None:
-    """Bug 59: connected while WAHA didn't know its LID, a phone is kept as <number>@c.us; the
-    same phone writing as its LID is still the first account's, and moves onto the LID."""
+    """Bug 125: a row kept as <number>@c.us may be the number's last holder. Whoever writes
+    from a LID with that number now can connect their own account. The old row stays for the
+    admin to reconcile, never dropped by itself (bug hunt 118), and the LID reaches only
+    the new account."""
     first = await ready_person(databases.app, telegram_user_id=1)
     second = await ready_person(databases.app, telegram_user_id=2)
     await connect_directly(databases.app, first, "628111@c.us", phone="628111")
-    assert (await _claim(ava, await _code(ava, second)))["status"] == "taken"
-    assert (await _confirm(ava)).status_code != 200
-    assert await whatsapp_id_of(databases.app, second) is None
-    assert await whatsapp_id_of(databases.app, first) == LID
+    assert (await _claim(ava, await _code(ava, second)))["status"] == "ask"
+    body = {"whatsapp_id": LID, "phone": "628111"}  # the service sends the phone with "ya"
+    confirmed = await ava.post("/v1/whatsapp/confirmations", json=body, headers=headers())
+    assert confirmed.status_code == 200
+    assert await whatsapp_id_of(databases.app, second) == LID
+    assert await whatsapp_id_of(databases.app, first) == "628111@c.us"
 
 
 async def test_a_phone_on_its_lid_cannot_join_another_account_by_its_number(
     databases: Databases, ava: httpx.AsyncClient
 ) -> None:
-    """Bug 59b: the same phone writing as <number>@c.us (WAHA couldn't look its LID up) is
-    still the first account's phone, so a second account's code is refused."""
+    """Bug 59b: the same phone writing as <number>@c.us (WAHA couldn't look its LID up) never
+    joins a second account. Since bug hunt 115 a chat named by its number links to nothing,
+    and is told so before its code is looked at, so it learns nothing about the code."""
     first = await ready_person(databases.app, telegram_user_id=1)
     second = await ready_person(databases.app, telegram_user_id=2)
     await connect_directly(databases.app, first, LID, phone="628111")
-    assert (await _claim(ava, await _code(ava, second), "628111@c.us"))["status"] == "taken"
+    assert (await _claim(ava, await _code(ava, second), "628111@c.us"))["status"] == "no_lid"
     assert (await _confirm(ava, "628111@c.us")).status_code != 200
     assert await whatsapp_id_of(databases.app, second) is None
     assert await whatsapp_id_of(databases.app, first) == LID
+
+
+async def test_a_phone_on_its_lid_cannot_join_another_account_from_a_second_lid(
+    databases: Databases, ava: httpx.AsyncClient
+) -> None:
+    """Bug 59b, for a chat with a LID: the phone kept on the first account's LID refuses a
+    second account's code from another LID with that phone."""
+    first = await ready_person(databases.app, telegram_user_id=1)
+    second = await ready_person(databases.app, telegram_user_id=2)
+    await connect_directly(databases.app, first, LID, phone="628111")
+    assert (await _claim(ava, await _code(ava, second), OTHER_LID))["status"] == "taken"
+    assert await whatsapp_id_of(databases.app, second) is None
 
 
 async def test_an_account_declined_meanwhile_is_not_connected(

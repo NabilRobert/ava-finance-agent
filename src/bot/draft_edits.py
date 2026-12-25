@@ -76,6 +76,8 @@ class Shown:
 async def changed_draft(context: BotContext, saving: Saving, changes: DraftChanges) -> Shown:
     """Changes the draft without saving it: every change comes back to be confirmed (✅)."""
     draft = await context.client.change_draft(saving.user_id, saving.draft_id, changes)
+    if draft.get("status") == "sensitive_number":  # a card number in a new name (bug 124)
+        return Shown(Text(saving.lines.sensitive))  # the draft stays; its card keeps ✅
     if draft.get("status") not in ("draft", "choose_amount"):
         return Shown(layout.gone_card(draft, saving.lines))
     return Shown(layout.draft_card(draft, saving.lines), replies.draft_buttons(draft, saving.lines))

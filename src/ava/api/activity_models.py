@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, JsonValue
 
 from ava.api.ledger_models import EntryResponse
 from ava.metadata.vocabulary import (
+    ChatChannel,
     ErrorType,
     GradedBy,
     Grader,
@@ -58,7 +59,7 @@ class ThreadDetailsResponse(BaseModel):
     # The draft's outcome (DraftOutcome: pending while it waits, saved or discarded); None when
     # none is recorded.
     outcome: str | None
-    channel: str  # where it was said (ChatChannel)
+    channel: ChatChannel  # where it was said
     confirm_request_id: uuid.UUID | None  # the request that saved its draft; None if none did
     entry: ShownEntryResponse | None = LEFT_OUT_IF_MISSING  # once the draft was saved
     # The draft as entries/draft_changes.py: shown_draft writes it, the admin's changes in.
@@ -115,6 +116,7 @@ class RequestActivityResponse(BaseModel):
     started_at: datetime
     latency_ms: int | None  # None while it hasn't finished
     trace_id: str | None  # None when no trace was recorded
+    channel: ChatChannel | None  # where it came in; None: not known (from before migration 0069)
     who: str | None  # a short tag from the user id; None once the person was deleted
     person: ShownPersonResponse | None  # None unless they may show by name
     for_business: bool

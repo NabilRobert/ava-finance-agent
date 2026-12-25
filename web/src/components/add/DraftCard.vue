@@ -11,6 +11,7 @@ import { ArrowUpRight, Check, Pencil, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteJson, patchJson, postJson } from '@/lib/api'
+import { isSensitiveRefusal } from '@/lib/failure'
 import { goneDraftOf, goneDraftText } from '@/lib/goneDraft'
 import { lookOf } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
@@ -84,7 +85,8 @@ async function change(changes: DraftChanges): Promise<void> {
     category.value = shown.value.category ?? ''
     isEditing.value = false
   } catch (error) {
-    showGone(error, t('draft.notChanged'))
+    // A new name with a card number is refused as a new entry would be (bug 124).
+    showGone(error, isSensitiveRefusal(error) ? t('add.sensitive') : t('draft.notChanged'))
   }
 }
 

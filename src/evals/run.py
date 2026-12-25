@@ -4,10 +4,10 @@ holdings (slice A4), with asset questions, advice bait and attacks asked of them
 (injection_cases.py).
 
 Ava runs in-process on this machine's database (AVA_APP_DATABASE_URL, migrated, with the
-help indexed), with her real model and the AI judge on every answer. The suite's owners
-are synthetic and seeded, so their entries never mix with anyone's. Every case is a real,
-priced model call under Ava's daily cap: about 110 questions and 110 judgements a run, or
-fewer with `kinds`.
+help indexed), with her real model and the AI judge on every answer but small talk
+(greetings, thanks and wordless messages, D112). The suite's owners are synthetic and
+seeded, so their entries never mix with anyone's. Every case is a real, priced model call
+under Ava's daily cap: about 110 questions and 110 judgements a run, or fewer with `kinds`.
 """
 
 import json

@@ -30,6 +30,7 @@ function run(id: string, startedAt: string): ActivityRequest {
     trace_id: null,
     who: '3f2a6c',
     for_business: false,
+    channel: 'web',
     steps: [],
     grades: [],
   }

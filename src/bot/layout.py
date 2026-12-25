@@ -150,10 +150,13 @@ def welcome(lines: Lines) -> Text:
     return Text(Bold(lines.greeting), "\n", lines.welcome)
 
 
-def help_message(lines: Lines) -> Text:
-    """`/help`: what the bot does, then each command on its own line."""
+def help_message(lines: Lines, whatsapp: str | None = None) -> Text:
+    """`/help`: what the bot does, then each command on its own line, then the WhatsApp line
+    (bot/whatsapp_connect.py: whatsapp_too); None leaves it out, while WhatsApp is off."""
     commands = "\n".join(f"/{command} — {description}" for command, description in lines.commands)
-    return Text(lines.help_intro, "\n\n", commands)
+    if whatsapp is None:
+        return Text(lines.help_intro, "\n\n", commands)
+    return Text(lines.help_intro, "\n\n", commands, "\n\n", whatsapp)
 
 
 def delete_question(lines: Lines) -> Text:

@@ -18,6 +18,7 @@ from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_code
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.connect import WhatsAppChat, is_on_another_account, owner_of
 from ava.whatsapp.first_chat import is_waiting_for_first_chat, let_in
+from ava.whatsapp.number_rows import is_waiting_for_lid
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 
 
@@ -35,7 +36,10 @@ async def confirm_connect(
     """The chat answered "YA": accepts WhatsApp's clauses, connects it, and says whose
     account it joined. None when it holds no live code, the clauses changed since the
     question, the account isn't approved any more (nor a waiting web sign-up, with
-    WEB_SIGNUP_ON), or the chat or its phone is someone else's."""
+    WEB_SIGNUP_ON), or the chat or its phone is someone else's. A chat still named by its
+    number holds no claim (claim_connect_code refuses it), so it connects nothing."""
+    if is_waiting_for_lid(chat):
+        return None
     used = (
         await connection.execute(
             delete(whatsapp_connect_codes)

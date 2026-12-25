@@ -30,16 +30,16 @@ class SignUpLines:
     renew: str  # {agree}: under a newer version, for someone already in
     unavailable: str  # the operator isn't set, so no agreement can be shown
     accepted: str  # {version}
-    welcome: str  # what they can do now
+    welcome: str  # {edit} {help}: how to use Yosan, after the first setup
     taken: str  # {connect}: this phone is on another account
+    no_lid_yet: str  # WAHA knows no LID for the chat yet: nothing kept, send again later,
+    # or use the Telegram bot if it lasts
     deleting_waits: str  # {undo}: their deletion waits out its 3 days
     delete_confirm: str  # {yes}, under the bot's "Delete everything…?"
     deletion_pending: str  # {day} {undo}
     summary_off: str  # {summary_on}
     summary_on: str
     summary_footer: str  # {summary_off}: for someone with no Account page to reach
-    help_leave: str  # {delete} {summary_off}
-    help_no_web: str
 
 
 ID: Final = SignUpLines(
@@ -90,8 +90,16 @@ ID: Final = SignUpLines(
     unavailable="Yosan belum siap menerima pengguna. Silakan coba lagi nanti.",
     accepted="✅ Anda menyetujui versi {version}.",
     welcome=(
-        "Akun Yosan Anda sudah aktif. Tulis pengeluaran seperti cerita ke teman, misalnya "
-        "kopi 35rb, kirim foto struk dengan keterangan, atau tanya soal uang Anda."
+        "Akun Yosan sudah aktif. Cara pakainya:\n"
+        "• Catat: tulis pengeluaran seperti cerita ke teman, misalnya *kopi 35rb*, atau kirim "
+        "foto struk dengan keterangan.\n"
+        "• Ubah: balas *{edit}* di bawah catatan sebelum disimpan.\n"
+        "• Tanya: misalnya *bulan ini habis berapa untuk makan?*\n"
+        "• Bantuan: kirim *{help}*."
+    ),
+    no_lid_yet=(
+        "Yosan belum bisa menyambungkan chat ini. Tunggu sebentar, lalu kirim lagi. "
+        "Kalau besok masih begini, pakai Yosan lewat bot Telegram dulu."
     ),
     taken=(
         "Nomor ini sudah ada di akun Yosan. Hubungkan dengan mengirim *{connect} <kode>*, "
@@ -106,9 +114,6 @@ ID: Final = SignUpLines(
     summary_off="Ringkasan harian mati. Kirim *{summary_on}* untuk menyalakannya lagi.",
     summary_on="Ringkasan harian nyala: datang bersama pesan pertama Anda setiap hari.",
     summary_footer="Kirim *{summary_off}* untuk mematikan ringkasan ini.",
-    help_leave="*{delete}*: hapus semuanya (bisa diurungkan 3 hari). *{summary_off}*: matikan "
-    "ringkasan harian.",
-    help_no_web="Aplikasi web Yosan untuk saat ini butuh Telegram.",
 )
 
 EN: Final = SignUpLines(
@@ -157,8 +162,16 @@ EN: Final = SignUpLines(
     unavailable="Yosan isn't ready for new people yet. Please try again later.",
     accepted="✅ You accepted version {version}.",
     welcome=(
-        "Your Yosan account is ready. Write what you spent as you'd tell a friend, for "
-        "example kopi 35rb, send a receipt photo with a caption, or ask about your money."
+        "Your Yosan account is ready. How to use it:\n"
+        "• Record: write what you spent as you'd tell a friend, for example *kopi 35rb*, or "
+        "send a receipt photo with a caption.\n"
+        "• Edit: reply *{edit}* under an entry before it's saved.\n"
+        "• Ask: for example *how much did I spend on food this month?*\n"
+        "• Help: send *{help}*."
+    ),
+    no_lid_yet=(
+        "Yosan can't link this chat yet. Wait a moment, then send it again. If it still "
+        "happens tomorrow, use Yosan through the Telegram bot for now."
     ),
     taken=(
         "This number is already on a Yosan account. Connect it by sending *{connect} <code>*, "
@@ -172,9 +185,6 @@ EN: Final = SignUpLines(
     summary_off="Daily summary off. Send *{summary_on}* to turn it back on.",
     summary_on="Daily summary on: it comes with your first message each day.",
     summary_footer="Send *{summary_off}* to turn this summary off.",
-    help_leave="*{delete}*: delete everything (you can undo it for 3 days). *{summary_off}*: "
-    "turn the daily summary off.",
-    help_no_web="Yosan's web app needs Telegram for now.",
 )
 
 JA: Final = SignUpLines(
@@ -227,8 +237,16 @@ JA: Final = SignUpLines(
     ),
     accepted="✅ バージョン{version}に同意しました。",
     welcome=(
-        "Yosan のアカウントができました。使ったお金を友だちに話すように書くか（例：kopi 35rb）、"
-        "説明つきでレシートの写真を送るか、お金について質問してください。"
+        "Yosan のアカウントができました。使い方：\n"
+        "• 記録：使ったお金を友だちに話すように書いてください（例：*kopi 35rb*）。説明つきの"
+        "レシートの写真も送れます。\n"
+        "• 変更：保存する前の記録に *{edit}* と返信。\n"
+        "• 質問：例 *今月の食費はいくら？*\n"
+        "• ヘルプ：*{help}* と送ってください。"
+    ),
+    no_lid_yet=(
+        "Yosan はまだこのチャットをつなげられません。少し待ってから、もう一度送ってください。"
+        "明日もこのままなら、当面は Telegram ボットで Yosan を使ってください。"
     ),
     taken=(
         "この番号はすでに Yosan のアカウントにあります。Yosan の Web か Telegram ボットの /web で"
@@ -243,8 +261,6 @@ JA: Final = SignUpLines(
     summary_off="毎日のまとめをオフにしました。オンに戻すには *{summary_on}* と送ってください。",
     summary_on="毎日のまとめをオンにしました。毎日最初のメッセージと一緒に届きます。",
     summary_footer="このまとめをオフにするには *{summary_off}* と送ってください。",
-    help_leave="*{delete}*：すべて削除（3日間は元に戻せます）。*{summary_off}*：毎日のまとめをオフ。",
-    help_no_web="Yosan の Web アプリは、今のところ Telegram が必要です。",
 )
 
 SIGN_UP_LINES: Final[dict[Language, SignUpLines]] = {"id": ID, "en": EN, "ja": JA}

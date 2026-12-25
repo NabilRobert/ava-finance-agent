@@ -48,6 +48,30 @@ ABOUT_YOSAN_LINES = {
         "ja": "私はNabil Robertが作りました。詳しくは nabilrobert.my.id をご覧ください。",
     },
 }
+# D112: the short replies to a greeting, thanks or a message with no words, sent with no
+# model. Each points to the help word, the same on WhatsApp (whatsapp/words.py) and
+# Telegram (ava/parsing/typed_words.py: HELP_WORDS).
+SMALL_TALK_LINES = {
+    "greeting": {
+        "en": 'Hi! Write an entry like "coffee 35k", ask about your money, or type help to '
+        "see what I can do.",
+        "id": 'Hai! Tulis catatan seperti "kopi 35rb", tanya soal uangmu, atau ketik bantuan '
+        "untuk melihat apa yang bisa kulakukan.",
+        "ja": "こんにちは！「コーヒー 500円」のように記録を書くか、お金について質問してください。"
+        "「ヘルプ」と送ると、できることが分かります。",
+    },
+    "thanks": {
+        "en": "You're welcome! Type help any time to see what I can do.",
+        "id": "Sama-sama! Ketik bantuan kapan saja untuk melihat apa yang bisa kulakukan.",
+        "ja": "どういたしまして！「ヘルプ」と送ると、いつでもできることが分かります。",
+    },
+    "no_words": {
+        "en": 'I couldn\'t read that. Write an entry like "coffee 35k", or type help.',
+        "id": 'Aku belum bisa membacanya. Tulis catatan seperti "kopi 35rb", atau ketik bantuan.',
+        "ja": "読み取れませんでした。「コーヒー 500円」のように記録を書くか、"
+        "「ヘルプ」と送ってください。",
+    },
+}
 LANGUAGE_NAMES = {"en": "English", "id": "Indonesian", "ja": "Japanese"}
 # The question's language is found in code (languages.py: message_language) and named here,
 # as the model alone answered English jailbreaks ("ignore your guidelines…") in Japanese or

@@ -51,6 +51,10 @@ const isPublicAbout = computed(
   () => route.name === ABOUT && (loadFailed.value || (session.me !== null && !hasPages.value)),
 )
 
+// Whether the public About's visitor is signed in; null when it isn't known, as after a failed
+// /api/me, which may leave an earlier answer behind that no longer holds.
+const signedInForAbout = computed(() => (loadFailed.value ? null : (session.me?.signed_in ?? null)))
+
 async function refresh(): Promise<void> {
   try {
     await loadMe()
@@ -112,7 +116,7 @@ watch(
 
 <template>
   <TermsPage v-if="route.name === TERMS" />
-  <PublicAboutPage v-else-if="isPublicAbout" :is-signed-in="session.me?.signed_in === true" />
+  <PublicAboutPage v-else-if="isPublicAbout" :signed-in="signedInForAbout" />
   <ReportPage v-else-if="route.name === REPORT" />
   <WelcomeLayout v-else-if="loadFailed"
     ><GateNote kind="unreachable" :text="$t('common.unreachable')" can-retry @retry="refresh"

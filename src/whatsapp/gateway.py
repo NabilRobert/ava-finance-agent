@@ -10,11 +10,16 @@ text, media is fetched on request (`download_media`), and the session's status c
 for the heartbeat. The tracker's file sending is gone: Yosan sends text only.
 """
 
+import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol
+from typing import Literal, Protocol
+
+# The Ava requests one message can bring, each with its own idempotency key: a message read
+# as no entry is asked as a question next, and the two must not share a key.
+type AvaRequest = Literal["draft", "ask"]
 
 
 class SignatureCheck(StrEnum):
@@ -39,6 +44,14 @@ class IncomingMessage:
     text: str | None  # the message, or a photo's caption; None when there is neither
     sent_at: datetime
     has_media: bool = False  # a photo, never downloaded until its draft is saved
+
+    def request_key(self, request: AvaRequest) -> str:
+        """The Idempotency-Key for an Ava request this message brings: the same on every
+        delivery of the message, so Ava answers WAHA's retry or a second copy with its first
+        result instead of reading it or asking the model again. Hashed, since a WAHA message
+        id holds the chat's number, and so any id fits Ava's 200-character limit."""
+        digest = hashlib.sha256(self.message_id.encode()).hexdigest()
+        return f"whatsapp:{request}:{digest}"
 
 
 @dataclass(frozen=True)
@@ -71,6 +84,10 @@ class Gateway(Protocol):
         ...
 
     async def identify(self, chat_id: str) -> Sender: ...
+
+    async def lid_for_phone(self, phone: str) -> str | None:
+        """The LID WAHA pairs with the number now, or None; raises when it can't say."""
+        ...
 
     async def send_text(self, to: str, text: str) -> None: ...
 

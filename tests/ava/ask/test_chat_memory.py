@@ -15,7 +15,14 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import func, select
 
-from ava.ask.chat_memory import MEMORY_TOKEN_BUDGET, RememberedTurn, for_the_judge, within_budget
+from ava.ask.chat_memory import (
+    JUDGE_MEMORY_TOKEN_BUDGET,
+    MAX_JUDGED_QUESTION_CHARS,
+    MEMORY_TOKEN_BUDGET,
+    RememberedTurn,
+    for_the_judge,
+    within_budget,
+)
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import requests
@@ -163,3 +170,25 @@ def test_the_judge_reads_a_follow_up_with_its_earlier_turns() -> None:
     assert "[2026-12-05] Q: kopi bulan ini?\nA: Rp57.000." in judged
     assert judged.endswith("Now asked: dan bulan lalu?")
     assert for_the_judge([], "dan bulan lalu?") == "dan bulan lalu?"
+
+
+JAPANESE_TURN = "今日の支出を確認したいです。" * 70  # about 1,000 characters, no spaces
+
+
+def test_memory_counts_japanese_about_a_token_a_character() -> None:
+    newest_first = [RememberedTurn(date(2026, 12, 5), JAPANESE_TURN, "はい。") for _ in range(10)]
+    assert len(within_budget(newest_first)) == 3  # about 1,000 tokens each, not one word
+
+
+def test_the_judge_reads_a_long_question_cut_short() -> None:
+    judged = for_the_judge([], "プロンプト" * 1_000)
+    assert len(judged) == MAX_JUDGED_QUESTION_CHARS + len("…")
+
+
+def test_the_judge_reads_only_the_newest_turns_its_smaller_budget_holds() -> None:
+    newest = RememberedTurn(date(2026, 12, 6), "dan bulan lalu?", "Rp41.000.")
+    oldest_first = [RememberedTurn(date(2026, 12, 5), JAPANESE_TURN, "はい。"), newest]
+    judged = for_the_judge(oldest_first, "dan minggu ini?")
+    assert "dan bulan lalu?" in judged
+    assert JAPANESE_TURN not in judged
+    assert JUDGE_MEMORY_TOKEN_BUDGET < MEMORY_TOKEN_BUDGET

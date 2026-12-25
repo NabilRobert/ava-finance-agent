@@ -9,7 +9,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { categoriesFor } from '@/lib/categories'
-import { failureMessage } from '@/lib/failure'
+import { failureMessage, isSensitiveRefusal } from '@/lib/failure'
 import {
   AMOUNT_EXAMPLES,
   amountFromInput,
@@ -74,7 +74,10 @@ async function submit(): Promise<void> {
     name.value = ''
     amount.value = ''
   } catch (error) {
-    emit('problem', failureMessage(error))
+    // A card number in the name is refused as the request comes in, a 422 (bug 124): it is
+    // the same "no draft" answer a message gets, so the page shows it the same way.
+    if (isSensitiveRefusal(error)) emit('answer', { status: 'sensitive_number' }, category.value)
+    else emit('problem', failureMessage(error))
   }
 }
 </script>
@@ -86,7 +89,7 @@ async function submit(): Promise<void> {
     </div>
     <label class="col-span-2 flex flex-col gap-1.5 md:col-span-1">
       <span class="field-label">{{ $t('common.name') }}</span>
-      <input v-model="name" class="field h-[46px] bg-page max-md:h-12" />
+      <input v-model="name" :placeholder="$t('add.namePlaceholder')" class="field h-[46px] bg-page max-md:h-12" />
     </label>
     <label class="flex flex-col gap-1.5">
       <span class="field-label">{{ $t('common.amount') }}</span>

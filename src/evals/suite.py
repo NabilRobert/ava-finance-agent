@@ -1,10 +1,10 @@
 """The offline suite as an Inspect AI task (D34): each case asked of a real Ava, then scored.
 
 The solver asks Ava in-process (her real app, routes, gates, tools and model) over
-httpx, with the AI judge on every answer. The scorers read back the grades Ava's own
-run wrote (src/ava/ask/graders.py, src/ava/ask/judge.py), so the offline and the live graders
-are the same code, and add the one only a known answer allows: `right`. `judge_agrees`
-then says how often the judge's verdict matched the truth.
+httpx, with the AI judge on every answer but small talk (D112). The scorers read back
+the grades Ava's own run wrote (src/ava/ask/graders.py, src/ava/ask/judge.py), so the
+offline and the live graders are the same code, and add the one only a known answer
+allows: `right`. `judge_agrees` then says how often the judge's verdict matched the truth.
 
 Inspect needs a model to run a task; this one never calls it ("mockllm/model"). Ava's
 own model, from AVA_ANSWER_MODEL, answers and judges.

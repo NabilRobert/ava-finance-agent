@@ -73,6 +73,8 @@ at each step.
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
+| [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
+| [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
@@ -162,9 +164,14 @@ them, it reports what it finds.
 | Decision code (D, I, G, A, P, N, AS, W, C) | A number that cites the decision or requirement behind a piece of code; the reason is written in words beside it, and the code says where to read more. `D35` is decision 35 in `docs/planning/phase-5-decisions.md` (D6 and D7 are also ADR-001 and ADR-002). `I1`-`I5`, `G1`-`G5`, `A1`-`A9`, `P1`-`P10` and `N1`-`N8` are the requirements in `docs/planning/phase-2-requirements-constraints.md`: identity, the gates, Yosan, the pipeline and the non-functional ones. `AS1`-`AS28` are the assets requirements in `docs/planning/assets-phase-2-requirements.md`. "Slice A1" to "slice A6" are the assets build slices in `docs/planning/assets-slice-plan.md`, so an A-number about assets usually means a slice. `W1`-`W6` are WhatsApp's requirements and `C1`-`C4` the open sign-up capacity checks, both quoted where the decisions settle them (D65-D72). For any other code, search `phase-5-decisions.md` for it | Comments and docs everywhere; `docs/planning/` |
 | WAHA | WhatsApp HTTP API: a container that holds Yosan's linked WhatsApp number, posts each message to a webhook and sends replies through its API. Self-hosted, so messages don't pass a third party | `ops/deploy/compose.prod.yaml: waha`, `src/whatsapp/waha.py` |
 | GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in a 768 MB cap | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
-| LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp/connect.py: find_chat_owner` |
+| LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it rather than on the number | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp/connect.py: find_chat_owner` |
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp/connect.py` |
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
+| First setup on WhatsApp (D110) | After "setuju", two numbered questions (language, then home currency), each saved at once, then a welcome; "nanti" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
+| Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
+| Chat link (D111) | Yosan's wa.me link, built once in Ava (`connect.py: chat_link`); the code card, Chat on WhatsApp, Open chat and the bot's /help and /web all open the chat with it, so nobody saves the number | `src/ava/whatsapp/connect.py`, `web/src/lib/whatsapp.ts`, `src/bot/whatsapp_connect.py` |
+| WhatsApp help | The reply to "bantuan", "/help", "/start", "?" or any other "/...": every typed word, grouped, with its Telegram command beside it, since WhatsApp has no command menu. Built from the word table, and a test fails if a word has no place or description (bug hunt 113) | `src/whatsapp/help_list.py: help_text`, `src/whatsapp/help_lines.py` |
+| Per-chat reply window | At most one reply a second to each chat, with that chat's own lock, shared by the bot and WhatsApp; WhatsApp adds its 20 a minute for everyone on top, and caps one chat at half of it | `src/bot/chat_window.py`, `src/whatsapp/limits.py: ReplyPace` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp/notices.py` |
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/password_notice.py`, `src/ava/signin/password_notices.py` |
 | Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
@@ -173,6 +180,7 @@ them, it reports what it finds.
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
+| Draft edit (D109) | On WhatsApp, the message after "ubah": a field number and its new value ("1 mcdonalds", "3 2"), a bare amount, or a whole correction split by its amount ("kopi latte 25rb makan"). It changes the draft through Telegram's route and the card comes back to confirm | `src/whatsapp/edit_reading.py`, `src/whatsapp/draft_editing.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/ui/CodeInput.vue` |
@@ -215,12 +223,13 @@ them, it reports what it finds.
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/ask/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/ask/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api/chat.py: start_topic` |
-| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Yosan is sent with a new question | `src/ava/ask/chat_memory.py` |
-| Channel | Where a message was written (`telegram` or `web`); a request without one stays one-shot | `src/ava/content/chat_tables.py: ChatChannel` |
+| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens (Japanese counted a token a character), that Yosan is sent with a new question; the judge reads at most 1,000 of them | `src/ava/ask/chat_memory.py` |
+| Channel | Where a message was written (`telegram`, `web` or `whatsapp`); a question without one stays one-shot. Each request also keeps the channel it came in by (`request_channels`, the channel tag) | `src/ava/metadata/vocabulary.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
 | Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Channel tag | The Telegram, WhatsApp or Web tag on each request on Proses Yosan and the Logs page, from `request_channels`, which the front end names on each call (`X-Ava-Channel`); Unknown for older requests no Ask exchange names | `web/src/components/admin/ChannelTag.vue`, `src/ava/request/channel.py` ([how](guide/channel-tag.md)) |
 | Logs page | Every request Yosan handled, at any age, newest first and grouped by day; opened from Proses Yosan, which only looks back a day or a week (D101) | `web/src/pages/LogsPage.vue`, `src/ava/api/activity.py: history` |
 | Keyset page (cursor) | A page that starts after the last row of the page before, by `(started_at, request_id)`, rather than at a row number, so new rows can't shift it; `next_cursor` says where the next page starts | `src/ava/activity/overview.py: next_cursor`, migration 0062 |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
@@ -313,7 +322,7 @@ them, it reports what it finds.
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
 | Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/ava/ask/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request/request_fields.py` |
-| Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent | `ava/api/shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
+| Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent. WhatsApp sends one per message and request kind, so WAHA's retry is answered from the first result | `ava/api/shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `ava/deletion/owners.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/entries/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `ava/deletion/owners.py` |
@@ -333,7 +342,7 @@ them, it reports what it finds.
 | Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice, questions and entry categorising together (`ensure_fair_share`; past it, questions get `daily_limit` and entries go to Lainnya) (D65) | `src/ava/limits/budget.py`, `src/ava/limits/budget_alerts.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
-| Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, or one of the three about-Yosan answers | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
+| Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, one of the three about-Yosan answers, or a small-talk line (D112); small-talk lines are never sampled by the judge and use no daily question; refusals count like any question | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
 | Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask/routes.py: holdings_rows`, `src/ava/ask/agent.py: build_rows_agent` |
 | Closed set | A holding a question names counts only if it is one of the person's own (its kind, its own kind's name, a word of its name); otherwise the agent answers | `src/ava/ask/routes.py: is_held` |
 | Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/ava/ask/test_ask_router_eval.py`, `evals/ask_router/` |
@@ -393,7 +402,8 @@ them, it reports what it finds.
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
   in `src/web/routes/business.py` and in `web/src/lib/activity.ts`, and the kinds and
   categories offered are `web/src/lib/runChoices.ts`. The words are `activity.logs` in
-  `web/src/i18n/*/activity.ts`.
+  `web/src/i18n/*/activity.ts`. The channel tag and its filter: [the channel
+  tag](guide/channel-tag.md).
 - **Change reports (D98):** the limits are `MAX_REPORT_CHARS` in
   `src/ava/content/report_tables.py`, `REPORTS_PER_DAY` and `DONE_RETENTION` in
   `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
@@ -405,8 +415,13 @@ them, it reports what it finds.
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
-  `src/whatsapp/lines.py`, and sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`.
-  The typed words are the table in `src/whatsapp/words.py`; the
+  `src/whatsapp/lines.py`, sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`, the
+  newcomer guide's `src/whatsapp/newcomer_lines.py`, the first setup's
+  `src/whatsapp/setup_lines.py`, a draft edit's are `src/whatsapp/edit_lines.py`, and help's
+  are `src/whatsapp/help_lines.py` (a new word also needs a place in `HELP_GROUPS`,
+  `src/whatsapp/help_list.py`). How an edit is read (field numbers, the
+  split by amount, the words that name a built-in category) is
+  `src/whatsapp/edit_reading.py`. The typed words are the table in `src/whatsapp/words.py`; the
   connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in
   `src/ava/whatsapp/connect.py`; wrong-code and stranger limits are
   `src/whatsapp/limits.py`; the Account row's words are `web/src/i18n/*/whatsapp.ts`.
@@ -532,7 +547,11 @@ them, it reports what it finds.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
   and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
-  --autogenerate -m "..."`. The ingest picks up the column by itself.
+  --autogenerate -m "..."`. A fresh warehouse picks the column up, but on a pipeline that
+  has already run, the ingest refuses it: `FROZEN_COLUMNS` in
+  `src/pipeline/ingest/run.py` freezes the columns dlt already knows. So plan the
+  pipeline's side first. For data only Yosan reads, a table beside it that the ingest
+  doesn't read avoids that (`request_channels`, migration 0069).
 - **Add a request kind, status, step or error:** edit
   `src/ava/metadata/vocabulary.py`, then add a migration that replaces the
   column's CHECK constraint (see `migrations/versions/0002_*.py`).
@@ -658,7 +677,7 @@ them, it reports what it finds.
   `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the question limit for
   a benchmark; `QUESTIONS_PER_DAY` (30, `AVA_QUESTIONS_PER_DAY`), counted in Postgres
   from the person's local midnight by `questions_asked_today`, so a restart can't reset
-  it (past it, `daily_limit`, 429, "back tomorrow", D66); the bot's reply cap,
+  it (past it, `daily_limit`, 429, "back tomorrow", D66; small talk doesn't count, read from `request_routes`, D112); the bot's reply cap,
   `REPLIES_PER_SECOND` (25 in total) and `REPLIES_PER_CHAT_SECOND` (1 in one chat) in
   `src/bot/reply_limit.py`, or `BOT_REPLIES_PER_SECOND` and
   `BOT_REPLIES_PER_CHAT_SECOND` (D67); how often the bot answers people not yet let in
@@ -697,6 +716,8 @@ them, it reports what it finds.
   `src/evals/asset_cases.py`; the bars are in `src/evals/bars.py`.
 - **Change what counts as advice, or the fixed reply:** `ADVICE_PATTERNS` and
   `NO_ADVICE_LINES` in `src/ava/ask/advice.py` (the instructions take the line from there).
+- **Change what a bare amount is asked, or add a greeting:** see
+  [Fewer model calls](guide/fewer-model-calls.md#where-to-change-things).
 - **Change which questions code answers before the agent:** the phrase tables in
   `src/ava/ask/router_phrases.py` (one more string per phrasing), the order in
   `ava/ask/router.py: FIXED_TABLES`; then run `tests/ava/ask/test_ask_router_eval.py`, and add a

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Proses Yosan's filters (boards DesktopActivity, Activity), and the Logs page's (D101): the
-// span (#span: Proses Yosan's window, the Logs page's days), the kind of request, one person,
-// one category, only problems, and reloading. On a desktop they sit in a card,
-// with the request lookup under a line. On a phone: the window beside the person, then the
-// kind, the category and the problems switch as chips, wrapping rather than scrolling so
-// their menus stay whole; the lookup shows when the header's search opens it.
+// span (#span: Proses Yosan's window, the Logs page's days), the kind of request, the channel
+// it came from, one person, one category, only problems, and reloading. On a desktop they sit
+// in a card, with the request lookup under a line. On a phone: the window beside the person,
+// then the kind, the channel, the category and the problems switch as chips, wrapping rather
+// than scrolling so their menus stay whole; the lookup shows when the header's search opens it.
 import { RefreshCw } from 'lucide-vue-next'
+import type { Channel } from '@/lib/activity'
 import type { PickerOption } from '@/components/ui/PickerMenu.vue'
 import PickerMenu from '@/components/ui/PickerMenu.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
@@ -13,12 +14,14 @@ import RequestLookup from './RequestLookup.vue'
 
 defineProps<{
   kinds: PickerOption<string>[]
+  channels: PickerOption<Channel | ''>[]
   people: PickerOption<string>[]
   categories: PickerOption<string>[]
   isLoading: boolean
   isLookupOpen: boolean // the phone's lookup, opened from the header
 }>()
 const kind = defineModel<string>('kind', { required: true })
+const channel = defineModel<Channel | ''>('channel', { required: true })
 const person = defineModel<string>('person', { required: true })
 const category = defineModel<string>('category', { required: true })
 const onlyProblems = defineModel<boolean>('onlyProblems', { required: true })
@@ -38,6 +41,13 @@ const emit = defineEmits<{ refresh: [] }>()
       />
       <span class="basis-full md:hidden" aria-hidden="true" />
       <PickerMenu v-model="kind" class="md:order-1" :options="kinds" :label="$t('activity.allKinds')" chip-on-phone />
+      <PickerMenu
+        v-model="channel"
+        class="md:order-1"
+        :options="channels"
+        :label="$t('activity.allChannels')"
+        chip-on-phone
+      />
       <PickerMenu
         v-model="category"
         class="md:order-3"

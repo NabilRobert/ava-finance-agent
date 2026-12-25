@@ -24,7 +24,7 @@ from ava.activity.summary import summary
 from ava.api.activity_models import ActivityHistoryResponse, ActivityResponse, RunCursor
 from ava.api.people import admin_only
 from ava.api.shared import AvaState, state_of
-from ava.metadata.vocabulary import RequestKind
+from ava.metadata.vocabulary import ChatChannel, RequestKind
 
 MAX_HOURS = 24 * 7  # a week: the dashboard looks back, the history goes further
 MAX_REQUESTS = 200
@@ -45,6 +45,7 @@ class RunFilter(BaseModel):
     user_id: uuid.UUID | None = None  # one person's requests
     request_id: uuid.UUID | None = None  # one request, looked up by its id at any age
     category: str | None = Field(default=None, max_length=MAX_CATEGORY_CHARS)
+    channel: ChatChannel | None = None  # one channel's requests; None: every channel
 
 
 class ActivityFilter(RunFilter):
@@ -92,6 +93,7 @@ async def activity(
         activity_filter.user_id,
         activity_filter.request_id,
         activity_filter.category,
+        channel=activity_filter.channel,
     )
     async with state.engine.connect() as connection:
         return ActivityResponse(
@@ -119,6 +121,7 @@ async def history(
         history_filter.category,
         until=history_filter.until,
         before=history_filter.cursor(),
+        channel=history_filter.channel,
     )
     async with state.engine.connect() as connection:
         return await page_of(connection, query, _viewer(state, history_filter))

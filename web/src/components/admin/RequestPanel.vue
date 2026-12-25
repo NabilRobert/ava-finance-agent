@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // The picked story beside the list on a desktop (board DesktopActivity): a brand header with
-// its status, when, how long and what it cost, what kind and what it came to, and who and
-// where; then the story in full (RequestStory). It stays in view while the list scrolls.
+// its status and channel (ChannelTag), when, how long and what it cost, what kind and what it
+// came to, and who and where; then the story in full (RequestStory). It stays in view while
+// the list scrolls.
 import type { ActivityRequest, FixTarget } from '@/lib/activity'
 import { STATUS_TONES, useRequestFacts } from '@/lib/requestFacts'
+import ChannelTag from './ChannelTag.vue'
 import RequestStory from './RequestStory.vue'
 
 const props = defineProps<{ request: ActivityRequest; save?: ActivityRequest | null; tracesUrl: string | null }>()
@@ -18,6 +20,7 @@ const { word, outcomeText, where, time, who, whoHandle, latency, cost } = useReq
         <span class="rounded-[10px] px-[9px] py-0.5 font-bold" :class="STATUS_TONES[request.status]">{{
           word('statuses', request.status)
         }}</span>
+        <ChannelTag :channel="request.channel" />
         {{ time }} · {{ latency }} · {{ cost }}
       </span>
       <h2 class="m-0 text-[22px]">{{ word('kinds', request.kind) }} · {{ outcomeText }}</h2>

@@ -61,6 +61,11 @@ const pages: typeof pagesId = {
     pickFile: 'レシートを添付',
     fileReady: 'レシートの準備ができました：{name}。保存するときに添付されます。',
     notEntry: '記録ではないようです。Yosan に質問するには「質問」を使ってください。',
+    // D112: a bare amount's question, as Telegram and WhatsApp ask it (lib/nameQuestion.ts)
+    needsName: '{amount}は何に使いましたか？名前を返信してください（例：{name}）。次からは一度に書けます：{example}',
+    exampleName: 'コーヒー',
+    nameCancelled: 'わかりました。その金額は記録しません。',
+    namePlaceholder: '例：コーヒー',
     sensitive: 'カード番号か口座番号のようなので、何も保存しませんでした。',
     unreadable: 'Yosan は金額を読み取れませんでした。「kopi 35rb」のように書いてみてください。',
   },
@@ -114,6 +119,7 @@ const pages: typeof pagesId = {
     tooBig: '{name} は {size} を超えているため、添付されませんでした。',
     removeFile: '{name} を外す',
     filesNeedEntry: 'レシートは記録と一緒に保管されます。記録も書いてください。例：「belanja 87rb」',
+    numberNotKept: '（カード番号か口座番号を含むメッセージ。保存していません）',
     newChat: '新しい話題',
     topicStarted: '新しい話題・Yosan は最初から考えます',
     refusals: {

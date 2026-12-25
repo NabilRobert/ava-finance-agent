@@ -5,6 +5,7 @@ finishes, and the second write must move `updated_at` forward so the ingest
 sees the change (phase 4, "Late updates").
 """
 
+import uuid
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 
@@ -21,8 +22,17 @@ from ava.metadata.records import (
     StepRecord,
     as_row,
 )
-from ava.metadata.tables import SCHEMA_VERSION, deletions, feedback, grades, requests, steps
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.tables import (
+    SCHEMA_VERSION,
+    deletions,
+    feedback,
+    grades,
+    request_channels,
+    request_routes,
+    requests,
+    steps,
+)
+from ava.metadata.vocabulary import ChatChannel, OwnerKind, Route
 
 ONE_MICROSECOND = timedelta(microseconds=1)
 
@@ -46,6 +56,19 @@ async def record_requests(connection: AsyncConnection, records: Sequence[Request
         set_={name: statement.excluded[name] for name in REQUEST_COLUMNS_THAT_CHANGE},
     )
     await connection.execute(statement, _rows(records))
+
+
+async def record_channel(
+    connection: AsyncConnection, request_id: uuid.UUID, channel: ChatChannel
+) -> None:
+    """Where a request came in. Fixed at its start: a later write of the request keeps it."""
+    statement = insert(request_channels).values(request_id=request_id, channel=channel)
+    await connection.execute(statement.on_conflict_do_nothing(index_elements=["request_id"]))
+
+
+async def record_route(connection: AsyncConnection, request_id: uuid.UUID, route: Route) -> None:
+    """Which path Ask's router took for this question (D112)."""
+    await connection.execute(insert(request_routes).values(request_id=request_id, route=route))
 
 
 async def record_steps(connection: AsyncConnection, records: Sequence[StepRecord]) -> None:

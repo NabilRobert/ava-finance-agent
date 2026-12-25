@@ -6,12 +6,15 @@ it's a category of the other side (spending or income)."""
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
+import httpx
 import pytest
 from sqlalchemy import select
 
 from ava.content.category_tables import custom_categories
 from ava.content.tables import ledger_entries
+from ava_client import AvaClient
 from bot.category_lines import EN
+from bot.own_categories import MENDED_BY_ANOTHER_NAME, made_or_existing
 from bot.replies import lines_for
 
 from ..conftest import Databases
@@ -127,3 +130,27 @@ async def test_a_name_with_a_card_number_says_so_and_waits_for_another(
     said = talk.seen()[-1]
     await talk.person.say("ngopi")
     assert (said, await _names(talk)) == (lines_for(None).sensitive, ["Ngopi"])
+
+
+async def _refusal_for(detail: str) -> object:
+    """What made_or_existing answers when Ava refuses a new category with this detail."""
+
+    async def refuse(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(409, json={"detail": detail})
+
+    transport = httpx.MockTransport(refuse)
+    async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
+        return await made_or_existing(
+            AvaClient(http, "key", "telegram"), "person", "Kopi", "spending"
+        )
+
+
+async def test_a_refusal_ava_names_is_kept_as_that_reason() -> None:
+    assert await _refusal_for("too_many") == "too_many"
+    assert await _refusal_for("sensitive_number") == "sensitive_number"
+
+
+async def test_a_refusal_the_bot_does_not_know_is_not_known_and_not_waited_on() -> None:
+    reason = await _refusal_for("unknown_icon")
+    assert reason == "not_known"
+    assert reason not in MENDED_BY_ANOTHER_NAME  # told as a bad name, then the wait ends

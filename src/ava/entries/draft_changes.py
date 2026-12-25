@@ -40,6 +40,10 @@ class StoredChanges(TypedDict, total=False):
     occurred_on: str  # "2026-12-16"
     occurred_time: str  # "19:30:00"
     direction: str  # "spending" or "income"
+    # Only while a bare amount waits for its name (D112, name_wait.py), never a change:
+    # "25rb" was read as rupiah with no mark, so a yen-home person confirms it once named.
+    is_currency_implied: bool
+    answer_key: str  # the bare amount's idempotency key as kept, to update its kept answer
 
 
 @dataclass(frozen=True)
@@ -143,7 +147,10 @@ class ShownDraft(TypedDict):
 
 # Why a draft can't be changed or saved, as the caller is told it.
 type DraftProblem = Literal[
-    "draft_not_found", "choose_amount", "amount_out_of_range", "unknown_category"
+    "draft_not_found",
+    "choose_amount",
+    "amount_out_of_range",
+    "unknown_category",
 ]
 
 
@@ -216,7 +223,7 @@ async def draft_as_shown(connection: AsyncConnection, owner: Owner, draft: Draft
 
 def check_change(draft: DraftRow, change: DraftChange, choices: Sequence[str]) -> None:
     """Refuses what saving would refuse, so a draft never shows what ✅ can't keep. A
-    name's length and blanks are the request's to refuse (EntryName)."""
+    name's length, blanks and card numbers are the request's to refuse (EntryName)."""
     amount = change.amount_minor
     most = MAX_ENTRY_BY_CURRENCY[Currency(draft.currency)]
     if amount is not None and not 0 < amount <= most:
@@ -242,6 +249,16 @@ async def _refiled(
     return replace(change, category=category)
 
 
+# The name of a draft still waiting for one (D112, entries/name_wait.py): a bare amount's.
+# Never shown, changed or saved: only the next message's name finishes it.
+AWAITING_NAME = ""
+
+
+def named_condition() -> ColumnElement[bool]:
+    """The WHERE condition for a draft that has its name: any but a waiting one."""
+    return entry_drafts.c.transaction_name != AWAITING_NAME
+
+
 def owns_draft(admission: Admission) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
     """The WHERE conditions for a draft of this person's, in this scope (personal or the
     business's)."""
@@ -262,7 +279,9 @@ async def change_draft(
         (
             await connection.execute(
                 select(entry_drafts)
-                .where(entry_drafts.c.draft_id == draft_id, *owns_draft(admission))
+                .where(
+                    entry_drafts.c.draft_id == draft_id, *owns_draft(admission), named_condition()
+                )
                 .with_for_update()
             )
         )

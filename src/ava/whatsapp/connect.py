@@ -15,17 +15,13 @@ A WhatsApp already connected to another account is refused: no merging of accoun
 (src/whatsapp/limits.py), and the masked account plus the web's "Connected" status catch
 a guess that lands.
 
-People are keyed on WhatsApp's LID. When WAHA doesn't know a LID at first contact, a person
-is connected as `<number>@c.us`; once WAHA learns the LID, their messages arrive as it and
-would match nobody. The LID then takes that row's place: the move hands the account to
-whoever holds the number at that moment, which is also what connecting by number meant. A
-person already on a LID is never moved, so a recycled number reaches nothing. A claim moves
-the row first too, and also refuses a phone kept on another account's LID, so one phone
-never joins two accounts by either id (bugs 59, 59b).
+People are keyed on WhatsApp's LID. A chat WAHA knows no LID for yet can't claim a code
+(`no_lid`): it is asked to wait and send again, so no new row is keyed on a number. A chat
+reaches an account only by its own id, never by its phone. Rows keyed by a number before
+that rule are re-keyed or retired by number_rows.py and rekey.py (bug 125, bug hunt 115).
 
-Adapted from the finance tracker (financed-the-tracker,
-migrations/versions/0005_move_to_lid.py at f9482b5): the same move and the same second
-look after a concurrent move, in Python, since the table here is outside row security.
+A phone kept on another account's LID refuses a claim, so one phone never joins two accounts
+(bug 59b); a number-keyed row doesn't, since it may be the number's last holder.
 """
 
 import secrets
@@ -50,7 +46,10 @@ CONNECT_CODE_LIFETIME = timedelta(minutes=5)  # as the sign-in plan's codes (Q8,
 CODE_DIGITS = 6
 CODE_TRIES = 5  # fresh codes drawn before giving up on one nobody else holds
 CONNECT_WORD = "HUBUNGKAN"  # the message is "HUBUNGKAN 482913" (W3)
-CHAT_LINK = "https://wa.me/{number}?text={text}"  # WhatsApp's own link to a chat, text typed
+# WhatsApp's own link to a chat (W1: it only opens a chat the person then starts), and the
+# one parameter it takes: text typed in, ready to send. Every wa.me link is built here.
+CHAT_LINK = "https://wa.me/{number}"
+TYPED_TEXT = "?text={text}"
 PHONE_SUFFIX = "@c.us"  # a chat keyed on its number, before WAHA knew its LID
 
 
@@ -59,6 +58,7 @@ class ClaimStatus(StrEnum):
     UNKNOWN = "unknown"  # wrong, used or expired
     TAKEN = "taken"  # this WhatsApp is already another account's
     BLOCKED = "blocked"  # it belonged to a blocked person (D91): no answer
+    NO_LID = "no_lid"  # WAHA knows no LID for this chat yet: wait and send again
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,16 @@ class ConnectCode:
 
     def chat_link(self, number: str) -> str:
         """Opens a chat with Yosan's number with the message typed in, ready to send."""
-        return CHAT_LINK.format(number=number, text=quote(self.message))
+        return chat_link(number, self.message)
+
+
+def chat_link(number: str, text: str | None = None) -> str:
+    """Opens a chat with Yosan's number, with `text` typed in; None opens it empty. Nobody
+    needs to save the number first, and Yosan still never writes first (W1)."""
+    link = CHAT_LINK.format(number=number)
+    if text is None:
+        return link
+    return link + TYPED_TEXT.format(text=quote(text))
 
 
 @dataclass(frozen=True)
@@ -133,24 +142,12 @@ async def _unused_code(connection: AsyncConnection, user_id: uuid.UUID) -> str:
 
 
 async def find_chat_owner(connection: AsyncConnection, chat: WhatsAppChat) -> uuid.UUID | None:
-    """The person connected to this chat, moving a number-keyed person onto their LID."""
+    """The person connected to this exact chat id; None for any other chat, even one whose
+    phone matches a number-keyed person, since that may be the number's next holder."""
     found = await owner_of(connection, chat.whatsapp_id)
-    if found is not None:
-        if chat.phone is not None:
-            await _keep_phone(connection, found, chat.phone)
-        return found
-    if chat.phone is None:
-        return None  # no number to match a number-keyed person by
-    number_id = f"{chat.phone}{PHONE_SUFFIX}"
-    moved = await connection.scalar(
-        update(whatsapp_accounts)
-        .where(whatsapp_accounts.c.whatsapp_id == number_id)
-        .values(whatsapp_id=chat.whatsapp_id, phone=chat.phone)
-        .returning(whatsapp_accounts.c.user_id)
-    )
-    # A second message that waited on another's move finds the row already on the LID, so
-    # the move matched nothing. Look again: this statement sees it.
-    return moved or await owner_of(connection, chat.whatsapp_id)
+    if found is not None and chat.phone is not None:
+        await _keep_phone(connection, found, chat.phone)
+    return found
 
 
 async def owner_of(connection: AsyncConnection, whatsapp_id: str) -> uuid.UUID | None:
@@ -173,44 +170,45 @@ async def _keep_phone(connection: AsyncConnection, user_id: uuid.UUID, phone: st
 async def is_on_another_account(
     connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
 ) -> bool:
-    """Whether this chat's phone already belongs to an account other than `user_id`, under
-    either of its ids: a number-keyed row moves onto this LID first (bug 59), and a row on a
-    LID with this phone counts too, for the same phone writing as its number while WAHA
-    can't look its LID up (bug 59b). Matching by phone only refuses a claim: messages never
-    reach an account by phone, so a recycled number still reaches nobody."""
-    owner = await find_chat_owner(connection, chat)
+    """Whether this chat already belongs to an account other than `user_id` (see
+    blocking_account). Matching by phone only refuses a claim; messages never reach an
+    account by phone."""
+    return await blocking_account(connection, chat, user_id) is not None
+
+
+async def blocking_account(
+    connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
+) -> uuid.UUID | None:
+    """The account other than `user_id` this chat belongs to: by its own id, or by its phone
+    on another account's LID row, for the same phone writing as its number while WAHA can't
+    look its LID up (bug 59b). None when there is none. A number-keyed row with the phone
+    doesn't count: it may be the number's last holder, and the new one must be able to
+    connect (bug 125)."""
+    owner = await owner_of(connection, chat.whatsapp_id)
     if owner is not None:
-        return owner != user_id
+        return owner if owner != user_id else None
     if chat.phone is None:
-        return False
-    phone_owner = select(whatsapp_accounts.c.user_id).where(
-        whatsapp_accounts.c.phone == chat.phone, whatsapp_accounts.c.user_id != user_id
+        return None
+    return await connection.scalar(
+        select(whatsapp_accounts.c.user_id)
+        .where(
+            whatsapp_accounts.c.phone == chat.phone,
+            whatsapp_accounts.c.user_id != user_id,
+            whatsapp_accounts.c.whatsapp_id.not_like(f"%{PHONE_SUFFIX}"),
+        )
+        .limit(1)
     )
-    return bool(await connection.scalar(select(exists(phone_owner))))
 
 
 async def claim_connect_code(
     connection: AsyncConnection, code: str, chat: WhatsAppChat, now: datetime
 ) -> Claim:
-    """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it."""
-    found = (
-        await connection.execute(
-            select(
-                whatsapp_connect_codes.c.user_id,
-                users.c.display_name,
-                users.c.username,
-                account_emails.c.email,
-            )
-            .join(users, users.c.user_id == whatsapp_connect_codes.c.user_id)
-            .outerjoin(account_emails, account_emails.c.user_id == users.c.user_id)
-            .where(
-                whatsapp_connect_codes.c.code_hash == token_hash(code),
-                whatsapp_connect_codes.c.expires_at > now,
-                whatsapp_connect_codes.c.claimed_by.is_(None)
-                | (whatsapp_connect_codes.c.claimed_by == chat.whatsapp_id),
-            )
-        )
-    ).first()
+    """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it. A chat
+    still named by its number holds nothing, and is told so before the code is looked at, so
+    it learns nothing about the code, which stays free for a retry."""
+    if chat.whatsapp_id.endswith(PHONE_SUFFIX):
+        return Claim(ClaimStatus.NO_LID)
+    found = await _live_code(connection, code, chat.whatsapp_id, now)
     if found is None:
         return Claim(ClaimStatus.UNKNOWN)
     if await is_on_another_account(connection, chat, found.user_id):
@@ -228,3 +226,41 @@ async def claim_connect_code(
     )
     masked = masked_account(found.display_name, found.username, found.email)
     return Claim(ClaimStatus.ASK, masked)
+
+
+@dataclass(frozen=True)
+class _CodeOwner:
+    """The account behind a code, with what its masked name is made from."""
+
+    user_id: uuid.UUID
+    display_name: str | None
+    username: str | None
+    email: str | None
+
+
+async def _live_code(
+    connection: AsyncConnection, code: str, whatsapp_id: str, now: datetime
+) -> _CodeOwner | None:
+    """The account behind a live code no other chat holds; None for a wrong, used or
+    expired code."""
+    found = (
+        await connection.execute(
+            select(
+                whatsapp_connect_codes.c.user_id,
+                users.c.display_name,
+                users.c.username,
+                account_emails.c.email,
+            )
+            .join(users, users.c.user_id == whatsapp_connect_codes.c.user_id)
+            .outerjoin(account_emails, account_emails.c.user_id == users.c.user_id)
+            .where(
+                whatsapp_connect_codes.c.code_hash == token_hash(code),
+                whatsapp_connect_codes.c.expires_at > now,
+                whatsapp_connect_codes.c.claimed_by.is_(None)
+                | (whatsapp_connect_codes.c.claimed_by == whatsapp_id),
+            )
+        )
+    ).first()
+    if found is None:
+        return None
+    return _CodeOwner(found.user_id, found.display_name, found.username, found.email)

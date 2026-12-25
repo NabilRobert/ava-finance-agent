@@ -30,7 +30,14 @@ from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import DraftRow, ShownDraft, draft_as_shown
+from ava.entries.draft_changes import (
+    AWAITING_NAME,
+    DraftRow,
+    ShownDraft,
+    StoredChanges,
+    draft_as_shown,
+)
+from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting, wait_changes
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
@@ -110,6 +117,7 @@ class NewDraft(TypedDict):
     occurred_on: date
     occurred_time: time
     source: ChatChannel | None  # where it was written (D63); None: not said
+    changes: NotRequired[StoredChanges]  # a waiting draft's currency flag only (name_wait.py)
 
 
 class DraftNote(TypedDict):
@@ -120,7 +128,8 @@ class DraftNote(TypedDict):
 
 
 # Reads a message or a form inside the recorded request's transaction.
-type DraftWork = Callable[[AsyncConnection, Recorder], Awaitable[ShownDraft | DraftNote]]
+type DraftAnswer = ShownDraft | DraftNote | WaitNote
+type DraftWork = Callable[[AsyncConnection, Recorder], Awaitable[DraftAnswer]]
 
 
 def _draft_row(
@@ -165,30 +174,47 @@ async def _read_message(
     recorder: Recorder,
     request: DraftRequest,
     categorising: Categorising,
-) -> ShownDraft | DraftNote:
+) -> DraftAnswer:
     with recorder.step(StepKind.PARSE):
         if looks_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
         home = await owner_home_currency(connection, request.admission)
         parsed = _read_for_owner(request.admission, request.text, home)
+    next_message = NextMessage(
+        request.admission, request.text, request.direction, has_amount=parsed is not None
+    )
+    replied = await reply_to_waiting(connection, recorder, next_message, categorising)
+    if replied is not None:
+        return replied
     if parsed is None:
         return {"status": "not_an_entry"}
-    if isinstance(parsed, AmbiguousEntry) and not parsed.ambiguity.candidates:
-        # Nothing to offer: a question ("...?") goes on as a question, the rest is explained.
-        if parsed.ambiguity.reason == AmbiguityReason.NOT_A_TRANSACTION:
-            return {"status": "not_an_entry"}
-        return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
+    nothing_to_offer = _nothing_to_offer(parsed)
+    if nothing_to_offer is not None:
+        return nothing_to_offer
     await _count_entry(request.admission, categorising)
     now = await owner_now(connection, request.admission.user_id)
-    name = parsed.description or parsed.category
+    if isinstance(parsed, ParsedEntry) and not parsed.description:
+        return await _wait_for_name(connection, recorder, request, parsed, now)
     direction = request.direction or _direction_of(parsed)
-    entry = CategoryEntry(owner_of(request.admission), name, direction)
-    filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
+    filing = Filing(direction, parsed.category)  # no words ("3 2"): no model to file by (D112)
+    if parsed.description:
+        entry = CategoryEntry(owner_of(request.admission), parsed.description, direction)
+        filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
     row = _draft_row(parsed, request.admission, now, filing, request.source)
     shown = await _store(connection, recorder, row)
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
+
+
+def _nothing_to_offer(parsed: ParsedEntry | AmbiguousEntry) -> DraftNote | None:
+    """An ambiguous amount with no choices: a question ("...?") goes on as a question, the
+    rest is explained. None when there is a draft to offer."""
+    if isinstance(parsed, ParsedEntry) or parsed.ambiguity.candidates:
+        return None
+    if parsed.ambiguity.reason == AmbiguityReason.NOT_A_TRANSACTION:
+        return {"status": "not_an_entry"}
+    return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
 
 
 async def _count_entry(admission: Admission, categorising: Categorising) -> None:
@@ -198,13 +224,35 @@ async def _count_entry(admission: Admission, categorising: Categorising) -> None
         await categorising.limits.admit_entry(admission.user_id)
 
 
-async def _store(connection: AsyncConnection, recorder: Recorder, row: NewDraft) -> ShownDraft:
+async def _wait_for_name(
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: DraftRequest,
+    parsed: ParsedEntry,
+    now: datetime,
+) -> WaitNote:
+    """D112: a message that is only an amount ("25rb", "35.000 kemarin") is kept with no name
+    yet, and the person is asked for one (name_wait.py). Nothing is guessed, so no model is
+    paid to file it under Lainnya. `now` is the person's clock, for the draft's day."""
+    filing = Filing(request.direction or _direction_of(parsed), parsed.category)
+    row = _draft_row(parsed, request.admission, now, filing, request.source)
+    row["transaction_name"] = AWAITING_NAME
+    row["changes"] = wait_changes(request.admission, parsed.is_currency_implied)
+    await _insert(connection, recorder, row)
+    return {"status": "needs_name", "draft_id": str(row["draft_id"])}
+
+
+async def _insert(connection: AsyncConnection, recorder: Recorder, row: NewDraft) -> None:
     with recorder.step(StepKind.STORE):
         await connection.execute(
             entry_drafts.insert().values(
                 **row, request_id=recorder.request_id, created_at=datetime.now(UTC)
             )
         )
+
+
+async def _store(connection: AsyncConnection, recorder: Recorder, row: NewDraft) -> ShownDraft:
+    await _insert(connection, recorder, row)
     draft = DraftRow(
         draft_id=row["draft_id"],
         request_id=recorder.request_id,
@@ -227,6 +275,7 @@ async def _store_form(
     request: FormDraftRequest,
     categorising: Categorising,
 ) -> ShownDraft:
+    # The name's card-number check is the request's (EntryName), before anything is counted.
     await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
     row: NewDraft = {

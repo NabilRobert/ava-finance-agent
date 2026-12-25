@@ -47,6 +47,13 @@ EN = Lines(
         "Or send HUBUNGKAN {code} to Yosan's number. The code works once, for {minutes} minutes."
     ),
     whatsapp_off="WhatsApp isn't available yet.",
+    whatsapp_too="Yosan is on WhatsApp too, with no number to save: {link}",
+    whatsapp_connect_first_help=(
+        "To use it with this account, connect it first: send /web and tap Connect WhatsApp."
+    ),
+    whatsapp_connect_first_web=(
+        "To use it with this account, connect it first with the button below."
+    ),
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."
@@ -72,6 +79,12 @@ EN = Lines(
         'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
     ),
     ask_name="What should this entry be called?",
+    bare_amount_question=(
+        "{amount} for what? Reply with its name, for example {name}. Next time you can write "
+        "it in one go: {example}"
+    ),
+    example_name="coffee",
+    name_wait_cancelled="Okay, I won't note that amount.",
     name_not_read="Send the name as text, up to {max_chars} characters.",
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",

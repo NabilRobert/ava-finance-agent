@@ -8,6 +8,39 @@ database's CHECK constraints list the values.
 from enum import StrEnum
 
 
+class ChatChannel(StrEnum):
+    """Where a person spoke to Yosan: the Ask thread's channels (D37), and since migration
+    0069 also the channel each request came in by (`request_channels`)."""
+
+    TELEGRAM = "telegram"
+    WEB = "web"
+    WHATSAPP = "whatsapp"  # D71
+
+
+class Route(StrEnum):
+    """Which path Ask's router sent a question down (ask/router.py, D64); kept per question
+    in `request_routes` since migration 0070, so the daily count can leave small talk out."""
+
+    AGENT = "agent"
+    SECRETS = "secrets"
+    OTHER_ACCOUNT = "other_account"
+    ADVICE = "advice"
+    OFF_TOPIC = "off_topic"
+    ABOUT_WHAT = "about_what"
+    ABOUT_HOW = "about_how"
+    ABOUT_WHO = "about_who"
+    HOLDING_VALUE = "holding_value"
+    HOLDINGS_LIST = "holdings_list"
+    OWED_TOTAL = "owed_total"
+    GREETING = "greeting"  # D112: "halo", "selamat pagi", "こんにちは"
+    THANKS = "thanks"  # D112: "makasih", "thank you", "ありがとう"
+    NO_WORDS = "no_words"  # D112: no letter or digit at all: "?", "🙂", "..."
+
+
+# D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
+SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
+
+
 class RequestKind(StrEnum):
     ASK = "ask"
     ATTACH = "attach"

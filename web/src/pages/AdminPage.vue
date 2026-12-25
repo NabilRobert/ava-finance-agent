@@ -118,7 +118,7 @@ async function load(): Promise<void> {
 async function loadWeek(): Promise<void> {
   if (isPhoneScreen()) return
   try {
-    activity.value = await loadActivity({ hours: WEEK_HOURS, kind: '', onlyProblems: false })
+    activity.value = await loadActivity({ hours: WEEK_HOURS, kind: '', channel: '', onlyProblems: false })
   } catch {
     activity.value = null // the dashboard's week is extra; the queue still works without it
   }

@@ -12,7 +12,7 @@
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DAY_HOURS, WEEK_HOURS, loadActivity, type Activity, type FixTarget } from '@/lib/activity'
+import { DAY_HOURS, WEEK_HOURS, loadActivity, type Activity, type Channel, type FixTarget } from '@/lib/activity'
 import { failureMessage } from '@/lib/failure'
 import { useRunChoices } from '@/lib/runChoices'
 import ActivityFilters from '@/components/admin/ActivityFilters.vue'
@@ -31,6 +31,7 @@ const WEEK = WEEK_HOURS
 const { t } = useI18n()
 const hours = ref(DAY)
 const kind = ref('')
+const channel = ref<Channel | ''>('') // one channel, or '' for every channel
 const onlyProblems = ref(false)
 const person = ref('') // one person's user id, or '' for everyone
 const category = ref('') // one category, or '' for every category
@@ -44,7 +45,7 @@ const windows = computed(() => [
   { value: DAY, label: t('activity.hours.day') },
   { value: WEEK, label: t('activity.hours.week') },
 ])
-const { kinds, categories } = useRunChoices()
+const { kinds, channels, categories } = useRunChoices()
 // Anyone can be picked, by name where they show by one (the admin), else by their tag.
 const people = computed(() => [
   { value: '', label: t('activity.everyone') },
@@ -58,6 +59,7 @@ async function load(): Promise<void> {
     activity.value = await loadActivity({
       hours: hours.value,
       kind: kind.value,
+      channel: channel.value,
       onlyProblems: onlyProblems.value,
       userId: person.value || undefined,
       requestId: lookedUp.value || undefined,
@@ -77,7 +79,7 @@ async function afterFix(): Promise<void> {
 }
 
 onMounted(load)
-watch([hours, kind, onlyProblems, person, category, lookedUp], load)
+watch([hours, kind, channel, onlyProblems, person, category, lookedUp], load)
 </script>
 
 <template>
@@ -93,11 +95,13 @@ watch([hours, kind, onlyProblems, person, category, lookedUp], load)
     <p class="m-0 -mt-2 max-w-[720px] text-[15px] leading-normal text-muted max-md:hidden">{{ $t('activity.note') }}</p>
     <ActivityFilters
       v-model:kind="kind"
+      v-model:channel="channel"
       v-model:person="person"
       v-model:category="category"
       v-model:only-problems="onlyProblems"
       v-model:looked-up="lookedUp"
       :kinds="kinds"
+      :channels="channels"
       :people="people"
       :categories="categories"
       :is-loading="isLoading"

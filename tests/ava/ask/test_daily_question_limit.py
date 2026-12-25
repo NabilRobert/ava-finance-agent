@@ -1,6 +1,7 @@
 """The daily question limit (D66, src/ava/limits/rate_limits.py): counted in Postgres from the
 person's own local midnight, so a restart can't reset it; refused questions don't count."""
 
+import json
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -27,8 +28,10 @@ def _two_a_day() -> AskServices:
     return replace(services, limits=PersonLimits(questions=ROOMY_WINDOW, questions_per_day=2))
 
 
-async def _ask(client: httpx.AsyncClient, user_id: uuid.UUID) -> httpx.Response:
-    body = {"user_id": str(user_id), "question": "Berapa kopi?"}
+async def _ask(
+    client: httpx.AsyncClient, user_id: uuid.UUID, question: str = "Berapa kopi?"
+) -> httpx.Response:
+    body = {"user_id": str(user_id), "question": question}
     return await client.post("/v1/questions", json=body, headers=headers())
 
 
@@ -50,6 +53,25 @@ async def test_a_question_past_today_s_limit_is_refused_for_today(databases: Dat
         third = await _ask(client, me)
     assert answered == [200, 200]
     assert (third.status_code, third.json()["reason"]) == (429, "daily_limit")
+
+
+async def test_small_talk_uses_none_of_the_day_s_questions(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app, _two_a_day()) as client:
+        for small_talk in ("halo", "makasih", "🙂"):
+            await _ask(client, me, small_talk)
+        questions = [(await _ask(client, me)).status_code for _ in range(2)]
+    assert questions == [200, 200]
+
+
+async def test_small_talk_past_the_day_s_limit_is_still_answered(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app, _two_a_day()) as client:
+        for _ in range(2):
+            await _ask(client, me)
+        greeted = await _ask(client, me, "halo")
+    last_event = json.loads(greeted.text.splitlines()[-1])
+    assert (greeted.status_code, last_event["type"]) == (200, "done")
 
 
 async def test_a_restart_doesn_t_reset_the_day_s_count(databases: Databases) -> None:

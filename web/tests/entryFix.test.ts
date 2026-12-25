@@ -40,6 +40,7 @@ const STORY: ActivityRequest = {
   trace_id: null,
   who: 'a9617e',
   for_business: false,
+  channel: 'telegram',
   steps: [],
   grades: [],
   person: SARI,

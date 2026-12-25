@@ -7,8 +7,11 @@ only through `ava_client`, like the bot and the web (D19). The service binds to 
 or the compose network only: WAHA is its one caller.
 """
 
+import asyncio
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Final
 
 import httpx
 import typer
@@ -33,6 +36,7 @@ from whatsapp.admin_notice import NewcomerNotice, newcomer_notice_from
 from whatsapp.ban_watch import BanWatch, session_check
 from whatsapp.context import ChatContext
 from whatsapp.settings import CheckedSettings, WhatsAppSettings
+from whatsapp.startup_rekey import rekey_at_startup
 from whatsapp.waha import WahaGateway
 
 SERVICE_NAME = "ava-whatsapp"
@@ -44,6 +48,9 @@ WAHA_START_WAIT_SECONDS = 30.0
 WAHA_START_RETRY_SECONDS = 1.0
 WEBHOOK_PATH = "/webhook"
 HEALTH_PATH = "/health"
+# httpx logs every request's URL at INFO, and WAHA's URLs carry the chat's LID or phone
+# number (/lids/pn/628...): kept to warnings, so turning on INFO elsewhere can't log them.
+HTTP_CLIENT_LOGGERS: Final = ("httpx", "httpcore")
 
 app = typer.Typer(no_args_is_help=True, help="Yosan's WhatsApp service, behind WAHA.")
 
@@ -106,20 +113,24 @@ def create_whatsapp_app(
     )
     pipeline_settings = PipelineSettings()
     context = ChatContext(
-        AvaClient(ava_http, settings.caller_key),
+        AvaClient(ava_http, settings.caller_key, "whatsapp"),
         gateway,
         settings.web_url,
         newcomers=newcomers or newcomer_notice_from(pipeline_settings),
         is_web_signup_on=settings.is_web_signup_on,
         is_reports_on=settings.is_reports_on,
     )
-    watch = BanWatch(alerts or alerts_from(pipeline_settings))
+    admin_alerts = alerts or alerts_from(pipeline_settings)
+    watch = BanWatch(admin_alerts)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         await require_locked_waha(gateway)
+        # In the background: replies never wait for the clean-up (startup_rekey.py).
+        rekey = asyncio.create_task(rekey_at_startup(gateway, context.whatsapp, admin_alerts))
         async with heartbeat(session_check(gateway)):  # W2: stops while WAHA isn't WORKING
             yield
+        rekey.cancel()
         await waha_http.aclose()
         await ava_http.aclose()
 
@@ -143,9 +154,16 @@ def create_whatsapp_app(
     return whatsapp
 
 
+def quiet_http_client_logs() -> None:
+    """Keeps the HTTP clients' own logs to warnings and worse (no request URLs)."""
+    for name in HTTP_CLIENT_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
 @app.command()
 def run(host: str = "127.0.0.1", port: int = 8090) -> None:
     """Answers WhatsApp messages until stopped. Inside compose, WAHA reaches it by name."""
+    quiet_http_client_logs()
     provider = configure_tracing(SERVICE_NAME)
     try:
         whatsapp = create_whatsapp_app(WhatsAppSettings().checked())

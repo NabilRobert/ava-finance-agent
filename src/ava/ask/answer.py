@@ -11,10 +11,10 @@ chat_memory.py); with any remembered, the cache is skipped both ways. A question
 language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
 
 The router reads each question first (D64, ask/router.py). A fixed reply (advice,
-secrets, someone else's money, off topic, about Yosan) is sent with no model: it skips
-the cache, the cap and the line. A holdings question gets its rows from code, then one
-model call with no tools writes the answer (ask/routes.py). Everything else, follow-ups
-included, goes to the agent as before.
+secrets, someone else's money, off topic, about Yosan, small talk) is sent with no model:
+it skips the cache, the cap and the line; only small talk skips the day's limit (D112). A holdings
+question gets its rows from code, then one model call with no tools writes the answer
+(ask/routes.py). Everything else, follow-ups included, goes to the agent as before.
 """
 
 import asyncio
@@ -34,10 +34,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.ask.agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
 from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, find_answer
 from ava.ask.answer_tables import TableFiller
-from ava.ask.chat_memory import RememberedTurn, as_message_history, for_the_judge
+from ava.ask.chat_memory import RememberedTurn, as_message_history
 from ava.ask.deadline import Deadline
 from ava.ask.help_index import Embedder
-from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
+from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
@@ -48,7 +48,14 @@ from ava.entries.categoriser import Categoriser
 from ava.languages import is_answer_language
 from ava.limits.budget import ensure_budget, ensure_fair_share
 from ava.limits.rate_limits import PersonLimits
-from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import (
+    SMALL_TALK_ROUTES,
+    RefusalReason,
+    RequestKind,
+    RequestStatus,
+    StepKind,
+)
+from ava.metadata.writer import record_route
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
@@ -130,14 +137,12 @@ async def prepare(
                 repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
                 if repeat is None:
                     await services.limits.admit_question(admission.user_id)
-                    await services.limits.admit_daily_question(
-                        connection, admission.user_id, datetime.now(UTC)
-                    )
                     _check_language(question.text)
             if repeat is not None:
                 return repeat
             prepared = await _look_up_or_line_up(connection, deps, question, services)
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
+            await record_route(connection, recorder.request_id, prepared.routed.route)
     except RefusedError as refusal:
         return await refused(engine, recorder, refusal)
     return prepared
@@ -161,9 +166,14 @@ async def _look_up_or_line_up(
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
     routed = route_question(question.text, bool(earlier), own_ids)
+    # Small talk costs nothing, so it is answered past the day's limit and isn't counted
+    # (D112). Every other question counts, fixed refusals too: they are still judged.
+    if routed.route not in SMALL_TALK_ROUTES:
+        now = datetime.now(UTC)
+        await services.limits.admit_daily_question(connection, admission.user_id, now)
     fixed = fixed_line(routed, deps.language)
     if fixed is not None:
-        return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed)
+        return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
     key, cached = None, None
     if not earlier:
         with deps.recorder.step(StepKind.CACHE_LOOKUP):
@@ -308,8 +318,9 @@ async def _answer_in_turn(
     closing.is_done = True
     for event in concluded:
         yield event
+    if prepared.routed.route in SMALL_TALK_ROUTES:
+        return  # "halo" answers nothing: nothing for the judge to grade (D112)
     entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
-    judged = AnswerToJudge(
-        prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
-    )
+    question = question_to_judge(prepared.earlier, text, prepared.fixed_answer is not None)
+    judged = AnswerToJudge(prepared.deps.recorder, question, entries, whole)
     maybe_judge(engine, services.judging, judged)

@@ -19,6 +19,7 @@ from bot.known_kinds import KnownKinds
 from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
 from bot.setup import offer_setup
+from bot.waiting_photos import WaitingPhotos
 
 DECLINED = "declined"  # Ava's status for someone blocked, or on the blocked list (D91)
 
@@ -31,6 +32,9 @@ class BotContext:
     admin_key: str | None = None
     # Photos waiting for their draft's ✅, by draft id: Telegram's file id, not the photo.
     photos: dict[str, str] = field(default_factory=dict[str, str])
+    # A photo whose caption was only an amount, by user id with its wait's draft id, until
+    # the amount is named (D112, bot/name_wait_photos.py).
+    waiting_photos: WaitingPhotos[str] = field(default_factory=WaitingPhotos[str])
     # Assets (bot/assets.py): a message waiting for "spending or holding?", by a short token,
     # and the holdings a draft may update when several share its name, by draft id.
     waiting_texts: dict[str, str] = field(default_factory=dict[str, str])

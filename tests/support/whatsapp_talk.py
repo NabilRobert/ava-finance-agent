@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Final
 
 import httpx
+from fastapi import FastAPI
 from pydantic_ai.models.function import FunctionModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -50,10 +51,11 @@ NUMBER: Final = "628000000001"  # Yosan's number, invented
 
 
 def is_agreement(texts: list[str], language: Language = "id") -> bool:
-    """One reply: the agreement's summary, headed in bold, with the choices under it (D89)."""
+    """One reply holding the agreement's summary, its heading in bold on a line of its own
+    (D89): alone, or inside a stranger's newcomer guide."""
     summary = SIGN_UP_LINES[language].summary
     heading = summary.partition("\n")[0].format(version=CURRENT_VERSION)
-    return len(texts) == 1 and texts[0].startswith(f"*{heading}*")
+    return len(texts) == 1 and f"*{heading}*\n" in texts[0]
 
 
 class RecordedAlerts:
@@ -83,6 +85,7 @@ class Talk:
     waha: FakeWaha
     alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
     newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
+    service_app: FastAPI | None = None  # the service itself, to run its lifespan; None: not kept
 
     async def post(self, event: WahaEvent) -> httpx.Response:
         body = json.dumps(event).encode()
@@ -149,4 +152,4 @@ async def talk(
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts, newcomers)
+            yield Talk(service, ava, waha, alerts, newcomers, service_app)

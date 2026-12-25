@@ -25,7 +25,13 @@ from fastapi.responses import PlainTextResponse, Response
 from whatsapp import conversation
 from whatsapp.ban_watch import BanWatch
 from whatsapp.context import ChatContext
-from whatsapp.gateway import ChannelStopped, IncomingMessage, MalformedEventError, SignatureCheck
+from whatsapp.gateway import (
+    ChannelStopped,
+    IncomingMessage,
+    MalformedEventError,
+    Sender,
+    SignatureCheck,
+)
 
 log: Final = logging.getLogger("whatsapp.webhook")
 
@@ -51,13 +57,28 @@ def is_stale(sent_at: datetime, now: datetime) -> bool:
 
 async def _reply_to(context: ChatContext, message: IncomingMessage) -> None:
     if context.state.is_seen(message.message_id):
-        return  # WAHA sent it again: it was answered
-    sender = await context.gateway.identify(message.chat_id)
-    answers = await conversation.handle(context, message, sender)
+        return  # WAHA sent it again: it was answered, or is being answered now
+    # Marked before the first await: a copy WAHA delivers at the same moment then finds it
+    # seen, instead of drafting, saving or signing up a second time (bug hunt 112). One
+    # process with one event loop keeps this safe; several workers would need more.
     context.state.mark_seen(message.message_id)
     try:
+        sender = await context.gateway.identify(message.chat_id)
+        # Sent inside the lock too, so one chat's replies come in the order of its messages.
+        async with context.state.one_at_a_time(sender.whatsapp_id):
+            answers = await conversation.handle(context, message, sender)
+            await _send(context, sender, answers)
+    except BaseException:  # cancelled too: it wasn't answered, so the retry must be
+        context.state.forget_seen(message.message_id)
+        raise
+
+
+async def _send(context: ChatContext, sender: Sender, answers: list[str]) -> None:
+    """Sends the replies; a failure is logged, not raised, so WAHA doesn't send the message
+    again for Ava to repeat what it already saved."""
+    try:
         for text in answers:
-            await context.limits.replies.wait_for_room()
+            await context.limits.replies.wait_for_room(sender.reply_to)
             await context.gateway.send_text(sender.reply_to, text)
     except Exception as error:  # any send failure is reported the same way, by type alone
         log.error("whatsapp_reply_failed error_type=%s", type(error).__name__)

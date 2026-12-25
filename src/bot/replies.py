@@ -9,7 +9,7 @@ whatever the language.
 
 import re
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 
 from aiogram.filters.callback_data import CallbackData
@@ -128,6 +128,44 @@ def money(amount_minor: int, currency: str = "IDR") -> str:
     if currency == "JPY":
         return f"¥{amount_minor:,}"
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
+
+
+# The amount as typed is quoted twice in its question; a longer one is cut to this many
+# characters, so the question always fits in one Telegram message (4,096 at most).
+MAX_QUOTED_AMOUNT_CHARS = 40
+SHORTENED = "…"
+
+
+def _no_escape(text: str) -> str:
+    return text
+
+
+def _quoted_amount(typed: str) -> str:
+    """The amount as typed, its spaces evened out, cut to MAX_QUOTED_AMOUNT_CHARS."""
+    amount = " ".join(typed.split())
+    if len(amount) <= MAX_QUOTED_AMOUNT_CHARS:
+        return amount
+    return amount[: MAX_QUOTED_AMOUNT_CHARS - len(SHORTENED)].rstrip() + SHORTENED
+
+
+def name_question(
+    typed: str,
+    lines: Lines,
+    bold: Callable[[str], str],
+    escape: Callable[[str], str] = _no_escape,
+) -> str:
+    """What a bare amount is asked (D112), the same on Telegram and WhatsApp, with an
+    example built from the amount as typed: "25rb untuk apa? Balas namanya, misalnya
+    *kopi*. Lain kali bisa langsung: *kopi 25rb*". `bold` is each chat's own bold.
+
+    `typed` is the person's raw message. It is shortened first and then escaped with
+    `escape`, so a cut never splits an escape such as "&amp;". Telegram passes
+    html.escape; a caller that passes none quotes the text as it is."""
+    amount = escape(_quoted_amount(typed))
+    example = f"{lines.example_name} {amount}"
+    return lines.bare_amount_question.format(
+        amount=amount, name=bold(lines.example_name), example=bold(example)
+    )
 
 
 def unreadable_line(why: str, lines: Lines) -> str:

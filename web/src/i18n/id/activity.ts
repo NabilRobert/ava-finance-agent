@@ -5,6 +5,7 @@ export default {
     hours: { day: '24 jam', week: '7 hari' },
     window: 'Rentang',
     allKinds: 'Semua jenis',
+    allChannels: 'Semua saluran',
     everyone: 'Semua orang',
     person: 'Orang',
     onlyProblems: 'Hanya yang bermasalah',
@@ -38,6 +39,8 @@ export default {
     saveId: 'ID simpan',
     userId: 'ID pengguna',
     channels: { telegram: 'Telegram', web: 'Web', whatsapp: 'WhatsApp' },
+    // A request recorded before Yosan stored where it came from.
+    channelUnknown: 'Tidak diketahui',
     people: {
       title: 'Orang',
       empty: 'Belum ada yang memakai Yosan di rentang ini.',

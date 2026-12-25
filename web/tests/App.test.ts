@@ -46,6 +46,11 @@ function signedIn(me: Partial<Me>): void {
 
 async function open(me: Partial<Me>, path = '/') {
   signedIn(me)
+  return mountedAt(path)
+}
+
+// The app at `path`, with Yosan's answers as the test has mocked them.
+async function mountedAt(path: string) {
   const router = createAvaRouter(createMemoryHistory())
   await router.push(path)
   const app = mount(App, { global: { plugins: [router] } })
@@ -247,6 +252,18 @@ describe('the About page, /about', () => {
     const app = mount(App, { global: { plugins: [router] } })
     await flushPromises()
     expect(app.find('[data-test=public-about]').exists()).toBe(true)
+  })
+
+  // /api/whatsapp/chat needs no database, so it can answer while /api/me can't; the visitor
+  // may be signed in, and a WhatsApp no account knows would open a second account.
+  it('offers no Chat on WhatsApp while it is not known who is visiting', async () => {
+    vi.mocked(api.getJson).mockImplementation(async (path: string) => {
+      if (path === '/api/me') throw new api.ApiError(503, 'unavailable')
+      return { is_on: true, chat_link: 'https://wa.me/628000000001' }
+    })
+    const { app } = await mountedAt('/about')
+    expect(app.find('[data-test=public-about]').exists()).toBe(true)
+    expect(app.find('[data-test=chat-on-whatsapp]').exists()).toBe(false)
   })
 
   it('waiting for approval: the public page, whose button opens Yosan', async () => {

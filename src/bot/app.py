@@ -117,7 +117,7 @@ async def _run(settings: BotSettings) -> None:
         event_hooks={"request": [inject_trace_context]},
     ) as http:
         context = BotContext(
-            AvaClient(http, caller_key),
+            AvaClient(http, caller_key, "telegram"),
             settings.admin_telegram_id,
             admin_key=settings.admin_key,
             web_url=settings.web_url,
@@ -161,7 +161,7 @@ async def _tell_terms(settings: BotSettings, is_dry_run: bool) -> None:
     # None: a dry run, which only reads Yosan and needs no Telegram token.
     token = None if is_dry_run else _required(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
     async with httpx.AsyncClient(base_url=settings.ava_url) as http:
-        client = AvaClient(http, caller_key)
+        client = AvaClient(http, caller_key, "telegram")
         for line in await owed_counts(client):
             typer.echo(line)
         if token is None:

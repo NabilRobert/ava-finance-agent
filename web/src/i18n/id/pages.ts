@@ -60,6 +60,11 @@ export default {
     pickFile: 'Lampirkan struk',
     fileReady: 'Struk siap: {name}. Dilampirkan saat disimpan.',
     notEntry: 'Itu sepertinya bukan catatan. Untuk bertanya ke Yosan, pakai Tanya.',
+    // D112: a bare amount's question, as Telegram and WhatsApp ask it (lib/nameQuestion.ts)
+    needsName: '{amount} untuk apa? Balas namanya, misalnya {name}. Lain kali bisa langsung: {example}',
+    exampleName: 'kopi',
+    nameCancelled: 'Oke, jumlah itu tidak kucatat.',
+    namePlaceholder: 'misalnya kopi',
     sensitive: 'Itu terlihat seperti nomor kartu atau rekening, jadi tidak ada yang disimpan.',
     unreadable: 'Yosan tidak yakin dengan jumlahnya. Coba “kopi 35rb”.',
   },
@@ -114,6 +119,7 @@ export default {
     tooBig: '{name} lebih dari {size}, jadi tidak dilampirkan.',
     removeFile: 'Hapus {name}',
     filesNeedEntry: 'Struk disimpan bersama catatan. Tulis catatannya juga, mis. “belanja 87rb”.',
+    numberNotKept: '(Pesan berisi nomor kartu atau rekening, tidak disimpan)',
     newChat: 'Topik baru',
     topicStarted: 'Topik baru · Yosan mulai dari awal',
     refusals: {

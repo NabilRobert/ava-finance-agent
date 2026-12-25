@@ -37,7 +37,7 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 
 async def _link(web: Web) -> SigninLink:
-    client = AvaClient(web.ava, CALLER_KEY)
+    client = AvaClient(web.ava, CALLER_KEY, "telegram")
     person = await client.person(
         PERSON_ID, "Tester", "tester", accepting=Accepting(CURRENT_VERSION)
     )
@@ -46,7 +46,7 @@ async def _link(web: Web) -> SigninLink:
 
 
 async def _user_id(web: Web) -> str:
-    client = AvaClient(web.ava, CALLER_KEY)
+    client = AvaClient(web.ava, CALLER_KEY, "telegram")
     person = await client.person(
         PERSON_ID, "Tester", "tester", accepting=Accepting(CURRENT_VERSION)
     )
@@ -153,7 +153,7 @@ async def test_signing_in_with_a_link_sends_the_sign_in_notice(web: Web) -> None
 async def test_a_link_signs_in_as_its_person_over_another_session(web: Web) -> None:
     """Bug 118: a browser already signed in as someone else ends up signed in as the link's
     person, with a fresh session; the page shows the link's code page while signed in."""
-    client = AvaClient(web.ava, CALLER_KEY)
+    client = AvaClient(web.ava, CALLER_KEY, "telegram")
     first = await client.person(4343, "Other", "other", accepting=Accepting(CURRENT_VERSION))
     assert first.user_id is not None
     first_link = await client.signin_link(first.user_id)

@@ -127,7 +127,7 @@ async def _run(
         transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
     ) as http:
         report = await tell_terms(
-            cast(Bot, telegram), AvaClient(http, "caller-key"), sleep or FakeSleep()
+            cast(Bot, telegram), AvaClient(http, "caller-key", "telegram"), sleep or FakeSleep()
         )
     return report.sent, report.unreachable, report.later, report.whatsapp_queued
 
@@ -187,7 +187,7 @@ async def test_the_report_ends_with_how_many_are_still_owed_it() -> None:
     ) as http:
         report = await tell_terms(
             cast(Bot, FakeTelegram(too_many_requests(FAILING_CHAT))),
-            AvaClient(http, "caller-key"),
+            AvaClient(http, "caller-key", "telegram"),
             FakeSleep(),
         )
     assert report_lines(report)[-1] == "still owed: 1"
@@ -209,7 +209,9 @@ async def test_a_run_taken_over_mid_page_stops_before_its_next_send() -> None:
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
     ) as http:
-        report = await tell_terms(cast(Bot, telegram), AvaClient(http, "caller-key"), FakeSleep())
+        report = await tell_terms(
+            cast(Bot, telegram), AvaClient(http, "caller-key", "telegram"), FakeSleep()
+        )
     assert telegram.tried == [41]
     assert report.was_taken_over
     assert "stopped early: another run took over" in report_lines(report)

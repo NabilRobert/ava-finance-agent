@@ -9,7 +9,8 @@ fine for a burst guard.
 The 30 questions a day (D66) are counted in Postgres instead, from the requests table
 since the person's own local midnight: every deploy is a restart, and a count in memory
 would hand everyone 30 more each time. Past it the question is refused as `daily_limit`,
-"back tomorrow". Refused questions don't count. A repeat of a request already answered
+"back tomorrow". Refused questions don't count, nor does small talk (a greeting, thanks,
+no words: D112), which nothing pays for. A repeat of a request already answered
 (the same idempotency key) never counts: it is answered before any limit is checked.
 """
 
@@ -22,12 +23,12 @@ from limits import RateLimitItem, RateLimitItemPerHour, RateLimitItemPerMinute
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import func, select
+from sqlalchemy import Exists, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
-from ava.metadata.tables import requests
-from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus
+from ava.metadata.tables import request_routes, requests
+from ava.metadata.vocabulary import SMALL_TALK_ROUTES, RefusalReason, RequestKind, RequestStatus
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.request.gates import RefusedError
 
@@ -97,7 +98,8 @@ async def local_midnight(
 async def questions_asked_today(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> int:
-    """Questions the person asked since their own local midnight (D43), refusals left out."""
+    """Questions the person asked since their own local midnight (D43), refusals and small
+    talk left out. A fixed refusal still counts: it is judged, so it costs (D112)."""
     midnight = await local_midnight(connection, user_id, now)
     asked = await connection.scalar(
         select(func.count()).where(
@@ -105,9 +107,18 @@ async def questions_asked_today(
             requests.c.kind == RequestKind.ASK,
             requests.c.status != RequestStatus.REFUSED,
             requests.c.started_at >= midnight,
+            ~_is_small_talk(),
         )
     )
     return asked or 0
+
+
+def _is_small_talk() -> Exists:
+    """The router sent the question to small talk (request_routes, since migration 0070)."""
+    return exists().where(
+        request_routes.c.request_id == requests.c.request_id,
+        request_routes.c.route.in_(SMALL_TALK_ROUTES),
+    )
 
 
 class HourlyLimit:

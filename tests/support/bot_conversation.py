@@ -134,7 +134,7 @@ async def talk_to_bot(
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         context = BotContext(
-            AvaClient(http, CALLER_KEY),
+            AvaClient(http, CALLER_KEY, "telegram"),
             admin_telegram_id=ADMIN_ID,
             admin_key=ADMIN_KEY,
             assets_open=assets_open,

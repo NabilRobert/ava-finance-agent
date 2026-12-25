@@ -78,3 +78,16 @@ async def test_a_command_while_correcting_an_amount_runs_as_the_command(talk: Co
     assert talk.seen()[-1].startswith(EN.help_intro)  # the help, not "that isn't an amount"
     await talk.person.say("38rb")
     assert "Rp38.000" in talk.seen()[-1]
+
+
+async def test_a_new_name_with_a_card_number_is_refused_and_the_draft_kept(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("kopi 35rb")
+    await talk.person.tap(_button(talk, "name:"))
+    await talk.person.say("kartu 4111111111111111")
+    assert talk.seen()[-1] == EN.sensitive  # bug 124: not "this draft is gone"
+    await talk.person.tap(_button(talk, "save:"))
+    async with talk.databases.owner.connect() as connection:
+        saved = await connection.scalar(select(ledger_entries.c.transaction_name))
+    assert saved == "kopi"

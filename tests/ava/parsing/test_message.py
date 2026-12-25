@@ -339,3 +339,9 @@ def test_random_input_never_crashes_or_writes_an_invalid_amount() -> None:
         if isinstance(result, ParsedEntry):
             assert type(result.amount_rupiah) is int
             assert 0 < result.amount_rupiah <= MAX_ENTRY_RUPIAH
+
+
+@pytest.mark.parametrize("typed", ["```25rb```", "_25rb_", "~25rb~", "*25rb*", "`25rb`"])
+def test_a_bare_amount_in_whatsapp_formatting_is_still_a_bare_amount(typed: str) -> None:
+    entry = written(typed)
+    assert (entry.amount_minor, entry.description) == (25000, "")

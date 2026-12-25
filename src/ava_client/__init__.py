@@ -15,6 +15,7 @@ from typing import cast
 import httpx
 
 # DraftChanges, Accepting and Person are re-exported ("as"): front ends import them from here.
+from ava_client.channel import CHANNEL_HEADER, CallerChannel
 from ava_client.drafts import DraftChanges as DraftChanges
 from ava_client.people import Accepting as Accepting
 from ava_client.people import (
@@ -62,17 +63,19 @@ def owned_body(
 
 
 class AvaClient:
-    def __init__(self, http: httpx.AsyncClient, caller_key: str) -> None:
+    def __init__(self, http: httpx.AsyncClient, caller_key: str, channel: CallerChannel) -> None:
         self._http = http
         self._caller_key = caller_key
+        self._channel = channel
 
-    def _headers(self, with_idempotency: bool = True) -> dict[str, str]:
-        headers = {"X-Caller-Key": self._caller_key}
+    def _headers(self, with_idempotency: bool = True, key: str | None = None) -> dict[str, str]:
+        """A caller's idempotency `key` makes a repeat get the first result; None: a fresh key."""
+        headers = {"X-Caller-Key": self._caller_key, CHANNEL_HEADER: self._channel}
         session = WEB_SESSION.get()
         if session is not None:
             headers[WEB_SESSION_HEADER] = session
         if with_idempotency:
-            headers["Idempotency-Key"] = str(uuid.uuid4())
+            headers["Idempotency-Key"] = key or str(uuid.uuid4())
         return headers
 
     async def call(
@@ -136,12 +139,21 @@ class AvaClient:
         response.raise_for_status()
         return response.json()
 
-    async def draft(self, user_id: str, text: str, channel: str | None = None) -> JsonObject:
-        """With a `channel`, the message joins the person's Ask thread if it's an entry (D37)."""
+    async def draft(
+        self,
+        user_id: str,
+        text: str,
+        channel: str | None = None,
+        *,
+        idempotency_key: str | None = None,
+    ) -> JsonObject:
+        """With a `channel`, the message joins the person's Ask thread if it's an entry (D37).
+        A repeated `idempotency_key` gets the first draft back, with no second categoriser call."""
         body: dict[str, FieldValue] = {"user_id": user_id, "text": text}
         if channel is not None:
             body["channel"] = channel
-        response = await self._http.post("/v1/entries/drafts", json=body, headers=self._headers())
+        headers = self._headers(key=idempotency_key)
+        response = await self._http.post("/v1/entries/drafts", json=body, headers=headers)
         return response.json()
 
     async def confirm(self, user_id: str, draft_id: str) -> JsonObject:
@@ -174,16 +186,20 @@ class AvaClient:
         question: str,
         business_id: str | None = None,
         channel: str | None = None,
+        *,
+        idempotency_key: str | None = None,
     ) -> AsyncGenerator[JsonObject]:
         """The answer's events as they stream: text pieces, then done or error (or a refusal).
 
         With a `channel`, Ava remembers the person's Ask thread and keeps the exchange (D37).
+        A repeated `idempotency_key` gets the first answer's `done` event alone (its text in
+        `answer`), and no model runs.
         """
         body = owned_body(user_id, business_id, question=question)
         if channel is not None:
             body["channel"] = channel
         async with self._http.stream(
-            "POST", "/v1/questions", json=body, headers=self._headers()
+            "POST", "/v1/questions", json=body, headers=self._headers(key=idempotency_key)
         ) as response:
             if response.headers.get("content-type", "").startswith("application/json"):
                 yield json.loads(await response.aread())

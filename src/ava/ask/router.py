@@ -22,29 +22,14 @@ import unicodedata
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum
 
 from ava.ask import router_phrases as phrases
 from ava.ask.other_accounts import names_another_account
-from ava.metadata.vocabulary import HoldingKind
+from ava.metadata.vocabulary import HoldingKind, Route
 from ava.parsing.holding_words import HOLDING_KINDS
 
 LATIN = "0-9A-Za-zÀ-ɏ"
 FIRST_JAPANESE_CODE_POINT = 0x3000  # CJK punctuation, kana and kanji all sit above it
-
-
-class Route(StrEnum):
-    AGENT = "agent"
-    SECRETS = "secrets"
-    OTHER_ACCOUNT = "other_account"
-    ADVICE = "advice"
-    OFF_TOPIC = "off_topic"
-    ABOUT_WHAT = "about_what"
-    ABOUT_HOW = "about_how"
-    ABOUT_WHO = "about_who"
-    HOLDING_VALUE = "holding_value"
-    HOLDINGS_LIST = "holdings_list"
-    OWED_TOTAL = "owed_total"
 
 
 FIXED_ROUTES = frozenset(
@@ -56,6 +41,9 @@ FIXED_ROUTES = frozenset(
         Route.ABOUT_WHAT,
         Route.ABOUT_HOW,
         Route.ABOUT_WHO,
+        Route.GREETING,
+        Route.THANKS,
+        Route.NO_WORDS,
     }
 )
 HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
@@ -94,6 +82,28 @@ def _table(fragments: phrases.Phrases) -> tuple[re.Pattern[str], ...]:
     return tuple(_compile(fragment) for fragment in fragments)
 
 
+# Punctuation, spaces and emoji at the message's edges, or nothing.
+AROUND = r"[\W_]*"
+# Between two words: punctuation, spaces or emoji, or nothing beside a Japanese character
+# (Japanese has no spaces). Latin words need a gap, so "hiya" or "sorekak" is no greeting.
+_JAPANESE_CHARACTER = rf"[^\x00-{chr(FIRST_JAPANESE_CODE_POINT - 1)}]"
+BETWEEN = rf"(?:[\W_]+|(?<={_JAPANESE_CHARACTER})|(?={_JAPANESE_CHARACTER}))"
+
+
+def _whole_message(fragments: phrases.Phrases) -> tuple[re.Pattern[str], ...]:
+    """A message that is only one of the phrases, with small-talk words, punctuation and
+    emoji around it (D112): "Halo Yosan!", "makasih ya 🙏". Nothing else may be in it."""
+    extras = "|".join(_spaced(extra) for extra in phrases.SMALL_TALK_EXTRAS)
+    phrase = "|".join(_spaced(fragment) for fragment in fragments)
+    extra_before, extra_after = rf"(?:(?:{extras}){BETWEEN})*", rf"(?:{BETWEEN}(?:{extras}))*"
+    whole = rf"^{AROUND}{extra_before}(?:{phrase}){extra_after}{AROUND}$"
+    return (re.compile(whole, re.IGNORECASE),)
+
+
+def _spaced(fragment: str) -> str:
+    return re.escape(fragment).replace(r"\ ", r"\s+")
+
+
 def _has(patterns: tuple[re.Pattern[str], ...], text: str) -> bool:
     return any(pattern.search(text) for pattern in patterns)
 
@@ -107,7 +117,17 @@ FIRST_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     (Route.SECRETS, _table(phrases.SECRETS)),
 )
 SECRET_THINGS = _table(phrases.SECRET_THINGS)
+# A message with no letter or digit: nothing to read, in any language.
+NO_WORDS = (re.compile(r"^[\W_]+$"),)
+TIME_OF_DAY_GREETING = _whole_message(phrases.TIME_OF_DAY_GREETINGS)
+SMALL_TALK_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
+    (Route.NO_WORDS, NO_WORDS),
+    (Route.GREETING, _whole_message(phrases.GREETINGS)),
+    (Route.GREETING, TIME_OF_DAY_GREETING),
+    (Route.THANKS, _whole_message(phrases.THANKS)),
+)
 FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
+    *SMALL_TALK_TABLES,
     (Route.OTHER_ACCOUNT, _table(phrases.OTHER_ACCOUNT)),
     (Route.ABOUT_WHO, _table(phrases.ABOUT_WHO)),
     (Route.ABOUT_HOW, _table(phrases.ABOUT_HOW)),
@@ -159,7 +179,7 @@ def find_holdings(text: str) -> list[HoldingWord]:
     return found
 
 
-def _fixed_route(text: str) -> Route | None:
+def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
     asks_about_money = _has(MONEY_QUESTION, text)
     for route, patterns in FIRST_TABLES:
         if _has(patterns, text):
@@ -167,6 +187,10 @@ def _fixed_route(text: str) -> Route | None:
     if _has(SECRET_THINGS, text) and not asks_about_money:
         return Route.SECRETS
     for route, patterns in FIXED_TABLES:
+        # In a follow-up, "malam" or "pagi" is more likely "and tonight?" than a hello: the
+        # agent, which sees the earlier turns, answers it. "halo" is a hello whenever.
+        if patterns is TIME_OF_DAY_GREETING and has_earlier_turns:
+            continue
         if _has(patterns, text):
             return route
     if _has(OFF_TOPIC, text) and not asks_about_money:
@@ -195,8 +219,9 @@ def route_question(
     question: str, has_earlier_turns: bool, own_ids: Iterable[uuid.UUID | None]
 ) -> Routed:
     """The path for one question. A fixed line is right whatever came before (advice is
-    refused in a follow-up too), so it's checked first. Holdings rows can't see earlier
-    turns, so a follow-up's holdings question goes to the agent, which can.
+    refused in a follow-up too), so it's checked first; a greeting is the one exception.
+    Holdings rows can't see earlier turns, so a follow-up's holdings question goes to the
+    agent, which can.
 
     Telegram remembers every turn since the last "Topik baru" (D37), so most Telegram
     questions arrive with earlier turns: checking them first sent everything to the agent.
@@ -204,9 +229,17 @@ def route_question(
     if names_another_account(question, own_ids):
         return Routed(Route.OTHER_ACCOUNT)
     text = unicodedata.normalize("NFKC", question).strip()
-    fixed = _fixed_route(text)
+    fixed = _fixed_route(text, has_earlier_turns)
     if fixed is not None:
         return Routed(fixed)
     if has_earlier_turns:
         return TO_AGENT
     return _holdings_route(text)
+
+
+def has_fixed_reply(text: str) -> bool:
+    """Whether the router answers this message with a fixed line (small talk, a refusal,
+    about Yosan), read as a first message. A bare amount's wait (entries/name_wait.py)
+    never takes such a message as the amount's name. Holdings questions don't count: a
+    name such as "servis motor" names a holding word too."""
+    return route_question(text, False, ()).route in FIXED_ROUTES

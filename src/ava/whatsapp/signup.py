@@ -10,6 +10,10 @@ refused sign-up leaves nothing.
 No name is kept. Telegram gives a name and a username; WhatsApp's profile name isn't read,
 so the admin's notice names the Yosan id alone. The phone number is kept as a connect
 keeps it (D71): only when WhatsApp gives it, and never shown to the admin.
+
+A chat WAHA knows no LID for yet signs nobody up (`no_lid`): no new account is keyed on a
+number. A LID chat whose number still keys an older account's row takes that account over
+instead of opening a second one (number_rows.py: adopt_number_row, bug hunt 115).
 """
 
 import uuid
@@ -27,7 +31,12 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.people.approvals import DEFAULT_TIME_ZONE
-from ava.whatsapp.connect import WhatsAppChat, find_chat_owner, is_on_another_account
+from ava.whatsapp.connect import (
+    WhatsAppChat,
+    find_chat_owner,
+    is_on_another_account,
+)
+from ava.whatsapp.number_rows import adopt_number_row, is_waiting_for_lid
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 
 # One sign-up at a time per phone (or per chat, when WhatsApp gives no phone), so two
@@ -40,6 +49,7 @@ class SignUpStatus(StrEnum):
     KNOWN = "known"  # the chat already belongs to an account: its acceptance is recorded
     TAKEN = "taken"  # this phone is on another account, which connects it with a code
     BLOCKED = "blocked"  # it belonged to a blocked person the purge deleted (D91)
+    NO_LID = "no_lid"  # WAHA knows no LID for this chat yet: nothing kept, send again later
 
 
 @dataclass(frozen=True)
@@ -71,10 +81,12 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
         raise StaleAgreementError
     chat = signing.chat
     await _take_turn(connection, chat)
-    owner = await find_chat_owner(connection, chat)
+    owner = await find_chat_owner(connection, chat) or await adopt_number_row(connection, chat)
     if owner is not None:
         await _accept(connection, owner, signing, now)
         return SignUp(SignUpStatus.KNOWN, owner)
+    if is_waiting_for_lid(chat):
+        return SignUp(SignUpStatus.NO_LID, None)  # no new account keyed on a number
     user_id = uuid.uuid4()
     if await is_on_another_account(connection, chat, user_id):
         return SignUp(SignUpStatus.TAKEN, None)

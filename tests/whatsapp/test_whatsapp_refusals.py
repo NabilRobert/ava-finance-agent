@@ -3,14 +3,16 @@
 reaching Ava's real limit takes more replies than the 20-a-minute send window allows."""
 
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import cast
 
 import pytest
 
 from whatsapp.answers import answer
+from whatsapp.chat_state import ChatState
 from whatsapp.context import ChatContext, voice_for
-from whatsapp.drafts import shown_draft
+from whatsapp.drafts import drop, shown_draft
+from whatsapp.name_wait import Sent
 
 
 @dataclass
@@ -20,10 +22,14 @@ class RefusingAva:
     async def ask(self, *_: object, **__: object) -> AsyncIterator[dict[str, object]]:
         yield {"type": "refused", "reason": self.reason}
 
+    async def draft(self, *_: object, **__: object) -> dict[str, object]:
+        return {"status": "refused", "reason": self.reason}
+
 
 @dataclass
 class Context:
     client: RefusingAva
+    state: ChatState = field(default_factory=ChatState)
 
 
 @pytest.mark.parametrize(
@@ -41,7 +47,8 @@ class Context:
 async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
-    assert await answer(context, "person", "how much on coffee?", voice) == getattr(voice.bot, line)
+    refused = await answer(context, "person", "how much on coffee?", voice, "whatsapp:ask:key")
+    assert refused == getattr(voice.bot, line)
 
 
 @pytest.mark.parametrize(
@@ -56,4 +63,21 @@ def test_a_refused_entry_gets_the_bots_line_for_its_reason(reason: str, line: st
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
     refused = {"status": "refused", "reason": reason}
-    assert shown_draft(context, "person", refused, voice, None) == [getattr(voice.bot, line)]
+    assert shown_draft(context, "person", refused, voice, Sent()) == [getattr(voice.bot, line)]
+
+
+async def test_batal_with_no_card_open_for_a_frozen_person_says_they_are_paused() -> None:
+    voice = voice_for("en")
+    context = cast(ChatContext, Context(RefusingAva("frozen")))
+    assert await drop(context, "person", voice, "whatsapp:draft:key") == [
+        voice.bot.frozen
+    ]  # not "nothing open"
+
+
+def test_any_other_422_from_ava_gets_a_reply_not_silence() -> None:
+    """FastAPI's validation answer names no status: the person still hears that nothing was
+    saved (bug hunt 115)."""
+    voice = voice_for("id")
+    context = cast(ChatContext, Context(RefusingAva("any")))
+    refused = {"detail": [{"type": "string_too_long", "loc": ["body", "text"]}]}
+    assert shown_draft(context, "person", refused, voice, Sent()) == [voice.own.not_read]

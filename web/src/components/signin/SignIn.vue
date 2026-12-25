@@ -12,6 +12,8 @@
 // Sign in never creates an account, by email or by Telegram: a Telegram login Yosan doesn't
 // know, from the Sign in way, opens the no-account screen (NoAccount), where Create uses the
 // login the server just verified. Without a choice, Telegram signs up as it always has (D35).
+// While Yosan has a WhatsApp number, the first screen also offers "Chat on WhatsApp", where
+// someone new signs up in the chat itself (D89).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -21,6 +23,7 @@ import { isNoAccount } from '@/lib/emailSignin'
 import { signinTokenFrom } from '@/lib/signin'
 import { keepSignInWay, keptSignInWay, type SignInWay } from '@/lib/signInWay'
 import type { TelegramLoginUser } from '@/lib/telegram'
+import { useWhatsAppGreeting } from '@/lib/whatsapp'
 import EmailCode from './EmailCode.vue'
 import LinkSignIn from './LinkSignIn.vue'
 import NoAccount from './NoAccount.vue'
@@ -55,6 +58,7 @@ const way = ref<SignInWay>(codeFor.value ? wayOf(codeFor.value) : keptSignInWay(
 watch(way, keepSignInWay)
 const shownWay = computed<SignInWay>(() => (hasChoice.value ? way.value : 'sign-in'))
 const hasTelegramNoAccount = ref(false) // Sign in's Telegram login is on no account
+const whatsappGreeting = useWhatsAppGreeting()
 
 function wayOf(step: CodeStep): SignInWay {
   return step.isSignUp ? 'sign-up' : 'sign-in'
@@ -168,7 +172,11 @@ function signIn(): void {
       />
     </div>
   </WelcomeLayout>
-  <SignInChoice v-else-if="shownWay === 'choose'" @choose="(chosen) => (way = chosen)" />
+  <SignInChoice
+    v-else-if="shownWay === 'choose'"
+    :whatsapp-greeting="whatsappGreeting"
+    @choose="(chosen) => (way = chosen)"
+  />
   <SignInWays
     v-else
     :bot-id="botId"
@@ -179,6 +187,7 @@ function signIn(): void {
     :is-telegram-ready="isReady"
     :start-email="lastEmail"
     :problem="problem"
+    :whatsapp-greeting="whatsappGreeting"
     @code-sent="codeSent"
     @signed-in="signedIn"
     @telegram="signIn"

@@ -3,16 +3,18 @@
 "HUBUNGKAN 482913" asks Ava whose code it is; Yosan answers with the account masked,
 "Reply YA", and WhatsApp's clauses (D90), and "YA" connects and accepts them. Ava keeps
 the code and who claimed it; the service only remembers that it asked, so the chat's "ya"
-connects rather than saves a draft.
+connects rather than saves a draft, and that the claim is held, so the newcomer guide asks
+for "ya" rather than "setuju" until it's finished or runs out.
 
 A chat no account has connected is shown the agreement instead, to sign up in the chat
 (signing_up.py, D89); connecting is for an account the person already has.
 """
 
-from ava_client.whatsapp import ConfirmationJson
+from ava_client.whatsapp import ClaimStatusName, ConfirmationJson
 from bot.agreement import terms_url
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import Sender
+from whatsapp.signing_up import wait_for_lid
 from whatsapp.words import Typed, Word
 
 GONE = 410
@@ -28,17 +30,30 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
     assert typed.code is not None  # read_word gives CONNECT only with a code
     context.state.take_agreement(sender.whatsapp_id)  # connecting, not signing up
     claimed = await context.whatsapp.claim(typed.code, sender.whatsapp_id, sender.phone)
-    if claimed.get("status") == "blocked":
-        return []  # a deleted blocked person's chat hears nothing (D91)
-    if claimed.get("status") == "taken":
-        return [voice.own.connect_taken]
+    refused = _refused(context, sender, voice, claimed.get("status"))
+    if refused is not None:
+        return refused
     if claimed.get("status") != "ask":
         limits.count_wrong_code(sender.whatsapp_id)
         return [_code_failed(context, voice)] if limits.may_answer_a_wrong_code() else []
     context.state.ask_to_connect(sender.whatsapp_id)
+    context.state.hold_claim(sender.whatsapp_id)
     yes = voice.word(Word.YES)
     question = voice.own.connect_ask.format(account=claimed["account"], yes=yes)
     return [f"{question}\n\n{_whatsapp_terms(context, voice, yes)}"]
+
+
+def _refused(
+    context: ChatContext, sender: Sender, voice: Voice, status: ClaimStatusName | None
+) -> list[str] | None:
+    """A claim Ava turned down for who the chat is, not for a wrong code; None otherwise."""
+    if status == "blocked":
+        return []  # a deleted blocked person's chat hears nothing (D91)
+    if status == "taken":
+        return [voice.own.connect_taken]
+    if status == "no_lid":
+        return wait_for_lid(context, sender, voice)  # the code stays free for a retry
+    return None
 
 
 def _whatsapp_terms(context: ChatContext, voice: Voice, yes: str) -> str:
@@ -51,6 +66,7 @@ def _whatsapp_terms(context: ChatContext, voice: Voice, yes: str) -> str:
 async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list[str]:
     """ "ya" after the question: connected, said in the account's own language."""
     context.state.forget_connect(sender.whatsapp_id)
+    context.state.drop_claim(sender.whatsapp_id)  # finished or gone: Ava holds it no more
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return [_code_failed(context, typed_in)]
@@ -66,9 +82,10 @@ def _code_failed(context: ChatContext, voice: Voice) -> str:
 
 
 async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] | None:
-    """A "ya" whose connect question the service forgot (a restart, or a message in
-    between) still finishes the connect while Ava holds this chat's claim; None when it
-    holds none."""
+    """A "ya" or "setuju" whose connect question the service forgot (a restart, or a message
+    in between) still finishes the connect while Ava holds this chat's claim; None when it
+    holds none. "setuju" too, or a chat that sent a code would open a second account."""
+    context.state.drop_claim(sender.whatsapp_id)  # finished or gone: Ava holds it no more
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return None

@@ -34,7 +34,8 @@ from ava.api.activity_models import (
     StepResponse,
     ThreadDetailsResponse,
 )
-from ava.metadata.tables import grades, requests, steps
+from ava.metadata.tables import grades, request_channels, requests, steps
+from ava.metadata.vocabulary import ChatChannel
 
 TAG_LENGTH = 6  # "3f2a6c": tells requests apart without naming anyone
 
@@ -50,6 +51,7 @@ class ActivityQuery:
     category: str | None = None  # one category, among requests that may show in full
     until: datetime | None = None  # started before this only; None: up to now
     before: RunCursor | None = None  # older than this request only; None: from the newest
+    channel: ChatChannel | None = None  # one channel's requests only; None: every channel
 
     @property
     def is_by_category(self) -> bool:
@@ -102,6 +104,8 @@ async def _request_rows(
         conditions.append(requests.c.user_id == query.user_id)
     if query.kind:
         conditions.append(requests.c.kind == query.kind)
+    if query.channel is not None:
+        conditions.append(request_channels.c.channel == query.channel)
     if query.only_problems:
         conditions.append(_problem())
     statement = (
@@ -243,6 +247,7 @@ def _response_of(
         started_at=row.started_at,
         latency_ms=None if row.latency_ms is None else round(row.latency_ms),
         trace_id=row.trace_id,
+        channel=row.channel,
         who=_tag(row.user_id),
         # Name and id, and the details, only where they may show (activity/details.py).
         person=found.people.get(row.user_id) if row.user_id else None,

@@ -99,7 +99,16 @@ export interface EntryList {
   is_truncated: boolean
 }
 
-export type DraftStatus = 'draft' | 'choose_amount' | 'not_an_entry' | 'sensitive_number' | 'unreadable' | 'refused'
+// needs_name and name_cancelled: a bare amount waiting for its name, and that wait ended (D112)
+export type DraftStatus =
+  | 'draft'
+  | 'choose_amount'
+  | 'not_an_entry'
+  | 'sensitive_number'
+  | 'unreadable'
+  | 'refused'
+  | 'needs_name'
+  | 'name_cancelled'
 
 export interface Draft {
   status: DraftStatus

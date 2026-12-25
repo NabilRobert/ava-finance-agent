@@ -30,6 +30,7 @@ from sqlalchemy import (
 
 from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import (
+    ChatChannel,
     DocumentType,
     ErrorType,
     GradedBy,
@@ -41,6 +42,7 @@ from ava.metadata.vocabulary import (
     RefusalReason,
     RequestKind,
     RequestStatus,
+    Route,
     StepKind,
     StepStatus,
 )
@@ -147,6 +149,37 @@ grades = Table(
     Column("score", Integer, nullable=True),  # the judge's 1-5; None for a fixed check
     *_bookkeeping_columns(),
     CheckConstraint("score IS NULL OR score BETWEEN 1 AND 5", name="score_one_to_five"),
+)
+
+# Where each request came in (migration 0069), for Yosan at work's channel tag. Its own
+# table, not a column on `requests`: the ingest freezes the columns of the tables it reads
+# (pipeline/ingest/run.py), so a new column there stops it, and the warehouse needs no
+# channel. Like grades, the ingest doesn't read it. A request with no row here has no known
+# channel: from before 0069 with no Ask exchange naming it, or started with no caller.
+request_channels = Table(
+    "request_channels",
+    metadata,
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("channel", _vocabulary(ChatChannel, "request_channel"), nullable=False),
+)
+
+# Which path Ask's router took for each question (D112): the daily count leaves small talk
+# out. Its own table for the reason request_channels is one (migration 0070).
+request_routes = Table(
+    "request_routes",
+    metadata,
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("route", _vocabulary(Route, "request_route"), nullable=False),
 )
 
 deletions = Table(

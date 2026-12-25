@@ -5,7 +5,10 @@ confirm them once the number is linked. Anything unexpected in a signed event fa
 than being guessed at, because a wrong sender writes to the wrong person's records.
 
 Only direct chats reach Yosan: `@c.us` and `@lid`. Its own messages, groups, broadcasts and
-channels are dropped here, so it can't loop or reply where others can read.
+channels are dropped here, so it can't loop or reply where others can read. So are messages
+that are neither text nor a photo (a sticker, a voice note, a contact card, a place), as the
+bot reads only text and photos: a contact card would put someone else's name and number in
+the person's Ask thread.
 
 Copied from the finance tracker (financed-the-tracker, tracker/channel/waha.py at f9482b5).
 Changed for Yosan: a photo's caption is its text, and media is fetched only on request
@@ -24,6 +27,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_exponential
 
+from ava.whatsapp.waha_lids import lid_from_answer
 from ava_client import JsonObject, json_object
 from whatsapp.gateway import (
     ChannelStopped,
@@ -52,6 +56,8 @@ HTTP_UNAUTHORIZED: Final = 401
 HTTP_NOT_FOUND: Final = 404
 HTTP_SERVER_ERROR: Final = 500
 SEND_ATTEMPTS: Final = 3  # The webhook waits on these, so they stay few.
+STICKER_MIMETYPE: Final = "image/webp"  # WhatsApp sends photos as JPEG; stickers are WebP
+CONTACT_CARD_START: Final = "BEGIN:VCARD"  # a card's text, if an engine puts it in `body`
 
 
 @dataclass(frozen=True)
@@ -97,6 +103,16 @@ class WahaGateway:
         pairing = await self._read_pairing(f"lids/pn/{quote(phone, safe='')}")
         lid = pairing.get("lid")
         return Sender(lid if isinstance(lid, str) and lid else chat_id, phone, chat_id)
+
+    async def lid_for_phone(self, phone: str) -> str | None:
+        """The LID WAHA pairs with the number now, or None when it knows none, read as `ava
+        whatsapp-rekey-numbers` reads it (ava/whatsapp/waha_lids.py). Raises httpx.HTTPError
+        when WAHA can't be asked, UnreadableLookupError for any other answer."""
+        response = await self.client.get(
+            f"{self.base_url}/api/{self.session}/lids/pn/{quote(phone, safe='')}",
+            headers=self._key(),
+        )
+        return lid_from_answer(response.status_code, response.content)
 
     async def send_text(self, to: str, text: str) -> None:
         """Marks the chat seen, as WAHA advises, then replies. Link previews stay off."""
@@ -201,7 +217,17 @@ def _is_photo_or_unknown(payload: JsonObject) -> bool:
     """With downloads off WAHA may still say the media's type: a voice note or a sticker is
     then ignored. With no type given, the media is treated as a photo."""
     mimetype = fields_or_empty(payload.get("media")).get("mimetype")
-    return not isinstance(mimetype, str) or mimetype.startswith("image/")
+    if not isinstance(mimetype, str):
+        return True
+    return mimetype.startswith("image/") and not mimetype.startswith(STICKER_MIMETYPE)
+
+
+def _is_card_or_place(payload: JsonObject, body: object) -> bool:
+    """A contact card (WAHA's `vCards`, or a card's text in the body) or a shared location."""
+    cards = payload.get("vCards")
+    has_cards = isinstance(cards, list) and cards != []
+    is_card_text = isinstance(body, str) and body.lstrip().upper().startswith(CONTACT_CARD_START)
+    return has_cards or is_card_text or bool(payload.get("location"))
 
 
 def _read_message(payload: JsonObject) -> IncomingMessage | None:
@@ -214,6 +240,8 @@ def _read_message(payload: JsonObject) -> IncomingMessage | None:
     if has_media and not _is_photo_or_unknown(payload):
         return None
     body = payload.get("body")
+    if _is_card_or_place(payload, body):
+        return None
     text = body if isinstance(body, str) and body.strip() else None
     sent_at = timestamp_of(payload["timestamp"])
     return IncomingMessage(message_id, chat_id, text, sent_at, has_media)

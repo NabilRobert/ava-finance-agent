@@ -30,6 +30,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
+from ava_client.channel import CallerChannel
 from web.routes.email import MAX_EMAIL_TYPED
 from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
@@ -115,6 +116,7 @@ class RunFilter(BaseModel):
     user_id: uuid.UUID | None = None  # one person's requests
     request_id: uuid.UUID | None = None  # one request by its id, for chasing a bug
     category: str | None = Field(default=None, max_length=40)
+    channel: CallerChannel | None = None  # one channel's requests; None: every channel
 
 
 class ActivityFilter(RunFilter):

@@ -77,6 +77,7 @@ from ava.api.signin import router as signin_router
 from ava.api.summaries import router as summaries_router
 from ava.api.terms_notice import router as terms_notice_router
 from ava.api.whatsapp import router as whatsapp_router
+from ava.api.whatsapp_rekey import router as whatsapp_rekey_router
 from ava.ask.answer import AskServices, Question, answer_stream, prepare
 from ava.ask.chat import Thread
 from ava.ask.judge import finish_judging
@@ -87,8 +88,10 @@ from ava.database.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.request.channel import note_channel
 from ava.request.gates import Admission
 from ava.request.request_fields import QuestionFields
+from ava.request.sensitive_names import answer_sensitive_names
 from ava.settings import AvaSettings
 from ava.sheet.queue import queue_running
 from ava.sheet.services import sheet_services
@@ -180,6 +183,7 @@ ROUTERS = (
     sheet_manage_router,
     sheet_entries_router,
     whatsapp_router,
+    whatsapp_rekey_router,
     reports_router,
     report_inbox_router,
 )
@@ -231,10 +235,12 @@ def create_app(
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))
+    app.middleware("http")(note_channel)
     # Every router behind the caller's key, so a new route fails closed; /health alone is
     # open, for compose's healthcheck.
     for each in ROUTERS:
         app.include_router(each, dependencies=[Depends(caller_only)])
     app.include_router(health_router)
     answer_problems(app)
+    answer_sensitive_names(app)
     return app

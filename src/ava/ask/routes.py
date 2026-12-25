@@ -17,7 +17,13 @@ from collections.abc import Mapping, Sequence
 
 from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
-from ava.ask.prompts import ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES, REFUSAL_LINES, ROWS_HEADING
+from ava.ask.prompts import (
+    ABOUT_YOSAN_LINES,
+    OTHER_ACCOUNT_LINES,
+    REFUSAL_LINES,
+    ROWS_HEADING,
+    SMALL_TALK_LINES,
+)
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
 from ava.ask.tools import AskDeps, look_up_holdings
 
@@ -29,6 +35,9 @@ FIXED_LINES: dict[Route, dict[str, str]] = {
     Route.ABOUT_WHAT: ABOUT_YOSAN_LINES["what"],
     Route.ABOUT_HOW: ABOUT_YOSAN_LINES["how"],
     Route.ABOUT_WHO: ABOUT_YOSAN_LINES["who"],
+    Route.GREETING: SMALL_TALK_LINES["greeting"],
+    Route.THANKS: SMALL_TALK_LINES["thanks"],
+    Route.NO_WORDS: SMALL_TALK_LINES["no_words"],
 }
 
 

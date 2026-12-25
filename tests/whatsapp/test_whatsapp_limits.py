@@ -1,19 +1,53 @@
-"""WhatsApp's own pace (D70): replies wait under 20 a minute, everyone together, and strangers
-get half of that, not the bot's Telegram numbers (D67)."""
+"""WhatsApp's own pace (D70): replies wait under 20 a minute, everyone together, a second
+apart in one chat, and one chat gets at most half the minute; strangers get half of that
+too, not the bot's Telegram numbers (D67)."""
+
+import asyncio
 
 import pytest
 
-from whatsapp.limits import ALL_STRANGERS, REPLIES_PER_MINUTE, ChatLimits, ReplyPace
+from whatsapp.limits import (
+    ALL_STRANGERS,
+    CHAT_SHARE_PER_MINUTE,
+    CHAT_WINDOW_SECONDS,
+    REPLIES_PER_MINUTE,
+    ChatLimits,
+    ReplyPace,
+)
+
+# A flood that just fits one chat's share of the minute: the minute's windows run on real
+# time, so one more would make the test wait a real minute.
+FLOOD_REPLIES = CHAT_SHARE_PER_MINUTE
 
 
 class Waited(Exception):
     """Stops the pace's wait, so the test sees how long it would have slept."""
 
 
+class FakeClock:
+    """The per-chat windows' clock: a sleep moves it on and lets other tasks run."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+        self.waits: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    async def sleep(self, seconds: float) -> None:
+        self.waits.append(seconds)
+        self.now += seconds
+        await asyncio.sleep(0)
+
+
+def _chat(number: int) -> str:
+    return f"chat-{number}@lid"
+
+
 async def test_replies_under_the_pace_go_at_once() -> None:
     pace = ReplyPace()
-    for _ in range(REPLIES_PER_MINUTE):
-        await pace.wait_for_room()
+    for number in range(REPLIES_PER_MINUTE):
+        await pace.wait_for_room(_chat(number))
 
 
 async def test_the_reply_past_the_pace_waits_for_the_minute_to_open() -> None:
@@ -24,11 +58,62 @@ async def test_the_reply_past_the_pace_waits_for_the_minute_to_open() -> None:
         raise Waited
 
     pace = ReplyPace(sleep=sleep)
-    for _ in range(REPLIES_PER_MINUTE):
-        await pace.wait_for_room()
+    for number in range(REPLIES_PER_MINUTE):
+        await pace.wait_for_room(_chat(number))
     with pytest.raises(Waited):
-        await pace.wait_for_room()
+        await pace.wait_for_room(_chat(REPLIES_PER_MINUTE))
     assert 55 < waits[0] <= 60
+
+
+async def test_replies_to_one_chat_go_a_second_apart() -> None:
+    clock = FakeClock()
+    pace = ReplyPace(sleep=clock.sleep, clock=clock)
+    for _ in range(3):
+        await pace.wait_for_room(_chat(1))
+    assert clock.waits == [CHAT_WINDOW_SECONDS, CHAT_WINDOW_SECONDS]
+
+
+async def test_one_chats_flood_does_not_hold_up_another_chats_reply() -> None:
+    """The flooding chat's replies go a second apart, so the other chat's reply, written
+    meanwhile, goes out next rather than after the whole flood (which, past the shared
+    minute, meant waiting about 60 s)."""
+    clock = FakeClock()
+    pace = ReplyPace(sleep=clock.sleep, clock=clock)
+    sent: list[str] = []
+
+    async def flood() -> None:
+        for _ in range(FLOOD_REPLIES):
+            await pace.wait_for_room(_chat(1))
+            sent.append("flood")
+
+    async def other() -> None:
+        await pace.wait_for_room(_chat(2))
+        sent.append("other")
+
+    await asyncio.gather(flood(), other())
+    assert sent.index("other") <= 1
+    assert max(clock.waits) <= CHAT_WINDOW_SECONDS
+
+
+async def test_a_chat_past_its_share_of_the_minute_waits_and_another_chat_goes_at_once() -> None:
+    """One chat replying a second apart can't fill the shared minute and hold up everyone
+    else for about 40 s (bug hunt 115)."""
+    clock = FakeClock()
+    refused: list[str] = []
+
+    async def sleep(seconds: float) -> None:
+        if seconds > CHAT_WINDOW_SECONDS:  # a wait for a minute's window, not the second's
+            refused.append("waited")
+            raise Waited
+        await clock.sleep(seconds)
+
+    pace = ReplyPace(sleep=sleep, clock=clock)
+    for _ in range(CHAT_SHARE_PER_MINUTE):
+        await pace.wait_for_room(_chat(1))
+    with pytest.raises(Waited):
+        await pace.wait_for_room(_chat(1))  # past its share: waits for its own minute
+    await pace.wait_for_room(_chat(2))  # the shared minute still has room
+    assert refused == ["waited"]
 
 
 def test_the_hours_too_many_notice_is_kept_while_the_strangers_share_is_full() -> None:

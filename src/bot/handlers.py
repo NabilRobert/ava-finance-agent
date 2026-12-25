@@ -6,13 +6,15 @@ is let in at once (open sign-up, D78); the admin, and only the admin, is told
 (bot/decisions.py). An approved person's message is read into a draft entry;
 if it isn't an entry, it is asked as a question and the answer streams into
 one message. A photo with a caption drafts its entry and is attached when the
-person saves it. Nothing is saved without a ✅.
+person saves it; one captioned with only an amount waits for its name with it
+(bot/name_wait_photos.py). Nothing is saved without a ✅.
 
 The chat is the person's Ask thread, the same one the web shows (D37): every message
 reaches Ava with the `telegram` channel, so Ava remembers the thread and keeps each
 exchange, and `/new` starts her memory afresh.
 """
 
+import html
 import math
 import re
 
@@ -21,7 +23,9 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
+from ava.parsing.typed_words import is_help_word
 from ava.people.businesses import INVITE_TOKEN_BYTES
+from ava_client.whatsapp import WhatsAppConnectionJson
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
@@ -33,9 +37,10 @@ from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.frozen import is_frozen, is_frozen_response
 from bot.lines import Lines
+from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
-from bot.whatsapp_connect import connect_button
+from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 # A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
@@ -75,10 +80,36 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         await message.answer(**sendable(layout.welcome(replies.lines_for(message.from_user))))
 
 
+def _is_help_word(text: str | None) -> bool:
+    """The help word typed alone, read as WhatsApp reads it (ava/parsing/typed_words.py):
+    Yosan's fixed replies to a greeting or thanks point to it (D112, ava/ask/prompts.py).
+    `text` is None for a message with no text, such as a photo with no caption."""
+    return text is not None and is_help_word(text)
+
+
+def _bold(text: str) -> str:
+    return f"<b>{text}</b>"
+
+
+async def _reply_to_name_wait(message: Message, status: object, lines: Lines) -> bool:
+    """D112: a bare amount is asked its name, and "batal" ends that wait. True if replied."""
+    if status == "needs_name":
+        typed = message.text if message.text is not None else message.caption  # a photo's
+        question = replies.name_question(typed or "", lines, _bold, html.escape)
+        await message.answer(question, parse_mode="HTML")
+        return True
+    if status == "name_cancelled":
+        await message.answer(lines.name_wait_cancelled)
+        return True
+    return False
+
+
 async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     """Shows a draft with its buttons, or says why there is none. True if a draft was shown."""
     lines = replies.lines_for(message.from_user)
     status = draft.get("status")
+    if await _reply_to_name_wait(message, status, lines):
+        return False
     if status in ("draft", "choose_amount"):
         buttons = replies.draft_buttons(draft, lines)
         await message.answer(reply_markup=buttons, **sendable(layout.draft_card(draft, lines)))
@@ -99,6 +130,7 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
 async def entry_from_text(message: Message, context: BotContext, user_id: str, text: str) -> None:
     """The text as an entry's draft, or as a question when it isn't one."""
     draft = await context.client.draft(user_id, text, CHANNEL)
+    settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
         await stream_answer(message, context.client, user_id, text)
         return
@@ -124,8 +156,10 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     # answer (a tap ends a wait the same way, bot/typed_waits.py).
     await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
+    file_id = message.photo[-1].file_id  # the largest size
+    settle_waiting_photo(context, user_id, draft, file_id)  # only an amount: it waits
     if await _reply_to_draft(message, draft):
-        context.photos[str(draft["draft_id"])] = message.photo[-1].file_id  # the largest size
+        context.photos[str(draft["draft_id"])] = file_id
 
 
 async def on_delete(message: Message, context: BotContext) -> None:
@@ -140,10 +174,16 @@ async def on_delete(message: Message, context: BotContext) -> None:
     await approved_user(message.from_user, message, context)  # says why not
 
 
-async def on_help(message: Message) -> None:
-    """`/help`: what the bot does and its commands, for people already let in."""
-    help_message = layout.help_message(replies.lines_for(message.from_user))
-    await message.answer(**sendable(help_message))
+async def on_help(message: Message, context: BotContext, user_id: str) -> None:
+    """`/help`: what the bot does and its commands, for people already let in, and that Yosan
+    is on WhatsApp too while it has a number."""
+    lines = replies.lines_for(message.from_user)
+    whatsapp = whatsapp_too(await read_connection(context, user_id), lines, "help")
+    # No preview card for the wa.me link: the help is a list, not an invitation.
+    await message.answer(
+        **sendable(layout.help_message(lines, whatsapp)),
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
 
 
 async def on_new_topic(message: Message, context: BotContext, user_id: str) -> None:
@@ -157,29 +197,33 @@ async def on_new_topic(message: Message, context: BotContext, user_id: str) -> N
         await message.answer(lines.frozen)
 
 
-async def _web_buttons(
-    context: BotContext, user_id: str, code: str, lines: Lines
+def _web_buttons(
+    code: str, connection: WhatsAppConnectionJson | None, lines: Lines
 ) -> InlineKeyboardMarkup:
     """Copy code, and under it Connect WhatsApp when there is one to offer."""
     rows = replies.copy_code_button(code, lines).inline_keyboard
-    whatsapp = await connect_button(context, user_id, lines)
+    whatsapp = connect_button(connection, lines)
     if whatsapp is not None:
         rows = [*rows, *whatsapp.inline_keyboard]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 async def on_web(message: Message, context: BotContext, user_id: str) -> None:
-    """A one-time link and code that sign this person in on the web app (D30, 2.2), and a
-    button to connect WhatsApp while it's on and not yet connected (D71).
+    """A one-time link and code that sign this person in on the web app (D30, 2.2), and,
+    while Yosan has a WhatsApp number, its chat link, with a button to connect it until
+    connected (D71).
 
     Protected: Telegram won't let it be forwarded, saved or copied as a message, so it
     stays in this chat. Another device sends /web from there."""
     link = await context.client.signin_link(user_id)
     lines = replies.lines_for(message.from_user)
+    connection = await read_connection(context, user_id)
+    text = replies.signin_link(context.web_url, link, lines)
+    whatsapp = whatsapp_too(connection, lines, "web")
     await message.answer(
-        replies.signin_link(context.web_url, link, lines),
+        text if whatsapp is None else f"{text}\n\n{whatsapp}",
         parse_mode=None,
-        reply_markup=await _web_buttons(context, user_id, link.code, lines),
+        reply_markup=_web_buttons(link.code, connection, lines),
         protect_content=True,
         # Telegram would open the link to draw a preview; the page needs the code anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),
@@ -209,6 +253,7 @@ def messages_router() -> Router:
     approved.message(Command("web"))(on_web)
     approved.message(Command("new"))(on_new_topic)
     approved.message(Command("summary"))(on_summary)
+    approved.message(F.text.func(_is_help_word), StateFilter(None))(on_help)
     # Not an unknown command: "/foo" gets no reply, as before, not a check of who sent it.
     approved.message(F.text, ~F.text.startswith("/"), StateFilter(None))(on_text)
     approved.message(F.photo)(on_photo)
