@@ -33,6 +33,7 @@ export const LONG = {
   category: 'Langganan Aplikasi Streaming Keluargaku',
   entryName: 'Bayar cicilan rumah subsidi bulan Desember',
   amount: 987_654_321, // Rp 987.654.321, under the Rp 1.000.000.000 entry cap
+  business: 'Toko Kelontong Sumber Rejeki Abadi Nusantara Jaya',
 }
 
 /** Every px font size in the page's stylesheets, and the root size that rem and em follow,
@@ -131,4 +132,23 @@ export async function showWhatsAppConnected(page: Page): Promise<void> {
     if (route.request().method() !== 'GET') return route.continue()
     return route.fulfill({ json: { is_on: true, connected_at: new Date().toISOString() } })
   })
+}
+
+/** The admin's business, with a long name, made through the page's API (an admin's is
+ * approved as it is made), then chosen in the header's switch so every page shows it. The
+ * choice isn't kept over a reload, so later pages must open from the bar or More. */
+export async function showLongBusiness(page: Page): Promise<void> {
+  await page.evaluate(async (name) => {
+    const me = (await (await fetch('/api/me')).json()) as { csrf_token: string }
+    const mine = (await (await fetch('/api/businesses')).json()) as { businesses: unknown[] }
+    if (mine.businesses.length > 0) return
+    await fetch('/api/businesses', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-CSRF-Token': me.csrf_token },
+      body: JSON.stringify({ name }),
+    })
+  }, LONG.business)
+  await page.goto('/')
+  await page.locator('[data-test=scope-switch]:visible').last().click()
+  await page.getByRole('dialog').getByRole('button', { name: LONG.business }).click()
 }

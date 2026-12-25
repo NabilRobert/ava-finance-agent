@@ -14,7 +14,7 @@ export interface Frame {
   innerHeight: number
   bar: { left: number; width: number; bottom: number } | null // null: no bottom bar shown
   wide: string[] // what sticks out, when the page is too wide
-  cut: string[] // what runs past the screen's edge but is clipped (a page opened from More)
+  cut: string[] // what runs past the screen's edge, clipped where no one can scroll to it
 }
 
 const SLACK_PX = 1 // sub-pixel rounding
@@ -29,7 +29,7 @@ interface FrameWindow {
 
 /** Installed in every page before `installFrameReader` (init scripts, so the page's CSP
  * allows them; each is one function, so Playwright can send it whole): `__findWide` names
- * what makes the page too wide, `__findCut` what runs past the screen's edge but is clipped.
+ * what makes the page too wide, `__findCut` what runs past the screen's edge where no scroll box can reach it.
  * Each names the first element in a chain that sticks out, whose parent still fits. */
 export function installFrameFinders(): void {
   const store = window as unknown as FrameWindow
@@ -46,11 +46,14 @@ export function installFrameFinders(): void {
     const classes = (el.getAttribute('class') ?? '').slice(0, 80)
     return `${el.tagName.toLowerCase()}[${where}] ${Math.round(box.width)}px at ${Math.round(box.left)} "${text}" .${classes}`
   }
-  // Nothing of its own scrolls or clips it: only main (a page opened from More clips its
-  // slide-in) stands between it and the screen's edge.
-  const isCutByPage = (el: Element): boolean => {
-    for (let up = el.parentElement; up && up.tagName !== 'MAIN'; up = up.parentElement) {
-      if (getComputedStyle(up).overflowX !== 'visible') return false
+  // A box that scrolls sideways lets a person reach what runs past the screen, and one that
+  // ends its text in "…" (truncate) cuts it on purpose; one that only clips (a page opened
+  // from More, the sign-in layout) hides it for good.
+  const isUnreachable = (el: Element): boolean => {
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      const style = getComputedStyle(up)
+      if (style.overflowX === 'auto' || style.overflowX === 'scroll') return false
+      if (style.textOverflow === 'ellipsis') return false
     }
     return true
   }
@@ -60,7 +63,11 @@ export function installFrameFinders(): void {
       Array.from(document.querySelectorAll('body *')).filter((el) => !el.closest('nav.fixed') && firstOut(el, client)),
     )
   store.__findCut = (client) =>
-    named(Array.from(document.querySelectorAll('main *')).filter((el) => firstOut(el, client) && isCutByPage(el)))
+    named(
+      Array.from(document.querySelectorAll('body *')).filter(
+        (el) => !el.closest('nav.fixed') && firstOut(el, client) && isUnreachable(el),
+      ),
+    )
 }
 
 /** Installed after `installFrameFinders`: `__readFrame` measures a frame; `__frames` records

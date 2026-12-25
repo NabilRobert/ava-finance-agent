@@ -77,11 +77,15 @@ with the zoom: that was the report it guards (Account on a Samsung phone, larger
    text). `fillForWidths` gives the person data at the app's limits: 40-character kind and
    category names, one without a space, and Rp 987.654.321.
 2. **The walk.** Each page is opened as a person opens it, from the bar or from More, with
-   every answer from Yosan slowed by 400ms so the loading state shows.
+   every answer from Yosan slowed by 400ms so the loading state shows. The admin walks the
+   admin pages, then a business's pages with a long business name in the header's switch
+   (`showLongBusiness`).
 3. **The measure.** `web/e2e/support/fit.ts` records a frame on every animation frame while
    the page opens (`startFrames`, `stopFrames`), and one once it has settled
    (`settle`: no request for 300ms, finite animations done). Each frame must be no wider than
    the screen, not zoomed out, with the bar across the screen at its foot (`problemsIn`).
+   Once settled, nothing may run past the screen's edge where no scroll box reaches it: a
+   page opened from More and the sign-in layout clip, so the page itself would not widen.
    The page's last link or button must scroll clear of the bar and take a trial tap.
    A failure names the element that sticks out, and attaches a screenshot.
 

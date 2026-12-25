@@ -13,6 +13,7 @@ import {
   TEXT_SCALES,
   fillForWidths,
   phoneContext,
+  showLongBusiness,
   showWhatsAppConnected,
   type PhoneSize,
 } from '../support/phone'
@@ -37,6 +38,8 @@ const PERSON_PAGES = [
   '/more',
 ]
 const ADMIN_PAGES = ['/admin', '/admin/activity', '/admin/activity/logs', '/admin/reports']
+// A business's pages carry its name in the header's switch on a phone.
+const BUSINESS_PAGES = ['/', '/entries', '/add', '/ask', '/insights']
 
 // The guard: the narrowest phone at the browser's text size and at the largest, and a common
 // iPhone in between. PHONE_FIT_ALL=1 runs every size at every text size.
@@ -157,6 +160,22 @@ for (const { size, textScale } of RUNS) {
       await expectHome(page)
       await slowYosanDown(page)
       await walk(page, ADMIN_PAGES, testInfo)
+      await context.close()
+    })
+
+    test("a business's pages fit, with its long name in the header", async ({ browser, stack, yosan }, testInfo) => {
+      const context = await phoneContext(browser, stack.web, size, textScale)
+      const page = await context.newPage()
+      const admin = { ...yosan.newPerson(), telegramId: ADMIN_TELEGRAM_ID, name: LONG.name }
+      await yosan.telegramAccount(admin)
+      await openChoice(page, 'sign-in')
+      await useTelegram(page, yosan, admin)
+      await expectHome(page)
+      await showLongBusiness(page)
+      await slowYosanDown(page)
+      await walk(page, BUSINESS_PAGES, testInfo)
+      // Still the business: a page opened by its address would have dropped back to Personal.
+      await expect(page.locator('[data-test=scope-switch]:visible').last()).toContainText(LONG.business.slice(0, 4))
       await context.close()
     })
   })
