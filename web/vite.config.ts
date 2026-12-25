@@ -19,6 +19,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['tests/setup.ts'],
+    // Only the vitests: e2e/specs/*.spec.ts are Playwright's, run by `npm run e2e`.
+    include: ['tests/**/*.test.ts'],
     // Vitest blanks CSS by default; tests read the theme files (theme.test.ts) and style.css's
     // screen-height variants (signInFits.test.ts) as text.
     css: { include: [/theme-\w+\.css/, /\/style\.css/] },

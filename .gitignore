@@ -57,6 +57,9 @@ logs/
 
 # The web app (web/)
 node_modules/
+# Playwright's traces and reports from `npm run e2e`
+web/e2e/results/
+web/playwright-report/
 
 # Terraform: the state and variable files name the Google Cloud project
 .terraform/
