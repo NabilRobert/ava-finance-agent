@@ -46,6 +46,7 @@ STATIC_DIR = REPO_ROOT / "web" / "dist"  # `vite build` writes it; `npm run e2e`
 # Cloudflare's published always-pass site key, so the page draws its (stubbed) widget.
 TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA"
 READY = "E2E READY"
+ROLES_LOCK_KEY = 7_340_001  # any number of our own; only the stacks take this lock
 
 
 def free_port() -> int:
@@ -58,7 +59,15 @@ async def create_database() -> str:
     """A database of its own, as the pytest template is made (tests/conftest.py)."""
     name = f"e2e_{uuid.uuid4().hex[:8]}"
     roles_sql = (REPO_ROOT / "ops" / "db" / "roles.sql").read_text(encoding="utf-8")
-    await run_as_admin(roles_sql, f'CREATE DATABASE "{name}" OWNER ava_owner')
+    # Roles are the whole server's, not one database's: two workers starting at once on CI's
+    # fresh server both saw no ava_owner and both created it, and one failed on pg_authid's
+    # unique name. The lock lines them up; it is the connection's, so it goes when it closes.
+    await run_as_admin(
+        f"SELECT pg_advisory_lock({ROLES_LOCK_KEY})",
+        roles_sql,
+        f"SELECT pg_advisory_unlock({ROLES_LOCK_KEY})",
+        f'CREATE DATABASE "{name}" OWNER ava_owner',
+    )
     extensions_sql = (REPO_ROOT / "ops" / "db" / "extensions.sql").read_text(encoding="utf-8")
     await run_as_admin(extensions_sql, database=name)
     config = Config(str(REPO_ROOT / "alembic.ini"))
