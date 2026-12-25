@@ -103,7 +103,9 @@ in the admin walk, since its chip sits near the screen's edge only at some.
      its width is judged: it must not be wider than the box it lands in;
    - no element and no text spills out of the nearest box with a visible edge (a card, a
      confirm box, a button: a border or a background), even on screen. Menus and badges placed
-     over the page (absolute or fixed) may;
+     over the page (absolute or fixed) may. While an animation moves the content, or its box,
+     or a block around both (a page sliding in from More), this waits for the settled frame:
+     moving together can't open a gap, but WebKit has measured one mid-slide;
    - the bar (`[data-test=bottom-bar]`) is `position: fixed`, spans the screen, and sits at its
      foot. A signed-in page must show it.
 
