@@ -11,11 +11,11 @@ and spacing aside, so "ya ampun mahal" is an entry, not a yes.
 """
 
 import re
-import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
+from ava.parsing.typed_words import CANCEL_WORDS, HELP_WORDS, normal_word
 from ava.whatsapp.connect import CONNECT_WORD
 from bot.language import Language
 
@@ -40,9 +40,9 @@ class Word(StrEnum):
 WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     Word.YES: {"id": ("ya", "iya", "y", "simpan"), "en": ("yes", "save"), "ja": ("はい", "保存")},
     Word.EDIT: {"id": ("ubah", "ganti"), "en": ("edit", "change"), "ja": ("変更", "修正")},
-    Word.CANCEL: {"id": ("batal",), "en": ("cancel",), "ja": ("取消", "キャンセル")},
+    Word.CANCEL: CANCEL_WORDS,  # shared with Ava's bare-amount wait (D112)
     Word.WEB: {"id": ("web",), "en": ("web",), "ja": ("ウェブ", "web")},
-    Word.HELP: {"id": ("bantuan",), "en": ("help",), "ja": ("ヘルプ",)},
+    Word.HELP: HELP_WORDS,  # shared with Telegram and the small-talk lines (D112)
     # Yosan fills this word in for the person (Ava's connect message), so it comes from there.
     Word.CONNECT: {"id": (CONNECT_WORD.lower(),), "en": ("connect",), "ja": ("接続",)},
     Word.AGREE: {"id": ("setuju",), "en": ("agree", "i agree"), "ja": ("同意", "同意する")},
@@ -72,11 +72,6 @@ class Typed:
     code: str | None = None
 
 
-def _normal(text: str) -> str:
-    """Full-width letters folded (NFKC), lower case, edge spaces and a final ! or . gone."""
-    return unicodedata.normalize("NFKC", text).strip().lower().rstrip("!.。！").strip()
-
-
 def _find(text: str) -> tuple[Word, Language] | None:
     for word, by_language in WORDS.items():
         for language, spellings in by_language.items():
@@ -89,7 +84,7 @@ def read_word(text: str | None) -> Typed | None:
     """The word this message is, or None for anything else (an entry or a question)."""
     if text is None:
         return None
-    normal = _normal(text)
+    normal = normal_word(text)
     head, _, rest = normal.partition(" ")
     found = _find(head)
     if found is not None and found[0] is Word.CONNECT:
