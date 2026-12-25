@@ -3,6 +3,7 @@ its name, amount or category through the route Telegram's buttons use; "ya" save
 
 from sqlalchemy import Row, func, select
 
+from ava.content.category_tables import custom_categories
 from ava.content.tables import entry_drafts, ledger_entries
 from bot import replies
 from bot.category_lines import ID as CATEGORY_ID
@@ -161,3 +162,13 @@ async def test_jadi_before_an_amount_changes_only_the_amount(databases: Database
     await _edited(databases, "kopi 35rb", "jadi 25rb")
     [(name, amount, category)] = await _saved(databases)
     assert (name.lower(), amount, category) == ("kopi", 25000, "Makan")
+
+
+async def test_three_and_a_superscript_two_files_under_the_second_category(
+    databases: Databases,
+) -> None:
+    await _edited(databases, "kopi 35rb", "3 \u00b2")
+    [(_, _, category)] = await _saved(databases)
+    assert category == "Transport"
+    async with databases.owner.connect() as connection:
+        assert list(await connection.execute(select(custom_categories))) == []  # none made

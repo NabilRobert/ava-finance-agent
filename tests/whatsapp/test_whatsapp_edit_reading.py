@@ -90,6 +90,30 @@ def test_a_filler_alone_is_not_dropped_into_an_empty_edit() -> None:
     assert _read("jadi") == "not_read"
 
 
+@pytest.mark.parametrize(
+    ("value", "category"),
+    [
+        ("\u00b2", "Transport"),
+        ("\u2460", "Makan"),
+        ("\uff12", "Transport"),
+        ("\u0662", "Transport"),
+    ],
+)
+def test_three_and_a_number_like_character_picks_its_whole_value_on_the_list(
+    value: str, category: str
+) -> None:
+    # "²" is a digit to isdigit, which int() refuses: this also guards the isdecimal check.
+    assert _read(f"3 {value}") == EditReading({"category": category})
+
+
+@pytest.mark.parametrize("value", ["\u00bd", "\u0f2b", "1000", "12 34", "\u216b", "9" * 4400])
+def test_three_and_a_number_that_is_no_list_item_is_off_the_list_not_a_new_name(
+    value: str,
+) -> None:
+    # "½", Tibetan one and a half, too long, two numbers, Roman twelve.
+    assert _read(f"3 {value}") == "off_list"
+
+
 def test_a_correction_splits_name_before_the_amount_and_category_after() -> None:
     assert _read("Kopi Latte 25rb makanan") == EditReading(
         {"transaction_name": "Kopi Latte", "amount_minor": 25000, "category": "Makan"}

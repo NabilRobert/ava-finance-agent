@@ -15,6 +15,7 @@ one ("25") comes back as the choices to pick from.
 """
 
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final, Literal
@@ -92,11 +93,6 @@ def _field(number: str, value: str, currency: Currency, categories: tuple[str, .
         return _amount(parse_amount_in(value, currency)) if value else "amount_not_read"
     if not value:
         return "no_category"
-    position = read_choice_number(value)
-    if position is not None:
-        return _listed(position, categories)
-    if value.isdecimal():
-        return "off_list"  # a number too long to be on any list
     return _category(value, categories)
 
 
@@ -122,11 +118,37 @@ def _listed(number: int, categories: tuple[str, ...]) -> Reading:
     return EditReading({"category": categories[number - 1]})
 
 
-def _category(value: str, categories: tuple[str, ...]) -> EditReading:
+def _category(value: str, categories: tuple[str, ...]) -> Reading:
+    """A category by its number on the list, its name, or a new name to offer. Something
+    made only of digits or number-like characters is never offered as a name: it picks
+    the list's item, or is off the list."""
+    if _is_number_like(value):
+        position = _list_position(value)
+        return "off_list" if position is None else _listed(position, categories)
     known = known_category(value, categories)
     if known is None:
         return EditReading({}, new_category=value)
     return EditReading({"category": known})
+
+
+def _is_number_like(value: str) -> bool:
+    """Only digits and number-like characters ("12", "²", "½", "①"), spaces aside: Unicode's
+    number categories (Nd, Nl, No)."""
+    characters = "".join(value.split())
+    return all(unicodedata.category(character).startswith("N") for character in characters)
+
+
+def _list_position(value: str) -> int | None:
+    """The list item a number-like `value` names: a short decimal number of any script, or
+    one character whose value is whole ("²" and "①" are 2 and 1). None for anything else,
+    such as "½" or a number too long for any list."""
+    position = read_choice_number(value)
+    if position is not None or len(value) != 1:
+        return position
+    worth = unicodedata.numeric(value, None)  # None: no numeric value at all
+    if worth is None or not worth.is_integer():
+        return None
+    return int(worth)
 
 
 def known_category(value: str, categories: tuple[str, ...]) -> str | None:
