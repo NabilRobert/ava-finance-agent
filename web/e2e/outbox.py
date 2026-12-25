@@ -54,6 +54,7 @@ class Bot:
 
 class TelegramBody(BaseModel):
     telegram_id: int
+    name: str | None = None  # None: the stack's Telegram name, "Tester"
 
 
 class ConnectBody(BaseModel):
@@ -66,6 +67,7 @@ class EmailPersonBody(BaseModel):
     telegram_id: int
     email: str
     password: str | None = None  # None: code sign-in only
+    name: str | None = None  # None: the stack's Telegram name, "Tester"
 
 
 class CodeAnswer(BaseModel):
@@ -87,11 +89,12 @@ class PersonAnswer(BaseModel):
     user_id: str
 
 
-async def let_in(bot: Bot, telegram_id: int) -> uuid.UUID:
+async def let_in(bot: Bot, telegram_id: int, name: str | None = None) -> uuid.UUID:
     """Registered as the bot registers someone who accepted, then approved and set up."""
     login = signed_login(telegram_id)
+    first_name = name or str(login["first_name"])
     person = await bot.ava.person(
-        telegram_id, str(login["first_name"]), str(login["username"]), Accepting(CURRENT_VERSION)
+        telegram_id, first_name, str(login["username"]), Accepting(CURRENT_VERSION)
     )
     if person.user_id is None:
         raise HTTPException(status_code=500, detail=f"Ava registered no one for {telegram_id}")
@@ -182,11 +185,11 @@ def outbox_app(bot: Bot) -> FastAPI:
 
     @app.post("/people/telegram")
     async def telegram_person(body: TelegramBody) -> PersonAnswer:
-        return PersonAnswer(user_id=str(await let_in(bot, body.telegram_id)))
+        return PersonAnswer(user_id=str(await let_in(bot, body.telegram_id, body.name)))
 
     @app.post("/people/email")
     async def email_person(body: EmailPersonBody) -> PersonAnswer:
-        user_id = await let_in(bot, body.telegram_id)
+        user_id = await let_in(bot, body.telegram_id, body.name)
         await add_email(bot, user_id, body)
         return PersonAnswer(user_id=str(user_id))
 

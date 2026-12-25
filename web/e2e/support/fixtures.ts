@@ -18,7 +18,7 @@ const FIRST_TEST_TELEGRAM_ID = 7_000_000
 export interface Person {
   telegramId: number
   email: string
-  name: string // the Telegram first name the page shows
+  name: string // the first name the page shows: the stack's "Tester" unless a journey picks one
   handle: string // the @username the page shows beside it
 }
 
@@ -74,10 +74,15 @@ function yosanOn(stack: StackUrls): Yosan {
       }
     },
     telegramAccount: async (person) => {
-      await call(stack, '/people/telegram', { telegram_id: person.telegramId })
+      await call(stack, '/people/telegram', { telegram_id: person.telegramId, name: person.name })
     },
     emailAccount: async (person, password) => {
-      await call(stack, '/people/email', { telegram_id: person.telegramId, email: person.email, password })
+      await call(stack, '/people/email', {
+        telegram_id: person.telegramId,
+        email: person.email,
+        password,
+        name: person.name,
+      })
     },
     codeTo: async (email) => {
       const answer = await call<{ code: string }>(stack, `/code?to=${encodeURIComponent(email)}`)
