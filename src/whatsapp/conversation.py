@@ -95,8 +95,7 @@ async def _answer_to_a_question(
     shown = _accepting(context, sender, typed)
     if shown is None:
         return None
-    # "ya" or "setuju" finishes a connect Ava still holds before it signs up, so a chat that
-    # sent a code never opens a second account (bug hunt 112).
+    # "setuju" too, so a chat that sent a code never opens a second account (bug hunt 112).
     connected = await connecting.confirm_held_claim(context, sender)
     if connected is not None:
         return connected
@@ -105,10 +104,6 @@ async def _answer_to_a_question(
 
 def _is_yes(typed: Typed | None) -> bool:
     return typed is not None and typed.word is Word.YES
-
-
-def _finishes_a_held_connect(typed: Typed | None) -> bool:
-    return typed is not None and typed.word in (Word.YES, Word.AGREE)
 
 
 def _accepting(context: ChatContext, sender: Sender, typed: Typed | None) -> AgreementShown | None:
@@ -130,7 +125,7 @@ async def _not_connected(
     hears nothing and uses no share."""
     if status == "declined":
         return []
-    if _finishes_a_held_connect(typed):
+    if typed is not None and typed.word in (Word.YES, Word.AGREE):
         connected = await connecting.confirm_held_claim(context, sender)
         if connected is not None:
             return connected
@@ -144,14 +139,17 @@ async def _not_connected(
 async def _held_back(
     context: ChatContext, sender: Sender, person: ChatPersonJson, voice: Voice
 ) -> list[str] | None:
-    """The reply for an approved person not let in yet; None for someone who is."""
+    """The reply for an approved person not let in yet; None for someone who is. What's owed
+    counts toward the newcomer limit, as on Telegram (bot/people.py): past it, silence."""
     if person["is_deleting"]:
         return [voice.sign_up.deleting_waits.format(undo=voice.word(Word.UNDO))]
+    if not (person["needs_agreement"] or person["needs_terms"]):
+        return None
+    if not context.limits.strangers.may_reply(sender.whatsapp_id):
+        return []
     if person["needs_agreement"]:
         return await signing_up.show_agreement(context, sender, voice.language, is_renewal=True)
-    if person["needs_terms"]:
-        return await signing_up.show_terms(context, sender, voice.language)
-    return None
+    return await signing_up.show_terms(context, sender, voice.language)
 
 
 async def _first_summary(context: ChatContext, person: ChatPersonJson, voice: Voice) -> list[str]:
