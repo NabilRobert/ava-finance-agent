@@ -36,9 +36,95 @@ def test_a_numbered_field_or_a_bare_amount_changes_only_that(
     assert _read(text) == EditReading(changes)
 
 
+@pytest.mark.parametrize(
+    ("text", "changes"),
+    [
+        ("1. kopi susu", {"transaction_name": "kopi susu"}),
+        ("1: kopi", {"transaction_name": "kopi"}),
+        ("2) 35rb", {"amount_minor": 35000}),
+        ("3. makan", {"category": "Makan"}),
+    ],
+)
+def test_a_field_number_with_a_dot_bracket_or_colon_is_still_the_field(
+    text: str, changes: DraftChanges
+) -> None:
+    assert _read(text) == EditReading(changes)
+
+
+@pytest.mark.parametrize(
+    ("text", "changes"),
+    [
+        ("jadi 25rb", {"amount_minor": 25000}),
+        ("Ubah kopi susu 25rb", {"transaction_name": "kopi susu", "amount_minor": 25000}),
+        ("ganti jadi 30rb", {"amount_minor": 30000}),
+        ("ubah 1 roti", {"transaction_name": "roti"}),
+        ("change it to 30rb", {"amount_minor": 30000}),
+        ("make it 30rb", {"amount_minor": 30000}),
+    ],
+)
+def test_a_filler_before_the_edit_is_dropped_not_made_the_name(
+    text: str, changes: DraftChanges
+) -> None:
+    assert _read(text) == EditReading(changes)
+
+
+def test_a_japanese_filler_after_the_edit_is_dropped() -> None:
+    change_to = "\u306b\u5909\u66f4"  # "に変更", "change to", which ends the sentence
+    reading = read_edit(f"30000\u5186{change_to}", Currency.JPY, CATEGORIES)
+    assert reading == EditReading({"amount_minor": 30000})
+
+
+def test_ganti_alone_is_kept_as_part_of_a_name() -> None:
+    assert _read("ganti oli 150rb") == EditReading(
+        {"transaction_name": "ganti oli", "amount_minor": 150000}
+    )
+
+
+def test_a_filler_is_dropped_only_as_a_whole_word() -> None:
+    assert _read("Jadilah Kafe 25rb") == EditReading(
+        {"transaction_name": "Jadilah Kafe", "amount_minor": 25000}
+    )
+
+
+def test_a_filler_alone_is_not_dropped_into_an_empty_edit() -> None:
+    assert _read("jadi") == "not_read"
+
+
+@pytest.mark.parametrize(
+    ("value", "category"),
+    [
+        ("\u00b2", "Transport"),
+        ("\u2460", "Makan"),
+        ("\uff12", "Transport"),
+        ("\u0662", "Transport"),
+    ],
+)
+def test_three_and_a_number_like_character_picks_its_whole_value_on_the_list(
+    value: str, category: str
+) -> None:
+    # "²" is a digit to isdigit, which int() refuses: this also guards the isdecimal check.
+    assert _read(f"3 {value}") == EditReading({"category": category})
+
+
+@pytest.mark.parametrize("value", ["\u00bd", "\u0f2b", "1000", "12 34", "\u216b", "9" * 4400])
+def test_three_and_a_number_that_is_no_list_item_is_off_the_list_not_a_new_name(
+    value: str,
+) -> None:
+    # "½", Tibetan one and a half, too long, two numbers, Roman twelve.
+    assert _read(f"3 {value}") == "off_list"
+
+
 def test_a_correction_splits_name_before_the_amount_and_category_after() -> None:
     assert _read("Kopi Latte 25rb makanan") == EditReading(
         {"transaction_name": "Kopi Latte", "amount_minor": 25000, "category": "Makan"}
+    )
+
+
+def test_a_letter_that_lengthens_in_lower_case_does_not_shift_the_split() -> None:
+    dotted_capital_i = "\u0130"  # "İ": lower() makes it "i" and a combining dot
+    reading = _read(f"{dotted_capital_i}kan 25rb makan")
+    assert reading == EditReading(
+        {"transaction_name": "i\u0307kan", "amount_minor": 25000, "category": "Makan"}
     )
 
 
@@ -98,6 +184,15 @@ def test_a_yen_draft_reads_a_plain_number_as_yen() -> None:
 def test_only_a_numbered_edit_or_a_bare_amount_is_a_quick_fix() -> None:
     assert is_quick_fix("1 roti", Currency.IDR) and is_quick_fix("40rb", Currency.IDR)
     assert not is_quick_fix("bensin 50rb", Currency.IDR)
+
+
+def test_an_unclear_bare_amount_with_readings_is_a_quick_fix() -> None:
+    assert is_quick_fix("25", Currency.IDR)  # Rp25 or Rp25.000: still an edit
+
+
+def test_a_message_whose_amount_is_refused_outright_is_no_quick_fix() -> None:
+    half = "\u00bd"
+    assert not is_quick_fix(f"ayam {half} kg 30rb", Currency.IDR)  # foreign digits
 
 
 class Clock:

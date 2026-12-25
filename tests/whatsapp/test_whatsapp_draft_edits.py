@@ -3,14 +3,17 @@ its name, amount or category through the route Telegram's buttons use; "ya" save
 
 from sqlalchemy import Row, func, select
 
+from ava.content.category_tables import custom_categories
 from ava.content.tables import entry_drafts, ledger_entries
 from bot import replies
 from bot.category_lines import ID as CATEGORY_ID
+from whatsapp.edit_lines import EN as EDIT_EN
 from whatsapp.edit_lines import ID as EDIT_ID
 from whatsapp.lines import ID
 
 from ..conftest import Databases
-from ..support.whatsapp_people import connected_person
+from ..support.whatsapp_fixtures import new_lid
+from ..support.whatsapp_people import connect_directly, connected_person, ready_person
 from ..support.whatsapp_talk import talk
 
 
@@ -148,3 +151,53 @@ async def test_a_new_entry_right_after_an_edit_is_read_as_an_entry(databases: Da
     await _edited(databases, "kopi 35rb", "40rb", "bensin 50rb")
     [(name, amount, category)] = await _saved(databases)
     assert (name.lower(), amount, category) == ("bensin", 50000, "Transport")
+
+
+async def test_one_with_a_dot_and_a_name_renames_without_touching_the_amount(
+    databases: Databases,
+) -> None:
+    await _edited(databases, "kopi 35rb", "1. kopi susu")
+    assert await _saved(databases) == [("kopi susu", 35000, "Makan")]
+
+
+async def test_jadi_before_an_amount_changes_only_the_amount(databases: Databases) -> None:
+    await _edited(databases, "kopi 35rb", "jadi 25rb")
+    [(name, amount, category)] = await _saved(databases)
+    assert (name.lower(), amount, category) == ("kopi", 25000, "Makan")
+
+
+async def test_three_and_a_superscript_two_files_under_the_second_category(
+    databases: Databases,
+) -> None:
+    await _edited(databases, "kopi 35rb", "3 \u00b2")
+    [(_, _, category)] = await _saved(databases)
+    assert category == "Transport"
+    async with databases.owner.connect() as connection:
+        assert list(await connection.execute(select(custom_categories))) == []  # none made
+
+
+async def test_a_message_with_a_half_right_after_an_edit_is_read_as_with_no_edit_open(
+    databases: Databases,
+) -> None:
+    chicken = "ayam \u00bd kg 30rb"  # "½" is refused as an amount, as an entry too
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        with_no_edit = await chat.say(lid, chicken)
+        await chat.say(lid, "kopi 35rb")
+        await chat.say(lid, "ubah")
+        await chat.say(lid, "40rb")  # applied: a quick fix may follow
+        right_after = await chat.say(lid, chicken)
+    assert right_after == with_no_edit != [replies.LINES["id"].amount_not_read]
+
+
+async def test_an_applied_change_says_the_edit_is_still_open_and_how_to_save(
+    databases: Databases,
+) -> None:
+    user_id = await ready_person(databases.app, language="en")
+    lid = new_lid()
+    await connect_directly(databases.app, user_id, lid)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 35rb")
+        await chat.say(lid, "edit")
+        [card] = await chat.say(lid, "40rb")
+    assert card.endswith(f"\n\n{EDIT_EN.still_open.format(yes='yes')}")  # in their language

@@ -1,24 +1,32 @@
-"""The first setup in the WhatsApp chat (D43, as Telegram's bot/setup.py): two numbered
+"""The first setup in the WhatsApp chat (D43, as Telegram's bot/setup.py): three numbered
 questions right after "setuju" opens a new account, one reply per answer.
 
-1. The language, asked in the agreement's language; the next question is in the one chosen.
-2. The home currency (D39). Then a welcome says how to record, edit, ask and get help.
+1. The language, asked in the agreement's language; the next questions are in the one chosen.
+2. The home currency (D39).
+3. The time zone, for entry dates and "yesterday", with the currency's zone pre-picked
+   (Rupiah: WIB, Yen: JST). Then a welcome says how to record, edit, ask and get help.
 
-Telegram's last two questions are left out: a WhatsApp-only person gets yesterday's summary
-with their first message of the day (W6), so its time and time zone don't apply. Only chat
-sign-ups are asked; someone who connected with a code set up on Telegram or the web.
+Telegram's summary-time question is left out: a WhatsApp-only person gets yesterday's summary
+with their first message of the day (W6). Only chat sign-ups are asked; someone who connected
+with a code set up on Telegram or the web.
 
 Each answer is saved at once with Telegram's `answers` and `save_setup`, so the questions'
-language is the person's from then on, and a restart or a pause loses nothing answered. Ava
+language is the person's from then on, and a restart or a pause loses nothing answered. The
+currency's answer saves its zone with it, so a skip, a closed question or a restart before
+the zone question never leaves a Yen person on Jakarta time; "nanti" before the currency
+keeps Ava's defaults, Rupiah and WIB, which agree. Ava
 marks the setup done at the first save, as Telegram's "Later" does, so the web doesn't ask
 again. The setup never holds anyone: "nanti" keeps the defaults for the rest, as "Later"
-does; an entry (a photo, or any message with a digit) closes it and is recorded as usual;
-other typed words ("bantuan", "hapus data") are answered as usual and leave it open; a
-question unanswered for 10 minutes closes (chat_state.py). Only a bare small number off the
-list, or a message that's none of these, gets the list again.
+does; a choice is its number or its label, typed back with or without the number ("2. Bahasa
+Indonesia", "rupiah"); an entry (a photo, or any other message with a digit) closes it and
+is recorded as usual; other typed words ("bantuan", "hapus data") are answered as usual and
+leave it open; a question unanswered for 10 minutes closes (chat_state.py). Only a bare
+small number off the list, or a message that's none of these, gets the list again.
 """
 
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -27,8 +35,9 @@ import httpx
 from bot import replies
 from bot.language import LANGUAGES, Language
 from bot.lines import Lines
-from bot.setup import CURRENCIES, LANGUAGE_NAMES, answers
+from bot.setup import CURRENCIES, LANGUAGE_NAMES, TIME_ZONE_CODES, answers
 from whatsapp.chat_state import SetupQuestion
+from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 from whatsapp.setup_lines import SETUP_LINES
@@ -36,7 +45,12 @@ from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word
 
 log: Final = logging.getLogger(__name__)
 
-STEP_COUNT: Final = 2  # the language, then the home currency
+STEP_COUNT: Final = 3  # the language, the home currency, then the time zone
+# The zone a home currency points to: pre-picked in the zone question, and kept when it's
+# skipped. Ava's codes (bot/setup.py TIME_ZONE_CODES).
+CURRENCY_ZONES: Final[dict[str, str]] = {"IDR": "WIB", "JPY": "JST"}
+# A line of the list typed back: its number, a dot, bracket or colon, then the label.
+LIST_LINE: Final = re.compile(r"(\d+)[.):]? (.+)")
 
 ReadingKind = Literal["answer", "off_list", "entry", "not_an_answer"]
 
@@ -67,7 +81,7 @@ async def reply_in_setup(
     if typed is not None:
         is_later = typed.word is Word.LATER
         return await _skip(context, user_id, question) if is_later else None
-    reading = read_message(message, len(_options(question)))
+    reading = read_message(message, _labels(question))
     if reading.kind == "entry":
         context.state.forget_setup(user_id)  # the answers given are saved; the rest default
         return None
@@ -76,41 +90,92 @@ async def reply_in_setup(
     return [_asked_again(question, reading)]
 
 
-def read_message(message: IncomingMessage, option_count: int) -> Reading:
-    """A bare number on the list is an answer; one up to 9 past it is off the list. A photo,
-    a larger number or text with a digit is an entry, since every entry carries an amount."""
+def read_message(message: IncomingMessage, labels: tuple[str, ...]) -> Reading:
+    """A bare number on the list, or a label typed back with or without its number, is an
+    answer; a number up to 9 past the list is off it. A photo, a larger number or other text
+    with a digit is an entry, since every entry carries an amount."""
     if message.has_media:
         return Reading("entry")
-    text = (message.text or "").strip().rstrip(".")
-    # isdecimal, not isdigit: int("²") fails, while a Japanese keyboard's full-width
-    # digits are decimal and read as numbers.
-    if text.isdecimal():
-        number = int(text)
-        if 1 <= number <= option_count:
-            return Reading("answer", number)
-        return Reading("off_list" if number <= LARGEST_CHOICE_NUMBER else "entry", number)
+    text = " ".join((message.text or "").split()).rstrip(".")
+    number = read_choice_number(text)
+    if number is not None:
+        return _numbered(number, len(labels))
+    labelled = _read_label(text, labels)
+    if labelled is not None:
+        return labelled
     if any(character.isdecimal() for character in text):
         return Reading("entry")
     return Reading("not_an_answer")
 
 
+def _numbered(number: int, option_count: int) -> Reading:
+    if 1 <= number <= option_count:
+        return Reading("answer", number)
+    return Reading("off_list" if number <= LARGEST_CHOICE_NUMBER else "entry", number)
+
+
+def _read_label(text: str, labels: tuple[str, ...]) -> Reading | None:
+    """A list line typed back ("2. Bahasa Indonesia") or a bare label ("Rupiah"); None when
+    no label is named. A label under another one's number is asked again, not guessed."""
+    line = LIST_LINE.fullmatch(text)
+    typed_number, label = (line[1], line[2]) if line is not None else (None, text)
+    position = _label_position(label, labels)
+    if position is None:
+        return None
+    if typed_number is not None and read_choice_number(typed_number) != position:
+        return Reading("not_an_answer")
+    return Reading("answer", position)
+
+
+def _label_position(typed: str, labels: tuple[str, ...]) -> int | None:
+    """The place on the list of the label `typed` names: in full, the part before its
+    bracket or the part in it ("Rupiah" or "Rp" for "Rupiah (Rp)", "WIB" or "Jakarta" for
+    "WIB (Jakarta)"), case and width aside; None for no label."""
+    wanted = _folded(typed)
+    for position, label in enumerate(labels, start=1):
+        short, _, bracketed = label.partition(" (")
+        names = {_folded(label), _folded(short), _folded(bracketed.rstrip(")"))} - {""}
+        if wanted in names:
+            return position
+    return None
+
+
+def _folded(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).casefold()
+
+
 def question_text(question: SetupQuestion) -> str:
     """The question for the next step, its numbered choices and how to reply."""
     lines = SETUP_LINES[question.language]
-    if question.choices:
-        heading = lines.currency_question
-        bot_lines = replies.LINES[question.language]
-        labels = [_currency_label(code, bot_lines) for code in CURRENCIES]
-    else:
-        heading = lines.language_question
-        labels = [LANGUAGE_NAMES[code] for code in LANGUAGES]
+    labels = _labels(question)
     numbered = [f"{number}. {label}" for number, label in enumerate(labels, start=1)]
     hint = lines.reply_hint.format(later=Voice(question.language).word(Word.LATER))
-    return "\n".join([heading, *numbered, hint])
+    return "\n".join([_heading(question), *numbered, hint])
+
+
+def _heading(question: SetupQuestion) -> str:
+    lines = SETUP_LINES[question.language]
+    if not question.choices:
+        return lines.language_question
+    if len(question.choices) == 1:
+        return lines.currency_question
+    return lines.zone_question.format(default=CURRENCY_ZONES[question.choices[1]])
 
 
 def _options(question: SetupQuestion) -> tuple[str, ...]:
-    return CURRENCIES if question.choices else LANGUAGES
+    """The codes this question's answers stand for, in the list's order."""
+    return (LANGUAGES, CURRENCIES, TIME_ZONE_CODES)[len(question.choices)]
+
+
+def _labels(question: SetupQuestion) -> tuple[str, ...]:
+    """The choices as the list shows them, in the order of `_options`."""
+    if not question.choices:
+        return tuple(LANGUAGE_NAMES[code] for code in LANGUAGES)
+    if len(question.choices) == 1:
+        bot_lines = replies.LINES[question.language]
+        return tuple(_currency_label(code, bot_lines) for code in CURRENCIES)
+    cities = SETUP_LINES[question.language].zone_cities
+    return tuple(f"{code} ({cities[code]})" for code in TIME_ZONE_CODES)
 
 
 def _currency_label(code: str, bot_lines: Lines) -> str:
@@ -132,11 +197,7 @@ async def _take_answer(
 ) -> list[str]:
     """Saves the answer and asks the next question, or closes with the welcome. The state
     moves on before Ava is called, so a second quick message answers the next question."""
-    if question.choices:
-        language, choice = question.language, CURRENCIES[number - 1]
-    else:
-        language = choice = LANGUAGES[number - 1]
-    asked = SetupQuestion(context.state.clock(), language, (*question.choices, choice))
+    asked = _answered(question, number, context.state.clock())
     is_last = len(asked.choices) == STEP_COUNT
     if is_last:
         context.state.forget_setup(user_id)
@@ -147,14 +208,26 @@ async def _take_answer(
         return [_closing(question.language, SETUP_LINES[question.language].skipped)]
     if not is_last:
         return [question_text(asked)]
-    return [_closing(language, _done_line(asked))]
+    return [_closing(asked.language, _done_line(asked))]
+
+
+def _answered(question: SetupQuestion, number: int, now: float) -> SetupQuestion:
+    """The setup with answer `number` added, asked at `now`; a language answer becomes the
+    language of the questions after it."""
+    if not question.choices:
+        language = LANGUAGES[number - 1]
+        return SetupQuestion(now, language, (language,))
+    choice = _options(question)[number - 1]
+    return SetupQuestion(now, question.language, (*question.choices, choice))
 
 
 def _done_line(finished: SetupQuestion) -> str:
-    language_code, currency = finished.choices
+    language_code, currency, zone = finished.choices
     bot_lines = replies.LINES[finished.language]
     return SETUP_LINES[finished.language].done.format(
-        language=LANGUAGE_NAMES[language_code], currency=_currency_label(currency, bot_lines)
+        language=LANGUAGE_NAMES[language_code],
+        currency=_currency_label(currency, bot_lines),
+        zone=zone,
     )
 
 
@@ -166,14 +239,29 @@ async def _skip(context: ChatContext, user_id: str, question: SetupQuestion) -> 
 
 
 async def _is_saved(context: ChatContext, user_id: str, choices: tuple[str, ...]) -> bool:
-    """Sends the answers so far to Ava. A refusal or an outage is logged, not raised: the
-    webhook would answer 500 and WAHA's retry would be read as the next answer."""
+    """Sends the answers so far to Ava. A refusal or an outage is logged, not raised: a 500
+    makes WAHA send the message again, and the webhook answers that retry (it forgets the
+    message was seen), which would be read as the next answer, since the setup has already
+    moved on. A copy delivered at the same moment is dropped by the webhook."""
     try:
-        await context.client.save_setup(user_id, answers(list(choices)))
+        await context.client.save_setup(user_id, setup_body(choices))
     except httpx.HTTPError as error:
         log.warning("whatsapp_setup_not_saved error_type=%s", type(error).__name__)
         return False
     return True
+
+
+def setup_body(choices: tuple[str, ...]) -> dict[str, object]:
+    """The answers so far as Ava's setup route takes them: Telegram's `answers` for the
+    language and currency, and the zone chosen or, once a currency is, the zone it points
+    to. `answers` reads a third answer as the summary's time, which the chat doesn't ask,
+    so the zone goes in by its own key and the summary keeps Ava's default."""
+    body = answers(list(choices[:2]))
+    if len(choices) == STEP_COUNT:
+        body["time_zone"] = choices[2]
+    elif len(choices) == STEP_COUNT - 1:
+        body["time_zone"] = CURRENCY_ZONES[choices[1]]
+    return body
 
 
 def _closing(language: Language, line: str) -> str:

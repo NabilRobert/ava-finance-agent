@@ -21,6 +21,7 @@ class EditLines:
     not_read: str  # {cancel}
     offer_category: str  # {name} {yes}: not a category yet
     unchanged: str  # above the card, after {cancel} during an edit
+    still_open: str  # {yes}: under the card after each applied change; the edit stays open
 
 
 ID: Final = EditLines(
@@ -45,6 +46,7 @@ ID: Final = EditLines(
         "ini ke sana, atau kirim *3* dan nama lain."
     ),
     unchanged="Tidak ada yang diubah:",
+    still_open="✏️ Masih bisa diubah lagi dengan *1*, *2* atau *3*. Kirim *{yes}* untuk simpan.",
 )
 
 EN: Final = EditLines(
@@ -69,6 +71,7 @@ EN: Final = EditLines(
         "or send *3* and another name."
     ),
     unchanged="Nothing changed:",
+    still_open="✏️ Still editing: send *1*, *2* or *3* to change more. Send *{yes}* to save.",
 )
 
 JA: Final = EditLines(
@@ -93,6 +96,7 @@ JA: Final = EditLines(
         "別の名前なら *3* と名前を送ってください。"
     ),
     unchanged="何も変えていません：",
+    still_open="✏️ まだ変更できます（*1*・*2*・*3*）。保存するなら *{yes}* を送ってください。",
 )
 
 EDIT_LINES: Final[dict[Language, EditLines]] = {"id": ID, "en": EN, "ja": JA}

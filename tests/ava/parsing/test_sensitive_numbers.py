@@ -241,3 +241,29 @@ def test_a_utility_bill_called_rekening_is_not_an_account_number(message: str) -
 )
 def test_an_account_number_beside_a_bill_word_elsewhere_is_still_caught(message: str) -> None:
     assert looks_sensitive(message)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "kopi 25rb kartu \u2074\u00b9\u00b9\u00b9 \u00b9\u00b9\u00b9\u00b9 \u00b9\u00b9\u00b9\u00b9 \u00b9\u00b9\u00b9\u00b9",
+        "kopi 25rb \u2463" + "\u2460" * 15,
+    ],
+)
+def test_a_card_number_in_superscript_or_circled_digits_is_caught(message: str) -> None:
+    assert looks_sensitive(message)  # "⁴¹¹¹ ¹¹¹¹ …" and "④①①①…"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "es teh \u00bd gelas 5rb",
+        "kompres 39\u00b0 obat 25rb",
+        "cat 20m\u00b2 350rb",
+        "\u2460 kopi 25rb",
+    ],
+)
+def test_halves_degrees_and_a_lone_superscript_or_circled_digit_are_not_refused(
+    message: str,
+) -> None:
+    assert not looks_sensitive(message)

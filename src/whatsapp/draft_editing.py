@@ -4,8 +4,9 @@
    draft's categories numbered. The draft stays; it used to be dropped (D69).
 2. The next message is the edit (edit_reading.py). It changes the draft through the same
    route Telegram's buttons use (PATCH /v1/entries/drafts/{id}) and the card comes back
-   with "ya", "ubah" and "batal". Right after, a second numbered edit or a bare amount still
-   edits, so two quick fixes both land; anything else is read as usual.
+   with "ya", "ubah" and "batal", and a line saying the edit is still open and "ya" saves.
+   Right after, a second numbered edit or a bare amount still edits, so two quick fixes
+   both land; anything else is read as usual.
 3. An unclear amount brings the numbered amount choice; a category that doesn't exist is
    offered, and "ya" makes it as Telegram's "➕ Kategori baru" does (own_categories.py).
 
@@ -23,8 +24,13 @@ from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges, JsonObject
 from bot import layout
 from bot.category_lines import CATEGORY_LINES
-from bot.frozen import FROZEN
-from bot.own_categories import MENDED_BY_ANOTHER_NAME, OTHER_SIDE, SENSITIVE, made_or_existing
+from bot.own_categories import (
+    MENDED_BY_ANOTHER_NAME,
+    SENSITIVE,
+    CategoryRefusal,
+    filed_line,
+    made_or_existing,
+)
 from whatsapp import drafts
 from whatsapp.chat_state import DraftEditing, OpenDraft
 from whatsapp.context import ChatContext, Voice
@@ -186,13 +192,15 @@ def _problem_line(problem: EditProblem, text: str, turn: EditTurn) -> str:
 
 
 async def _changed(turn: EditTurn, changes: DraftChanges) -> list[str]:
-    """The draft changed and its card shown again; a quick fix may follow."""
+    """The draft changed and its card shown again, saying the edit is still open and how
+    to save; a quick fix may follow."""
     changed = await turn.change(changes)
     if isinstance(changed, Unchanged):
         return changed.reply
     card = turn.shown(changed)
     turn.keep_editing(is_follow_up=True)
-    return card
+    still_open = _lines(turn.voice).still_open.format(yes=turn.voice.word(Word.YES))
+    return [*card[:-1], f"{card[-1]}\n\n{still_open}"] if card else card
 
 
 async def _choose_amount(turn: EditTurn, reading: EditReading) -> list[str]:
@@ -238,19 +246,22 @@ async def _make_category(turn: EditTurn, name: str) -> list[str]:
             turn.context.state.forget_edit(turn.user_id)
         return [_refusal_line(result, voice)]
     filed_under, said = result
-    told = getattr(CATEGORY_LINES[voice.language], said).format(name=filed_under)
+    told = filed_line(CATEGORY_LINES[voice.language], said, filed_under)
     return [told, *await _changed(turn, {"category": filed_under})]
 
 
-def _refusal_line(reason: str, voice: Voice) -> str:
+def _refusal_line(reason: CategoryRefusal, voice: Voice) -> str:
     """Why a new category wasn't made, as the bot says it."""
-    if reason == SENSITIVE:
-        return voice.bot.sensitive
-    if reason == FROZEN:
-        return voice.bot.frozen
     category_lines = CATEGORY_LINES[voice.language]
-    refusals = {"too_many": category_lines.too_many, OTHER_SIDE: category_lines.other_side}
-    return refusals.get(reason, category_lines.bad_name)
+    refusals: dict[CategoryRefusal, str] = {
+        "bad_name": category_lines.bad_name,
+        "sensitive_number": voice.bot.sensitive,
+        "too_many": category_lines.too_many,
+        "frozen": voice.bot.frozen,
+        "other_side": category_lines.other_side,
+        "not_known": category_lines.bad_name,
+    }
+    return refusals[reason]
 
 
 async def _leave_unchanged(turn: EditTurn) -> list[str]:

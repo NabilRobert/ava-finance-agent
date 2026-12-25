@@ -41,6 +41,7 @@ from whatsapp import (
 )
 from whatsapp.answers import answer
 from whatsapp.chat_state import AgreementShown
+from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
@@ -242,13 +243,12 @@ async def _picked_amount(
     small number past them ("3" of two would be an entry of Rp 3). None for anything else,
     so a large number is an entry, as a typed number is on Telegram."""
     open_draft = context.state.drafts.get(user_id)
-    number = text.strip()
-    # isdecimal, not isdigit: "²" is a digit that int() refuses, which would crash the reply.
-    if open_draft is None or not open_draft.amount_choices or not number.isdecimal():
+    number = read_choice_number(text.strip())
+    if open_draft is None or not open_draft.amount_choices or number is None:
         return None
-    if 1 <= int(number) <= len(open_draft.amount_choices):
-        return await drafts.pick_amount(context, user_id, int(number), open_draft, voice)
-    if int(number) <= LARGEST_CHOICE_NUMBER:
+    if 1 <= number <= len(open_draft.amount_choices):
+        return await drafts.pick_amount(context, user_id, number, open_draft, voice)
+    if number <= LARGEST_CHOICE_NUMBER:
         return [open_draft.choices_text]
     return None
 
