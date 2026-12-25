@@ -226,7 +226,10 @@ async def _store_form(
     recorder: Recorder,
     request: FormDraftRequest,
     categorising: Categorising,
-) -> ShownDraft:
+) -> ShownDraft | DraftNote:
+    # The form's name passes the check a message passes, before anything is counted or kept.
+    if looks_sensitive(request.transaction_name):
+        return {"status": "sensitive_number"}  # bug 124
     await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
     row: NewDraft = {

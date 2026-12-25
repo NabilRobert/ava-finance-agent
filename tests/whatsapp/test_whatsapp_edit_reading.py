@@ -75,7 +75,6 @@ def test_an_unclear_amount_comes_back_as_the_choices() -> None:
     [
         ("1", "empty_name"),
         ("1 " + "x" * (MAX_ENTRY_NAME_CHARS + 1), "long_name"),
-        ("1 kartu 4111111111111111", "sensitive_name"),
         ("kartu 4111 1111 1111 1111 25rb", "not_read"),
         ("2", "amount_not_read"),
         ("0", "amount_not_read"),

@@ -27,6 +27,7 @@ from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.parsing.message import Direction, read_category
+from ava.parsing.sensitive import looks_sensitive
 from ava.request.gates import Admission
 from ava.request.owners import owner_of
 
@@ -143,7 +144,11 @@ class ShownDraft(TypedDict):
 
 # Why a draft can't be changed or saved, as the caller is told it.
 type DraftProblem = Literal[
-    "draft_not_found", "choose_amount", "amount_out_of_range", "unknown_category"
+    "draft_not_found",
+    "choose_amount",
+    "amount_out_of_range",
+    "unknown_category",
+    "sensitive_number",  # a card or account number in a new name (bug 124)
 ]
 
 
@@ -223,6 +228,10 @@ def check_change(draft: DraftRow, change: DraftChange, choices: Sequence[str]) -
         raise DraftChangeError("amount_out_of_range")
     if change.category is not None and change.category not in choices:
         raise DraftChangeError("unknown_category")
+    # The check a new draft's message passes (drafts.py), so a rename can't store a card
+    # number the message itself would have been refused for (bug 124).
+    if change.transaction_name is not None and looks_sensitive(change.transaction_name):
+        raise DraftChangeError("sensitive_number")
 
 
 async def _refiled(

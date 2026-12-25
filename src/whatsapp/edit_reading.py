@@ -20,7 +20,6 @@ from typing import Final, Literal
 from ava.parsing.amount import Ambiguous, Currency, clean_text, find_amounts
 from ava.parsing.home_currency import parse_amount_in
 from ava.parsing.keywords import SALARY_CATEGORY, SALARY_WORDS, SPENDING_KEYWORDS
-from ava.parsing.sensitive import looks_sensitive
 from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges
 
@@ -36,7 +35,6 @@ CATEGORY_WORDS: Final[Mapping[str, frozenset[str]]] = {
 EditProblem = Literal[
     "empty_name",  # "1" with no name after it
     "long_name",  # longer than an entry's name may be
-    "sensitive_name",  # a card or account number in the new name
     "amount_not_read",  # not one amount, zero, negative or over the limit
     "no_category",  # "3" with nothing after it
     "off_list",  # "3 9" on a list of seven
@@ -94,10 +92,6 @@ def _name(value: str) -> Reading:
         return "empty_name"
     if len(value) > MAX_ENTRY_NAME_CHARS:
         return "long_name"
-    # Workaround: Ava's draft change doesn't check a new name for card numbers, though a new
-    # draft does (reported to Project 19 on 2026-12-25; Telegram's rename has the same gap).
-    if looks_sensitive(value):
-        return "sensitive_name"
     return EditReading({"transaction_name": value})
 
 

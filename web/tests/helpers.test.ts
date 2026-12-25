@@ -122,6 +122,11 @@ describe('a failed call', () => {
     expect(failureMessage(off)).toBe('資産はまだオンになっていません。先にアカウントでオンにしてください。')
     switchLang('en')
   })
+
+  it('says a card number was refused when an entry is renamed with one (bug 124)', () => {
+    const refused = new ApiError(422, 'Unprocessable Entity', { status: 'sensitive_number' })
+    expect(failureMessage(refused)).toBe('That looks like a card or account number, so nothing was saved.')
+  })
 })
 
 describe('a business by day', () => {

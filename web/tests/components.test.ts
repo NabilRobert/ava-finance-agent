@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
+import { i18n } from '@/i18n'
 import AddEntry from '@/components/add/AddEntry.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AccountPage from '@/pages/AccountPage.vue'
@@ -87,6 +88,19 @@ describe('a draft', () => {
     expect(card.emitted('closed')).toBeUndefined() // struck through first
     await card.get('[data-test=draft]').trigger('animationend') // then it has lifted off
     expect(card.emitted('closed')).toHaveLength(1)
+  })
+})
+
+describe('a draft renamed with a card number (bug 124)', () => {
+  it('says the number was refused, not that the draft is gone', async () => {
+    const refused = new ApiError(422, 'Unprocessable Entity', { status: 'sensitive_number' })
+    vi.mocked(api.patchJson).mockRejectedValue(refused)
+    const unclear = { ...DRAFT, status: 'choose_amount' as const, amount_minor: null, amount_choices: [25, 25000] }
+    const card = mount(DraftCard, { props: { draft: unclear, businessId: null } })
+    const choices = card.findAll('button').filter((button) => button.text().startsWith('Rp'))
+    await choices[1]?.trigger('click')
+    await flushPromises()
+    expect(card.text()).toContain(i18n.global.t('add.sensitive'))
   })
 })
 

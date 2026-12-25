@@ -156,16 +156,16 @@ async def test_ya_while_an_edits_amount_is_unclear_asks_for_the_number_again(
     assert await _saved_amounts(databases) == [25000]
 
 
-async def test_a_new_name_with_a_card_number_is_refused_and_nothing_keeps_it(
+async def test_a_new_name_with_a_card_number_is_refused_and_the_edit_stays_open(
     databases: Databases,
 ) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         await chat.say(lid, "kopi 35rb")
         await chat.say(lid, "ubah")
-        assert await chat.say(lid, "1 kartu 4111111111111111") == [BOT.sensitive]
-        await chat.say(lid, "batal")
+        assert await chat.say(lid, "1 kartu 4111111111111111") == [BOT.sensitive]  # bug 124
+        await chat.say(lid, "1 kopi susu")
         await chat.say(lid, "ya")
     async with databases.owner.connect() as connection:
         names = list(await connection.scalars(select(ledger_entries.c.transaction_name)))
-    assert names and not any("4111" in name for name in names)
+    assert names == ["kopi susu"]

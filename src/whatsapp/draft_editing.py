@@ -39,8 +39,9 @@ LIST_AGAIN: Final[tuple[EditProblem, ...]] = ("no_category", "off_list")
 
 
 @dataclass(frozen=True)
-class Gone:
-    """The draft was saved, dropped or ran out meanwhile, and the reply that says so."""
+class Unchanged:
+    """Ava didn't change the draft, and the reply that says why: it was saved, dropped or ran
+    out meanwhile, or the change was refused."""
 
     reply: list[str]
 
@@ -69,17 +70,21 @@ class EditTurn:
         )
         self.context.state.ask_edit(self.user_id, kept)
 
-    async def change(self, changes: DraftChanges) -> JsonObject | Gone:
-        """The draft changed by Ava, or Gone: then the open draft and the edit are
-        forgotten. No changes at all reads the draft as it stands."""
+    async def change(self, changes: DraftChanges) -> JsonObject | Unchanged:
+        """The draft changed by Ava, or Unchanged. A refused name keeps the draft and the
+        edit open for another try; a gone draft forgets both. No changes at all reads the
+        draft as it stands."""
         changed = await self.context.client.change_draft(
             self.user_id, self.open_draft.draft_id, changes
         )
         if changed.get("status") in drafts.SHOWN_STATUSES:
             return changed
+        if changed.get("status") == SENSITIVE:
+            self.keep_editing()
+            return Unchanged([self.voice.bot.sensitive])
         self.context.state.take_draft(self.user_id)
         self.context.state.forget_edit(self.user_id)
-        return Gone([as_whatsapp(layout.gone_card(changed, self.voice.bot))])
+        return Unchanged([as_whatsapp(layout.gone_card(changed, self.voice.bot))])
 
     def shown(self, changed: JsonObject) -> list[str]:
         """The changed draft's card, kept as the open draft with its photo."""
@@ -170,7 +175,6 @@ def _problem_line(problem: EditProblem, text: str, turn: EditTurn) -> str:
     said = {
         "empty_name": lines.empty_name,
         "long_name": voice.bot.name_not_read.format(max_chars=MAX_ENTRY_NAME_CHARS),
-        "sensitive_name": voice.bot.sensitive,
         "amount_not_read": voice.bot.amount_not_read,
         "no_category": lines.no_category,
         "off_list": lines.off_list.format(number=text.split()[-1]),
@@ -184,7 +188,7 @@ def _problem_line(problem: EditProblem, text: str, turn: EditTurn) -> str:
 async def _changed(turn: EditTurn, changes: DraftChanges) -> list[str]:
     """The draft changed and its card shown again; a quick fix may follow."""
     changed = await turn.change(changes)
-    if isinstance(changed, Gone):
+    if isinstance(changed, Unchanged):
         return changed.reply
     card = turn.shown(changed)
     turn.keep_editing(is_follow_up=True)
@@ -196,7 +200,7 @@ async def _choose_amount(turn: EditTurn, reading: EditReading) -> list[str]:
     draft whose amount was unclear (conversation.py reads the number)."""
     if reading.changes:
         changed = await turn.change(reading.changes)
-        if isinstance(changed, Gone):
+        if isinstance(changed, Unchanged):
             return changed.reply
     text = drafts.amount_choices_text(reading.amount_choices, turn.open_draft.currency, turn.voice)
     choosing = replace(turn.open_draft, amount_choices=reading.amount_choices, choices_text=text)
@@ -211,7 +215,7 @@ async def _offer_category(turn: EditTurn, reading: EditReading) -> list[str]:
     card: list[str] = []
     if reading.changes:
         changed = await turn.change(reading.changes)
-        if isinstance(changed, Gone):
+        if isinstance(changed, Unchanged):
             return changed.reply
         card = turn.shown(changed)
     turn.keep_editing(offered_category=reading.new_category, is_follow_up=False)
@@ -253,6 +257,6 @@ async def _leave_unchanged(turn: EditTurn) -> list[str]:
     """ "batal" during an edit: the edit ends and the draft is shown as it stands."""
     turn.context.state.forget_edit(turn.user_id)
     changed = await turn.change({})
-    if isinstance(changed, Gone):
+    if isinstance(changed, Unchanged):
         return changed.reply
     return [_lines(turn.voice).unchanged, *turn.shown(changed)]

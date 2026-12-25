@@ -5,12 +5,20 @@ import { i18n } from '@/i18n'
 import { ApiError } from './api'
 import { catchUpOnFreeze } from './session'
 
+// A card or account number refused (bug 124). Ava's entry and draft changes say so as
+// {"status": "sensitive_number"}, which reaches ApiError as its body, not its reason.
+export function isSensitiveRefusal(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  return error.reason === 'sensitive_number' || error.body.status === 'sensitive_number'
+}
+
 export function failureMessage(error: unknown, refusedKey = 'common.refused'): string {
   const { t } = i18n.global
   if (!(error instanceof ApiError)) return t('common.unreachable')
   if (error.reason === 'rate_limited') return t('common.slowDown') // the person's limit (D38)
   if (error.reason === 'unsupported_language') return t('ask.otherLanguage') // D41
   if (error.reason === 'assets_off') return t('common.assetsOff') // what to do, not the code
+  if (isSensitiveRefusal(error)) return t('add.sensitive')
   if (error.reason === 'frozen') {
     catchUpOnFreeze(error.reason) // a tab from before the Freeze catches up (bug 106)
     return t('shell.frozen') // paused at their request (D102)
