@@ -30,7 +30,7 @@ class SignUpLines:
     renew: str  # {agree}: under a newer version, for someone already in
     unavailable: str  # the operator isn't set, so no agreement can be shown
     accepted: str  # {version}
-    welcome: str  # what they can do now
+    welcome: str  # {edit} {help}: how to use Yosan, after the first setup
     taken: str  # {connect}: this phone is on another account
     deleting_waits: str  # {undo}: their deletion waits out its 3 days
     delete_confirm: str  # {yes}, under the bot's "Delete everything…?"
@@ -90,8 +90,12 @@ ID: Final = SignUpLines(
     unavailable="Yosan belum siap menerima pengguna. Silakan coba lagi nanti.",
     accepted="✅ Anda menyetujui versi {version}.",
     welcome=(
-        "Akun Yosan Anda sudah aktif. Tulis pengeluaran seperti cerita ke teman, misalnya "
-        "kopi 35rb, kirim foto struk dengan keterangan, atau tanya soal uang Anda."
+        "Akun Yosan sudah aktif. Cara pakainya:\n"
+        "• Catat: tulis pengeluaran seperti cerita ke teman, misalnya *kopi 35rb*, atau kirim "
+        "foto struk dengan keterangan.\n"
+        "• Ubah: balas *{edit}* di bawah catatan sebelum disimpan.\n"
+        "• Tanya: misalnya *bulan ini habis berapa untuk makan?*\n"
+        "• Bantuan: kirim *{help}*."
     ),
     taken=(
         "Nomor ini sudah ada di akun Yosan. Hubungkan dengan mengirim *{connect} <kode>*, "
@@ -157,8 +161,12 @@ EN: Final = SignUpLines(
     unavailable="Yosan isn't ready for new people yet. Please try again later.",
     accepted="✅ You accepted version {version}.",
     welcome=(
-        "Your Yosan account is ready. Write what you spent as you'd tell a friend, for "
-        "example kopi 35rb, send a receipt photo with a caption, or ask about your money."
+        "Your Yosan account is ready. How to use it:\n"
+        "• Record: write what you spent as you'd tell a friend, for example *kopi 35rb*, or "
+        "send a receipt photo with a caption.\n"
+        "• Edit: reply *{edit}* under an entry before it's saved.\n"
+        "• Ask: for example *how much did I spend on food this month?*\n"
+        "• Help: send *{help}*."
     ),
     taken=(
         "This number is already on a Yosan account. Connect it by sending *{connect} <code>*, "
@@ -227,8 +235,12 @@ JA: Final = SignUpLines(
     ),
     accepted="✅ バージョン{version}に同意しました。",
     welcome=(
-        "Yosan のアカウントができました。使ったお金を友だちに話すように書くか（例：kopi 35rb）、"
-        "説明つきでレシートの写真を送るか、お金について質問してください。"
+        "Yosan のアカウントができました。使い方：\n"
+        "• 記録：使ったお金を友だちに話すように書いてください（例：*kopi 35rb*）。説明つきの"
+        "レシートの写真も送れます。\n"
+        "• 変更：保存する前の記録に *{edit}* と返信。\n"
+        "• 質問：例 *今月の食費はいくら？*\n"
+        "• ヘルプ：*{help}* と送ってください。"
     ),
     taken=(
         "この番号はすでに Yosan のアカウントにあります。Yosan の Web か Telegram ボットの /web で"

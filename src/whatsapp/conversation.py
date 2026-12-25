@@ -9,9 +9,10 @@
 3. A WhatsApp-only person's message brings what the bot would have pushed: yesterday's
    summary with the first message of the day (W6), the admin's fixes (D89), fixed
    replies to their reports (D98) and changed terms (D106).
-4. Then the message itself: a report being written ("lapor", reporting.py, D98), a typed
-   word, a photo, an edit after "ubah" (draft_editing.py, D109), a number picking an
-   amount, an entry, or a question (drafts.py, answers.py).
+4. Then the message itself: a report being written ("lapor", reporting.py, D98), the first
+   setup's answer after a chat sign-up (first_setup.py, D43), a typed word, a photo, an
+   edit after "ubah" (draft_editing.py, D109), a number picking an amount, an entry, or a
+   question (drafts.py, answers.py).
 
 `handle` returns the replies; only the webhook sends them, after an inbound message, so
 Yosan never starts a chat (W1).
@@ -31,6 +32,7 @@ from whatsapp import (
     connecting,
     draft_editing,
     drafts,
+    first_setup,
     password_notice,
     reporting,
     signing_up,
@@ -71,6 +73,8 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
     answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
+    if answered is None:  # the first setup's answer, before drafts, amounts and entries (D43)
+        answered = await first_setup.reply_in_setup(context, user_id, message, typed)
     if answered is None:
         answered = await _answer(context, user_id, message, typed, voice)
     pushed = await _first_summary(context, person, voice) + await _due_notices(

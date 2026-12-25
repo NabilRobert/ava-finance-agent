@@ -19,6 +19,7 @@ import httpx
 from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from bot.agreement import RENEWED, newest_change, terms_url
 from bot.language import Language
+from whatsapp import first_setup
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import Sender
@@ -106,5 +107,10 @@ async def accept(context: ChatContext, sender: Sender, shown: AgreementShown) ->
     accepted = voice.sign_up.accepted.format(version=shown.version)
     if signed["status"] != "joined":
         return [accepted]  # someone already in, now on the newer version
-    await context.newcomers.tell(str(signed["user_id"]), "whatsapp_chat")
-    return [accepted, voice.sign_up.welcome]
+    user_id = str(signed["user_id"])
+    # Opened before the admin's notice is awaited, so a quick "1" finds the question open.
+    # The welcome comes once the setup is answered (first_setup.py, D43).
+    question = first_setup.start_setup(context, user_id, shown.language)
+    await context.newcomers.tell(user_id, "whatsapp_chat")
+    # One message, so the strangers' share and the sending pace count one reply (D70).
+    return [f"{accepted}\n\n{question}"]

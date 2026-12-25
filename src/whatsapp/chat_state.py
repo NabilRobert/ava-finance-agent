@@ -95,6 +95,20 @@ class DraftEditing:
     offered_category: str | None = None  # a new category's name waiting for "ya"; None: none
 
 
+# The first setup's questions (D43 on WhatsApp) stay open 10 minutes, as a report's: after
+# that, a "2" is read as any message, and the answers already given stay saved.
+SETUP_QUESTION_SECONDS: Final = 10 * 60
+
+
+@dataclass(frozen=True)
+class SetupQuestion:
+    """The first setup open in a new chat account, and the answers given so far."""
+
+    asked_at: float
+    language: Language  # the questions' language: the agreement's, then the one chosen
+    choices: tuple[str, ...] = ()  # in bot/setup.py's order: the language, then the currency
+
+
 @dataclass
 class ChatState:
     clock: Callable[[], float] = time.monotonic
@@ -181,3 +195,24 @@ class ChatState:
 
     def mark_seen(self, message_id: str) -> None:
         keep_newest(self.seen, message_id, None, MAX_SEEN_MESSAGES)
+
+    # The first setup (D43 on WhatsApp), by user id, while one of its questions is open.
+    # A restart forgets it, and the person goes on with what was saved and the defaults.
+    setting_up: dict[str, SetupQuestion] = field(default_factory=dict[str, SetupQuestion])
+
+    def ask_setup(self, user_id: str, question: SetupQuestion) -> None:
+        keep_newest(self.setting_up, user_id, question, MAX_PEOPLE)
+
+    def setup_of(self, user_id: str) -> SetupQuestion | None:
+        """The setup question this person was asked in the last 10 minutes; None when none
+        is open, or it ran out, which also forgets it."""
+        question = self.setting_up.get(user_id)
+        if question is None:
+            return None
+        if self.clock() - question.asked_at >= SETUP_QUESTION_SECONDS:
+            self.forget_setup(user_id)
+            return None
+        return question
+
+    def forget_setup(self, user_id: str) -> None:
+        self.setting_up.pop(user_id, None)
