@@ -138,6 +138,35 @@ async def test_any_other_bad_value_keeps_the_usual_validation_answer(
     assert isinstance(response.json()["detail"], list)
 
 
+async def test_a_name_too_long_with_a_card_number_is_refused_for_the_number(
+    databases: Databases,
+) -> None:
+    """The card check runs before the length check, so the 422 never echoes the name."""
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = await _draft_id(client, me)
+        body = {"user_id": str(me), "transaction_name": f"{CARD_NAME} {'x' * 200}"}
+        path = f"/v1/entries/drafts/{draft_id}"
+        response = await client.patch(path, json=body, headers=headers())
+    assert response.status_code == 422, response.text
+    assert response.json() == REFUSED
+
+
+async def test_a_refused_name_is_never_echoed_in_the_usual_validation_answer(
+    databases: Databases,
+) -> None:
+    """A name refused for a NUL character could still hold a number: no `input` comes back."""
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = await _draft_id(client, me)
+        body = {"user_id": str(me), "transaction_name": "bayar 12345678\u0000 kopi"}
+        path = f"/v1/entries/drafts/{draft_id}"
+        response = await client.patch(path, json=body, headers=headers())
+    assert response.status_code == 422, response.text
+    assert "12345678" not in response.text
+    assert all("input" not in problem for problem in response.json()["detail"])
+
+
 @pytest.fixture
 async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
     async with ava_http(databases, tmp_path) as ava, web_for(ava) as harness:
