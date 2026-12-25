@@ -75,6 +75,13 @@ flowchart LR
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+   "ubah" keeps the draft and asks what to change, in the card's order (D109,
+   `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
+   amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by
+   the amount (`edit_reading.py: read_edit`). Each edit is Telegram's
+   `PATCH /v1/entries/drafts/{id}`, and the card comes back to confirm. "batal" during an
+   edit leaves the draft as it was; a category that doesn't exist is offered, and "ya"
+   makes it.
 7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
    WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
    `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.

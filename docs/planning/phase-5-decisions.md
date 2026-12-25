@@ -3836,3 +3836,59 @@ Warisan Keluarga" that can't be sold, so whole names only, and the person switch
 rest. Moving existing "dana pensiun" holdings: it rewrites people's data on a guess, as
 D103 refused for bonds. Pension funds with no fixed kind, for the person to pick: the
 DANA wallet word would win first.
+
+## D109: "ubah" edits a WhatsApp draft instead of dropping it (amends D69) (settled 2026-12-25)
+
+**Context.** On WhatsApp, "ubah" dropped the draft and asked for the entry again (D69).
+Telegram's draft card lets the person change the name, amount or category before ✅, so a
+WhatsApp person retyped a whole entry to fix one word. Slice 1 covers those three fields;
+holdings, the Sheet, rating, setup and /new come later, one at a time.
+
+**Decision.**
+- **"ubah" keeps the draft and asks what to change,** in the card's order: 1 name, 2
+  amount, 3 category, with the draft's categories numbered as Ava offers them (the
+  built-ins, the person's own (D60), the catch-all last) and a line on making a new one
+  (`src/whatsapp/draft_editing.py`).
+- **The next message is the edit** (`src/whatsapp/edit_reading.py: read_edit`, pure):
+  - a bare amount ("35rb") changes only the amount; "2 35rb" too;
+  - "1 mcdonalds" changes only the name;
+  - "3 makan" or "3 2" changes only the category, by name or list number. A built-in is
+    also known by the words that file an entry under it ("3 makanan" is Makan). A name
+    that isn't known is offered, and "ya" makes it as Telegram's "➕ Kategori baru" does
+    (`src/bot/own_categories.py: made_or_existing`, now shared);
+  - anything else is a full correction, split by its one amount: the words before it are
+    the name, the words after it the category ("kopi latte 25rb makan"). With the amount
+    first ("60rb kopi makan"), a known category at the end is the category and the rest
+    the name. A built-in's word counts there only with a name before it, so "60rb kopi"
+    renames the draft rather than filing it under Makan.
+- **Every edit goes through Telegram's route,** `PATCH /v1/entries/drafts/{id}`
+  (`AvaClient.change_draft`, as `src/bot/draft_edits.py` and the amount pick use), as one
+  request however many fields change. The card comes back with "ya", "ubah" and "batal".
+  An unclear amount ("25") brings the numbered amount choice the first draft would.
+- **The way out matches Telegram.** There, the card keeps ✅ and ❌ while the bot waits for
+  a typed answer, and a tap ends the wait (`src/bot/typed_waits.py`). So "ya" saves the
+  draft as it stands; "batal" during an edit ends the edit and shows the card unchanged;
+  only with no edit open does "batal" drop the draft. Right after an edit is applied, the
+  card's words mean what it says: "batal" drops, "ya" saves.
+- **Two quick edits both land.** Right after an edit, a second numbered edit or a bare
+  amount still edits; anything else ("bensin 50rb") ends the edit and is read as usual.
+  Edits sent at once are both read as edits, since the edit stays open until applied.
+- **An edit stays open 10 minutes** (`chat_state.py: EDIT_QUESTION_SECONDS`), and only for
+  the draft it was asked about: a photo, a new draft, saving or dropping ends it.
+- **No new typed words.** The field numbers aren't words, and "ya", "ubah" and "batal" keep
+  their places in `src/whatsapp/words.py`; the whole-message rule holds.
+- **Limits unchanged.** Replies only (W1), within WhatsApp's 20 a minute. Strangers never
+  reach an edit: a chat no account owns is answered with the agreement before any typed
+  word is read, so the stranger limit doesn't come into it.
+
+**Unhappy paths.** A draft saved on the web or Telegram, or run out, answers "that draft is
+gone", as Telegram's buttons do (Ava's change route doesn't say what became of it, D37),
+and the edit ends. A category number off the list, "1" or "3" alone, and a zero, negative
+or unreadable amount each say why and keep the edit open; the list comes again where it
+helps. A message that is no edit at all shows examples and the way out.
+
+**Considered.** A numbered menu only (send 1, then the name): two messages for every fix,
+and no way to correct everything at once. One-message words only ("nama mcdonalds"): new
+words in three languages to learn, where the card's numbers are already on screen. Editing
+with no "ubah" (any message while a draft waits): a new expense typed while a draft is
+waiting would edit the draft instead of becoming its own entry.

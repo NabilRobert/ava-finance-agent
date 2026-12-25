@@ -172,6 +172,7 @@ them, it reports what it finds.
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
+| Draft edit (D109) | On WhatsApp, the message after "ubah": a field number and its new value ("1 mcdonalds", "3 2"), a bare amount, or a whole correction split by its amount ("kopi latte 25rb makan"). It changes the draft through Telegram's route and the card comes back to confirm | `src/whatsapp/edit_reading.py`, `src/whatsapp/draft_editing.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/ui/CodeInput.vue` |
@@ -401,8 +402,10 @@ them, it reports what it finds.
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
-  `src/whatsapp/lines.py`, and sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`.
-  The typed words are the table in `src/whatsapp/words.py`; the
+  `src/whatsapp/lines.py`, sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`, and
+  a draft edit's are `src/whatsapp/edit_lines.py`. How an edit is read (field numbers, the
+  split by amount, the words that name a built-in category) is
+  `src/whatsapp/edit_reading.py`. The typed words are the table in `src/whatsapp/words.py`; the
   connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in
   `src/ava/whatsapp/connect.py`; wrong-code and stranger limits are
   `src/whatsapp/limits.py`; the Account row's words are `web/src/i18n/*/whatsapp.ts`.
