@@ -7,7 +7,7 @@ import uuid
 from sqlalchemy import Row, select
 
 from ava.agreement import CURRENT_VERSION
-from ava.content.tables import ledger_entries, users
+from ava.content.tables import entry_drafts, ledger_entries, users
 from bot import replies
 from whatsapp.lines import ID as OWN_ID
 from whatsapp.setup_lines import EN, ID, JA
@@ -136,7 +136,7 @@ async def test_a_message_that_is_not_an_answer_gets_the_list_again(databases: Da
     async with talk(databases.app) as chat:
         await _joined(chat, lid)
         await chat.say(lid, "2")
-        again = await chat.say(lid, "rupiah")
+        again = await chat.say(lid, "kucing")
     assert again == [f"{ID.not_an_answer}\n\n{ID_CURRENCY_QUESTION}"]
 
 
@@ -179,3 +179,17 @@ async def test_other_typed_words_are_answered_and_leave_the_setup_open(
         [asked] = await chat.say(lid, "2")
     assert help_text.startswith(OWN_ID.help.split("(")[0])
     assert asked == ID_CURRENCY_QUESTION
+
+
+async def test_a_list_line_typed_back_answers_instead_of_making_a_draft(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        [asked] = await chat.say(lid, "2. Bahasa Indonesia")
+    assert asked == ID_CURRENCY_QUESTION
+    async with databases.owner.connect() as connection:
+        assert list(await connection.execute(select(entry_drafts))) == []
+    person = await _person(databases, user_id)
+    assert (person.language, person.language_chosen) == ("id", True)

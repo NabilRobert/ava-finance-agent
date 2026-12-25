@@ -12,13 +12,16 @@ Each answer is saved at once with Telegram's `answers` and `save_setup`, so the 
 language is the person's from then on, and a restart or a pause loses nothing answered. Ava
 marks the setup done at the first save, as Telegram's "Later" does, so the web doesn't ask
 again. The setup never holds anyone: "nanti" keeps the defaults for the rest, as "Later"
-does; an entry (a photo, or any message with a digit) closes it and is recorded as usual;
-other typed words ("bantuan", "hapus data") are answered as usual and leave it open; a
-question unanswered for 10 minutes closes (chat_state.py). Only a bare small number off the
-list, or a message that's none of these, gets the list again.
+does; a choice is its number or its label, typed back with or without the number ("2. Bahasa
+Indonesia", "rupiah"); an entry (a photo, or any other message with a digit) closes it and
+is recorded as usual; other typed words ("bantuan", "hapus data") are answered as usual and
+leave it open; a question unanswered for 10 minutes closes (chat_state.py). Only a bare
+small number off the list, or a message that's none of these, gets the list again.
 """
 
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -38,6 +41,8 @@ from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word
 log: Final = logging.getLogger(__name__)
 
 STEP_COUNT: Final = 2  # the language, then the home currency
+# A line of the list typed back: its number, a dot, bracket or colon, then the label.
+LIST_LINE: Final = re.compile(r"(\d+)[.):]? (.+)")
 
 ReadingKind = Literal["answer", "off_list", "entry", "not_an_answer"]
 
@@ -68,7 +73,7 @@ async def reply_in_setup(
     if typed is not None:
         is_later = typed.word is Word.LATER
         return await _skip(context, user_id, question) if is_later else None
-    reading = read_message(message, len(_options(question)))
+    reading = read_message(message, _labels(question))
     if reading.kind == "entry":
         context.state.forget_setup(user_id)  # the answers given are saved; the rest default
         return None
@@ -77,39 +82,74 @@ async def reply_in_setup(
     return [_asked_again(question, reading)]
 
 
-def read_message(message: IncomingMessage, option_count: int) -> Reading:
-    """A bare number on the list is an answer; one up to 9 past it is off the list. A photo,
-    a larger number or text with a digit is an entry, since every entry carries an amount."""
+def read_message(message: IncomingMessage, labels: tuple[str, ...]) -> Reading:
+    """A bare number on the list, or a label typed back with or without its number, is an
+    answer; a number up to 9 past the list is off it. A photo, a larger number or other text
+    with a digit is an entry, since every entry carries an amount."""
     if message.has_media:
         return Reading("entry")
-    text = (message.text or "").strip().rstrip(".")
+    text = " ".join((message.text or "").split()).rstrip(".")
     number = read_choice_number(text)
     if number is not None:
-        if 1 <= number <= option_count:
-            return Reading("answer", number)
-        return Reading("off_list" if number <= LARGEST_CHOICE_NUMBER else "entry", number)
+        return _numbered(number, len(labels))
+    labelled = _read_label(text, labels)
+    if labelled is not None:
+        return labelled
     if any(character.isdecimal() for character in text):
         return Reading("entry")
     return Reading("not_an_answer")
 
 
+def _numbered(number: int, option_count: int) -> Reading:
+    if 1 <= number <= option_count:
+        return Reading("answer", number)
+    return Reading("off_list" if number <= LARGEST_CHOICE_NUMBER else "entry", number)
+
+
+def _read_label(text: str, labels: tuple[str, ...]) -> Reading | None:
+    """A list line typed back ("2. Bahasa Indonesia") or a bare label ("Rupiah"); None when
+    no label is named. A label under another one's number is asked again, not guessed."""
+    line = LIST_LINE.fullmatch(text)
+    typed_number, label = (line[1], line[2]) if line is not None else (None, text)
+    position = _label_position(label, labels)
+    if position is None:
+        return None
+    if typed_number is not None and read_choice_number(typed_number) != position:
+        return Reading("not_an_answer")
+    return Reading("answer", position)
+
+
+def _label_position(typed: str, labels: tuple[str, ...]) -> int | None:
+    """The place on the list of the label `typed` names, in full or without its bracket
+    ("Rupiah" for "Rupiah (Rp)"), case and width aside; None for no label."""
+    wanted = _folded(typed)
+    for position, label in enumerate(labels, start=1):
+        short = label.partition(" (")[0]
+        if wanted in (_folded(label), _folded(short)):
+            return position
+    return None
+
+
+def _folded(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).casefold()
+
+
 def question_text(question: SetupQuestion) -> str:
     """The question for the next step, its numbered choices and how to reply."""
     lines = SETUP_LINES[question.language]
-    if question.choices:
-        heading = lines.currency_question
-        bot_lines = replies.LINES[question.language]
-        labels = [_currency_label(code, bot_lines) for code in CURRENCIES]
-    else:
-        heading = lines.language_question
-        labels = [LANGUAGE_NAMES[code] for code in LANGUAGES]
+    heading = lines.currency_question if question.choices else lines.language_question
+    labels = _labels(question)
     numbered = [f"{number}. {label}" for number, label in enumerate(labels, start=1)]
     hint = lines.reply_hint.format(later=Voice(question.language).word(Word.LATER))
     return "\n".join([heading, *numbered, hint])
 
 
-def _options(question: SetupQuestion) -> tuple[str, ...]:
-    return CURRENCIES if question.choices else LANGUAGES
+def _labels(question: SetupQuestion) -> tuple[str, ...]:
+    """The choices as the list shows them, in the order of LANGUAGES or CURRENCIES."""
+    if not question.choices:
+        return tuple(LANGUAGE_NAMES[code] for code in LANGUAGES)
+    bot_lines = replies.LINES[question.language]
+    return tuple(_currency_label(code, bot_lines) for code in CURRENCIES)
 
 
 def _currency_label(code: str, bot_lines: Lines) -> str:

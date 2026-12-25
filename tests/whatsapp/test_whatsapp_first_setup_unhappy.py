@@ -6,6 +6,7 @@ import asyncio
 import json
 import uuid
 from datetime import UTC, datetime
+from typing import Final
 
 import httpx
 import pytest
@@ -44,6 +45,10 @@ async def _person(databases: Databases, user_id: str) -> Row[*tuple[object, ...]
 
 def _message(text: str | None, has_media: bool = False) -> IncomingMessage:
     return IncomingMessage("message-1", "chat@lid", text, datetime.now(UTC), has_media)
+
+
+# The language question's labels, as first_setup lists them.
+LANGUAGE_LABELS: Final = ("English", "Bahasa Indonesia", "\u65e5\u672c\u8a9e")
 
 
 class Clock:
@@ -176,19 +181,37 @@ async def test_answers_ava_refuses_keep_the_defaults_and_close_the_setup(
 
 def test_a_photo_a_large_number_or_text_with_a_digit_is_an_entry() -> None:
     for message in (_message("", has_media=True), _message("35000"), _message("kopi 35rb")):
-        assert read_message(message, option_count=3).kind == "entry"
+        assert read_message(message, LANGUAGE_LABELS).kind == "entry"
 
 
 def test_a_number_too_long_for_int_is_an_entry_not_a_crash() -> None:
-    assert read_message(_message("9" * 4400), option_count=3).kind == "entry"
+    assert read_message(_message("9" * 4400), LANGUAGE_LABELS).kind == "entry"
 
 
 def test_a_full_width_number_is_read_as_an_answer() -> None:
     full_width_two = "\uff12"  # what a Japanese keyboard types for 2
-    reading = read_message(_message(full_width_two), option_count=3)
+    reading = read_message(_message(full_width_two), LANGUAGE_LABELS)
     assert (reading.kind, reading.number) == ("answer", 2)
 
 
 def test_a_sticker_or_a_word_is_not_an_answer() -> None:
     for message in (_message(None), _message("inggris"), _message("²")):
-        assert read_message(message, option_count=3).kind == "not_an_answer"
+        assert read_message(message, LANGUAGE_LABELS).kind == "not_an_answer"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["2. Bahasa Indonesia", "2) bahasa indonesia", "2: BAHASA INDONESIA", "Bahasa Indonesia"],
+)
+def test_a_list_line_or_a_label_typed_back_is_read_as_that_answer(text: str) -> None:
+    reading = read_message(_message(text), LANGUAGE_LABELS)
+    assert (reading.kind, reading.number) == ("answer", 2)
+
+
+def test_a_label_without_its_bracket_is_read_as_that_answer() -> None:
+    reading = read_message(_message("rupiah"), ("Rupiah (Rp)", "Yen (\u00a5)"))
+    assert (reading.kind, reading.number) == ("answer", 1)
+
+
+def test_a_label_under_another_ones_number_is_asked_again_not_recorded() -> None:
+    assert read_message(_message("1. Bahasa Indonesia"), LANGUAGE_LABELS).kind == "not_an_answer"
