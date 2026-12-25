@@ -4,8 +4,9 @@
    draft's categories numbered. The draft stays; it used to be dropped (D69).
 2. The next message is the edit (edit_reading.py). It changes the draft through the same
    route Telegram's buttons use (PATCH /v1/entries/drafts/{id}) and the card comes back
-   with "ya", "ubah" and "batal". Right after, a second numbered edit or a bare amount still
-   edits, so two quick fixes both land; anything else is read as usual.
+   with "ya", "ubah" and "batal", and a line saying the edit is still open and "ya" saves.
+   Right after, a second numbered edit or a bare amount still edits, so two quick fixes
+   both land; anything else is read as usual.
 3. An unclear amount brings the numbered amount choice; a category that doesn't exist is
    offered, and "ya" makes it as Telegram's "➕ Kategori baru" does (own_categories.py).
 
@@ -191,13 +192,15 @@ def _problem_line(problem: EditProblem, text: str, turn: EditTurn) -> str:
 
 
 async def _changed(turn: EditTurn, changes: DraftChanges) -> list[str]:
-    """The draft changed and its card shown again; a quick fix may follow."""
+    """The draft changed and its card shown again, saying the edit is still open and how
+    to save; a quick fix may follow."""
     changed = await turn.change(changes)
     if isinstance(changed, Unchanged):
         return changed.reply
     card = turn.shown(changed)
     turn.keep_editing(is_follow_up=True)
-    return card
+    still_open = _lines(turn.voice).still_open.format(yes=turn.voice.word(Word.YES))
+    return [*card[:-1], f"{card[-1]}\n\n{still_open}"] if card else card
 
 
 async def _choose_amount(turn: EditTurn, reading: EditReading) -> list[str]:
