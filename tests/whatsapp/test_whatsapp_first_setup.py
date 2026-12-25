@@ -1,6 +1,7 @@
 """The first setup in the WhatsApp chat (D43): right after "setuju" opens a new account, the
-language and then the home currency are asked as numbered lists, one reply per answer, and a
-welcome closes it. "nanti" keeps the defaults; an entry typed halfway is recorded as usual."""
+language, the home currency and the time zone are asked as numbered lists, one reply per
+answer, and a welcome closes it. "nanti" keeps the defaults, the zone following the currency;
+an entry typed halfway is recorded as usual."""
 
 import uuid
 
@@ -28,6 +29,13 @@ ID_LANGUAGE_QUESTION = "\n".join(
 ID_CURRENCY_QUESTION = "\n".join(
     [ID.currency_question, ID_CURRENCIES, ID.reply_hint.format(later="nanti")]
 )
+ID_ZONES = "1. WIB (Jakarta)\n2. WITA (Makassar)\n3. WIT (Jayapura)\n4. JST (Tokyo)"
+
+
+def _zone_question(default: str) -> str:
+    return "\n".join(
+        [ID.zone_question.format(default=default), ID_ZONES, ID.reply_hint.format(later="nanti")]
+    )
 
 
 async def _joined(chat: Talk, lid: str) -> str:
@@ -69,18 +77,73 @@ async def test_the_currency_question_comes_in_the_language_just_chosen(
     assert (person.language, person.language_chosen) == ("en", True)  # kept at once
 
 
-async def test_the_last_answer_saves_both_and_ends_with_the_welcome(databases: Databases) -> None:
+async def test_the_zone_question_follows_the_currency_with_its_zone_pre_picked(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        await _joined(chat, lid)
+        await chat.say(lid, "2")  # Bahasa Indonesia
+        [after_rupiah] = await chat.say(lid, "1")
+    assert after_rupiah == _zone_question("WIB")
+
+
+async def test_the_last_answer_saves_all_three_and_ends_with_the_welcome(
+    databases: Databases,
+) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         user_id = await _joined(chat, lid)
-        [asked] = await chat.say(lid, "2")
+        [asked_currency] = await chat.say(lid, "2")
+        [asked_zone] = await chat.say(lid, "2")
         closing = await chat.say(lid, "2")
-    assert asked == ID_CURRENCY_QUESTION
-    done = ID.done.format(language="Bahasa Indonesia", currency="Yen (¥)")
+    assert asked_currency == ID_CURRENCY_QUESTION
+    assert asked_zone == _zone_question("JST")  # Yen points to Tokyo
+    done = ID.done.format(language="Bahasa Indonesia", currency="Yen (¥)", zone="WITA")
     assert closing == [f"{done}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
     person = await _person(databases, user_id)
     assert (person.language, person.home_currency) == ("id", "JPY")
+    assert person.time_zone == "Asia/Makassar"
     assert person.setup_done_at is not None
+
+
+async def test_nanti_at_the_zone_question_keeps_the_zone_of_the_currency(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        await chat.say(lid, "2")
+        await chat.say(lid, "2")  # Yen
+        closing = await chat.say(lid, "nanti")
+    assert closing == [f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
+    person = await _person(databases, user_id)
+    assert (person.home_currency, person.time_zone) == ("JPY", "Asia/Tokyo")
+
+
+async def test_an_entry_at_the_zone_question_keeps_the_zone_of_the_currency(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        await chat.say(lid, "2")
+        await chat.say(lid, "2")  # Yen
+        await chat.say(lid, "kopi 500")  # an entry closes the zone question
+    person = await _person(databases, user_id)
+    assert (person.home_currency, person.time_zone) == ("JPY", "Asia/Tokyo")
+
+
+async def test_a_zone_typed_by_its_code_or_city_is_read_as_that_answer(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        user_id = await _joined(chat, lid)
+        await chat.say(lid, "2")
+        await chat.say(lid, "1")
+        await chat.say(lid, "jayapura")
+    assert (await _person(databases, user_id)).time_zone == "Asia/Jayapura"
 
 
 async def test_a_plain_amount_after_choosing_yen_is_read_in_yen(databases: Databases) -> None:
@@ -107,6 +170,7 @@ async def test_nanti_keeps_the_defaults_and_ends_with_the_welcome(databases: Dat
     assert closing == [f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
     person = await _person(databases, user_id)
     assert (person.language, person.language_chosen, person.home_currency) == ("id", False, "IDR")
+    assert person.time_zone == "Asia/Jakarta"
     assert person.setup_done_at is not None  # skipped, as Telegram's "Later": not asked again
 
 
@@ -118,7 +182,12 @@ async def test_later_after_the_language_keeps_the_language_chosen(databases: Dat
         closing = await chat.say(lid, "あとで")
     assert closing == [f"{JA.skipped}\n\n{_welcome(SIGN_UP_JA, '変更', 'ヘルプ')}"]
     person = await _person(databases, user_id)
-    assert (person.language, person.home_currency) == ("ja", "IDR")
+    # No currency chosen: Ava's defaults, Rupiah and its zone, which agree.
+    assert (person.language, person.home_currency, person.time_zone) == (
+        "ja",
+        "IDR",
+        "Asia/Jakarta",
+    )
 
 
 async def test_an_off_list_number_gets_the_list_again(databases: Databases) -> None:
