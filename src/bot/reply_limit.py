@@ -16,13 +16,11 @@ briefly. If Telegram still says to slow down (429 with retry_after), the reply w
 long and is sent once more.
 
 Plain code over a library: two windows of send times, with the clock and the sleep passed
-in so tests don't wait.
+in so tests don't wait. The per-chat windows are chat_window.py's, shared with WhatsApp.
 """
 
 import asyncio
 import time
-from collections import deque
-from collections.abc import Awaitable, Callable
 from typing import Final
 
 from aiogram import Bot
@@ -31,14 +29,12 @@ from aiogram.exceptions import TelegramRetryAfter
 from aiogram.methods import Response, SendDocument, SendMessage, SendPhoto, TelegramMethod
 from aiogram.methods.base import TelegramType
 
+from bot.chat_window import ChatWindows, Clock, SendWindow, Sleep
+
 REPLIES_PER_SECOND: Final = 25  # Telegram allows about 30 across all chats
 REPLIES_PER_CHAT_SECOND: Final = 1  # Telegram allows about 1 in one chat
 WINDOW_SECONDS: Final = 1.0
-MAX_TRACKED_CHATS: Final = 10_000  # past this, chats idle for a window are forgotten
 NEW_MESSAGES = (SendMessage, SendPhoto, SendDocument)
-
-type Clock = Callable[[], float]
-type Sleep = Callable[[float], Awaitable[None]]
 
 
 def _as_new_message(
@@ -59,14 +55,11 @@ class ReplyLimit(BaseRequestMiddleware):
         clock: Clock = time.monotonic,
         sleep: Sleep = asyncio.sleep,
     ) -> None:
-        self._per_second = per_second
-        self._per_chat_second = per_chat_second
         self._clock = clock
         self._sleep = sleep
-        self._sent: deque[float] = deque()  # everyone's sends in the last window
+        self._sent = SendWindow(per_second, WINDOW_SECONDS)  # everyone's sends
         self._lock = asyncio.Lock()  # held only to read or add to `_sent`, never to sleep
-        self._sent_in_chat: dict[object, deque[float]] = {}
-        self._chat_locks: dict[object, asyncio.Lock] = {}
+        self._chats = ChatWindows(per_chat_second, WINDOW_SECONDS, clock, sleep)
 
     async def __call__(
         self,
@@ -77,54 +70,19 @@ class ReplyLimit(BaseRequestMiddleware):
         new_message = _as_new_message(method)
         if new_message is None:
             return await make_request(bot, method)
-        await self._wait_for_room(new_message.chat_id)
+        async with self._chats.turn(new_message.chat_id):
+            await self._wait_for_everyone()
         try:
             return await make_request(bot, method)
         except TelegramRetryAfter as slow_down:
             await self._sleep(float(slow_down.retry_after))
             return await make_request(bot, method)
 
-    async def _wait_for_room(self, chat_id: object) -> None:
-        async with self._chat_lock(chat_id):
-            in_chat = self._sent_in_chat.setdefault(chat_id, deque())
-            await self._wait_in_window(in_chat, self._per_chat_second)
-            await self._wait_for_everyone()
-            in_chat.append(self._clock())
-
     async def _wait_for_everyone(self) -> None:
         while True:
             async with self._lock:
-                wait = self._wait_needed(self._sent, self._per_second)
+                wait = self._sent.wait_needed(self._clock())
                 if wait == 0:
-                    self._sent.append(self._clock())
+                    self._sent.sends.append(self._clock())
                     return
             await self._sleep(wait)
-
-    async def _wait_in_window(self, sends: deque[float], limit: int) -> None:
-        wait = self._wait_needed(sends, limit)
-        if wait:
-            await self._sleep(wait)
-            self._wait_needed(sends, limit)  # drops the send that has now left the window
-
-    def _wait_needed(self, sends: deque[float], limit: int) -> float:
-        """How long until the window has room: 0 when it has room now."""
-        now = self._clock()
-        while sends and now - sends[0] >= WINDOW_SECONDS:
-            sends.popleft()
-        if len(sends) < limit:
-            return 0.0
-        return WINDOW_SECONDS - (now - sends[0])
-
-    def _chat_lock(self, chat_id: object) -> asyncio.Lock:
-        if len(self._chat_locks) > MAX_TRACKED_CHATS:
-            self._forget_idle_chats()
-        return self._chat_locks.setdefault(chat_id, asyncio.Lock())
-
-    def _forget_idle_chats(self) -> None:
-        now = self._clock()
-        for chat_id, sends in list(self._sent_in_chat.items()):
-            lock = self._chat_locks.get(chat_id)
-            is_idle = not sends or now - sends[-1] >= WINDOW_SECONDS
-            if is_idle and (lock is None or not lock.locked()):
-                del self._sent_in_chat[chat_id]
-                self._chat_locks.pop(chat_id, None)
