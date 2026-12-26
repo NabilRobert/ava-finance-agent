@@ -25,6 +25,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.account_tables import email_codes
+from ava.crypto import derived_key
 from ava.signin.web_signin import WrongCode, random_code
 
 EMAIL_CODE_LIFETIME = timedelta(minutes=5)
@@ -74,7 +75,7 @@ class IssuedCode:
 
 def email_code_key(master_key: bytes) -> bytes:
     """The codes' own key, so the master key itself never hashes anything people type."""
-    return hmac.new(master_key, CODE_KEY_CONTEXT, hashlib.sha256).digest()
+    return derived_key(master_key, CODE_KEY_CONTEXT)
 
 
 def address_hash_of(key: bytes, inbox: str) -> str:

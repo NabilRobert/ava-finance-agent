@@ -4,8 +4,13 @@ Each owner has one random data key. Files are sealed with it (AES-256-GCM);
 the data key itself is stored only wrapped by Ava's master key. Deleting the
 owner's key row makes every copy of their files unreadable, including copies
 in backups, without finding each file ("crypto-shredding").
+
+`derived_key` gives each use of the master key (email codes, connect codes, the blocked
+list, sheet codes) its own key, so the master key itself never hashes what people type.
 """
 
+import hashlib
+import hmac
 import os
 from dataclasses import dataclass
 
@@ -19,6 +24,11 @@ from ava.metadata.records import Owner
 
 NONCE_BYTES = 12  # the GCM standard
 KEY_WRAP_CONTEXT = b"ava owner data key"
+
+
+def derived_key(master_key: bytes, label: bytes) -> bytes:
+    """A key for one use, named by `label`: HMAC-SHA256 of the label under the master key."""
+    return hmac.new(master_key, label, hashlib.sha256).digest()
 
 
 @dataclass(frozen=True)

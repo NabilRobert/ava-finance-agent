@@ -28,6 +28,7 @@ from ava.content.account_tables import account_emails
 from ava.content.blocked_tables import blocked_fingerprints
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
+from ava.crypto import derived_key
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.email_address import email_key
 
@@ -50,7 +51,7 @@ class Identifier:
 
 def blocked_list_key(master_key: bytes) -> bytes:
     """The list's own key, so the master key itself never hashes an identifier."""
-    return hmac.new(master_key, BLOCKED_KEY_CONTEXT, hashlib.sha256).digest()
+    return derived_key(master_key, BLOCKED_KEY_CONTEXT)
 
 
 def _normalised(identifier: Identifier) -> str:

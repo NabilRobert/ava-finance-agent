@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
+from ava.crypto import derived_key
 from ava.signin.email_address import MASK, masked_email
 from ava.whatsapp.terms import NOTICE_VERSION
 
@@ -120,7 +121,7 @@ def code_hash_of(master_key: bytes, code: str) -> str:
     """How a connect code is kept and looked up: keyed, so the stored hash alone can't be
     turned back into the code. Codes kept before bug 129 (plain SHA-256) match nothing:
     any open at the deploy expire within CONNECT_CODE_LIFETIME, and a new code works."""
-    key = hmac.new(master_key, CODE_KEY_CONTEXT, hashlib.sha256).digest()
+    key = derived_key(master_key, CODE_KEY_CONTEXT)
     return hmac.new(key, code.encode(), hashlib.sha256).hexdigest()
 
 
