@@ -113,6 +113,25 @@ async def test_only_the_values_changed_are_saved(databases: Databases) -> None:
     assert row.language_chosen == chosen_before
 
 
+async def test_a_language_picked_by_number_is_chosen_even_when_it_is_the_same(
+    databases: Databases,
+) -> None:
+    """After the first setup's "nanti" the language isn't chosen, so Telegram may prefer its
+    own; picking it here, even unchanged, says it was chosen (bug hunt 121)."""
+    user_id, lid = await connected_person(databases.app)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(language_chosen=False)
+        )
+    async with talk(databases.app) as chat:
+        for answer in ("pengaturan", INDONESIAN, "lewati"):
+            await chat.say(lid, answer)
+        [saved] = await chat.say(lid, "lewati")
+    assert saved.startswith(ID.saved.split("{")[0])
+    row = await _row(databases, user_id)
+    assert (row.language, row.language_chosen) == ("id", True)
+
+
 @pytest.mark.parametrize("answered", [0, 1, 2])
 async def test_batal_at_any_question_leaves_with_nothing_changed(
     databases: Databases, answered: int

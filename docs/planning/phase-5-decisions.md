@@ -4322,8 +4322,10 @@ done on the web, through /web, which a WhatsApp-only person can't reach.
     `SETUP_QUESTION_SECONDS`, in the same `ChatState.setting_up`);
   - Ava refusing or down: "not saved, try again with pengaturan", nothing changed.
   A line that says nothing changed is in the language the person had, not one picked on
-  the way. Only the values that changed go to Ava's setup route, so a kept language isn't
-  marked as chosen.
+  the way. Every answered value goes to Ava's setup route, the same value too, and no
+  kept one: a language picked by its number is marked chosen even when unchanged (after
+  the first setup's "nanti" it wasn't, and Telegram then prefers its own; bug hunt 121),
+  while a kept language isn't.
 - **A currency change follows the web exactly.** The web's Account page changes it at once
   with no warning and a note that only new entries follow it. The chat does the same and
   shows that note in the currency question: past entries keep their currency, nothing is

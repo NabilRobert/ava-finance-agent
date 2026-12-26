@@ -99,7 +99,7 @@ flowchart LR
    It keeps a `SetupQuestion` whose `current` holds those values, so
    `first_setup.reply_in_setup` leaves it to `settings_change.reply_in_settings`.
    "lewati" keeps a value, "batal" leaves; nothing is saved until the last answer, and then
-   only what changed, through the same `AvaClient.save_setup`. An entry closes it with
+   every answered value (not the kept ones, `SetupQuestion.kept`), through the same `AvaClient.save_setup`. An entry closes it with
    "nothing changed" above the entry's card (`close_for_entry`). Words: `settings_lines.py`.
    **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
    on the web by email waits, pending, at Connect Telegram; "Connect WhatsApp" below it

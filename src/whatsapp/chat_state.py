@@ -118,6 +118,7 @@ class SetupQuestion:
     language: Language  # the questions' language: the agreement's, then the one chosen
     choices: tuple[str, ...] = ()  # bot/setup.py's order: language, currency, time zone
     current: tuple[str, ...] = ()  # a settings change's values before it; () in the first setup
+    kept: tuple[int, ...] = ()  # the settings steps "lewati" kept, which aren't sent to Ava
 
 
 @dataclass

@@ -127,8 +127,9 @@ def _answered(question: SetupQuestion, number: int, now: float) -> SetupQuestion
 
 def _kept(question: SetupQuestion, now: float) -> SetupQuestion:
     """ "lewati": this question's value now is its answer."""
-    kept = question.current[len(question.choices)]
-    return replace(question, asked_at=now, choices=(*question.choices, kept))
+    step = len(question.choices)
+    choices = (*question.choices, question.current[step])
+    return replace(question, asked_at=now, choices=choices, kept=(*question.kept, step))
 
 
 async def _move_on(context: ChatContext, user_id: str, asked: SetupQuestion) -> list[str]:
@@ -138,15 +139,17 @@ async def _move_on(context: ChatContext, user_id: str, asked: SetupQuestion) -> 
         return [question_text(asked)]
     context.state.forget_setup(user_id)
     lines = SETTINGS_LINES[asked.language]
-    changed = {
+    # Every answer goes to Ava, the same value too: a language picked by its number is
+    # chosen (`language_chosen`), which Telegram then keeps to. A kept one isn't sent.
+    answered = {
         key: choice
-        for key, choice, before in zip(SETUP_KEYS, asked.choices, asked.current, strict=True)
-        if choice != before
+        for step, (key, choice) in enumerate(zip(SETUP_KEYS, asked.choices, strict=True))
+        if step not in asked.kept
     }
-    if not changed:
+    if not answered:
         return [lines.unchanged]
     try:
-        await context.client.save_setup(user_id, changed)
+        await context.client.save_setup(user_id, answered)
     except httpx.HTTPError as error:
         log.warning("whatsapp_settings_not_saved error_type=%s", type(error).__name__)
         return [_not_saved(asked)]
