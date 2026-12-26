@@ -25,6 +25,9 @@ from ..conftest import Databases
 from ..support.factories import T0, request
 from ..support.worlds import small_world
 
+# dbt writes its target and logs per test process, not into transform/ (tests/conftest.py).
+pytestmark = pytest.mark.usefixtures("dbt_writes_to_worker_folder")
+
 # Columns only the holdings tables have: a person's holding names, kinds, notes, days and
 # amounts. None may appear anywhere in the warehouse (phase 4, section 6). Record times
 # (created_at) say nothing about a holding, and dlt's own tables have one.

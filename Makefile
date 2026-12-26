@@ -1,6 +1,7 @@
 # The one command CI and the hooks share: `make check`.
 BASE ?= origin/main
 TEST_DB_PORT = 55450
+TEST_WORKERS ?= auto
 
 .PHONY: check commits secrets lint types tests schema-check hooks test-db dagster web evals
 
@@ -22,8 +23,12 @@ lint:
 types:
 	uv run --frozen pyright
 
+# In parallel, one pytest-xdist worker per CPU by default (`make tests TEST_WORKERS=0` runs
+# them in one process). Each worker makes its own databases (tests/conftest.py). worksteal:
+# a worker that runs out takes queued tests from a busy one (the dbt and Dagster tests take
+# 10-45 s each).
 tests:
-	uv run --frozen pytest
+	uv run --frozen pytest -n $(TEST_WORKERS) --dist worksteal
 
 # The Table definitions against the database the migrations build (alembic check). Part of
 # `tests` too; this runs it alone, for a quick look after writing a migration.
