@@ -4401,7 +4401,9 @@ told to retry something that couldn't work until the account was topped up.
 - **One sort, three kinds** (`failure_kind`): *out of credit* (a 402, or any 4xx whose
   code is on a short list, matched whole: `insufficient_quota`, `budget_exceeded`, the
   billing codes and the like; never a part of a code, so `tokens_limit_reached` isn't
-  money), *transient* (any other 429, or a 500, 502, 503 or 504) and *other*
+  money; it may sit in the error's `code` or its `type`, as LiteLLM sends
+  `{"type": "budget_exceeded", "code": "400"}`, and a code of digits alone is skipped),
+  *transient* (any other 429, or a 500, 502, 503 or 504) and *other*
   (no provider answer, or any other status).
 - **One retry, transient only** (`ask/model_retry.py`): after a 1 s pause, inside the
   answer's 30 s deadline, as a second generate step, so both calls are timed, costed and
