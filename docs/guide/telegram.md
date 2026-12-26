@@ -81,7 +81,7 @@ for it. A question Yosan won't answer because of its language gets
    lists the built-ins, the person's own (a button carries its place in a list kept per
    draft, as a long name won't fit Telegram's 64 bytes) and ➕ Kategori baru, which takes
    the next message as a new category's name (`on_category_name`). **A change
-   never saves** (`draft_edits.py: _changed`): it goes to `PATCH /v1/entries/drafts/{id}`,
+   never saves** (`draft_edits.py: changed_draft`): it goes to `PATCH /v1/entries/drafts/{id}`,
    which keeps it in the draft's `changes` beside the reading
    (`src/ava/entries/draft_changes.py: change_draft`), and the card comes back as it now reads,
    with ✅ again. ✅ then saves the changes (`confirm.py: Corrections.over`); a category
@@ -139,7 +139,7 @@ for it. A question Yosan won't answer because of its language gets
    deleting is how consent is withdrawn (D35).
 7. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
    asks to join the business behind it (`POST /v1/businesses/join`,
-   `people.py: ask_to_join`); the person waits, and the admin is told. A
+   `decisions.py: ask_to_join`); the person waits, and the business's owner is told (D79). A
    newcomer accepts the agreement first; the token rides along in the Accept
    button's data, so accepting still joins.
 8. **The admin's notice** (`src/bot/decisions.py: tell_admin_of_newcomer`, and

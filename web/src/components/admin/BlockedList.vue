@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The blocked list on the admin page (D91): how many deleted blocked accounts can't sign up
-// again, and a field to let one back by typing its Telegram id, phone or WhatsApp id. The
+// again, and a field to let one back by typing its Telegram id, phone, WhatsApp id or email. The
 // entries are fingerprints, so they can't be listed. The page sends the removal; removed is
 // how many entries the last one matched (null before any).
 import { ref } from 'vue'

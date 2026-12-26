@@ -4,7 +4,8 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 Slice A2 puts assets on Telegram: switching them on under a notice, writing holdings
 as messages, `/aset`'s total, deleting them in five steps, and the export. `/aset`
-stays silent until the bot's `BOT_ASSETS_OPEN` is set, after A3.
+stays silent until the bot's `BOT_ASSETS_OPEN` is set (off by default); the web's Assets
+page is open.
 
 ```mermaid
 flowchart LR

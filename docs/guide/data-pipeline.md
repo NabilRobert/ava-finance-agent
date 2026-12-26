@@ -14,8 +14,8 @@ flowchart LR
     dbt --> marts[("fct_*, dim_*, 9 marts")]
 ```
 
-1. **Something happens in Yosan.** Until Yosan itself is built (slice 3), the
-   synthetic world stands in for it. `src/world/generate.py: generate_world`
+1. **Something happens in Yosan.** Yosan writes these rows as it runs; for the
+   pipeline's tests and demos, the synthetic world stands in for it. `src/world/generate.py: generate_world`
    walks hour by hour. For each hour it asks `src/world/traffic.py:
    requests_in_hour` how many requests arrive, and `src/world/runs.py:
    simulate_run` plays each one out as steps: gate, cache, retrieval,
@@ -88,11 +88,11 @@ flowchart LR
     DuckDB can read. `dashboard/` builds pages from it: each page is
     Markdown with SQL (`dashboard/pages/*.md`) over one source per mart
     (`dashboard/sources/marts/*.sql`).
-10. **Every step leaves a trace.** `src/pipeline/tracing.py: traced` wraps the
+11. **Every step leaves a trace.** `src/pipeline/tracing.py: traced` wraps the
     run, each table, each page read and each page load in a span. With
     `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
 
-11. **Optionally, the same marts in BigQuery** (ADR-001, D29; steps in
+12. **Optionally, the same marts in BigQuery** (ADR-001, D29; steps in
     [docs/bigquery.md](../bigquery.md)). Only synthetic data goes there:
 
     ```mermaid

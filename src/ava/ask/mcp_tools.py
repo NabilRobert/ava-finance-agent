@@ -1,6 +1,7 @@
 """Ava's own loop reaching its tools over MCP, through mcp-gateway (D11).
 
-The deployed path: Ava's model calls the same four tools, but they run in
+The gateway path, used when AVA_TOOLS_URL is set (the deployed compose file sets none,
+so there the tools run in-process): Ava's model calls the same four tools, but they run in
 Ava's MCP server (src/ava/ask/mcp_server.py) behind the gateway, which checks
 Ava's gateway key, allows only these tools, audits each call and scans each
 result for prompt injection. Around every call this module

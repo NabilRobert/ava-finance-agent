@@ -2,7 +2,8 @@
 // /terms (D35; board Terms): the agreement for anyone, signed in or not. The bot's summary
 // links here, and so does Account. A brand header with the wordmark and the language; on a
 // desktop a table of contents (each part and its sections, then the version) beside the
-// text. Shown in the interface language; Indonesian is the binding text.
+// text. Shown in the interface language; Indonesian is the binding text, as each translation
+// says itself (the page adds no note of its own).
 import { ArrowLeft } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { outlineOf, useAgreement } from '@/lib/agreement'

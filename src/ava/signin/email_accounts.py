@@ -1,7 +1,8 @@
 """The email on an existing account (D74, D92): one per inbox, with an optional password.
 
-- Email never opens an account (D92): a right code signs into the account its inbox is on,
-  and an inbox on no account signs into nothing. Accounts start on Telegram or WhatsApp.
+- Email opens no account here (D92): a right code signs into the account its inbox is on,
+  and an inbox on no account signs into nothing. Accounts start on Telegram or WhatsApp,
+  or, while WEB_SIGNUP_ON is on, as a web sign-up (D94, email_signup.py).
 - A signed-in person can add or change their email; the code proves the inbox, and an
   inbox that is already another account's is refused. Removing it removes the password
   too, unless the email is the account's only way in.

@@ -22,7 +22,7 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | Failure | What the person sees | Error type → label | Evidence |
 |---|---|---|---|
 | Nothing matched the question | An answer saying nothing was found | `empty_retrieval` → `nothing_found` | 53 of 200 real runs had an empty search step; they were still answered |
-| The answer cites an entry Yosan never retrieved | The answer is withheld | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
+| The answer cites an entry Yosan never retrieved | The answer is sent with a warning added, and not cached | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
 | An entry or tool result tries to give the model orders | The answer stops; nothing is done | `injection_blocked` → `blocked_input` | All planted injections in the real runs were blocked, by mcp-gateway or the model step |
 | The model is too slow | "Couldn't answer just now" | `timeout` → `model_slow` | The real runs found the OpenAI client retrying on its own (12 s became 40 s); it no longer does, and a timeout is labelled as one |
 | The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/ava/ask/test_ask_failures.py`; Yosan doesn't retry the model yet, so the Retries chart shows the synthetic world's |
@@ -39,11 +39,11 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | `awaiting_approval` | A newcomer Arthur hasn't approved (D23) | 403 |
 | `agreement_needed` | A Telegram person who hasn't accepted the newest agreement that needs it (D35) | 403 |
 | `not_a_member` | A business the person isn't an approved member of, or one not yet approved | 403 |
-| `missing_transaction_fields` | An attach without the entry's name and amount, or in a currency other than rupiah (IDR) | 422 |
+| `missing_transaction_fields` | An attach without the entry's name and amount, or in a currency its ledger doesn't keep (rupiah anywhere, yen only in a person's own) | 422 |
 | `file_too_large`, `unsupported_file_type` | An upload over the limit, or not an image or PDF | 413, 415 |
 | `budget_exhausted` | Today's slice of the monthly model budget is used (D65); questions are back tomorrow | 503 |
 | `daily_limit` | The person asked their 30 questions today, counted in Postgres (D66); back after their local midnight | 429 |
-| `overloaded` | Too many requests at once (load shedding arrives with slice 6) | 503 |
+| `overloaded` | Too many requests at once (load shedding, `src/ava/ask/load_shedding.py`) | 503 |
 
 ## Failures around Yosan
 

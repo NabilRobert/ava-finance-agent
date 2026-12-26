@@ -54,7 +54,7 @@ flowchart LR
    "ya" → `POST /v1/whatsapp/confirmations` (`src/ava/whatsapp/confirm.py: confirm_connect`) writes
    `whatsapp_accounts`, keyed on the LID, with the phone, and records the clauses accepted
    in `feature_choices` (`src/ava/whatsapp/terms.py`). A phone already on another account is refused under either of its ids, its
-   LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
+   LID or its number (`ava/whatsapp/connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
    (`<digits>@c.us`, from before chats needed a LID) is found only by that id: a message

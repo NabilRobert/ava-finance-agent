@@ -1,11 +1,11 @@
 """How often the bot answers people it hasn't let in yet (D38, rule 12).
 
-Anyone on Telegram can message the bot, and until the admin approves them each message
-gets a reply (the agreement, or "still waiting"). The bot's reply cap (reply_limit.py)
-is shared by everyone and waits rather than drops, so one stranger's flood would delay
-every approved person's answers. Past these limits the bot stays silent to newcomers
-instead: at most 3 replies per person per 10 minutes, and all newcomers together at
-most half the cap a second, so approved people always keep the other half.
+Anyone on Telegram can message the bot, and until they accept the agreement (D35; people
+are let in at once since D78) each message gets a reply (the agreement). The bot's reply
+cap (reply_limit.py) is shared by everyone and waits rather than drops, so one stranger's
+flood would delay every approved person's answers. Past these limits the bot stays silent
+to newcomers instead: at most 3 replies per person per 10 minutes, and all newcomers
+together at most half the cap a second, so approved people always keep the other half.
 """
 
 from dataclasses import dataclass, field

@@ -4,8 +4,8 @@
 # this repo loads. Pattern copied from Juku's ops/gateway/juku-routes.example.yaml
 # (juku-agents 4e6c409).
 #
-# Ava's MCP server (`ava mcp`) listens on loopback only, so it is reached only
-# through the gateway. It needs the gateway's _meta passthrough (mcp-gateway
+# Ava's MCP server (`ava mcp`) listens on loopback (127.0.0.1) by default; leave
+# `--host` unset so it is reached only through the gateway. It needs the gateway's _meta passthrough (mcp-gateway
 # PR #6), because each call's owner token travels in `_meta`.
 #
 # Ava then runs with

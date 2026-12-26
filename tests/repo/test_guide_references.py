@@ -6,10 +6,6 @@ The guide (docs/guide.md and docs/guide/*.md) names code as `path: name`, such a
 be cut short to its last parts; it must end the path of at least one file in the repo, and
 each name must be defined in one of those files. A rename or a move that leaves the guide
 behind fails here, and the failure lists every stale reference.
-
-KNOWN_STALE holds the references already stale when this test came in. They are the guide's
-to fix (docs/ is outside the tests' refactor); the list only shrinks, and a fixed one fails
-`test_each_known_stale_reference_is_still_stale` until its line is deleted.
 """
 
 import ast
@@ -34,17 +30,6 @@ CODE_FOLDERS = (
 )
 CODE_SUFFIXES = (".py", ".ts", ".vue", ".sql", ".yaml", ".yml", ".sh", ".js")
 # Found stale at 21ab711, when this test was added: names renamed, moved or gone.
-KNOWN_STALE = frozenset(
-    {
-        "docs/guide.md: `warehouse.py: apply_deletions`",
-        "docs/guide/asset-kinds.md: `ava/holdings/kind_choice.py: settle_kind`",
-        "docs/guide/asset-kinds.md: `ava/api/holdings.py: _worth_json`",
-        "docs/guide/asset-kinds.md: `holding_deletion.py: delete_holdings_now`",
-        "docs/guide/telegram.md: `draft_edits.py: _changed`",
-        "docs/guide/telegram.md: `people.py: ask_to_join`",
-        "docs/guide/whatsapp.md: `whatsapp_connect.py: is_on_another_account`",
-    }
-)
 # `path: name, name`: a code file's path, a colon, then one or more names.
 REFERENCE = re.compile(
     r"`(?P<path>[\w./-]+(?:" + "|".join(re.escape(suffix) for suffix in CODE_SUFFIXES) + r"))"
@@ -129,9 +114,4 @@ def test_the_guide_names_code_references_to_check() -> None:
 
 
 def test_every_code_reference_in_the_guide_exists() -> None:
-    assert sorted(stale_references() - KNOWN_STALE) == []
-
-
-def test_each_known_stale_reference_is_still_stale() -> None:
-    """A fixed one is deleted from KNOWN_STALE, so the list only shrinks."""
-    assert sorted(KNOWN_STALE - stale_references()) == []
+    assert sorted(stale_references()) == []

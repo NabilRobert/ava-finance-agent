@@ -2,7 +2,7 @@
 
 Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains the words.
 
-Beside the 11 fixed kinds, a person makes up to 20 of their own ("Saham", "Kripto"),
+Beside the 12 fixed kinds, a person makes up to 20 of their own ("Saham", "Kripto"),
 each for owned or owed. A holding of one is stored as kind `other` with a link
 (`holdings.custom_kind_id`, migration 0036), so the worth values it by hand like
 property and nothing in `worth.py` changes.
@@ -16,7 +16,7 @@ flowchart LR
     text["saham bbca 10jt"] --> read["parsing/holdings.py: read_holding<br/>own_kinds"]
     read --> draft["ava/holdings/drafts.py: _guessed_kind"]
     draft -->|✅| holding[(holdings.custom_kind_id)]
-    add["Add form, drawer"] --> choice["ava/holdings/kind_choice.py<br/>settle_kind, check_custom_kind"]
+    add["Add form, drawer"] --> choice["ava/holdings/kind_choice.py<br/>kind_in_step, check_custom_kind"]
     choice --> holding
     holding --> worth["worth_store.py: load_holdings<br/>custom_kind_name"]
 ```
@@ -37,7 +37,7 @@ flowchart LR
    each owned fixed kind's liquid answer (`fixed_liquid`, D103: the person's, or Yosan's
    default), the names that start liquid (`liquid_names`, D108), theirs with a `holding_count` and `is_liquid`, and the choices.
 2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
-   (`ava/holdings/fields.py`). `ava/holdings/kind_choice.py: settle_kind` makes the kind `other`;
+   (`ava/holdings/fields.py`). `ava/holdings/kind_choice.py: kind_in_step` makes the kind `other`;
    a fixed kind sent without one clears it. `check_custom_kind` refuses another
    person's (`unknown_kind`), one of the other side (`kind_not_for_side`) or a holding
    in grams (`unit_not_for_kind`). The database's CHECK keeps `custom_kind_id` only on
@@ -65,8 +65,8 @@ flowchart LR
    transaction. It locks the drafts naming it before the kind, the order ✅ takes them
    in, so a deletion waits for a save instead of deadlocking with it.
 6. **Where it shows.** The worth's lines and the drawer carry `custom_kind_id`, and
-   the worth carries `custom_kinds` (`ava/api/holdings.py: _worth_json`). Ask's lines name
+   the worth carries `custom_kinds` (`ava/api/holdings.py: _worth_answer`). Ask's lines name
    the kind by its name (`ava/ask/holdings.py: line_for_model`), and `aset.csv` has a
    `custom_kind` column (`ava/holdings/export.py`).
 7. **Removed with the assets.** The D57 deletion removes them after the holdings
-   (`holding_deletion.py: delete_holdings_now`); deleting the person cascades.
+   (`ava/holdings/deletion.py: delete_holdings_now`); deleting the person cascades.

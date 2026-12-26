@@ -106,7 +106,7 @@ def not_pending(kind: OwnerKind, owner_id: object) -> ColumnElement[bool]:
 
 
 async def check_people(connection: AsyncConnection, admission: Admission, use: Use) -> None:
-    """G3: the user exists, Arthur approved them, they accepted the agreement (D35), and
+    """G3: the user exists and is let in (at once since D78), accepted the agreement (D35), and
     they aren't frozen if the request records (D102).
 
     G4: a business request comes from a member.
@@ -129,7 +129,7 @@ async def check_people(connection: AsyncConnection, admission: Admission, use: U
     ).first()
     status = None if person is None else person.approval_status
     if status == ApprovalStatus.PENDING:
-        raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # D23: nothing until Arthur says yes
+        raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # a web sign-up not yet on a chat (D94)
     if person is None or status != ApprovalStatus.APPROVED:
         raise RefusedError(RefusalReason.UNKNOWN_USER)
     # D35: a Telegram person must have accepted the newest agreement that needs it.
