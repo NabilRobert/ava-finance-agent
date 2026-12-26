@@ -1,8 +1,8 @@
 """Recording that a person accepted the agreement, and asking whether they have (D35).
 
-Only people who came through Telegram are asked. Owners made another way (the
-synthetic world, tests) have no Telegram id: they are made-up data, not people
-who could consent.
+People who came through Telegram, the web or WhatsApp's chat are asked, each
+acceptance noting its channel. Owners made another way (the synthetic world, tests)
+are made-up data, not people who could consent.
 """
 
 import uuid

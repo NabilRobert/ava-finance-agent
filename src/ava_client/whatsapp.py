@@ -162,6 +162,8 @@ class SignUpShown(Protocol):
     def terms_version(self) -> int: ...
     @property
     def language(self) -> str: ...
+    @property
+    def is_terms_only(self) -> bool: ...
 
 
 class WhatsApp:
@@ -228,6 +230,7 @@ class WhatsApp:
             "accepted_version": shown.version,
             "terms_version": shown.terms_version,
             "language": shown.language,
+            "is_terms_only": shown.is_terms_only,
         }
         response = await self._client.call("POST", "/v1/whatsapp/sign-ups", body=body)
         signed: SignUpJson = response.json()

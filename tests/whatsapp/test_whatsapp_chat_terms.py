@@ -4,8 +4,9 @@ not told the agreement changed: they accepted the agreement already (bug 73)."""
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 
+from ava.agreement import REQUIRED_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.asset_tables import feature_choices
 from ava.content.whatsapp_tables import whatsapp_accounts
@@ -59,3 +60,23 @@ async def test_setuju_records_only_the_clauses_and_lets_them_in(databases: Datab
     assert await _count(databases, acceptances) == 1  # the one they had: no new row
     assert await _count(databases, clauses) == 1
     assert "Rp35.000" in entry[-1]  # a draft, after yesterday's summary
+
+
+async def test_setuju_to_the_clauses_leaves_an_older_agreement_as_it_was(
+    databases: Databases,
+) -> None:
+    """On an older version that still counts: the clauses' "setuju" is no newer agreement
+    (bug 126: it had recorded the current one too)."""
+    user_id, lid = await _connected_before_the_clauses(databases)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(agreement_acceptances)
+            .where(agreement_acceptances.c.user_id == user_id)
+            .values(version=REQUIRED_VERSION)
+        )
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "halo")
+        assert await chat.say(lid, "setuju") == [ID.terms_accepted]
+    async with databases.owner.connect() as connection:
+        versions = await connection.scalars(select(agreement_acceptances.c.version))
+        assert list(versions) == [REQUIRED_VERSION]
