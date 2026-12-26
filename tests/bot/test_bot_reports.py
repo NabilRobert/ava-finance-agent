@@ -1,7 +1,8 @@
 """/lapor on Telegram (D98), as scripted conversations: kind, text, then Send keeps it and
 says thanks; Cancel keeps nothing; too long is asked for again; a card number is refused;
-the sixth today is told to wait; a tap elsewhere ends the text wait; and with REPORTS_ON
-off, /lapor isn't a command."""
+the sixth today is told to wait; a tap elsewhere ends the text wait; "cancel" typed drops
+it at either step, and other text typed instead of Send is answered while the report keeps
+waiting for Send (bug 135); and with REPORTS_ON off, /lapor isn't a command."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -114,6 +115,47 @@ async def test_a_command_keeps_the_wait_for_the_text(talk: Conversation) -> None
     await talk.person.say("/help")
     await talk.person.say(REPORT)
     assert talk.seen()[-1] == EN.confirm.format(text=REPORT)
+
+
+async def test_text_typed_instead_of_send_is_answered_and_send_still_sends(
+    talk: Conversation,
+) -> None:
+    """Bug 135: it got no reply at all. Review: dropping the report left its Send button
+    showing, and only a later tap said it was gone."""
+    await _write(talk)
+    send = _button(talk, "rps")
+    before = len(talk.seen())
+    await talk.person.say("coffee 35000")
+    assert len(talk.seen()) == before + 1  # answered: a draft card for the coffee
+    assert "35" in talk.seen()[-1] and talk.seen()[-1] != EN.confirm.format(text=REPORT)
+    await talk.person.tap(send)  # the report waited
+    assert await _kept(talk) == [("bug", "telegram", REPORT)]
+
+
+async def test_the_help_word_instead_of_send_gets_help_and_send_still_sends(
+    talk: Conversation,
+) -> None:
+    await _write(talk)
+    send = _button(talk, "rps")
+    await talk.person.say("help")
+    assert talk.seen()[-1].startswith(LINES_EN.help_intro)
+    await talk.person.tap(send)
+    assert await _kept(talk) == [("bug", "telegram", REPORT)]
+
+
+@pytest.mark.parametrize("is_text_written", [False, True])  # the text step, then Send's
+async def test_cancel_typed_at_either_step_drops_the_report(
+    talk: Conversation, is_text_written: bool
+) -> None:
+    await talk.person.say("/lapor")
+    await talk.person.tap(_button(talk, "rpk:bug"))
+    if is_text_written:
+        await talk.person.say(REPORT)
+    await talk.person.say("Cancel")
+    assert talk.seen()[-1] == EN.cancelled
+    await talk.person.say(REPORT)  # no longer a report's text
+    assert talk.seen()[-1] != EN.confirm.format(text=REPORT)
+    assert await _kept(talk) == []
 
 
 async def test_without_reports_on_lapor_is_not_a_command(

@@ -6,6 +6,13 @@
 3. The text is shown back with ✅ Send and ✖️ Cancel. Send asks Yosan to keep it; a card
    or account number is refused there, by the same check entries use.
 
+As on WhatsApp, "batal" typed at the text or Send step drops the report. Any other text
+while it waits for Send is answered as usual and the report keeps waiting, so its Send still
+sends it (bot/handlers.py, IDLE_OR_REPORT_WAITING). Before, that text got no reply at all
+(bug 135). The Send step isn't one of the typed waits: those end at any button tap, Send's
+own included. Starting another typed wait (renaming a draft, say) replaces it, and its Send
+then says it's gone.
+
 Only an approved person who accepted the agreement gets here (bot/approval.py), and the
 router exists only while REPORTS_ON is on (bot/app.py). The admin's fixed replies reach
 the person through the web back end's notice, as entry fixes do (web/routes/report_inbox.py).
@@ -21,6 +28,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
 from ava.content.report_tables import MAX_REPORT_CHARS
+from ava.parsing.typed_words import is_cancel_word
 from ava.reports.vocabulary import REPORTS_PER_DAY
 from ava_client.reports import ReportKindName, ReportOutcome, send_report
 from bot import replies
@@ -34,6 +42,11 @@ COMMAND: Final = "lapor"
 class Reporting(StatesGroup):
     text = State()  # waiting for the report's text
     confirm = State()  # the text is shown back, waiting for Send or Cancel
+
+
+# Where everyday typed text is read: no wait, or a report waiting for Send, which an answer
+# doesn't end (bug 135). A typed text wait (Reporting.text and the others) reads it instead.
+IDLE_OR_REPORT_WAITING: Final = StateFilter(None, Reporting.confirm)
 
 
 class PickReportKind(CallbackData, prefix="rpk"):
@@ -78,6 +91,12 @@ async def on_kind(
     await tapped.shown.edit_reply_markup(reply_markup=None)
     await tapped.shown.answer(ask.format(limit=MAX_REPORT_CHARS))
     await callback.answer()
+
+
+async def on_cancel_word(message: Message, state: FSMContext) -> None:
+    """ "batal" typed instead of the text or of ✖️ Cancel: nothing is kept."""
+    await state.clear()
+    await message.answer(report_lines_for(message.from_user).cancelled)
 
 
 async def on_text(message: Message, state: FSMContext) -> None:
@@ -142,6 +161,8 @@ def reports_router() -> Router:
     router = approved_router("reports")
     router.message(Command(COMMAND))(on_lapor)
     router.callback_query(PickReportKind.filter())(on_kind)
+    writing = StateFilter(Reporting.text, Reporting.confirm)
+    router.message(writing, F.text.func(is_cancel_word))(on_cancel_word)
     router.message(StateFilter(Reporting.text), F.text, ~F.text.startswith("/"))(on_text)
     router.callback_query(SendReport.filter())(on_send)
     router.callback_query(DropReport.filter())(on_drop)

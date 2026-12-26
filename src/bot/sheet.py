@@ -13,7 +13,7 @@ Silent, like `/aset`, until assets open (BOT_ASSETS_OPEN).
 """
 
 from aiogram import F, Router
-from aiogram.filters import Command, StateFilter
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, User
 
@@ -25,6 +25,7 @@ from bot.frozen import is_frozen
 from bot.language import language_of
 from bot.people import BotContext
 from bot.replies import lines_for
+from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.sheet_button_data import RecheckLink, SwitchSheet, WalkTo
 from bot.sheet_cards import (
     connected_buttons,
@@ -153,8 +154,9 @@ def sheet_router() -> Router:
     approved.callback_query(RecheckLink.filter())(on_recheck)
     approved.callback_query(WalkTo.filter())(on_walk)
     # No state of its own (bot/sheet_steps.py): the wait is in the data, beside on_text.
-    idle = StateFilter(None)
-    approved.message(idle, F.text, ~F.text.startswith("/"), is_waiting_for_link)(on_link)
+    approved.message(IDLE_OR_REPORT_WAITING, F.text, ~F.text.startswith("/"), is_waiting_for_link)(
+        on_link
+    )
     router.include_router(approved)
     router.include_router(sheet_manage_router())
     router.include_router(sheet_entries_router())

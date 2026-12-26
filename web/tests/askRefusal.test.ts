@@ -13,6 +13,13 @@ describe('a refused question', () => {
     expect(text).not.toContain('budget_exhausted')
   })
 
+  it("the provider's spend limit says Yosan is resting, never money (D115)", () => {
+    const turn: ChatTurnData = { ...newTurn(1, 'kopi?', []), refusal: 'provider_limit' }
+    const text = mount(ChatTurn, { props: { turn, businessId: null } }).text()
+    expect(text).toContain('short break')
+    expect(text).not.toContain('provider_limit')
+  })
+
   it('shows its code when it has no words yet', () => {
     const turn: ChatTurnData = { ...newTurn(1, 'kopi?', []), refusal: 'something_new' }
     expect(mount(ChatTurn, { props: { turn, businessId: null } }).text()).toContain('something_new')

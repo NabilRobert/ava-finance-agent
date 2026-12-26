@@ -162,6 +162,11 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 - **OpenTelemetry records an exception's message unless told not to.** Every span is
   started with `record_exception=False, set_status_on_exception=False` and sets
   `error.type` itself; a new span must do the same.
+- **A provider's error body can quote the question.** A failed model call keeps only its
+  HTTP status and the provider's short error code (`insufficient_quota`), on the generate
+  or judge span and in one `model_call_failed` log line
+  (`src/ava/request/provider_failure.py`, `recording.py: failed_model_step`). Never log
+  the body or the exception's message.
 - **FastAPI traces requests itself once a tracer provider exists**, with the path's
   ids and the query string; each app passes `telemetry=FASTAPI_OWN_TELEMETRY_OFF`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95

@@ -10,6 +10,7 @@ A chat no account has connected is shown the agreement instead, to sign up in th
 (signing_up.py, D89); connecting is for an account the person already has.
 """
 
+from ava.whatsapp.connect import CODE_DIGITS
 from ava_client.whatsapp import ClaimStatusName, ConfirmationJson
 from bot.agreement import terms_url
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -28,6 +29,9 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
             return [voice.own.too_many_codes]
         return []
     assert typed.code is not None  # read_word gives CONNECT only with a code
+    if len(typed.code) != CODE_DIGITS:  # a digit short or over: told so, never an entry
+        limits.count_wrong_code(sender.whatsapp_id)
+        return [voice.own.connect_code_digits] if limits.may_answer_a_wrong_code() else []
     context.state.take_agreement(sender.whatsapp_id)  # connecting, not signing up
     claimed = await context.whatsapp.claim(typed.code, sender.whatsapp_id, sender.phone)
     refused = _refused(context, sender, voice, claimed.get("status"))

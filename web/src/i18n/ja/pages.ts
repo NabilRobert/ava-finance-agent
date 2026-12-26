@@ -133,6 +133,7 @@ const pages: typeof pagesId = {
       agreement_needed: '先に最新の同意事項に同意してください。',
       unsupported_language: 'インドネシア語、英語、日本語でお聞きください。',
       frozen: app.shell.frozen, // the same words as the banner (D102)
+      provider_limit: '質問への回答を少しお休みしています。後でもう一度お試しください。', // D115
     },
     table: { entry: '項目', date: '日付', amount: '金額' }, // a list of entries in an answer
     history: '履歴',

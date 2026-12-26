@@ -76,6 +76,24 @@ describe('a message in Ask', () => {
     expect(chat.turns.value[0]?.answer).toBe('Rp57.000 bulan ini.')
   })
 
+  it("the provider refused for credit is a refusal with its own words, not 'couldn't answer' (D115)", async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
+    vi.mocked(api.ask).mockResolvedValue(streamOf({ type: 'error', request_id: 'r1', reason: 'provider_limit' }))
+    const chat = useChat(() => 'b1')
+    await chat.send('kopi bulan ini berapa?', [])
+    expect(chat.turns.value[0]?.refusal).toBe('provider_limit')
+    expect(chat.turns.value[0]?.problem).toBeFalsy()
+  })
+
+  it('any other error is the usual problem', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
+    vi.mocked(api.ask).mockResolvedValue(streamOf({ type: 'error', request_id: 'r1' }))
+    const chat = useChat(() => 'b1')
+    await chat.send('kopi bulan ini berapa?', [])
+    expect(chat.turns.value[0]?.problem).toBeTruthy()
+    expect(chat.turns.value[0]?.refusal).toBeFalsy()
+  })
+
   it('with receipts but no entry asks for the entry instead of a question', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
     const chat = useChat(() => null)

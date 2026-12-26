@@ -135,6 +135,16 @@ async def test_a_photo_without_a_caption_is_asked_for_one(talk: Conversation) ->
     assert talk.seen()[-1] == EN.photo_needs_caption
 
 
+async def test_a_photo_whose_caption_is_no_entry_is_asked_which_entry_it_belongs_to(
+    talk: Conversation,
+) -> None:
+    """Bug 131's way out: a photo is never dropped without a word, on either channel."""
+    await _approved(talk)
+    before = len(talk.seen())
+    await talk.person.send_photo(caption="save")
+    assert talk.seen()[before:] == [EN.photo_needs_caption]
+
+
 async def _saved_entries(talk: Conversation) -> int:
     async with talk.databases.owner.connect() as connection:
         return int(await connection.scalar(select(func.count()).select_from(ledger_entries)) or 0)

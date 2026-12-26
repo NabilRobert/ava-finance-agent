@@ -89,6 +89,9 @@ class RefusalReason(StrEnum):
     TOO_MANY_HOLDINGS = "too_many_holdings"  # past 100 holdings (AS26)
     DAILY_LIMIT = "daily_limit"  # past a person's questions for today, counted in Postgres (D66)
     FROZEN = "frozen"  # the admin froze the account at the person's request (D102)
+    # The model provider refused for spend or credit (D115): not the person's doing, so it
+    # doesn't count against their questions for today.
+    PROVIDER_LIMIT = "provider_limit"
 
 
 class StepKind(StrEnum):

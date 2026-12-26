@@ -1,12 +1,15 @@
 """Receipt photos on WhatsApp (D69): the caption drafts the entry, the photo is fetched from
 WAHA only once "ya" saves it, and a photo that can't be fetched leaves the entry saved."""
 
+import pytest
 from sqlalchemy import Table, func, select
 
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, entry_drafts, ledger_entries
 from bot import replies
+from whatsapp.context import voice_for
 from whatsapp.lines import ID
+from whatsapp.name_wait import name_hint
 
 from ..conftest import Databases
 from ..support.ava_client import jpeg
@@ -55,6 +58,37 @@ async def test_a_photo_without_a_caption_asks_for_one(databases: Databases) -> N
     async with talk(databases.app) as chat:
         heard = await chat.send(photo_event(lid, "", "image/jpeg"))
     assert heard == [replies.LINES["id"].photo_needs_caption]
+
+
+@pytest.mark.parametrize("caption", ["simpan", "ya", "batal", "bantuan"])
+async def test_a_photo_captioned_with_a_word_asks_which_entry_and_leaves_the_draft_open(
+    databases: Databases, caption: str
+) -> None:
+    """Bug 131: the caption was read as the word, so "simpan" saved the older draft and the
+    receipt was dropped. As on Telegram, a caption is the photo's entry, never a word."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 35rb")
+        heard = await chat.send(photo_event(lid, caption, "image/jpeg"))
+        assert heard == [replies.LINES["id"].photo_needs_caption]
+        assert await _count(databases, ledger_entries) == 0
+        [saved] = await chat.say(lid, "ya")  # the draft that was open is still there to save
+    assert replies.LINES["id"].saved_heading in saved
+    assert "kopi" in saved
+
+
+@pytest.mark.parametrize("caption", ["simpan", "ya"])
+async def test_a_photo_captioned_yes_while_an_amount_awaits_its_name_says_it_still_waits(
+    databases: Databases, caption: str
+) -> None:
+    """Review of bug 131: it got the generic caption hint; 1.0 said the amount still waits."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "30000")  # asked what it was for (D112)
+        heard = await chat.send(photo_event(lid, caption, "image/jpeg"))
+        [card] = await chat.say(lid, "kopi")  # the amount still takes its name
+    assert heard == [name_hint(voice_for("id"))]
+    assert "kopi" in card and "30.000" in card
 
 
 async def test_a_photo_that_cannot_be_fetched_leaves_the_entry_saved_and_says_so(

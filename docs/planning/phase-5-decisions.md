@@ -4385,3 +4385,40 @@ estimates.
 - *tiktoken for the estimate.* It is already installed (through openai), but it fetches
   its vocabulary from the internet on first use. SumoPod doesn't say which tokenizer its
   model uses, and the estimate only has to err high.
+
+## D115: One retry on a transient provider error; the provider's spend limit gets its own reply (settled 2026-12-26)
+
+**Why.** On Yosan 1.0 two chat questions failed with the generic "try again later": the
+model provider's account had reached its spend limit. Only the exception's type was
+logged, so a spend limit, a rate limit and an outage looked the same, and a person was
+told to retry something that couldn't work until the account was topped up.
+
+**What changed.**
+
+- **The provider's answer is kept, small.** A failed model call logs and traces its HTTP
+  status and the provider's error code when it's a short machine word, never the error
+  body, which can quote the question (`request/provider_failure.py`).
+- **One sort, three kinds** (`failure_kind`): *out of credit* (a 402, or any 4xx whose
+  code is on a short list, matched whole: `insufficient_quota`, `budget_exceeded`, the
+  billing codes and the like; never a part of a code, so `tokens_limit_reached` isn't
+  money), *transient* (any other 429, or a 500, 502, 503 or 504) and *other*
+  (no provider answer, or any other status).
+- **One retry, transient only** (`ask/model_retry.py`): after a 1 s pause, inside the
+  answer's 30 s deadline, as a second generate step, so both calls are timed, costed and
+  counted against the spending cap. Never once any of the answer was shown, and never
+  without 5 s left for the call. The OpenAI client's own retries stay off.
+- **Out of credit is a refusal, `provider_limit`** (migration 0071): the chats and the web
+  say Yosan is taking a short break and to try later, without blaming the person or
+  mentioning money. As a refusal it doesn't count against the person's 30 a day (D66).
+  The admin gets one alert, at most once an hour, with the status code only
+  (`ask/provider_alert.py`, through the pipeline's admin alerts). It's sent in a
+  background task: Telegram's send can block for up to 60 s, and the reply doesn't wait.
+
+**Alternatives considered.**
+- *Retry every failure.* A spend limit or a bad request fails the same way again, and
+  doubles the wait for nothing.
+- *The OpenAI client's `max_retries`.* It ignored Ava's deadline: 12 s became about 40 s.
+- *Keep the generic line for a spend limit.* "Try again later" invites retries that can't
+  work, and nothing told the admin.
+- *A 400 with a credit code counted as "other".* LiteLLM, which proxies like SumoPod are
+  built on, answers a spent budget with 400 `budget_exceeded`, so the code decides.

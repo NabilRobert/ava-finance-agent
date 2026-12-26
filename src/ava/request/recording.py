@@ -5,11 +5,14 @@ The rows go through Ava's metadata writer, the only code that writes them.
 
 Each step is also a span (`ava <step>`) under the request's, so agent-observability's
 viewer shows Ava's work step by step (D33): its kind, tokens, cost and error type, and
-never the text. The span is started but not made current: Ask's step brackets a streamed
-answer, and a context made current across those yields can't be detached cleanly.
+never the text. A failed model call adds the provider's HTTP status and short error code,
+to the span and the log (request/provider_failure.py). The span is started but not made
+current: Ask's step brackets a streamed answer, and a context made current across those
+yields can't be detached cleanly.
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from collections.abc import Generator
@@ -36,16 +39,35 @@ from ava.metadata.vocabulary import (
 )
 from ava.metadata.writer import record_channel, record_requests, record_steps
 from ava.request.channel import current_channel
+from ava.request.provider_failure import ProviderFailure, provider_failure
 
 tracer = trace.get_tracer("ava")
+log = logging.getLogger(__name__)
 
 
 class StepFailedError(Exception):
-    """Raised inside a step to record it as failed with a known error type."""
+    """Raised inside a step to record it as failed with a known error type, and for a failed
+    model call, what the provider answered (None: no provider answer, or not a model step)."""
 
-    def __init__(self, error_type: ErrorType) -> None:
+    def __init__(self, error_type: ErrorType, provider: ProviderFailure | None = None) -> None:
         super().__init__(error_type.value)
         self.error_type = error_type
+        self.provider = provider
+
+
+def failed_model_step(error: BaseException) -> StepFailedError:
+    """A model call's failure as a failed step, logged with the provider's status and short
+    code: only the exception's type was kept, so a 402, a 429 and a 500 looked the same."""
+    failure = StepFailedError(model_error_type(error), provider_failure(error))
+    status = failure.provider.status_code if failure.provider else None
+    code = failure.provider.error_code if failure.provider else None
+    log.warning(
+        "model_call_failed error_type=%s status=%s provider_code=%s",
+        failure.error_type.value,
+        status,
+        code,
+    )
+    return failure
 
 
 def model_error_type(error: BaseException) -> ErrorType:
@@ -102,6 +124,14 @@ def _describe(span: Span, request_kind: RequestKind, step: StepRecord) -> None:
         span.set_status(Status(StatusCode.ERROR))
 
 
+def _describe_provider(span: Span, provider: ProviderFailure | None) -> None:
+    if provider is None:
+        return
+    span.set_attribute("http.response.status_code", provider.status_code)
+    if provider.error_code is not None:
+        span.set_attribute("ava.provider.error_code", provider.error_code)
+
+
 @dataclass
 class Recorder:
     user_id: uuid.UUID
@@ -121,6 +151,7 @@ class Recorder:
         opened = _OpenStep(kind, attempt, datetime.now(UTC), time.perf_counter())
         usage: list[ModelUsage] = []
         error: ErrorType | None = None
+        provider: ProviderFailure | None = None
         # No exception text on the span, as everywhere in Ava (telemetry.py).
         span = tracer.start_span(
             f"ava {kind}", record_exception=False, set_status_on_exception=False
@@ -128,7 +159,7 @@ class Recorder:
         try:
             yield usage
         except StepFailedError as failure:
-            error = failure.error_type
+            error, provider = failure.error_type, failure.provider
             raise
         except (asyncio.CancelledError, GeneratorExit):
             # Abandoned, not succeeded: cancellation is a BaseException, so it needs its own arm.
@@ -137,6 +168,7 @@ class Recorder:
         finally:
             self._add_step(opened, usage, error)
             _describe(span, self.kind, self.steps[-1])
+            _describe_provider(span, provider)
             span.end()
 
     def _add_step(

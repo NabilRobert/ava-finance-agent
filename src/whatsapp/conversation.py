@@ -53,7 +53,9 @@ from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
 
 
 async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> list[str]:
-    typed = read_word(message.text)
+    # A photo's caption is the entry it belongs to, never a word, as on Telegram: read as a
+    # word, a receipt captioned "simpan" saved the older draft and was dropped (bug 131).
+    typed = None if message.has_media else read_word(message.text)
     answered = await _answer_to_a_question(context, typed, sender)
     if answered is not None:
         return answered
@@ -253,8 +255,12 @@ async def _answer(
 async def _entry_or_question(
     context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str]:
-    """The text's draft, its name question when it's a bare amount (D112), or its answer."""
+    """The text's draft, its name question when it's a bare amount (D112), or its answer;
+    a holding is told assets aren't on WhatsApp yet (bug 134)."""
     assert message.text is not None  # the caller checked
+    holding = drafts.holding_reply(message.text, voice)
+    if holding is not None:
+        return holding
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
         return await _ask(context, user_id, message.text, message.request_key("ask"), voice)

@@ -16,12 +16,13 @@ currency's answer saves its zone with it, so a skip, a closed question or a rest
 the zone question never leaves a Yen person on Jakarta time; "nanti" before the currency
 keeps Ava's defaults, Rupiah and WIB, which agree. Ava
 marks the setup done at the first save, as Telegram's "Later" does, so the web doesn't ask
-again. The setup never holds anyone: "nanti" keeps the defaults for the rest, as "Later"
-does; a choice is its number or its label, typed back with or without the number ("2. Bahasa
-Indonesia", "rupiah"); an entry (a photo, or any other message with a digit) closes it and
-is recorded as usual; other typed words ("bantuan", "hapus data") are answered as usual and
-leave it open; a question unanswered for 10 minutes closes (chat_state.py). Only a bare
-small number off the list, or a message that's none of these, gets the list again.
+again. The setup never holds anyone: "nanti" (or "batal", bug 133) keeps the defaults for
+the rest, as "Later" does; a choice is its number or its label, typed back with or without
+the number ("2. Bahasa Indonesia", "rupiah"); an entry (a photo, or any other message with
+a digit) closes it and is recorded as usual; other typed words ("bantuan", "hapus data") are
+answered as usual and leave it open; a question unanswered for 10 minutes closes
+(chat_state.py). Only a bare small number off the list, or a message that's none of these,
+gets the list again.
 """
 
 import logging
@@ -77,13 +78,14 @@ async def reply_in_setup(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None
 ) -> list[str] | None:
     """The reply while a setup question is open; None for no setup, an entry (which closes
-    it) or a typed word other than "nanti" (or the settings' "lewati", which means the same
-    here), so the message is answered as usual."""
+    it) or a typed word other than a way out, so the message is answered as usual. The ways
+    out are "nanti", the settings' "lewati" and "batal", which answered "no draft waiting"
+    and left the question open (bug 133)."""
     question = context.state.setup_of(user_id)
     if question is None or question.current:  # a settings change answers itself (D113)
         return None
     if typed is not None:
-        is_later = typed.word in (Word.LATER, Word.SKIP)
+        is_later = typed.word in (Word.LATER, Word.SKIP, Word.CANCEL)
         return await _skip(context, user_id, question) if is_later else None
     reading = read_message(message, labels_of(question), zone_codes_of(question))
     if reading.kind == "entry":

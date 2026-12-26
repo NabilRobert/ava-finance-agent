@@ -1,6 +1,10 @@
 """Connecting a chat from WhatsApp's side (D71, W3): "HUBUNGKAN <code>", the masked account,
 "ya", and the limits on chats no account has connected."""
 
+import pytest
+from sqlalchemy import func, select
+
+from ava.content.tables import entry_drafts
 from bot import replies
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.lines import EN, ID, JA
@@ -90,6 +94,30 @@ async def test_a_wrong_code_says_so_and_connects_nothing(databases: Databases) -
         await chat.say(lid, "ya")
     assert reply == ID.connect_unknown
     assert await whatsapp_id_of(databases.app, user_id) is None
+
+
+@pytest.mark.parametrize("code", ["12345", "1234567", "1"])
+async def test_a_connected_persons_code_of_the_wrong_length_is_told_its_length_not_drafted(
+    databases: Databases, code: str
+) -> None:
+    """Bug 132: one digit short, "HUBUNGKAN 12345" became a draft for Rp12.345."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        heard = await chat.say(lid, f"HUBUNGKAN {code}")
+    assert heard == [ID.connect_code_digits]
+    async with databases.owner.connect() as connection:
+        assert await connection.scalar(select(func.count()).select_from(entry_drafts)) == 0
+
+
+async def test_codes_of_the_wrong_length_count_toward_the_wrong_code_limit(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        short = [await chat.say(lid, "HUBUNGKAN 12345") for _ in range(5)]
+        sixth = await chat.say(lid, "HUBUNGKAN 12345")
+    assert short == [[ID.connect_code_digits]] * 5
+    assert sixth == [ID.too_many_codes]
 
 
 async def test_after_five_wrong_codes_a_chat_hears_too_many_once_then_nothing(

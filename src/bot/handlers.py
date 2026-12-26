@@ -19,7 +19,7 @@ import math
 import re
 
 from aiogram import Bot, F, Router
-from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
@@ -40,6 +40,7 @@ from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.report_lines import question_too_long, report_lines_for
+from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
 
@@ -166,6 +167,9 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     # answer (a tap ends a wait the same way, bot/typed_waits.py).
     await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
+    if draft.get("status") == "not_an_entry":  # "save" alone: say which entry, never silence
+        await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
+        return
     file_id = message.photo[-1].file_id  # the largest size
     settle_waiting_photo(context, user_id, draft, file_id)  # only an amount: it waits
     if await _reply_to_draft(message, draft):
@@ -263,9 +267,11 @@ def messages_router() -> Router:
     approved.message(Command("web"))(on_web)
     approved.message(Command("new"))(on_new_topic)
     approved.message(Command("summary"))(on_summary)
-    approved.message(F.text.func(_is_help_word), StateFilter(None))(on_help)
+    # Typed text is answered while a report waits for Send, which keeps waiting (bug 135).
+    idle = IDLE_OR_REPORT_WAITING
+    approved.message(F.text.func(_is_help_word), idle)(on_help)
     # Not an unknown command: "/foo" gets no reply, as before, not a check of who sent it.
-    approved.message(F.text, ~F.text.startswith("/"), StateFilter(None))(on_text)
+    approved.message(F.text, ~F.text.startswith("/"), idle)(on_text)
     approved.message(F.photo)(on_photo)
     router.include_router(approved)
     return router

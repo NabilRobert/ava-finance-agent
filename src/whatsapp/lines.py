@@ -11,6 +11,7 @@ commands have their own (sign_up_lines.py).
 from dataclasses import dataclass
 from typing import Final
 
+from ava.whatsapp.connect import CODE_DIGITS
 from bot.language import Language
 
 # Where the web's Connect button is, in the web's own labels (web/src/i18n/*/whatsapp.ts), so a
@@ -31,6 +32,7 @@ class WhatsAppLines:
     name_still_waiting: str
     connect_ask: str  # {account} {yes}
     connect_unknown: str
+    connect_code_digits: str  # a code with a digit too many or too few (bug 132)
     # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
     connect_unknown_web_sign_up: str
     connect_taken: str
@@ -44,6 +46,7 @@ class WhatsAppLines:
     photo_lost: str
     summary_footer: str  # replaces the bot's, which names /summary
     not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
+    holding_not_on_whatsapp: str  # a typed holding: not drafted as spending (bug 134)
     not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
     # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
     web_by_email: str  # {url}
@@ -66,6 +69,10 @@ ID: Final = WhatsAppLines(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
         f"({WEB_CONNECT_PATH['id']}) atau lewat /web di bot Telegram."
     ),
+    connect_code_digits=(
+        f"Kode untuk menghubungkan punya {CODE_DIGITS} angka. Periksa kodenya di web Yosan "
+        f"({WEB_CONNECT_PATH['id']}), lalu kirim lagi."
+    ),
     connect_unknown_web_sign_up="Mendaftar di situs web? Ambil kode baru di halaman Hubungkan.",
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
@@ -81,6 +88,10 @@ ID: Final = WhatsAppLines(
     photo_lost="Fotonya hilang karena Yosan baru dimulai ulang, kirim lagi ya",
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
+    holding_not_on_whatsapp=(
+        "Sepertinya itu aset, bukan pengeluaran, jadi tidak dicatat. Aset belum bisa dicatat "
+        "di WhatsApp. Untuk sekarang, catat aset di aplikasi web atau Telegram."
+    ),
     not_read=(
         "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
     ),
@@ -102,6 +113,10 @@ EN: Final = WhatsAppLines(
         "That code is wrong or expired. Make a new one on Yosan's web app "
         f"({WEB_CONNECT_PATH['en']}) or under /web in the Telegram bot."
     ),
+    connect_code_digits=(
+        f"A connect code has {CODE_DIGITS} digits. Check the code on Yosan's web app "
+        f"({WEB_CONNECT_PATH['en']}) and send it again."
+    ),
     connect_unknown_web_sign_up="Signing up on the website? Get a new code on the Connect page.",
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
@@ -115,6 +130,10 @@ EN: Final = WhatsAppLines(
     photo_lost="The photo was lost because Yosan just restarted. Please send it again.",
     summary_footer="Change or turn off this summary on the Account page.",
     not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
+    holding_not_on_whatsapp=(
+        "That looks like an asset, not spending, so it wasn't recorded. Assets can't be "
+        "recorded on WhatsApp yet. For now, record them in the web app or on Telegram."
+    ),
     not_read=(
         "I couldn't read that message, so nothing was saved. "
         "Try writing it again, like *coffee 35k*."
@@ -139,6 +158,10 @@ JA: Final = WhatsAppLines(
         f"そのコードは違うか、期限切れです。YosanのWeb（{WEB_CONNECT_PATH['ja']}）か、"
         "Telegramのボットの /web で新しいコードを作ってください。"
     ),
+    connect_code_digits=(
+        f"つなぐためのコードは{CODE_DIGITS}桁です。YosanのWeb（{WEB_CONNECT_PATH['ja']}）で"
+        "コードを確かめて、もう一度送ってください。"
+    ),
     connect_unknown_web_sign_up="ウェブサイトで登録中ですか？「つなぐ」ページで新しいコードを取得してください。",
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
@@ -155,6 +178,10 @@ JA: Final = WhatsAppLines(
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     not_on_whatsapp=(
         "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"
+    ),
+    holding_not_on_whatsapp=(
+        "支出ではなく資産のようなので、記録していません。資産はまだ WhatsApp では記録できません。"
+        "今は Web アプリか Telegram で記録してください。"
     ),
     not_read=(
         "そのメッセージは読み取れなかったので、保存していません。"

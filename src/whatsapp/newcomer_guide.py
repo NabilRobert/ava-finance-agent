@@ -17,7 +17,6 @@ Nothing here calls Ava: a stranger has no account to draft for, so "looked like 
 is the same rules Ava reads first (ava/parsing/message.py), and nothing is kept.
 """
 
-import unicodedata
 from typing import Final
 
 from ava.parsing.message import read_message
@@ -27,7 +26,7 @@ from whatsapp.chat_state import ChatState
 from whatsapp.context import Voice
 from whatsapp.gateway import IncomingMessage
 from whatsapp.newcomer_lines import NEWCOMER_LINES
-from whatsapp.words import FALLBACK_LANGUAGE, WORDS, Typed, Word
+from whatsapp.words import FALLBACK_LANGUAGE, Typed, Word
 
 # As long as a stranger's own share lasts (3 replies per 10 minutes): within it the summary
 # is still near the top of their chat; after it, they may have scrolled away or left.
@@ -37,22 +36,12 @@ GUIDE_REMINDER_SECONDS: Final = PER_PERSON.get_expiry()
 def looks_like_an_entry(message: IncomingMessage) -> bool:
     """A photo (most likely a receipt), or a text the rules read as money ("kopi 35rb");
     "halo" or "ya" is not. An unsure reading ("123") counts: it may be one. A mistyped code
-    ("HUBUNGKAN 12345") doesn't: it was never meant to be saved."""
+    ("HUBUNGKAN 12345") never gets here: read_word reads it as a connect attempt."""
     if message.has_media:
         return True
-    if message.text is None or _is_a_mistyped_code(message.text):
+    if message.text is None:
         return False
     return read_message(message.text) is not None
-
-
-def _is_a_mistyped_code(text: str) -> bool:
-    """The connect word, in any language, then only digits: a code with a digit too many or
-    too few. read_word reads a right one; this one fell through to the guide."""
-    # Folded as read_word folds a message (words.py), so a full-width or capitalised
-    # connect word counts too.
-    head, _, rest = unicodedata.normalize("NFKC", text).strip().lower().partition(" ")
-    is_connect_word = any(head in spellings for spellings in WORDS[Word.CONNECT].values())
-    return is_connect_word and rest.replace(" ", "").isdecimal()
 
 
 def stranger_language(state: ChatState, whatsapp_id: str, typed: Typed | None) -> Language:

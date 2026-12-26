@@ -43,8 +43,8 @@ every push or a person has to check it, and where the sign-off goes.
 
 | | |
 |---|---|
-| Deployed commit | `2f380f88` (#125–#129, deployed 2026-12-26) |
-| Its CI run | [run 51843715909](https://github.com/NabilRobert/ava-finance-agent/actions/runs/51843715909) (green) |
+| Deployed commit | `47db49d0` (Yosan 1.0, deployed 2026-12-26) |
+| Its CI run | [run 51942478078](https://github.com/NabilRobert/ava-finance-agent/actions/runs/51942478078) (green) |
 | Restore drill (lines 3, 4) | passed / failed, in … minutes, on … |
 | Port probe (line 5) | ports open: 22, 80, 443 (tcp) and 443 (udp); firewall default deny in; checked from the server and from outside, on 2026-12-26 |
 | Read v8 (line 6) | read and accepted by the operator, on … |

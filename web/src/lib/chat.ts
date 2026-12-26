@@ -36,15 +36,21 @@ interface Chat {
   lastMessageId: string | null // the newest kept exchange this page has seen
 }
 
+// A failed answer: the provider's spend limit (D115) is a refusal with its own words; any
+// other error is the usual "couldn't answer".
+function noteFailure(turn: ChatTurn, reason: string | undefined): void {
+  if (reason) turn.refusal = reason
+  else turn.problem = i18n.global.t('ask.failed')
+}
+
 async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<void> {
-  const { t } = i18n.global
   for await (const event of await ask(turn.text, businessId)) {
     if (event.text) turn.answer += event.text
     if (event.status === 'refused') {
       turn.refusal = event.reason ?? ''
       catchUpOnFreeze(turn.refusal)
     }
-    if (event.type === 'error') turn.problem = t('ask.failed')
+    if (event.type === 'error') noteFailure(turn, event.reason)
     if (event.type === 'done') {
       turn.requestId = event.request_id ?? null
       turn.entryCount = event.entry_count ?? 0

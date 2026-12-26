@@ -8,6 +8,7 @@ from typing import TypedDict
 
 from pydantic import TypeAdapter
 from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
+from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from ava.ask.answer import AskServices
@@ -95,7 +96,7 @@ def slow_model(pause_seconds: float) -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-def services_with(model: FunctionModel, monthly_budget_usd: float = 10.0) -> AskServices:
+def services_with(model: Model, monthly_budget_usd: float = 10.0) -> AskServices:
     return AskServices(
         model=model,
         model_name="gpt-5.4-mini",

@@ -158,15 +158,32 @@ workflow publishes can start out private: after the first `images` run, open eac
 the GitHub profile's Packages tab, then Package settings, Change visibility, Public. The
 code in them is the public repository's; secrets stay in the server's `.env`.
 
-Once the deploy is checked, free the old images. Each deploy leaves the previous `:main`
-untagged, and they filled the server's disk once (2026-12-17):
+Once the deploy is checked, free the old images: each deploy leaves the previous ones
+behind, and they filled the server's disk once (2026-12-17). Remove them by name, never
+with `docker image prune -f`. On the server, `docker images -f dangling=true` also listed
+images that still carry their commit tag, the rollback copies among them, so the step
+avoids `prune` rather than risk them.
 
-```bash
-docker image prune -f
-```
+1. Note the disk use for the report: `df -h /` and `docker system df`.
+2. List the published images with their tags:
 
-It removes only images no container uses and no tag names, so the running images and a
-rollback target tagged with its commit stay.
+   ```bash
+   docker images ghcr.io/nabilrobert/ava-app
+   docker images ghcr.io/nabilrobert/ava-pipeline
+   ```
+
+3. Keep `main` and the last two deployed commits' tags, for a rollback. With the
+   operator's yes, remove the older ones by name, one tag at a time:
+
+   ```bash
+   docker image rm ghcr.io/nabilrobert/ava-app:<old-commit>
+   docker image rm ghcr.io/nabilrobert/ava-pipeline:<old-commit>
+   ```
+
+   Docker refuses to remove an image a container still uses, which is the check you want.
+4. With the operator's yes, clear the build cache, which `up -d --build` fills:
+   `docker builder prune`.
+5. Note the disk use again, and put both numbers in the deploy report.
 
 `migrate` runs again first; the services start only when it succeeds. Every app
 service, `jobs` included, runs the one `ava-app` image, so the nightly jobs always run the

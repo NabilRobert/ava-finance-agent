@@ -46,7 +46,9 @@ flowchart LR
    locations are dropped), and `identify` gives the chat's LID and, when WAHA knows it, the
    phone number.
 3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
-   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
+   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim`; the word with any digits counts, so a
+   code a digit short or over is told a code's length and never drafted (bug 132), from
+   anyone. A 6-digit code goes on to `POST /v1/whatsapp/claims`:
    the first chat to send a live code holds it, and Yosan asks back with the account masked
    ("@r***a", or "r***@gmail.com" for an account with no Telegram username), and with
    WhatsApp's clauses under it (D90). The claim keeps which version of the clauses it
@@ -90,7 +92,7 @@ flowchart LR
    time zone (Ava's `TIME_ZONE_CODES`, the currency's zone pre-picked by `CURRENCY_ZONES`
    and saved with the currency), then the welcome (`sign_up_lines.welcome`). A choice is its
    number, its list line or its label; a zone also answers to its offset ("GMT+7", "+7"; one no choice has is asked again) or its
-   city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" keeps the defaults; an expense closes the
+   city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" or "batal" keeps the defaults (bug 133); an expense closes the
    setup and is recorded as usual; anything else gets the list again. Words:
    `setup_lines.py`; to add a step, extend `options_of`, `question_text` and `STEP_COUNT`.
    **Settings later** (D113). "pengaturan" (or "settings", "設定", "/settings") asks the
@@ -123,7 +125,11 @@ flowchart LR
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
    message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
-   to the profile text in `docs/deploy.md` if people should find it there. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+   to the profile text in `docs/deploy.md` if people should find it there. Assets aren't on
+   WhatsApp yet: a holding with its amount ("tabungan bca 15jt", typed or as a photo's
+   caption) is read first with Telegram's `read_holding` and gets a fixed line saying to use
+   the web or Telegram, never a spending draft or Ask (`drafts.py: holding_reply`, bug 134).
+   An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
@@ -137,7 +143,10 @@ flowchart LR
    edit leaves the draft as it was; a category that doesn't exist is offered, and "ya"
    makes it. The edit stays open until "ya" or "batal", and the card says so after each
    change ("kirim ya untuk simpan").
-7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
+7. **Photos.** A photo with a caption drafts its entry from the caption; the caption is
+   never read as a word, so a receipt captioned "simpan" doesn't save the open draft
+   (`conversation.py: handle`, bug 131), and a caption that is no entry asks for one
+   (`drafts.py: photo_entry`), as Telegram's `on_photo` does. The photo stays in
    WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
    `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.
 8. **Questions** go to Ask with the `whatsapp` channel (`answers.py: answer`), so they join

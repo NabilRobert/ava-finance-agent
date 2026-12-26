@@ -39,8 +39,10 @@ from ava.ask.deadline import Deadline
 from ava.ask.help_index import Embedder
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
+from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
-from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
+from ava.ask.provider_alert import ProviderLimitAlert
+from ava.ask.record import AnswerEvent, conclude, failed_event, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
@@ -59,7 +61,7 @@ from ava.metadata.writer import record_route
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
-from ava.request.recording import ModelUsage, Recorder, StepFailedError, model_error_type
+from ava.request.recording import ModelUsage, Recorder, StepFailedError, failed_model_step
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
 # The whole answer, tool calls included: twice the bar, past which it has failed anyway.
@@ -82,6 +84,8 @@ class AskServices:
     categoriser: "Categoriser | None" = None
     judging: Judging | None = None  # grades a sample of answers (D33); None: no judge
     limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
+    # Tells the admin when the provider is out of credit (D115); None: no one is told.
+    provider_alert: ProviderLimitAlert | None = None
     # Built from the model and the toolset, once (src/ava/ask/agent.py).
     agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
     rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
@@ -192,8 +196,34 @@ async def _look_up_or_line_up(
 async def _generate(
     prepared: PreparedAsk, services: AskServices, text: str, answer: list[str]
 ) -> AsyncGenerator[str]:
-    """Streams the answer's words; a timeout or model error becomes a failed step."""
-    with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
+    """Streams the answer's words, tried once more after a transient provider error (D115),
+    within one deadline for both."""
+    deadline = Deadline(ANSWER_DEADLINE_SECONDS)
+
+    def attempt(number: int) -> AsyncGenerator[str]:
+        return _generate_once(prepared, services, text, _Try(answer, deadline, number))
+
+    async with aclosing(with_one_retry(attempt, answer, deadline)) as words:
+        async for delta in words:
+            yield delta
+
+
+@dataclass(frozen=True)
+class _Try:
+    """One try at the answer: where its words go, the deadline both tries share, and its
+    number, recorded as the generate step's attempt."""
+
+    answer: list[str]
+    deadline: Deadline
+    number: int
+
+
+async def _generate_once(
+    prepared: PreparedAsk, services: AskServices, text: str, attempt: _Try
+) -> AsyncGenerator[str]:
+    """One try at the answer's words; a timeout or model error becomes a failed step."""
+    answer, deadline = attempt.answer, attempt.deadline
+    with prepared.deps.recorder.step(StepKind.GENERATE, attempt.number) as usage:
         if prepared.fixed_answer is not None:
             answer.append(prepared.fixed_answer)
             yield prepared.fixed_answer
@@ -203,7 +233,6 @@ async def _generate(
         spent = RunUsage()
         cancel = CancellationToken()
         try:
-            deadline = Deadline(ANSWER_DEADLINE_SECONDS)
             controls = RunControls(deadline, spent, cancel)
             opener = asyncio.current_task()
             async with AsyncExitStack() as stack:
@@ -227,7 +256,7 @@ async def _generate(
         except StepFailedError:
             raise
         except Exception as error:
-            raise StepFailedError(model_error_type(error)) from error
+            raise failed_model_step(error) from error
         finally:
             # Counted even when the answer fails: the calls made were paid for, and the
             # spending cap (N1) must see them.
@@ -308,10 +337,9 @@ async def _answer_in_turn(
         async with aclosing(_generate(prepared, services, text, answer)) as words:
             async for delta in words:
                 yield {"type": "text", "text": delta}
-    except StepFailedError:
-        await finish_request(engine, prepared, RequestStatus.FAILED, None)
+    except StepFailedError as failure:
         closing.is_done = True
-        yield {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
+        yield await failed_event(engine, prepared, failure, services.provider_alert)
         return
     whole = "".join(answer)
     concluded = await conclude(engine, prepared, whole)
