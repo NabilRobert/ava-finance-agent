@@ -25,7 +25,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from ava.request.provider_failure import provider_failure
+from ava.request.provider_failure import FailureKind, failure_kind, provider_failure
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
@@ -130,3 +130,45 @@ async def test_a_turn_that_failed_after_a_tool_call_leaves_the_next_question_wel
     leftovers = (ToolCallPart, ToolReturnPart, RetryPromptPart)
     parts = [part for message in next_question for part in message.parts]
     assert not any(isinstance(part, leftovers) for part in parts)
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "code", "kind"),
+    [
+        # LiteLLM's budget error, whole and as OpenAI's client passes it (the inner object).
+        (
+            400,
+            {"error": {"type": "budget_exceeded", "code": "400"}},
+            "budget_exceeded",
+            "out_of_credit",
+        ),
+        (
+            400,
+            {"type": "budget_exceeded", "code": "400", "param": None},
+            "budget_exceeded",
+            "out_of_credit",
+        ),
+        (
+            429,
+            {"error": {"type": "insufficient_quota", "code": "insufficient_quota"}},
+            "insufficient_quota",
+            "out_of_credit",
+        ),
+        (429, {"type": "rate_limit_error", "code": "429"}, "rate_limit_error", "transient"),
+        # A credit word in "type" wins over another word in "code".
+        (
+            429,
+            {"error": {"code": "billing_error", "type": "insufficient_quota"}},
+            "insufficient_quota",
+            "out_of_credit",
+        ),
+        (400, {"code": "400"}, None, "other"),  # digits alone are no code
+    ],
+)
+def test_a_status_in_the_code_field_never_hides_the_type(
+    status: int, body: dict[str, object], code: str | None, kind: FailureKind
+) -> None:
+    """Review of D115: LiteLLM's {"type": "budget_exceeded", "code": "400"} kept "400"."""
+    failure = provider_failure(ModelHTTPError(status, MODEL_NAME, body=body))
+    assert failure is not None and failure.error_code == code
+    assert failure_kind(failure) == kind
