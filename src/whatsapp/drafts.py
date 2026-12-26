@@ -172,8 +172,18 @@ async def photo_entry(
         return holding
     draft = await draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":  # "simpan" alone: which entry is the photo of?
-        return [voice.bot.photo_needs_caption]
+        return [_caption_hint(context, user_id, voice)]
     return shown_draft(context, user_id, draft, voice, Sent(_photo_of(message), message.text))
+
+
+def _caption_hint(context: ChatContext, user_id: str, voice: Voice) -> str:
+    """A caption that is no entry. While an amount waits for its name with no card open,
+    1.0's "still waiting for its name", which "ya" or "simpan" on a photo got before bug
+    131's fix stopped reading captions as words; otherwise, write the entry."""
+    is_naming = context.state.drafts.get(user_id) is None and name_wait.is_name_asked(
+        context, user_id
+    )
+    return name_wait.name_hint(voice) if is_naming else voice.bot.photo_needs_caption
 
 
 async def pick_amount(
