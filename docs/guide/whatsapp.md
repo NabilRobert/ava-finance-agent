@@ -155,6 +155,9 @@ flowchart LR
    (`gateway.py: IncomingMessage.request_key`, a hash of the message id per request kind),
    so Ava answers a retried message with its first answer and no model runs twice.
    "topik baru" or "/new" starts a new topic (`commands.py: start_new_topic`), as /new.
+   While Ava writes, the chat shows "typing…" (`typing_sign.py: typing_in`, D116): WAHA's
+   `startTyping`, renewed every 10 seconds, then `stopTyping` once the answer is ready. Each
+   call is tried once and given 2 seconds; a failure loses the sign, never the answer.
 9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
    `src/bot/chat_window.py`), then 20 a minute for everyone together

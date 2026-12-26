@@ -6,13 +6,14 @@ Yosan's setting names. The shapes come from WAHA's docs, not from a live session
 checks in docs/deploy.md confirm them once the number is linked.
 """
 
+import asyncio
 import hashlib
 import hmac
 import json
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Final, TypedDict
+from typing import Final, Literal, TypedDict
 
 import httpx
 
@@ -27,6 +28,10 @@ WEB_URL: Final = "https://yosan.example"
 MAX_MEDIA_BYTES: Final = 1024
 PHOTO_BYTES: Final = b"\xff\xd8\xff" + b"p" * 64  # starts like a JPEG; Ava checks the rest
 FILE_URL: Final = f"http://localhost:3000/api/files/{SESSION}/photo.jpeg"
+TYPING_PATHS: Final = ("/api/startTyping", "/api/stopTyping")
+HANG_SECONDS: Final = 60.0  # far past typing_sign.TYPING_CALL_SECONDS
+# How the fake fails the typing calls only: a 500, a refused connection, or no answer.
+type TypingFault = Literal["error", "refused", "hang"]
 
 
 def settings_environment(caller_key: str = "test-caller-key") -> dict[str, str]:
@@ -139,6 +144,7 @@ class FakeWaha:
     # A number or LID to the raw answer its lookup gets instead (a null body, a bad LID).
     odd_answers: dict[str, httpx.Response] = field(default_factory=dict[str, httpx.Response])
     lookups: int = 0  # LID lookups asked, in either direction
+    typing_fault: TypingFault | None = None  # None: typing calls work
 
     def pair(self, lid: str, phone: str) -> None:
         self.pairs.append((lid, phone))
@@ -172,6 +178,23 @@ class FakeWaha:
             self.sent_to.append(body["chatId"])
         return httpx.Response(200, json={})
 
+    def typing_calls(self) -> list[str]:
+        """The typing calls and replies in the order they came: "start", "stop", "text"."""
+        names = {"/api/startTyping": "start", "/api/stopTyping": "stop", "/api/sendText": "text"}
+        paths = [request.url.path for request in self.requests]
+        return [names[path] for path in paths if path in names]
+
+    def _typing(self, request: httpx.Request) -> httpx.Response:
+        if self.typing_fault == "refused":
+            raise httpx.ConnectError("All connection attempts failed", request=request)
+        return httpx.Response(500 if self.typing_fault == "error" else 200, json={})
+
+    async def handle_async(self, request: httpx.Request) -> httpx.Response:
+        if self.typing_fault == "hang" and request.url.path in TYPING_PATHS:
+            self.requests.append(request)
+            await asyncio.sleep(HANG_SECONDS)
+        return self.handle(request)
+
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if self.refusals_left > 0:
@@ -186,10 +209,12 @@ class FakeWaha:
             return self._media(path)
         if path.startswith("/api/sessions/"):
             return httpx.Response(200, json={"name": SESSION, "status": self.status})
+        if path in TYPING_PATHS:  # apart from replies, so a reply's failures stay its own
+            return self._typing(request)
         return self._sent(path, request)
 
     def transport(self) -> httpx.MockTransport:
-        return httpx.MockTransport(self.handle)
+        return httpx.MockTransport(self.handle_async)
 
 
 def gateway_for(waha: FakeWaha) -> WahaGateway:

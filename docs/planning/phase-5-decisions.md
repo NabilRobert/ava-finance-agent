@@ -4424,3 +4424,44 @@ told to retry something that couldn't work until the account was topped up.
   work, and nothing told the admin.
 - *A 400 with a credit code counted as "other".* LiteLLM, which proxies like SumoPod are
   built on, answers a spent budget with 400 `budget_exceeded`, so the code decides.
+
+## D116: WhatsApp shows "typing…" while Ask answers, and says when a new draft replaces an unsaved one (settled 2026-12-27)
+
+**Why.** Two gaps between WhatsApp and Telegram (gaps 2 and 8 of the parity review). A
+question went quiet for up to a minute while Ask wrote, where Telegram shows the answer
+growing. And a second entry silently took the place of an unsaved draft, so "ya" saved only
+the newest.
+
+**What changed: the typing sign** (`src/whatsapp/typing_sign.py`).
+
+- **Shown while Ask writes.** From when a connected person's question goes to Ask until
+  the answer, or the refusal, is ready: WAHA's `startTyping`, renewed every 10 seconds, then
+  `stopTyping` before the reply goes out. Entries, words and strangers never get it.
+- **Decoration, so never in the answer's way.** Each call is tried once and given 2
+  seconds; a failure is logged by its error type alone. After a failed call the sign is left
+  to fade for that answer, and no stop is sent to a WAHA that just failed. The sign always
+  ends: on an answer, a refusal, an error or a cancelled task.
+- **No place in the reply pace.** It isn't a message, so it doesn't count toward the 20 a
+  minute (`limits.py: ReplyPace`).
+- **It ends before the pace wait.** A finished answer may still wait in
+  `ReplyPace.wait_for_room` when the chat or the service is at its limit. The sign doesn't
+  cover that wait: renewing a presence while Yosan holds messages back would add traffic to
+  WhatsApp exactly when the pace says it's busy, and the wait is rare and short.
+- **Behind the gateway** (`gateway.py: start_typing`, `stop_typing`), so a second gateway
+  can implement it; WAHA's calls are in `waha.py`.
+
+**What WAHA's docs say.** `POST /api/startTyping` and `/api/stopTyping` (body: session and
+chatId) are shortcuts for the chat's "typing" and "paused" presence, and the GOWS engine
+supports them. Typing needs no "online" call. WAHA already marks the session online for 90
+seconds whenever it talks to WhatsApp (its default auto-online setting), so every reply did
+that already; the sign only starts it a little earlier in the same exchange. The docs give
+the sign no lifetime and say nothing about renewing it. WhatsApp's apps drop an unrenewed
+"typing" after about 25 seconds, so it is renewed every 10. None of this has been tried on a
+live WAHA yet: check it on the next deploy.
+
+**Alternatives considered.**
+- *A "…" message first, as Telegram's placeholder.* WhatsApp can't edit it, so it would
+  stay as a stray message and use a reply slot.
+- *Retrying a failed typing call.* It would make the answer wait for decoration.
+- *Covering the pace wait too.* Adds presence traffic when Yosan is busiest (above).
+

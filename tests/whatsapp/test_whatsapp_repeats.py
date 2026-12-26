@@ -4,7 +4,7 @@ result and the model isn't paid twice."""
 
 from datetime import UTC, datetime
 
-from whatsapp.answers import answer
+from whatsapp.answers import Question, answer
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 
@@ -37,11 +37,11 @@ async def test_a_repeated_question_gets_the_same_reply_and_runs_the_model_once(
     databases: Databases,
 ) -> None:
     user_id = await ready_person(databases.app, telegram_user_id=None)
-    key = MESSAGE.request_key("ask")
+    question = Question(QUESTION, MESSAGE.request_key("ask"), MESSAGE.chat_id)
     async with counted_ava(databases.app) as ava:
         context = ChatContext(ava.client, gateway_for(FakeWaha()), WEB_URL)
-        first = await answer(context, str(user_id), QUESTION, Voice("id"), key)
-        again = await answer(context, str(user_id), QUESTION, Voice("id"), key)
+        first = await answer(context, str(user_id), question, Voice("id"))
+        again = await answer(context, str(user_id), question, Voice("id"))
     assert ANSWER in first
     assert again == first
     assert ava.model_calls == ["answer"]

@@ -5,7 +5,8 @@ service waits for the end of Ava's stream and sends it once, laid out as the bot
 out (src/bot/formatting.py) and rewritten in WhatsApp's marks. The question joins the
 person's Ask thread with the `whatsapp` channel, as Telegram's does with `telegram` (D37).
 Refusals are the bot's own lines (`bot.answers.refusal_line`), so a refusal added for
-Telegram reads the same here.
+Telegram reads the same here. While Ava writes, the chat shows "typing…" (typing_sign.py,
+D116).
 
 The question carries the message's own idempotency key (IncomingMessage.request_key), so
 WAHA's retry of a message, or a second copy of it, gets the first answer back from Ava
@@ -16,20 +17,33 @@ event's `is_grounded`, in Ava's own words (bug hunt 115).
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from ava.ask.grounding import ungrounded_warning
 from bot.answers import refusal_line
 from bot.formatting import answer_text
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
+from whatsapp.typing_sign import typing_in
 
 
-async def answer(
-    context: ChatContext, user_id: str, question: str, voice: Voice, request_key: str
-) -> str:
-    """`request_key` is the message's key for its question (IncomingMessage.request_key)."""
+@dataclass(frozen=True)
+class Question:
+    text: str
+    request_key: str  # the message's key for its question (IncomingMessage.request_key)
+    chat_id: str  # where the message came from, and where "typing…" shows
+
+
+async def answer(context: ChatContext, user_id: str, question: Question, voice: Voice) -> str:
+    """The answer, or the refusal, as one message, with "typing…" shown until it's ready."""
+    async with typing_in(context.gateway, question.chat_id):
+        return await _written(context, user_id, question, voice)
+
+
+async def _written(context: ChatContext, user_id: str, question: Question, voice: Voice) -> str:
     pieces: list[str] = []
-    events = context.client.ask(user_id, question, channel=CHANNEL, idempotency_key=request_key)
+    key = question.request_key
+    events = context.client.ask(user_id, question.text, channel=CHANNEL, idempotency_key=key)
     async for event in events:
         kind = event.get("type")
         if kind == "text":

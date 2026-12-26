@@ -169,6 +169,7 @@ them, it reports what it finds.
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
 | First setup on WhatsApp (D110) | After "setuju", three numbered questions (language, home currency, then time zone), each saved at once, then a welcome; "nanti" or "batal" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
 | Settings word (D113) | "pengaturan" on WhatsApp: the first setup's three questions again, each with its value now; "lewati" keeps one, "batal" leaves, and nothing is saved until the last answer | `src/whatsapp/settings_change.py`, `src/whatsapp/settings_lines.py` |
+| Typing sign (D116) | "typing…" in a WhatsApp chat while Ask writes an answer, from the question until the answer is ready; decoration, so a failed or slow WAHA call drops the sign and never delays the answer | `src/whatsapp/typing_sign.py`, `src/whatsapp/waha.py: start_typing` |
 | Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
 | Chat link (D111) | Yosan's wa.me link, built once in Ava (`connect.py: chat_link`); the code card, Chat on WhatsApp, Open chat and the bot's /help and /web all open the chat with it, so nobody saves the number | `src/ava/whatsapp/connect.py`, `web/src/lib/whatsapp.ts`, `src/bot/whatsapp_connect.py` |
 | WhatsApp help | The reply to "bantuan", "/help", "/start", "?" or any other "/...": every typed word, grouped, with its Telegram command beside it, since WhatsApp has no command menu. Built from the word table, and a test fails if a word has no place or description (bug hunt 113) | `src/whatsapp/help_list.py: help_text`, `src/whatsapp/help_lines.py` |
@@ -416,6 +417,10 @@ them, it reports what it finds.
   `src/web/routes/reports.py` and `web/src/lib/reports.ts`. The chat words are
   `src/bot/report_lines.py` (and WhatsApp's typed answers `src/whatsapp/report_lines.py`);
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
+- **Change how the WhatsApp typing sign behaves:** how often it's renewed and how long a
+  call may take are `TYPING_RENEW_SECONDS` and `TYPING_CALL_SECONDS` in
+  `src/whatsapp/typing_sign.py`; a new gateway implements `start_typing` and `stop_typing`
+  (`src/whatsapp/gateway.py`).
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
   `src/whatsapp/lines.py`, sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`, the
