@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from ava.content.tables import entry_drafts
+from bot import replies
 from whatsapp.lines import EN, ID
 
 from ..conftest import Databases
@@ -20,7 +21,7 @@ async def _draft_count(databases: Databases) -> int | None:
 
 
 @pytest.mark.parametrize(
-    "text", ["tabungan bca 15jt", "emas 10 gram", "hutang ke budi 500rb", "dolar 100"]
+    "text", ["tabungan bca 15jt", "emas 10 gram", "emas 10 gram 15jt", "deposito 50jt"]
 )
 async def test_a_typed_holding_is_told_assets_are_not_on_whatsapp_not_drafted(
     databases: Databases, text: str
@@ -49,10 +50,32 @@ async def test_the_holding_line_is_in_the_persons_language(databases: Databases)
     assert heard == [EN.holding_not_on_whatsapp]
 
 
-@pytest.mark.parametrize("text", ["kopi 35rb", "beli emas 1jt", "bayar listrik 300rb"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "kopi 35rb",
+        "beli emas 1jt",
+        "bayar listrik 300rb",
+        # A loan's instalment or a debt is spending, as in 1.0 (review of bug 134).
+        "cicilan rumah 3jt",
+        "kpr 5jt",
+        "hutang budi 100rb",
+    ],
+)
 async def test_spending_and_buying_gold_are_still_drafted(databases: Databases, text: str) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
-        [card] = await chat.say(lid, text)
-    assert "*ya*" in card and ID.holding_not_on_whatsapp not in card
+        [reply] = await chat.say(lid, text)  # a card, or 1.0's "which amount?" for a debt
+    assert ID.holding_not_on_whatsapp not in reply
     assert await _draft_count(databases) == 1
+
+
+@pytest.mark.parametrize("text", ["lunch 15 usd", "coffee $5", "taxi 20 sgd", "rent 1200 sgd"])
+async def test_a_price_in_another_currency_gets_rupiah_and_yen_only_as_in_1_0(
+    databases: Databases, text: str
+) -> None:
+    """Review of bug 134: read_holding reads any currency word as a foreign-currency holding."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        heard = await chat.say(lid, text)
+    assert heard == [replies.LINES["id"].foreign_currency]

@@ -10,11 +10,11 @@ Nothing is saved without "ya". Photos never go to a model (Ava stores them seale
 
 import logging
 from collections.abc import Mapping
-from typing import cast
+from typing import Final, cast
 
 import httpx
 
-from ava.metadata.vocabulary import EntryDirection
+from ava.metadata.vocabulary import EntryDirection, HoldingKind, HoldingSide
 from ava.parsing.amount import Currency
 from ava.parsing.holdings import HoldingRead, read_holding
 from ava_client import JsonObject, Upload
@@ -125,14 +125,28 @@ def shown_draft(
     return [card]
 
 
+# What a person keeps as owned and never spends in one go: the only holdings told assets
+# aren't on WhatsApp yet. Everything else read_holding finds is everyday spending too, and
+# goes on as it did in 1.0: a loan's instalment ("cicilan rumah 3jt", "kpr 5jt"), a debt
+# ("hutang budi 100rb"), a price in another currency ("lunch 15 usd", which gets the
+# "rupiah and yen only" line), a top-up ("gopay 200rb"), cash, a vehicle, money lent.
+OWNED_SAVINGS_KINDS: Final = frozenset(
+    {HoldingKind.SAVINGS, HoldingKind.BONDS, HoldingKind.GOLD, HoldingKind.SILVER,
+     HoldingKind.PROPERTY}
+)  # fmt: skip
+
+
 def holding_reply(text: str, voice: Voice) -> list[str] | None:
-    """Assets aren't on WhatsApp yet, so a holding with its amount ("tabungan bca 15jt"),
-    read as Telegram's offer_holding reads it, is told so: drafted, it became spending (bug
-    134). It's a fixed reply, with no Ask call. "beli emas 1jt" (ASK_KIND) could be spending,
-    and a holding word with no amount may be a question, so both go on as before. None: not
-    a holding."""
+    """Assets aren't on WhatsApp yet, so savings with an amount ("tabungan bca 15jt",
+    "emas 10 gram"), read as Telegram's offer_holding reads it, are told so: drafted, they
+    became spending (bug 134). It's a fixed reply, with no Ask call. "beli emas 1jt"
+    (ASK_KIND) could be spending, and a holding word with no amount may be a question, so
+    both go on as before, as does every kind outside OWNED_SAVINGS_KINDS. None: answered
+    as before."""
     read = read_holding(text)
     if not isinstance(read, HoldingRead) or read.amount_minor is None:
+        return None
+    if read.side != HoldingSide.OWNED or read.kind not in OWNED_SAVINGS_KINDS:
         return None
     return [voice.own.holding_not_on_whatsapp]
 
