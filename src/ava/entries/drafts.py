@@ -62,6 +62,9 @@ class DraftRequest:
     text: str
     direction: EntryDirection | None = None  # picked by the person; None: read from the words
     source: ChatChannel | None = None  # where it was written (D63); None: not said
+    # The message came with a photo the front end keeps until the amount is named. Only a
+    # bare amount's wait reads it (name_wait.wait_changes); any other message ignores it.
+    has_photo: bool = False
 
 
 @dataclass(frozen=True)
@@ -117,7 +120,7 @@ class NewDraft(TypedDict):
     occurred_on: date
     occurred_time: time
     source: ChatChannel | None  # where it was written (D63); None: not said
-    changes: NotRequired[StoredChanges]  # a waiting draft's currency flag only (name_wait.py)
+    changes: NotRequired[StoredChanges]  # a waiting draft's own flags only (name_wait.py)
 
 
 class DraftNote(TypedDict):
@@ -237,7 +240,7 @@ async def _wait_for_name(
     filing = Filing(request.direction or _direction_of(parsed), parsed.category)
     row = _draft_row(parsed, request.admission, now, filing, request.source)
     row["transaction_name"] = AWAITING_NAME
-    row["changes"] = wait_changes(request.admission, parsed.is_currency_implied)
+    row["changes"] = wait_changes(request.admission, parsed.is_currency_implied, request.has_photo)
     await _insert(connection, recorder, row)
     return {"status": "needs_name", "draft_id": str(row["draft_id"])}
 

@@ -3,7 +3,8 @@
 Ava keeps the wait (ava/entries/name_wait.py), so it holds across a restart of this service
 and for a wait begun on Telegram or the web. This module words Ava's answers, and keeps a
 captioned photo with the wait it came with (bot/waiting_photos.py), since WAHA's photo is
-fetched only on "ya".
+fetched only on "ya". That photo lives only in memory: Ava keeps a marker of it, so a name
+that comes after a restart is told the photo was lost instead of saving without it.
 """
 
 from collections.abc import Mapping
@@ -22,6 +23,8 @@ BOLD_MARK: Final = "*"
 # WhatsApp's formatting marks, none of which can be escaped: typed around an amount, they
 # would turn the question's own bold, italics or strike-through inside out.
 FORMATTING_MARKS: Final = ("```", "*", "_", "~")
+# Not one of Ava's statuses: this service's own, for a named wait whose photo it lost.
+PHOTO_LOST: Final = "photo_lost"
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,8 @@ def reply_to_wait(
     """The name question for a bare amount, or the line for its cancelling; None for any other
     answer. The open card goes when Yosan asks, so "ya" can't save it while the name waits."""
     status = draft.get("status")
+    if status == PHOTO_LOST:
+        return [voice.own.photo_lost]
     if status == "name_cancelled":
         context.state.waiting_photos.drop(user_id)
         forget_name_asked(context, user_id)
@@ -82,6 +87,22 @@ def take_photo(
     now = context.state.clock()
     waiting = context.state.waiting_photos.take_for(user_id, draft, now)
     return sent.photo if sent.photo is not None else waiting
+
+
+async def unless_photo_lost(
+    context: ChatContext, user_id: str, draft: JsonObject, has_own_photo: bool
+) -> JsonObject:
+    """Ava's answer as it is, unless it names a wait whose photo this service no longer keeps
+    (a restart emptied its memory): then the draft is dropped in Ava, as "batal" drops a card,
+    and PHOTO_LOST is answered. Shown, its "ya" would save the entry without its receipt. A
+    message with a photo of its own (`has_own_photo`) keeps that one, so loses nothing."""
+    if has_own_photo or draft.get("photo_was_waiting") is not True:
+        return draft
+    if context.state.waiting_photos.holds_for(user_id, draft, context.state.clock()):
+        return draft
+    context.state.waiting_photos.drop(user_id)  # Ava's wait is over: any photo kept is stale
+    await context.client.discard(user_id, str(draft["draft_id"]))
+    return {"status": PHOTO_LOST}
 
 
 async def cancel_in_ava(context: ChatContext, user_id: str, voice: Voice, key: str) -> JsonObject:

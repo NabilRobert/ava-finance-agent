@@ -1,7 +1,7 @@
 """On WhatsApp, a bare amount asks what it was for (D112), with the line Telegram sends;
 the name brings back the usual draft, and "batal" ends the wait, not an older draft. Ava
 keeps the wait, so it outlasts a restart of the service, and a captioned photo waits with
-its amount."""
+its amount; a restart loses that photo, and the name is told so instead of saving without it."""
 
 import pytest
 from sqlalchemy import Table, func, select
@@ -91,6 +91,44 @@ async def test_batal_after_a_restart_still_ends_the_wait(databases: Databases) -
         [cancelled] = await restarted.say(lid, "batal")
     assert cancelled == BOT_ID.name_wait_cancelled
     assert await _drafts_kept(databases) == 0
+
+
+async def test_a_name_after_a_restart_says_the_waiting_photo_was_lost(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        chat.waha.photo = jpeg(400, 300)
+        await chat.send(photo_event(lid, "25rb", "image/jpeg"))
+    async with talk(databases.app) as restarted:  # a new service: the photo is gone
+        named = await restarted.say(lid, "kopi")
+    assert named == [ID.photo_lost]
+
+
+async def test_ya_after_a_lost_photo_saves_nothing(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        chat.waha.photo = jpeg(400, 300)
+        await chat.send(photo_event(lid, "25rb", "image/jpeg"))
+    async with talk(databases.app) as restarted:
+        restarted.waha.photo = jpeg(400, 300)
+        await restarted.say(lid, "kopi")
+        [nothing_open] = await restarted.say(lid, "ya")
+    assert nothing_open == ID.nothing_open
+    assert await _count(databases, ledger_entries) == 0
+    assert await _count(databases, attachments) == 0
+    assert await _drafts_kept(databases) == 0  # the named draft went in Ava too
+
+
+async def test_a_text_only_amount_named_after_a_restart_gets_its_card(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "25rb")
+    async with talk(databases.app) as restarted:
+        [card] = await restarted.say(lid, "kopi")
+    assert "kopi" in card and "*ya*" in card
 
 
 async def test_a_typed_bold_mark_does_not_break_the_question_s_bold(
