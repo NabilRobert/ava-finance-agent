@@ -13,9 +13,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 
 import httpx
-import httpx2
 import pytest
-from openai import AsyncOpenAI
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import (
@@ -26,35 +24,19 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
 
 from ava.request.provider_failure import provider_failure
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
+from ...support.fake_provider import MODEL_NAME, Failing, FakeProvider
 from ...support.scripted_model import services_with, tool_results
 from .test_chat_memory import earlier_turns
 
 QUESTION = "berapa jajan di Toko Rahasia Kenanga bulan ini?"
 PRIVATE_NAME = "Rahasia Kenanga"
-MODEL_NAME = "gpt-5.4-mini"
 MARCH = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 Seen = list[list[ModelMessage]]
-
-
-def _provider_answering(status: int, error: dict[str, object]) -> OpenAIChatModel:
-    """The real OpenAI client and model, against a provider that answers `status`."""
-
-    # httpx2: the openai client's own HTTP library, as its types name it.
-    def handler(_request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(status, json={"error": error})
-
-    http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
-    client = AsyncOpenAI(
-        base_url="http://provider.test/v1", api_key="test", max_retries=0, http_client=http_client
-    )
-    return OpenAIChatModel(MODEL_NAME, provider=OpenAIProvider(openai_client=client))
 
 
 async def _ask(client: httpx.AsyncClient, user_id: uuid.UUID, question: str) -> None:
@@ -64,11 +46,11 @@ async def _ask(client: httpx.AsyncClient, user_id: uuid.UUID, question: str) -> 
 
 
 @pytest.mark.parametrize(
-    ("status", "code", "kept_code"),
+    ("status", "code", "kept_code", "calls"),
     [
-        (402, "insufficient_quota", "insufficient_quota"),
-        (429, "rate_limit_exceeded", "rate_limit_exceeded"),
-        (500, f"internal error while reading: {QUESTION}", None),  # free text is never kept
+        (402, "insufficient_quota", "insufficient_quota", 1),
+        (429, "rate_limit_exceeded", "rate_limit_exceeded", 2),  # tried once more (D115)
+        (500, f"internal error while reading: {QUESTION}", None, 2),  # free text never kept
     ],
 )
 async def test_a_failed_model_call_logs_and_traces_the_providers_status_not_its_message(
@@ -78,24 +60,25 @@ async def test_a_failed_model_call_logs_and_traces_the_providers_status_not_its_
     status: int,
     code: str,
     kept_code: str | None,
+    calls: int,
 ) -> None:
     user_id = await add_person(databases.app)
-    error: dict[str, object] = {"message": f"echoing {QUESTION}", "type": code, "code": code}
-    services = services_with(_provider_answering(status, error))
+    provider = FakeProvider([Failing(status, code, f"echoing {QUESTION}")])
     with caplog.at_level(logging.WARNING):
-        async with ava_client(databases.app, services) as client:
+        async with ava_client(databases.app, services_with(provider.model())) as client:
             await _ask(client, user_id, QUESTION)
-    generate = next(span for span in spans.get_finished_spans() if span.name == "ava generate")
-    attributes = dict(generate.attributes or {})
-    assert attributes["error.type"] == "model_error"
-    assert attributes["http.response.status_code"] == status
-    assert attributes.get("ava.provider.error_code") == kept_code
+    generates = [span for span in spans.get_finished_spans() if span.name == "ava generate"]
+    assert provider.calls == len(generates) == calls
+    for generate in generates:
+        attributes = dict(generate.attributes or {})
+        assert attributes["error.type"] == "model_error"
+        assert attributes["http.response.status_code"] == status
+        assert attributes.get("ava.provider.error_code") == kept_code
+        assert PRIVATE_NAME not in str(attributes)
     failed = [record.getMessage() for record in caplog.records if "model_call_failed" in record.msg]
-    assert failed == [
-        f"model_call_failed error_type=model_error status={status} provider_code={kept_code}"
-    ]
-    everything = " ".join(record.getMessage() for record in caplog.records) + str(attributes)
-    assert PRIVATE_NAME not in everything
+    line = f"model_call_failed error_type=model_error status={status} provider_code={kept_code}"
+    assert failed == [line] * calls
+    assert PRIVATE_NAME not in " ".join(record.getMessage() for record in caplog.records)
 
 
 def test_a_failure_with_no_provider_answer_has_no_status() -> None:

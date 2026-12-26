@@ -350,6 +350,8 @@ them, it reports what it finds.
 | Answer cache | A grounded answer kept for an hour and sent again, without the model, when the same owner asks the same question on unchanged data | `src/ava/ask/answer_cache.py` |
 | Data version | A counter per owner that a database trigger raises on any change to their entries or attachments; part of the cache key, so a changed answer never matches | `owner_data_versions`, migration 0010 |
 | Load shedding | Refusing a question at once (`overloaded`) when its answer would land after the 15 s bar, instead of slowing everyone down | `src/ava/ask/load_shedding.py` |
+| Model retry | One more try at an answer after a transient provider error (a rate-limit 429, or a 500, 502, 503 or 504), after a 1 s pause, inside the answer's deadline; never once words were shown (D115) | `src/ava/ask/model_retry.py`, `src/ava/request/provider_failure.py: failure_kind` |
+| Provider limit | The model provider refusing for spend or credit (a 402, or a 4xx whose code says quota or credit): refused as `provider_limit` with "Yosan is taking a short break", not counted against the person's questions, and one admin alert an hour (D115) | `src/ava/ask/record.py: failed_event`, `src/ava/ask/provider_alert.py` |
 | Model slot | One answer the model can work on at a time (`AVA_MODEL_SLOTS`); admitted questions wait for one | `LoadShedder.model_slots` |
 | Asset | Dagster's name for a table or file a step produces; its lineage shows what each is built from | `src/pipeline/orchestration/assets.py` |
 | Asset check | A dbt test, as Dagster shows it next to the model it tests | dagster-dbt, `ava_dbt_models` |

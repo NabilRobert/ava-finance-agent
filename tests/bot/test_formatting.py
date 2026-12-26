@@ -13,7 +13,7 @@ from aiogram.methods import EditMessageText
 from aiogram.types import Chat, Message, User
 
 from ava_client import AvaClient
-from bot import answers
+from bot import answers, replies
 from bot.cell import BLOCK_WIDTH, WIDE_SPACE, padded
 from bot.formatting import answer_text
 from bot.lines_en import EN
@@ -263,6 +263,13 @@ async def test_every_streamed_edit_is_formatted_and_free_of_markdown_symbols(
         assert edit.parse_mode is None  # entities carry the formatting, so nothing is parsed
     assert edits[-1].text == "You spent Rp412.500 this week."
     assert [entity.type for entity in edits[-1].entities or []] == ["bold"]
+
+
+def test_a_provider_limit_gets_the_resting_line_not_try_again() -> None:
+    """D115: the provider's spend limit has its own words, in every language."""
+    for lines in (EN, replies.LINES["id"], replies.LINES["ja"]):
+        assert answers.refusal_line("provider_limit", lines) == lines.provider_resting
+        assert lines.provider_resting != lines.answer_failed
 
 
 async def test_an_answer_that_was_only_citations_says_it_failed() -> None:

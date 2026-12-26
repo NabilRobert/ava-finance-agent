@@ -41,6 +41,7 @@ class Context:
         ("budget_exhausted", "questions_tomorrow"),  # D65: today's slice is used
         ("daily_limit", "questions_tomorrow"),  # D66: the person's 30 for today
         ("frozen", "frozen"),  # D102: paused at their request
+        ("provider_limit", "provider_resting"),  # D115: the provider's spend limit
         ("something_new", "answer_failed"),
     ],
 )
@@ -49,6 +50,26 @@ async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str,
     context = cast(ChatContext, Context(RefusingAva(reason)))
     refused = await answer(context, "person", "how much on coffee?", voice, "whatsapp:ask:key")
     assert refused == getattr(voice.bot, line)
+
+
+class OutOfCreditAva:
+    """Ava when the provider refused mid-answer for spend or credit (D115)."""
+
+    async def ask(self, *_: object, **__: object) -> AsyncIterator[dict[str, object]]:
+        yield {"type": "error", "request_id": "request-1", "reason": "provider_limit"}
+
+
+@dataclass
+class OutOfCreditContext:
+    client: OutOfCreditAva
+    state: ChatState = field(default_factory=ChatState)
+
+
+async def test_an_answer_the_provider_refused_for_credit_says_yosan_is_resting() -> None:
+    voice = voice_for("id")
+    context = cast(ChatContext, OutOfCreditContext(OutOfCreditAva()))
+    said = await answer(context, "person", "kopi bulan ini?", voice, "whatsapp:ask:key")
+    assert said == voice.bot.provider_resting != voice.bot.answer_failed
 
 
 @pytest.mark.parametrize(

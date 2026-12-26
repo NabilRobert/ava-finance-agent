@@ -79,6 +79,7 @@ def refusal_line(reason: object, lines: Lines) -> str:
         "unsupported_language": lines.other_language,  # D41: the model never saw it
         "budget_exhausted": lines.questions_tomorrow,  # today's slice is used (D65)
         "daily_limit": lines.questions_tomorrow,  # the person's 30 for today (D66)
+        "provider_limit": lines.provider_resting,  # the provider's spend limit (D115)
     }
     return refusals.get(str(reason), lines.answer_failed)
 

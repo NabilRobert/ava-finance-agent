@@ -7,7 +7,7 @@ happens once the words are in (or a kept answer is sent).
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
 
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -15,11 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.ask.answer_cache import CachedAnswer, keep_answer
 from ava.ask.graders import Grade, Pulled, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
+from ava.ask.provider_alert import ProviderLimitAlert
 from ava.content.tables import idempotency_keys
 from ava.database.owner_scope import scope_to
 from ava.limits.budget import add_spend
-from ava.metadata.vocabulary import ErrorType, RequestStatus, StepKind
+from ava.metadata.vocabulary import ErrorType, RefusalReason, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
+from ava.request.provider_failure import failure_kind
 from ava.request.recording import StepFailedError
 
 if TYPE_CHECKING:
@@ -34,10 +36,13 @@ class TextEvent(TypedDict):
 
 
 class ErrorEvent(TypedDict):
-    """The answer failed: the model timed out or broke, or the stream did."""
+    """The answer failed: the model timed out or broke, or the stream did. `reason` is there
+    only when the provider refused for spend or credit (D115), so the chats and the web say
+    so instead of "try again later"."""
 
     type: Literal["error"]
     request_id: str
+    reason: NotRequired[Literal["provider_limit"]]
 
 
 class DoneEvent(CachedAnswer):
@@ -93,7 +98,8 @@ async def send_cached(
 async def finish_request(
     engine: AsyncEngine,
     prepared: "PreparedAsk",
-    status: RequestStatus,
+    # How it ended; a RefusalReason means refused for that reason (D115).
+    outcome: RequestStatus | RefusalReason,
     done: DoneEvent | None,  # None: a failed answer, which keeps no result
     grades: Sequence[Grade] = (),
 ) -> None:
@@ -101,11 +107,14 @@ async def finish_request(
     and a new grounded answer kept in the cache."""
     recorder = prepared.deps.recorder
     is_hit = prepared.cached is not None
+    is_refusal = isinstance(outcome, RefusalReason)
+    status = RequestStatus.REFUSED if is_refusal else outcome
+    refusal = outcome if is_refusal else None
     spent = sum(step.estimated_cost_microusd for step in recorder.steps)
     now = datetime.now(UTC)
     async with engine.begin() as connection:
         await scope_to(connection, prepared.deps.owner)  # the cached answer is the owner's
-        await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
+        await recorder.save(connection, recorder.request_record(status, refusal, cache_hit=is_hit))
         await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
         await add_spend(connection, now, spent)
         if done is None:
@@ -124,3 +133,21 @@ async def finish_request(
         )
         if status == RequestStatus.SUCCEEDED and not is_hit and prepared.cache_key is not None:
             await keep_answer(connection, prepared.cache_key, done, now)
+
+
+async def failed_event(
+    engine: AsyncEngine,
+    prepared: "PreparedAsk",
+    failure: StepFailedError,
+    alert: ProviderLimitAlert | None,
+) -> ErrorEvent:
+    """The failed answer's final row and event. Out of credit, it's a refusal with its own
+    reply, not counted against the person's questions, and `alert` tells the admin (D115)."""
+    request_id = str(prepared.deps.recorder.request_id)
+    if failure.provider is None or failure_kind(failure.provider) != "out_of_credit":
+        await finish_request(engine, prepared, RequestStatus.FAILED, None)
+        return {"type": "error", "request_id": request_id}
+    await finish_request(engine, prepared, RefusalReason.PROVIDER_LIMIT, None)
+    if alert is not None:
+        await alert.tell(failure.provider.status_code)
+    return {"type": "error", "request_id": request_id, "reason": "provider_limit"}

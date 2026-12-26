@@ -5,11 +5,15 @@ things are read from it: the HTTP status code, and the provider's own error code
 when it's a short machine word ("insufficient_quota", "rate_limit_exceeded"). Without the
 status a 402 (out of credit), a 429 (rate limited) and a 500 looked the same: only the
 exception's type was kept (Yosan 1.0's failed questions, 2026-12-26).
+
+`failure_kind` sorts a failure for what Ask does next (D115): a transient one is tried once
+more, an out-of-credit one gets its own reply and tells the admin, anything else gets the
+usual "try again later".
 """
 
 import re
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 from pydantic_ai.exceptions import ModelHTTPError
@@ -17,6 +21,16 @@ from pydantic_ai.exceptions import ModelHTTPError
 # A machine word, never free text: letters, digits and . _ - only, as OpenAI-compatible
 # providers write their codes. Anything else is left out rather than cut.
 SHORT_CODE: Final = re.compile(r"[A-Za-z0-9_.-]{1,40}")
+OUT_OF_CREDIT_STATUS: Final = 402  # Payment Required
+CLIENT_ERRORS: Final = range(400, 500)  # HTTP's 4xx: the request was refused as sent
+# Busy or briefly broken: worth one more try (D115).
+TRANSIENT_STATUSES: Final = frozenset({429, 500, 502, 503, 504})
+# Words in a provider's code that mean money ran out: "insufficient_quota" (OpenAI),
+# "budget_exceeded" (LiteLLM, which proxies like SumoPod run on). "limit" counts only
+# without "rate": "rate_limit_exceeded" is the transient 429.
+CREDIT_WORDS: Final = ("quota", "credit", "insufficient", "billing", "balance", "spend", "budget")
+
+type FailureKind = Literal["transient", "out_of_credit", "other"]
 
 
 @dataclass(frozen=True)
@@ -44,6 +58,32 @@ def provider_failure(error: BaseException) -> ProviderFailure | None:
             return ProviderFailure(cause.status_code, _short_code(cause.body))
         cause = cause.__cause__ or cause.__context__
     return None
+
+
+def failure_kind(failure: ProviderFailure | None) -> FailureKind:
+    """What a failed model call calls for (D115). Out of credit: a 402, or any 4xx whose
+    code says so, a quota 429 included; never retried. Transient: a 429 that isn't about
+    credit, or a 500, 502, 503 or 504. Other: no provider answer (a timeout, a broken
+    connection) or any other status."""
+    if failure is None:
+        return "other"
+    is_client_error = failure.status_code in CLIENT_ERRORS
+    if failure.status_code == OUT_OF_CREDIT_STATUS:
+        return "out_of_credit"
+    if is_client_error and _says_out_of_credit(failure.error_code):
+        return "out_of_credit"
+    if failure.status_code in TRANSIENT_STATUSES:
+        return "transient"
+    return "other"
+
+
+def _says_out_of_credit(code: str | None) -> bool:
+    if code is None:
+        return False
+    word = code.lower()
+    if any(credit_word in word for credit_word in CREDIT_WORDS):
+        return True
+    return "limit" in word and "rate" not in word
 
 
 def _short_code(body: object) -> str | None:

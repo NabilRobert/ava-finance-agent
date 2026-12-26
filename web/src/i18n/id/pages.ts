@@ -133,6 +133,7 @@ export default {
       agreement_needed: 'setujui perjanjian terbaru dulu.',
       unsupported_language: 'tanya dalam bahasa Indonesia, Inggris, atau Jepang.',
       frozen: app.shell.frozen, // the same words as the banner (D102)
+      provider_limit: 'sedang istirahat sebentar dari pertanyaan. Coba lagi nanti ya.', // D115
     },
     table: { entry: 'Catatan', date: 'Tanggal', amount: 'Jumlah' }, // a list of entries in an answer
     history: 'Riwayat',

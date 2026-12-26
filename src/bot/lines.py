@@ -59,6 +59,8 @@ class Lines:
     already_saved: str
     already_discarded: str
     answer_failed: str
+    # The model provider refused for spend or credit (D115): never blames the person, never money.
+    provider_resting: str
     answer_cut: str  # under an answer's box cut to fit one Telegram message
     answer_rated: str  # the toast after 👍 or 👎 (A7)
     rating_failed: str

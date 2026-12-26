@@ -99,6 +99,7 @@ ID = Lines(
         "catatanmu tetap tersimpan."
     ),
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi nanti ya.",
+    provider_resting="Yosan sedang istirahat sebentar dari pertanyaan. Coba lagi nanti ya.",
     answer_cut=(
         "…dan masih ada lagi yang tidak muat dalam satu pesan. "
         "Tanyakan periode yang lebih pendek untuk melihat semuanya."

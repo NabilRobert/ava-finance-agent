@@ -94,6 +94,7 @@ EN = Lines(
         "your entries still save."
     ),
     answer_failed="Sorry, I couldn't answer that just now. Please try again later.",
+    provider_resting="Yosan is taking a short break from questions. Please try again later.",
     answer_cut="…and more that doesn't fit in one message. Ask about a shorter time to see it all.",
     answer_rated="Thanks, your feedback is saved.",
     rating_failed="Your feedback wasn't saved. Please try again.",

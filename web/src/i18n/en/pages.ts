@@ -133,6 +133,7 @@ const pages: typeof pagesId = {
       agreement_needed: 'accept the newest agreement first.',
       unsupported_language: 'ask in Indonesian, English or Japanese.',
       frozen: app.shell.frozen, // the same words as the banner (D102)
+      provider_limit: 'taking a short break from questions. Please try again later.', // D115
     },
     table: { entry: 'Entry', date: 'Date', amount: 'Amount' }, // a list of entries in an answer
     history: 'History',
