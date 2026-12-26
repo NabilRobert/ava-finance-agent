@@ -92,7 +92,7 @@ flowchart LR
    time zone (Ava's `TIME_ZONE_CODES`, the currency's zone pre-picked by `CURRENCY_ZONES`
    and saved with the currency), then the welcome (`sign_up_lines.welcome`). A choice is its
    number, its list line or its label; a zone also answers to its offset ("GMT+7", "+7"; one no choice has is asked again) or its
-   city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" keeps the defaults; an expense closes the
+   city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" or "batal" keeps the defaults (bug 133); an expense closes the
    setup and is recorded as usual; anything else gets the list again. Words:
    `setup_lines.py`; to add a step, extend `options_of`, `question_text` and `STEP_COUNT`.
    **Settings later** (D113). "pengaturan" (or "settings", "設定", "/settings") asks the

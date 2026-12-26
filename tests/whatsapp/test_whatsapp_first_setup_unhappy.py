@@ -75,6 +75,23 @@ async def test_a_number_after_the_setup_is_finished_is_no_answer(databases: Data
     )  # unchanged by the "3"
 
 
+@pytest.mark.parametrize("answers", [(), ("2",), ("2", "1")])  # at each of the three questions
+async def test_batal_leaves_the_setup_as_nanti_does_at_every_question(
+    databases: Databases, answers: tuple[str, ...]
+) -> None:
+    """Bug 133: "batal" answered "no draft waiting", and the next number still answered."""
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        await _joined(chat, lid)
+        for answer in answers:
+            await chat.say(lid, answer)
+        closing = await chat.say(lid, "batal")
+        after = await chat.say(lid, "1")
+    assert closing[0].startswith(ID.skipped)
+    hint = ID.reply_hint.format(later="nanti")
+    assert not any(hint in text for text in after)  # no setup question is open any more
+
+
 async def test_nanti_with_no_setup_open_gets_the_help(databases: Databases) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
