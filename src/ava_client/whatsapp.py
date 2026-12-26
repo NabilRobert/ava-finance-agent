@@ -87,6 +87,10 @@ class UnconnectedChatJson(TypedDict):
     status: NotRequired[Literal["declined"]]  # only for a deleted blocked person's chat (D91)
 
 
+type CurrencyName = Literal["IDR", "JPY"]  # Ava's Currency
+type TimeZoneName = Literal["WIB", "WITA", "WIT", "JST"]  # Ava's TimeZoneCode (people/setup.py)
+
+
 class ChatPersonJson(TypedDict):
     """The connected person behind a chat (Ava's WhatsAppPersonResponse)."""
 
@@ -98,6 +102,8 @@ class ChatPersonJson(TypedDict):
     has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
     has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
     is_deleting: bool  # their deletion waits out its grace period
+    home_currency: CurrencyName  # shown by the settings word (D113)
+    time_zone: TimeZoneName | None  # its setup code; None for a zone the setup doesn't offer
 
 
 def is_connected(person: UnconnectedChatJson | ChatPersonJson) -> TypeGuard[ChatPersonJson]:

@@ -79,12 +79,12 @@ async def reply_in_setup(
     """The reply while a setup question is open; None for no setup, an entry (which closes
     it) or a typed word other than "nanti", so the message is answered as usual."""
     question = context.state.setup_of(user_id)
-    if question is None:
+    if question is None or question.current:  # a settings change answers itself (D113)
         return None
     if typed is not None:
         is_later = typed.word is Word.LATER
         return await _skip(context, user_id, question) if is_later else None
-    reading = read_message(message, _labels(question), _zone_codes(question))
+    reading = read_message(message, labels_of(question), zone_codes_of(question))
     if reading.kind == "entry":
         context.state.forget_setup(user_id)  # the answers given are saved; the rest default
         return None
@@ -145,7 +145,7 @@ def _read_zone(text: str, zone_codes: tuple[str, ...]) -> Reading | None:
     return Reading("answer", position)
 
 
-def _zone_codes(question: SetupQuestion) -> tuple[str, ...]:
+def zone_codes_of(question: SetupQuestion) -> tuple[str, ...]:
     """The time zone question's choices; empty at the questions before it."""
     return TIME_ZONE_CODES if len(question.choices) == STEP_COUNT - 1 else ()
 
@@ -170,7 +170,7 @@ def _folded(text: str) -> str:
 def question_text(question: SetupQuestion) -> str:
     """The question for the next step, its numbered choices and how to reply."""
     lines = SETUP_LINES[question.language]
-    labels = _labels(question)
+    labels = labels_of(question)
     numbered = [f"{number}. {label}" for number, label in enumerate(labels, start=1)]
     hint = lines.reply_hint.format(later=Voice(question.language).word(Word.LATER))
     return "\n".join([_heading(question), *numbered, hint])
@@ -185,23 +185,23 @@ def _heading(question: SetupQuestion) -> str:
     return lines.zone_question.format(default=CURRENCY_ZONES[Currency(question.choices[1])])
 
 
-def _options(question: SetupQuestion) -> tuple[str, ...]:
+def options_of(question: SetupQuestion) -> tuple[str, ...]:
     """The codes this question's answers stand for, in the list's order."""
     return (LANGUAGES, CURRENCIES, TIME_ZONE_CODES)[len(question.choices)]
 
 
-def _labels(question: SetupQuestion) -> tuple[str, ...]:
+def labels_of(question: SetupQuestion) -> tuple[str, ...]:
     """The choices as the list shows them, in the order of `_options`."""
     if not question.choices:
         return tuple(LANGUAGE_NAMES[code] for code in LANGUAGES)
     if len(question.choices) == 1:
         bot_lines = replies.LINES[question.language]
-        return tuple(_currency_label(code, bot_lines) for code in CURRENCIES)
+        return tuple(currency_label(code, bot_lines) for code in CURRENCIES)
     cities = SETUP_LINES[question.language].zone_cities
     return tuple(f"{code} ({cities[code]})" for code in TIME_ZONE_CODES)
 
 
-def _currency_label(code: str, bot_lines: Lines) -> str:
+def currency_label(code: str, bot_lines: Lines) -> str:
     """The label Telegram's button shows: "Rupiah (Rp)" or "Yen (¥)"."""
     return bot_lines.rupiah_button if code == "IDR" else bot_lines.yen_button
 
@@ -240,7 +240,7 @@ def _answered(question: SetupQuestion, number: int, now: float) -> SetupQuestion
     if not question.choices:
         language = LANGUAGES[number - 1]
         return SetupQuestion(now, language, (language,))
-    choice = _options(question)[number - 1]
+    choice = options_of(question)[number - 1]
     return SetupQuestion(now, question.language, (*question.choices, choice))
 
 
@@ -249,7 +249,7 @@ def _done_line(finished: SetupQuestion) -> str:
     bot_lines = replies.LINES[finished.language]
     return SETUP_LINES[finished.language].done.format(
         language=LANGUAGE_NAMES[language_code],
-        currency=_currency_label(currency, bot_lines),
+        currency=currency_label(currency, bot_lines),
         zone=zone,
     )
 

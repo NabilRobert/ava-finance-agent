@@ -19,6 +19,7 @@ class HelpGroup(StrEnum):
     ASK = "ask"
     WEB = "web"
     SUMMARY = "summary"
+    SETTINGS = "settings"  # the setup's answers, changed later (D113)
     REPORT = "report"  # left out while reports are off (D98)
     DATA = "data"
     CONNECT = "connect"
@@ -44,6 +45,7 @@ ID: Final = HelpLines(
         HelpGroup.ASK: "❓ Tanya",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Ringkasan harian",
+        HelpGroup.SETTINGS: "⚙️ Pengaturan",
         HelpGroup.REPORT: "🛠 Masalah atau ide",
         HelpGroup.DATA: "🗑 Datamu",
         HelpGroup.CONNECT: "🔗 Akun yang sudah ada",
@@ -70,6 +72,8 @@ ID: Final = HelpLines(
         Word.AGREE: "setujui perjanjian saat diminta",
         Word.NOT_ME: "jawab pemberitahuan kata sandi yang bukan dari kamu",
         Word.LATER: "lewati pertanyaan pengaturan awal",
+        Word.SETTINGS: "ubah bahasa, mata uang utama, atau zona waktu",
+        Word.SKIP: "di pengaturan: biarkan pilihan ini tetap",
         Word.HELP: "daftar ini",
         Word.NOT_ON_WHATSAPP: "aset dan Google Sheet belum ada di WhatsApp",
     },
@@ -85,6 +89,7 @@ EN: Final = HelpLines(
         HelpGroup.ASK: "❓ Ask",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Daily summary",
+        HelpGroup.SETTINGS: "⚙️ Settings",
         HelpGroup.REPORT: "🛠 Problems or ideas",
         HelpGroup.DATA: "🗑 Your data",
         HelpGroup.CONNECT: "🔗 An account you already have",
@@ -111,6 +116,8 @@ EN: Final = HelpLines(
         Word.AGREE: "accept the agreement when asked",
         Word.NOT_ME: "answer a password notice that wasn't you",
         Word.LATER: "skip the first setup's questions",
+        Word.SETTINGS: "change your language, home currency or time zone",
+        Word.SKIP: "in the settings: keep this one as it is",
         Word.HELP: "this list",
         Word.NOT_ON_WHATSAPP: "assets and the Google Sheet aren't on WhatsApp yet",
     },
@@ -126,6 +133,7 @@ JA: Final = HelpLines(
         HelpGroup.ASK: "❓ 質問",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 毎日のまとめ",
+        HelpGroup.SETTINGS: "⚙️ 設定",
         HelpGroup.REPORT: "🛠 問題やアイデア",
         HelpGroup.DATA: "🗑 あなたのデータ",
         HelpGroup.CONNECT: "🔗 お持ちのアカウント",
@@ -152,6 +160,8 @@ JA: Final = HelpLines(
         Word.AGREE: "求められたときに規約に同意",
         Word.NOT_ME: "身に覚えのないパスワードの通知に答える",
         Word.LATER: "最初の設定の質問を飛ばす",
+        Word.SETTINGS: "言語、基本の通貨、タイムゾーンを変更",
+        Word.SKIP: "設定の中で：この項目を変えない",
         Word.HELP: "この一覧",
         Word.NOT_ON_WHATSAPP: "資産と Google スプレッドシートは、まだ WhatsApp にありません",
     },

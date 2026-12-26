@@ -10,7 +10,7 @@ codes people know; each maps to the zone Ava keeps.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, time
-from typing import Final, TypedDict
+from typing import Final, Literal, TypedDict, TypeGuard
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -19,6 +19,7 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.parsing.amount import Currency
 
+type TimeZoneCode = Literal["WIB", "WITA", "WIT", "JST"]  # the keys of TIME_ZONES
 # The codes on the buttons and the IANA zones kept (users.time_zone, read by owners.py).
 TIME_ZONES: Final[dict[str, str]] = {
     "WIB": "Asia/Jakarta",
@@ -26,6 +27,10 @@ TIME_ZONES: Final[dict[str, str]] = {
     "WIT": "Asia/Jayapura",
     "JST": "Asia/Tokyo",
 }
+
+
+def is_zone_code(code: str) -> TypeGuard[TimeZoneCode]:
+    return code in TIME_ZONES
 
 
 @dataclass(frozen=True)

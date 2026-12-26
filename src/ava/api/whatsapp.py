@@ -230,6 +230,8 @@ async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
         has_web_link=found.has_web_link,
         has_email=found.has_email,
         is_deleting=found.is_deleting,
+        home_currency=found.home_currency,
+        time_zone=found.time_zone,
     )
 
 

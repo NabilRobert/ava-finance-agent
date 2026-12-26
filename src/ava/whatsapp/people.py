@@ -19,6 +19,8 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.entries.daily_summary import DaySummary, summary_of
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.parsing.amount import Currency
+from ava.people.setup import TIME_ZONES, TimeZoneCode, is_zone_code
 from ava.request.gates import is_pending_deletion
 from ava.whatsapp.terms import has_current_terms
 
@@ -36,15 +38,22 @@ class WhatsAppPerson:
     has_web_link: bool
     has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
     is_deleting: bool  # their deletion waits out its 3 days; "undo" still keeps everything
+    # Shown as "now: ..." when the chat's settings word changes them (D113).
+    home_currency: Currency
+    time_zone: TimeZoneCode | None  # its code; None for a zone the setup doesn't offer
 
 
 async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> WhatsAppPerson:
     """What the WhatsApp service needs to know to answer this person."""
     row = (
         await connection.execute(
-            select(users.c.approval_status, users.c.language, users.c.telegram_user_id).where(
-                users.c.user_id == user_id
-            )
+            select(
+                users.c.approval_status,
+                users.c.language,
+                users.c.telegram_user_id,
+                users.c.home_currency,
+                users.c.time_zone,
+            ).where(users.c.user_id == user_id)
         )
     ).one()
     return WhatsAppPerson(
@@ -56,7 +65,17 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         row.telegram_user_id is not None,
         await _has_email(connection, user_id),
         await is_pending_deletion(connection, user_id),
+        Currency(row.home_currency),
+        _zone_code(row.time_zone),
     )
+
+
+def _zone_code(zone: str) -> TimeZoneCode | None:
+    """The setup's code for the IANA zone kept ("Asia/Tokyo" is JST); None for another."""
+    for code, kept in TIME_ZONES.items():
+        if kept == zone and is_zone_code(code):
+            return code
+    return None
 
 
 async def _has_email(connection: AsyncConnection, user_id: uuid.UUID) -> bool:

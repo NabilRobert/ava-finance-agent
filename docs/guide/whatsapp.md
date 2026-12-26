@@ -92,7 +92,15 @@ flowchart LR
    number, its list line or its label; a zone also answers to its offset ("GMT+7", "+7"; one no choice has is asked again) or its
    city in Latin letters (`zone_names.py`, built from Ava's `TIME_ZONES`). "nanti" keeps the defaults; an expense closes the
    setup and is recorded as usual; anything else gets the list again. Words:
-   `setup_lines.py`; to add a step, extend `_options`, `question_text` and `STEP_COUNT`.
+   `setup_lines.py`; to add a step, extend `options_of`, `question_text` and `STEP_COUNT`.
+   **Settings later** (D113). "pengaturan" (or "settings", "設定", "/settings") asks the
+   same three questions again, each with its value now (`settings_change.py:
+   start_settings`, from the person's `home_currency` and `time_zone` in Ava's answer).
+   It keeps a `SetupQuestion` whose `current` holds those values, so
+   `first_setup.reply_in_setup` leaves it to `settings_change.reply_in_settings`.
+   "lewati" keeps a value, "batal" leaves; nothing is saved until the last answer, and then
+   only what changed, through the same `AvaClient.save_setup`. An entry closes it with
+   "nothing changed" above the entry's card (`close_for_entry`). Words: `settings_lines.py`.
    **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
    on the web by email waits, pending, at Connect Telegram; "Connect WhatsApp" below it
    (`web/src/components/signin/ConnectWhatsAppOption.vue`) gets them a code though they

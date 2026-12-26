@@ -111,11 +111,13 @@ SETUP_QUESTION_SECONDS: Final = 10 * 60
 
 @dataclass(frozen=True)
 class SetupQuestion:
-    """The first setup open in a new chat account, and the answers given so far."""
+    """The first setup open in a new chat account, or a later change of its answers by the
+    settings word (D113), and the answers given so far."""
 
     asked_at: float
     language: Language  # the questions' language: the agreement's, then the one chosen
     choices: tuple[str, ...] = ()  # bot/setup.py's order: language, currency, time zone
+    current: tuple[str, ...] = ()  # a settings change's values before it; () in the first setup
 
 
 @dataclass
