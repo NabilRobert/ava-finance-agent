@@ -23,12 +23,12 @@ from dataclasses import replace
 
 import httpx
 
-from ava.request.request_fields import MAX_MESSAGE_CHARS, MAX_QUESTION_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
 from bot.fix_notice import fix_notice
-from bot.report_lines import reply_notice, report_lines_in
+from bot.report_lines import question_too_long, reply_notice, report_lines_in, too_long_line
 from whatsapp import (
     commands,
     connecting,
@@ -209,9 +209,10 @@ def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
 
 def _past_limit(text: str | None, limit: int, voice: Voice) -> list[str] | None:
     """The bot's "too long" line naming `limit`; None when the text fits (or there is none)."""
-    if text is None or len(text) <= limit:
+    if text is None:
         return None
-    return [report_lines_in(voice.language).too_long.format(limit=limit)]
+    too_long = too_long_line(text, limit, report_lines_in(voice.language))
+    return None if too_long is None else [too_long]
 
 
 async def _answer(
@@ -243,11 +244,10 @@ async def _entry_or_question(
 async def _ask(
     context: ChatContext, user_id: str, question: str, request_key: str, voice: Voice
 ) -> list[str]:
-    """A question past Ask's limit, shorter than a message's, is told so: Ava would refuse it
-    with a 422 and the person would only hear "try again" (bug hunt 115)."""
-    too_long = _past_limit(question, MAX_QUESTION_CHARS, voice)
+    """A question past Ask's limit, shorter than a message's, is told so (bug hunt 115)."""
+    too_long = question_too_long(question, report_lines_in(voice.language))
     if too_long is not None:
-        return too_long
+        return [too_long]
     return [await answer(context, user_id, question, voice, request_key)]
 
 

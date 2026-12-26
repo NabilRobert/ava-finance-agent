@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from aiogram.types import User
 
+from ava.request.request_fields import MAX_QUESTION_CHARS
 from ava_client.reports import RepliedKindName, ReplyKeyName
 from bot.language import Language, language_of
 
@@ -172,6 +173,19 @@ REPORT_LINES: dict[Language, ReportLines] = {"en": EN, "id": ID, "ja": JA}
 def report_lines_for(who: User | None) -> ReportLines:
     """The lines in this person's Telegram language."""
     return REPORT_LINES[language_of(who)]
+
+
+def too_long_line(text: str, limit: int, lines: ReportLines) -> str | None:
+    """The "too long" line naming `limit`; None when `text` fits. Both chats say it."""
+    if len(text) <= limit:
+        return None
+    return lines.too_long.format(limit=limit)
+
+
+def question_too_long(question: str, lines: ReportLines) -> str | None:
+    """Past MAX_QUESTION_CHARS Ava's Ask refuses a question with a 422, and the person would
+    hear only "try again", so both chats say it is too long first (bug hunt 115, bug 127)."""
+    return too_long_line(question, MAX_QUESTION_CHARS, lines)
 
 
 def report_lines_in(language: str | None) -> ReportLines:
