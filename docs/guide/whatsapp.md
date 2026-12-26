@@ -21,7 +21,7 @@ flowchart LR
 1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
    or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
    for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp/connect.py:
-   create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
+   create_connect_code`): 6 digits, 5 minutes, one use, kept as a keyed hash (HMAC-SHA256, bug 129). The answer
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
    (`web/src/components/ui/QrCode.vue`, the `qrcode` library, loaded only then).
@@ -54,7 +54,7 @@ flowchart LR
    "ya" → `POST /v1/whatsapp/confirmations` (`src/ava/whatsapp/confirm.py: confirm_connect`) writes
    `whatsapp_accounts`, keyed on the LID, with the phone, and records the clauses accepted
    in `feature_choices` (`src/ava/whatsapp/terms.py`). A phone already on another account is refused under either of its ids, its
-   LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
+   LID or its number (`ava/whatsapp/connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
    (`<digits>@c.us`, from before chats needed a LID) is found only by that id: a message

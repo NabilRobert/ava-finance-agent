@@ -16,8 +16,9 @@ flowchart LR
 ```
 
 1. **Each service sets up tracing once** with `src/ava/telemetry.py: configure_tracing`
-   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`): in `src/ava/cli.py:
-   serve`, `src/bot/app.py: run`, `src/web/app.py: run` and the pipeline's CLI. Each shuts the
+   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-whatsapp`, `ava-pipeline`): in
+   `src/ava/cli.py: serve`, `src/bot/app.py: run`, `src/web/app.py: run`,
+   `src/whatsapp/app.py` and the pipeline's CLI. Each shuts the
    provider down on the way out, so the last spans are sent.
 2. **A bot update** becomes a `bot update` span (`src/bot/telemetry.py: UpdateTracing`)
    with its kind and whether a handler took it (`src/bot/app.py: build_dispatcher` adds

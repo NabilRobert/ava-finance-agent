@@ -126,7 +126,9 @@ async def new_code(
         )
         if refusal is not None and not await _is_first_chat(state, connection, user_id):
             return refusal
-        code = await create_connect_code(connection, user_id, datetime.now(UTC))
+        code = await create_connect_code(
+            connection, state.keys.master_key, user_id, datetime.now(UTC)
+        )
     return ConnectCodeResponse(
         code=code.code,
         message=code.message,
@@ -187,10 +189,13 @@ async def _is_blocked_chat(request: Request, connection: AsyncConnection, body: 
 async def claim(request: Request, body: ClaimBody) -> ClaimResponse:
     """`status` ask, unknown, taken, no_lid (WAHA knows no LID for the chat yet: nothing is
     kept, send again later) or blocked (the service stays silent)."""
-    async with state_of(request).engine.begin() as connection:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
         if await _is_blocked_chat(request, connection, body):
             return ClaimResponse(status=ClaimStatus.BLOCKED, account=None)
-        claimed = await claim_connect_code(connection, body.code, body.chat(), datetime.now(UTC))
+        claimed = await claim_connect_code(
+            connection, state.keys.master_key, body.code, body.chat(), datetime.now(UTC)
+        )
     return ClaimResponse(status=claimed.status, account=claimed.account)
 
 

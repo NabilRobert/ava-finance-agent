@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Businesses (D23; boards Businesses, BusinessesAdmin, BusinessesEmpty, BusinessesSuccess,
 // DesktopBusinesses, DesktopBusinessesUser, DesktopBusinessesError): the admin makes one on
-// the brand card (it waits for approval), everyone else reads why they can't yet; then the
+// the brand card (approved as it is made, D105), everyone else reads why they can't yet; then the
 // person's businesses in one card, the one just made dropping in at the top. On a desktop,
 // how businesses work sits in a card beside them.
 import { computed, onMounted, ref } from 'vue'

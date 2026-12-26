@@ -1,8 +1,9 @@
-"""Businesses (D23, amended in 2.2): made by anyone on the web, approved by the admin,
-joined by invite link, and each joiner approved by the business's owner.
+"""Businesses (D23, amended by D79 and D105): made by the admin alone and approved as
+made, joined by invite link, and each joiner approved by the business's owner.
 
-- `create_business`: a pending business, with its maker as its owner. Nothing
-  in it works until the admin approves it (G4 checks the business too).
+- `create_business`: a business with its maker as its owner, at the status the caller
+  gives (approved, from the admin's route). One still pending from before D105 works only
+  once the admin approves it (G4 checks the business too).
 - `create_invite`: the owner of an approved business gets a link token.
   Ava keeps only the token's hash, and the link expires.
 - `join_business`: someone who opened the link in Telegram becomes a pending

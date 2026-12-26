@@ -109,7 +109,12 @@ const hasReply = computed(() =>
         >
         <div v-if="turn.answer" class="card overflow-hidden rounded-[6px_20px_20px_20px]" data-test="answer">
           <AnswerBody :answer="turn.answer" :is-done="turn.isDone" />
-          <AnswerSources v-if="turn.isDone && sources.length" :ids="sources" :business-id="businessId" />
+          <AnswerSources
+            v-if="turn.isDone && sources.length"
+            :ids="sources"
+            :count="turn.entryCount"
+            :business-id="businessId"
+          />
         </div>
         <AnswerRating
           v-if="turn.answer && turn.isDone && turn.requestId"

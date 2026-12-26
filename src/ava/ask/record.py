@@ -71,6 +71,7 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
         "citations": [str(entry_id) for entry_id in grounding.cited],
         "photos": prepared.deps.photo_ids,
         "is_grounded": grounding.is_grounded,
+        "entry_count": deps.entries_covered,
         "is_cached": False,
     }
     status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED

@@ -8,7 +8,7 @@ import { saveLang, savedLang, type Lang } from '@/lib/preferences'
 import id from './id'
 
 // The locale is a Lang everywhere (useI18n().locale too), not any string. vue-i18n's t()
-// still takes any string key, so tests/i18n_keys.test.ts checks every key the code uses.
+// still takes any string key, so tests/messages.test.ts checks every key the code uses.
 type MessageSchema = typeof id
 
 declare module '@intlify/core-base' {

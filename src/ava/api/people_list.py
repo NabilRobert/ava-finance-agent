@@ -10,7 +10,8 @@ POST   /v1/admin/people/{user_id}/unfreeze    Unfreeze
 
 Both keys, as on every admin route (src/ava/api/people.py: admin_only). The web and the
 bot send `actor_user_id`, the admin's own user id, since only they know who the admin is:
-no tool works on the admin's own account. Each action is logged with the person's id only.
+no action that takes it works on the admin's own account (undo takes none: the admin's
+own row offers no actions). Each action is logged with the person's id only.
 """
 
 import logging

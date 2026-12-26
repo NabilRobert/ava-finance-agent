@@ -144,7 +144,7 @@ async def list_entries(
 async def _with_receipts(
     connection: AsyncConnection, admission: Admission, found: EntrySearch
 ) -> EntriesResponse:
-    """The list as the model's tool sees it, plus each entry's receipts, for the web only."""
+    """The entries and their totals, plus each entry's receipts, for the web only."""
     entry_ids = [uuid.UUID(str(row["entry_id"])) for row in found.rows]
     receipts = await receipts_for(connection, owner_of(admission), entry_ids)
     entries = [
@@ -153,7 +153,9 @@ async def _with_receipts(
     ]
     # The rows hold dates, times and ids as the database gives them: encoded as FastAPI
     # always encoded this answer, so each keeps its wire form ("+00:00", not Pydantic's "Z").
-    listing = jsonable_encoder({**found.as_tool_result(), "entries": entries})
+    listing = jsonable_encoder(
+        {"entries": entries, "totals_minor_units": found.totals, "is_truncated": found.is_truncated}
+    )
     return EntriesResponse.model_validate(listing)
 
 

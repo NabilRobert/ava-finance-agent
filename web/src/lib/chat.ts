@@ -45,7 +45,10 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
       catchUpOnFreeze(turn.refusal)
     }
     if (event.type === 'error') turn.problem = t('ask.failed')
-    if (event.type === 'done') turn.requestId = event.request_id ?? null
+    if (event.type === 'done') {
+      turn.requestId = event.request_id ?? null
+      turn.entryCount = event.entry_count ?? 0
+    }
   }
 }
 

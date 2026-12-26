@@ -137,7 +137,11 @@ async def kept_answer(
             if event["type"] == "text":
                 shown.append(event["text"])
             if event["type"] == "done":
-                body: ExchangeBody = {"text": question, "answer": "".join(shown)}
+                body: ExchangeBody = {
+                    "text": question,
+                    "answer": "".join(shown),
+                    "entry_count": event.get("entry_count", 0),
+                }
                 request_id = uuid.UUID(event["request_id"])
                 await _keep(state, thread, Exchange(ChatKind.QUESTION, channel, body, request_id))
             yield event

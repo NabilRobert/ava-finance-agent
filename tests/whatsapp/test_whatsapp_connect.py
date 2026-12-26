@@ -1,6 +1,7 @@
 """Connecting a WhatsApp by a code (D71, W3): one use, 5 minutes, kept hashed, confirmed with
 "YA" from the chat that sent it, and never onto a second account."""
 
+import hashlib
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
@@ -24,6 +25,8 @@ from ..conftest import Databases
 from ..support.ava_client import ava_client, headers
 from ..support.whatsapp_people import connect_directly, ready_person, set_status, whatsapp_id_of
 
+# Any 32 bytes: these tests make and claim codes themselves, past the API.
+MASTER_KEY = b"w" * 32
 NUMBER = "628000000001"
 LID = "111222333@lid"
 OTHER_LID = "444555666@lid"
@@ -96,15 +99,18 @@ async def test_someone_not_let_in_gets_no_code(
     assert response.json()["status"] == "refused"
 
 
-async def test_the_code_is_kept_only_as_a_hash(
+async def test_the_code_is_kept_only_as_a_keyed_hash(
     databases: Databases, ava: httpx.AsyncClient
 ) -> None:
+    """A plain SHA-256 of 6 digits gave the code back from a database copy by trying all
+    10**6 (bug 129): the stored hash needs Yosan's key too."""
     user_id = await ready_person(databases.app)
     code = await _code(ava, user_id)
     async with databases.owner.connect() as connection:
         stored = await connection.scalar(select(whatsapp_connect_codes.c.code_hash))
     assert stored is not None
     assert code not in stored
+    assert stored != hashlib.sha256(code.encode()).hexdigest()
 
 
 async def test_the_code_asks_back_with_the_account_masked(
@@ -273,18 +279,20 @@ async def test_only_a_direct_chat_id_is_accepted(ava: httpx.AsyncClient, chat: s
 async def test_a_code_expires_after_five_minutes(databases: Databases) -> None:
     user_id, now = await ready_person(databases.app), datetime.now(UTC)
     async with databases.app.begin() as connection:
-        code = (await create_connect_code(connection, user_id, now)).code
+        code = (await create_connect_code(connection, MASTER_KEY, user_id, now)).code
     late = now + CONNECT_CODE_LIFETIME + timedelta(seconds=1)
     async with databases.app.begin() as connection:
-        claimed = await claim_connect_code(connection, code, WhatsAppChat(LID, None), late)
+        claimed = await claim_connect_code(
+            connection, MASTER_KEY, code, WhatsAppChat(LID, None), late
+        )
     assert claimed.status == "unknown"
 
 
 async def test_ya_after_the_five_minutes_connects_nothing(databases: Databases) -> None:
     user_id, now = await ready_person(databases.app), datetime.now(UTC)
     async with databases.app.begin() as connection:
-        code = (await create_connect_code(connection, user_id, now)).code
-        await claim_connect_code(connection, code, WhatsAppChat(LID, None), now)
+        code = (await create_connect_code(connection, MASTER_KEY, user_id, now)).code
+        await claim_connect_code(connection, MASTER_KEY, code, WhatsAppChat(LID, None), now)
     late = now + CONNECT_CODE_LIFETIME + timedelta(seconds=1)
     async with databases.app.begin() as connection:
         assert (

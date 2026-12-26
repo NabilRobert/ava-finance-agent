@@ -1,9 +1,11 @@
 """Ava's MCP tools: the owner comes only from a valid signed token in `_meta`."""
 
+import inspect
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from ava.ask.delegation import META_KEY, TokenError, mint, verify
+from ava.ask.tools import find_my_entries
 from ava.content.tables import ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -74,3 +76,13 @@ async def test_a_tool_call_sees_only_the_token_owners_entries(databases: Databas
     assert not result.is_error
     assert result.structured_content is not None
     assert len(result.structured_content["entries"]) == 1
+
+
+async def test_over_mcp_the_entries_tool_is_described_as_in_process(databases: Databases) -> None:
+    """The gateway's model reads the same steer for category questions (bug 128)."""
+    async with mcp_session(databases, SECRET) as session:
+        tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+    description = tools["find_my_entries"].description
+    assert description == inspect.getdoc(find_my_entries)
+    assert description is not None
+    assert "search again with category set" in description

@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.sheet_tables import sheet_link_codes
+from ava.crypto import derived_key
 
 # Google's ids are 44 characters today; the bounds leave room without taking any length.
 SHEET_ID_CHARS = r"[A-Za-z0-9_-]{20,100}"
@@ -56,7 +57,7 @@ def sheet_link(sheet_id: str) -> str:
 
 def code_key(master_key: bytes) -> bytes:
     """The codes' own key, so the master key itself never hashes anything people type."""
-    return hmac.new(master_key, CODE_KEY_CONTEXT, hashlib.sha256).digest()
+    return derived_key(master_key, CODE_KEY_CONTEXT)
 
 
 def _normalised(typed: str) -> str:

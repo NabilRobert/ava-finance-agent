@@ -24,6 +24,7 @@ export interface ChatMessage {
   receipts: Receipt[]
   text?: string
   answer?: string // a question's answer, as the person saw it
+  entry_count?: number // how many entries that answer's totals cover; absent on older ones
   reply?: Draft // an entry's draft, or the note saying why there's none
   rating?: Rating | null // the person's thumb on a question's answer
 }
@@ -39,6 +40,7 @@ export interface ChatTurn {
   files: File[] // sent from this tab
   receipts: Receipt[] // kept with the saved entry
   answer: string
+  entryCount: number // how many entries the answer's totals cover; 0 when it searched none
   refusal: string // Ava's reason, when she won't answer
   problem: string
   note: { kind: NoteKind; text: string } | null
@@ -95,6 +97,7 @@ export function newTurn(id: number, text: string, files: File[], kind: ChatKind 
     files,
     receipts: [],
     answer: '',
+    entryCount: 0,
     refusal: '',
     problem: '',
     note: null,
@@ -140,6 +143,7 @@ export function turnFromMessage(id: number, message: ChatMessage): ChatTurn {
     askedAt: clockOf(at),
     receipts: message.receipts,
     answer: message.answer ?? '',
+    entryCount: message.entry_count ?? 0,
     requestId: message.request_id,
     draftId: message.draft_id,
     isDone: true,

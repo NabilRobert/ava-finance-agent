@@ -9,8 +9,12 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 
 import pytest
+from aiogram.types import Message
 
 from ava.request.request_fields import MAX_QUESTION_CHARS
+from ava_client import AvaClient
+from bot import handlers
+from bot.answers import stream_answer
 from bot.lines_en import EN
 from bot.report_lines import report_lines_in
 
@@ -32,12 +36,31 @@ async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversat
         yield conversation
 
 
-async def test_a_question_past_asks_limit_is_told_it_is_too_long(talk: Conversation) -> None:
+@pytest.fixture
+def asked(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every question the bot sent on to Ask, which still answers it."""
+    questions: list[str] = []
+
+    async def recorded(message: Message, client: AvaClient, user_id: str, question: str) -> None:
+        questions.append(question)
+        await stream_answer(message, client, user_id, question)
+
+    monkeypatch.setattr(handlers, "stream_answer", recorded)
+    return questions
+
+
+async def test_a_question_past_asks_limit_is_told_it_is_too_long(
+    talk: Conversation, asked: list[str]
+) -> None:
     await talk.person.say(_question_of_length(MAX_QUESTION_CHARS + 1))
     assert talk.seen()[-1] == TOO_LONG_A_QUESTION
     assert EN.answer_failed not in talk.seen()
+    assert asked == []  # refused before Ask, so no answer is started and nothing is spent
 
 
-async def test_a_question_of_exactly_asks_limit_is_answered(talk: Conversation) -> None:
+async def test_a_question_of_exactly_asks_limit_is_answered(
+    talk: Conversation, asked: list[str]
+) -> None:
     await talk.person.say(_question_of_length(MAX_QUESTION_CHARS))
     assert talk.seen()[-1] == "You have 0 entries."
+    assert len(asked) == 1

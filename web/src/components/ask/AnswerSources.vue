@@ -3,7 +3,8 @@
 // count, then the rows themselves, open until folded away. A desktop lists them with a
 // "Struk" button where there is a receipt; a phone shows Catatan's sideways-scrolling table
 // (board Ask), so its category and receipt work as they do there. The rows are found among
-// the newest entries; an older one is still counted (D32).
+// the newest entries; an older one is still counted (D32). A total covers more entries than
+// the answer cites (bug 128): the count is the total's, from Yosan, and the rows its examples.
 import { ChevronDown, FileSearch, Lock } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -17,7 +18,8 @@ import EntryCards from '@/components/entries/EntryCards.vue'
 // Loaded when first shown (opened on demand), so the page itself loads less.
 const ReceiptViewer = defineAsyncComponent(() => import('@/components/receipts/ReceiptViewer.vue'))
 
-const props = defineProps<{ ids: string[]; businessId: string | null }>()
+// count: how many entries the answer's totals cover, from Yosan; 0 when it searched none.
+const props = defineProps<{ ids: string[]; count: number; businessId: string | null }>()
 const { locale } = useI18n()
 const router = useRouter()
 const known = ref<Entry[]>([])
@@ -27,6 +29,8 @@ const isOpen = ref(true)
 const rows = computed(() =>
   props.ids.map((id) => known.value.find((entry) => entry.entry_id === id)).filter((e): e is Entry => Boolean(e)),
 )
+const total = computed(() => Math.max(props.count, props.ids.length))
+const isExamples = computed(() => rows.value.length > 0 && total.value > rows.value.length)
 
 async function loadKnown(): Promise<void> {
   try {
@@ -49,7 +53,7 @@ onMounted(loadKnown)
       @click="isOpen = !isOpen"
     >
       <FileSearch class="size-4 shrink-0 text-ink" aria-hidden="true" />
-      <span class="min-w-0 text-ink md:whitespace-nowrap">{{ $t('ask.sources', { n: ids.length }) }}</span>
+      <span class="min-w-0 text-ink md:whitespace-nowrap">{{ $t('ask.sources', { n: total }) }}</span>
       <span class="ml-auto flex items-center gap-1.5 whitespace-nowrap max-sm:hidden"
         ><Lock class="size-3.5" aria-hidden="true" />{{ $t('ask.onlyYours') }}</span
       >
@@ -60,6 +64,9 @@ onMounted(loadKnown)
         aria-hidden="true"
       />
     </button>
+    <p v-if="isOpen && isExamples" class="m-0 px-[18px] pb-2 text-[13px] text-muted" data-test="sources-examples">
+      {{ $t('ask.sourcesExamples', { n: rows.length }, rows.length) }}
+    </p>
     <EntryCards
       v-if="isOpen && rows.length"
       class="rounded-none! shadow-none! md:hidden"

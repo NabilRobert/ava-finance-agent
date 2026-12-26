@@ -1,4 +1,4 @@
-"""The help index: Ava's own help pages, cut by heading and searched by meaning (A5, D5).
+"""The help index: Ava's own help pages, cut by heading (D59) and searched by meaning (D5).
 
 Each context (personal, business) has its own page in src/ava/ask/help/. A chunk
 is one section, with its heading path in front, so it makes sense on its

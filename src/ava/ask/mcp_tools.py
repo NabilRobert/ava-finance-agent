@@ -1,6 +1,7 @@
 """Ava's own loop reaching its tools over MCP, through mcp-gateway (D11).
 
-The deployed path: Ava's model calls the same four tools, but they run in
+The gateway path, used when AVA_TOOLS_URL is set (the deployed compose file sets none,
+so there the tools run in-process): Ava's model calls the same four tools, but they run in
 Ava's MCP server (src/ava/ask/mcp_server.py) behind the gateway, which checks
 Ava's gateway key, allows only these tools, audits each call and scans each
 result for prompt injection. Around every call this module
@@ -25,7 +26,7 @@ from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback, ToolR
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
 from ava.ask.holdings import HoldingsResult, note_holdings
 from ava.ask.tools import AskDeps, note_found
-from ava.entries.search import entry_ids_from
+from ava.entries.search import CategoryTotals, DirectionTotals, entry_ids_from
 from ava.limits.pricing import estimate_tokens
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.request.recording import ModelUsage, StepFailedError
@@ -47,7 +48,9 @@ class _FoundEntries(TypedDict):
     """find_my_entries' result as it comes back over MCP (entries/search.py: as_tool_result)."""
 
     entries: list[dict[str, object]]
-    totals_minor_units: NotRequired[dict[str, dict[str, int]]]
+    totals_minor_units: NotRequired[DirectionTotals]
+    category_totals_minor_units: NotRequired[CategoryTotals]
+    entry_count: NotRequired[int]
 
 
 class _Photo(TypedDict):
@@ -87,7 +90,13 @@ def _keep_retrieved(deps: AskDeps, name: str, result: ToolResult) -> None:
         if not rows:
             raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
         deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in rows)
-        note_found(deps, rows, found.get("totals_minor_units", {}))
+        note_found(
+            deps,
+            rows,
+            found.get("totals_minor_units", {}),
+            found.get("category_totals_minor_units", {}),
+            found.get("entry_count", len(rows)),
+        )
     elif name == "holdings_worth":
         note_holdings(deps.holdings, HOLDINGS.validate_python(result))
     elif name == "list_photos":

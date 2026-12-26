@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The admin console (D23; boards AdminPhone, DesktopAdmin and their states): how much is
-// waiting on the brand card, the approval queue by kind with "approve all", and the people
+// waiting on the brand card, the businesses waiting (D79) with "approve all", and the people
 // already approved with the agreement version each accepted. On a desktop the left column
 // adds the graders and the right one Proses Yosan's last 7 days, linking to it. Only the
 // admin's Telegram account can open it; the server checks that, not this page. The people
@@ -18,7 +18,7 @@ import {
   type PeopleFilter,
   type SafetyAction,
 } from '@/lib/adminPeople'
-import { APPROVAL_KINDS, useApprovals, type ApprovalKind } from '@/lib/approvals'
+import { useApprovals } from '@/lib/approvals'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
@@ -33,33 +33,13 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
-const EMPTY_KEYS: Record<ApprovalKind, string> = {
-  people: 'admin.emptyPeople',
-  businesses: 'admin.emptyBusinesses',
-  members: 'admin.emptyMembers',
-}
-
 const emit = defineEmits<{ decided: [] }>()
 const { t } = useI18n()
 const approvals = useApprovals(() => emit('decided'))
-const { waiting, approved, lists, pendingCount, busyPath, failed, newId, celebrateKey } = approvals
-const kind = ref<ApprovalKind>('people')
+const { waiting, approved, rows: shown, pendingCount, busyPath, failed, celebrateKey } = approvals
 const problem = ref('')
 const activity = ref<Activity | null>(null) // the last 7 days, shown on a desktop only
-const kinds = computed(() =>
-  APPROVAL_KINDS.map((value) => ({
-    value,
-    label: waiting.value ? `${t(`admin.${value}`)} ${lists.value[value].length}` : t(`admin.${value}`),
-  })),
-)
-const shown = computed(() => lists.value[kind.value])
-const summary = computed(() =>
-  t('admin.pendingSummary', {
-    people: lists.value.people.length,
-    businesses: lists.value.businesses.length,
-    members: lists.value.members.length,
-  }),
-)
+const summary = computed(() => t('admin.pendingSummary', { n: shown.value.length }, shown.value.length))
 const peopleFilter = ref<PeopleFilter>('all')
 const peopleFilters = computed(() =>
   PEOPLE_FILTERS.map((value) => ({ value, label: t(`adminPeople.filters.${value}`) })),
@@ -150,18 +130,10 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
           :items="shown"
           :busy-path="busyPath"
           :failed="failed"
-          :empty-text="$t(EMPTY_KEYS[kind])"
+          :empty-text="$t('admin.emptyBusinesses')"
           @decide="approvals.decide"
         >
           <template #head>
-            <SegmentedControl
-              v-model="kind"
-              class="md:w-auto"
-              :options="kinds"
-              :label="$t('admin.queue')"
-              stretch
-              scrolls-on-phone
-            />
             <button
               v-if="shown.length"
               class="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-plum-ink md:ml-auto md:text-sm"
@@ -218,7 +190,6 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
             v-else
             :people="shownPeople"
             :required-version="approved.required_version"
-            :new-id="newId"
             :grace-days="approved.grace_days"
             :block-grace-days="approved.block_grace_days"
             :busy-id="actingOn"

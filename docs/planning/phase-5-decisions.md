@@ -260,6 +260,11 @@ attachment index move to v2.
 
 ## D11: MCP for Ava's tools and for reading the logs (settled 2026-12-04)
 
+*Since then:* four tools, renamed (`find_my_entries`, `holdings_worth`, `search_my_help`,
+`list_photos`; `src/ava/ask/tools.py`). The gateway is optional: with `AVA_TOOLS_URL`
+unset they run in-process (`src/ava/ask/models.py`), as the deployed compose file does.
+MCP-backbone is not wired into this repo.
+
 **Decision:** Ava's model reaches its tools (`find_entries`,
 `list_photos`, `search_help`) through an MCP server built with the
 official MCP SDK, behind mcp-gateway, each call locked to the asking
@@ -297,7 +302,7 @@ the repo, built into a static site from the marts.
 
 - **Addendum (2026-12-04, slice 7): as built.** Evidence's DuckDB plugin
   runs DuckDB 1.4, which can't open the warehouse (DuckDB 2.0's format), so
-  `ava-pipeline export-dashboard` copies the 8 marts into a v1.0.0-format
+  `ava-pipeline export-dashboard` copies the marts (8 then, 9 now: `dashboard_export.py: DASHBOARD_TABLES`) into a v1.0.0-format
   file for it. Evidence sends usage data to Segment by default and ignores
   its environment switch; `dashboard/evidence.settings.json` turns it off.
   Maintenance risk: Evidence's last release was February 2026. The pages are
@@ -820,7 +825,7 @@ expires every table and partition after 60 days.
 - **Done when:** `ava-pipeline bigquery compare` finds every fact,
   dimension and mart table the same in both warehouses: row counts, plus one
   total per table, and the smallest owner pseudonym, which proves both
-  compute the same keys. Met on 2026-12-05: all 12 tables the same.
+  compute the same keys. Met on 2026-12-05: all 12 tables the same (13 compared since `mart_price_freshness`, 2026-12-15).
 
 **Considered:**
 - **Loading real metadata too** (rejected: a privacy change for no capstone
@@ -2072,13 +2077,13 @@ in code before the agent (`src/ava/ask/router.py`, phrases in `router_phrases.py
   keys, the prompt or tools, and off-topic questions get the refusal; someone else's
   money gets the other-account line (an id that isn't the asker's, as before, or words
   such as "my wife's savings"); and the three about-Yosan questions get their answer. Each
-  line in the question's language, from `advice.py` and `ask_prompts.py`, where the
+  line in the question's language, from `advice.py` and `prompts.py`, where the
   model's rules quote the same lines. A fixed reply skips the cache, the spending cap and
   the model's line. The judge may still grade one, as the offline suite judges every
   answer.
 - **Holdings, one call:** one holding's worth, the holdings list and what is owed. Code
   looks the rows up first, with the call the `holdings_worth` tool makes, and the model
-  writes the answer from them in one call with no tools (`ask_routes.py`,
+  writes the answer from them in one call with no tools (`routes.py`,
   `build_rows_agent`). A holding counts only if it is one of the person's own (a closed
   set: its kind, its own kind's name or a word of its name). The rows are noted as the
   tool's were, so the citation check, the numbers grader and the judge are unchanged.
@@ -2090,14 +2095,15 @@ in code before the agent (`src/ava/ask/router.py`, phrases in `router_phrases.py
 answered wrong, overall and in each language. Wrong is a fixed reply or the holdings rows
 for a question that shouldn't get them, the wrong line, or the wrong holding; sending a
 question to the agent is never wrong. `tests/ava/ask/test_ask_router_eval.py` scores it offline
-on the study's synthetic sets in `evals/ask_router/` (191 dev, 277 held-out): 0 wrong on
+on the study's synthetic sets in `evals/ask_router/` (191 dev, now 195 with the four below; 277 held-out): 0 wrong on
 both. The phrases were written after reading both sets, so the held-out set is no longer
 unseen: re-run it on each change, and add fresh questions when a phrase is added.
 A bug hunt then found 13 plain money questions the sets lacked, which the first phrases
 sent to a fixed line ("my password manager", "my wife's birthday present", "simpan struk
 ini", "cicilan bulan ini"). The phrases were narrowed so a fixed kind needs its shape, not
 just a word, and the 13 are a third set, `hunt.jsonl`, with 0 wrong allowed. Two more
-wordings found after that fix ("API keys" I paid for, a loan payment "per month") joined it.
+wordings found after that fix ("API keys" I paid for, a loan payment "per month") joined it,
+and five more when the about-Yosan line was narrowed to "what are you?" itself (20 in all).
 The first deploy (30fd844) showed the router never ran in Telegram: it sent every question
 with earlier turns to the agent before reading it, and Telegram remembers every turn since
 the last "Topik baru" (D37). Fixed lines are now checked first, follow-up or not; only a
@@ -2930,8 +2936,9 @@ someone who asks. `pending_deletions` gains who asked (migration 0053, after bug
     id, the phone with its country code, or the WhatsApp id. One typed number is tried as
     each. What was typed is never logged. Ava's login may only read the table and delete
     from it; the owner's login (the purge) adds to it.
-  - Not covered: Telegram connecting to a web account (`chat_connect`), while web sign-up
-    is off. It needs the same check before web sign-up opens.
+  - Telegram connecting to a web account (`chat_connect`), first left out while web sign-up
+    was off, is covered too: claiming and confirming a connect token both check the blocked
+    list (`src/ava/api/chat_connect.py:89` and `:111`, `is_blocked_telegram`).
 
 The v6 agreement says data is kept "until you delete it or your access is removed", which a
 Block that deletes after 7 days fits. It doesn't say that access can be removed for abuse,
@@ -3178,7 +3185,7 @@ few days; D108 words it as quick to turn into cash without losing much value) an
 - A card of its own: the page already has the tiles and the breakdown to reuse.
 
 
-## D96: The code email gets an HTML part with the logo, still no button (proposed 2026-12-22)
+## D96: The code email gets an HTML part with the logo, still no button (proposed 2026-12-22, built 2026-12-22)
 
 **Context.** D86 sends the sign-in code as plain text. A real test showed it bare: a
 grey block from Resend's test sender, with the code buried in a sentence. The goal is an
@@ -3267,7 +3274,7 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
 - Web fonts by `@font-face` from our server: Apple Mail would show them, Gmail wouldn't,
   and the email would again depend on our server.
 
-## D97: "Report it" in the code email: a code report the admin reviews, codes paused meanwhile (proposed 2026-12-22, reworked 2026-12-23)
+## D97: "Report it" in the code email: a code report the admin reviews, codes paused meanwhile (proposed 2026-12-22, reworked and built 2026-12-23)
 
 **Context.** D96 built the code email and planned a way to report a code nobody asked
 for. A stranger who types someone's address on the sign-in page can mail them codes,
@@ -3435,7 +3442,7 @@ So Yosan builds only the glue: one table, a few routes, three small chat flows a
 page. It reuses the sensitive-number check, the daily count, the alert sender and the notice
 paths.
 
-## D99: One welcome email after a web sign-up (proposed 2026-12-24)
+## D99: One welcome email after a web sign-up (proposed 2026-12-24, built 2026-12-24)
 
 **Context.** A web sign-up (D94) opens a pending account that has a week to connect a chat
 (`ava/deletion/unconnected.py`), but nothing tells the newcomer that once they leave the

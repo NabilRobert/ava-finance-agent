@@ -5,6 +5,7 @@ but the owner comes from a signed token in each call's `_meta`
 (src/ava/ask/delegation.py), never from a tool argument the model could fill in.
 """
 
+import inspect
 from datetime import date
 
 from mcp.server.mcpserver import Context, MCPServer
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, TokenError, verify
 from ava.ask.help_index import Embedder, search_help
 from ava.ask.holdings import holdings_for_model
+from ava.ask.tools import find_my_entries as find_my_entries_in_process
 from ava.database.owner_scope import scope_to
 from ava.entries.search import EntryQuery, entry_ids_from, find_entries, photos_for
 from ava.metadata.records import Owner
@@ -31,23 +33,32 @@ def _owner(ctx: Context, secret: bytes) -> Owner:
 def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> MCPServer:
     server = MCPServer("ava")
 
-    @server.tool()
-    async def find_my_entries(
+    # The in-process tool's description, which steers category questions: over the gateway the
+    # model reads this one, so the two paths must not drift apart.
+    @server.tool(description=inspect.getdoc(find_my_entries_in_process))
+    # Each argument is a filter the model fills in: they are the tool schema it sees, so they
+    # stay flat (one object argument would change the schema over MCP).
+    async def find_my_entries(  # noqa: PLR0913
         ctx: Context,
         date_from: date | None = None,
         date_to: date | None = None,
         name_contains: str | None = None,
+        category: str | None = None,
         biggest_first: bool = False,
     ) -> dict[str, object]:
-        """The owner's entries between two dates, newest first or biggest first, with totals
-        per direction and currency."""
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
             await scope_to(connection, owner)
             found = await find_entries(
                 connection,
                 owner,
-                EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
+                EntryQuery(
+                    date_from,
+                    date_to,
+                    name_contains,
+                    category=category,
+                    biggest_first=biggest_first,
+                ),
             )
         return found.as_tool_result()
 

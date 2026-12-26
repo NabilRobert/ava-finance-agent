@@ -134,6 +134,17 @@ describe('the Ask thread kept by Yosan', () => {
     expect(chat.turns.value.map((turn) => turn.messageId)).toEqual(['m1'])
   })
 
+  it('a just-answered question keeps how many entries its totals cover', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
+    vi.mocked(api.ask).mockResolvedValue(
+      streamOf({ text: 'Rp248.000' }, { type: 'done', request_id: 'r3', entry_count: 8 }),
+    )
+    vi.mocked(api.getJson).mockResolvedValue(threadOf())
+    const chat = useChat(() => null)
+    await chat.send('kopi bulan ini?', [])
+    expect(chat.turns.value.at(-1)?.entryCount).toBe(8)
+  })
+
   it('picks up only what came after the newest exchange it has seen', async () => {
     vi.mocked(api.getJson).mockResolvedValueOnce(threadOf(kept({ text: 'a', answer: 'b' })))
     const chat = useChat(() => null)

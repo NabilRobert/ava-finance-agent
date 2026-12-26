@@ -165,7 +165,8 @@ export function totalsByCategory(
   return totals
 }
 
-// The same from totals Yosan already summed (GET /api/entries/totals).
+// The same from totals Yosan already summed (GET /api/entries/totals), which already holds
+// the entries with no category under Lainnya.
 export function categoryTotals(
   rows: CategoryTotal[],
   direction: Entry['direction'],
@@ -174,8 +175,7 @@ export function categoryTotals(
   const totals = new Map<string, number>()
   for (const row of rows) {
     if (row.direction !== direction || row.currency !== currency) continue
-    const label = row.category ?? UNCATEGORISED
-    totals.set(label, (totals.get(label) ?? 0) + row.total_minor)
+    totals.set(row.category, (totals.get(row.category) ?? 0) + row.total_minor)
   }
   return totals
 }

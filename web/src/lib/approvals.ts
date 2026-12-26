@@ -1,8 +1,8 @@
-// The admin's approvals (D23), for the Admin page: what's waiting, by kind, as rows for
-// ApprovalList; the people already approved; and deciding, one at a time or all of a kind.
-// A decision Ava couldn't take is kept (failed) so its row can say why and offer a retry;
-// an approved person is remembered (newId) so they drop into the approved list, and each
-// approval bumps celebrateKey for the count's burst.
+// The admin's approvals for the Admin page: the businesses waiting (D79: people are let in
+// at once since D78, and joiners wait for their business's owner), as rows for ApprovalList;
+// the people already let in; and deciding, one at a time or all. A decision Ava couldn't take
+// is kept (failed) so its row can say why and offer a retry, and each approval bumps
+// celebrateKey for the count's burst.
 import { computed, ref, type Ref } from 'vue'
 import type { FailedDecision, Waiting } from '@/components/admin/ApprovalList.vue'
 import { getJson, postJson } from './api'
@@ -11,10 +11,6 @@ import { failureMessage } from './failure'
 import { i18n } from '@/i18n'
 import type { Lang } from './preferences'
 import type { ApprovedPerson, Approvals } from './types'
-
-export type ApprovalKind = 'people' | 'businesses' | 'members'
-export const APPROVAL_KINDS: ApprovalKind[] = ['people', 'businesses', 'members']
-const USER_PATH = 'users/' // an approval path for a person: users/<user id>
 
 export interface ApprovedList {
   people: ApprovedPerson[]
@@ -36,47 +32,27 @@ export function when(requestedAt: string): string {
   return ago.unit === 'date' ? ago.date : t(`admin.ago.${ago.unit}`, { n: ago.n })
 }
 
-function rowsOf(waiting: Approvals | null): Record<ApprovalKind, Waiting[]> {
-  const { t } = i18n.global
-  return {
-    people: (waiting?.users ?? []).map((user) => ({
-      key: user.user_id,
-      label: user.display_name,
-      detail: [user.username ? `@${user.username}` : '', t('admin.signedUp', { when: when(user.requested_at) })]
-        .filter(Boolean)
-        .join(' · '),
-      path: `${USER_PATH}${user.user_id}`,
-    })),
-    businesses: (waiting?.businesses ?? []).map((business) => ({
-      key: business.business_id,
-      label: business.name,
-      detail: when(business.requested_at),
-      path: `businesses/${business.business_id}`,
-    })),
-    members: (waiting?.members ?? []).map((member) => ({
-      key: `${member.business_id}/${member.user_id}`,
-      label: member.display_name,
-      detail: `→ ${member.business_name} · ${when(member.requested_at)}`,
-      path: `members/${member.business_id}/${member.user_id}`,
-    })),
-  }
+function rowsOf(waiting: Approvals | null): Waiting[] {
+  return (waiting?.businesses ?? []).map((business) => ({
+    key: business.business_id,
+    label: business.name,
+    detail: when(business.requested_at),
+    path: `businesses/${business.business_id}`,
+  }))
 }
 
 interface Outcome {
   failed: Ref<FailedDecision | null>
-  newId: Ref<string>
   celebrateKey: Ref<number>
 }
 
 // Sends one decision; true when Ava took it, else the row keeps why. An approval bumps the
-// burst and, for a person, remembers who to mark in the approved list.
+// burst.
 async function sendDecision(outcome: Outcome, path: string, approve: boolean): Promise<boolean> {
   try {
     await postJson(`/api/admin/approvals/${path}`, { approve })
     outcome.failed.value = null
-    if (!approve) return true
-    outcome.celebrateKey.value += 1
-    if (path.startsWith(USER_PATH)) outcome.newId.value = path.slice(USER_PATH.length)
+    if (approve) outcome.celebrateKey.value += 1
     return true
   } catch (error) {
     outcome.failed.value = { path, approve, message: failureMessage(error) }
@@ -88,11 +64,9 @@ export function useApprovals(onDecided: () => void) {
   const waiting = ref<Approvals | null>(null)
   const approved = ref<ApprovedList | null>(null)
   const busyPath = ref('') // a decision on its way: an item's path, or 'all'
-  const outcome: Outcome = { failed: ref(null), newId: ref(''), celebrateKey: ref(0) }
-  const lists = computed(() => rowsOf(waiting.value))
-  const pendingCount = computed(() =>
-    waiting.value ? APPROVAL_KINDS.reduce((sum, kind) => sum + lists.value[kind].length, 0) : null,
-  )
+  const outcome: Outcome = { failed: ref(null), celebrateKey: ref(0) }
+  const rows = computed(() => rowsOf(waiting.value))
+  const pendingCount = computed(() => (waiting.value ? rows.value.length : null))
 
   async function load(): Promise<void> {
     const [queue, people] = await Promise.all([getJson<Approvals>('/api/admin/approvals'), loadApprovedPeople()])
@@ -120,5 +94,5 @@ export function useApprovals(onDecided: () => void) {
       'all',
     )
 
-  return { waiting, approved, lists, pendingCount, busyPath, ...outcome, load, decide, approveAll }
+  return { waiting, approved, rows, pendingCount, busyPath, ...outcome, load, decide, approveAll }
 }

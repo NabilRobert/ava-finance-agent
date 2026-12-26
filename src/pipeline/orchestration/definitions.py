@@ -3,8 +3,9 @@
 - hourly, at 5 past each hour: ingest, dbt build with its checks, the health check;
 - nightly, at 03:00 Jakarta time: the lake rewrite, then the deletion audit;
 - a failed run of either, after its retries, sends one alert to the admin;
-- every 5 minutes, the watcher reads Ava's and the bot's traces and alerts when one goes
-  quiet or starts failing (watch.py).
+- every 5 minutes, the watcher reads the traces of `settings.watched_services` (Ava, the
+  bot and the web back end by default) and alerts when one goes quiet or starts failing
+  (watch.py).
 
 Steps run one at a time in one process (the in-process executor): DuckDB takes one
 writer, and the laptop runs one heavy job at a time. ops/dagster/dagster.yaml queues

@@ -21,7 +21,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from sqlalchemy import ColumnElement, Table, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -48,6 +48,9 @@ class CachedAnswer(TypedDict):
     citations: list[str]  # the entry ids the answer cites
     photos: list[str]  # the attachment ids of the photos it may show
     is_grounded: bool  # every citation is an entry the answer was given (always, once kept)
+    # How many entries the answer's totals cover (tools.py: entries_covered); 0 when it
+    # searched none. Missing from answers kept before bug 128.
+    entry_count: NotRequired[int]
 
 
 @dataclass(frozen=True)
@@ -138,6 +141,7 @@ async def keep_answer(
         "citations": done["citations"],
         "photos": done["photos"],
         "is_grounded": done["is_grounded"],
+        "entry_count": done.get("entry_count", 0),
     }
     statement = insert(answer_cache).values(
         owner_kind=key.owner.kind,

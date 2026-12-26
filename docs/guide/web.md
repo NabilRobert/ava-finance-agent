@@ -71,9 +71,10 @@ flowchart TD
    only a keyed hash of a 6-digit code (`email_codes.py: issue_email_code`: 5
    minutes, 5 tries, 3 codes per inbox per 15 minutes). The code is committed first,
    then Yosan looks the inbox up (`email_accounts.py: account_of`). Every address gets
-   the same 202, but only an inbox on an account is sent the code, in a background task
-   after the answer (`ava/api/email.py: _send_after_answering`), so neither the answer nor
-   its time says whether the email is known, and an unknown one costs no email. The
+   the same 202, but only an inbox on an account is sent the code (every inbox, while
+   `WEB_SIGNUP_ON` is on, D94), in a background task after the answer
+   (`ava/api/email.py: _send_after_answering`), so neither the answer nor its time says
+   whether the email is known, and with sign-up off an unknown one costs no email. The
    email goes out through `AvaState.email_sender` with no transaction open:
    `resend_sender.py: ResendSender`, one POST to Resend with a 5-second timeout, in the
    page's language: a plain-text part and an HTML part built from the same words
@@ -462,10 +463,9 @@ flowchart TD
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/signin/web_signin.py: preview_signin_token`).
 16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
-    accept. The texts are `src/ava/agreement/texts/v4.id.md` (binding),
-    `v4.en.md` and `v4.ja.md` (translations, D41; v3 added that the admin page shows
-    messages and entries to fix problems, v4 that the admin may fix a saved entry and
-    the person is told), with the operator's name and contact filled in from
+    accept. The newest texts are `src/ava/agreement/texts/v8.id.md` (binding),
+    `v8.en.md` and `v8.ja.md` (translations, D41); the older versions stay beside
+    them, with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
     (`src/ava/agreement/__init__.py: agreement_text`, served by
     `src/ava/api/agreement.py`). After sign-in, `App.vue` shows

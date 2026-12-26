@@ -170,7 +170,7 @@ sequenceDiagram
 - **To change how many rows a page holds,** edit `HISTORY_PAGE` in
   `src/ava/api/activity.py`. The web sends no limit of its own, so that one constant sizes
   the page (`src/web/routes/business.py: HistoryFilter`). Proses Yosan's window is
-  `WINDOW_REQUESTS` there.
+  `WINDOW_REQUESTS` in `src/ava/api/activity.py`.
 - **To change how far a category page reads,** edit `CATEGORY_SCAN` in
   `src/ava/activity/category.py`.
 - **To change how many empty category pages are read before stopping,** edit

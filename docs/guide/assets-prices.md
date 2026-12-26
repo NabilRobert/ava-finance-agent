@@ -4,7 +4,8 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 Yosan v2 keeps what a person owns and owes next to their spending (D51-D58,
 `docs/planning/assets-slice-plan.md`). Slice A1 is the base: the tables, the price
-fetch and the worth function. Nobody sees it yet: switching assets on opens after A3.
+fetch and the worth function. The web's Assets page is open; Telegram's `/aset` still
+waits for `BOT_ASSETS_OPEN` (`src/bot/settings.py`, off by default).
 
 ```mermaid
 flowchart LR

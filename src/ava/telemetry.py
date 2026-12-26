@@ -1,8 +1,8 @@
 """Traces from every Ava service to agent-observability's viewer (D2), and their heartbeats.
 
 - `configure_tracing(service)`: exports spans over OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is
-  set (for example http://127.0.0.1:4318). The pipeline, Ava's API, the bot and the web back
-  end each call it once at start-up with their own service name.
+  set (for example http://127.0.0.1:4318). The pipeline, Ava's API, the bot, the web back
+  end and the WhatsApp service each call it once at start-up with their own service name.
 - `TracingMiddleware`: one SERVER span per HTTP request, named by its route template
   (`POST /v1/questions`), with the method, the route and the status. It continues a trace
   the caller started (the bot sends `traceparent`). A 5xx is an error; a 4xx is a refusal,
