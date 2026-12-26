@@ -3,16 +3,19 @@ the name brings back the usual draft, and "batal" ends the wait, not an older dr
 keeps the wait, so it outlasts a restart of the service, and a captioned photo waits with
 its amount; a restart loses that photo, and the name is told so instead of saving without it."""
 
+import httpx
 import pytest
 from sqlalchemy import Table, func, select
 
 from ava.content.tables import attachments, entry_drafts, ledger_entries
+from ava_client.whatsapp import WhatsApp
+from bot import waiting_photos
 from bot.lines_id import ID as BOT_ID
 from whatsapp.lines import ID
 
 from ..conftest import Databases
 from ..support.ava_client import headers, jpeg
-from ..support.whatsapp_fixtures import photo_event
+from ..support.whatsapp_fixtures import photo_event, text_event
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
 
@@ -118,6 +121,47 @@ async def test_ya_after_a_lost_photo_saves_nothing(databases: Databases) -> None
     assert await _count(databases, ledger_entries) == 0
     assert await _count(databases, attachments) == 0
     assert await _drafts_kept(databases) == 0  # the named draft went in Ava too
+
+
+async def test_a_name_sent_again_keeps_the_photo_its_card_took(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WAHA sends a message again when its handling failed after the card was made: the
+    card already holds the photo, so the repeat is no lost photo and drops nothing."""
+    _, lid = await connected_person(databases.app)
+    named = text_event(lid, "kopi")
+    real = WhatsApp.first_summary
+    calls: list[str] = []
+
+    async def failing_for_the_name(self: WhatsApp, user_id: str) -> object:
+        calls.append(user_id)
+        if len(calls) == 2:  # the name's first handling, after its card was made
+            raise httpx.ConnectError("Ava blipped")
+        return await real(self, user_id)
+
+    monkeypatch.setattr(WhatsApp, "first_summary", failing_for_the_name)
+    async with talk(databases.app) as chat:
+        chat.waha.photo = jpeg(400, 300)
+        await chat.send(photo_event(lid, "25rb", "image/jpeg"))
+        assert (await chat.post(named)).status_code == 500
+        [card] = await chat.send(named)
+        await chat.say(lid, "ya")
+    assert "kopi" in card
+    assert await _count(databases, ledger_entries) == 1
+    assert await _count(databases, attachments) == 1
+
+
+async def test_ubah_after_a_lost_photo_says_nothing_is_open(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        chat.waha.photo = jpeg(400, 300)
+        await chat.send(photo_event(lid, "25rb", "image/jpeg"))
+        # Lost without a restart: the kept photo's time ran out on this service's clock.
+        monkeypatch.setattr(waiting_photos, "NAME_WAIT_SECONDS", 0)
+        assert await chat.say(lid, "kopi") == [ID.photo_lost]
+        assert await chat.say(lid, "ubah") == [ID.nothing_open]
 
 
 async def test_a_text_only_amount_named_after_a_restart_gets_its_card(

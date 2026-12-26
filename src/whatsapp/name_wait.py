@@ -57,6 +57,7 @@ def reply_to_wait(
     answer. The open card goes when Yosan asks, so "ya" can't save it while the name waits."""
     status = draft.get("status")
     if status == PHOTO_LOST:
+        forget_name_asked(context, user_id)  # the wait went with its photo
         return [voice.own.photo_lost]
     if status == "name_cancelled":
         context.state.waiting_photos.drop(user_id)
@@ -86,7 +87,19 @@ def take_photo(
         return sent.photo
     now = context.state.clock()
     waiting = context.state.waiting_photos.take_for(user_id, draft, now)
+    if waiting is None:
+        waiting = _photo_on_card(context, user_id, draft)
     return sent.photo if sent.photo is not None else waiting
+
+
+def _photo_on_card(context: ChatContext, user_id: str, draft: Mapping[str, object]) -> Photo | None:
+    """The photo the open card already holds when it is this draft: WAHA sent the name again
+    after its first handling failed late, so the waiting photo already moved to the card.
+    None when no card is open, it is another draft, or it has no photo."""
+    open_draft = context.state.drafts.get(user_id)
+    if open_draft is None or open_draft.draft_id != str(draft.get("draft_id")):
+        return None
+    return open_draft.photo
 
 
 async def unless_photo_lost(
@@ -100,6 +113,8 @@ async def unless_photo_lost(
         return draft
     if context.state.waiting_photos.holds_for(user_id, draft, context.state.clock()):
         return draft
+    if _photo_on_card(context, user_id, draft) is not None:
+        return draft  # a repeat of the name: its card took the photo the first time
     context.state.waiting_photos.drop(user_id)  # Ava's wait is over: any photo kept is stale
     await context.client.discard(user_id, str(draft["draft_id"]))
     return {"status": PHOTO_LOST}
