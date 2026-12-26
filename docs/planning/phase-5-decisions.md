@@ -4177,6 +4177,17 @@ fixed replies too, grading code's own words.
     WhatsApp notes when it asked (`ChatState.names_asked`) and forgets it once a card is
     shown or the wait is cancelled; after a restart the old "nothing open" comes back,
     and the next name still counts.
+  - *Amended 2026-12-26:* a captioned photo waiting for its name lives only in the
+    WhatsApp service's memory, so a restart before the name lost it, and "ya" then saved
+    the entry without its receipt. Ava now marks the wait (`changes.has_photo`, no image
+    content: it lives and goes with the wait row, so no table and no migration), and the
+    named draft says `photo_was_waiting`. When WhatsApp no longer holds that photo, nor
+    has a card for that draft holding it (a repeat of the name after a late failure), it
+    drops the draft as "batal" does and says the photo was lost: "Fotonya hilang karena
+    Yosan baru dimulai ulang, kirim lagi ya" (`name_wait.py: unless_photo_lost`,
+    `lines.photo_lost`). A separate marker table was the brief's lean option; the flag on
+    the wait row is leaner, and it can't outlive the wait. Telegram doesn't send the flag
+    yet: its waiting photo still goes quietly on a restart.
 - **A waiting photo goes only to its own wait.** A photo captioned with only an amount is
   kept, on Telegram and WhatsApp, with the draft id Ava's `needs_name` answer carries
   (`bot/waiting_photos.py`, one store and one bound for both bots). It moves only to a
