@@ -80,6 +80,10 @@ make check     # what CI runs: commit messages, secrets, lint, types, tests
 cd web && npm run e2e   # the browser journeys, Chromium only (CI adds WebKit)
 ```
 
+The Python tests run in parallel, one process per CPU (pytest-xdist). For one
+file, or to read a failure in order, run them in one process:
+`uv run pytest tests/path/test_x.py` (no `-n`), or `make tests TEST_WORKERS=0`.
+
 To fill a database and ingest it by hand, copy `.env.example` to `.env`,
 create the roles (`ops/db/roles.sql`) and run `uv run alembic upgrade head`,
 then:

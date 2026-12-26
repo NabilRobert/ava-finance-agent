@@ -11,6 +11,7 @@ gets its own copy in milliseconds and tests can't see each other's rows.
 """
 
 import asyncio
+import importlib
 import os
 import uuid
 from collections.abc import AsyncIterator, Iterator
@@ -48,6 +49,22 @@ REQUIRE_DB_ENV = "AVA_REQUIRE_DB"
 DEFAULT_ADMIN_URL = "postgresql://postgres@127.0.0.1:55450/postgres"
 CONNECT_TIMEOUT_SECONDS = 3
 REPO_ROOT = Path(__file__).parent.parent
+XDIST_WORKER_ENV = "PYTEST_XDIST_WORKER"  # set by pytest-xdist in each worker process
+ROLES_LOCK_KEY = 7_340_001  # any number of our own; only database setup takes this lock
+DBT_TARGET_PATH_ENV = "DBT_TARGET_PATH"  # dbt's own variables (dbt --help)
+DBT_LOG_PATH_ENV = "DBT_LOG_PATH"
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Before any test process collects: Dagster's dbt assets, on import, run `dbt parse` into
+    transform/target when the manifest is missing or stale (a fresh CI checkout). Under
+    pytest-xdist each worker imports them, and their parses would write the same files at
+    once; the controller, which collects nothing, writes them here first, so a worker finds
+    them fresh. Workers carry `workerinput`; a run without xdist parses here too, as its own
+    collection would."""
+    if hasattr(config, "workerinput"):
+        return
+    importlib.import_module("pipeline.orchestration.assets")
 
 
 @pytest.fixture(autouse=True)
@@ -100,19 +117,48 @@ def _skip_or_fail(reason: str) -> None:
     pytest.skip(message)
 
 
-@pytest.fixture(scope="session")
-def template_database() -> Iterator[str]:
-    name = f"ava_template_{uuid.uuid4().hex[:8]}"
+def database_name(kind: str) -> str:
+    """A database name no other test, worker or run uses. The worker's id (gw0, gw1… under
+    pytest-xdist; "main" without it) is only there to tell whose database is whose."""
+    worker = os.environ.get(XDIST_WORKER_ENV, "main")
+    return f"{kind}_{worker}_{uuid.uuid4().hex[:8]}"
+
+
+async def create_empty_database(name: str) -> None:
+    """The roles, then a database of Ava's owner with its extensions, not yet migrated.
+
+    Roles are the whole server's, not one database's: two workers starting at once on CI's
+    fresh server both saw no ava_owner and both created it, and one failed on pg_authid's
+    unique name. The lock lines them up; it is the connection's, so it goes when it closes.
+    Shared by the pytest workers (the template below) and the e2e stacks (web/e2e/stack.py).
+    """
     roles_sql = (REPO_ROOT / "ops" / "db" / "roles.sql").read_text(encoding="utf-8")
-    try:
-        asyncio.run(run_as_admin(roles_sql, f'CREATE DATABASE "{name}" OWNER ava_owner'))
-    except (OSError, TimeoutError, DBAPIError, OperationalError) as error:
-        _skip_or_fail(f"no test Postgres at {_admin_url()} ({type(error).__name__})")
+    await run_as_admin(
+        f"SELECT pg_advisory_lock({ROLES_LOCK_KEY})",
+        roles_sql,
+        f"SELECT pg_advisory_unlock({ROLES_LOCK_KEY})",
+        f'CREATE DATABASE "{name}" OWNER ava_owner',
+    )
     extensions_sql = (REPO_ROOT / "ops" / "db" / "extensions.sql").read_text(encoding="utf-8")
-    asyncio.run(run_as_admin(extensions_sql, database=name))
+    await run_as_admin(extensions_sql, database=name)
+
+
+def migrate_to_head(name: str) -> None:
+    """Alembic runs its own event loop inside upgrade, so call this off any running loop."""
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     command.upgrade(config, "head")
+
+
+@pytest.fixture(scope="session")
+def template_database() -> Iterator[str]:
+    """Made once per session, so once per pytest-xdist worker: each worker copies its own."""
+    name = database_name("ava_template")
+    try:
+        asyncio.run(create_empty_database(name))
+    except (OSError, TimeoutError, DBAPIError, OperationalError) as error:
+        _skip_or_fail(f"no test Postgres at {_admin_url()} ({type(error).__name__})")
+    migrate_to_head(name)
     try:
         yield name
     finally:
@@ -130,7 +176,7 @@ class Databases:
 
 @pytest.fixture
 async def databases(template_database: str) -> AsyncIterator[Databases]:
-    name = f"ava_test_{uuid.uuid4().hex[:8]}"
+    name = database_name("ava_test")
     await run_as_admin(f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner')
     engines = Databases(
         app=create_async_engine(database_url("ava_app", name)),
@@ -143,6 +189,22 @@ async def databases(template_database: str) -> AsyncIterator[Databases]:
         for engine in (engines.app, engines.pipeline, engines.owner):
             await engine.dispose()
         await run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+@pytest.fixture(scope="session")
+def dbt_worker_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One folder per test process for dbt's target and logs, kept across its tests so dbt's
+    partial parse still saves time (a process runs its tests one at a time)."""
+    return tmp_path_factory.mktemp("dbt")
+
+
+@pytest.fixture
+def dbt_writes_to_worker_folder(dbt_worker_folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """For tests that run dbt: transform/target and transform/logs are one folder for every
+    process, and two pytest-xdist workers' dbt runs would write the same manifest and
+    partial-parse files at once. These variables override dbt_project.yml's target-path."""
+    monkeypatch.setenv(DBT_TARGET_PATH_ENV, str(dbt_worker_folder / "target"))
+    monkeypatch.setenv(DBT_LOG_PATH_ENV, str(dbt_worker_folder / "logs"))
 
 
 @pytest.fixture
