@@ -108,6 +108,14 @@ flowchart TD
    `biggest_first`, so a busy month's biggest entries are never left out.
    It ranks within each currency, since ¥30.000 is a smaller number than
    Rp100.000 but worth far more.
+   For a category question ("how much on food", "biggest category") the model
+   reads `category_totals_minor_units`: each category's total, biggest first,
+   from the same query as Wawasan's categories (`search.py: sum_per_category`),
+   or searches one `category` (bug 128). An entry's name may not say its
+   category, so a name search for "makan" misses the coffees filed under Makan.
+   `entry_count` says how many entries the totals cover; the answer's
+   "Answered from N of your entries" shows it, and the cited rows are examples
+   (`tools.py: AskDeps.entries_covered`, `AnswerSources.vue`).
    The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
    day, worked out by the worth function (`src/ava/ask/holdings.py:
    holdings_for_model`), only for a personal question with assets switched on,
