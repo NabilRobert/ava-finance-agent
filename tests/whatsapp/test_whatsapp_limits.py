@@ -1,8 +1,9 @@
 """WhatsApp's own pace (D70): replies wait under 20 a minute, everyone together, a second
-apart in one chat, and one chat gets at most half the minute; strangers get half of that
-too, not the bot's Telegram numbers (D67)."""
+apart in one chat, one chat gets at most half the minute, and busy chats leave a few places
+for a new chat's first reply; strangers get half too, not the bot's Telegram numbers (D67)."""
 
 import asyncio
+import contextlib
 
 import pytest
 
@@ -114,6 +115,28 @@ async def test_a_chat_past_its_share_of_the_minute_waits_and_another_chat_goes_a
         await pace.wait_for_room(_chat(1))  # past its share: waits for its own minute
     await pace.wait_for_room(_chat(2))  # the shared minute still has room
     assert refused == ["waited"]
+
+
+@pytest.mark.parametrize("busy_chats", [2, 4])
+async def test_busy_chats_together_leave_room_and_a_new_chat_still_gets_a_reply(
+    busy_chats: int,
+) -> None:
+    """Two chats at their full share used to fill the minute between them, so everyone else
+    waited for it (bug 127). Their later replies leave the minute's last places to first
+    replies, however many chats are busy."""
+    clock = FakeClock()
+
+    async def sleep(seconds: float) -> None:
+        if seconds > CHAT_WINDOW_SECONDS:  # a wait for a minute's window, not the second's
+            raise Waited
+        await clock.sleep(seconds)
+
+    pace = ReplyPace(sleep=sleep, clock=clock)
+    for number in range(busy_chats):
+        with contextlib.suppress(Waited):  # each sends until its share is used
+            for _ in range(CHAT_SHARE_PER_MINUTE):
+                await pace.wait_for_room(_chat(number))
+    await pace.wait_for_room(_chat(busy_chats))  # goes at once: no Waited
 
 
 def test_the_hours_too_many_notice_is_kept_while_the_strangers_share_is_full() -> None:

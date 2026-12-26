@@ -34,25 +34,31 @@ MICROUSD_PER_OUTPUT_TOKEN = {
 # Embedding calls are costed from their text, since Ollama reports no usage, and D37's
 # memory budget is measured with the same estimate.
 ESTIMATED_TOKENS_PER_WORD = 1.3
-# Japanese and Chinese are written without spaces, about one token a character, so each
-# character counts on its own: as one "word", a 2,000-character question let a hundred of
-# them into the 4,000-token memory (bug hunt 114 re-check). Kana, CJK ideographs, hangul
-# and half-width katakana.
-WIDE_CHARACTER = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff66-\uff9f]")
+# Only Latin script is near OpenAI's four characters a token. Japanese and Chinese are
+# written without spaces, about one token a character (bug hunt 114 re-check), and Thai,
+# Arabic, Cyrillic, Devanagari and the rest come to one to three characters a token; an
+# emoji is a token or more. Counted as Latin words they came to a third or less of their
+# tokens (bug 127), which let long text slip past the memory budget and the costs. So every
+# character outside Latin script (Basic Latin, Latin-1, Latin Extended-A and -B, and
+# Latin Extended Additional, for Vietnamese) counts as one token of its own, erring high.
+# A small rule over a tokenizer: tiktoken would fetch its vocabulary from the internet on
+# first use, and SumoPod doesn't say which tokenizer its model uses.
+NON_LATIN_CHARACTER = re.compile(r"[^\s\u0000-\u024f\u1e00-\u1eff]")
 # A long run with no spaces (a URL, "aaaa…", a pasted key) is one "word": 2,000 "a"s
 # in a row counted as one token (bug hunt 117). OpenAI's rule of thumb is about four characters
-# a token in English, so text other than the wide characters counts as the larger of its
-# words times 1.3 and its characters over 4. Long words, as in Indonesian, count a little
+# a token in English, so Latin text counts as the larger of its words times 1.3 and its
+# characters over 4. Long words, as in Indonesian, count a little
 # more than before: erring high keeps memory and costs inside their caps.
 CHARACTERS_PER_TOKEN = 4
 
 
 def estimate_tokens(text: str) -> int:
-    wide_characters = len(WIDE_CHARACTER.findall(text))
-    narrow_text = WIDE_CHARACTER.sub("", text)
-    by_words = round(len(WIDE_CHARACTER.sub(" ", text).split()) * ESTIMATED_TOKENS_PER_WORD)
-    by_characters = round(len(narrow_text) / CHARACTERS_PER_TOKEN)
-    return max(by_words, by_characters) + wide_characters
+    non_latin_characters = len(NON_LATIN_CHARACTER.findall(text))
+    latin_text = NON_LATIN_CHARACTER.sub("", text)
+    words = NON_LATIN_CHARACTER.sub(" ", text).split()
+    by_words = round(len(words) * ESTIMATED_TOKENS_PER_WORD)
+    by_characters = round(len(latin_text) / CHARACTERS_PER_TOKEN)
+    return max(by_words, by_characters) + non_latin_characters
 
 
 def estimate_cost_microusd(model: str | None, input_tokens: int, output_tokens: int) -> int:

@@ -39,6 +39,7 @@ from bot.frozen import is_frozen, is_frozen_response
 from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
+from bot.report_lines import question_too_long, report_lines_for
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
 
@@ -127,12 +128,21 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     return False
 
 
+async def _ask(message: Message, context: BotContext, user_id: str, question: str) -> None:
+    """The answer, or the "too long" line WhatsApp says too for a question Ask would refuse."""
+    too_long = question_too_long(question, report_lines_for(message.from_user))
+    if too_long is not None:
+        await message.answer(too_long)
+        return
+    await stream_answer(message, context.client, user_id, question)
+
+
 async def entry_from_text(message: Message, context: BotContext, user_id: str, text: str) -> None:
     """The text as an entry's draft, or as a question when it isn't one."""
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
-        await stream_answer(message, context.client, user_id, text)
+        await _ask(message, context, user_id, text)
         return
     await _reply_to_draft(message, draft)
 

@@ -4344,3 +4344,37 @@ done on the web, through /web, which a WhatsApp-only person can't reach.
 - *Send the person to the web.* A WhatsApp-only person has no web link (D89).
 - *A separate question type in `ChatState`.* The first setup's `SetupQuestion` with the
   values before the change (`current`) reuses its dict, its expiry and its language switch.
+
+## D114: Busy chats leave room, one question limit on both chats, non-Latin text counted per character (settled 2026-12-26)
+
+**Why.** Three AI cost gaps were left open by the bug hunts after #127 and #128 (bug 127).
+Two chats at their full share (`CHAT_SHARE`, 10 a minute each) filled WhatsApp's 20
+replies a minute between them, and everyone else waited for the minute to open. A
+Telegram question of 2,001 to 4,096 characters went on to Ava's Ask. Ask refused it with
+a 422, and the person heard only "try again"; WhatsApp already said "too long". And the
+token estimate counted Thai, Arabic, Cyrillic and emoji as Latin words. That came to a
+third or less of their tokens, so long text slipped past the memory budget and the cost
+estimates.
+
+**What changed.**
+- **A minute's last places are kept for first replies** (`whatsapp/limits.py:
+  KEPT_FOR_FIRST_REPLIES`, 5 of the 20). A chat's later replies in a minute wait rather
+  than take them, so however many chats are busy, a chat with no reply in the minute still
+  gets one. Telegram is unchanged: a chat there gets 1 reply a second of the 25 everyone
+  shares (D67), so filling it takes 25 busy chats.
+- **One question limit and one reply** (`bot/report_lines.py: question_too_long`).
+  Both chats check `MAX_QUESTION_CHARS` (2,000) before asking, and both say the same fixed
+  "too long" line in the person's language. Small-talk replies stay free (D112).
+- **Every character outside Latin script counts as a token** (`limits/pricing.py:
+  NON_LATIN_CHARACTER`). This is D112's rule for kana, CJK and hangul, widened to every
+  other script, emoji included. It errs high: Cyrillic is nearer three characters a
+  token.
+
+**Considered.**
+- *Shrinking each chat's share as more chats are busy* (the minute divided by the busy
+  chats plus one). Tried first, then dropped: chats that arrive one after another keep
+  the larger shares they already took, and four busy chats still filled the minute.
+- *A smaller `CHAT_SHARE`.* It holds two busy chats but not three or more.
+- *tiktoken for the estimate.* It is already installed (through openai), but it fetches
+  its vocabulary from the internet on first use. SumoPod doesn't say which tokenizer its
+  model uses, and the estimate only has to err high.
