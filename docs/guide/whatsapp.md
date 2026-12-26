@@ -46,7 +46,9 @@ flowchart LR
    locations are dropped), and `identify` gives the chat's LID and, when WAHA knows it, the
    phone number.
 3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
-   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
+   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim`; the word with any digits counts, so a
+   code a digit short or over is told a code's length and never drafted (bug 132), from
+   anyone. A 6-digit code goes on to `POST /v1/whatsapp/claims`:
    the first chat to send a live code holds it, and Yosan asks back with the account masked
    ("@r***a", or "r***@gmail.com" for an account with no Telegram username), and with
    WhatsApp's clauses under it (D90). The claim keeps which version of the clauses it

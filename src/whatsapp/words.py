@@ -121,7 +121,6 @@ EDIT_FILLERS_AFTER: Final[dict[Language, tuple[str, ...]]] = {
     "en": (),
     "ja": ("に変更", "へ変更"),
 }
-CODE_PATTERN: Final = re.compile(r"\d{6}")
 FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in is Indonesian
 # Numbered choices (amounts, setup answers) go up to 9, so a bare number up to 9 is a choice,
 # never an amount: "5" off a list of three gets the list again, while "35000" is an entry.
@@ -134,7 +133,9 @@ class Typed:
 
     word: Word
     language: Language  # FALLBACK_LANGUAGE when the spelling names none (see names_language)
-    code: str | None = None  # None: no code; only CONNECT carries one
+    # None: no code. Only CONNECT carries one: the digits typed after the word, any number of
+    # them, so a code a digit short is still a connect attempt (bug 132); claim checks length.
+    code: str | None = None
     # False for a spelling every language shares ("/help", "?"): it says nothing about which
     # language the person speaks, so a stranger's language comes from elsewhere.
     names_language: bool = True
@@ -157,7 +158,8 @@ def read_word(text: str | None) -> Typed | None:
     found = _find(head)
     if found is not None and found[0] is Word.CONNECT:
         code = rest.replace(" ", "")
-        return Typed(Word.CONNECT, found[1], code) if CODE_PATTERN.fullmatch(code) else None
+        is_digits = code.isascii() and code.isdecimal()
+        return Typed(Word.CONNECT, found[1], code) if is_digits else None
     found = _find(normal)
     if found is not None:
         return Typed(*found, names_language=not _is_shared(found[0], normal))

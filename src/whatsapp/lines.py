@@ -11,6 +11,7 @@ commands have their own (sign_up_lines.py).
 from dataclasses import dataclass
 from typing import Final
 
+from ava.whatsapp.connect import CODE_DIGITS
 from bot.language import Language
 
 # Where the web's Connect button is, in the web's own labels (web/src/i18n/*/whatsapp.ts), so a
@@ -31,6 +32,7 @@ class WhatsAppLines:
     name_still_waiting: str
     connect_ask: str  # {account} {yes}
     connect_unknown: str
+    connect_code_digits: str  # a code with a digit too many or too few (bug 132)
     # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
     connect_unknown_web_sign_up: str
     connect_taken: str
@@ -65,6 +67,10 @@ ID: Final = WhatsAppLines(
     connect_unknown=(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
         f"({WEB_CONNECT_PATH['id']}) atau lewat /web di bot Telegram."
+    ),
+    connect_code_digits=(
+        f"Kode untuk menghubungkan punya {CODE_DIGITS} angka. Periksa kodenya di web Yosan "
+        f"({WEB_CONNECT_PATH['id']}), lalu kirim lagi."
     ),
     connect_unknown_web_sign_up="Mendaftar di situs web? Ambil kode baru di halaman Hubungkan.",
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
@@ -102,6 +108,10 @@ EN: Final = WhatsAppLines(
         "That code is wrong or expired. Make a new one on Yosan's web app "
         f"({WEB_CONNECT_PATH['en']}) or under /web in the Telegram bot."
     ),
+    connect_code_digits=(
+        f"A connect code has {CODE_DIGITS} digits. Check the code on Yosan's web app "
+        f"({WEB_CONNECT_PATH['en']}) and send it again."
+    ),
     connect_unknown_web_sign_up="Signing up on the website? Get a new code on the Connect page.",
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
@@ -138,6 +148,10 @@ JA: Final = WhatsAppLines(
     connect_unknown=(
         f"そのコードは違うか、期限切れです。YosanのWeb（{WEB_CONNECT_PATH['ja']}）か、"
         "Telegramのボットの /web で新しいコードを作ってください。"
+    ),
+    connect_code_digits=(
+        f"つなぐためのコードは{CODE_DIGITS}桁です。YosanのWeb（{WEB_CONNECT_PATH['ja']}）で"
+        "コードを確かめて、もう一度送ってください。"
     ),
     connect_unknown_web_sign_up="ウェブサイトで登録中ですか？「つなぐ」ページで新しいコードを取得してください。",
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
