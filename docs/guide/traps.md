@@ -153,6 +153,12 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 - **dagster-dbt reads dbt's manifest.** `assets.py` runs `dbt parse` once if
   `transform/target/manifest.json` is missing; after changing a model, run
   `uv run dbt parse` in `transform/` or delete the manifest.
+- **The tests run in parallel** (`pytest -n`, pytest-xdist): one process per CPU, each
+  with its own template database and copies of it. A test may not write anywhere another
+  process writes: use `tmp_path`, never a fixed path or port. A test that runs dbt takes
+  `dbt_writes_to_worker_folder` (`tests/conftest.py`), since `transform/target` is one
+  folder for everyone; Dagster's import-time `dbt parse` runs once, in pytest's main
+  process, before the workers start.
 - **OpenTelemetry records an exception's message unless told not to.** Every span is
   started with `record_exception=False, set_status_on_exception=False` and sets
   `error.type` itself; a new span must do the same.
