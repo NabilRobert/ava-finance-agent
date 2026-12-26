@@ -133,6 +133,11 @@ flowchart LR
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+   "ya" means only the newest draft, so a new entry that takes the place of an unsaved one
+   starts its card, or a bare amount's name question, with one line naming the older draft
+   and saying to send it again (`replaced_draft.py: noted`, D116; with a receipt photo, to
+   send the photo again). The same draft shown again (a picked amount, an edit, a retry)
+   gets no line.
    "ubah" keeps the draft and asks what to change, in the card's order (D109,
    `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
    amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by

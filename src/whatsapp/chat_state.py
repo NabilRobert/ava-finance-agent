@@ -1,9 +1,7 @@
 """What the WhatsApp service remembers between messages, in memory (D69).
 
-WhatsApp replies carry no button data, so "ya" can only mean "the newest draft". Each person
-has at most one open draft here: a new entry replaces it, which closes the older question
-(the finance tracker's rule). Drafts themselves live in Ava, so a restart only forgets which
-one "ya" points to; the person writes the entry again.
+WhatsApp replies carry no button data, so "ya" means "the newest draft": one open draft per
+person, which a new entry replaces and names (D116). Drafts stay in Ava; a restart drops that link.
 
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
 saves, and those whose code Ava still holds; the chats just shown the agreement, with its
@@ -60,10 +58,12 @@ class OpenDraft:
     amount_choices: tuple[int, ...] = ()  # set while Yosan asks which amount was meant
     photo: Photo | None = None
     choices_text: str = ""  # "Reply with its number:" and the amounts, as sent
-    # Set from Ava's draft by drafts.shown_draft, the one place an OpenDraft is made.
+    # Set from Ava's draft by drafts._open_draft, the one place an OpenDraft is made.
     currency: Currency = Currency.IDR  # the draft's currency: an edited amount is read in it (D109)
     direction: EntryDirection = EntryDirection.SPENDING  # a new category's side
     category_choices: tuple[str, ...] = ()  # the categories it may go in, as "ubah" lists them
+    name: str = ""  # the entry's name, for the line when a new draft replaces it (D116)
+    amount_minor: int | None = None  # None while it waits for an amount to be picked
 
 
 @dataclass(frozen=True)

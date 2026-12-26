@@ -4450,6 +4450,26 @@ the newest.
 - **Behind the gateway** (`gateway.py: start_typing`, `stop_typing`), so a second gateway
   can implement it; WAHA's calls are in `waha.py`.
 
+**What changed: the replaced-draft line** (`src/whatsapp/replaced_draft.py`).
+
+- **One more line, in the same message.** When a new card, or a bare amount's name
+  question, takes the place of an open draft, it starts with a line naming the older one
+  and saying it wasn't saved: "Draf sebelumnya (kopi · Rp35.000) belum disimpan. Kirim lagi
+  kalau mau dicatat." It costs no extra reply. A name over 40 characters is cut short; a
+  draft still choosing its amount is named without one; amounts use the bot's own money
+  formatting, so yen reads ¥1,200.
+- **A photo needs the photo.** Resending the text alone would lose a receipt, so when the
+  older draft had one the line says to send the photo again, with its caption.
+- **Only a real replacement.** A different draft id. A picked amount, an "ubah" edit, a
+  named bare amount and WAHA's retry of the same message show the same draft again.
+- **Never false.** "ya" and "batal" take the draft from the chat's memory before anything
+  else, so a saved or dropped draft is never named. A draft that ran out in Ava, or was open
+  when the account froze, wasn't saved either, so the line holds; a deleted account's next
+  one has a new id. A cancelled name wait or a lost photo never names the card it left
+  open.
+- **Typed fields.** `OpenDraft` keeps the name and amount as fields, not parsed from the
+  card; an edit that renames the draft while its amount is chosen keeps the new name.
+
 **What WAHA's docs say.** `POST /api/startTyping` and `/api/stopTyping` (body: session and
 chatId) are shortcuts for the chat's "typing" and "paused" presence, and the GOWS engine
 supports them. Typing needs no "online" call. WAHA already marks the session online for 90
@@ -4464,4 +4484,7 @@ live WAHA yet: check it on the next deploy.
   stay as a stray message and use a reply slot.
 - *Retrying a failed typing call.* It would make the answer wait for decoration.
 - *Covering the pace wait too.* Adds presence traffic when Yosan is busiest (above).
+- *Saving several drafts at once, or asking which one "ya" means.* A separate decision;
+  this only tells the person what happened.
+- *A separate message for the notice.* It would use a reply in the 20 a minute.
 

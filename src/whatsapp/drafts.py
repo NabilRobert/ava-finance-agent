@@ -21,7 +21,7 @@ from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
 from bot.waiting_photos import is_shown
-from whatsapp import name_wait
+from whatsapp import name_wait, replaced_draft
 from whatsapp.chat_state import OpenDraft, Photo
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
@@ -94,26 +94,38 @@ def shown_draft(
     sent: Sent,
 ) -> list[str]:
     """The draft's card, kept as the person's open draft; a bare amount's name question
-    (D112), so one never goes unanswered; or why there is none."""
+    (D112), so one never goes unanswered; or why there is none. A card or name question
+    that takes the place of another open draft says it wasn't saved (D116)."""
+    older = context.state.drafts.get(user_id)
     waiting = name_wait.reply_to_wait(context, user_id, draft, sent, voice)
     if waiting is not None:
-        return waiting
+        is_new_wait = draft.get("status") == "needs_name"  # the wait took the open card
+        return replaced_draft.noted(waiting, older if is_new_wait else None, draft, voice)
     photo = name_wait.take_photo(context, user_id, draft, sent)
     if not is_shown(draft):
         why = _why_not(draft, voice)
         return [why] if why else []
     entry = card_entry_of(draft)
-    card = _card(draft, entry, voice)
+    context.state.keep_draft(user_id, _open_draft(draft, entry, photo, voice))
+    return replaced_draft.noted([_card(draft, entry, voice)], older, draft, voice)
+
+
+def _open_draft(
+    draft: Mapping[str, object], entry: CardEntry, photo: Photo | None, voice: Voice
+) -> OpenDraft:
+    """What the chat keeps of a shown draft: what "ya", "ubah" and a picked number act on."""
     is_choosing = entry.amount_minor is None
     choices = entry.amount_choices if is_choosing else ()
     choices_text = amount_choices_text(choices, entry.currency, voice) if is_choosing else ""
     plain = layout.draft_card(draft, voice.bot).render()[0]
-    kept = OpenDraft(
+    return OpenDraft(
         str(draft["draft_id"]),
         plain,
         choices,
         photo,
         choices_text,
+        name=entry.transaction_name,
+        amount_minor=entry.amount_minor,
         # Ava sends only the values these name, so an unknown one is a broken answer and
         # raises here, at the edge, rather than when the draft is edited. A shown draft
         # always has a direction: the spending fallback only satisfies the type.
@@ -121,8 +133,6 @@ def shown_draft(
         direction=EntryDirection(entry.direction or EntryDirection.SPENDING),
         category_choices=_category_choices(draft),
     )
-    context.state.keep_draft(user_id, kept)
-    return [card]
 
 
 # What a person keeps as owned and never spends in one go: the only holdings told assets
