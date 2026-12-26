@@ -131,6 +131,20 @@ async def test_an_entry_with_no_category_is_found_and_added_up_as_lainnya(
     assert found.category_totals == {"spending": {"IDR": {"Lainnya": 12_000}}}
 
 
+async def test_lainnya_is_ranked_by_its_total_with_the_entries_of_no_category(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    filed = [Filed("Makan", 500_000, "Makan"), Filed("Lem", 300_000, "Lainnya")]
+    await _seed(databases, user_id, [*filed, Filed("Parkir", 300_000, None)])
+    owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+
+    found = await _search(databases, owner, DECEMBER)
+
+    per_category = found.category_totals["spending"]["IDR"]
+    assert list(per_category.items()) == [("Lainnya", 600_000), ("Makan", 500_000)]
+
+
 # pydantic-ai types a tool's result as any JSON-like value, so it is checked here once.
 _CATEGORY_TOTALS = TypeAdapter(CategoryTotals)
 

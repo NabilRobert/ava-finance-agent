@@ -143,7 +143,7 @@ export interface PeriodTotal {
 }
 
 export interface CategoryTotal {
-  category: string | null
+  category: string // Yosan totals entries with no category under Lainnya
   direction: string
   currency: string
   total_minor: number

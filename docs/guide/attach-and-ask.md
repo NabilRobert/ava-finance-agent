@@ -110,7 +110,8 @@ flowchart TD
    Rp100.000 but worth far more.
    For a category question ("how much on food", "biggest category") the model
    reads `category_totals_minor_units`: each category's total, biggest first,
-   from the same query as Wawasan's categories (`search.py: sum_per_category`),
+   from the same query as Wawasan's categories (`search.py: sum_per_category`, which
+   counts entries with no category under Lainnya, as the pages show them),
    or searches one `category` (bug 128). An entry's name may not say its
    category, so a name search for "makan" misses the coffees filed under Makan.
    `entry_count` says how many entries the totals cover; the answer's

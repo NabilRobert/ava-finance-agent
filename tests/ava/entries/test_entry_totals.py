@@ -15,7 +15,7 @@ CALLER = {"X-Caller-Key": CALLER_KEY}
 
 
 async def _add(
-    databases: Databases, user_id: uuid.UUID, on: date, amount: int, category: str
+    databases: Databases, user_id: uuid.UUID, on: date, amount: int, category: str | None
 ) -> None:
     async with databases.owner.begin() as connection:
         await connection.execute(
@@ -65,6 +65,16 @@ async def test_a_range_of_months_sums_each_month_and_category(databases: Databas
     assert [(row["period"], row["total_minor"]) for row in body["periods"]] == [("2026-11", 25_000)]
     by_category = {row["category"]: row["total_minor"] for row in body["categories"]}
     assert by_category == {"Makan": 20_000, "Transport": 5_000}  # October's and December's stay out
+
+
+async def test_entries_with_no_category_are_totalled_as_lainnya(databases: Databases) -> None:
+    """As the pages show them, so a page and Ask name the same biggest category."""
+    me = await add_person(databases.app)
+    await _add(databases, me, date(2026, 12, 1), 4_000, None)
+    await _add(databases, me, date(2026, 12, 2), 3_000, "Lainnya")
+    body = (await _totals(databases, me, date_from="2026-12-01", date_to="2026-12-31")).json()
+    by_category = {row["category"]: row["total_minor"] for row in body["categories"]}
+    assert by_category == {"Lainnya": 7_000}
 
 
 async def test_years_and_the_first_entrys_day(databases: Databases) -> None:

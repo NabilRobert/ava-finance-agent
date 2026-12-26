@@ -61,10 +61,9 @@ class EntryQuery:
 @dataclass(frozen=True)
 class CategorySum:
     """Every matching entry of one category, direction and currency, added up in SQL.
+    Entries with no category are added up under Lainnya, as the pages show them."""
 
-    category is None for entries filed under no category."""
-
-    category: str | None
+    category: str
     direction: str
     currency: str
     total_minor: int
@@ -161,18 +160,17 @@ async def sum_per_category(
 ) -> list[CategorySum]:
     """The matching entries added up per category, direction and currency, biggest first:
     the one query behind Ask's totals and Wawasan's categories (entries/totals.py)."""
+    # Grouped by FILED_UNDER, so entries with no category join Lainnya before the sort: merged
+    # afterwards, Lainnya 300 + none 300 sat below Makan 500 though it is the biggest.
+    filed_under = FILED_UNDER.label("filed_under")
     total = func.sum(ledger_entries.c.amount_minor)
     result = await connection.execute(
         select(
-            ledger_entries.c.category,
-            ledger_entries.c.direction,
-            ledger_entries.c.currency,
-            total,
-            func.count(),
+            filed_under, ledger_entries.c.direction, ledger_entries.c.currency, total, func.count()
         )
         .where(*conditions)
-        .group_by(ledger_entries.c.category, ledger_entries.c.direction, ledger_entries.c.currency)
-        .order_by(total.desc(), ledger_entries.c.category)
+        .group_by(filed_under, ledger_entries.c.direction, ledger_entries.c.currency)
+        .order_by(total.desc(), filed_under)
     )
     return [
         CategorySum(category, str(direction), currency, int(amount), int(count))
@@ -189,13 +187,11 @@ def direction_totals(sums: Sequence[CategorySum]) -> DirectionTotals:
 
 
 def category_totals_of(sums: Sequence[CategorySum]) -> CategoryTotals:
-    """Per direction and currency, each category's total, in the sums' order (biggest first).
-    Entries with no category and those filed under Lainnya add up as one, as they show."""
+    """Per direction and currency, each category's total, in the sums' order (biggest first)."""
     totals: CategoryTotals = {}
     for each in sums:
         per_category = totals.setdefault(each.direction, {}).setdefault(each.currency, {})
-        name = each.category or DEFAULT_SPENDING_CATEGORY
-        per_category[name] = per_category.get(name, 0) + each.total_minor
+        per_category[each.category] = each.total_minor
     return totals
 
 

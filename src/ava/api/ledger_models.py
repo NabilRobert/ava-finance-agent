@@ -131,7 +131,7 @@ class PeriodTotalResponse(BaseModel):
 class CategoryTotalResponse(BaseModel):
     """Money in one category over the range, for one direction and currency."""
 
-    category: str | None  # None: the entries with no category yet
+    category: str  # Lainnya holds the entries with no category yet, as the pages show them
     direction: EntryDirection
     currency: str
     total_minor: int  # whole rupiah or yen (D39)
