@@ -99,6 +99,7 @@ const pages: typeof pagesId = {
       note: '＋ 支出を記録',
     },
     sources: 'あなたの記録{n}件から回答しました',
+    sourcesExamples: 'うち{n}件を例として表示',
     onlyYours: 'あなたの記録だけ',
     showSources: '使った記録を見る',
     answerTable: '回答の表。横にスクロールすると他の列が見えます',

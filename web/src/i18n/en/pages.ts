@@ -99,6 +99,7 @@ const pages: typeof pagesId = {
       note: '+ Note a spending',
     },
     sources: 'Answered from {n} of your entries',
+    sourcesExamples: '{n} shown as an example | {n} shown as examples',
     onlyYours: 'Only your entries',
     showSources: 'Show the entries used',
     answerTable: 'Answer table, scroll right for more columns',

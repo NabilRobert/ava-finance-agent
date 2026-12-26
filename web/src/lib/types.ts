@@ -225,4 +225,5 @@ export interface AnswerEvent {
   status?: string
   reason?: string
   request_id?: string // on the final event
+  entry_count?: number // on the final event: how many entries the answer's totals cover
 }

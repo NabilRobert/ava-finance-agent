@@ -49,6 +49,7 @@ class ExchangeBody(TypedDict, total=False):
 
     text: str  # the question, or the message read as an entry
     answer: str  # a question's answer, as the person saw it
+    entry_count: int  # how many entries the answer's totals cover, for its sources line
     reply: dict[str, object]  # an entry's: the draft route's answer (a draft, or why none)
 
 

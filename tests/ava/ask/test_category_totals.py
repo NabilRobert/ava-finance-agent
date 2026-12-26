@@ -2,6 +2,7 @@
 entries tool finds a category's every entry and adds up each category in SQL, so an answer
 never has to guess a category from entry names (src/ava/entries/search.py, ask/tools.py)."""
 
+import json
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -139,6 +140,9 @@ class Answered:
     text: str  # the answer's stream, as the client got it
     is_from_tools: bool  # the numbers_from_tools grade
     categories_seen: set[object] = field(default_factory=set[object])  # of the rows the model saw
+    # "Answered from N of your entries": as the done event said, and as the thread kept it.
+    sent_count: object = None
+    kept_count: object = None
 
 
 def _quoting_the_category(
@@ -173,14 +177,18 @@ async def _answer(
     answered = Answered(text="", is_from_tools=False)
     model = scripted_model(tool_args, _quoting_the_category(pick, answered))
     async with ava_client(databases.app, services_with(model)) as client:
-        body = {"user_id": str(user_id), "question": question}
+        body = {"user_id": str(user_id), "question": question, "channel": "web"}
         response = await client.post("/v1/questions", json=body, headers=headers())
+        thread = await client.get("/v1/chat", params={"user_id": str(user_id)}, headers=headers())
     async with databases.owner.connect() as connection:
         passed = await connection.scalar(
             select(grades.c.passed).where(grades.c.grader == "numbers_from_tools")
         )
     answered.text = response.text
     answered.is_from_tools = bool(passed)
+    events = [json.loads(line) for line in response.text.splitlines()]
+    answered.sent_count = next(event for event in events if event["type"] == "done")["entry_count"]
+    answered.kept_count = thread.json()["messages"][-1]["entry_count"]
     return answered
 
 
@@ -194,6 +202,16 @@ async def test_spending_on_a_category_is_its_whole_total(databases: Databases) -
     assert "Makan: Rp668.000" in answered.text
     assert answered.is_from_tools
     assert answered.categories_seen == {"Makan"}  # the tool searched the category only
+
+
+async def test_the_answer_counts_every_entry_its_total_covers(databases: Databases) -> None:
+    makan_args = {**DECEMBER_ARGS, "category": "Makan"}
+
+    answered = await _answer(databases, "food this month?", makan_args, lambda _: "Makan")
+
+    # One cited entry, but the total is over all of them: the sources line says so.
+    assert answered.sent_count == MAKAN_ENTRIES
+    assert answered.kept_count == MAKAN_ENTRIES
 
 
 async def test_the_biggest_category_is_given_with_its_whole_total(databases: Databases) -> None:

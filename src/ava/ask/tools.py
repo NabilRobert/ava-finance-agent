@@ -46,6 +46,10 @@ class AskDeps:
     # figures are graded against (src/ava/ask/graders.py).
     entry_amounts: dict[uuid.UUID, int] = field(default_factory=dict[uuid.UUID, int])
     totals_seen: set[int] = field(default_factory=set[int])
+    # How many entries the biggest search's totals covered: the answer's "Answered from N of
+    # your entries" (the cited rows are only examples of them). The biggest, not the sum, as
+    # one search often narrows an earlier one and would count its entries twice.
+    entries_covered: int = 0
     # The pulled entries themselves, for the AI judge only (src/ava/ask/judge.py); never stored.
     pulled_rows: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
     photo_ids: list[str] = field(default_factory=list[str])
@@ -102,7 +106,7 @@ async def find_my_entries(  # noqa: PLR0913
         # Recorded as a failed step, but answered: "nothing found" is a fair answer.
         return EntrySearch(rows=[]).as_tool_result()
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
-    note_found(deps, found.rows, found.totals, found.category_totals)
+    note_found(deps, found.rows, found.totals, found.category_totals, found.entry_count)
     return found.as_tool_result()
 
 
@@ -111,6 +115,7 @@ def note_found(
     rows: list[dict[str, object]],
     totals: DirectionTotals,
     category_totals: CategoryTotals,
+    entry_count: int,
 ) -> None:
     """What a search found, kept for the answer: its rows fill the entries table, and the
     amounts and totals are what the grounding check accepts. In-process and over MCP alike
@@ -123,6 +128,7 @@ def note_found(
     for per_currency in category_totals.values():
         for per_category in per_currency.values():
             deps.totals_seen.update(per_category.values())
+    deps.entries_covered = max(deps.entries_covered, entry_count)
 
 
 @ask_toolset.tool

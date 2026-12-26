@@ -49,6 +49,7 @@ class _FoundEntries(TypedDict):
     entries: list[dict[str, object]]
     totals_minor_units: NotRequired[DirectionTotals]
     category_totals_minor_units: NotRequired[CategoryTotals]
+    entry_count: NotRequired[int]
 
 
 class _Photo(TypedDict):
@@ -93,6 +94,7 @@ def _keep_retrieved(deps: AskDeps, name: str, result: ToolResult) -> None:
             rows,
             found.get("totals_minor_units", {}),
             found.get("category_totals_minor_units", {}),
+            found.get("entry_count", len(rows)),
         )
     elif name == "holdings_worth":
         note_holdings(deps.holdings, HOLDINGS.validate_python(result))

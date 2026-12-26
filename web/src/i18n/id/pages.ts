@@ -99,6 +99,7 @@ export default {
       note: '+ Catat pengeluaran',
     },
     sources: 'Dijawab dari {n} catatanmu',
+    sourcesExamples: '{n} ditampilkan sebagai contoh',
     onlyYours: 'Hanya catatanmu',
     showSources: 'Tampilkan catatan yang dipakai',
     answerTable: 'Tabel jawaban, geser ke kanan untuk kolom lain',
