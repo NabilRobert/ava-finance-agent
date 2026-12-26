@@ -137,7 +137,10 @@ flowchart LR
    edit leaves the draft as it was; a category that doesn't exist is offered, and "ya"
    makes it. The edit stays open until "ya" or "batal", and the card says so after each
    change ("kirim ya untuk simpan").
-7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
+7. **Photos.** A photo with a caption drafts its entry from the caption; the caption is
+   never read as a word, so a receipt captioned "simpan" doesn't save the open draft
+   (`conversation.py: handle`, bug 131), and a caption that is no entry asks for one
+   (`drafts.py: photo_entry`), as Telegram's `on_photo` does. The photo stays in
    WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
    `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.
 8. **Questions** go to Ask with the `whatsapp` channel (`answers.py: answer`), so they join

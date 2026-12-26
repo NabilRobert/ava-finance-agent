@@ -166,6 +166,9 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     # answer (a tap ends a wait the same way, bot/typed_waits.py).
     await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
+    if draft.get("status") == "not_an_entry":  # "save" alone: say which entry, never silence
+        await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
+        return
     file_id = message.photo[-1].file_id  # the largest size
     settle_waiting_photo(context, user_id, draft, file_id)  # only an amount: it waits
     if await _reply_to_draft(message, draft):

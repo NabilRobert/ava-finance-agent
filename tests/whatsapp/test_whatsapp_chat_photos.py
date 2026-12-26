@@ -1,6 +1,7 @@
 """Receipt photos on WhatsApp (D69): the caption drafts the entry, the photo is fetched from
 WAHA only once "ya" saves it, and a photo that can't be fetched leaves the entry saved."""
 
+import pytest
 from sqlalchemy import Table, func, select
 
 from ava.content.chat_tables import chat_messages
@@ -55,6 +56,23 @@ async def test_a_photo_without_a_caption_asks_for_one(databases: Databases) -> N
     async with talk(databases.app) as chat:
         heard = await chat.send(photo_event(lid, "", "image/jpeg"))
     assert heard == [replies.LINES["id"].photo_needs_caption]
+
+
+@pytest.mark.parametrize("caption", ["simpan", "ya", "batal", "bantuan"])
+async def test_a_photo_captioned_with_a_word_asks_which_entry_and_leaves_the_draft_open(
+    databases: Databases, caption: str
+) -> None:
+    """Bug 131: the caption was read as the word, so "simpan" saved the older draft and the
+    receipt was dropped. As on Telegram, a caption is the photo's entry, never a word."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 35rb")
+        heard = await chat.send(photo_event(lid, caption, "image/jpeg"))
+        assert heard == [replies.LINES["id"].photo_needs_caption]
+        assert await _count(databases, ledger_entries) == 0
+        [saved] = await chat.say(lid, "ya")  # the draft that was open is still there to save
+    assert replies.LINES["id"].saved_heading in saved
+    assert "kopi" in saved
 
 
 async def test_a_photo_that_cannot_be_fetched_leaves_the_entry_saved_and_says_so(

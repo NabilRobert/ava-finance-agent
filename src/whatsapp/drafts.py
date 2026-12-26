@@ -141,6 +141,8 @@ async def photo_entry(
     if message.text is None:
         return [voice.bot.photo_needs_caption]
     draft = await draft_from(context, user_id, message)
+    if draft.get("status") == "not_an_entry":  # "simpan" alone: which entry is the photo of?
+        return [voice.bot.photo_needs_caption]
     return shown_draft(context, user_id, draft, voice, Sent(_photo_of(message), message.text))
 
 
