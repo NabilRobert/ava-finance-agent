@@ -287,7 +287,8 @@ number, and keep a second one ready (the ban plan, below).
    `WAHA_WEBHOOK_HMAC_KEY` in place of `change-me`, and create the session with it
    (`POST http://127.0.0.1:3010/api/sessions`, header `X-Api-Key: <WAHA_API_KEY>`). Fetch the
    QR code (`GET /api/default/auth/qr`, same header), scan it from WhatsApp on Yosan's phone
-   (Linked devices), then delete the copied file. The session's status turns WORKING.
+   (Linked devices), then delete the copied file. The session's status turns WORKING. The
+   file's `ignore` block keeps WAHA from storing groups, status and channels (below).
 5. **Check it with a second phone** (each of these needs the linked number; none ran
    before it was linked):
    - "halo" from an unconnected phone gets the agreement's summary; `logs whatsapp` shows
@@ -322,6 +323,40 @@ arrives. More strangers mean more replies, but they share half of WhatsApp's 20 
 **Turning it off:** comment out `COMPOSE_PROFILES` and `AVA_WHATSAPP_NUMBER`, then
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
 database; nothing is deleted.
+
+### Store direct chats only (once, on the session linked before this)
+
+GOWS saves every message it hears in `waha-sessions/` unless that kind of chat is ignored
+(WAHA's docs, "Sessions → Ignore": ignored chats are not saved to its database, GOWS and
+NOWEB). Without it, a group someone adds Yosan's number to is stored whole. The store
+itself stays on: "ya" fetches a waiting photo from it (`waha.py: download_media`, D69). So
+direct chats stay stored, and `waha-sessions/` stays owner-only (`chmod 700`) and out of
+every backup. Our webhook drops groups, status and channels too (`waha.py`), as a second
+line.
+
+The keys (`config.ignore.status`, `.groups`, `.channels`, booleans) are WAHA's
+`IgnoreConfig` at the pinned release, 2026.10.1 (`src/structures/sessions.dto.ts`); the
+option exists since 2025.8.3. A session linked with an older `session.example.json`
+lacks the block, so add it once, over the tunnel of step 4:
+
+1. **Size before**, on the server (the size only, never the content):
+   `sudo du -sh waha-sessions`.
+2. **Read the live config:** `GET http://127.0.0.1:3010/api/sessions/default` (header
+   `X-Api-Key`). Keep its `config.webhooks` exactly, hmac key included: the update takes
+   the *full* new config, so anything left out may be dropped.
+3. **Send it back with the block added:** `PUT http://127.0.0.1:3010/api/sessions/default`
+   with `{"name": "default", "config": {<the config read in 2>, "ignore": {"status": true,
+   "groups": true, "channels": true}}}`. Write the body in the Mac's scratch folder and
+   delete it after: it holds the hmac key.
+4. **It restarts the session.** WAHA stops a running session and starts it with the new
+   config, so the ban watch may alert STOPPED once (expected). It keeps the login, so it
+   should come back WORKING with no QR code (`GET /api/sessions/default`). If it asks for
+   a QR code (SCAN_QR_CODE), stop and report it rather than scanning blindly.
+5. **Check:** `GET /api/sessions/default` shows the `ignore` block and the same webhook
+   (url, events, hmac); a "halo" from the second phone is still answered.
+
+**Each deploy after that:** `sudo du -sh waha-sessions` and note the size in the deploy
+report. It grows with direct chats only; a jump would mean the block was lost.
 
 ### After each deploy: check the startup re-key counts
 

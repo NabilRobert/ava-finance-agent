@@ -85,6 +85,14 @@ def test_waha_calls_the_service_over_the_compose_network() -> None:
     assert "hmac" in webhook
 
 
+def test_waha_stores_direct_chats_only() -> None:
+    """GOWS saves the messages of every chat it hears in waha-sessions/ unless the chat's
+    type is ignored, so a group the number is added to would be stored whole. Our own
+    webhook drops groups, status and channels too (waha.py), as a second line."""
+    session = json.loads((REPO / "ops/waha/session.example.json").read_text())
+    assert session["config"]["ignore"] == {"status": True, "groups": True, "channels": True}
+
+
 def test_whatsapp_stays_off_until_its_profile_is_switched_on() -> None:
     services = _services()
     assert services["waha"]["profiles"] == ["whatsapp"]
