@@ -4184,7 +4184,7 @@ fixed replies too, grading code's own words.
     named draft says `photo_was_waiting`. When WhatsApp no longer holds that photo, nor
     has a card for that draft holding it (a repeat of the name after a late failure), it
     drops the draft as "batal" does and says the photo was lost: "Fotonya hilang karena
-    Yosan baru dimulai ulang, kirim lagi ya" (`name_wait.py: unless_photo_lost`,
+    Yosan baru dimulai ulang, kirim lagi ya" (`name_wait.py: drop_if_photo_lost`,
     `lines.photo_lost`). A separate marker table was the brief's lean option; the flag on
     the wait row is leaner, and it can't outlive the wait. Telegram doesn't send the flag
     yet: its waiting photo still goes quietly on a restart.

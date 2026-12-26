@@ -9,7 +9,7 @@ that comes after a restart is told the photo was lost instead of saving without 
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Literal
 
 from ava_client import JsonObject
 from bot import replies
@@ -24,7 +24,8 @@ BOLD_MARK: Final = "*"
 # would turn the question's own bold, italics or strike-through inside out.
 FORMATTING_MARKS: Final = ("```", "*", "_", "~")
 # Not one of Ava's statuses: this service's own, for a named wait whose photo it lost.
-PHOTO_LOST: Final = "photo_lost"
+type OwnStatus = Literal["photo_lost"]
+PHOTO_LOST: Final[OwnStatus] = "photo_lost"
 
 
 @dataclass(frozen=True)
@@ -102,7 +103,7 @@ def _photo_on_card(context: ChatContext, user_id: str, draft: Mapping[str, objec
     return open_draft.photo
 
 
-async def unless_photo_lost(
+async def drop_if_photo_lost(
     context: ChatContext, user_id: str, draft: JsonObject, has_own_photo: bool
 ) -> JsonObject:
     """Ava's answer as it is, unless it names a wait whose photo this service no longer keeps
