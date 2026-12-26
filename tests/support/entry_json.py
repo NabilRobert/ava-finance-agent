@@ -31,6 +31,8 @@ class EntryDraftJson(TypedDict):
     is_changed: bool
     # A message's draft only: True when "25rb" was read as rupiah for a yen-home person.
     confirm_currency: NotRequired[bool | None]
+    # A named bare amount only: True when its photo waited in the front end's memory.
+    photo_was_waiting: NotRequired[bool | None]
     why: NotRequired[str | None]  # an unreadable message only: what made it so
 
 

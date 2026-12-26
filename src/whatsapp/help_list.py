@@ -19,10 +19,11 @@ HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
     (HelpGroup.ASK, (Word.NEW_TOPIC,)),
     (HelpGroup.WEB, (Word.WEB,)),
     (HelpGroup.SUMMARY, (Word.SUMMARY_OFF, Word.SUMMARY_ON)),
+    (HelpGroup.SETTINGS, (Word.SETTINGS,)),
     (HelpGroup.REPORT, (Word.REPORT,)),
     (HelpGroup.DATA, (Word.DELETE, Word.UNDO)),
     (HelpGroup.CONNECT, (Word.CONNECT,)),
-    (HelpGroup.ASKED, (Word.AGREE, Word.NOT_ME, Word.LATER)),
+    (HelpGroup.ASKED, (Word.AGREE, Word.NOT_ME, Word.LATER, Word.SKIP)),
     (HelpGroup.MORE, (Word.HELP, Word.NOT_ON_WHATSAPP)),
 )
 SLASH: Final = "/"

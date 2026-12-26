@@ -5,11 +5,13 @@ WAHA's reply buttons don't work, so every button becomes a word: "ya" saves the 
 accepts the agreement, "hapus data" and "urungkan" are /delete and /undo, and "ringkasan
 mati" and "ringkasan nyala" are /summary off and on (D89), and "bukan saya" is a password
 notice's "Not me" button (D92), "lapor" is /lapor (D98), and "nanti" is the first setup's
-"Later" (D43), and "topik baru" is /new. Telegram's commands are spellings too ("/web",
-"/help"), so habits from Telegram work, and any other "/..." is read as help, never sent to
-Ask, as Telegram never sends one to the model (bug hunt 113). Each word is understood in
-Indonesian, English and Japanese whatever the person's language, since people mix them;
-Yosan shows the first word of their own language.
+"Later" (D43), and "topik baru" is /new. "pengaturan" asks the setup's questions again and
+"lewati" keeps an answer as it is (D113); Telegram has no such command, it uses the web.
+Telegram's commands are spellings too ("/web", "/help"), so habits from Telegram work, and
+any other "/..." is read as help, never sent to Ask, as Telegram never sends one to the
+model (bug hunt 113). Each word is understood in Indonesian, English and Japanese whatever
+the person's language, since people mix them; Yosan shows the first word of their own
+language.
 A word must be the whole message, case and spacing aside, so "ya ampun mahal" is an entry,
 not a yes. The edit fillers ("jadi", "change it to") are the one exception: they are dropped
 from the edge of an edit, never read as a message on their own.
@@ -42,6 +44,8 @@ class Word(StrEnum):
     LATER = "later"  # the first setup's way out, as Telegram's "Later": defaults for the rest
     NEW_TOPIC = "new_topic"  # Ask answers without the earlier questions, as /new (D37)
     NOT_ON_WHATSAPP = "not_on_whatsapp"  # Telegram's /aset and /sheet: not on WhatsApp yet
+    SETTINGS = "settings"  # change the language, currency or time zone later (D113)
+    SKIP = "skip"  # in the settings: keep this one as it is
 
 
 # Per word, per language: the word shown first, then other spellings people type.
@@ -84,6 +88,12 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
         "en": ("new topic", "/new"),
         "ja": ("新しい話題", "/new"),
     },
+    Word.SETTINGS: {
+        "id": ("pengaturan", "/settings"),
+        "en": ("settings", "/settings"),
+        "ja": ("設定", "/settings"),
+    },
+    Word.SKIP: {"id": ("lewati",), "en": ("skip",), "ja": ("スキップ",)},
     Word.NOT_ON_WHATSAPP: {
         "id": ("/aset", "/sheet"),
         "en": ("/aset", "/sheet"),

@@ -168,11 +168,14 @@ async def test_the_welcome_says_how_to_record_edit_ask_and_get_help() -> None:
         assert "*kopi 35rb*" in welcome and "*EDIT*" in welcome and "*HELP*" in welcome
 
 
-async def test_nanti_keeps_the_defaults_and_ends_with_the_welcome(databases: Databases) -> None:
+@pytest.mark.parametrize("word", ["nanti", "lewati"])  # the settings' skip, as "nanti" here
+async def test_nanti_keeps_the_defaults_and_ends_with_the_welcome(
+    databases: Databases, word: str
+) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         user_id = await _joined(chat, lid)
-        closing = await chat.say(lid, "nanti")
+        closing = await chat.say(lid, word)
     assert closing == [f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
     person = await _person(databases, user_id)
     assert (person.language, person.language_chosen, person.home_currency) == ("id", False, "IDR")

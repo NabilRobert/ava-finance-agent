@@ -16,13 +16,11 @@ from pydantic import BaseModel
 
 from ava.api.shared import state_of
 from ava.parsing.amount import Currency
-from ava.people.setup import SetupChoices, finish_setup
+from ava.people.setup import SetupChoices, TimeZoneCode, finish_setup
 from ava.request.gates import is_pending_deletion
 
 router = APIRouter()
 NOT_FOUND = 404
-
-TimeZoneCode = Literal["WIB", "WITA", "WIT", "JST"]  # setup.py: TIME_ZONES
 
 
 class SetupBody(BaseModel):

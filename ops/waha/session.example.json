@@ -2,6 +2,7 @@
   "name": "default",
   "start": true,
   "config": {
+    "ignore": { "status": true, "groups": true, "channels": true },
     "webhooks": [
       {
         "url": "http://whatsapp:8090/webhook",

@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import Row, select
 
 from ava.agreement import CURRENT_VERSION
+from ava.content.agreement_tables import agreement_acceptances
 from ava.content.asset_tables import feature_choices
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
 from ava.whatsapp import confirm as whatsapp_confirm
@@ -108,13 +109,16 @@ async def test_ya_refuses_a_phone_that_joined_another_account_after_the_question
     assert confirmed.status_code == 410
 
 
-def _signing(lid: str, terms_version: int = NOTICE_VERSION) -> dict[str, str | int]:
+def _signing(
+    lid: str, terms_version: int = NOTICE_VERSION, is_terms_only: bool = False
+) -> dict[str, str | int | bool]:
     return {
         "whatsapp_id": lid,
         "phone": OTHER_PHONE,
         "accepted_version": CURRENT_VERSION,
         "terms_version": terms_version,
         "language": "id",
+        "is_terms_only": is_terms_only,
     }
 
 
@@ -155,6 +159,28 @@ async def test_a_connected_person_without_the_clauses_is_asked_for_them_in_the_c
     after = (await _post(ava, "/v1/whatsapp/people", {"whatsapp_id": lid})).json()
     assert (before["needs_agreement"], before["needs_terms"]) == (False, True)  # bug 73
     assert (known["status"], after["needs_terms"]) == ("known", False)
+
+
+async def test_the_clauses_alone_record_no_agreement(
+    databases: Databases, ava: httpx.AsyncClient
+) -> None:
+    """Bug 126: a "setuju" to the clauses alone had recorded the current agreement too."""
+    user_id, lid = await ready_person(databases.app, has_accepted=False), new_lid()
+    await connect_directly(databases.app, user_id, lid)
+    signing = _signing(lid, is_terms_only=True)
+    known = (await _post(ava, "/v1/whatsapp/sign-ups", signing)).json()
+    async with databases.owner.connect() as connection:
+        rows = await connection.scalars(select(agreement_acceptances.c.version))
+        assert (known["status"], list(rows)) == ("known", [])
+
+
+async def test_the_clauses_alone_open_no_account(
+    databases: Databases, ava: httpx.AsyncClient
+) -> None:
+    signing = _signing(new_lid(), is_terms_only=True)
+    response = await _post(ava, "/v1/whatsapp/sign-ups", signing)
+    assert response.status_code == 409  # the chat shows the whole agreement instead
+    assert (await _phones(databases), await _whatsapp_choices(databases)) == ([], [])
 
 
 async def test_telegram_people_are_never_asked_for_the_clauses(

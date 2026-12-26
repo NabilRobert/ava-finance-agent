@@ -102,6 +102,7 @@ class SignUpBody(ChatBody):
     accepted_version: int = Field(ge=1)
     terms_version: int = Field(ge=1)  # WhatsApp's clauses, shown in the same summary (D90)
     language: Language  # the summary's language, which becomes the person's
+    is_terms_only: bool = False  # only WhatsApp's clauses were shown (bug 126)
 
 
 def _whatsapp_off() -> HTTPException:
@@ -230,6 +231,8 @@ async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
         has_web_link=found.has_web_link,
         has_email=found.has_email,
         is_deleting=found.is_deleting,
+        home_currency=found.home_currency,
+        time_zone=found.time_zone,
     )
 
 
@@ -246,7 +249,9 @@ async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
     whose acceptance is now recorded), taken (its phone is on another account, which
     connects it with a code instead), no_lid (WAHA knows no LID for the chat yet: nothing
     is kept) or blocked (D91: nothing is kept)."""
-    signing = Signing(body.chat(), body.accepted_version, body.terms_version, body.language)
+    signing = Signing(
+        body.chat(), body.accepted_version, body.terms_version, body.language, body.is_terms_only
+    )
     try:
         async with state_of(request).engine.begin() as connection:
             if await _is_blocked_chat(request, connection, body):

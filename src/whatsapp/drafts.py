@@ -125,10 +125,14 @@ def shown_draft(
 
 
 async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:
-    """The message read as an entry: Ava's draft, or `not_an_entry` for a question."""
+    """The message read as an entry: Ava's draft, `not_an_entry` for a question, or
+    PHOTO_LOST for a name whose amount's photo a restart lost (name_wait.drop_if_photo_lost)."""
     assert message.text is not None  # the caller checked
     key = message.request_key("draft")  # a retried message gets its first draft back
-    return await context.client.draft(user_id, message.text, CHANNEL, idempotency_key=key)
+    draft = await context.client.draft(
+        user_id, message.text, CHANNEL, idempotency_key=key, has_photo=message.has_media
+    )
+    return await name_wait.drop_if_photo_lost(context, user_id, draft, message.has_media)
 
 
 async def photo_entry(

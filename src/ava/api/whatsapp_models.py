@@ -13,6 +13,8 @@ from pydantic import BaseModel
 
 from ava.api.ledger_models import FieldChangeResponse
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.parsing.amount import Currency
+from ava.people.setup import TimeZoneCode
 from ava.reports.vocabulary import ReplyKey, ReportKind
 from ava.whatsapp.connect import ClaimStatus
 from ava.whatsapp.signup import SignUpStatus
@@ -88,6 +90,8 @@ class WhatsAppPersonResponse(BaseModel):
     has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
     has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
     is_deleting: bool  # their deletion waits out its grace period
+    home_currency: Currency  # shown by the chat's settings word (D113)
+    time_zone: TimeZoneCode | None  # its setup code; None for a zone the setup doesn't offer
 
 
 # What POST /v1/whatsapp/people answers, told apart by `user_id` and `status`.

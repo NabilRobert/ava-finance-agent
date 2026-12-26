@@ -43,6 +43,8 @@ class DraftResponse(ShownDraftResponse):
     request_id: str
     # A message's draft only: True when "25rb" was read as rupiah for a yen-home person.
     confirm_currency: bool | None = None
+    # A named bare amount only: its photo waited in the front end's memory (D112).
+    photo_was_waiting: bool | None = None
 
 
 class DraftNoteResponse(ResponseModel):
