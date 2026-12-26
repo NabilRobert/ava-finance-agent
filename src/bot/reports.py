@@ -6,10 +6,12 @@
 3. The text is shown back with ✅ Send and ✖️ Cancel. Send asks Yosan to keep it; a card
    or account number is refused there, by the same check entries use.
 
-As on WhatsApp, "batal" typed at the text or Send step drops the report, and any other text
-while it waits for Send drops it and is answered as usual (bot/handlers.py). Before, that
-text got no reply at all (bug 135). The Send step isn't one of the typed waits: those end at
-any button tap, Send's own included.
+As on WhatsApp, "batal" typed at the text or Send step drops the report. Any other text
+while it waits for Send is answered as usual and the report keeps waiting, so its Send still
+sends it (bot/handlers.py, IDLE_OR_REPORT_WAITING). Before, that text got no reply at all
+(bug 135). The Send step isn't one of the typed waits: those end at any button tap, Send's
+own included. Starting another typed wait (renaming a draft, say) replaces it, and its Send
+then says it's gone.
 
 Only an approved person who accepted the agreement gets here (bot/approval.py), and the
 router exists only while REPORTS_ON is on (bot/app.py). The admin's fixed replies reach
@@ -40,6 +42,11 @@ COMMAND: Final = "lapor"
 class Reporting(StatesGroup):
     text = State()  # waiting for the report's text
     confirm = State()  # the text is shown back, waiting for Send or Cancel
+
+
+# Where everyday typed text is read: no wait, or a report waiting for Send, which an answer
+# doesn't end (bug 135). A typed text wait (Reporting.text and the others) reads it instead.
+IDLE_OR_REPORT_WAITING: Final = StateFilter(None, Reporting.confirm)
 
 
 class PickReportKind(CallbackData, prefix="rpk"):
@@ -90,12 +97,6 @@ async def on_cancel_word(message: Message, state: FSMContext) -> None:
     """ "batal" typed instead of the text or of ✖️ Cancel: nothing is kept."""
     await state.clear()
     await message.answer(report_lines_for(message.from_user).cancelled)
-
-
-async def drop_waiting_report(state: FSMContext) -> None:
-    """Forgets a report waiting for Send, when another message comes instead (bug 135)."""
-    if await state.get_state() == Reporting.confirm.state:
-        await state.clear()
 
 
 async def on_text(message: Message, state: FSMContext) -> None:

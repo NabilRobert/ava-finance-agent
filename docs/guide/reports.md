@@ -27,9 +27,10 @@ flowchart LR
    counted to 2,000, then Kirim. The page's path goes with it, never its query. On Telegram,
    `/lapor` asks with buttons, then waits for the text (`src/bot/reports.py`; the wait is in
    `bot/typed_waits.py`, so any tap ends it), then shows it back with Send and Cancel.
-   "batal" typed at either step drops it (`reports.py: on_cancel_word`), and other text
-   typed instead of Send drops it and is answered as usual (`handlers.py: on_text`, bug
-   135). The Send step isn't a typed wait, or the Send tap itself would end it. On WhatsApp, `lapor` asks for 1 or 2, then the
+   "batal" typed at either step drops it (`reports.py: on_cancel_word`). Other text typed
+   instead of Send is answered as usual and the report keeps waiting, so Send still sends
+   it (`reports.py: IDLE_OR_REPORT_WAITING`, bug 135). The Send step isn't a typed wait,
+   or the Send tap itself would end it. On WhatsApp, `lapor` asks for 1 or 2, then the
    text, then `ya` or `batal` (`src/whatsapp/reporting.py`). Each question stays open 10
    minutes (`whatsapp/chat_state.py: take_report_question`), and any other message closes
    it and is answered as usual.

@@ -19,7 +19,7 @@ import math
 import re
 
 from aiogram import Bot, F, Router
-from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
@@ -40,7 +40,7 @@ from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.report_lines import question_too_long, report_lines_for
-from bot.reports import Reporting, drop_waiting_report
+from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
 
@@ -148,8 +148,7 @@ async def entry_from_text(message: Message, context: BotContext, user_id: str, t
     await _reply_to_draft(message, draft)
 
 
-async def on_text(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:
-    await drop_waiting_report(state)  # typed instead of Send: answered as usual (bug 135)
+async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     if message.text is None:
         return
     # With assets on, "emas 10 gram" is a holding (D55); anything else goes on as before.
@@ -187,14 +186,6 @@ async def on_delete(message: Message, context: BotContext) -> None:
         await message.answer(reply_markup=replies.delete_buttons(lines), **sendable(question))
         return
     await approved_user(message.from_user, message, context)  # says why not
-
-
-async def on_help_word(
-    message: Message, context: BotContext, user_id: str, state: FSMContext
-) -> None:
-    """The help word typed alone; unlike /help, it drops a report waiting for Send."""
-    await drop_waiting_report(state)
-    await on_help(message, context, user_id)
 
 
 async def on_help(message: Message, context: BotContext, user_id: str) -> None:
@@ -276,10 +267,9 @@ def messages_router() -> Router:
     approved.message(Command("web"))(on_web)
     approved.message(Command("new"))(on_new_topic)
     approved.message(Command("summary"))(on_summary)
-    # A report waiting for Send (bot/reports.py) is dropped by the next typed message, which
-    # is answered as usual (bug 135); a command keeps it, as it keeps the other waits.
-    idle = StateFilter(None, Reporting.confirm)
-    approved.message(F.text.func(_is_help_word), idle)(on_help_word)
+    # Typed text is answered while a report waits for Send, which keeps waiting (bug 135).
+    idle = IDLE_OR_REPORT_WAITING
+    approved.message(F.text.func(_is_help_word), idle)(on_help)
     # Not an unknown command: "/foo" gets no reply, as before, not a check of who sent it.
     approved.message(F.text, ~F.text.startswith("/"), idle)(on_text)
     approved.message(F.photo)(on_photo)

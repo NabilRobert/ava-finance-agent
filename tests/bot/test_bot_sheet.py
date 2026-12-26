@@ -249,3 +249,20 @@ def test_google_not_answering_is_said_after_a_day_of_failing(
     now = datetime(2026, 12, 17, 9, 0, tzinfo=UTC)
     failing_since = None if failing_for is None else (now - failing_for).isoformat()
     assert is_google_down(failing_since, now) is is_said
+
+
+async def test_a_link_sent_while_a_report_waits_for_send_is_still_read_as_the_link(
+    databases: Databases, tmp_path: Path, sheets: FakeSheets
+) -> None:
+    """Bug 135's review: typed text is read while a report waits for Send, links too."""
+    async with talk_to_bot(
+        databases, tmp_path, assets_open=True, sheets=sheets, is_reports_on=True
+    ) as talk:
+        await talk.agree_and_set_up()
+        await talk.person.say("/lapor")  # it clears every wait, so it comes first
+        await talk.person.tap(button(talk, "rpk:bug"))
+        await talk.person.say("The sheet steps are long")
+        await agree(talk)
+        await walk_to_link(talk)
+        await talk.person.say("https://example.com/my-sheet")
+        assert talk.seen()[-1].startswith(f"⚠️ {WALK.refused['not_a_sheets_link']}")
