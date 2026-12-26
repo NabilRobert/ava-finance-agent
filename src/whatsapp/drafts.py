@@ -16,6 +16,7 @@ import httpx
 
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency
+from ava.parsing.holdings import HoldingRead, read_holding
 from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
@@ -124,6 +125,18 @@ def shown_draft(
     return [card]
 
 
+def holding_reply(text: str, voice: Voice) -> list[str] | None:
+    """Assets aren't on WhatsApp yet, so a holding with its amount ("tabungan bca 15jt"),
+    read as Telegram's offer_holding reads it, is told so: drafted, it became spending (bug
+    134). It's a fixed reply, with no Ask call. "beli emas 1jt" (ASK_KIND) could be spending,
+    and a holding word with no amount may be a question, so both go on as before. None: not
+    a holding."""
+    read = read_holding(text)
+    if not isinstance(read, HoldingRead) or read.amount_minor is None:
+        return None
+    return [voice.own.holding_not_on_whatsapp]
+
+
 async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:
     """The message read as an entry: Ava's draft, `not_an_entry` for a question, or
     PHOTO_LOST for a name whose amount's photo a restart lost (name_wait.drop_if_photo_lost)."""
@@ -140,6 +153,9 @@ async def photo_entry(
 ) -> list[str]:
     if message.text is None:
         return [voice.bot.photo_needs_caption]
+    holding = holding_reply(message.text, voice)
+    if holding is not None:
+        return holding
     draft = await draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":  # "simpan" alone: which entry is the photo of?
         return [voice.bot.photo_needs_caption]

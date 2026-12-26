@@ -125,7 +125,11 @@ flowchart LR
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
    message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
-   to the profile text in `docs/deploy.md` if people should find it there. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+   to the profile text in `docs/deploy.md` if people should find it there. Assets aren't on
+   WhatsApp yet: a holding with its amount ("tabungan bca 15jt", typed or as a photo's
+   caption) is read first with Telegram's `read_holding` and gets a fixed line saying to use
+   the web or Telegram, never a spending draft or Ask (`drafts.py: holding_reply`, bug 134).
+   An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.

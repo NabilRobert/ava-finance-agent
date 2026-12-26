@@ -46,6 +46,7 @@ class WhatsAppLines:
     photo_lost: str
     summary_footer: str  # replaces the bot's, which names /summary
     not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
+    holding_not_on_whatsapp: str  # a typed holding: not drafted as spending (bug 134)
     not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
     # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
     web_by_email: str  # {url}
@@ -87,6 +88,10 @@ ID: Final = WhatsAppLines(
     photo_lost="Fotonya hilang karena Yosan baru dimulai ulang, kirim lagi ya",
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
+    holding_not_on_whatsapp=(
+        "Sepertinya itu aset, bukan pengeluaran, jadi tidak dicatat. Aset belum bisa dicatat "
+        "di WhatsApp. Untuk sekarang, catat aset di aplikasi web atau Telegram."
+    ),
     not_read=(
         "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
     ),
@@ -125,6 +130,10 @@ EN: Final = WhatsAppLines(
     photo_lost="The photo was lost because Yosan just restarted. Please send it again.",
     summary_footer="Change or turn off this summary on the Account page.",
     not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
+    holding_not_on_whatsapp=(
+        "That looks like an asset, not spending, so it wasn't recorded. Assets can't be "
+        "recorded on WhatsApp yet. For now, record them in the web app or on Telegram."
+    ),
     not_read=(
         "I couldn't read that message, so nothing was saved. "
         "Try writing it again, like *coffee 35k*."
@@ -169,6 +178,10 @@ JA: Final = WhatsAppLines(
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     not_on_whatsapp=(
         "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"
+    ),
+    holding_not_on_whatsapp=(
+        "支出ではなく資産のようなので、記録していません。資産はまだ WhatsApp では記録できません。"
+        "今は Web アプリか Telegram で記録してください。"
     ),
     not_read=(
         "そのメッセージは読み取れなかったので、保存していません。"

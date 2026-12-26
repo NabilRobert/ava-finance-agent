@@ -255,8 +255,12 @@ async def _answer(
 async def _entry_or_question(
     context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str]:
-    """The text's draft, its name question when it's a bare amount (D112), or its answer."""
+    """The text's draft, its name question when it's a bare amount (D112), or its answer;
+    a holding is told assets aren't on WhatsApp yet (bug 134)."""
     assert message.text is not None  # the caller checked
+    holding = drafts.holding_reply(message.text, voice)
+    if holding is not None:
+        return holding
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
         return await _ask(context, user_id, message.text, message.request_key("ask"), voice)
