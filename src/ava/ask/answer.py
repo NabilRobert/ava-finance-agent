@@ -59,7 +59,7 @@ from ava.metadata.writer import record_route
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
-from ava.request.recording import ModelUsage, Recorder, StepFailedError, model_error_type
+from ava.request.recording import ModelUsage, Recorder, StepFailedError, failed_model_step
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
 # The whole answer, tool calls included: twice the bar, past which it has failed anyway.
@@ -227,7 +227,7 @@ async def _generate(
         except StepFailedError:
             raise
         except Exception as error:
-            raise StepFailedError(model_error_type(error)) from error
+            raise failed_model_step(error) from error
         finally:
             # Counted even when the answer fails: the calls made were paid for, and the
             # spending cap (N1) must see them.

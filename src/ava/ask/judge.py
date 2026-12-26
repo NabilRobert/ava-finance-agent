@@ -33,7 +33,7 @@ from ava.limits.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.metadata.vocabulary import GradedBy, Grader, StepKind
 from ava.metadata.writer import record_grades, record_steps
 from ava.request.gates import RefusedError
-from ava.request.recording import ModelUsage, Recorder, StepFailedError, model_error_type
+from ava.request.recording import ModelUsage, Recorder, StepFailedError, failed_model_step
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 JUDGE_TIMEOUT_SECONDS = 20.0  # nobody waits for it; this only stops a hung call
@@ -165,7 +165,7 @@ async def judge_answer(engine: AsyncEngine, judging: Judging, item: AnswerToJudg
             try:
                 judged = await judging.judge.judge(item.question, item.entries, item.answer)
             except Exception as error:
-                raise StepFailedError(model_error_type(error)) from error
+                raise failed_model_step(error) from error
             usage.append(judged.usage)
         passed = judged.score >= PASSING_SCORE
         grades.append(Grade(Grader.JUDGE, passed, GradedBy.MODEL, judged.score))
