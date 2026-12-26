@@ -4460,13 +4460,21 @@ the newest.
   formatting, so yen reads ¥1,200.
 - **A photo needs the photo.** Resending the text alone would lose a receipt, so when the
   older draft had one the line says to send the photo again, with its caption.
-- **Only a real replacement.** A different draft id. A picked amount, an "ubah" edit, a
-  named bare amount and WAHA's retry of the same message show the same draft again.
-- **Never false.** "ya" and "batal" take the draft from the chat's memory before anything
-  else, so a saved or dropped draft is never named. A draft that ran out in Ava, or was open
-  when the account froze, wasn't saved either, so the line holds; a deleted account's next
-  one has a new id. A cancelled name wait or a lost photo never names the card it left
-  open.
+- **Only a real replacement.** The draft open before the message is no longer the open
+  draft after it. A picked amount, an "ubah" edit, a named bare amount and WAHA's retry of
+  the same message show the same draft again; a refused entry, a cancelled name wait or a
+  lost photo leaves the card open.
+- **Never false: Ava is asked.** The chat's memory only knows WhatsApp, but a WhatsApp draft
+  also sits in the person's Ask thread, where the web's Save and discard buttons work on it.
+  So before the line goes out, the service reads `GET /v1/chat/drafts/{draft_id}`
+  (`api/chat.py: read_draft_outcome`, built on `ask/chat.py: draft_outcome`). It's a read:
+  it changes nothing, it looks only in the caller's own thread (someone else's draft id
+  reads as unknown), and it says "read" to the Freeze gate, so it stays open for a frozen
+  person. Only "neither saved nor turned down" gets the line; a draft that ran out, or was
+  open when the account froze, wasn't saved, so it does too.
+- **No line beats a false one.** Ava is asked only when a draft was really replaced, with 2
+  seconds to answer (`replaced_draft.py: LOOKUP_SECONDS`); an error or a slow answer sends
+  the card without the line.
 - **Typed fields.** `OpenDraft` keeps the name and amount as fields, not parsed from the
   card; an edit that renames the draft while its amount is chosen keeps the new name.
 
@@ -4487,4 +4495,7 @@ live WAHA yet: check it on the next deploy.
 - *Saving several drafts at once, or asking which one "ya" means.* A separate decision;
   this only tells the person what happened.
 - *A separate message for the notice.* It would use a reply in the 20 a minute.
+- *Reading the whole thread (`GET /v1/chat`) instead of a new route.* It opens and decrypts
+  every exchange to learn one draft's outcome. *Asking with an empty change (`PATCH`)*
+  writes to the draft and is refused while frozen, so it isn't a read.
 

@@ -1,10 +1,9 @@
 """A new draft that takes the place of an unsaved one says so (D116): one line, in the same
 message as the new card, naming the older draft, and never for the same draft shown again
-or for one already saved or dropped. All data made up."""
+or for one already saved or dropped here. Drafts saved or dropped on the web are in
+test_whatsapp_replaced_draft_truth.py. All data made up."""
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
-from typing import cast
 
 import httpx
 import pytest
@@ -12,11 +11,7 @@ from sqlalchemy import update
 
 from ava.content.tables import users
 from ava_client.whatsapp import WhatsApp
-from whatsapp.chat_state import ChatState, OpenDraft
-from whatsapp.context import ChatContext, voice_for
-from whatsapp.drafts import shown_draft
 from whatsapp.lines import ID
-from whatsapp.name_wait import Sent
 
 from ..conftest import Databases
 from ..support.whatsapp_fixtures import new_message_id, photo_event, text_event
@@ -120,27 +115,6 @@ async def test_a_draft_choosing_its_amount_after_an_edit_is_named_as_edited(
         await chat.say(lid, "roti 25 makan")  # renamed, and its amount is unclear
         [card] = await chat.say(lid, "nasi 20rb")
     assert card.startswith(_replaced("roti") + "\n\n")
-
-
-class NoAva:
-    """Ava isn't asked: the answer is already in hand."""
-
-
-@dataclass
-class StateOnly:
-    state: ChatState = field(default_factory=ChatState)
-    client: NoAva = field(default_factory=NoAva)
-
-
-async def test_a_cancelled_name_wait_never_names_the_open_card() -> None:
-    """Only a new name question takes the open card; any other answer about a wait leaves
-    the card open, so naming it as unsaved would be false."""
-    held = StateOnly()
-    held.state.keep_draft("person", OpenDraft("draft-1", "kopi", name="kopi", amount_minor=35000))
-    context = cast(ChatContext, held)
-    voice = voice_for("id")
-    heard = shown_draft(context, "person", {"status": "name_cancelled"}, voice, Sent())
-    assert heard == [voice.bot.name_wait_cancelled]
 
 
 async def test_picking_the_amount_shows_the_same_draft_and_names_nothing(

@@ -89,6 +89,13 @@ class UnconnectedChatJson(TypedDict):
 
 type CurrencyName = Literal["IDR", "JPY"]  # Ava's Currency
 type TimeZoneName = Literal["WIB", "WITA", "WIT", "JST"]  # Ava's TimeZoneCode (people/setup.py)
+type DraftOutcome = Literal["saved", "discarded"]  # Ava's DraftOutcome, past waiting
+
+
+class DraftOutcomeJson(TypedDict):
+    """GET /v1/chat/drafts/{draft_id}."""
+
+    outcome: DraftOutcome | None  # None: still waiting, ran out, or not this person's
 
 
 class ChatPersonJson(TypedDict):
@@ -169,6 +176,15 @@ class SignUpShown(Protocol):
 class WhatsApp:
     def __init__(self, client: AvaClient) -> None:
         self._client = client
+
+    async def draft_outcome(self, user_id: str, draft_id: str) -> DraftOutcome | None:
+        """Whether the draft was saved or turned down on any channel; None while it waits or
+        after it ran out (D116). A read. Raises on an error answer."""
+        path = f"/v1/chat/drafts/{draft_id}"
+        response = await self._client.call("GET", path, params={"user_id": user_id})
+        response.raise_for_status()
+        answer: DraftOutcomeJson = response.json()
+        return answer["outcome"]
 
     async def new_code(self, user_id: str) -> ConnectCodeJson:
         """A connect code (6 digits, 5 minutes), Yosan's number and the wa.me link that sends

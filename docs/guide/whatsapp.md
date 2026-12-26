@@ -136,8 +136,10 @@ flowchart LR
    "ya" means only the newest draft, so a new entry that takes the place of an unsaved one
    starts its card, or a bare amount's name question, with one line naming the older draft
    and saying to send it again (`replaced_draft.py: noted`, D116; with a receipt photo, to
-   send the photo again). The same draft shown again (a picked amount, an edit, a retry)
-   gets no line.
+   send the photo again). The web can save or turn down the same draft, so the line goes
+   out only when Ava says neither happened (`GET /v1/chat/drafts/{draft_id}`, a read); if
+   Ava doesn't answer within 2 seconds, the card goes without it. The same draft shown
+   again (a picked amount, an edit, a retry) gets no line and asks Ava nothing.
    "ubah" keeps the draft and asks what to change, in the card's order (D109,
    `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
    amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by

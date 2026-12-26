@@ -265,7 +265,7 @@ async def _entry_or_question(
     if draft.get("status") == "not_an_entry":
         question = Question(message.text, message.request_key("ask"), message.chat_id)
         return await _ask(context, user_id, question, voice)
-    return drafts.shown_draft(context, user_id, draft, voice, Sent(typed=message.text))
+    return await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
 
 
 async def _ask(context: ChatContext, user_id: str, question: Question, voice: Voice) -> list[str]:

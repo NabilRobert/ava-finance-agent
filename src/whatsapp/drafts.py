@@ -94,20 +94,31 @@ def shown_draft(
     sent: Sent,
 ) -> list[str]:
     """The draft's card, kept as the person's open draft; a bare amount's name question
-    (D112), so one never goes unanswered; or why there is none. A card or name question
-    that takes the place of another open draft says it wasn't saved (D116)."""
-    older = context.state.drafts.get(user_id)
+    (D112), so one never goes unanswered; or why there is none."""
     waiting = name_wait.reply_to_wait(context, user_id, draft, sent, voice)
     if waiting is not None:
-        is_new_wait = draft.get("status") == "needs_name"  # the wait took the open card
-        return replaced_draft.noted(waiting, older if is_new_wait else None, draft, voice)
+        return waiting
     photo = name_wait.take_photo(context, user_id, draft, sent)
     if not is_shown(draft):
         why = _why_not(draft, voice)
         return [why] if why else []
     entry = card_entry_of(draft)
     context.state.keep_draft(user_id, _open_draft(draft, entry, photo, voice))
-    return replaced_draft.noted([_card(draft, entry, voice)], older, draft, voice)
+    return [_card(draft, entry, voice)]
+
+
+async def shown_new_draft(
+    context: ChatContext,
+    user_id: str,
+    draft: Mapping[str, object],
+    voice: Voice,
+    sent: Sent,
+) -> list[str]:
+    """shown_draft for a new message's draft: when it takes the place of an open draft that
+    is still unsaved, its first reply says so (D116)."""
+    older = context.state.drafts.get(user_id)
+    shown = shown_draft(context, user_id, draft, voice, sent)
+    return await replaced_draft.noted(context, user_id, older, shown, voice)
 
 
 def _open_draft(
@@ -183,7 +194,8 @@ async def photo_entry(
     draft = await draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":  # "simpan" alone: which entry is the photo of?
         return [_caption_hint(context, user_id, voice)]
-    return shown_draft(context, user_id, draft, voice, Sent(_photo_of(message), message.text))
+    sent = Sent(_photo_of(message), message.text)
+    return await shown_new_draft(context, user_id, draft, voice, sent)
 
 
 def _caption_hint(context: ChatContext, user_id: str, voice: Voice) -> str:
