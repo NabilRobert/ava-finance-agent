@@ -6,7 +6,7 @@ the database, because a model adding numbers gets sums wrong.
 """
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import attachments, ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
+from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 
 MAX_ENTRY_ROWS = 50  # enough to answer; more would flood the prompt
 # What a listed entry shows, for the model's tool and the web's list alike.
@@ -34,6 +35,14 @@ ENTRY_COLUMNS = (
 )
 # Shown to people, not needed by the model: left out of its tool results to save tokens.
 PEOPLE_ONLY_COLUMNS = ("saved_at", "edited_at")
+# An entry with no category is shown under Lainnya (the web's entry lists do the same), so
+# it is found and summed under that name too.
+FILED_UNDER = func.coalesce(ledger_entries.c.category, DEFAULT_SPENDING_CATEGORY)
+
+# Minor units per direction, then per currency: {"spending": {"IDR": 350000}}.
+type DirectionTotals = dict[str, dict[str, int]]
+# The same, split per category, biggest first: {"spending": {"IDR": {"Tagihan": 791000}}}.
+type CategoryTotals = dict[str, dict[str, dict[str, int]]]
 
 
 @dataclass(frozen=True)
@@ -41,6 +50,8 @@ class EntryQuery:
     date_from: date | None = None
     date_to: date | None = None
     name_contains: str | None = None
+    # One category's entries, built-in or the owner's own (D60), named in any case: "makan".
+    category: str | None = None
     direction: EntryDirection | None = None
     # For "my biggest expenses": newest first, a month of more than MAX_ENTRY_ROWS entries
     # could leave its biggest out of what the model is shown.
@@ -48,11 +59,26 @@ class EntryQuery:
 
 
 @dataclass(frozen=True)
+class CategorySum:
+    """Every matching entry of one category, direction and currency, added up in SQL.
+
+    category is None for entries filed under no category."""
+
+    category: str | None
+    direction: str
+    currency: str
+    total_minor: int
+    entry_count: int
+
+
+@dataclass(frozen=True)
 class EntrySearch:
     rows: list[dict[str, object]]
-    # Minor units per direction, then per currency, over every matching entry, not only
-    # the rows shown: {"spending": {"IDR": 350000}, "income": {...}}.
-    totals: dict[str, dict[str, int]] = field(default_factory=dict[str, dict[str, int]])
+    # Over every matching entry, not only the rows shown.
+    totals: DirectionTotals = field(default_factory=dict[str, dict[str, int]])
+    category_totals: CategoryTotals = field(default_factory=dict[str, dict[str, dict[str, int]]])
+    # How many entries the totals cover: the rows shown are at most MAX_ENTRY_ROWS of them.
+    entry_count: int = 0
     is_truncated: bool = False
 
     def as_tool_result(self) -> dict[str, object]:
@@ -60,6 +86,8 @@ class EntrySearch:
         return {
             "entries": [_for_the_model(row) for row in self.rows],
             "totals_minor_units": self.totals,
+            "category_totals_minor_units": self.category_totals,
+            "entry_count": self.entry_count,
             "is_truncated": self.is_truncated,
         }
 
@@ -85,6 +113,8 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
         conditions.append(
             ledger_entries.c.transaction_name.icontains(query.name_contains, autoescape=True)
         )
+    if query.category:
+        conditions.append(func.lower(FILED_UNDER) == query.category.strip().lower())
     if query.direction is not None:
         conditions.append(ledger_entries.c.direction == query.direction)
     return conditions
@@ -116,23 +146,57 @@ async def find_entries(
     conditions = _filters(owner, query)
     listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*_order_of(query))
     rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
-    sums = await connection.execute(
-        select(
-            ledger_entries.c.direction,
-            ledger_entries.c.currency,
-            func.sum(ledger_entries.c.amount_minor),
-        )
-        .where(*conditions)
-        .group_by(ledger_entries.c.direction, ledger_entries.c.currency)
-    )
-    totals: dict[str, dict[str, int]] = {}
-    for direction, currency, total in sums.all():
-        totals.setdefault(str(direction), {})[currency] = int(total)
+    sums = await sum_per_category(connection, conditions)
     return EntrySearch(
         rows=[dict(row) for row in rows[:limit]],
-        totals=totals,
+        totals=direction_totals(sums),
+        category_totals=category_totals_of(sums),
+        entry_count=sum(each.entry_count for each in sums),
         is_truncated=len(rows) > limit,
     )
+
+
+async def sum_per_category(
+    connection: AsyncConnection, conditions: Sequence[ColumnElement[bool]]
+) -> list[CategorySum]:
+    """The matching entries added up per category, direction and currency, biggest first:
+    the one query behind Ask's totals and Wawasan's categories (entries/totals.py)."""
+    total = func.sum(ledger_entries.c.amount_minor)
+    result = await connection.execute(
+        select(
+            ledger_entries.c.category,
+            ledger_entries.c.direction,
+            ledger_entries.c.currency,
+            total,
+            func.count(),
+        )
+        .where(*conditions)
+        .group_by(ledger_entries.c.category, ledger_entries.c.direction, ledger_entries.c.currency)
+        .order_by(total.desc(), ledger_entries.c.category)
+    )
+    return [
+        CategorySum(category, str(direction), currency, int(amount), int(count))
+        for category, direction, currency, amount, count in result.all()
+    ]
+
+
+def direction_totals(sums: Sequence[CategorySum]) -> DirectionTotals:
+    totals: DirectionTotals = {}
+    for each in sums:
+        per_currency = totals.setdefault(each.direction, {})
+        per_currency[each.currency] = per_currency.get(each.currency, 0) + each.total_minor
+    return totals
+
+
+def category_totals_of(sums: Sequence[CategorySum]) -> CategoryTotals:
+    """Per direction and currency, each category's total, in the sums' order (biggest first).
+    Entries with no category and those filed under Lainnya add up as one, as they show."""
+    totals: CategoryTotals = {}
+    for each in sums:
+        per_category = totals.setdefault(each.direction, {}).setdefault(each.currency, {})
+        name = each.category or DEFAULT_SPENDING_CATEGORY
+        per_category[name] = per_category.get(name, 0) + each.total_minor
+    return totals
 
 
 def entry_ids_from(values: Iterable[object]) -> list[uuid.UUID]:

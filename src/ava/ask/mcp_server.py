@@ -32,22 +32,31 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
     server = MCPServer("ava")
 
     @server.tool()
-    async def find_my_entries(
+    # Each argument is a filter the model fills in: they are the tool schema it sees, so they
+    # stay flat (one object argument would change the schema over MCP).
+    async def find_my_entries(  # noqa: PLR0913
         ctx: Context,
         date_from: date | None = None,
         date_to: date | None = None,
         name_contains: str | None = None,
+        category: str | None = None,
         biggest_first: bool = False,
     ) -> dict[str, object]:
-        """The owner's entries between two dates, newest first or biggest first, with totals
-        per direction and currency."""
+        """The owner's entries between two dates, by name or category, newest first or
+        biggest first, with totals per direction and currency, and per category."""
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
             await scope_to(connection, owner)
             found = await find_entries(
                 connection,
                 owner,
-                EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
+                EntryQuery(
+                    date_from,
+                    date_to,
+                    name_contains,
+                    category=category,
+                    biggest_first=biggest_first,
+                ),
             )
         return found.as_tool_result()
 

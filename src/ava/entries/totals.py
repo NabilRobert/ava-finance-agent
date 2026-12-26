@@ -12,7 +12,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import ledger_entries
-from ava.entries.search import owned_by
+from ava.entries.search import owned_by, sum_per_category
 from ava.metadata.records import Owner
 
 
@@ -73,25 +73,17 @@ async def period_totals(
 async def category_totals(
     connection: AsyncConnection, owner: Owner, days: DayRange
 ) -> list[dict[str, object]]:
-    """Sums per category, direction and currency inside the range; no category is null."""
-    result = await connection.execute(
-        select(
-            ledger_entries.c.category,
-            ledger_entries.c.direction,
-            ledger_entries.c.currency,
-            func.sum(ledger_entries.c.amount_minor),
-        )
-        .where(owned_by(owner), *in_range(days))
-        .group_by(ledger_entries.c.category, ledger_entries.c.direction, ledger_entries.c.currency)
-    )
+    """Sums per category, direction and currency inside the range, biggest first; the same
+    query as Ask's category totals (search.py: sum_per_category), so the two never differ."""
+    sums = await sum_per_category(connection, [owned_by(owner), *in_range(days)])
     return [
         {
-            "category": category,
-            "direction": str(direction),
-            "currency": currency,
-            "total_minor": int(total),
+            "category": each.category,
+            "direction": each.direction,
+            "currency": each.currency,
+            "total_minor": each.total_minor,
         }
-        for category, direction, currency, total in result.all()
+        for each in sums
     ]
 
 

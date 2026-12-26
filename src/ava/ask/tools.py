@@ -15,7 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.ask.help_index import Embedder, search_help
 from ava.ask.holdings import HoldingsResult, HoldingsSeen, holdings_for_model, note_holdings
 from ava.database.owner_scope import scope_to
-from ava.entries.search import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
+from ava.entries.search import (
+    CategoryTotals,
+    DirectionTotals,
+    EntryQuery,
+    EntrySearch,
+    entry_ids_from,
+    find_entries,
+    photos_for,
+)
 from ava.limits.pricing import estimate_tokens
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
@@ -49,19 +57,28 @@ ask_toolset = FunctionToolset[AskDeps]()
 
 
 @ask_toolset.tool
-async def find_my_entries(
+# Each argument is a filter the model fills in: they are the tool schema it sees, so they
+# stay flat (one object argument would change the schema over MCP).
+async def find_my_entries(  # noqa: PLR0913
     ctx: RunContext[AskDeps],
     date_from: date | None = None,
     date_to: date | None = None,
     name_contains: str | None = None,
+    category: str | None = None,
     biggest_first: bool = False,
 ) -> dict[str, object]:
-    """The owner's entries between two dates (inclusive), optionally whose name contains a word.
+    """The owner's entries between two dates (inclusive), optionally whose name contains a
+    word, or in one category (a name from category_totals_minor_units, such as Makan).
 
     Returns the newest entries, or the biggest amounts of each currency first when
-    biggest_first is set (use it for the biggest or largest entries), and the totals per
-    direction (spending, income) and currency. Amounts are whole units of the entry's own
-    currency (IDR or JPY). Cite each entry you use as [entry:<entry_id>].
+    biggest_first is set (use it for the biggest or largest entries); the totals per
+    direction (spending, income) and currency; the same per category, biggest first; and
+    entry_count, how many entries the totals cover. For a category question ("biggest
+    category", "how much on food"), search the dates without name_contains and quote that
+    category's total from category_totals_minor_units: the user's words may name a category
+    in another language (food is Makan), and an entry's name may not say its category.
+    Amounts are whole units of the entry's own currency (IDR or JPY). Cite each entry you
+    use as [entry:<entry_id>].
     """
     deps = ctx.deps
     try:
@@ -71,7 +88,13 @@ async def find_my_entries(
                 found = await find_entries(
                     connection,
                     deps.owner,
-                    EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
+                    EntryQuery(
+                        date_from,
+                        date_to,
+                        name_contains,
+                        category=category,
+                        biggest_first=biggest_first,
+                    ),
                 )
             if not found.rows:
                 raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
@@ -79,12 +102,15 @@ async def find_my_entries(
         # Recorded as a failed step, but answered: "nothing found" is a fair answer.
         return EntrySearch(rows=[]).as_tool_result()
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
-    note_found(deps, found.rows, found.totals)
+    note_found(deps, found.rows, found.totals, found.category_totals)
     return found.as_tool_result()
 
 
 def note_found(
-    deps: AskDeps, rows: list[dict[str, object]], totals: dict[str, dict[str, int]]
+    deps: AskDeps,
+    rows: list[dict[str, object]],
+    totals: DirectionTotals,
+    category_totals: CategoryTotals,
 ) -> None:
     """What a search found, kept for the answer: its rows fill the entries table, and the
     amounts and totals are what the grounding check accepts. In-process and over MCP alike
@@ -94,6 +120,9 @@ def note_found(
         deps.entry_amounts[uuid.UUID(str(row["entry_id"]))] = int(str(row["amount_minor"]))
     for per_currency in totals.values():
         deps.totals_seen.update(per_currency.values())
+    for per_currency in category_totals.values():
+        for per_category in per_currency.values():
+            deps.totals_seen.update(per_category.values())
 
 
 @ask_toolset.tool
