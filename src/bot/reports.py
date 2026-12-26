@@ -6,6 +6,11 @@
 3. The text is shown back with ✅ Send and ✖️ Cancel. Send asks Yosan to keep it; a card
    or account number is refused there, by the same check entries use.
 
+As on WhatsApp, "batal" typed at the text or Send step drops the report, and any other text
+while it waits for Send drops it and is answered as usual (bot/handlers.py). Before, that
+text got no reply at all (bug 135). The Send step isn't one of the typed waits: those end at
+any button tap, Send's own included.
+
 Only an approved person who accepted the agreement gets here (bot/approval.py), and the
 router exists only while REPORTS_ON is on (bot/app.py). The admin's fixed replies reach
 the person through the web back end's notice, as entry fixes do (web/routes/report_inbox.py).
@@ -21,6 +26,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
 from ava.content.report_tables import MAX_REPORT_CHARS
+from ava.parsing.typed_words import is_cancel_word
 from ava.reports.vocabulary import REPORTS_PER_DAY
 from ava_client.reports import ReportKindName, ReportOutcome, send_report
 from bot import replies
@@ -78,6 +84,18 @@ async def on_kind(
     await tapped.shown.edit_reply_markup(reply_markup=None)
     await tapped.shown.answer(ask.format(limit=MAX_REPORT_CHARS))
     await callback.answer()
+
+
+async def on_cancel_word(message: Message, state: FSMContext) -> None:
+    """ "batal" typed instead of the text or of ✖️ Cancel: nothing is kept."""
+    await state.clear()
+    await message.answer(report_lines_for(message.from_user).cancelled)
+
+
+async def drop_waiting_report(state: FSMContext) -> None:
+    """Forgets a report waiting for Send, when another message comes instead (bug 135)."""
+    if await state.get_state() == Reporting.confirm.state:
+        await state.clear()
 
 
 async def on_text(message: Message, state: FSMContext) -> None:
@@ -142,6 +160,8 @@ def reports_router() -> Router:
     router = approved_router("reports")
     router.message(Command(COMMAND))(on_lapor)
     router.callback_query(PickReportKind.filter())(on_kind)
+    writing = StateFilter(Reporting.text, Reporting.confirm)
+    router.message(writing, F.text.func(is_cancel_word))(on_cancel_word)
     router.message(StateFilter(Reporting.text), F.text, ~F.text.startswith("/"))(on_text)
     router.callback_query(SendReport.filter())(on_send)
     router.callback_query(DropReport.filter())(on_drop)
