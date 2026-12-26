@@ -168,6 +168,7 @@ them, it reports what it finds.
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp/connect.py` |
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
 | First setup on WhatsApp (D110) | After "setuju", two numbered questions (language, then home currency), each saved at once, then a welcome; "nanti" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
+| Settings word (D113) | "pengaturan" on WhatsApp: the first setup's three questions again, each with its value now; "lewati" keeps one, "batal" leaves, and nothing is saved until the last answer | `src/whatsapp/settings_change.py`, `src/whatsapp/settings_lines.py` |
 | Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
 | Chat link (D111) | Yosan's wa.me link, built once in Ava (`connect.py: chat_link`); the code card, Chat on WhatsApp, Open chat and the bot's /help and /web all open the chat with it, so nobody saves the number | `src/ava/whatsapp/connect.py`, `web/src/lib/whatsapp.ts`, `src/bot/whatsapp_connect.py` |
 | WhatsApp help | The reply to "bantuan", "/help", "/start", "?" or any other "/...": every typed word, grouped, with its Telegram command beside it, since WhatsApp has no command menu. Built from the word table, and a test fails if a word has no place or description (bug hunt 113) | `src/whatsapp/help_list.py: help_text`, `src/whatsapp/help_lines.py` |
@@ -530,8 +531,8 @@ them, it reports what it finds.
   `src/bot/lines_*.py`; the default time is `summary_time`'s server default in
   migration 0025. What it sums is `src/ava/entries/daily_summary.py: summary_of`.
 - **Change the first setup's questions or time zones:** the codes in
-  `src/ava/people/setup.py: TIME_ZONES` (and the same list in `ava/api/setup.py`,
-  `src/bot/setup.py`, `src/web/routes/account.py: SetupBody` and `SetupScreen.vue`); the
+  `src/ava/people/setup.py: TIME_ZONES` and `TimeZoneCode` beside it (and the same list
+  in `src/ava_client/whatsapp.py: TimeZoneName`, `src/bot/setup.py`, `src/web/routes/account.py: SetupBody` and `SetupScreen.vue`); the
   Telegram times in `src/bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
   `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 

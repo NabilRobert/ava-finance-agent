@@ -31,7 +31,7 @@ from bot.own_categories import (
     made_or_existing,
 )
 from bot.waiting_photos import is_shown
-from whatsapp import drafts
+from whatsapp import drafts, name_wait
 from whatsapp.chat_state import DraftEditing, OpenDraft
 from whatsapp.context import ChatContext, Voice
 from whatsapp.edit_lines import EDIT_LINES, EditLines
@@ -114,9 +114,20 @@ async def answer_draft_word(
     context: ChatContext, user_id: str, word: Word, voice: Voice, key: str
 ) -> list[str]:
     """ "ubah" asks what to change; "batal" ends an edit, or drops the draft when none is
-    open; "ya" makes an offered category, or saves the draft."""
+    open; "ya" makes an offered category, or saves the draft. While a bare amount waits for
+    its name there is no card yet, so "ubah" and "ya" say how to name it (D112)."""
+    open_draft = context.state.drafts.get(user_id)
+    is_naming = open_draft is None and name_wait.is_name_asked(context, user_id)
+    if is_naming and word is not Word.CANCEL:
+        return [name_wait.name_hint(voice)]
     if word is Word.EDIT:
         return _ask_what_to_change(context, user_id, voice)
+    return await _yes_or_cancel(context, user_id, word, voice, key)
+
+
+async def _yes_or_cancel(
+    context: ChatContext, user_id: str, word: Word, voice: Voice, key: str
+) -> list[str]:
     editing = context.state.editing_of(user_id)
     open_draft = context.state.drafts.get(user_id)
     # Right after an edit the card is back with its words: "batal" and "ya" mean what it says.

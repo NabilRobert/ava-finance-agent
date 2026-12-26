@@ -287,7 +287,8 @@ number, and keep a second one ready (the ban plan, below).
    `WAHA_WEBHOOK_HMAC_KEY` in place of `change-me`, and create the session with it
    (`POST http://127.0.0.1:3010/api/sessions`, header `X-Api-Key: <WAHA_API_KEY>`). Fetch the
    QR code (`GET /api/default/auth/qr`, same header), scan it from WhatsApp on Yosan's phone
-   (Linked devices), then delete the copied file. The session's status turns WORKING.
+   (Linked devices), then delete the copied file. The session's status turns WORKING. The
+   file's `ignore` block keeps WAHA from storing groups, status and channels (below).
 5. **Check it with a second phone** (each of these needs the linked number; none ran
    before it was linked):
    - "halo" from an unconnected phone gets the agreement's summary; `logs whatsapp` shows
@@ -322,6 +323,80 @@ arrives. More strangers mean more replies, but they share half of WhatsApp's 20 
 **Turning it off:** comment out `COMPOSE_PROFILES` and `AVA_WHATSAPP_NUMBER`, then
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
 database; nothing is deleted.
+
+### Store direct chats only (once, on the session linked before this)
+
+GOWS saves every message it hears in `waha-sessions/` unless that kind of chat is ignored
+(WAHA's docs, "Sessions → Ignore": ignored chats are not saved to its database, GOWS and
+NOWEB). Without it, a group someone adds Yosan's number to is stored whole. The store
+itself stays on: "ya" fetches a waiting photo from it (`waha.py: download_media`, D69). So
+direct chats stay stored, and `waha-sessions/` stays owner-only (`chmod 700`) and out of
+every backup. Our webhook drops groups, status and channels too (`waha.py`), as a second
+line.
+
+The keys (`config.ignore.status`, `.groups`, `.channels`, booleans) are WAHA's
+`IgnoreConfig` at the pinned release, 2026.10.1 (`src/structures/sessions.dto.ts`); the
+option exists since 2025.8.3. A session linked with an older `session.example.json`
+lacks the block, so add it once, **on the server, in `ops/deploy`** (WAHA answers on
+`127.0.0.1:3010` there; no tunnel). The config is built from the repo's example and the
+server's own `.env`, keys read by name and never printed: WAHA's GET may mask the hmac
+key, and a PUT of a wrong key fails every webhook's signature check, so the chat goes
+silent.
+
+1. **Size before** (the size only, never the content): `sudo du -sh waha-sessions`.
+2. **Load the helpers** (they print no key):
+   ```bash
+   umask 077
+   env_value() { grep -m1 "^$1=" .env | cut -d= -f2- | tr -d "\"'"; }
+   waha_body() {  # the whole session config; "without" leaves out the ignore block
+     python3 - "$1" <<'PY'
+   import json, pathlib, sys
+   env = dict(line.split("=", 1) for line in pathlib.Path(".env").read_text().splitlines()
+              if "=" in line and not line.lstrip().startswith("#"))
+   session = json.loads(pathlib.Path("../waha/session.example.json").read_text())
+   session["config"]["webhooks"][0]["hmac"]["key"] = env["WAHA_WEBHOOK_HMAC_KEY"].strip("\"'")
+   if sys.argv[1] == "without":
+       del session["config"]["ignore"]
+   print(json.dumps(session))
+   PY
+   }
+   waha_check() {  # status, ignore block, webhook url and events, and whether the key is right
+     curl -sS -H "X-Api-Key: $(env_value WAHA_API_KEY)" http://127.0.0.1:3010/api/sessions/default |
+       python3 -c '
+   import json, pathlib, sys
+   env = dict(l.split("=", 1) for l in pathlib.Path(".env").read_text().splitlines()
+              if "=" in l and not l.lstrip().startswith("#"))
+   s = json.load(sys.stdin); c = s.get("config") or {}
+   print("status:", s.get("status")); print("ignore:", c.get("ignore"))
+   for w in c.get("webhooks", []):
+       key = (w.get("hmac") or {}).get("key")
+       right = key == env["WAHA_WEBHOOK_HMAC_KEY"].strip("\"\x27")
+       print("webhook:", w.get("url"), w.get("events"), "hmac right:", right)'
+   }
+   waha_put() {
+     waha_body "$1" | curl -sS -o /dev/null -w '%{http_code}\n' -X PUT \
+       -H "X-Api-Key: $(env_value WAHA_API_KEY)" -H 'Content-Type: application/json' \
+       --data @- http://127.0.0.1:3010/api/sessions/default
+   }
+   ```
+3. **Before:** `waha_check` (note it in the deploy report; "hmac right" may say False
+   only because WAHA masks it).
+4. **Apply:** `waha_put with` answers 200 or 201. It restarts the session: WAHA stops a
+   running session and starts it with the new config, so the ban watch may alert STOPPED
+   once (expected). It keeps the login, so no QR code.
+5. **Check:** run `waha_check` until `status: WORKING` (a minute at most). It must show
+   `ignore: {'status': True, 'groups': True, 'channels': True}` (the keys WAHA kept, read
+   back from its own config, so the pinned image's names are checked here) and the webhook
+   `http://whatsapp:8090/webhook ['message', 'session.status']`. Then "bantuan" from the
+   operator's phone gets the help list, and `logs whatsapp` shows no signature failures.
+   Then a message in a test group the number is in: `sudo du -sh waha-sessions` should
+   not grow, and the service logs nothing for it.
+6. **Rollback**, if it isn't WORKING, asks for a QR code (SCAN_QR_CODE: don't scan), or
+   "bantuan" gets no reply: `waha_put without`, then step 5's checks again, and report.
+   It is built the same way, so it can't carry a masked key either.
+
+**Each deploy after that:** `sudo du -sh waha-sessions` and note the size in the deploy
+report. It grows with direct chats only; a jump would mean the block was lost.
 
 ### After each deploy: check the startup re-key counts
 

@@ -44,6 +44,9 @@ class StoredChanges(TypedDict, total=False):
     # "25rb" was read as rupiah with no mark, so a yen-home person confirms it once named.
     is_currency_implied: bool
     answer_key: str  # the bare amount's idempotency key as kept, to update its kept answer
+    # Set only when True: the amount came with a photo the front end keeps in memory until
+    # it is named, so a front end that restarted meanwhile can tell the photo was lost.
+    has_photo: bool
 
 
 @dataclass(frozen=True)
@@ -143,6 +146,8 @@ class ShownDraft(TypedDict):
     is_changed: bool  # the person changed it since Yosan read it
     # Set on a message's draft: True when "25rb" was read as rupiah for a yen-home person.
     confirm_currency: NotRequired[bool]
+    # Set only when True, on a named wait whose amount came with a photo (D112's has_photo).
+    photo_was_waiting: NotRequired[bool]
 
 
 # Why a draft can't be changed or saved, as the caller is told it.

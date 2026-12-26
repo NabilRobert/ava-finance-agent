@@ -146,12 +146,17 @@ class AvaClient:
         channel: str | None = None,
         *,
         idempotency_key: str | None = None,
+        has_photo: bool = False,
     ) -> JsonObject:
         """With a `channel`, the message joins the person's Ask thread if it's an entry (D37).
-        A repeated `idempotency_key` gets the first draft back, with no second categoriser call."""
+        A repeated `idempotency_key` gets the first draft back, with no second categoriser call.
+        `has_photo`: a photo came with it that the caller keeps until a bare amount is named;
+        the named draft then says `photo_was_waiting`, so a caller that lost it can tell."""
         body: dict[str, FieldValue] = {"user_id": user_id, "text": text}
         if channel is not None:
             body["channel"] = channel
+        if has_photo:
+            body["has_photo"] = True
         headers = self._headers(key=idempotency_key)
         response = await self._http.post("/v1/entries/drafts", json=body, headers=headers)
         return response.json()

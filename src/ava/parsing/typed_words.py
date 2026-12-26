@@ -65,6 +65,7 @@ NEVER_A_NAME: Final[frozenset[str]] = frozenset(
         "bukan saya", "not me", "私ではない", "自分ではない",
         "lapor", "report", "報告", "nanti", "nanti saja", "later", "あとで", "後で",
         "topik baru", "new topic", "新しい話題",
+        "pengaturan", "settings", "設定", "lewati", "skip", "スキップ",
         *_spellings(CANCEL_WORDS),
         *_spellings(HELP_WORDS),
     }

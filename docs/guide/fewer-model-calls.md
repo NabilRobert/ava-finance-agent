@@ -92,6 +92,10 @@ sequenceDiagram
   `bot/name_wait_photos.py` and WhatsApp's `whatsapp/name_wait.py`). It moves only to the
   shown draft with that same id, within the wait's 10 minutes, so a wait replaced or
   cancelled on another channel never hands its receipt to a different amount.
+  The photo itself lives only in memory, so Ava marks the wait (`has_photo`) and the
+  named draft says `photo_was_waiting`. If WhatsApp no longer holds the photo (it
+  restarted), `whatsapp/name_wait.py: drop_if_photo_lost` drops the draft and says the
+  photo was lost, rather than letting "ya" save it without its receipt.
 - **A yen-home person** who wrote "Rp 50rb" isn't asked to confirm rupiah once it is
   named; one who wrote "50rb" is.
 - **Amounts to choose from with no words** ("3 2") still ask which amount, but no

@@ -4170,6 +4170,24 @@ fixed replies too, grading code's own words.
   still ended (`whatsapp/name_wait.py: cancel_in_ava`, with the message's own idempotency
   key; a frozen or limited person is told why rather than "nothing open"). Asking forgets
   the open card before it, so "ya" can't save that one by mistake.
+  - *Amended 2026-12-26:* "ubah", "ya" or "simpan" while WhatsApp waits for a name (no
+    card open) were never saved as the name, but answered "nothing open", as though the
+    amount were gone. They now say the amount still waits for its name, with an example
+    and "batal" to drop it (`name_wait.py: name_hint`, `lines.name_still_waiting`).
+    WhatsApp notes when it asked (`ChatState.names_asked`) and forgets it once a card is
+    shown or the wait is cancelled; after a restart the old "nothing open" comes back,
+    and the next name still counts.
+  - *Amended 2026-12-26:* a captioned photo waiting for its name lives only in the
+    WhatsApp service's memory, so a restart before the name lost it, and "ya" then saved
+    the entry without its receipt. Ava now marks the wait (`changes.has_photo`, no image
+    content: it lives and goes with the wait row, so no table and no migration), and the
+    named draft says `photo_was_waiting`. When WhatsApp no longer holds that photo, nor
+    has a card for that draft holding it (a repeat of the name after a late failure), it
+    drops the draft as "batal" does and says the photo was lost: "Fotonya hilang karena
+    Yosan baru dimulai ulang, kirim lagi ya" (`name_wait.py: drop_if_photo_lost`,
+    `lines.photo_lost`). A separate marker table was the brief's lean option; the flag on
+    the wait row is leaner, and it can't outlive the wait. Telegram doesn't send the flag
+    yet: its waiting photo still goes quietly on a restart.
 - **A waiting photo goes only to its own wait.** A photo captioned with only an amount is
   kept, on Telegram and WhatsApp, with the draft id Ava's `needs_name` answer carries
   (`bot/waiting_photos.py`, one store and one bound for both bots). It moves only to a
@@ -4277,6 +4295,55 @@ agent. That is a separate decision.
 - *Keeping the wait in each front end's memory* (WhatsApp's first version). A restart, or
   a wait begun on another channel, left "batal" saying nothing was waiting while the
   next "kopi" still named the amount (bug hunt 114).
+
+## D113: WhatsApp's settings word asks the first setup's questions again (settled 2026-12-26)
+
+**Why.** After the first setup (D110), a WhatsApp-only person had no way to change their
+language, home currency or time zone. Telegram has no settings command either: there it is
+done on the web, through /web, which a WhatsApp-only person can't reach.
+
+**What changed.**
+
+- **A settings word**: "pengaturan", "settings", "設定", and "/settings" from Telegram
+  habits (`words.py: Word.SETTINGS`). It asks D110's three questions again, with the same
+  choices (Ava's languages, currencies and `TIME_ZONES`), read the same way (a number, a
+  label, an offset or a Latin city: `first_setup.read_message`). Each question says the
+  value it has now (Ava's WhatsApp person now carries `home_currency` and the `time_zone`
+  code; "another zone" for one the setup doesn't offer). After a new language, the next
+  questions are in it, as in the first setup (`whatsapp/settings_change.py`).
+- **Nothing is saved until the last answer.** Unlike the first setup, which saves each
+  answer at once, a change is one decision, so every way out leaves things as they were:
+  - "lewati" (skip, スキップ) keeps a value; keeping all three says nothing changed;
+  - "batal" at any question leaves with nothing changed;
+  - an entry (a photo, or text with a digit) closes the questions, says nothing was
+    changed, and is recorded as usual;
+  - other typed words ("bantuan") are answered as usual and leave the question open;
+  - a question unanswered for 10 minutes closes with nothing changed (the first setup's
+    `SETUP_QUESTION_SECONDS`, in the same `ChatState.setting_up`);
+  - Ava refusing or down: "not saved, try again with pengaturan", nothing changed.
+  A line that says nothing changed is in the language the person had, not one picked on
+  the way. Every answered value goes to Ava's setup route, the same value too, and no
+  kept one: a language picked by its number is marked chosen even when unchanged (after
+  the first setup's "nanti" it wasn't, and Telegram then prefers its own; bug hunt 121),
+  while a kept language isn't.
+- **A currency change follows the web exactly.** The web's Account page changes it at once
+  with no warning and a note that only new entries follow it. The chat does the same and
+  shows that note in the currency question: past entries keep their currency, nothing is
+  converted, totals show rupiah and yen apart (D39).
+- **Where people find it**: help's new "⚙️ Pengaturan" group, and "lewati" under the words
+  that answer a question. The WhatsApp profile's description (deploy.md) stays as it is:
+  it is 490 of WhatsApp's 512 characters, and the shortest settings line takes it past
+  the limit; "bantuan" lists the word.
+- "pengaturan", "lewati" and their spellings join Ava's `NEVER_A_NAME`, so neither is
+  ever a bare amount's name. Settings opened while an amount waits leave it waiting:
+  "batal" there closes the settings, and the next "kopi" still names the amount.
+
+**Alternatives considered.**
+- *Save each answer at once, as the first setup does.* Then "batal" after the first answer
+  would leave a change half made. The brief asks that "batal" change nothing.
+- *Send the person to the web.* A WhatsApp-only person has no web link (D89).
+- *A separate question type in `ChatState`.* The first setup's `SetupQuestion` with the
+  values before the change (`current`) reuses its dict, its expiry and its language switch.
 
 ## D114: Busy chats leave room, one question limit on both chats, non-Latin text counted per character (settled 2026-12-26)
 

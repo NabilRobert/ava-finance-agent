@@ -27,6 +27,8 @@ class WhatsAppLines:
     draft_words: str  # under a draft's card: {yes} {edit} {cancel}
     pick_amount: str  # under "which amount?": the numbered amounts follow
     nothing_open: str
+    # "ubah" or "ya" while a bare amount waits for its name (D112): {cancel}
+    name_still_waiting: str
     connect_ask: str  # {account} {yes}
     connect_unknown: str
     # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
@@ -37,6 +39,9 @@ class WhatsAppLines:
     web_needs_telegram: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
+    # A bare amount's photo this service lost to a restart before the name came: the named
+    # draft is dropped, not shown, so "ya" can't save it without its receipt (D112).
+    photo_lost: str
     summary_footer: str  # replaces the bot's, which names /summary
     not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
     not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
@@ -52,6 +57,10 @@ ID: Final = WhatsAppLines(
     draft_words=("Balas *{yes}* untuk simpan, *{edit}* untuk mengubah, *{cancel}* untuk batal."),
     pick_amount="Balas dengan nomornya:",
     nothing_open="Tidak ada draf yang menunggu. Tulis catatannya, misalnya kopi 35rb.",
+    name_still_waiting=(
+        "Belum ada draf: jumlahnya masih menunggu nama. Balas namanya, misalnya *kopi*,"
+        " atau *{cancel}* untuk membuangnya."
+    ),
     connect_ask="Hubungkan WhatsApp ini ke akun Yosan {account}? Balas *{yes}*.",
     connect_unknown=(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
@@ -69,6 +78,7 @@ ID: Final = WhatsAppLines(
         "Kamu bisa menambahkannya ke catatan ini di web (kirim {web})."
     ),
     photo_not_attached_no_web="Catatannya tersimpan, tapi fotonya tidak.",
+    photo_lost="Fotonya hilang karena Yosan baru dimulai ulang, kirim lagi ya",
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
     not_read=(
@@ -83,6 +93,10 @@ EN: Final = WhatsAppLines(
     draft_words="Reply *{yes}* to save, *{edit}* to change it, *{cancel}* to drop it.",
     pick_amount="Reply with its number:",
     nothing_open="No draft is waiting. Write the entry, for example kopi 35rb.",
+    name_still_waiting=(
+        "No draft yet: the amount is still waiting for its name. Reply with the name, for"
+        " example *kopi*, or *{cancel}* to drop it."
+    ),
     connect_ask="Connect this WhatsApp to the Yosan account {account}? Reply *{yes}*.",
     connect_unknown=(
         "That code is wrong or expired. Make a new one on Yosan's web app "
@@ -98,6 +112,7 @@ EN: Final = WhatsAppLines(
         "You can add it to this entry on the web (send {web})."
     ),
     photo_not_attached_no_web="The entry is saved, but its photo wasn't kept.",
+    photo_lost="The photo was lost because Yosan just restarted. Please send it again.",
     summary_footer="Change or turn off this summary on the Account page.",
     not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
     not_read=(
@@ -113,6 +128,10 @@ JA: Final = WhatsAppLines(
     draft_words="保存は *{yes}*、変更は *{edit}*、取り消しは *{cancel}* と返信してください。",
     pick_amount="番号で返信してください：",
     nothing_open="待っている下書きはありません。「kopi 35rb」のように書いてください。",
+    name_still_waiting=(
+        "まだ下書きはありません。金額が名前を待っています。「*kopi*」のように名前を返信するか、"
+        "*{cancel}* で取り消してください。"
+    ),
     connect_ask=(
         "このWhatsAppをYosanのアカウント {account} につなぎますか？ *{yes}* と返信してください。"
     ),
@@ -132,6 +151,7 @@ JA: Final = WhatsAppLines(
         "ウェブ（{web} と送信）でこの記録に追加できます。"
     ),
     photo_not_attached_no_web="記録は保存しましたが、写真は保存できませんでした。",
+    photo_lost="Yosanが再起動したため、写真が消えてしまいました。もう一度送ってください。",
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     not_on_whatsapp=(
         "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"

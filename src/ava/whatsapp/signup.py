@@ -68,6 +68,9 @@ class Signing:
     version: int
     terms_version: int
     language: str
+    # Only WhatsApp's clauses were shown, to someone already on an agreement: their
+    # "setuju" accepts those alone, never the agreement (bug 126).
+    is_terms_only: bool = False
 
 
 async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datetime) -> SignUp:
@@ -75,7 +78,8 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     of the account the chat already belongs to.
 
     Raises StaleAgreementError when the agreement or WhatsApp's clauses shown aren't the
-    current ones: nobody accepts a text they weren't shown.
+    current ones: nobody accepts a text they weren't shown. So too for the clauses alone
+    from a chat with no account: they never open one.
     """
     if signing.version != CURRENT_VERSION or signing.terms_version != NOTICE_VERSION:
         raise StaleAgreementError
@@ -85,6 +89,10 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     if owner is not None:
         await _accept(connection, owner, signing, now)
         return SignUp(SignUpStatus.KNOWN, owner)
+    if signing.is_terms_only:
+        # The chat lost its account since the clauses were shown: the clauses alone open no
+        # account, so the chat is shown the whole agreement again, as for an old one.
+        raise StaleAgreementError
     if is_waiting_for_lid(chat):
         return SignUp(SignUpStatus.NO_LID, None)  # no new account keyed on a number
     user_id = uuid.uuid4()
@@ -103,8 +111,12 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
 async def _accept(
     connection: AsyncConnection, user_id: uuid.UUID, signing: Signing, now: datetime
 ) -> None:
-    """Both texts the summary showed: the agreement, and WhatsApp's clauses (D90)."""
-    await record_acceptance(connection, user_id, signing.version, AgreementChannel.WHATSAPP, now)
+    """The texts the chat showed: the agreement (unless only the clauses were shown), and
+    WhatsApp's clauses (D90)."""
+    if not signing.is_terms_only:
+        await record_acceptance(
+            connection, user_id, signing.version, AgreementChannel.WHATSAPP, now
+        )
     await accept_whatsapp_terms(connection, user_id, signing.terms_version, now)
 
 

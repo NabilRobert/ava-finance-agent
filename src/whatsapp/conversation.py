@@ -38,6 +38,7 @@ from whatsapp import (
     newcomer_guide,
     password_notice,
     reporting,
+    settings_change,
     signing_up,
 )
 from whatsapp.answers import answer
@@ -75,17 +76,36 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
-    answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
-    if answered is None:  # the first setup's answer, before drafts, amounts and entries (D43)
-        answered = await first_setup.reply_in_setup(context, user_id, message, typed)
-    if answered is None:  # a message past Ava's limit is told so, whatever it is
-        answered = _too_long(message, voice)
-    if answered is None:
-        answered = await _answer(context, user_id, message, typed, voice)
+    answered = await _reply(context, person, message, typed, voice)
     pushed = await _first_summary(context, person, voice) + await _due_notices(
         context, user_id, voice
     )
     return pushed + password_notice.without_unasked_under_notice(answered, pushed, voice)
+
+
+async def _reply(
+    context: ChatContext,
+    person: ChatPersonJson,
+    message: IncomingMessage,
+    typed: Typed | None,
+    voice: Voice,
+) -> list[str]:
+    """The reply to a let-in person's message: an open question's answer first (a report, the
+    first setup, a settings change), before drafts, amounts and entries; then the rest."""
+    user_id = str(person["user_id"])
+    answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
+    if answered is None:
+        answered = await first_setup.reply_in_setup(context, user_id, message, typed)
+    if answered is None:
+        answered = await settings_change.reply_in_settings(context, user_id, message, typed)
+    if answered is None:  # a message past Ava's limit is told so, whatever it is
+        answered = _too_long(message, voice)
+    if answered is not None:
+        return answered
+    if typed is not None and typed.word is Word.SETTINGS:  # needs the person's values now
+        return [settings_change.start_settings(context, user_id, person, voice)]
+    closed = settings_change.close_for_entry(context, user_id, message, typed)
+    return closed + await _answer(context, user_id, message, typed, voice)
 
 
 async def _answer_to_a_question(
