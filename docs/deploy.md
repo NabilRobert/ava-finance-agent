@@ -341,19 +341,27 @@ lacks the block, so add it once, over the tunnel of step 4:
 
 1. **Size before**, on the server (the size only, never the content):
    `sudo du -sh waha-sessions`.
-2. **Read the live config:** `GET http://127.0.0.1:3010/api/sessions/default` (header
-   `X-Api-Key`). Keep its `config.webhooks` exactly, hmac key included: the update takes
-   the *full* new config, so anything left out may be dropped.
-3. **Send it back with the block added:** `PUT http://127.0.0.1:3010/api/sessions/default`
-   with `{"name": "default", "config": {<the config read in 2>, "ignore": {"status": true,
-   "groups": true, "channels": true}}}`. Write the body in the Mac's scratch folder and
-   delete it after: it holds the hmac key.
+2. **Save the live config** for a rollback: `GET http://127.0.0.1:3010/api/sessions/default`
+   (header `X-Api-Key`) into the Mac's scratch folder. Don't copy its webhook into the
+   update: WAHA may mask or leave out the hmac key in that answer, and a wrong key fails
+   every webhook's signature check, so the chat goes silent.
+3. **Send the whole config, built fresh:** `PUT http://127.0.0.1:3010/api/sessions/default`
+   with `ops/waha/session.example.json`'s `name` and `config` (its webhook and its
+   `ignore` block), `WAHA_WEBHOOK_HMAC_KEY` in place of `change-me`, as step 4 does. Add
+   anything else the saved config has under `config` that the example doesn't. The update
+   takes the *full* new config, so anything left out may be dropped. Delete the body file
+   after: it holds the hmac key.
 4. **It restarts the session.** WAHA stops a running session and starts it with the new
    config, so the ban watch may alert STOPPED once (expected). It keeps the login, so it
    should come back WORKING with no QR code (`GET /api/sessions/default`). If it asks for
    a QR code (SCAN_QR_CODE), stop and report it rather than scanning blindly.
 5. **Check:** `GET /api/sessions/default` shows the `ignore` block and the same webhook
-   (url, events, hmac); a "halo" from the second phone is still answered.
+   (url, events); a "halo" from the second phone is still answered, and `logs whatsapp`
+   shows no signature failures. Then send a message in a test group the number is in:
+   `sudo du -sh waha-sessions` should not grow (the pinned image wasn't on hand to check
+   the keys against before this).
+6. **Rollback:** if "halo" isn't answered, `PUT` the config saved in step 2 back, check
+   "halo" again, and report. Delete the saved file either way.
 
 **Each deploy after that:** `sudo du -sh waha-sessions` and note the size in the deploy
 report. It grows with direct chats only; a jump would mean the block was lost.
