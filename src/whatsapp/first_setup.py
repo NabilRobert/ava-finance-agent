@@ -77,12 +77,13 @@ async def reply_in_setup(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None
 ) -> list[str] | None:
     """The reply while a setup question is open; None for no setup, an entry (which closes
-    it) or a typed word other than "nanti", so the message is answered as usual."""
+    it) or a typed word other than "nanti" (or the settings' "lewati", which means the same
+    here), so the message is answered as usual."""
     question = context.state.setup_of(user_id)
     if question is None or question.current:  # a settings change answers itself (D113)
         return None
     if typed is not None:
-        is_later = typed.word is Word.LATER
+        is_later = typed.word in (Word.LATER, Word.SKIP)
         return await _skip(context, user_id, question) if is_later else None
     reading = read_message(message, labels_of(question), zone_codes_of(question))
     if reading.kind == "entry":
