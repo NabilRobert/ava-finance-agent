@@ -4399,8 +4399,9 @@ told to retry something that couldn't work until the account was topped up.
   status and the provider's error code when it's a short machine word, never the error
   body, which can quote the question (`request/provider_failure.py`).
 - **One sort, three kinds** (`failure_kind`): *out of credit* (a 402, or any 4xx whose
-  code says quota, credit, insufficient, billing, balance, spend, budget, or a limit that
-  isn't a rate limit), *transient* (any other 429, or a 500, 502, 503 or 504) and *other*
+  code is on a short list, matched whole: `insufficient_quota`, `budget_exceeded`, the
+  billing codes and the like; never a part of a code, so `tokens_limit_reached` isn't
+  money), *transient* (any other 429, or a 500, 502, 503 or 504) and *other*
   (no provider answer, or any other status).
 - **One retry, transient only** (`ask/model_retry.py`): after a 1 s pause, inside the
   answer's 30 s deadline, as a second generate step, so both calls are timed, costed and
@@ -4410,7 +4411,8 @@ told to retry something that couldn't work until the account was topped up.
   say Yosan is taking a short break and to try later, without blaming the person or
   mentioning money. As a refusal it doesn't count against the person's 30 a day (D66).
   The admin gets one alert, at most once an hour, with the status code only
-  (`ask/provider_alert.py`, through the pipeline's admin alerts).
+  (`ask/provider_alert.py`, through the pipeline's admin alerts). It's sent in a
+  background task: Telegram's send can block for up to 60 s, and the reply doesn't wait.
 
 **Alternatives considered.**
 - *Retry every failure.* A spend limit or a bad request fails the same way again, and

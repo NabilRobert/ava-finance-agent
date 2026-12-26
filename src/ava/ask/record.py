@@ -149,5 +149,5 @@ async def failed_event(
         return {"type": "error", "request_id": request_id}
     await finish_request(engine, prepared, RefusalReason.PROVIDER_LIMIT, None)
     if alert is not None:
-        await alert.tell(failure.provider.status_code)
+        alert.tell(failure.provider.status_code)  # in the background: the reply doesn't wait
     return {"type": "error", "request_id": request_id, "reason": "provider_limit"}

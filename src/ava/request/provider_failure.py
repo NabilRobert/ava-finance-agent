@@ -25,10 +25,23 @@ OUT_OF_CREDIT_STATUS: Final = 402  # Payment Required
 CLIENT_ERRORS: Final = range(400, 500)  # HTTP's 4xx: the request was refused as sent
 # Busy or briefly broken: worth one more try (D115).
 TRANSIENT_STATUSES: Final = frozenset({429, 500, 502, 503, 504})
-# Words in a provider's code that mean money ran out: "insufficient_quota" (OpenAI),
-# "budget_exceeded" (LiteLLM, which proxies like SumoPod run on). "limit" counts only
-# without "rate": "rate_limit_exceeded" is the transient 429.
-CREDIT_WORDS: Final = ("quota", "credit", "insufficient", "billing", "balance", "spend", "budget")
+# Codes that mean the account's money ran out, matched whole: OpenAI's insufficient_quota
+# and billing codes, LiteLLM's budget_exceeded (proxies like SumoPod run on LiteLLM), and
+# the plain spellings others use. Never a part of a code: "tokens_limit_reached" is about
+# the request, not money. A code missing here gets the plain error, the safe side.
+OUT_OF_CREDIT_CODES: Final = frozenset(
+    {
+        "insufficient_quota",
+        "quota_exceeded",
+        "billing_hard_limit_reached",
+        "billing_not_active",
+        "budget_exceeded",
+        "insufficient_credits",
+        "insufficient_balance",
+        "credit_balance_too_low",
+        "spend_limit_reached",
+    }
+)
 
 type FailureKind = Literal["transient", "out_of_credit", "other"]
 
@@ -78,12 +91,7 @@ def failure_kind(failure: ProviderFailure | None) -> FailureKind:
 
 
 def _says_out_of_credit(code: str | None) -> bool:
-    if code is None:
-        return False
-    word = code.lower()
-    if any(credit_word in word for credit_word in CREDIT_WORDS):
-        return True
-    return "limit" in word and "rate" not in word
+    return code is not None and code.lower() in OUT_OF_CREDIT_CODES
 
 
 def _short_code(body: object) -> str | None:

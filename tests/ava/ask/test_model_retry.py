@@ -1,14 +1,15 @@
 """One retry and the provider's spend limit (D115), against a fake provider.
 
 A transient error (a rate-limit 429, a 500, 502, 503 or 504) is tried once more within the
-answer's deadline; an out-of-credit one (a 402, or a 4xx whose code says quota or credit)
-never is: it gets the `provider_limit` refusal, isn't counted against the person's
-questions, and tells the admin at most once an hour.
+answer's deadline; an out-of-credit one (a 402, or a 4xx with a listed credit code) never
+is: it gets the `provider_limit` refusal, isn't counted against the person's questions,
+and tells the admin at most once an hour, without holding up the reply.
 """
 
 import asyncio
 import dataclasses
 import json
+import threading
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
@@ -31,6 +32,7 @@ from ...support.fake_provider import ANSWER, Answering, Failing, FakeProvider, R
 from ...support.scripted_model import services_with
 
 QUESTION = "berapa jajan di Toko Rahasia Kenanga bulan ini?"
+SLOW_SEND_SECONDS = 2.0
 
 
 class RecordedAlerts:
@@ -41,13 +43,27 @@ class RecordedAlerts:
         self.texts.append(text)
 
 
+class SlowAlerts(RecordedAlerts):
+    """Telegram taking its time: the send waits until `released`, at most SLOW_SEND_SECONDS."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.released = threading.Event()
+
+    def send(self, text: str) -> None:
+        self.released.wait(SLOW_SEND_SECONDS)
+        super().send(text)
+
+
 async def _ask(
-    databases: Databases, replies: list[Reply], alerts: RecordedAlerts | None = None, times: int = 1
+    databases: Databases,
+    replies: list[Reply],
+    alert: ProviderLimitAlert | None = None,
+    times: int = 1,
 ) -> tuple[uuid.UUID, FakeProvider, list[dict[str, object]]]:
     """Asks QUESTION `times` over; the person, the provider, and the last answer's events."""
     user_id = await add_person(databases.app)
     provider = FakeProvider(replies)
-    alert = ProviderLimitAlert(alerts) if alerts is not None else None
     services = dataclasses.replace(services_with(provider.model()), provider_alert=alert)
     events: list[dict[str, object]] = []
     async with ava_client(databases.app, services) as client:
@@ -114,9 +130,23 @@ async def test_out_of_credit_tells_the_admin_once_with_the_status_only(
     databases: Databases,
 ) -> None:
     alerts = RecordedAlerts()
-    await _ask(databases, [Failing(402, "insufficient_quota")], alerts, times=3)
+    alert = ProviderLimitAlert(alerts)
+    await _ask(databases, [Failing(402, "insufficient_quota")], alert, times=3)
+    await asyncio.gather(*alert.sending)
     assert len(alerts.texts) == 1
     assert "402" in alerts.texts[0] and "Kenanga" not in alerts.texts[0]
+
+
+async def test_the_reply_does_not_wait_for_the_admin_alert(databases: Databases) -> None:
+    """Review of D115: the alert was sent inside the reply, so a slow Telegram held it."""
+    alerts = SlowAlerts()
+    alert = ProviderLimitAlert(alerts)
+    _, _, events = await _ask(databases, [Failing(402)], alert)
+    assert events[-1].get("reason") == "provider_limit"
+    assert alerts.texts == []  # the reply came while the alert was still on its way
+    alerts.released.set()
+    await asyncio.gather(*alert.sending)
+    assert len(alerts.texts) == 1
 
 
 async def test_another_client_error_is_neither_retried_nor_a_provider_limit(
@@ -131,12 +161,13 @@ async def test_the_admin_is_told_again_only_after_an_hour() -> None:
     alerts = RecordedAlerts()
     now = [0.0]
     alert = ProviderLimitAlert(alerts, clock=lambda: now[0])
-    await alert.tell(402)
+    alert.tell(402)
     now[0] = ALERT_EVERY_SECONDS - 1
-    await alert.tell(402)
+    alert.tell(402)
     now[0] = ALERT_EVERY_SECONDS + 1
-    await alert.tell(429)
-    assert len(alerts.texts) == 2 and "429" in alerts.texts[1]
+    alert.tell(429)
+    await asyncio.gather(*alert.sending)
+    assert len(alerts.texts) == 2 and any("429" in text for text in alerts.texts)
 
 
 @pytest.mark.parametrize(
@@ -155,6 +186,11 @@ async def test_the_admin_is_told_again_only_after_an_hour() -> None:
         (504, None, "transient"),
         (400, "invalid_request_error", "other"),
         (403, "permission_denied", "other"),
+        # Review of D115: a limit that isn't about money is never out of credit.
+        (400, "tokens_limit_reached", "other"),
+        (429, "tokens_limit_reached", "transient"),
+        (400, "context_length_exceeded", "other"),
+        (400, "QUOTA_EXCEEDED", "out_of_credit"),  # codes are matched whatever their case
         (404, None, "other"),
         (501, None, "other"),
     ],
