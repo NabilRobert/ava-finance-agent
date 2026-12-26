@@ -95,14 +95,21 @@ def _says_out_of_credit(code: str | None) -> bool:
 
 
 def _short_code(body: object) -> str | None:
+    """The one code kept: a credit code wherever it sits, else the first word. LiteLLM puts
+    the money word in "type" and the status again in "code" ({"type": "budget_exceeded",
+    "code": "400"}), so a code of digits alone says nothing and is skipped."""
     try:
         fields = _ErrorFields.model_validate(body)
     except ValidationError:
         return None  # not an object: a plain-text or empty body
+    words: list[str] = []
     for value in (*_codes(fields.error), *_codes(fields)):
-        if isinstance(value, str) and SHORT_CODE.fullmatch(value):
-            return value
-    return None
+        if isinstance(value, str) and SHORT_CODE.fullmatch(value) and not value.isdigit():
+            words.append(value)
+    for word in words:
+        if _says_out_of_credit(word):
+            return word
+    return words[0] if words else None
 
 
 def _codes(fields: _ErrorFields | None) -> tuple[object, ...]:

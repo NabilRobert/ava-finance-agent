@@ -101,10 +101,13 @@ async def test_a_503_is_tried_once_more_and_the_second_answer_is_sent(
     assert await _generate_steps(databases) == [(1, "failed"), (2, "succeeded")]
 
 
+@pytest.mark.parametrize(
+    "reply", [Failing(429, "rate_limit_exceeded"), Failing(429, "429", type="rate_limit_error")]
+)
 async def test_a_rate_limit_is_tried_once_more_then_gets_the_usual_failure(
-    databases: Databases,
+    databases: Databases, reply: Failing
 ) -> None:
-    _, provider, events = await _ask(databases, [Failing(429, "rate_limit_exceeded")])
+    _, provider, events = await _ask(databases, [reply])
     assert provider.calls == 2  # one retry, never more
     assert events[-1] == {"type": "error", "request_id": events[-1]["request_id"]}
     assert await _request_outcomes(databases) == [("failed", None)]
@@ -112,7 +115,14 @@ async def test_a_rate_limit_is_tried_once_more_then_gets_the_usual_failure(
 
 @pytest.mark.parametrize(
     "reply",
-    [Failing(402), Failing(429, "insufficient_quota"), Failing(400, "budget_exceeded")],
+    [
+        Failing(402),
+        Failing(429, "insufficient_quota"),
+        Failing(400, "budget_exceeded"),
+        # LiteLLM's proxy, as SumoPod may run it: the money word in "type", the status in
+        # "code" (review of D115: it got the generic reply).
+        Failing(400, "400", type="budget_exceeded"),
+    ],
 )
 async def test_out_of_credit_is_never_retried_and_gets_its_own_refusal(
     databases: Databases, reply: Failing

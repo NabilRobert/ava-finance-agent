@@ -19,11 +19,14 @@ ANSWER = "Belum ada catatan."
 
 @dataclass(frozen=True)
 class Failing:
-    """An error reply: its status, and the error object's code and message."""
+    """An error reply: its status, and the error object's code, type and message. The type
+    is the code unless given, as OpenAI sends them; LiteLLM sends a type and the status as
+    the code."""
 
     status: int
     code: str | None = None
     message: str = "the provider refused"
+    type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -55,7 +58,8 @@ class FakeProvider:
         reply = self.replies[min(self.calls, len(self.replies) - 1)]  # the last one repeats
         self.calls += 1
         if isinstance(reply, Failing):
-            error = {"message": reply.message, "type": reply.code, "code": reply.code}
+            kind = reply.code if reply.type is None else reply.type
+            error = {"message": reply.message, "type": kind, "code": reply.code}
             return httpx2.Response(reply.status, json={"error": error})
         return httpx2.Response(
             200, content=_streamed(reply.text), headers={"content-type": "text/event-stream"}
