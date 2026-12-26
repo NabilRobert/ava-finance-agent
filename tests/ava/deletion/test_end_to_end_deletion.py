@@ -32,6 +32,9 @@ from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, headers, jpeg
 from ...support.web_harness import ava_http
 
+# dbt writes its target and logs per test process, not into transform/ (tests/conftest.py).
+pytestmark = pytest.mark.usefixtures("dbt_writes_to_worker_folder")
+
 LEAVING, STAYING = 6001, 6002  # Telegram ids
 CALLER = {"X-Caller-Key": CALLER_KEY}
 
