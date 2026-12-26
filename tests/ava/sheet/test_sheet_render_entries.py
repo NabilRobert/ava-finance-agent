@@ -7,11 +7,14 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, time
 
+import pytest
+
 from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
 from ava.metadata.vocabulary import EntryDirection
 from ava.sheet.google_json import JsonValue
 from ava.sheet.render import render_parts, render_update
+from ava.sheet.render.entry_words import ENTRY_WORDS
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.view import EntriesView, EntryRow, SheetView
@@ -73,6 +76,24 @@ def test_a_row_says_its_type_source_and_receipt_in_the_sheets_language() -> None
     assert row[TYPE] == {"stringValue": "Pengeluaran"}
     assert row[SOURCE] == {"stringValue": "Web"}
     assert row[RECEIPT] == {"stringValue": "✓"}
+
+
+@pytest.mark.parametrize("language", list(SheetLanguage))
+def test_an_entry_saved_from_whatsapp_says_whatsapp(language: SheetLanguage) -> None:
+    """Bug 130: a WhatsApp entry had no word, so the whole tab's update failed every retry."""
+    view = entries_view([entry_row("Kopi", 25_000, source=ChatChannel.WHATSAPP)], language)
+    assert _catatan_row(view, 0)[SOURCE] == {"stringValue": "WhatsApp"}
+
+
+@pytest.mark.parametrize("language", list(SheetLanguage))
+def test_every_channel_has_a_source_word_in_every_language(language: SheetLanguage) -> None:
+    assert set(ENTRY_WORDS[language].sources) == set(ChatChannel)
+
+
+def test_words_missing_a_channel_are_refused_when_made() -> None:
+    words = ENTRY_WORDS[SheetLanguage.EN]
+    with pytest.raises(ValueError, match="whatsapp"):
+        replace(words, sources={ChatChannel.TELEGRAM: "Telegram", ChatChannel.WEB: "Web"})
 
 
 def test_an_entry_from_before_sources_were_kept_leaves_the_source_blank() -> None:
