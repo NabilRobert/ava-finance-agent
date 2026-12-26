@@ -11,6 +11,12 @@ had before D67 moved Telegram to Telegram's own limits:
   one chat replying once a second would otherwise fill the minute in 20 seconds and leave
   every other chat waiting about 40 (bug hunt 115). It waits for its share before it takes
   a place in the shared minute, so it never holds one while waiting;
+- a chat's later replies in a minute never take the minute's last few places
+  (KEPT_FOR_FIRST_REPLIES): two chats at their share would fill the minute between them,
+  and so would any number of busy chats, leaving everyone else waiting (bug 127). Those
+  places are kept for the first reply of a chat with none in the minute, so a new person
+  still hears back however many chats are busy. Telegram has no such hole: a chat there
+  gets 1 reply a second of the 25 everyone shares (D67), so it takes 25 busy chats;
 - a chat no account has connected gets at most 3 replies per 10 minutes (the bot's
   NewcomerLimit), and all of them together half the replies, then silence;
 - a chat WAHA knows no LID for yet is told to wait and send again at most once in 10
@@ -46,6 +52,8 @@ CHAT_WINDOW_SECONDS: Final = 1.0
 ALL_STRANGERS: Final = RateLimitItemPerMinute(REPLIES_PER_MINUTE // 2)
 CHAT_SHARE_PER_MINUTE: Final = REPLIES_PER_MINUTE // 2  # one chat's most, as ALL_STRANGERS
 CHAT_SHARE: Final = RateLimitItemPerMinute(CHAT_SHARE_PER_MINUTE)
+# A quarter of the minute: busy chats' later replies share the other 15 places between them.
+KEPT_FOR_FIRST_REPLIES: Final = REPLIES_PER_MINUTE // 4
 WRONG_CODES: Final = RateLimitItemPerHour(5)
 TOO_MANY_NOTICES: Final = RateLimitItemPerHour(1)
 NO_LID_NOTICES: Final = RateLimitItemPerMinute(1, multiples=10)  # one "wait" per 10 minutes
@@ -75,13 +83,28 @@ class ReplyPace:
     async def wait_for_room(self, chat_id: str) -> None:
         """`chat_id` is where the reply goes (the sender's reply_to)."""
         async with self.chats.turn(chat_id):
-            await self._wait_for(CHAT_SHARE, "chat", chat_id)
-            await self._wait_for(REPLIES, "replies")
+            is_later_reply = self._has_replied_this_minute(chat_id)
+            await self._wait_for(CHAT_SHARE, ("chat", chat_id))
+            kept_free = KEPT_FOR_FIRST_REPLIES if is_later_reply else 0
+            await self._wait_for(REPLIES, ("replies",), kept_free)
 
-    async def _wait_for(self, window: RateLimitItem, *keys: str) -> None:
-        while not self.limiter.hit(window, *keys):
+    def _has_replied_this_minute(self, chat_id: str) -> bool:
+        share = self.limiter.get_window_stats(CHAT_SHARE, "chat", chat_id)
+        return share.remaining < CHAT_SHARE_PER_MINUTE
+
+    async def _wait_for(
+        self, window: RateLimitItem, keys: tuple[str, ...], kept_free: int = 0
+    ) -> None:
+        """Takes a place in `window`, leaving at least `kept_free` places in it for others."""
+        while not self._take_place(window, keys, kept_free):
             opens_at = self.limiter.get_window_stats(window, *keys).reset_time
             await self.sleep(max(opens_at - time.time(), SHORTEST_WAIT_SECONDS))
+
+    def _take_place(self, window: RateLimitItem, keys: tuple[str, ...], kept_free: int) -> bool:
+        # No await between the check and the hit, so no other reply takes the place between.
+        if self.limiter.get_window_stats(window, *keys).remaining <= kept_free:
+            return False
+        return self.limiter.hit(window, *keys)
 
 
 @dataclass
