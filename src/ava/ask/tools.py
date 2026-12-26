@@ -81,7 +81,8 @@ async def find_my_entries(  # noqa: PLR0913
     category", "how much on food"), search the dates without name_contains and quote that
     category's total from category_totals_minor_units: the user's words may name a category
     in another language (food is Makan), and an entry's name may not say its category.
-    Amounts are whole units of the entry's own currency (IDR or JPY). Cite each entry you
+    If the entries shown hold none of that category, search again with category set to cite
+    one. Amounts are whole units of the entry's own currency (IDR or JPY). Cite each entry you
     use as [entry:<entry_id>].
     """
     deps = ctx.deps
