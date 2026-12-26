@@ -28,6 +28,10 @@ SHOWN_EMAIL = "r***@example.com"  # as "Connect Telegram" shows it
 AFTER_THE_CLEAN_UP = timedelta(days=30)  # well past the 7 days an unconnected sign-up has
 
 
+# Any 32 bytes: these tests make and claim codes themselves, past the API.
+MASTER_KEY = b"w" * 32
+
+
 async def _waiting_web_sign_up(databases: Databases) -> uuid.UUID:
     """An email sign-up that accepted the agreement and waits, pending, for a chat (D78)."""
     user_id = await ready_person(databases.app, telegram_user_id=None, username=None)
@@ -105,8 +109,8 @@ async def test_with_the_switch_off_a_ya_never_lets_a_web_sign_up_in(
     user_id, chat = await _waiting_web_sign_up(databases), WhatsAppChat(new_lid(), None)
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
-        code = await create_connect_code(connection, user_id, now)
-        await claim_connect_code(connection, code.code, chat, now)
+        code = await create_connect_code(connection, MASTER_KEY, user_id, now)
+        await claim_connect_code(connection, MASTER_KEY, code.code, chat, now)
         connected = await confirm_connect(connection, chat, now, is_web_signup_on=False)
     assert connected is None
     assert await _status(databases, user_id) == ApprovalStatus.PENDING

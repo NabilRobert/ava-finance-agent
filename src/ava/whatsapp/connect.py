@@ -24,6 +24,8 @@ A phone kept on another account's LID refuses a claim, so one phone never joins 
 (bug 59b); a number-keyed row doesn't, since it may be the number's last holder.
 """
 
+import hashlib
+import hmac
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -38,13 +40,16 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
-from ava.people.businesses import token_hash
 from ava.signin.email_address import MASK, masked_email
 from ava.whatsapp.terms import NOTICE_VERSION
 
 CONNECT_CODE_LIFETIME = timedelta(minutes=5)  # as the sign-in plan's codes (Q8, Q9)
 CODE_DIGITS = 6
 CODE_TRIES = 5  # fresh codes drawn before giving up on one nobody else holds
+# The codes' own key, made from the master key (as email codes', email_codes.py). A plain
+# SHA-256 of a 6-digit code gave the code back from a copy of the database in under a
+# second, by trying all 10**6 (bug 129); a keyed hash needs the key too.
+CODE_KEY_CONTEXT = b"ava whatsapp connect codes"
 CONNECT_WORD = "HUBUNGKAN"  # the message is "HUBUNGKAN 482913" (W3)
 # WhatsApp's own link to a chat (W1: it only opens a chat the person then starts), and the
 # one parameter it takes: text typed in, ready to send. Every wa.me link is built here.
@@ -111,16 +116,25 @@ def masked_account(display_name: str | None, username: str | None, email: str | 
     return name[: 2 if username else 1] + MASK + name[-1]
 
 
+def code_hash_of(master_key: bytes, code: str) -> str:
+    """How a connect code is kept and looked up: keyed, so the stored hash alone can't be
+    turned back into the code. Codes kept before bug 129 (plain SHA-256) match nothing:
+    any open at the deploy expire within CONNECT_CODE_LIFETIME, and a new code works."""
+    key = hmac.new(master_key, CODE_KEY_CONTEXT, hashlib.sha256).digest()
+    return hmac.new(key, code.encode(), hashlib.sha256).hexdigest()
+
+
 async def create_connect_code(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+    connection: AsyncConnection, master_key: bytes, user_id: uuid.UUID, now: datetime
 ) -> ConnectCode:
     """A fresh code for this person; their older code stops working."""
     await connection.execute(
         delete(whatsapp_connect_codes).where(whatsapp_connect_codes.c.expires_at <= now)
     )
-    code = await _unused_code(connection, user_id)
+    code = await _unused_code(connection, master_key, user_id)
     expires_at = now + CONNECT_CODE_LIFETIME
-    values = {"code_hash": token_hash(code), "expires_at": expires_at, "claimed_by": None}
+    code_hash = code_hash_of(master_key, code)
+    values = {"code_hash": code_hash, "expires_at": expires_at, "claimed_by": None}
     statement = insert(whatsapp_connect_codes).values(user_id=user_id, **values)
     await connection.execute(
         statement.on_conflict_do_update(index_elements=["user_id"], set_=values)
@@ -128,12 +142,12 @@ async def create_connect_code(
     return ConnectCode(code, expires_at)
 
 
-async def _unused_code(connection: AsyncConnection, user_id: uuid.UUID) -> str:
+async def _unused_code(connection: AsyncConnection, master_key: bytes, user_id: uuid.UUID) -> str:
     """A code no one else holds now: two people can't share a live code."""
     for _ in range(CODE_TRIES):
         code = f"{secrets.randbelow(10**CODE_DIGITS):0{CODE_DIGITS}d}"
         held = exists().where(
-            whatsapp_connect_codes.c.code_hash == token_hash(code),
+            whatsapp_connect_codes.c.code_hash == code_hash_of(master_key, code),
             whatsapp_connect_codes.c.user_id != user_id,
         )
         if not await connection.scalar(select(held)):
@@ -201,14 +215,14 @@ async def blocking_account(
 
 
 async def claim_connect_code(
-    connection: AsyncConnection, code: str, chat: WhatsAppChat, now: datetime
+    connection: AsyncConnection, master_key: bytes, code: str, chat: WhatsAppChat, now: datetime
 ) -> Claim:
     """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it. A chat
     still named by its number holds nothing, and is told so before the code is looked at, so
     it learns nothing about the code, which stays free for a retry."""
     if chat.whatsapp_id.endswith(PHONE_SUFFIX):
         return Claim(ClaimStatus.NO_LID)
-    found = await _live_code(connection, code, chat.whatsapp_id, now)
+    found = await _live_code(connection, code_hash_of(master_key, code), chat.whatsapp_id, now)
     if found is None:
         return Claim(ClaimStatus.UNKNOWN)
     if await is_on_another_account(connection, chat, found.user_id):
@@ -239,7 +253,7 @@ class _CodeOwner:
 
 
 async def _live_code(
-    connection: AsyncConnection, code: str, whatsapp_id: str, now: datetime
+    connection: AsyncConnection, code_hash: str, whatsapp_id: str, now: datetime
 ) -> _CodeOwner | None:
     """The account behind a live code no other chat holds; None for a wrong, used or
     expired code."""
@@ -254,7 +268,7 @@ async def _live_code(
             .join(users, users.c.user_id == whatsapp_connect_codes.c.user_id)
             .outerjoin(account_emails, account_emails.c.user_id == users.c.user_id)
             .where(
-                whatsapp_connect_codes.c.code_hash == token_hash(code),
+                whatsapp_connect_codes.c.code_hash == code_hash,
                 whatsapp_connect_codes.c.expires_at > now,
                 whatsapp_connect_codes.c.claimed_by.is_(None)
                 | (whatsapp_connect_codes.c.claimed_by == whatsapp_id),

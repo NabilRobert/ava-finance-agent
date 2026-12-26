@@ -21,7 +21,7 @@ flowchart LR
 1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
    or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
    for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp/connect.py:
-   create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
+   create_connect_code`): 6 digits, 5 minutes, one use, kept as a keyed hash (HMAC-SHA256, bug 129). The answer
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
    (`web/src/components/ui/QrCode.vue`, the `qrcode` library, loaded only then).
