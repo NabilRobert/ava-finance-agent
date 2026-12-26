@@ -191,31 +191,16 @@ export interface Business {
   membership_status: ApprovalStatus
 }
 
-export interface WaitingUser {
-  user_id: string
-  display_name: string
-  username: string | null
-  requested_at: string
-}
-
 export interface WaitingBusiness {
   business_id: string
   name: string
   requested_at: string
 }
 
-export interface WaitingMember extends WaitingUser {
-  business_id: string
-  business_name: string
-}
-
-// Since open sign-up (D78, D79) Ava sends only the new businesses; people are let in at
-// once and joiners wait for their business's owner. The other two lists stay optional
-// until the Admin page is redrawn from the sign-in boards.
+// Since open sign-up (D78, D79) Ava sends only the new businesses: people are let in at
+// once, and joiners wait for their business's owner.
 export interface Approvals {
-  users?: WaitingUser[]
   businesses: WaitingBusiness[]
-  members?: WaitingMember[]
 }
 
 // One line of a streamed answer: text pieces, then done, error, or a refusal.

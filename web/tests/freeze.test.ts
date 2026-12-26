@@ -47,7 +47,7 @@ function serve(me: Partial<Me>, people: ApprovedPerson[] = []): void {
     if (path === '/api/admin/people') return { people, required_version: 5, grace_days: 3, block_grace_days: 7 }
     if (path === '/api/admin/blocked-list') return { count: 0 }
     if (path === '/api/businesses') return { businesses: [] }
-    if (path === '/api/admin/approvals') return { users: [], businesses: [], members: [] }
+    if (path === '/api/admin/approvals') return { businesses: [] }
     return { entries: [], totals_minor_units: {}, is_truncated: false, since: '2026-01-01', months: [] }
   })
 }

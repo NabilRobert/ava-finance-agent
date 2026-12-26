@@ -1,7 +1,7 @@
-// The admin console (boards AdminPhone, DesktopAdmin and their states): who is waiting,
-// deciding them, and the people already approved with the agreement version each accepted;
-// a decision Ava couldn't take keeps its row with why and a retry; someone just approved is
-// marked in the approved list; nothing shows a count before it has loaded.
+// The admin console (boards AdminPhone, DesktopAdmin and their states): the businesses
+// waiting (D79), deciding them, and the people already let in with the agreement version
+// each accepted; a decision Ava couldn't take keeps its row with why and a retry; nothing
+// shows a count before it has loaded.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
@@ -41,33 +41,37 @@ function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {
   })
 }
 
-const BUDI_WAITING = {
-  users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '2026-12-04T10:00:00Z' }],
-  businesses: [],
-  members: [],
+const WARUNG_WAITING = {
+  businesses: [{ business_id: 'b1', name: 'Warung Budi', requested_at: '2026-12-04T10:00:00Z' }],
 }
+const NOTHING_WAITING = { businesses: [] }
 
 describe('the admin console', () => {
-  it('lists who is waiting and sends a decision', async () => {
-    const waiting = {
-      users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '2026-12-04T10:00:00Z' }],
-      businesses: [],
-      members: [],
-    }
-    serveAdmin(waiting)
+  it('lists the businesses waiting and sends a decision', async () => {
+    serveAdmin(WARUNG_WAITING)
     vi.mocked(api.postJson).mockResolvedValue({ status: 'decided' })
     const console = mount(AdminView)
     await flushPromises()
-    expect(console.text()).toContain('Budi')
+    expect(console.text()).toContain('Warung Budi')
+    expect(console.text()).toContain('1 business')
     const approve = console.findAll('button').find((button) => button.text() === 'Approve')
     await approve?.trigger('click')
     await flushPromises()
-    expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/users/u1', { approve: true })
+    expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/businesses/b1', { approve: true })
     expect(console.emitted('decided')).toHaveLength(1)
   })
 
+  it('shows no tabs for people or members, whom it no longer approves (D78, D79)', async () => {
+    serveAdmin(NOTHING_WAITING)
+    const console = mount(AdminView)
+    await flushPromises()
+    expect(console.text()).toContain('No businesses are waiting.')
+    expect(console.text()).not.toContain('Members')
+    expect(console.text()).not.toContain('join requests')
+  })
+
   it('lists the people approved with the agreement version each accepted', async () => {
-    serveAdmin({ users: [], businesses: [], members: [] }, [
+    serveAdmin(NOTHING_WAITING, [
       { ...APPROVED, user_id: 'a1', who: 'a1a1a1', is_you: true, display_name: 'Sample Admin', agreement_version: 4 },
       { ...APPROVED, user_id: 'c3', who: 'c3c3c3', agreement_version: 2 },
     ])
@@ -81,7 +85,7 @@ describe('the admin console', () => {
   })
 
   it('shows the @username of someone whose agreement lets the admin see it', async () => {
-    serveAdmin({ users: [], businesses: [], members: [] }, [
+    serveAdmin(NOTHING_WAITING, [
       { ...APPROVED, user_id: 'b2', who: 'b2b2b2', display_name: 'Budi', username: 'budi', agreement_version: 5 },
     ])
     const console = mount(AdminView)
@@ -93,7 +97,7 @@ describe('the admin console', () => {
 // Ava requires v5 (served above); later versions are corrections nobody has to accept (bug 117).
 describe('who still owes the agreement', () => {
   async function versionShown(agreementVersion: number | null) {
-    serveAdmin({ users: [], businesses: [], members: [] }, [{ ...APPROVED, agreement_version: agreementVersion }])
+    serveAdmin(NOTHING_WAITING, [{ ...APPROVED, agreement_version: agreementVersion }])
     const console = mount(AdminView)
     await flushPromises()
     return console.get('[data-test=agreement-version]')
@@ -116,7 +120,7 @@ describe('who still owes the agreement', () => {
 
 describe('a decision Ava could not take', () => {
   it('keeps the row, says why, and offers to try again', async () => {
-    serveAdmin(BUDI_WAITING)
+    serveAdmin(WARUNG_WAITING)
     vi.mocked(api.postJson).mockRejectedValue(new api.ApiError(503, 'overloaded'))
     const console = mount(AdminView)
     await flushPromises()
@@ -125,19 +129,6 @@ describe('a decision Ava could not take', () => {
     const row = console.get('[data-test=approval-failed]')
     expect(row.get('[role=alert]').text()).toContain('overloaded')
     expect(row.get('[data-test=approve]').text()).toBe('Try again')
-  })
-})
-
-describe('someone just approved', () => {
-  it('is marked in the approved list', async () => {
-    serveAdmin(BUDI_WAITING)
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'decided' })
-    const console = mount(AdminView)
-    await flushPromises()
-    serveAdmin({ users: [], businesses: [], members: [] }, [{ ...APPROVED, user_id: 'u1', who: 'u1u1u1' }])
-    await console.get('[data-test=approve]').trigger('click')
-    await flushPromises()
-    expect(console.find('[data-test=approved-people] .ok-mark').exists()).toBe(true)
   })
 })
 
