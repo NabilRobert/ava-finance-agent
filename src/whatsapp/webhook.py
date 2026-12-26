@@ -67,18 +67,20 @@ async def _reply_to(context: ChatContext, message: IncomingMessage) -> None:
         # Sent inside the lock too, so one chat's replies come in the order of its messages.
         async with context.state.one_at_a_time(sender.whatsapp_id):
             answers = await conversation.handle(context, message, sender)
-            await _send(context, sender, answers)
+            await send_replies(context, sender, answers)
     except BaseException:  # cancelled too: it wasn't answered, so the retry must be
         context.state.forget_seen(message.message_id)
         raise
 
 
-async def _send(context: ChatContext, sender: Sender, answers: list[str]) -> None:
+async def send_replies(context: ChatContext, sender: Sender, answers: list[str]) -> None:
     """Sends the replies; a failure is logged, not raised, so WAHA doesn't send the message
     again for Ava to repeat what it already saved."""
+    pace = context.limits.replies
+    is_first_turn = pace.is_first_turn(sender.reply_to)
     try:
         for text in answers:
-            await context.limits.replies.wait_for_room(sender.reply_to)
+            await pace.wait_for_room(sender.reply_to, is_first_turn)
             await context.gateway.send_text(sender.reply_to, text)
     except Exception as error:  # any send failure is reported the same way, by type alone
         log.error("whatsapp_reply_failed error_type=%s", type(error).__name__)

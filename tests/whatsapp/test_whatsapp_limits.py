@@ -5,8 +5,13 @@ for a new chat's first reply; strangers get half too, not the bot's Telegram num
 import asyncio
 import contextlib
 
+import httpx
 import pytest
 
+from ava_client import AvaClient
+from whatsapp import webhook
+from whatsapp.context import ChatContext
+from whatsapp.gateway import Sender
 from whatsapp.limits import (
     ALL_STRANGERS,
     CHAT_SHARE_PER_MINUTE,
@@ -15,6 +20,9 @@ from whatsapp.limits import (
     ChatLimits,
     ReplyPace,
 )
+
+from ..support.ava_client import CALLER_KEY
+from ..support.whatsapp_fixtures import FakeWaha, gateway_for
 
 # A flood that just fits one chat's share of the minute: the minute's windows run on real
 # time, so one more would make the test wait a real minute.
@@ -45,10 +53,15 @@ def _chat(number: int) -> str:
     return f"chat-{number}@lid"
 
 
+async def _reply(pace: ReplyPace, chat_id: str) -> None:
+    """One reply that is a whole turn, as most are."""
+    await pace.wait_for_room(chat_id, pace.is_first_turn(chat_id))
+
+
 async def test_replies_under_the_pace_go_at_once() -> None:
     pace = ReplyPace()
     for number in range(REPLIES_PER_MINUTE):
-        await pace.wait_for_room(_chat(number))
+        await _reply(pace, _chat(number))
 
 
 async def test_the_reply_past_the_pace_waits_for_the_minute_to_open() -> None:
@@ -60,9 +73,9 @@ async def test_the_reply_past_the_pace_waits_for_the_minute_to_open() -> None:
 
     pace = ReplyPace(sleep=sleep)
     for number in range(REPLIES_PER_MINUTE):
-        await pace.wait_for_room(_chat(number))
+        await _reply(pace, _chat(number))
     with pytest.raises(Waited):
-        await pace.wait_for_room(_chat(REPLIES_PER_MINUTE))
+        await _reply(pace, _chat(REPLIES_PER_MINUTE))
     assert 55 < waits[0] <= 60
 
 
@@ -70,7 +83,7 @@ async def test_replies_to_one_chat_go_a_second_apart() -> None:
     clock = FakeClock()
     pace = ReplyPace(sleep=clock.sleep, clock=clock)
     for _ in range(3):
-        await pace.wait_for_room(_chat(1))
+        await _reply(pace, _chat(1))
     assert clock.waits == [CHAT_WINDOW_SECONDS, CHAT_WINDOW_SECONDS]
 
 
@@ -84,11 +97,11 @@ async def test_one_chats_flood_does_not_hold_up_another_chats_reply() -> None:
 
     async def flood() -> None:
         for _ in range(FLOOD_REPLIES):
-            await pace.wait_for_room(_chat(1))
+            await _reply(pace, _chat(1))
             sent.append("flood")
 
     async def other() -> None:
-        await pace.wait_for_room(_chat(2))
+        await _reply(pace, _chat(2))
         sent.append("other")
 
     await asyncio.gather(flood(), other())
@@ -110,11 +123,29 @@ async def test_a_chat_past_its_share_of_the_minute_waits_and_another_chat_goes_a
 
     pace = ReplyPace(sleep=sleep, clock=clock)
     for _ in range(CHAT_SHARE_PER_MINUTE):
-        await pace.wait_for_room(_chat(1))
+        await _reply(pace, _chat(1))
     with pytest.raises(Waited):
-        await pace.wait_for_room(_chat(1))  # past its share: waits for its own minute
-    await pace.wait_for_room(_chat(2))  # the shared minute still has room
+        await _reply(pace, _chat(1))  # past its share: waits for its own minute
+    await _reply(pace, _chat(2))  # the shared minute still has room
     assert refused == ["waited"]
+
+
+def _pace_that_refuses_a_minutes_wait() -> ReplyPace:
+    clock = FakeClock()
+
+    async def sleep(seconds: float) -> None:
+        if seconds > CHAT_WINDOW_SECONDS:  # a wait for a minute's window, not the second's
+            raise Waited
+        await clock.sleep(seconds)
+
+    return ReplyPace(sleep=sleep, clock=clock)
+
+
+async def _send_until_each_share_is_used(pace: ReplyPace, busy_chats: int) -> None:
+    for number in range(busy_chats):
+        with contextlib.suppress(Waited):  # each sends until its share is used
+            for _ in range(CHAT_SHARE_PER_MINUTE):
+                await _reply(pace, _chat(number))
 
 
 @pytest.mark.parametrize("busy_chats", [2, 4])
@@ -123,20 +154,39 @@ async def test_busy_chats_together_leave_room_and_a_new_chat_still_gets_a_reply(
 ) -> None:
     """Two chats at their full share used to fill the minute between them, so everyone else
     waited for it (bug 127). Their later replies leave the minute's last places to first
-    replies, however many chats are busy."""
-    clock = FakeClock()
+    turns, however many chats are busy."""
+    pace = _pace_that_refuses_a_minutes_wait()
+    await _send_until_each_share_is_used(pace, busy_chats)
+    await _reply(pace, _chat(busy_chats))  # goes at once: no Waited
 
-    async def sleep(seconds: float) -> None:
-        if seconds > CHAT_WINDOW_SECONDS:  # a wait for a minute's window, not the second's
-            raise Waited
-        await clock.sleep(seconds)
 
-    pace = ReplyPace(sleep=sleep, clock=clock)
-    for number in range(busy_chats):
-        with contextlib.suppress(Waited):  # each sends until its share is used
-            for _ in range(CHAT_SHARE_PER_MINUTE):
-                await pace.wait_for_room(_chat(number))
-    await pace.wait_for_room(_chat(busy_chats))  # goes at once: no Waited
+async def test_a_new_chats_whole_first_turn_uses_the_kept_places() -> None:
+    """A first turn of two replies (an answer and its warning) used to send its first and
+    hold the second for a minute behind busy chats: only a turn's first reply counted as
+    first (review of #132)."""
+    pace = _pace_that_refuses_a_minutes_wait()
+    await _send_until_each_share_is_used(pace, 2)
+    newcomer = _chat(2)
+    is_first_turn = pace.is_first_turn(newcomer)
+    for _ in range(2):
+        await pace.wait_for_room(newcomer, is_first_turn)  # both go at once: no Waited
+
+
+async def test_the_webhook_sends_a_new_chats_whole_first_turn_behind_busy_chats() -> None:
+    """The service decides "first turn" once, before the turn's replies (webhook.send_replies)."""
+    pace = _pace_that_refuses_a_minutes_wait()
+    await _send_until_each_share_is_used(pace, 2)
+    waha = FakeWaha()
+    async with httpx.AsyncClient() as http:
+        context = ChatContext(
+            AvaClient(http, CALLER_KEY, "whatsapp"),
+            gateway_for(waha),
+            "http://web",
+            limits=ChatLimits(replies=pace),
+        )
+        newcomer = _chat(2)
+        await webhook.send_replies(context, Sender(newcomer, None, newcomer), ["answer", "warning"])
+    assert waha.texts == ["answer", "warning"]
 
 
 def test_the_hours_too_many_notice_is_kept_while_the_strangers_share_is_full() -> None:

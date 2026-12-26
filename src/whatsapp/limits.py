@@ -14,8 +14,9 @@ had before D67 moved Telegram to Telegram's own limits:
 - a chat's later replies in a minute never take the minute's last few places
   (KEPT_FOR_FIRST_REPLIES): two chats at their share would fill the minute between them,
   and so would any number of busy chats, leaving everyone else waiting (bug 127). Those
-  places are kept for the first reply of a chat with none in the minute, so a new person
-  still hears back however many chats are busy. Telegram has no such hole: a chat there
+  places are kept for the replies of a chat's first turn in the minute (an answer and its
+  warning, say), decided once per turn (is_first_turn), so a new person still hears all of
+  it however many chats are busy. Telegram has no such hole: a chat there
   gets 1 reply a second of the 25 everyone shares (D67), so it takes 25 busy chats;
 - a chat no account has connected gets at most 3 replies per 10 minutes (the bot's
   NewcomerLimit), and all of them together half the replies, then silence;
@@ -80,17 +81,19 @@ class ReplyPace:
     def __post_init__(self) -> None:
         self.chats = ChatWindows(REPLIES_PER_CHAT, CHAT_WINDOW_SECONDS, self.clock, self.sleep)
 
-    async def wait_for_room(self, chat_id: str) -> None:
-        """`chat_id` is where the reply goes (the sender's reply_to)."""
-        async with self.chats.turn(chat_id):
-            is_later_reply = self._has_replied_this_minute(chat_id)
-            await self._wait_for(CHAT_SHARE, ("chat", chat_id))
-            kept_free = KEPT_FOR_FIRST_REPLIES if is_later_reply else 0
-            await self._wait_for(REPLIES, ("replies",), kept_free)
-
-    def _has_replied_this_minute(self, chat_id: str) -> bool:
+    def is_first_turn(self, chat_id: str) -> bool:
+        """Whether the chat has had no reply this minute: asked once before a turn's replies,
+        so all of them, not only the first, may use the places kept for first turns."""
         share = self.limiter.get_window_stats(CHAT_SHARE, "chat", chat_id)
-        return share.remaining < CHAT_SHARE_PER_MINUTE
+        return share.remaining == CHAT_SHARE_PER_MINUTE
+
+    async def wait_for_room(self, chat_id: str, is_first_turn: bool) -> None:
+        """`chat_id` is where the reply goes (the sender's reply_to); `is_first_turn` is what
+        is_first_turn said before the turn's first reply."""
+        async with self.chats.turn(chat_id):
+            await self._wait_for(CHAT_SHARE, ("chat", chat_id))
+            kept_free = 0 if is_first_turn else KEPT_FOR_FIRST_REPLIES
+            await self._wait_for(REPLIES, ("replies",), kept_free)
 
     async def _wait_for(
         self, window: RateLimitItem, keys: tuple[str, ...], kept_free: int = 0
