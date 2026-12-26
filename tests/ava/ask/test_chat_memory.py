@@ -172,7 +172,9 @@ def test_the_judge_reads_a_follow_up_with_its_earlier_turns() -> None:
     assert for_the_judge([], "dan bulan lalu?") == "dan bulan lalu?"
 
 
-JAPANESE_TURN = "今日の支出を確認したいです。" * 70  # about 1,000 characters, no spaces
+# 1,050 characters with no spaces, a token each: a little over 1,000 tokens a turn. At 980
+# it passed only while "。" counted twice, as a word and a character (bug 127).
+JAPANESE_TURN = "今日の支出を確認したいです。" * 75
 
 
 def test_memory_counts_japanese_about_a_token_a_character() -> None:
