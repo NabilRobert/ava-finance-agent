@@ -53,9 +53,20 @@ class WaitingPhotos[Photo]:
         """The photo for this shown draft when it is the named wait, within the wait's time;
         None otherwise. Any shown draft ends the person's wait in Ava, so the photo goes
         either way."""
-        waiting = self.kept.pop(user_id, None)
-        if waiting is None or str(draft.get("draft_id")) != waiting.draft_id:
-            return None
-        if now - waiting.kept_at >= NAME_WAIT_SECONDS:
-            return None
-        return waiting.photo
+        return _photo_for(self.kept.pop(user_id, None), draft, now)
+
+    def holds_for(self, user_id: str, draft: Mapping[str, object], now: float) -> bool:
+        """Whether take_for would hand this draft a photo, leaving it kept."""
+        return _photo_for(self.kept.get(user_id), draft, now) is not None
+
+
+def _photo_for[Photo](
+    waiting: WaitingPhoto[Photo] | None, draft: Mapping[str, object], now: float
+) -> Photo | None:
+    """The kept photo when it waits for this draft and its wait hasn't run out; else None.
+    `waiting` None: the person has no photo kept."""
+    if waiting is None or str(draft.get("draft_id")) != waiting.draft_id:
+        return None
+    if now - waiting.kept_at >= NAME_WAIT_SECONDS:
+        return None
+    return waiting.photo

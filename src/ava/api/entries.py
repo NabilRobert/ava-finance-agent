@@ -77,6 +77,8 @@ def first_of_month_back(today: date, months: int) -> date:
 class DraftBody(MessageFields):
     user_id: uuid.UUID
     channel: ChatChannel | None = None  # where it was written; None: not in the Ask thread
+    # A photo came with the message and the front end keeps it until a bare amount is named.
+    has_photo: bool = False
 
 
 class EntryFilter(EntryFilterFields):
@@ -109,7 +111,9 @@ async def draft_from_message(
 ) -> JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
-    draft_request = DraftRequest(admission, body.text, body.direction, body.channel)
+    draft_request = DraftRequest(
+        admission, body.text, body.direction, body.channel, has_photo=body.has_photo
+    )
     result = await draft_entry(
         state.engine, draft_request, state.keys.caller_key, categorising_of(state)
     )

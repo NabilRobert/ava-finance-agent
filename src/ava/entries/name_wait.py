@@ -91,11 +91,16 @@ type WaitNote = NameAsked | WaitCancelled
 CANCELLED: Final[WaitCancelled] = {"status": "name_cancelled"}
 
 
-def wait_changes(admission: Admission, is_currency_implied: bool) -> StoredChanges:
+def wait_changes(admission: Admission, is_currency_implied: bool, has_photo: bool) -> StoredChanges:
     """A waiting draft's `changes`: whether "25rb" had no currency mark, for D39's question
-    once named, and where the bare amount's answer is kept, to update when the wait ends."""
+    once named; where the bare amount's answer is kept, to update when the wait ends; and
+    whether a photo waits with it. Only a marker: the photo itself stays in the front end's
+    memory, which a restart empties, so the named answer says it waited (_named)."""
     answer_key = stored_key(admission, RequestKind.DRAFT)
-    return {"is_currency_implied": is_currency_implied, "answer_key": answer_key}
+    changes: StoredChanges = {"is_currency_implied": is_currency_implied, "answer_key": answer_key}
+    if has_photo:
+        changes["has_photo"] = True
+    return changes
 
 
 def _is_waiting() -> ColumnElement[bool]:
@@ -246,7 +251,7 @@ async def _named(
     category = await choose_category(connection, recorder, entry, categorising)
     occurred_on, occurred_time = await _when_named(connection, admission, waiting, reading)
     # The draft now belongs to this request, the one that made it whole: its grades follow.
-    # Its `changes` held only the wait's currency flag, never a change of the person's.
+    # Its `changes` held only the wait's own flags, never a change of the person's.
     named = replace(
         waiting,
         request_id=recorder.request_id,
@@ -264,6 +269,8 @@ async def _named(
         **shown,
         "confirm_currency": await _confirms_currency(connection, admission, waiting),
     }
+    if (waiting.changes or {}).get("has_photo", False):
+        answer["photo_was_waiting"] = True  # kept in the restated answer too, for a repeat
     await _restate_answer(connection, waiting.request_id, waiting.changes, answer)
     return answer
 
