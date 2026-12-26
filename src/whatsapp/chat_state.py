@@ -146,6 +146,8 @@ class ChatState:
     # A photo whose caption was only an amount, with its wait's draft id, until that amount
     # is named (D112, bot/waiting_photos.py).
     waiting_photos: WaitingPhotos[Photo] = field(default_factory=WaitingPhotos[Photo])
+    # When Yosan last asked each person what a bare amount was for (D112, name_wait.py).
+    names_asked: dict[str, float] = field(default_factory=dict[str, float])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)

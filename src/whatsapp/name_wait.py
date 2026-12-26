@@ -12,7 +12,9 @@ from typing import Final
 
 from ava_client import JsonObject
 from bot import replies
-from whatsapp.chat_state import Photo
+from bot.people import keep_newest
+from bot.waiting_photos import NAME_WAIT_SECONDS, is_shown
+from whatsapp.chat_state import MAX_PEOPLE, Photo
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.words import Word
 
@@ -53,9 +55,13 @@ def reply_to_wait(
     status = draft.get("status")
     if status == "name_cancelled":
         context.state.waiting_photos.drop(user_id)
+        forget_name_asked(context, user_id)
         return [voice.bot.name_wait_cancelled]
     if status != "needs_name":
+        if is_shown(draft):  # named, or replaced by a whole entry: Ava's wait is over
+            forget_name_asked(context, user_id)
         return None
+    keep_newest(context.state.names_asked, user_id, context.state.clock(), MAX_PEOPLE)
     context.state.take_draft(user_id)
     context.state.forget_edit(user_id)
     if sent.photo is None:
@@ -83,5 +89,23 @@ async def cancel_in_ava(context: ChatContext, user_id: str, voice: Voice, key: s
     or on another channel, so Ava is asked to end it; drafts.drop words its answer. `key` is
     the message's own, so WAHA's retry gets "cancelled" again, not "nothing open"."""
     context.state.waiting_photos.drop(user_id)
+    forget_name_asked(context, user_id)
     cancel = voice.word(Word.CANCEL)
     return await context.client.draft(user_id, cancel, CHANNEL, idempotency_key=key)
+
+
+def is_name_asked(context: ChatContext, user_id: str) -> bool:
+    """Whether Yosan asked this person for an amount's name within Ava's wait. A restart
+    forgets it: "ubah" then gets the usual "nothing open", and the wait still holds."""
+    asked_at = context.state.names_asked.get(user_id)
+    return asked_at is not None and context.state.clock() - asked_at < NAME_WAIT_SECONDS
+
+
+def forget_name_asked(context: ChatContext, user_id: str) -> None:
+    context.state.names_asked.pop(user_id, None)
+
+
+def name_hint(voice: Voice) -> str:
+    """ "ubah" or "ya" while an amount waits for its name: no card yet, so how to name it,
+    and "batal" as the way out."""
+    return voice.own.name_still_waiting.format(cancel=voice.word(Word.CANCEL))

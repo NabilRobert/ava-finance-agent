@@ -27,6 +27,8 @@ class WhatsAppLines:
     draft_words: str  # under a draft's card: {yes} {edit} {cancel}
     pick_amount: str  # under "which amount?": the numbered amounts follow
     nothing_open: str
+    # "ubah" or "ya" while a bare amount waits for its name (D112): {cancel}
+    name_still_waiting: str
     connect_ask: str  # {account} {yes}
     connect_unknown: str
     # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
@@ -52,6 +54,10 @@ ID: Final = WhatsAppLines(
     draft_words=("Balas *{yes}* untuk simpan, *{edit}* untuk mengubah, *{cancel}* untuk batal."),
     pick_amount="Balas dengan nomornya:",
     nothing_open="Tidak ada draf yang menunggu. Tulis catatannya, misalnya kopi 35rb.",
+    name_still_waiting=(
+        "Belum ada draf: jumlahnya masih menunggu nama. Balas namanya, misalnya *kopi*,"
+        " atau *{cancel}* untuk membuangnya."
+    ),
     connect_ask="Hubungkan WhatsApp ini ke akun Yosan {account}? Balas *{yes}*.",
     connect_unknown=(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
@@ -83,6 +89,10 @@ EN: Final = WhatsAppLines(
     draft_words="Reply *{yes}* to save, *{edit}* to change it, *{cancel}* to drop it.",
     pick_amount="Reply with its number:",
     nothing_open="No draft is waiting. Write the entry, for example kopi 35rb.",
+    name_still_waiting=(
+        "No draft yet: the amount is still waiting for its name. Reply with the name, for"
+        " example *kopi*, or *{cancel}* to drop it."
+    ),
     connect_ask="Connect this WhatsApp to the Yosan account {account}? Reply *{yes}*.",
     connect_unknown=(
         "That code is wrong or expired. Make a new one on Yosan's web app "
@@ -113,6 +123,10 @@ JA: Final = WhatsAppLines(
     draft_words="保存は *{yes}*、変更は *{edit}*、取り消しは *{cancel}* と返信してください。",
     pick_amount="番号で返信してください：",
     nothing_open="待っている下書きはありません。「kopi 35rb」のように書いてください。",
+    name_still_waiting=(
+        "まだ下書きはありません。金額が名前を待っています。「*kopi*」のように名前を返信するか、"
+        "*{cancel}* で取り消してください。"
+    ),
     connect_ask=(
         "このWhatsAppをYosanのアカウント {account} につなぎますか？ *{yes}* と返信してください。"
     ),
