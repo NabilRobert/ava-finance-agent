@@ -4756,7 +4756,10 @@ for `bot/holding_answers.py` and `bot/own_kinds.py`. Only WhatsApp's own instruc
 - **One switch.** WhatsApp reads `BOT_ASSETS_OPEN`, so assets open on both chats together.
   While it is off, "aset" gets help.
 - **"ya", "ubah" and "batal" mean the newest draft,** a holding's or an entry's. The line
-  naming a replaced draft (D116) covers both kinds.
+  naming a replaced draft (D116) covers both kinds. A replaced holding's draft is also dropped in Ava (bug 148): holding drafts are
+  kept until saved or dropped, and once replaced nothing on WhatsApp can reach one, so it
+  would keep its name and amount for good. One left open when the service restarts still
+  stays; it can't be reached either.
 - **A question can always be left.** "batal" ends it, any other message is read as usual, and
   it runs out after 10 minutes. "Which holding?" has no end of its own: it belongs to the
   draft, and "ya" asks again rather than save a second holding of the same name.

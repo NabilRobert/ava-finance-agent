@@ -18,6 +18,10 @@ The line must never say something false:
 - when Ava can't say within LOOKUP_SECONDS, the card goes without the line: no line beats a
   false one. Nothing is asked when nothing was replaced.
 
+A replaced holding's draft is dropped in Ava too (bug 148). Entry drafts run out after 7 days,
+but holding drafts are kept until saved or dropped (v9), and once another draft takes its
+place no "ya" or "batal" here can reach it: it would keep its name and amount for good.
+
 Resending only the text of a draft with a receipt photo would lose the photo, so that line
 asks for the photo again, with its caption.
 """
@@ -26,10 +30,11 @@ import asyncio
 import logging
 from typing import Final
 
+from ava_client.holdings import Holdings
 from bot import replies
 from whatsapp.asset_state import OpenHolding
 from whatsapp.chat_state import OpenDraft
-from whatsapp.context import ChatContext, Voice
+from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.name_wait import without_formatting_marks
 
 MAX_NAME_CHARS: Final = 40  # a long name would bury the new card under the notice
@@ -52,8 +57,10 @@ async def noted(
     took its place and Ava says it is still unsaved."""
     if older is None or not texts or not _is_replaced(context, user_id, older):
         return texts
-    if isinstance(older, OpenHolding) and older.amount is None:
-        return texts  # its card asked to write it again: nothing was lost
+    if isinstance(older, OpenHolding):
+        await _drop_in_ava(context, user_id, older)
+        if older.amount is None:
+            return texts  # its card asked to write it again: nothing was lost
     if not await _is_unsaved(context, user_id, older.draft_id):
         return texts
     return [f"{replaced_line(older, voice)}\n\n{texts[0]}", *texts[1:]]
@@ -64,6 +71,16 @@ def _is_replaced(context: ChatContext, user_id: str, older: OpenDraft | OpenHold
     amount's name question took it."""
     now_open = context.state.newest_draft(user_id)
     return now_open is None or now_open.draft_id != older.draft_id
+
+
+async def _drop_in_ava(context: ChatContext, user_id: str, older: OpenHolding) -> None:
+    """Drops the replaced holding's draft in Ava. A failure leaves it there, logged by its type
+    alone: the new card still goes."""
+    try:
+        async with asyncio.timeout(LOOKUP_SECONDS):
+            await Holdings(context.client, CHANNEL).discard(user_id, older.draft_id)
+    except Exception as error:  # any failure only leaves the draft, logged the same way
+        logger.warning("whatsapp_holding_discard_failed error_type=%s", type(error).__name__)
 
 
 async def _is_unsaved(context: ChatContext, user_id: str, draft_id: str) -> bool:
