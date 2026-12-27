@@ -37,10 +37,10 @@ bike repair
 bicycle
 bike
 scooter
-motorbike
 motorcycle
-car
 car rental
 rental car
 transportation
 travel card
+# Left out alone: "car", "motorbike" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

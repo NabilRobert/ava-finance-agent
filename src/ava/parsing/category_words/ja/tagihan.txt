@@ -28,7 +28,6 @@
 所得税
 自動車税
 固定資産税
-ローン
 ローン返済
 住宅ローン
 返済
@@ -43,3 +42,5 @@
 やちん
 でんきだい
 すいどうだい
+# Left out alone: "ローン" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

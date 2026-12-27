@@ -23,7 +23,7 @@ async def _budget_worth_calls(databases: Databases, calls: int) -> float:
     """A monthly budget whose slice today is worth `calls` categorising calls."""
     someone = await add_person(databases.app)
     async with ava_client(databases.app, services_for(FakeCategoriser())) as client:
-        await draft_entry(client, someone, "zqx gadget 10rb")  # learn what one call costs
+        await draft_entry(client, someone, "zqx qwv 10rb")  # learn what one call costs
     async with databases.owner.connect() as connection:
         one_call = await connection.scalar(
             select(steps.c.estimated_cost_microusd).where(steps.c.step_kind == StepKind.CATEGORISE)
@@ -40,7 +40,7 @@ async def test_one_person_s_entries_stop_at_their_share_and_others_can_still_ask
     heavy, someone_else = await add_person(databases.app), await add_person(databases.app)
     model = FakeCategoriser()
     async with ava_client(databases.app, services_for(model, budget_usd)) as client:
-        drafts = [await draft_entry(client, heavy, f"zqx gadget{n} 10rb") for n in range(7)]
+        drafts = [await draft_entry(client, heavy, f"zqx qwv{n} 10rb") for n in range(7)]
     assert len(model.asked) <= SLICE_IN_CALLS * 0.25 + 1  # stopped at the share
     assert drafts[-1]["category"] == "Lainnya"  # past it: no model call, the entry still saves
     async with databases.owner.connect() as connection:

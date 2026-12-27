@@ -22,8 +22,6 @@ cicilan
 angsuran
 kredit motor
 kredit mobil
-kpr
-paylater
 bpjs
 asuransi
 premi asuransi
@@ -39,6 +37,7 @@ uang sampah
 iuran keamanan
 ipl
 tagihan kartu kredit
-kartu kredit
 tv kabel
 telepon rumah
+# Left out alone: "paylater", "kpr", "kartu kredit" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

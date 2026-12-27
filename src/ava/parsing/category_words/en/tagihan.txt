@@ -13,7 +13,6 @@ data plan
 rent
 monthly rent
 mortgage
-loan
 car loan
 loan payment
 installment
@@ -34,3 +33,5 @@ utility bill
 council tax
 cable tv
 wi-fi
+# Left out alone: "loan" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

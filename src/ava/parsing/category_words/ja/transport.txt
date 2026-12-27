@@ -33,10 +33,8 @@ icカード
 レンタカー
 カーシェア
 車検
-車
 自転車
 自転車修理
-バイク
 洗車
 オイル交換
 タイヤ
@@ -44,3 +42,5 @@ icカード
 運賃
 でんしゃ
 こうつうひ
+# Left out alone: "車", "バイク" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

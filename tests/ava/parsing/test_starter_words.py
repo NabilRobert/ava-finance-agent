@@ -9,9 +9,15 @@ from pathlib import Path
 import pytest
 
 from ava.parsing import category_words, starter_words
+from ava.parsing.holding_words import HOLDING_KINDS, PLAIN_HOLDING_KINDS
 from ava.parsing.keywords import COMMAND_WORDS, DEFAULT_SPENDING_CATEGORY, SPENDING_CATEGORIES
 from ava.parsing.name_matching import fold_name, head_of, phrase_in_name
-from ava.parsing.starter_words import STARTER_PHRASES, load_starter_phrases, starter_category
+from ava.parsing.starter_words import (
+    ALL_STARTER_PHRASES,
+    STARTER_PHRASES,
+    load_starter_phrases,
+    starter_category,
+)
 
 WORDS_FOLDER = Path(category_words.__file__).parent
 MAX_LINES_PER_FILE = 300  # the repo's file size limit holds for data too
@@ -140,9 +146,23 @@ def test_the_thing_after_japanese_no_decides() -> None:
 
 
 def test_the_whole_name_decides_when_its_head_names_nothing() -> None:
-    assert starter_category("gas for the car") == "Transport"
+    assert starter_category("gas for the scooter") == "Transport"
 
 
 def test_a_name_starting_with_a_place_word_has_no_head() -> None:
     assert head_of("di indomaret") is None
     assert head_of("のり弁") is None
+
+
+# Spending words before D123 too, so a person's own kind named like one was already hidden.
+SPENDING_BEFORE_THE_LISTS = {"motor", "mobil", "cicilan"}
+
+
+def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
+    """An own kind named like a spending word is dropped by the holdings reader (K9b), so
+    a phrase such as "kpr" or "kartu kredit" would stop someone's own "KPR" being read."""
+    holding_words: set[str] = set()
+    for _, _, words in (*HOLDING_KINDS, *PLAIN_HOLDING_KINDS):
+        holding_words.update(fold_name(word) for word in words)
+    clashes = holding_words & set(ALL_STARTER_PHRASES)
+    assert clashes <= SPENDING_BEFORE_THE_LISTS
