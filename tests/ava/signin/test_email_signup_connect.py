@@ -1,5 +1,6 @@
 """After a web sign-up (D94): Connect Telegram lets the pending account in, a Telegram on
-the blocked list (D91) can't connect, and an account that never connects a chat is deleted
+the blocked list (D91) can't connect, an account with a WhatsApp gets no Telegram (bug 138c),
+and an account that never connects a chat is deleted
 by the daily purge after 7 days."""
 
 import time
@@ -22,6 +23,8 @@ from ...conftest import Databases
 from ...support.ava_client import headers
 from ...support.blocked_people import list_telegram_as_blocked
 from ...support.web_harness import ava_http
+from ...support.whatsapp_fixtures import new_lid
+from ...support.whatsapp_people import connect_directly, connected_person
 
 EMAIL = "dewi@example.com"
 TELEGRAM_ID = 5151
@@ -106,3 +109,32 @@ async def test_a_connected_web_sign_up_is_kept_after_7_days(
     await _claim_and_confirm(ava, user_id)
     await purge_expired(databases.owner, datetime.now(UTC) + A_DAY_AFTER_THE_LIFETIME)
     assert await _account(databases, user_id) == (TELEGRAM_ID, "approved")
+
+
+async def test_an_account_with_a_whatsapp_gets_no_telegram_connect_link(
+    ava: httpx.AsyncClient, databases: Databases
+) -> None:
+    """Bug 138c: a web session alone gave a WhatsApp-only account a Telegram, so a new
+    number then moved in without the old one's say-so."""
+    user_id, _ = await connected_person(databases.app, telegram_user_id=None)
+    link = await ava.post(f"/v1/people/{user_id}/chat-connect", headers=headers())
+    assert link.status_code == 409
+    assert "WhatsApp" in link.json()["detail"]
+    assert await _account(databases, user_id) == (None, "approved")
+
+
+async def test_a_whatsapp_connected_after_the_link_refuses_the_telegram_yes(
+    ava: httpx.AsyncClient, databases: Databases
+) -> None:
+    user_id = await _signed_up(ava)
+    link = await ava.post(f"/v1/people/{user_id}/chat-connect", headers=headers())
+    await connect_directly(databases.app, user_id, new_lid())  # its "YA" came first
+    who = {"token": link.json()["token"], "telegram_user_id": TELEGRAM_ID}
+    await ava.post("/v1/chat-connect/claim", json=who, headers=headers())
+    confirm = {**who, "approve": True, "display_name": "Dewi"}
+    confirmed = await ava.post("/v1/chat-connect/confirm", json=confirm, headers=headers())
+    assert confirmed.status_code == 410
+    assert confirmed.json()["detail"]["reason"] == "has_whatsapp"
+    telegram = select(users.c.telegram_user_id).where(users.c.user_id == user_id)
+    async with databases.owner.connect() as connection:
+        assert await connection.scalar(telegram) is None

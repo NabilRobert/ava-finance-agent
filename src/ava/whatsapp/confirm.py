@@ -67,6 +67,11 @@ async def confirm_connect(
     if not is_current or not await _may_join(connection, chat, claimed.user_id, is_newcomer):
         await _use_up_code(connection, claimed.user_id)
         return None
+    # Locked as a Telegram "Yes" locks it (ava/signin/chat_connect.py), so the two at once
+    # can't both find the account with no chat (bug 138c).
+    await connection.execute(
+        select(users.c.user_id).where(users.c.user_id == claimed.user_id).with_for_update()
+    )
     if await needs_old_chat(connection, claimed.user_id, chat):
         await hold_move(connection, claimed.user_id, now)  # the code stays for the old chat
         return MoveHeld(claimed.user_id)

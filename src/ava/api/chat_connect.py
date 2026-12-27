@@ -36,6 +36,7 @@ from ava.signin.chat_connect import (
     Claim,
     Refusal,
     TelegramAccount,
+    TokenRefusal,
     claim_connect_token,
     confirm_connect,
     create_connect_token,
@@ -52,6 +53,16 @@ REFUSALS = {
         "this Telegram already has its own Yosan account: sign in with Telegram instead",
     ),
     Refusal.BLOCKED: (403, "this Telegram can't connect to Yosan"),
+    Refusal.HAS_WHATSAPP: (
+        410,
+        "this account connected a WhatsApp meanwhile: it carries on there, without Telegram",
+    ),
+}
+TOKEN_REFUSALS = {
+    TokenRefusal.HAS_TELEGRAM: "this account already has a Telegram",
+    TokenRefusal.HAS_WHATSAPP: (
+        "this account has a WhatsApp, which stays its chat: Telegram isn't connected to it"
+    ),
 }
 NOT_A_SIGNUP = "only a sign-up that hasn't connected a chat can be cancelled: sign out instead"
 
@@ -77,8 +88,8 @@ async def new_connect_token(request: Request, user_id: uuid.UUID) -> ConnectToke
     state = state_of(request)
     async with state.engine.begin() as connection:
         token = await create_connect_token(connection, user_id, datetime.now(UTC))
-    if token is None:
-        raise HTTPException(status_code=409, detail="this account already has a Telegram")
+    if isinstance(token, TokenRefusal):
+        raise HTTPException(status_code=409, detail=TOKEN_REFUSALS[token])
     return ConnectTokenResponse(token=token, minutes=CONNECT_LIFETIME // timedelta(minutes=1))
 
 

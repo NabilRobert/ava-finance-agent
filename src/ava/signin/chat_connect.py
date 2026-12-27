@@ -7,7 +7,10 @@
    is gone.
 
 A token works for 5 minutes, once, and a new one replaces the old. A Telegram that already
-has its own Yosan account is refused: there is no account merging in 2.2. Only the hash
+has its own Yosan account is refused: there is no account merging in 2.2. So is an account
+with a WhatsApp (bug 138c, D118): a web session alone, perhaps an intruder's, would give it
+a Telegram, which ends the old WhatsApp's say-so over a move and its notices. No page
+offers it; only a sign-up with no chat sees Connect Telegram. Only the hash
 of the token is kept, as with the /web link (192 random bits, so a plain hash is enough).
 """
 
@@ -24,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.account_tables import account_emails, chat_connect_codes
 from ava.content.tables import users
+from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.businesses import token_hash
 from ava.signin.email_address import masked_email
@@ -36,6 +40,14 @@ class Refusal(StrEnum):
     GONE = "gone"  # unknown, used, expired, or claimed by another Telegram
     HAS_ACCOUNT = "has_account"  # this Telegram already has its own Yosan account
     BLOCKED = "blocked"  # this Telegram belonged to a blocked person (D91, D94)
+    HAS_WHATSAPP = "has_whatsapp"  # the account connected a WhatsApp after the token (138c)
+
+
+class TokenRefusal(StrEnum):
+    """Why an account gets no connect token."""
+
+    HAS_TELEGRAM = "has_telegram"
+    HAS_WHATSAPP = "has_whatsapp"  # bug 138c
 
 
 @dataclass(frozen=True)
@@ -59,13 +71,15 @@ class Connected:
 
 async def create_connect_token(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
-) -> str | None:
-    """A fresh token for this account; None when it already has a Telegram."""
+) -> str | TokenRefusal:
+    """A fresh token for this account, or why it gets none."""
     has_telegram = await connection.scalar(
         select(exists().where(users.c.user_id == user_id, users.c.telegram_user_id.is_not(None)))
     )
     if has_telegram:
-        return None
+        return TokenRefusal.HAS_TELEGRAM
+    if await _has_whatsapp(connection, user_id):
+        return TokenRefusal.HAS_WHATSAPP
     token = secrets.token_urlsafe(CONNECT_TOKEN_BYTES)
     values = {
         "token_hash": token_hash(token),
@@ -137,6 +151,13 @@ async def confirm_connect(
     user_id = await _take_claimed(connection, token, account.telegram_user_id, now)
     if user_id is None:
         return Refusal.GONE
+    # Locked as a WhatsApp "YA" locks it (ava/whatsapp/confirm.py): done at once, one waits
+    # and sees the other's chat, so a Telegram never joins an account with a WhatsApp.
+    await connection.execute(
+        select(users.c.user_id).where(users.c.user_id == user_id).with_for_update()
+    )
+    if await _has_whatsapp(connection, user_id):
+        return Refusal.HAS_WHATSAPP
     let_in = users.c.approval_status == ApprovalStatus.PENDING
     try:
         async with connection.begin_nested():  # a Telegram that signed up meanwhile
@@ -163,6 +184,12 @@ async def confirm_connect(
     if row is None:
         return Refusal.GONE
     return Connected(user_id, str(row.approval_status), row.language)
+
+
+async def _has_whatsapp(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    return bool(
+        await connection.scalar(select(exists().where(whatsapp_accounts.c.user_id == user_id)))
+    )
 
 
 async def decline_connect(
