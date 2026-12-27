@@ -831,7 +831,7 @@ them, it reports what it finds.
   `src/pipeline/bigquery/settings.py`).
 - **Compare another table in both warehouses:** add it to `FINGERPRINTS`
   in `src/pipeline/bigquery/compare.py`.
-- **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
+- **Change the help:** edit `src/ava/ask/help/*.md`, then run `ava index-help`.
   Questions must be embedded by the same model as the index, so changing
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 

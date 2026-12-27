@@ -4592,3 +4592,9 @@ It would rate exactly the message held, however old, so it needs no "recent" rul
   thumb is about something else.
 - *Ten minutes, as WhatsApp's open questions have.* Too short to check an answer first, and a
   rating changes nothing the way a stale "ya" could.
+
+**The help pages (bug 136).** They now say what each channel really does: the chats take
+photos, the web photos and PDFs; no channel sends a kept receipt back, so help points to
+"View receipt" on the web's Entries page; and the home currency changes on the web's Account
+page or with WhatsApp's settings word. The pages are read from the help index, so
+`ava index-help` has to run at the deploy (docs/deploy.md).
