@@ -98,7 +98,8 @@ flowchart LR
     beside polling: every minute it asks `GET /v1/sheet/lost`
     (`src/ava/sheet/notices.py: lost_to_tell`, through migration 0040's
     `lost_sheets_to_tell`) and sends each person one message with 🔁, then marks it told
-    (`lost_told_at`). A new loss later is told again.
+    (`lost_told_at`). A new loss later is told again. Someone with only WhatsApp is told
+    with their next reply (step 14).
 11. **The Catatan tabs (sheet 2.1).** A connected sheet can also show the person's own
     entries from this year and last (Catatan) and their totals by month (Per bulan),
     switched on under their own notice: `GET /v1/sheet/entries-notice` and
@@ -129,3 +130,17 @@ flowchart LR
     (`src/ava/sheet/switch_off.py: switch_sheet_off_with_assets`). A person's export
     gains `google-sheet.csv` while a sheet is connected: its status, link and since when
     (`src/ava/sheet/export.py`).
+14. **On WhatsApp (D120).** Three typed words, only while `BOT_ASSETS_OPEN` is on
+    (`src/whatsapp/sheet.py: answer_sheet_word`). Connecting is the web's.
+    - *"sheet"* shows the connected sheet as Telegram does. With none connected it sends a
+      sign-in link to `/sheet#signin=…` (`src/whatsapp/web_link.py: sheet_page_link`). The
+      page is one of `src/bot/replies.py: WebPage`, and the web keeps it in the address
+      while the person types the code.
+    - *"perbarui sheet"* updates it now, or tries a lost or paused one again. *"sheet mati"*
+      asks, and "ya" within 10 minutes disconnects it. Both chats get their replies from
+      `src/bot/sheet_answers.py`.
+    - *A lost sheet* comes with the person's next reply, read by
+      `src/ava/sheet/notices.py: owed_lost_sheet` and marked told once sent, in the same
+      `lost_told_at` (`src/whatsapp/due_notices.py`).
+    - The lines that name a button on Telegram name a word here
+      (`src/whatsapp/sheet_lines.py`).

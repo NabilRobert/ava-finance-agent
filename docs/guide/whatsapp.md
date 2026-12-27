@@ -98,7 +98,7 @@ flowchart LR
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
    summary switch do (`commands.py`).
    **The web** (D118). "web" asks Ava for the same one-time link and code as Telegram's
-   `/web` (`conversation.py: _signin_link` → `POST /v1/people/{id}/signin-links`) and sends
+   `/web` (`web_link.py: signin_link` → `POST /v1/people/{id}/signin-links`) and sends
    two messages: the link, then the code alone, so holding the second copies just the code.
    Spending the link queues the sign-in notice (`src/ava/api/signin.py: redeem_signin_link`).
    **The first setup** (D110). After "setuju" opens the account, `first_setup.start_setup`
