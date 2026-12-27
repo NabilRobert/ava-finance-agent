@@ -118,7 +118,8 @@ flowchart LR
    WhatsApp-only person's entries come with the next reply too
    (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/api/whatsapp_notices.py`).
    So do the other notices Telegram people get at once, put in order by
-   `src/whatsapp/due_notices.py: owed_notices`: a pause or its end (D117), replies to
+   `src/whatsapp/due_notices.py: owed_notices`, set above the answer by `reply.py:
+   with_what_is_owed`: a pause or its end (D117), replies to
    reports (D98), a password change (D92), a web sign-in (D117) and changed terms (D106).
    Reading them marks nothing: once every message of the reply was sent, the webhook calls
    `due_notices.py: mark_told`, which opens their "bukan saya" and sends Ava the receipt
