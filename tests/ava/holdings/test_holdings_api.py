@@ -10,6 +10,7 @@ from ava.database.owner_scope import scope_to
 from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.notices.assets import NOTICE_VERSION
 from ava.request.fields import BIGINT_MAX
 from ava_client.holding_types import HoldingDraftReadResponse
 
@@ -18,7 +19,7 @@ from ...support.ava_client import add_person, ava_client, headers
 from ...support.holding_api import LAND, add_holding
 from ...support.holding_fixtures import add_gold, add_price
 
-ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
+ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "bot"}
 
 
 async def _person(databases: Databases, client: httpx.AsyncClient, is_on: bool = True) -> uuid.UUID:

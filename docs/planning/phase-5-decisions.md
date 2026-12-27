@@ -4545,6 +4545,22 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
   entry is what corrects them.
 - **The gate** (`docs/real-data-gate.md`, line 6) now names v9 for the operator to read and
   sign.
+- **Assets notice v2 (bug 142).** v1 said the operator sees only whether assets are on,
+  never their names or values. But an Ask question about assets, and up to 600 characters
+  of its answer, is kept in the thread and shown on the admin page (`activity/details.py`).
+  The admin page stays as it is, since it is for fixing problems; the notice changes.
+  v2 (`notices/texts/assets/v2.*.md`, `NOTICE_VERSION` 2) differs from v1 in two lines:
+  - who sees it: only the person can open their asset list; the operator sees the switch
+    and a record of when Yosan handled an asset message (its kind and time, never its
+    contents, as the admin's request list shows it); and an Ask exchange about assets shows
+    on the admin page, used only to find and fix problems;
+  - what is kept: the note, which v1 left out.
+  Checked for other routes to an asset's name or value: model spans carry no content
+  (`telemetry.py`), logs name error types only, holding drafts never reach the thread, and
+  the admin's request details read entry tables only. People already on stay on, unasked:
+  the switch reads the newest choice, not its version; only switching on again needs v2.
+  They hear of it in What's new (release `2026-12-27`). The web's Assets page said "Only you
+  see your holdings"; it now says only you can open them.
 
 **Rejected.** Making backups unreadable after a deletion (a key per owner kept outside the
 dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on

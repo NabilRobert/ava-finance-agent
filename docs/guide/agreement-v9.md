@@ -69,6 +69,16 @@ flowchart LR
 
 A newcomer on Telegram, WhatsApp or the web is shown version 9 and accepts it, as in v8.
 
+## The assets notice, version 2
+
+The assets notice v1 said the operator never sees an asset's name or value, but an Ask
+question about assets and its answer show on the admin page (bug 142). v2
+(`src/ava/notices/texts/assets/v2.*.md`, `NOTICE_VERSION` in `src/ava/notices/assets.py`)
+says so, and names the note. Telegram's /aset and the web's Assets page both show v2, since
+both read `GET /v1/assets/notice`. Someone already on under v1 stays on: the switch reads
+their newest choice (`src/ava/holdings/worth_store.py: is_switched_on`), not its version.
+What's new tells them.
+
 ## The same claim elsewhere
 
 The code's comments said the same thing (`src/ava/crypto.py`, `src/ava/deletion/owners.py`,
