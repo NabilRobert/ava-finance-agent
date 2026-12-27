@@ -4567,3 +4567,49 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
 dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on
 this budget, and a restore would then lose live owners' keys. Asking everyone to accept v9:
 it corrects a promise, it doesn't add a use, and D49 keeps acceptance for big changes.
+
+## D125: Common money questions are answered by code that knows every word (changes B2 for them) (settled 2026-12-27)
+
+**Why.** Most questions people ask are a handful of totals: what went out this month, what
+came in, what is left, one category, every category, the biggest few. Each one costs an
+agent run and a judge sample, and fails when the provider is down or the spending cap is
+reached. Code can answer them from the same SQL totals the agent's tool uses, if it reads
+them safely. The no-LLM study (Part 5) found keyword rules misread 28% of held-out
+questions, mostly by taking a leftover word as a shop name.
+
+**Decision.** Code answers a question only when it recognises **every** word in it. One
+unknown word, and the question goes to the agent as today.
+- **What it answers**, personal and business, in Indonesian, English and Japanese: total
+  spending, total income, what is left (income noted minus spending noted, D122's figure),
+  one category's total (built-in or the person's own), all categories, the biggest N.
+- **Only for a clear period:** today, yesterday, this or last week, month or year, a named
+  month, a month and year. "Left" with no period means this month. Any other question
+  with no period, or with two, goes to the agent.
+- **The words are closed tables, kept as data** (`ask/plain_words.py`): measures, periods,
+  fillers, category names in three languages, and the person's own categories at runtime.
+  A word in two roles (a category that is also a spending word, as "belanja") is no
+  answer: it sends the question on. A bare "berapa bulan ini?" is spending in a first
+  question, and no answer in a follow-up. "The business" is read only in a business's
+  question.
+- **Code writes the sentence too**, from tables in each language, and the sentence says
+  how it read the question ("Pengeluaran 1–27 Desember 2026: …"), so a misreading shows.
+  Rupiah and yen apart. No model, no judge call: it works with the provider down or the
+  cap reached. It keeps the citations, the entry count, thread memory, 👍/👎, its own
+  route in the metadata (`plain_question`), and still counts towards the day's limit.
+- **Goes to the agent:** follow-ups that lean on earlier turns, comparisons, shop names,
+  averages, holdings, and anything with an unknown word.
+
+**Considered.**
+- *Today's agent for everything.* Right most often, but costs a run and a judge sample per
+  question and stops when the provider does.
+- *B2 as built: code picks the rows, the model writes the sentence.* Still one model call
+  and one judge sample, and still down with the provider. Code writing the sentence from
+  fixed lines is cheaper and can't misquote a figure.
+- *A small local intent model* (multilingual embeddings with a threshold). Reads more
+  wording, but needs a model download on the small server, gives no reason for a
+  misreading, and the study's verifier saw keyword-style errors move rather than vanish.
+- *Keyword rules (the study's router).* 28% misread on held-out questions: too many.
+- *This: every word known.* Picky by design. It takes fewer questions, but what it takes
+  it reads from closed sets, and the reply shows its reading. **Bar:** at most 2% wrong of
+  the questions it takes, and at least 60% of simple questions taken in each language,
+  scored by the bug hunter on a sealed set.
