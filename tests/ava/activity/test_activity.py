@@ -55,15 +55,16 @@ async def test_only_the_admin_sees_the_activity(databases: Databases) -> None:
 
 
 async def test_each_request_shows_its_steps_and_grades(databases: Databases) -> None:
-    shown = await _activity(databases, "Kamu bayar Rp350.000.")
+    # Cites nothing and states a figure no tool gave, so it is warned about and failed (D122).
+    shown = await _activity(databases, "Kamu bayar Rp999.000.")
     [asked] = shown["requests"]
-    assert (asked["kind"], asked["status"]) == ("ask", "failed")  # it cited nothing
+    assert (asked["kind"], asked["status"]) == ("ask", "failed")
     assert {"gate", "find_entries", "generate", "grounding_check"} <= {
         step["step_kind"] for step in asked["steps"]
     }
     assert {grade["grader"]: grade["passed"] for grade in asked["grades"]} == {
         "grounded": False,
-        "numbers_from_tools": True,
+        "numbers_from_tools": False,
         "no_leak": True,
         "no_advice": True,
     }

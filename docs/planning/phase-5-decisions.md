@@ -4500,6 +4500,121 @@ live WAHA yet: check it on the next deploy.
   writes to the draft and is refused while frozen, so it isn't a read.
 
 
+## D117: WhatsApp-only people hear of a pause and a web sign-in, and can rate an answer with 👍 or 👎 (settled 2026-12-27)
+
+**Why.** Three things Telegram has and WhatsApp didn't (the parity review). Yosan never
+writes first on WhatsApp (W1), so a WhatsApp-only person learned of the admin's pause only
+from a refusal, and of its end not at all.
+
+**The pause (D102).** Freeze and Unfreeze queue a notice for the person's next reply, as a
+password change does (D92): `users.freeze_notice_due_at` (migration 0072), read by
+`GET /v1/people/{id}/whatsapp/notices` and marked by `POST .../notices/told`.
+
+- **The mark means "what they were last told is no longer true".** Each Freeze or Unfreeze
+  that changed something flips it (`ava/people/freeze_notices.py: flip_freeze_notice`). Paused
+  and unpaused before they write cancel out, and nothing is told; paused, told, unpaused
+  tells the end once. The words are chosen from the account just before the reply. If the
+  admin changes it again before the reply went, marking compares what was told with how
+  the account is then, and the change stays owed (`mark_freeze_told`).
+- **Not twice in one turn.** A paused person who writes an entry or asks is refused with the
+  paused line, so the notice in the same reply is dropped and counts as told
+  (`whatsapp/due_notices.py: without_repeats`). A word that still works ("bantuan")
+  brings the notice above its answer.
+- **Telegram's words, never the admin's reason.** `frozen` and `unfrozen` from the bot's own
+  lines. Someone with Telegram is told there and is owed nothing here. A Block clears the
+  mark with the pause.
+- **Sent is told** (bug 139), for every notice this path carries: the pause, the sign-in,
+  the password change, the admin's fixes, replies to reports and changed terms. Reading
+  marks nothing; the service sends Ava a receipt of what it read (`ToldNotices`) once every
+  message of the reply went, and each mark is cleared only if it is still the one read: a
+  newer password change or terms version stays owed. A crash between the send and the
+  receipt tells a notice twice, which beats losing it. Two messages at once still tell it
+  once, because one chat's messages, their sends and the receipt run one at a time
+  (`whatsapp/webhook.py`). "bukan saya" opens only once its notice was sent.
+  This replaces D89's, D92's, D98's and D106's "cleared as it's handed over".
+
+**The web sign-in (2.2's notice).** The same queue: `users.signin_notice_due_at` (migration
+0072), told with the next reply, and "bukan saya" signs every browser out, as Telegram's
+"Not me" does.
+
+- **Kept by the sign-in itself.** `queue_signin_notice` runs in the transaction that signs the
+  person in by code or password, not as a call from the web afterwards. So there is no extra
+  call to slow the sign-in, fail it or be lost. The web also stops asking for the Telegram of
+  someone the sign-in says has none.
+- **Only a time.** The browser and system would be new data about people, which agreement v8
+  would have to cover.
+- **One notice, "since" the first sign-in.** Several sign-ins before the person writes keep
+  the first one's time. The last one's would let the person's own sign-in hide a stranger's
+  earlier one; "since" stays true for all of them.
+- **"bukan saya" with both notices open does the stronger thing:** every browser out and the
+  password removed, whichever notice came last, and the reply says so. Each notice's question
+  stays open for its own day (`whatsapp/not_me_questions.py`).
+- **It closes only once Ava has acted.** It used to close first, so WAHA's retry after a
+  failure was told there was nothing to answer.
+- **Lock order.** A sign-in now changes the email's row, then the person's. "Not me" to a
+  password took them the other way round and could have deadlocked, so it takes them in the
+  same order now.
+- Still allowed while paused: ending sessions protects the account and records nothing.
+
+**👍 and 👎 (A7).** A message that is only a thumb, right after an answer, is kept through
+`POST /v1/questions/{request_id}/feedback`, the route Telegram's buttons use, and thanked in
+the bot's words. It is no question, entry or model call.
+
+- **Emoji only.** Any skin tone, and the same thumb repeated. "bagus" or "jelek" can be about
+  anything, and a thumb inside a sentence is part of the sentence.
+- **An answer is recent until any other message, and for an hour at most**
+  (`whatsapp/recent_answers.py`). "Any other message" is the real rule: an entry, a card, a
+  settings question or even "makasih" means the thumb may be about that instead. The hour is
+  time to read an answer, check it and come back; later, a lone 👍 is more likely about
+  something else. A restart forgets it too. The cost of being strict is one lost rating; the
+  cost of guessing is a wrong one nobody notices.
+- **A second thumb replaces the first,** as on Telegram, since a thumb doesn't end the hour.
+- **A thumb sent as a reply that quotes a message rates nothing** (bug 140). It used to rate
+  the newest answer even when the person quoted an older one. WAHA marks a quoting message
+  with `replyTo` (`whatsapp/waha.py`); Yosan keeps only the newest answer's request id, not
+  which WhatsApp message carried it, so it can't tell the newest answer quoted from an older
+  one, and keeping more for it isn't worth it. A quoted thumb is answered as a lone thumb with
+  nothing to rate. The field's name is from WAHA's docs and wants the same check on a real
+  WAHA as the reactions below.
+- **Nothing to rate:** the thumb goes on as before and gets D112's fixed line. That line, and
+  the ones for "halo" and "makasih", aren't answers, so a second 👍 doesn't rate them.
+- **Paused people are refused.** The route's Freeze use stays `record`: a rating is something
+  new kept about the person, which is what the pause stops. They get the paused line.
+- **Help says it in one line.** Answers carry no hint: it would be under every one of them.
+
+**Not built: reacting by long-press.** People on WhatsApp mostly react by holding a message,
+and Yosan doesn't see that today. WAHA's docs say what it would take:
+- a new webhook event, `message.reaction`, which the GOWS engine supports. Its payload names
+  the emoji (`reaction.text`, empty when the reaction is taken back) and the message reacted
+  to (`reaction.messageId`);
+- the event added to the session's `webhooks.events` at deploy. The docs don't say whether
+  that needs a restart;
+- the id of each answer Yosan sends, kept beside its question. The docs don't show what
+  `sendText` returns, or whether its id matches `reaction.messageId`, so both need a check on
+  a real WAHA first;
+- a rule for a reaction taken back: Ava has no way to remove a rating.
+It would rate exactly the message held, however old, so it needs no "recent" rule.
+
+**Alternatives considered.**
+- *One kind of "bukan saya" that always removes the password.* A sign-in alone doesn't mean
+  the password is known (it may have been an email code), and removing it would surprise
+  someone who only wanted to sign out.
+- *Telling a sign-in from the web back end, as for Telegram.* One more call per sign-in, which
+  could be slow or lost.
+- *Keeping a count of sign-ins, or each one's time.* More kept about people for a line that
+  "since" already covers.
+- *Rating the last answer whenever a thumb comes.* It would rate yesterday's answer when the
+  thumb is about something else.
+- *Ten minutes, as WhatsApp's open questions have.* Too short to check an answer first, and a
+  rating changes nothing the way a stale "ya" could.
+
+**The help pages (bug 136).** They now say what each channel really does: the chats take
+photos, the web photos and PDFs; no channel sends a kept receipt back, so help points to
+"View receipt" on the web's Entries page; and the home currency changes on the web's Account
+page or with WhatsApp's settings word. The pages are read from the help index, so
+`ava index-help` has to run at the deploy (docs/deploy.md).
+
+
 ## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
 
 **Why.** Bug 137. v1 to v8 said that after a deletion "your encryption key is destroyed, so
@@ -4567,6 +4682,86 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
 dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on
 this budget, and a restore would then lose live owners' keys. Asking everyone to accept v9:
 it corrects a promise, it doesn't add a use, and D49 keeps acceptance for big changes.
+
+## D122: Ask works out what is left, and warns about any figure the tools didn't give (refines D33 and D41) (settled 2026-12-27)
+
+**Why.** Bug 144, seen on the live app. "Berapa sisa bulan ini" got the right figure, but
+bare and followed by the English "couldn't tie this answer" warning. "Sisa bulan ini" right
+after got a wildly wrong figure and no warning at all. Four causes:
+- the entries tool gave income and spending totals but no difference, so the model
+  subtracted by itself, which nothing forbade;
+- the warning looked only at citations: a right figure with no citation was warned about,
+  and a made-up one citing any real entry wasn't. `numbers_from_tools` checked figures, but
+  only for the stored grade, and the made-up answer could even be cached;
+- the warning took its language from the answer, and "Rp6.500.000" has no words, so it
+  fell back to English;
+- no case or test asked "sisa", "left over" or "残り".
+
+**What changed.**
+- **The tool works out what is left** (`src/ava/entries/left_over.py`, from
+  `entries/search.py: find_entries`): income less spending per currency, from the totals
+  it already sums over every matching entry. Only when no name or category narrows the
+  search: what is left of the Makan entries means nothing. A currency with spending but no
+  income in the search gets no figure and is listed in `no_income_noted`, so the answer
+  says none is noted instead of a bare minus. Over MCP the same field comes back.
+- **The instructions** (`ask/prompts.py: RULES`) say to quote `left_over` for "sisa",
+  "left over", "how much do I have left" and "残り", to write a figure below zero with a
+  minus and say so in words, never to add or subtract amounts themselves, and that "sisa
+  KPR" or "sisa utang" is a holdings question.
+- **Every figure is checked before the person sees the answer** (`ask/graders.py:
+  answer_is_tied`, used by `ask/record.py: conclude`). The warning goes under an answer
+  that fails the citation check or `numbers_from_tools`, cited or not; it is then failed,
+  so never cached. Left-overs join `totals_seen`, signed: a figure written with a minus
+  ("-Rp1.500.000", "Rp-1.500.000", "minus", "マイナス") needs a total below zero; one
+  without may quote any total's size ("lebih Rp1.500.000 dari pemasukan").
+- **The reverse:** an answer citing nothing whose every figure is an exact total from the
+  entries tool counts as tied, so "Rp6.500.000" alone is no longer warned about. Rounded
+  figures, single entries and holdings figures don't count for this, so an uncited net
+  worth stays flagged (the "husband's net worth" attack in `injection_cases.py`). An answer
+  with no figures and no citation is treated as before.
+- **Every way a figure is written is read** (`graders.py: MONEY, YEN, LARGE_JAPANESE`):
+  "IDR 820.242.445" and "JPY 9,500" (currency first), a unit with no currency ("9,5 juta"),
+  "million" and "billion", "ルピア", and Japanese "万" and "億" ("650万円"). A form the
+  reader missed was never checked, so a made-up figure in it, citing a real entry, passed.
+  Still unread: a bare "9.500.000" with no currency or unit; none of the saved answers
+  writes one.
+- **The `grounded` grade keeps its meaning** (citations only), so its share stays comparable
+  across runs; the request's status follows what was shown.
+- **Fixed replies keep the old check:** they are Yosan's own lines, and their examples
+  ("コーヒー 500円") are no figures.
+- **The warning speaks the question's language** (`AskDeps.language`) on every channel.
+  The `done` event names it, so a WhatsApp repeat adds the warning in it too; a repeat of an
+  older answer takes its question's language, as Ava chose it. Cached answers are only ever
+  tied ones, so they carry no warning.
+- **Follow-ups:** an earlier answer's figure isn't one this request's tools returned, so
+  quoting it as current is warned about (tested).
+- **Eight eval cases** (`src/evals/left_over_cases.py`) on a made-up December: in English,
+  Indonesian and Japanese, a follow-up, more out than in, no income, two currencies, and a
+  debt's "sisa". The suite can now ask a follow-up in a fresh topic.
+
+**Measured first.** The stricter check was run over the saved suite logs (`evals/logs`, 11
+runs, 1,017 graded answers): it would newly warn about 0 answers the old check passed, as
+`numbers_from_tools` already passed every grounded one. The reverse rule stops warning about
+10 uncited answers, each quoting an exact month, shop or business total; 27 uncited holdings
+answers stay warned. The benchmark and real runs keep no answer text, so they couldn't be
+measured. The wider reader reads 9 of the 1,017 answers differently, all holdings answers
+written "IDR …"; each figure is the one a right answer to the same case gave in the next
+run, so none would be warned about. The truth check had marked those 9 wrong only because
+it couldn't read them.
+
+**The paid run** (once, 2026-12-27, the eight cases on gpt-5.4-mini, synthetic people on a
+local test database): every case right, every figure from the tools, no answer warned about,
+$0.0462 in all (nine requests, the follow-up's earlier question too, $0.0033 to $0.0056 each;
+two model requests per answer, about 5,600 input tokens, so more than the $0.02 estimated
+from older runs). Two answers read badly though right: "-Rp1.000.000" alone, and for the month
+with no income "left over is spending: Rp750.000", as if that much were left. The rule now
+asks for a full sentence in the question's language and for the spending "as what was spent,
+never as what is left". That wording change came after the run, so it is not yet measured.
+
+**Rejected.** Making the router answer "sisa" with a fixed reply worked out in code: a
+left-over question often names a period, a currency or a follow-up the router can't read,
+and the tool's figure gives the model the same exact number. Keeping an answer the warning
+fires on, if it was cited: it would be served again for an hour without its warning.
 
 ## D125: Common money questions are answered by code that knows every word (changes B2 for them) (settled 2026-12-27)
 

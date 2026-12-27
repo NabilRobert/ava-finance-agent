@@ -13,7 +13,9 @@ WAHA's retry of a message, or a second copy of it, gets the first answer back fr
 without running the model again: Ava then sends only the first answer's `done` event, its
 whole text in `answer`, and that is what is sent again. The first answer's ungrounded
 warning came as its own text event, which isn't kept, so it is added back from the `done`
-event's `is_grounded`, in Ava's own words (bug hunt 115).
+event's `is_grounded`, in Ava's own words (bug hunt 115), and in the question's language
+that the event names (D122); a repeat of an answer from before then has none, and takes its
+question's language as Ava would.
 """
 
 from collections.abc import Mapping
@@ -22,6 +24,8 @@ from typing import Final
 
 from ava.ask.grounding import ungrounded_warning
 from ava.ask.quick_questions import QUICK_QUESTIONS, QuickKind
+from ava.ask.router import is_small_talk
+from ava.languages import MESSAGE_LANGUAGE_CODES, detected_language
 from bot.answers import refusal_line
 from bot.formatting import answer_text
 from whatsapp.context import CHANNEL, ChatContext, Voice
@@ -64,17 +68,35 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
         kind = event.get("type")
         if kind == "text":
             pieces.append(str(event["text"]))
-        elif kind == "done" and not pieces:  # a repeat: only the first answer's done event
-            pieces.extend(_repeated(event))
-        elif kind != "done":
+        elif kind == "done":
+            if not pieces:  # a repeat: only the first answer's done event
+                pieces.extend(repeated_answer(event, question.text, voice))
+            _keep_for_rating(context, question, event)
+        else:
             return refusal_line(event.get("reason"), voice.bot)
     written = as_whatsapp(answer_text("".join(pieces), voice.bot))
     return written or voice.bot.answer_failed
 
 
-def _repeated(done: Mapping[str, object]) -> list[str]:
+def _keep_for_rating(context: ChatContext, question: Question, done: Mapping[str, object]) -> None:
+    """What the chat's next 👍 or 👎 rates. Not the fixed reply to "makasih" or to a stray
+    👍, which answers nothing."""
+    if not is_small_talk(question.text):
+        context.state.answers.keep(question.chat_id, str(done["request_id"]))
+
+
+def repeated_answer(done: Mapping[str, object], question: str, voice: Voice) -> list[str]:
     """A repeat's answer, with the warning its first answer carried when it wasn't grounded."""
     first_answer = str(done.get("answer") or "")
     if done.get("is_grounded") is False and first_answer:
-        return [first_answer, ungrounded_warning(first_answer)]
+        return [first_answer, ungrounded_warning(_question_language(done, question, voice))]
     return [first_answer]
+
+
+def _question_language(done: Mapping[str, object], question: str, voice: Voice) -> str:
+    """The language the event names; for an older event, the question's, or else the
+    person's own, as Ava chooses it (request/owners.py: question_language)."""
+    named = done.get("language")
+    if isinstance(named, str) and named in MESSAGE_LANGUAGE_CODES:
+        return named
+    return detected_language(question) or voice.language

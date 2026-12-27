@@ -7,8 +7,8 @@
    declined person hears nothing; a pending one "still waiting"; one whose deletion waits
    how to undo it; someone who owes a newer agreement is shown it here.
 3. A WhatsApp-only person's message brings what the bot would have pushed: yesterday's
-   summary with the first message of the day (W6), the admin's fixes (D89), fixed
-   replies to their reports (D98) and changed terms (D106).
+   summary with the first message of the day (W6), and the notices Ava kept for them
+   (due_notices.py).
 4. Then the message itself: a report being written ("lapor", reporting.py, D98), the first
    setup's answer after a chat sign-up (first_setup.py, D43), a message past Ava's
    limit, a typed word (help lists them all, help_list.py), a photo, an
@@ -19,16 +19,12 @@
 Yosan never starts a chat (W1).
 """
 
-from dataclasses import replace
-
 import httpx
 
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
-from bot.daily_summary import summary_message
-from bot.fix_notice import fix_notice
-from bot.report_lines import question_too_long, reply_notice, report_lines_in, too_long_line
+from bot.report_lines import question_too_long, report_lines_in, too_long_line
 from whatsapp import (
     commands,
     connecting,
@@ -36,7 +32,8 @@ from whatsapp import (
     drafts,
     first_setup,
     newcomer_guide,
-    password_notice,
+    not_me,
+    ratings,
     reporting,
     settings_change,
     signing_up,
@@ -45,44 +42,42 @@ from whatsapp.answers import Question, answer, quick_question
 from whatsapp.chat_state import AgreementShown
 from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice, voice_for
-from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
 from whatsapp.help_list import help_text
 from whatsapp.name_wait import Sent
+from whatsapp.reply import Reply, with_what_is_owed
 from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
 
 
-async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> list[str]:
+async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> Reply:
     # A photo's caption is the entry it belongs to, never a word, as on Telegram: read as a
     # word, a receipt captioned "simpan" saved the older draft and was dropped (bug 131).
     typed = None if message.has_media else read_word(message.text)
+    ratings.forget_unless_rating(context, message)
     answered = await _answer_to_a_question(context, typed, sender)
     if answered is not None:
-        return answered
+        return Reply(answered)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
-        return await _not_connected(context, message, sender, typed, person.get("status"))
+        return Reply(await _not_connected(context, message, sender, typed, person.get("status")))
     voice = voice_for(
         person.get("language"), bool(person["has_web_link"]), bool(person["has_email"])
     )
     if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
-        return [] if person["status"] == "declined" else [voice.bot.still_waiting]
+        return Reply([] if person["status"] == "declined" else [voice.bot.still_waiting])
     user_id = str(person["user_id"])
     left = await commands.leaving(context, user_id, typed, voice)
     if left is not None:
         context.state.take_agreement(sender.whatsapp_id)  # "ya" now answers this (bug 70)
-        return left
+        return Reply(left)
     held_back = await _held_back(context, sender, person, voice)
     if held_back is not None:
-        return held_back
+        return Reply(held_back)
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
     answered = await _reply(context, person, message, typed, voice)
-    pushed = await _first_summary(context, person, voice) + await _due_notices(
-        context, user_id, voice
-    )
-    return pushed + password_notice.without_unasked_under_notice(answered, pushed, voice)
+    return await with_what_is_owed(context, person, answered, voice)
 
 
 async def _reply(
@@ -92,10 +87,13 @@ async def _reply(
     typed: Typed | None,
     voice: Voice,
 ) -> list[str]:
-    """The reply to a let-in person's message: an open question's answer first (a report, the
-    first setup, a settings change), before drafts, amounts and entries; then the rest."""
+    """The reply to a let-in person's message: a thumb on the answer just above it, then an
+    open question's answer (a report, the first setup, a settings change), before drafts,
+    amounts and entries; then the rest."""
     user_id = str(person["user_id"])
-    answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
+    answered = await ratings.rate_last_answer(context, user_id, message, voice)
+    if answered is None:
+        answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
     if answered is None:
         answered = await first_setup.reply_in_setup(context, user_id, message, typed)
     if answered is None:
@@ -179,48 +177,6 @@ async def _held_back(
     if person["needs_agreement"]:
         return await signing_up.show_agreement(context, sender, voice.language, is_renewal=True)
     return await signing_up.show_terms(context, sender, voice.language)
-
-
-async def _first_summary(context: ChatContext, person: ChatPersonJson, voice: Voice) -> list[str]:
-    """Yesterday's numbers, marked sent as they're handed over: a send that then fails loses
-    one day's summary, which beats sending it twice. Ava gives none to someone with
-    Telegram, whose summary comes there at their chosen time."""
-    summary = await context.whatsapp.first_summary(str(person["user_id"]))
-    if summary is None:
-        return []
-    await context.client.summary_sent(str(person["user_id"]), str(summary["day"]))
-    lines = replace(voice.bot, summary_footer=_summary_footer(voice))
-    return [as_whatsapp(summary_message(summary, lines))]
-
-
-def _summary_footer(voice: Voice) -> str:
-    """The Account page for someone who can reach the web; the typed word otherwise."""
-    if voice.has_web_link:
-        return voice.own.summary_footer
-    return voice.sign_up.summary_footer.format(summary_off=voice.word(Word.SUMMARY_OFF))
-
-
-async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
-    """The admin's fixes Ava kept for this person, in the bot's words, the admin's fixed
-    replies to their reports (D98), a password change (D92), then the changed terms
-    (D106), last as the least urgent. Only a WhatsApp-only person has any: anyone with
-    Telegram was told there."""
-    if voice.has_web_link:
-        return []
-    due = await context.whatsapp.notices(user_id)
-    fixes = [
-        fix_notice(voice.bot, fix["transaction_name"], dict(fix["changes"]), fix["currency"])
-        for fix in due["fixes"]
-    ]
-    report_lines = report_lines_in(voice.language)
-    answers = [
-        reply_notice(report_lines, each["reference"], each["kind"], each["reply"], each["reason"])
-        for each in due["report_replies"]
-    ]
-    password = password_notice.password_changed_lines(context, user_id, due, voice)
-    # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
-    terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    return fixes + answers + password + terms
 
 
 def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
@@ -316,7 +272,7 @@ async def _word(
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
     if word is Word.NOT_ME:
-        return await password_notice.remove_password_after_not_me(context, user_id, voice)
+        return await not_me.answer_not_me(context, user_id, voice)
     command = await commands.answer_command(context, user_id, word, voice)
     return command if command is not None else [help_text(voice, context.is_reports_on)]
 

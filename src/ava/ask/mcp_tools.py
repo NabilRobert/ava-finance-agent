@@ -26,7 +26,8 @@ from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback, ToolR
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
 from ava.ask.holdings import HoldingsResult, note_holdings
 from ava.ask.tools import AskDeps, note_found
-from ava.entries.search import CategoryTotals, DirectionTotals, entry_ids_from
+from ava.entries.left_over import LeftOver
+from ava.entries.search import CategoryTotals, DirectionTotals, EntrySearch, entry_ids_from
 from ava.limits.pricing import estimate_tokens
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.request.recording import ModelUsage, StepFailedError
@@ -51,6 +52,7 @@ class _FoundEntries(TypedDict):
     totals_minor_units: NotRequired[DirectionTotals]
     category_totals_minor_units: NotRequired[CategoryTotals]
     entry_count: NotRequired[int]
+    left_over: NotRequired[LeftOver]  # only for a search no name or category narrows (D122)
 
 
 class _Photo(TypedDict):
@@ -90,13 +92,14 @@ def _keep_retrieved(deps: AskDeps, name: str, result: ToolResult) -> None:
         if not rows:
             raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
         deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in rows)
-        note_found(
-            deps,
-            rows,
-            found.get("totals_minor_units", {}),
-            found.get("category_totals_minor_units", {}),
-            found.get("entry_count", len(rows)),
+        searched = EntrySearch(
+            rows=rows,
+            totals=found.get("totals_minor_units", {}),
+            category_totals=found.get("category_totals_minor_units", {}),
+            entry_count=found.get("entry_count", len(rows)),
+            left_over=found.get("left_over"),
         )
+        note_found(deps, searched)
     elif name == "holdings_worth":
         note_holdings(deps.holdings, HOLDINGS.validate_python(result))
     elif name == "list_photos":

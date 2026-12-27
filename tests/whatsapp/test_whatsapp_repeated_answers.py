@@ -11,7 +11,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ava.ask.grounding import UNGROUNDED_WARNINGS
 from ava_client import AvaClient
-from whatsapp.answers import Question, answer
+from whatsapp.answers import Question, answer, repeated_answer
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 
@@ -26,7 +26,9 @@ QUESTION = "berapa pengeluaranku buat kopi bulan ini?"
 WARNING = " ".join(UNGROUNDED_WARNINGS["id"].split()[:4])
 
 
-async def _asked_twice(databases: Databases, written: str) -> tuple[str, str]:
+async def _asked_twice(
+    databases: Databases, written: str, voice: Voice | None = None
+) -> tuple[str, str]:
     async def stream(_messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
         yield written
 
@@ -38,8 +40,8 @@ async def _asked_twice(databases: Databases, written: str) -> tuple[str, str]:
     ) as http:
         client = AvaClient(http, CALLER_KEY, "whatsapp")
         context = ChatContext(client, gateway_for(FakeWaha()), WEB_URL)
-        first = await answer(context, user_id, question, Voice("id"))
-        again = await answer(context, user_id, question, Voice("id"))
+        first = await answer(context, user_id, question, voice or Voice("id"))
+        again = await answer(context, user_id, question, voice or Voice("id"))
     return first, again
 
 
@@ -54,3 +56,24 @@ async def test_a_repeated_grounded_answer_gets_no_warning(databases: Databases) 
     first, again = await _asked_twice(databases, "Pengeluaranmu bulan ini belum ada.")
     assert WARNING not in again
     assert again == first
+
+
+async def test_a_repeat_warns_in_the_question_s_language_under_a_bare_figure(
+    databases: Databases,
+) -> None:
+    # The person reads English, but asked in Indonesian, and the answer has no words (D122).
+    first, again = await _asked_twice(databases, "Rp6.500.000", Voice("en"))
+    assert WARNING in first
+    assert again == first
+
+
+def test_a_repeat_from_before_the_language_was_kept_takes_the_question_s() -> None:
+    done = {"type": "done", "answer": "Rp6.500.000", "is_grounded": False}
+    shown = repeated_answer(done, QUESTION, Voice("en"))
+    assert shown == ["Rp6.500.000", UNGROUNDED_WARNINGS["id"]]
+
+
+def test_a_repeat_warns_in_the_language_ava_named_for_the_question() -> None:
+    done = {"type": "done", "answer": "Rp6.500.000", "is_grounded": False, "language": "ja"}
+    shown = repeated_answer(done, QUESTION, Voice("en"))
+    assert shown == ["Rp6.500.000", UNGROUNDED_WARNINGS["ja"]]

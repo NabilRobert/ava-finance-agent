@@ -173,7 +173,8 @@ async def _signed_in(request: Request, person: SignedInResponse) -> SessionStart
     """A session for the person Ava just signed in, and the bot's sign-in notice."""
     user_id = person["user_id"]
     csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
-    await send_signin_notice(request, user_id)  # people without Telegram get none
+    if person["telegram_user_id"] is not None:  # WhatsApp-only: Ava keeps their notice (D117)
+        await send_signin_notice(request, user_id)
     return SessionStartedResponse(status=person["status"], csrf_token=csrf_token)
 
 

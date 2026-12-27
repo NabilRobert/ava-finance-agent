@@ -14,6 +14,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
+from ava.entries.left_over import LeftOver, left_over_of
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
@@ -57,6 +58,12 @@ class EntryQuery:
     # could leave its biggest out of what the model is shown.
     biggest_first: bool = False
 
+    @property
+    def is_narrowed(self) -> bool:
+        """Whether a name, category or direction narrows it, as _filters reads them (an
+        empty name or category narrows nothing): then no left-over is worked out."""
+        return bool(self.name_contains) or bool(self.category) or self.direction is not None
+
 
 @dataclass(frozen=True)
 class CategorySum:
@@ -79,16 +86,22 @@ class EntrySearch:
     # How many entries the totals cover: the rows shown are at most MAX_ENTRY_ROWS of them.
     entry_count: int = 0
     is_truncated: bool = False
+    # Income less spending per currency (entries/left_over.py); None when the search was
+    # narrowed by a name or category, where a left-over would mislead (D122).
+    left_over: LeftOver | None = None
 
     def as_tool_result(self) -> dict[str, object]:
         """What the model sees, in-process or over MCP: ids as strings, dates as ISO."""
-        return {
+        result: dict[str, object] = {
             "entries": [_for_the_model(row) for row in self.rows],
             "totals_minor_units": self.totals,
             "category_totals_minor_units": self.category_totals,
             "entry_count": self.entry_count,
             "is_truncated": self.is_truncated,
         }
+        if self.left_over is not None:
+            result["left_over"] = self.left_over
+        return result
 
 
 def _for_the_model(row: dict[str, object]) -> dict[str, object]:
@@ -146,12 +159,14 @@ async def find_entries(
     listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*_order_of(query))
     rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
     sums = await sum_per_category(connection, conditions)
+    totals = direction_totals(sums)
     return EntrySearch(
         rows=[dict(row) for row in rows[:limit]],
-        totals=direction_totals(sums),
+        totals=totals,
         category_totals=category_totals_of(sums),
         entry_count=sum(each.entry_count for each in sums),
         is_truncated=len(rows) > limit,
+        left_over=None if query.is_narrowed else left_over_of(totals),
     )
 
 

@@ -4,14 +4,14 @@ which questions code answered; it still counts towards the day's questions. The 
 text with a CHECK listing its values, so the new value replaces that constraint, as 0071
 did for refusal reasons.
 
-Revises 0071 for now. Migrations 0072 to 0074 (feat/whatsapp-assets) and 0075
+Revises 0072, the head on main. Migrations 0073 and 0074 (feat/whatsapp-assets) and 0075
 (feat/less-ai) land before this branch does; when they are merged in, this revises the
 last of them, and lists any route 0075 adds.
 
 Written by hand.
 
 Revision ID: 0076
-Revises: 0071
+Revises: 0072
 """
 
 from collections.abc import Sequence
@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "0076"
-down_revision: str | None = "0071"
+down_revision: str | None = "0072"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

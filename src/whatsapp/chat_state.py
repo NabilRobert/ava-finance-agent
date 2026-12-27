@@ -29,13 +29,12 @@ from ava_client.reports import ReportKindName
 from bot.language import Language
 from bot.people import keep_newest
 from bot.waiting_photos import WaitingPhotos
+from whatsapp.not_me_questions import NotMeQuestions
+from whatsapp.recent_answers import RecentAnswers
 
 MAX_PEOPLE: Final = 2000
 MAX_SEEN_MESSAGES: Final = 5000
 DELETE_QUESTION_SECONDS: Final = 5 * 60  # as long as a connect code lives
-# A password notice's "bukan saya" stays open a day: long enough to read the notice and
-# answer, short enough that a stray "bukan saya" weeks later signs nobody out.
-NOT_ME_QUESTION_SECONDS: Final = 24 * 60 * 60
 # A report's questions (D98) stay open 10 minutes: time to type a few sentences.
 REPORT_QUESTION_SECONDS: Final = 10 * 60
 # An edit after "ubah" (D109) stays open 10 minutes too: long enough to fix a draft, short
@@ -142,8 +141,9 @@ class ChatState:
     agreement_shown: dict[str, AgreementShown] = field(default_factory=dict[str, AgreementShown])
     asked_to_delete: dict[str, float] = field(default_factory=dict[str, float])
     seen: dict[str, None] = field(default_factory=dict[str, None])
-    # People told their password changed (D92), whose "Not me" is still open.
-    owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
+    # People told of a password change or a web sign-in, whose "bukan saya" is still open.
+    not_me: NotMeQuestions = field(default_factory=NotMeQuestions)
+    answers: RecentAnswers = field(default_factory=RecentAnswers)  # what 👍 or 👎 rates
     reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
     editing: dict[str, DraftEditing] = field(default_factory=dict[str, DraftEditing])
     # A photo whose caption was only an amount, with its wait's draft id, until that amount
@@ -193,15 +193,6 @@ class ChatState:
         """Whether this person was just asked; the question closes either way."""
         asked_at = self.asked_to_delete.pop(user_id, None)
         return asked_at is not None and self.clock() - asked_at < DELETE_QUESTION_SECONDS
-
-    def ask_not_me(self, user_id: str) -> None:
-        keep_newest(self.owed_not_me, user_id, self.clock(), MAX_PEOPLE)
-
-    def take_not_me_question(self, user_id: str) -> bool:
-        """Whether this person was told of a password change in the last day; the question
-        closes either way. A restart forgets it, and they are told there's nothing to answer."""
-        asked_at = self.owed_not_me.pop(user_id, None)
-        return asked_at is not None and self.clock() - asked_at < NOT_ME_QUESTION_SECONDS
 
     def ask_report(self, user_id: str, question: ReportQuestion) -> None:
         keep_newest(self.reporting, user_id, question, MAX_PEOPLE)

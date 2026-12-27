@@ -10,9 +10,10 @@ Business entries belong to the business. Every member can ask about them;
 a member's personal entries stay private to that member.
 
 ## Attaching invoices, bills and transfer proofs
-Send a photo or a PDF with an entry and say which kind it is. Yosan keeps it
-with that entry, encrypted, for the business's members. Ask "show me the
-supplier bill from March" to get it back.
+In the web app, attach photos or PDFs to one of the business's entries, up to
+5. Yosan keeps them with that entry, encrypted, for the business's members.
+Yosan can't send one back as an answer: to see or download it, open the web
+app's Entries page and choose "View receipt" on its entry.
 
 ## Other currencies
 A business's notes are kept in rupiah only. A supplier paid in dollars or yen

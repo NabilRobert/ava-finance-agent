@@ -8,7 +8,8 @@ or deleting their own entries, reports, deleting the account and Unfreeze all st
 as they are the person's rights. Unlike Block, a Freeze ends no session and keeps the name.
 
 Only an approved person can be frozen: a newcomer has nothing to pause, and Block already
-shuts a blocked one. Unfreeze clears the reason too, so no history is kept (D102).
+shuts a blocked one. Unfreeze clears the reason too, so no history is kept (D102). A
+WhatsApp-only person hears of either with their next reply (freeze_notices.py, D117).
 """
 
 import uuid
@@ -20,13 +21,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.people.freeze_notices import flip_freeze_notice
 
 
 @dataclass(frozen=True)
 class FrozenChange:
     """Whom to tell that a Freeze began or ended, in their own language."""
 
-    telegram_user_id: int | None  # None: no Telegram, so they hear it when they next write
+    telegram_user_id: int | None  # None: no Telegram, so WhatsApp tells them when they write
     language: str | None  # None: the default language (Indonesian)
 
 
@@ -46,10 +48,15 @@ async def freeze_person(
         .returning(users.c.telegram_user_id, users.c.language)
     )
     row = frozen.first()
-    return None if row is None else FrozenChange(row.telegram_user_id, row.language)
+    if row is None:
+        return None
+    await flip_freeze_notice(connection, user_id, now)
+    return FrozenChange(row.telegram_user_id, row.language)
 
 
-async def unfreeze_person(connection: AsyncConnection, user_id: uuid.UUID) -> FrozenChange | None:
+async def unfreeze_person(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> FrozenChange | None:
     """Ends a Freeze and forgets its reason; None if they aren't frozen."""
     unfrozen = await connection.execute(
         update(users)
@@ -58,7 +65,10 @@ async def unfreeze_person(connection: AsyncConnection, user_id: uuid.UUID) -> Fr
         .returning(users.c.telegram_user_id, users.c.language)
     )
     row = unfrozen.first()
-    return None if row is None else FrozenChange(row.telegram_user_id, row.language)
+    if row is None:
+        return None
+    await flip_freeze_notice(connection, user_id, now)
+    return FrozenChange(row.telegram_user_id, row.language)
 
 
 def not_frozen(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:

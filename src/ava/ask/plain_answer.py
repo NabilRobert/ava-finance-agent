@@ -73,7 +73,7 @@ def _note(deps: AskDeps, found: EntrySearch) -> None:
     """What was found, kept as the entries tool keeps it: the cited ids, the amounts and
     totals the grounding check accepts, and the entry count shown under the answer."""
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
-    note_found(deps, found.rows, found.totals, found.category_totals, found.entry_count)
+    note_found(deps, found)
 
 
 def _found_of(found: EntrySearch) -> Found:
