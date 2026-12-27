@@ -5278,6 +5278,19 @@ misses were all handed on:
 
 None of them was added after scoring, so the set stays sealed.
 
+**Traps.** This is the check bug 152 needed for D124's help answers. 42 questions, 14 per
+language, were written before reading the phrase lists. Each is plain but for one word that
+changes what is asked:
+- a person ("with Budi", "my husband");
+- an exception ("except rent", 以外);
+- a comparison or a condition ("compared to my wife", "on weekends only", "if I pay rent");
+- a share ("per day", "after tax", "cash");
+- a currency ("in dollars").
+
+Answering one would give a wrong number, so the bar is none taken. Code took none, before
+and after the final merge of less-ai, so no leftover-word rule was needed. They are a spec
+test, `tests/ava/ask/test_plain_traps.py`.
+
 ## D126: Agreement v10 says asset drafts go after 7 days and kept guesses teach (amends D121) (settled 2026-12-27)
 
 **Why.** Two of v9's sentences stop being true in 1.2. D127 purges asset drafts after 7
