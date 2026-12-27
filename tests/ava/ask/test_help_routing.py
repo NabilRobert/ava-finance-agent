@@ -62,6 +62,42 @@ def test_a_neighbouring_question_is_not_taken_for_the_topic(question: str) -> No
     assert help_route(question) is None
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "can you show my yen entries",
+        "can you list my dollar transactions this month",
+        "bisa lihat pengeluaran yen bulan ini",
+        "can i see what i spent in yen last week",
+        "can you compare my yen and rupiah spending",
+        "円の記録を見ることはできますか",
+        "can i afford this with my budget",
+        "can you delete all data from yesterday",  # one day, not leaving Yosan
+        "bisa hapus semua data kemarin",
+        "can you send me the receipt from yesterday",
+        "bisa kirim struk kemarin",
+    ],
+)
+def test_a_question_about_their_own_entries_goes_to_the_agent(question: str) -> None:
+    """Asking to see, list, compare or weigh something, or naming a day, is about the
+    person's entries, whatever "can you" or "bisa" in front of it suggests (bug 152)."""
+    assert help_route(question) is None
+    assert route_question(question, False, ()).route not in HELP_ROUTES
+
+
+@pytest.mark.parametrize(
+    ("question", "route"),
+    [
+        ("how do i delete my data", Route.HELP_DELETE),
+        ("can yosan keep yen", Route.HELP_CURRENCY),
+        ("how do i set a monthly budget", Route.HELP_BUDGET),  # "monthly" names no period
+        ("月の予算はどうやって設定しますか", Route.HELP_BUDGET),
+    ],
+)
+def test_a_real_how_to_question_keeps_its_help_answer(question: str, route: Route) -> None:
+    assert help_route(question) == route
+
+
 def test_a_question_naming_two_topics_goes_to_the_agent() -> None:
     assert help_route("how do I attach a receipt and keep a budget?") is None
 

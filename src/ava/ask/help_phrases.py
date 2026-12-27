@@ -2,7 +2,8 @@
 
 Read like ask/router_phrases.py: Latin fragments as whole words (with -ku, -mu or -nya),
 Japanese anywhere. A question gets a help answer only when it asks how (HOW_TO), names
-exactly one topic, and asks for no figure (ASKS_FOR_A_FIGURE). Anything doubtful goes to
+exactly one topic, asks for no figure (ASKS_FOR_A_FIGURE), and is not about the person's own
+entries (LOOKS_AT_ENTRIES, NAMES_A_DAY_OR_PERIOD). Anything doubtful goes to
 the agent, which reads the same help page, so a phrase that might mislead is left out.
 """
 
@@ -29,6 +30,31 @@ ASKS_FOR_A_FIGURE: Phrases = (
     r"convert\w*", r"konversi", r"tukar", r"kurs", r"exchange rates?", r"sisa", r"left",
     r"remaining", r"am i doing", r"on track", r"aman", r"lewat", r"melebihi",
     r"\d[\d.,]*(rb|k|jt|ribu|juta)?", "いくら", "合計", "残り", "換算", "評価", "超え",
+    r"afford", r"mampu", "余裕",
+)  # fmt: skip
+
+# "can you", "bisa" and "できますか" ask how as often as they ask Yosan to do something with
+# the person's entries: "can you show my yen entries", "bisa hapus data kemarin". Asking to
+# see, list, compare or sum something, or naming a day or a period, makes it the latter, for
+# every topic: the agent reads the entries (bug 152). Words for entries or spending alone
+# don't count, since a real how-to uses them too ("how do I record an expense in yen").
+LOOKS_AT_ENTRIES: Phrases = (
+    r"show", r"see", r"view", r"list", r"display", r"compare", r"break ?down", r"check",
+    r"look", r"sum( up)?", r"summar\w*", r"lihat", r"liat", r"tampil\w*", r"tunjuk\w*",
+    r"cek", r"bandingk\w*", r"rinci\w*", r"rekap\w*", "見せ", "見る", "見た", "見られ", "見れ",
+    "比べ", "比較", "一覧", "確認", "内訳",
+)  # fmt: skip
+# Whole words only: "monthly budget" names no period, and Japanese needs 今月 or 12月, not 月.
+NAMES_A_DAY_OR_PERIOD: Phrases = (
+    r"today", r"tonight", r"yesterday", r"tomorrow", r"(this|last|next|past) (week|month|year)",
+    r"weekend", r"(mon|tues|wednes|thurs|fri|satur|sun)day", r"january", r"february", r"march",
+    r"april", r"june", r"july", r"august", r"september", r"october", r"november", r"december",
+    r"hari ini", r"kemarin", r"kemaren", r"besok", r"tadi",
+    r"(minggu|bulan|tahun) (ini|lalu|kemarin|depan)",
+    r"senin", r"selasa", r"rabu", r"kamis", r"jumat", r"sabtu", r"januari", r"februari", r"maret",
+    r"mei", r"juni", r"juli", r"agustus", r"oktober", r"desember",
+    "今日", "昨日", "明日", "今朝", "今夜", "今週", "先週", "来週", "今月", "先月", "来月", "今年",
+    "去年", "[月火水木金土日]曜", r"\d+月", r"\d+日",
 )  # fmt: skip
 
 # Deleting everything kept about the person; not one entry, a category or a business.

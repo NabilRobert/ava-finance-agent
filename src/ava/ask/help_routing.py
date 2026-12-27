@@ -1,6 +1,8 @@
 """Which how-to questions get a fixed help answer with no model (D124).
 
-A question qualifies when it asks how, wants no figure, and names exactly one topic: a
+A question qualifies when it asks how, wants no figure, isn't about the person's own
+entries (it asks to see or compare something, or names a day: bug 152), and names exactly one
+topic: a
 topic needs its things ("data"), its action where it has one ("delete"), and none of the
 words that make it another question ("entry": deleting one entry is not leaving). Every
 other question goes on through the router, and most reach the agent, which reads the same
@@ -25,6 +27,10 @@ class HelpTopic:
 
 HOW_TO = phrase_table(help_phrases.HOW_TO)
 ASKS_FOR_A_FIGURE = phrase_table(help_phrases.ASKS_FOR_A_FIGURE)
+ABOUT_THEIR_ENTRIES = (
+    *phrase_table(help_phrases.LOOKS_AT_ENTRIES),
+    *phrase_table(help_phrases.NAMES_A_DAY_OR_PERIOD),
+)
 HELP_TOPICS = (
     HelpTopic(
         Route.HELP_DELETE,
@@ -51,8 +57,10 @@ def _names_topic(topic: HelpTopic, text: str) -> bool:
 
 def help_route(text: str) -> Route | None:
     """The help topic a how-to question asks about; None when it asks no how, wants a
-    figure, or names no topic or two."""
+    figure, is about their own entries, or names no topic or two."""
     if not has_phrase(HOW_TO, text) or has_phrase(ASKS_FOR_A_FIGURE, text):
+        return None
+    if has_phrase(ABOUT_THEIR_ENTRIES, text):
         return None
     topics = [topic.route for topic in HELP_TOPICS if _names_topic(topic, text)]
     return topics[0] if len(topics) == 1 else None
