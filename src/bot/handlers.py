@@ -23,14 +23,14 @@ from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
-from ava.parsing.typed_words import is_help_word
+from ava.parsing.typed_words import is_assets_word, is_help_word
 from ava.people.businesses import INVITE_TOKEN_BYTES
 from ava_client.whatsapp import WhatsAppConnectionJson
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
 from bot.approval import approved_router
-from bot.assets import offer_holding
+from bot.assets import offer_holding, on_aset
 from bot.cell import sendable
 from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
@@ -151,6 +151,9 @@ async def entry_from_text(message: Message, context: BotContext, user_id: str, t
 async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     if message.text is None:
         return
+    if context.assets_open and is_assets_word(message.text):  # "aset" alone is /aset (D119)
+        await on_aset(message, context, user_id)
+        return
     # With assets on, "emas 10 gram" is a holding (D55); anything else goes on as before.
     if await offer_holding(message, context, user_id, message.text):
         return
@@ -166,6 +169,8 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     # A new entry: the person moved on from a draft's wait, so the next message isn't its
     # answer (a tap ends a wait the same way, bot/typed_waits.py).
     await end_typed_wait(state)
+    if await offer_holding(message, context, user_id, message.caption):
+        return  # read as the same text is, so "tabungan bca 15jt" never becomes spending
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
     if draft.get("status") == "not_an_entry":  # "save" alone: say which entry, never silence
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)

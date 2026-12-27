@@ -167,22 +167,30 @@ def card_buttons(draft: HoldingDraftResponse, lines: AssetLines) -> InlineKeyboa
     return InlineKeyboardMarkup(inline_keyboard=[row, [describe]])
 
 
+def fixed_kind_labels(side: str, own: list[str], lines: AssetLines) -> list[tuple[str, str]]:
+    """Yosan's kinds for this side (no loan on what is owned), each with its name. One that
+    a kind of the person's own shares a name with ("Obligasi", made before D103) is marked
+    as Yosan's."""
+    kinds = fixed_kinds_for(HoldingSide.OWED if side == HoldingSide.OWED else HoldingSide.OWNED)
+    own_names = {name.strip().casefold() for name in own}
+    return [
+        (kind, lines.kind_twin.format(name=label) if label.casefold() in own_names else label)
+        for kind, label in lines.kinds.items()
+        if kind in kinds
+    ]
+
+
 def kind_buttons(
     shown: ShowKinds, own: list[str], lines: AssetLines, new_button: str
 ) -> InlineKeyboardMarkup:
-    """The fixed kinds of the draft's side (no loan on what is owned), then the person's own
-    of that side (D61), each by its place in `own`, then "➕ Jenis baru". A fixed kind one
-    of their own shares a name with ("Obligasi", made before D103) is marked as Yosan's."""
+    """The fixed kinds of the draft's side, then the person's own of that side (D61), each
+    by its place in `own`, then "➕ Jenis baru"."""
     draft_id = shown.draft_id
-    side = HoldingSide.OWED if shown.side == HoldingSide.OWED else HoldingSide.OWNED
-    own_names = {name.strip().casefold() for name in own}
     fixed = [
         InlineKeyboardButton(
-            text=lines.kind_twin.format(name=label) if label.casefold() in own_names else label,
-            callback_data=PickKind(draft_id=draft_id, kind=kind).pack(),
+            text=label, callback_data=PickKind(draft_id=draft_id, kind=kind).pack()
         )
-        for kind, label in lines.kinds.items()
-        if kind in fixed_kinds_for(side)
+        for kind, label in fixed_kind_labels(shown.side, own, lines)
     ]
     theirs = [
         InlineKeyboardButton(

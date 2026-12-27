@@ -93,10 +93,20 @@ async def on_switch(
     callback: CallbackQuery, context: BotContext, callback_data: SwitchAssets, tapped: Tapped
 ) -> None:
     lines = asset_lines_for(callback.from_user)
-    if callback_data.is_on:
-        await Holdings(context.client).switch(tapped.user_id, True, callback_data.notice_version)
-    await tapped.shown.edit_text(lines.switched_on if callback_data.is_on else lines.not_now_reply)
     await callback.answer()
+    if not callback_data.is_on:
+        await tapped.shown.edit_text(lines.not_now_reply)
+        return
+    holdings = Holdings(context.client)
+    switched = await holdings.switch(tapped.user_id, True, callback_data.notice_version)
+    if "is_on" in switched:
+        await tapped.shown.edit_text(lines.switched_on)
+        return
+    # The notice changed since this button: show the new one, as nobody switches on unread.
+    notice = await holdings.notice(language_of(callback.from_user))
+    buttons = switch_buttons(int(notice["version"]), lines)
+    text = sendable(notice_message(str(notice["text"])))
+    await tapped.shown.edit_text(reply_markup=buttons, **text)
 
 
 def _is_draft(answer: DraftAnswer) -> TypeGuard[HoldingDraftReadResponse]:
@@ -121,7 +131,10 @@ async def _show_draft(
 async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> bool:
     """Shows the draft, or says why there is none; False when it's no holding after all."""
     if _is_draft(draft):
-        await _show_draft(message, context, draft, asset_lines_for(message.from_user))
+        lines = asset_lines_for(message.from_user)
+        await _show_draft(message, context, draft, lines)
+        if message.photo:
+            await message.answer(lines.photo_not_kept)
         return True
     why = not_drafted_line(draft, language_of(message.from_user))
     if why is None:
@@ -137,9 +150,10 @@ def _keep_waiting(context: BotContext, text: str) -> str:
 
 
 async def offer_holding(message: Message, context: BotContext, user_id: str, text: str) -> bool:
-    """True when the message became a holding draft (or the spending-or-holding question)."""
+    """True when the message became a holding draft (or the spending-or-holding question). A
+    photo of a purchase ("beli emas 2jt") is a receipt, so it stays an entry without asking."""
     read = await read_as_holding(context.client, context.own_kinds, user_id, text)
-    if read is None:
+    if read is None or (read == ASK_KIND and message.photo):
         return False
     if read == ASK_KIND:
         lines = asset_lines_for(message.from_user)
