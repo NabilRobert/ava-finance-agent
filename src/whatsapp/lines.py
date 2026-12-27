@@ -62,7 +62,7 @@ class WhatsAppLines:
     # A web sign-in, or several, since they last heard of one (D117): {time} {not_me}
     new_sign_in: str
     signed_out_everywhere: str  # "Not me" to that notice: {web}
-    not_me_unasked: str  # "Not me" typed when neither notice is open
+    not_me_unasked: str  # no notice open; never "nothing happened" (bug 143), {web}
 
 
 ID: Final = WhatsAppLines(
@@ -131,7 +131,11 @@ ID: Final = WhatsAppLines(
     signed_out_everywhere=(
         "Selesai: semua browser sudah keluar dari Yosan. Untuk masuk lagi, kirim *{web}*."
     ),
-    not_me_unasked="Tidak ada perubahan kata sandi atau login web yang perlu dijawab.",
+    not_me_unasked=(
+        "Tidak ada pemberitahuan yang masih menunggu jawaban. Kalau ada yang masuk tanpa "
+        'izinmu, kirim *{web}*, lalu pilih "Keluar di semua perangkat" di halaman Akun. Ada '
+        'email yang tidak kamu kenal? Pilih "Hapus" di sebelahnya dulu.'
+    ),
 )
 
 EN: Final = WhatsAppLines(
@@ -203,7 +207,11 @@ EN: Final = WhatsAppLines(
     signed_out_everywhere=(
         "Done: every browser is signed out of Yosan. To sign in again, send *{web}*."
     ),
-    not_me_unasked="There's no password change or web sign-in to answer.",
+    not_me_unasked=(
+        "No notice is waiting for an answer. If someone got in without your say-so, send "
+        '*{web}*, then choose "Sign out on every device" on the Account page. An email '
+        'there you don\'t know? Choose "Remove" beside it first.'
+    ),
 )
 
 JA: Final = WhatsAppLines(
@@ -282,7 +290,11 @@ JA: Final = WhatsAppLines(
     signed_out_everywhere=(
         "すべてのブラウザをログアウトしました。もう一度ログインするには *{web}* と送ってください。"
     ),
-    not_me_unasked="答えるべきパスワードの変更やウェブへのログインはありません。",
+    not_me_unasked=(
+        "返事を待っているお知らせはありません。知らないうちに誰かがログインしていたら、"
+        "*{web}* と送り、アカウントページで「すべての端末でサインアウト」を選んでください。"
+        "知らないメールがあれば、先にその横の「削除」を選んでください。"
+    ),
 )
 
 LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}

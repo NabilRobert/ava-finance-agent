@@ -17,6 +17,7 @@ from ..support.whatsapp_people import add_email, connected_person
 from ..support.whatsapp_talk import talk
 
 ID = LINES["id"]
+NOTHING_WAITING = ID.not_me_unasked.format(web="web")
 EMAIL_TOLD = ID.email_changed.format(not_me="bukan saya")
 EMAIL_UNDONE = signin_lines_in("id").email_undone
 OWED_AT = datetime(2026, 12, 26, 7, 2, tzinfo=UTC)
@@ -70,7 +71,7 @@ async def test_with_every_notice_open_bukan_saya_does_the_strongest(
     password_told = ID.sign_in_changed.format(not_me="bukan saya")
     assert told.index(EMAIL_TOLD) < told.index(password_told)  # the strongest comes first
     assert answered == [EMAIL_UNDONE]
-    assert again == [ID.not_me_unasked]  # one answer closed them all
+    assert again == [NOTHING_WAITING]  # one answer closed them all
     assert await _email_and_sessions(databases, user_id) == (False, True)
 
 

@@ -139,7 +139,11 @@ flowchart LR
    answers the email, password and sign-in notices for a day (`not_me.py: answer_not_me`,
    `not_me_questions.py: NotMeQuestions`): it signs every browser out, removes the
    password too when a password notice is open, and the email with its password when an
-   email notice is (bug 138b). With several open it does the strongest and says what it did. It closes only once Ava has acted, so
+   email notice is (bug 138b). With several open it does the strongest and says what it did.
+   With none open (a restart or a day forgets the question) it signs nobody out and says
+   no notice is waiting, then how to act on the web: "Sign out on every device", and
+   "Remove" beside an email they don't know (`not_me.py: nothing_waiting`, bug 143). It
+   never says nothing happened, since the notice may well have been sent. It closes only once Ava has acted, so
    WAHA's retry after a failure still works.
 6. **The message itself.** A message over Ava's 4,096 characters is told it's too long
    (`conversation.py: _too_long`). Otherwise a typed word (`ya`, `ubah`, `batal`, `web`,

@@ -4536,6 +4536,13 @@ password change does (D92): `users.freeze_notice_due_at` (migration 0072), read 
   once, because one chat's messages, their sends and the receipt run one at a time
   (`whatsapp/webhook.py`). "bukan saya" opens only once its notice was sent.
   This replaces D89's, D92's, D98's and D106's "cleared as it's handed over".
+- **A late "bukan saya" never says nothing happened** (bug 143). Its question lives in
+  memory for a day and the notice is marked told, so after a restart or a day the reply
+  can't know a notice went out. It signs nobody out unasked, and says no notice is waiting
+  and how to act: send *web*, then "Sign out on every device" on Account, and "Remove"
+  beside an email they don't know. The labels are the page's own, checked by a test.
+  Stateless on purpose: no column. Telegram's "Not me" buttons carry their action in the
+  button, so a tap after a restart still acts.
 
 **The web sign-in (2.2's notice).** The same queue: `users.signin_notice_due_at` (migration
 0072), told with the next reply, and "bukan saya" signs every browser out, as Telegram's

@@ -55,7 +55,12 @@ def without_unasked(answered: list[str], brings_a_notice: bool, voice: Voice) ->
     that line would read as "nothing happened" (bug 81)."""
     if not brings_a_notice:
         return answered
-    return [line for line in answered if line != voice.own.not_me_unasked]
+    return [line for line in answered if line != nothing_waiting(voice)]
+
+
+def nothing_waiting(voice: Voice) -> str:
+    """No notice open: says so without claiming nothing happened, and how to act (bug 143)."""
+    return voice.own.not_me_unasked.format(web=voice.word(Word.WEB))
 
 
 async def answer_not_me(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
@@ -65,7 +70,7 @@ async def answer_not_me(context: ChatContext, user_id: str, voice: Voice) -> lis
     questions = context.state.not_me
     kind = questions.open_kind(user_id)
     if kind is None:
-        return [voice.own.not_me_unasked]
+        return [nothing_waiting(voice)]
     if kind == "email":
         await context.whatsapp.remove_email_after_not_me(user_id)
         done = signin_lines_in(voice.language).email_undone
