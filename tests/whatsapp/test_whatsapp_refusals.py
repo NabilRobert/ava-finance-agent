@@ -8,11 +8,16 @@ from typing import cast
 
 import pytest
 
-from whatsapp.answers import answer
+from whatsapp.answers import Question, answer
 from whatsapp.chat_state import ChatState
 from whatsapp.context import ChatContext, voice_for
 from whatsapp.drafts import drop, shown_draft
 from whatsapp.name_wait import Sent
+from whatsapp.waha import WahaGateway
+
+from ..support.whatsapp_fixtures import FakeWaha, gateway_for
+
+CHAT = "628120000031@c.us"
 
 
 @dataclass
@@ -30,6 +35,7 @@ class RefusingAva:
 class Context:
     client: RefusingAva
     state: ChatState = field(default_factory=ChatState)
+    gateway: WahaGateway = field(default_factory=lambda: gateway_for(FakeWaha()))
 
 
 @pytest.mark.parametrize(
@@ -48,7 +54,7 @@ class Context:
 async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
-    refused = await answer(context, "person", "how much on coffee?", voice, "whatsapp:ask:key")
+    refused = await answer(context, "person", Question("how much on coffee?", "key", CHAT), voice)
     assert refused == getattr(voice.bot, line)
 
 
@@ -63,12 +69,13 @@ class OutOfCreditAva:
 class OutOfCreditContext:
     client: OutOfCreditAva
     state: ChatState = field(default_factory=ChatState)
+    gateway: WahaGateway = field(default_factory=lambda: gateway_for(FakeWaha()))
 
 
 async def test_an_answer_the_provider_refused_for_credit_says_yosan_is_resting() -> None:
     voice = voice_for("id")
     context = cast(ChatContext, OutOfCreditContext(OutOfCreditAva()))
-    said = await answer(context, "person", "kopi bulan ini?", voice, "whatsapp:ask:key")
+    said = await answer(context, "person", Question("kopi bulan ini?", "key", CHAT), voice)
     assert said == voice.bot.provider_resting != voice.bot.answer_failed
 
 

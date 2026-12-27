@@ -21,7 +21,7 @@ from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
 from bot.waiting_photos import is_shown
-from whatsapp import name_wait
+from whatsapp import name_wait, replaced_draft
 from whatsapp.chat_state import OpenDraft, Photo
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
@@ -103,17 +103,40 @@ def shown_draft(
         why = _why_not(draft, voice)
         return [why] if why else []
     entry = card_entry_of(draft)
-    card = _card(draft, entry, voice)
+    context.state.keep_draft(user_id, _open_draft(draft, entry, photo, voice))
+    return [_card(draft, entry, voice)]
+
+
+async def shown_new_draft(
+    context: ChatContext,
+    user_id: str,
+    draft: Mapping[str, object],
+    voice: Voice,
+    sent: Sent,
+) -> list[str]:
+    """shown_draft for a new message's draft: when it takes the place of an open draft that
+    is still unsaved, its first reply says so (D116)."""
+    older = context.state.drafts.get(user_id)
+    shown = shown_draft(context, user_id, draft, voice, sent)
+    return await replaced_draft.noted(context, user_id, older, shown, voice)
+
+
+def _open_draft(
+    draft: Mapping[str, object], entry: CardEntry, photo: Photo | None, voice: Voice
+) -> OpenDraft:
+    """What the chat keeps of a shown draft: what "ya", "ubah" and a picked number act on."""
     is_choosing = entry.amount_minor is None
     choices = entry.amount_choices if is_choosing else ()
     choices_text = amount_choices_text(choices, entry.currency, voice) if is_choosing else ""
     plain = layout.draft_card(draft, voice.bot).render()[0]
-    kept = OpenDraft(
+    return OpenDraft(
         str(draft["draft_id"]),
         plain,
         choices,
         photo,
         choices_text,
+        name=entry.transaction_name,
+        amount_minor=entry.amount_minor,
         # Ava sends only the values these name, so an unknown one is a broken answer and
         # raises here, at the edge, rather than when the draft is edited. A shown draft
         # always has a direction: the spending fallback only satisfies the type.
@@ -121,8 +144,6 @@ def shown_draft(
         direction=EntryDirection(entry.direction or EntryDirection.SPENDING),
         category_choices=_category_choices(draft),
     )
-    context.state.keep_draft(user_id, kept)
-    return [card]
 
 
 # What a person keeps as owned and never spends in one go: the only holdings told assets
@@ -173,7 +194,8 @@ async def photo_entry(
     draft = await draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":  # "simpan" alone: which entry is the photo of?
         return [_caption_hint(context, user_id, voice)]
-    return shown_draft(context, user_id, draft, voice, Sent(_photo_of(message), message.text))
+    sent = Sent(_photo_of(message), message.text)
+    return await shown_new_draft(context, user_id, draft, voice, sent)
 
 
 def _caption_hint(context: ChatContext, user_id: str, voice: Voice) -> str:

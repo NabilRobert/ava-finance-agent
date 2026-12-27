@@ -91,12 +91,15 @@ async def test_a_small_number_past_the_choices_asks_again_instead_of_drafting(
 async def test_a_large_number_while_choosing_is_a_new_amount_asked_its_name(
     databases: Databases,
 ) -> None:
-    """A new entry, not a pick; being only an amount, it asks what it was for (D112)."""
+    """A new entry, not a pick; being only an amount, it asks what it was for (D112), under
+    the line saying the draft it replaced wasn't saved (D116)."""
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         await chat.say(lid, "kopi 25")
         [asked] = await chat.say(lid, "30000")
-    assert asked.startswith("30000 untuk apa?") and ID.pick_amount not in asked
+    replaced, question = asked.split("\n\n", 1)
+    assert replaced == ID.draft_replaced.format(draft="kopi")
+    assert question.startswith("30000 untuk apa?") and ID.pick_amount not in asked
 
 
 async def test_a_small_number_with_no_choices_open_is_not_taken_as_one(

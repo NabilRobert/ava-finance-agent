@@ -44,6 +44,9 @@ class WhatsAppLines:
     # A bare amount's photo this service lost to a restart before the name came: the named
     # draft is dropped, not shown, so "ya" can't save it without its receipt (D112).
     photo_lost: str
+    # A new draft took the place of an unsaved one (D116): {draft} is "kopi · Rp35.000".
+    draft_replaced: str
+    draft_replaced_with_photo: str  # the older one had a receipt photo: send that again
     summary_footer: str  # replaces the bot's, which names /summary
     not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
     holding_not_on_whatsapp: str  # a typed holding: not drafted as spending (bug 134)
@@ -86,6 +89,11 @@ ID: Final = WhatsAppLines(
     ),
     photo_not_attached_no_web="Catatannya tersimpan, tapi fotonya tidak.",
     photo_lost="Fotonya hilang karena Yosan baru dimulai ulang, kirim lagi ya",
+    draft_replaced="Draf sebelumnya ({draft}) belum disimpan. Kirim lagi kalau mau dicatat.",
+    draft_replaced_with_photo=(
+        "Draf sebelumnya ({draft}) belum disimpan. Kirim lagi fotonya dengan keterangannya "
+        "kalau mau dicatat."
+    ),
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
     holding_not_on_whatsapp=(
@@ -128,6 +136,13 @@ EN: Final = WhatsAppLines(
     ),
     photo_not_attached_no_web="The entry is saved, but its photo wasn't kept.",
     photo_lost="The photo was lost because Yosan just restarted. Please send it again.",
+    draft_replaced=(
+        "The draft before this one ({draft}) wasn't saved. Send it again to record it."
+    ),
+    draft_replaced_with_photo=(
+        "The draft before this one ({draft}) wasn't saved. Send its photo again, with the "
+        "caption, to record it."
+    ),
     summary_footer="Change or turn off this summary on the Account page.",
     not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
     holding_not_on_whatsapp=(
@@ -175,6 +190,11 @@ JA: Final = WhatsAppLines(
     ),
     photo_not_attached_no_web="記録は保存しましたが、写真は保存できませんでした。",
     photo_lost="Yosanが再起動したため、写真が消えてしまいました。もう一度送ってください。",
+    draft_replaced="前の下書き（{draft}）は保存されていません。記録するには、もう一度送ってください。",
+    draft_replaced_with_photo=(
+        "前の下書き（{draft}）は保存されていません。記録するには、写真を説明つきで"
+        "もう一度送ってください。"
+    ),
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     not_on_whatsapp=(
         "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"

@@ -133,6 +133,13 @@ flowchart LR
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+   "ya" means only the newest draft, so a new entry that takes the place of an unsaved one
+   starts its card, or a bare amount's name question, with one line naming the older draft
+   and saying to send it again (`replaced_draft.py: noted`, D116; with a receipt photo, to
+   send the photo again). The web can save or turn down the same draft, so the line goes
+   out only when Ava says neither happened (`GET /v1/chat/drafts/{draft_id}`, a read); if
+   Ava doesn't answer within 2 seconds, the card goes without it. The same draft shown
+   again (a picked amount, an edit, a retry) gets no line and asks Ava nothing.
    "ubah" keeps the draft and asks what to change, in the card's order (D109,
    `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
    amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by
@@ -155,6 +162,9 @@ flowchart LR
    (`gateway.py: IncomingMessage.request_key`, a hash of the message id per request kind),
    so Ava answers a retried message with its first answer and no model runs twice.
    "topik baru" or "/new" starts a new topic (`commands.py: start_new_topic`), as /new.
+   While Ava writes, the chat shows "typing…" (`typing_sign.py: typing_in`, D116): WAHA's
+   `startTyping`, renewed every 10 seconds, then `stopTyping` once the answer is ready. Each
+   call is tried once and given 2 seconds; a failure loses the sign, never the answer.
 9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
    `src/bot/chat_window.py`), then 20 a minute for everyone together

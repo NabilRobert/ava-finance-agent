@@ -120,6 +120,15 @@ class WahaGateway:
         await self._post("sendSeen", chat)
         await self._post("sendText", {**chat, "text": text, "linkPreview": False})
 
+    async def start_typing(self, chat_id: str) -> None:
+        """WAHA's shortcut for the chat's "typing" presence. Tried once, unlike a reply: it's
+        decoration, and a retry would only make the answer wait (whatsapp/typing_sign.py)."""
+        await self._post_once("startTyping", chat_id)
+
+    async def stop_typing(self, chat_id: str) -> None:
+        """The chat's presence set back to "paused", which ends the sign."""
+        await self._post_once("stopTyping", chat_id)
+
     async def download_media(self, chat_id: str, message_id: str) -> Media:
         """One message's photo, asked of WAHA now. Raises MediaUnavailableError when WAHA
         has none, or it's past the size limit."""
@@ -174,6 +183,13 @@ class WahaGateway:
             return {}
         response.raise_for_status()
         return json_object(response.json())
+
+    async def _post_once(self, path: str, chat_id: str) -> None:
+        body = {"session": self.session, "chatId": chat_id}
+        response = await self.client.post(
+            f"{self.base_url}/api/{path}", json=body, headers=self._key()
+        )
+        response.raise_for_status()
 
     async def _post(self, path: str, body: Mapping[str, str | bool]) -> None:
         """Retries only what can't have reached WhatsApp twice: no connection, or WAHA failing."""

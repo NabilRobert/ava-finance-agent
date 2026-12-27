@@ -100,6 +100,13 @@ class GoneEntry(ResponseModel):
     currency: str
 
 
+class DraftOutcomeResponse(ResponseModel):
+    """What became of a draft in the person's Ask thread (D116)."""
+
+    # None: still waiting, ran out, or not a draft this person's thread knows.
+    outcome: Literal["saved", "discarded"] | None
+
+
 class GoneDraftResponse(ResponseModel):
     """A draft that is no longer waiting, with what became of it when the thread knows."""
 

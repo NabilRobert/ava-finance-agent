@@ -41,7 +41,7 @@ def _bold(text: str) -> str:
     return f"{BOLD_MARK}{text}{BOLD_MARK}"
 
 
-def _without_formatting_marks(typed: str) -> str:
+def without_formatting_marks(typed: str) -> str:
     for mark in FORMATTING_MARKS:
         typed = typed.replace(mark, "")
     return typed
@@ -76,7 +76,7 @@ def reply_to_wait(
     else:
         context.state.waiting_photos.keep(user_id, draft, sent.photo, context.state.clock())
     typed = sent.typed or ""
-    return [replies.name_question(typed, voice.bot, _bold, _without_formatting_marks)]
+    return [replies.name_question(typed, voice.bot, _bold, without_formatting_marks)]
 
 
 def take_photo(

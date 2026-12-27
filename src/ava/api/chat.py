@@ -3,6 +3,8 @@
 GET  /v1/chat           a person's thread in one scope: the newest exchanges, or only those
                         after a given message (the web asks every few seconds)
 POST /v1/chat/topics    "Topik baru" (`/new` on Telegram): Ava's memory starts afresh
+GET  /v1/chat/drafts/{draft_id}   what became of a draft: saved or turned down on any
+                        channel, or neither yet (D116); a read that changes nothing
 
 A question or a message sent with a `channel` (the bot's and the web's Ask) is part of
 the thread: the question route remembers the thread before answering and keeps the
@@ -23,6 +25,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava.api.draft_models import DraftOutcomeResponse
 from ava.api.question_models import ChatResponse, TopicResponse
 from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
 from ava.ask.answer import Recall
@@ -62,6 +65,11 @@ class ThreadQuery(BaseModel):
     after: uuid.UUID | None = None
 
 
+class ScopeQuery(BaseModel):
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+
+
 class TopicBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
@@ -91,6 +99,27 @@ async def read_chat(
         messages = await read_thread(connection, state.keys.master_key, thread, query.after)
     # Encoded as FastAPI always encoded this answer, so the receipts' times keep "+00:00".
     return ChatResponse.model_validate(jsonable_encoder({"messages": messages}))
+
+
+@router.get("/v1/chat/drafts/{draft_id}", response_model=DraftOutcomeResponse)
+async def read_draft_outcome(
+    request: Request,
+    draft_id: uuid.UUID,
+    query: Annotated[ScopeQuery, Query()],
+    caller_key: CallerKey = None,
+) -> DraftOutcomeResponse | JSONResponse:
+    """Whether a draft was saved or turned down, wherever that happened, so WhatsApp only
+    calls one unsaved when it is (D116). Only the person's own thread is looked in, so
+    someone else's draft id reads as None, like a draft still waiting."""
+    state = state_of(request)
+    admission = Admission(caller_key, None, query.user_id, query.business_id)
+    async with state.engine.connect() as connection:
+        refusal = await refusal_of(connection, admission, "read")
+        if refusal is not None:
+            return refusal
+        thread = Thread(query.user_id, query.business_id)
+        outcome = await draft_outcome(connection, thread, draft_id)
+    return DraftOutcomeResponse.model_validate({"outcome": outcome and outcome["outcome"]})
 
 
 @router.post("/v1/chat/topics", response_model=TopicResponse)

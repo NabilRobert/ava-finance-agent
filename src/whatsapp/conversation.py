@@ -41,7 +41,7 @@ from whatsapp import (
     settings_change,
     signing_up,
 )
-from whatsapp.answers import answer
+from whatsapp.answers import Question, answer
 from whatsapp.chat_state import AgreementShown
 from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -263,18 +263,17 @@ async def _entry_or_question(
         return holding
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
-        return await _ask(context, user_id, message.text, message.request_key("ask"), voice)
-    return drafts.shown_draft(context, user_id, draft, voice, Sent(typed=message.text))
+        question = Question(message.text, message.request_key("ask"), message.chat_id)
+        return await _ask(context, user_id, question, voice)
+    return await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
 
 
-async def _ask(
-    context: ChatContext, user_id: str, question: str, request_key: str, voice: Voice
-) -> list[str]:
+async def _ask(context: ChatContext, user_id: str, question: Question, voice: Voice) -> list[str]:
     """A question past Ask's limit, shorter than a message's, is told so (bug hunt 115)."""
-    too_long = question_too_long(question, report_lines_in(voice.language))
+    too_long = question_too_long(question.text, report_lines_in(voice.language))
     if too_long is not None:
         return [too_long]
-    return [await answer(context, user_id, question, voice, request_key)]
+    return [await answer(context, user_id, question, voice)]
 
 
 async def _about_open_draft(

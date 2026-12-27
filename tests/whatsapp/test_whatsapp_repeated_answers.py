@@ -11,7 +11,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ava.ask.grounding import UNGROUNDED_WARNINGS
 from ava_client import AvaClient
-from whatsapp.answers import answer
+from whatsapp.answers import Question, answer
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 
@@ -32,14 +32,14 @@ async def _asked_twice(databases: Databases, written: str) -> tuple[str, str]:
 
     user_id = str(await ready_person(databases.app, telegram_user_id=None))
     message = IncomingMessage(new_message_id(), "628120000031@c.us", QUESTION, datetime.now(UTC))
-    key = message.request_key("ask")
+    question = Question(QUESTION, message.request_key("ask"), message.chat_id)
     async with ava_client(
         databases.app, services_with(FunctionModel(stream_function=stream))
     ) as http:
         client = AvaClient(http, CALLER_KEY, "whatsapp")
         context = ChatContext(client, gateway_for(FakeWaha()), WEB_URL)
-        first = await answer(context, user_id, QUESTION, Voice("id"), key)
-        again = await answer(context, user_id, QUESTION, Voice("id"), key)
+        first = await answer(context, user_id, question, Voice("id"))
+        again = await answer(context, user_id, question, Voice("id"))
     return first, again
 
 

@@ -22,6 +22,7 @@ from typing import Final
 from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges, JsonObject
 from bot import layout
+from bot.card_entry import card_entry_of
 from bot.category_lines import CATEGORY_LINES
 from bot.own_categories import (
     MENDED_BY_ANOTHER_NAME,
@@ -227,12 +228,15 @@ def _still_open(card: str, voice: Voice) -> str:
 async def _choose_amount(turn: EditTurn, reading: EditReading) -> list[str]:
     """The rest of the edit kept, then the amounts to pick from by number, as for a new
     draft whose amount was unclear (conversation.py reads the number)."""
+    name = turn.open_draft.name
     if reading.changes:
         changed = await turn.change(reading.changes)
         if isinstance(changed, Unchanged):
             return changed.reply
+        name = card_entry_of(changed).transaction_name  # a new draft's line names it so (D116)
     text = drafts.amount_choices_text(reading.amount_choices, turn.open_draft.currency, turn.voice)
-    choosing = replace(turn.open_draft, amount_choices=reading.amount_choices, choices_text=text)
+    choices = reading.amount_choices
+    choosing = replace(turn.open_draft, amount_choices=choices, choices_text=text, name=name)
     turn.context.state.keep_draft(turn.user_id, choosing)
     turn.context.state.forget_edit(turn.user_id)
     return [text]
