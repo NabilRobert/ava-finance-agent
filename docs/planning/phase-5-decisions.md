@@ -4697,12 +4697,19 @@ and WhatsApp refused it (bug 134). Both now ask whether it is spending or someth
 writes it twice. It is asked only while assets are open, and only for savings, bonds, gold,
 silver and property with an amount: a loan's instalment or a debt is everyday spending. A
 captioned photo isn't asked about, as "own" would lose the photo; it stays an entry.
+- *Spending* drafts the original message, its amount and day unchanged.
+- *Saying no to the notice* tells them nothing was saved and how to record it as spending.
+- *Someone paused* may switch assets on but not record (D102), so they hear they are paused
+  instead of the question. The same goes for "beli emas 2jt" with assets on.
+- *While assets are closed* nothing changes: Telegram drafts it as spending, and WhatsApp says
+  to use the web or Telegram.
 
 **Part two:** deleting all holdings from WhatsApp, its 3 days, undo and reminder.
 
 **Alternatives considered.**
 - *A second reader or second cards for WhatsApp.* The two chats would drift apart.
 - *A switch of its own for WhatsApp.* Nothing needs assets open on one chat only.
-- *Refusing savings while assets are off, or drafting them as spending.* One loses what was
-  typed; the other puts savings in the spending totals.
+- *Drafting savings as spending while assets are off, as Telegram did.* Rp15.000.000 of
+  spending that never happened is worse than one extra question.
+- *Refusing them, as WhatsApp did.* The person has to type the message again.
 - *Letting "1" and "2" change a card without "ubah".* A bare number is an amount or an answer.

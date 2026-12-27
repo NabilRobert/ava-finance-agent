@@ -88,7 +88,10 @@ async def _answer_switch_on(
     turn: AssetTurn, question: SwitchOnQuestion, word: Word | None
 ) -> list[str] | None:
     if word is Word.CANCEL:
-        return [turn.lines.not_now_reply]
+        if question.holding_text is None:
+            return [turn.lines.not_now_reply]
+        lines = turn.lines
+        return [lines.nothing_saved.format(spending=lines.spending_button)]
     if word is not Word.YES:
         return None
     switched = await turn.holdings.switch(turn.user_id, True, question.notice_version)

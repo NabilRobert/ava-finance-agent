@@ -14,6 +14,7 @@ import httpx
 
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
+from ava.parsing.identifiers import looks_sensitive
 from ava_client import AvaClient
 from ava_client.holding_types import CustomKindResponse
 from ava_client.holdings import Holdings, is_assets_off
@@ -84,7 +85,8 @@ async def read_as_holding(
     """The holding this message is for this person, ASK_KIND when it could be spending too,
     or None for no holding. A message with no holding word may still name one of their own
     kinds (D61). With their assets off, only owned savings are asked about, and only while
-    assets are open to switch on (D119)."""
+    assets are open to switch on (D119); a card number in them is left to the entry route,
+    which refuses it, so it never waits in a question."""
     read = read_holding(text)
     if read is None:
         read = read_holding(text, own_kinds=await kinds_for_reading(client, kept_kinds, user_id))
@@ -92,7 +94,18 @@ async def read_as_holding(
         return None
     if await Holdings(client).is_on(user_id):
         return read
-    return ASK_KIND if is_assets_open and is_owned_savings(read) else None
+    if not is_assets_open or not is_owned_savings(read) or looks_sensitive(text):
+        return None
+    return ASK_KIND
+
+
+async def refusal_before_asking(
+    holdings: Holdings, user_id: str, text: str, language: Language, key: str | None = None
+) -> str | None:
+    """Why neither answer to "spending, or something you own?" would be recorded: the account
+    is paused (D102), or the message holds a card number. None: ask. Yosan drafts nothing
+    from such a message, but refuses it for the same reasons as one it would draft."""
+    return not_drafted_line(await holdings.draft(user_id, text, key), language)
 
 
 def not_drafted_line(answer: Mapping[str, object], language: Language) -> str | None:

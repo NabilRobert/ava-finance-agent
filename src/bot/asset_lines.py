@@ -20,6 +20,7 @@ class AssetLines:
     not_now: str
     switched_on: str
     not_now_reply: str
+    nothing_saved: str  # {spending}: said no to the notice shown for a holding (D119)
     title: str
     owned: str
     owed: str
@@ -61,6 +62,9 @@ EN = AssetLines(
     not_now="Not now",
     switched_on="Assets are on. Write what you have, like “gold 10 gram” or “savings 25jt”.",
     not_now_reply="OK. Type /aset any time.",
+    nothing_saved=(
+        "OK, nothing was saved. To record it as spending, send it again and choose {spending}."
+    ),
     title="Your net worth",
     owned="Owned",
     owed="Owed",
@@ -104,6 +108,10 @@ ID = AssetLines(
         "Aset menyala. Tulis yang kamu punya, misalnya “emas 10 gram” atau “tabungan 25jt”."
     ),
     not_now_reply="Oke. Ketik /aset kapan saja.",
+    nothing_saved=(
+        "Oke, tidak ada yang disimpan. Untuk mencatatnya sebagai pengeluaran, kirim lagi "
+        "dan pilih {spending}."
+    ),
     title="Kekayaan bersihmu",
     owned="Dimiliki",
     owed="Utang",
@@ -145,6 +153,10 @@ JA = AssetLines(
     not_now="今はしない",
     switched_on="資産がオンになりました。「金 10グラム」「貯金 ¥1200000」のように書いてください。",
     not_now_reply="わかりました。いつでも /aset と入力してください。",
+    nothing_saved=(
+        "わかりました。何も保存していません。支出として記録するには、もう一度送って {spending} を"
+        "選んでください。"
+    ),
     title="あなたの純資産",
     owned="資産",
     owed="負債",

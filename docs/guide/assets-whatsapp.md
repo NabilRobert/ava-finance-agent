@@ -27,8 +27,9 @@ flowchart LR
 3. **Spending, or something you own?** "beli emas 2jt" could be either, so it asks: 1 or 2.
    So does "tabungan bca 15jt" with the person's assets off
    (`src/bot/holding_answers.py: is_owned_savings`). 2 then shows the notice, and after "ya"
-   the same message becomes the holding. Telegram does this with buttons
-   (`src/bot/assets.py: on_switch_for`).
+   the same message becomes the holding; "batal" says nothing was saved. Telegram does this
+   with buttons (`src/bot/assets.py: on_switch_for`). Someone paused hears that instead of
+   the question (`src/bot/holding_answers.py: refusal_before_asking`).
 4. **The card's words.** "ya" saves, "batal" drops, "ubah" changes the kind ("1 emas",
    "1 3") or the description ("2 rumah di Bandung"). A kind that doesn't exist is offered,
    and "ya" makes it (`src/whatsapp/holding_changes.py: reply_to_change`). A card with no

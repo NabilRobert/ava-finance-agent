@@ -2,7 +2,7 @@
 
 The notice comes from `/aset`, or from "something I own" said about a message sent while
 assets were off. That message waits in BotContext.waiting_texts under a short token, which
-"Switch on" carries (SwitchOnFor), so bot/assets.py can go on with it.
+"Switch on" carries (SwitchForHolding), so bot/assets.py can go on with it.
 """
 
 import uuid

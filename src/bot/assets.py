@@ -38,7 +38,7 @@ from bot.asset_button_data import (
     ShowKinds,
     SpendOrHold,
     SwitchAssets,
-    SwitchOnFor,
+    SwitchForHolding,
 )
 from bot.asset_cards import (
     card_buttons,
@@ -52,6 +52,7 @@ from bot.cell import sendable
 from bot.holding_answers import (
     not_drafted_line,
     read_as_holding,
+    refusal_before_asking,
     saved_text,
     unchanged_line,
     unsaved_line,
@@ -113,7 +114,11 @@ async def offer_holding(message: Message, context: BotContext, user_id: str, tex
     if read is None or (read == ASK_KIND and message.photo):
         return False
     if read == ASK_KIND:
-        lines = asset_lines_for(message.from_user)
+        lines, language = asset_lines_for(message.from_user), language_of(message.from_user)
+        refused = await refusal_before_asking(Holdings(context.client), user_id, text, language)
+        if refused is not None:
+            await message.answer(refused)
+            return True
         buttons = spend_or_hold_buttons(keep_waiting(context, text), lines)
         await message.answer(lines.spend_or_hold, reply_markup=buttons)
         return True
@@ -152,11 +157,17 @@ async def _hold(asked: Message, context: BotContext, user_id: str, text: str) ->
 
 
 async def on_switch_for(
-    callback: CallbackQuery, context: BotContext, callback_data: SwitchOnFor, tapped: Tapped
+    callback: CallbackQuery, context: BotContext, callback_data: SwitchForHolding, tapped: Tapped
 ) -> None:
-    """Switch on, under the notice shown for a holding: its card follows (D119)."""
+    """The notice shown for a holding (D119): switched on, its card follows; not now says
+    nothing was saved."""
     await callback.answer()
     token = callback_data.token
+    if not callback_data.is_on:
+        context.waiting_texts.pop(token, None)
+        lines = asset_lines_for(callback.from_user)
+        await tapped.shown.edit_text(lines.nothing_saved.format(spending=lines.spending_button))
+        return
     if not await switch_on(callback, context, callback_data.notice_version, tapped, token):
         return
     text = context.waiting_texts.pop(token, None)
@@ -244,7 +255,7 @@ def assets_router() -> Router:
     approved = approved_router("approved assets")
     approved.message(Command("aset"))(on_aset)
     approved.callback_query(SwitchAssets.filter())(on_switch)
-    approved.callback_query(SwitchOnFor.filter())(on_switch_for)
+    approved.callback_query(SwitchForHolding.filter())(on_switch_for)
     approved.callback_query(SpendOrHold.filter())(on_spend_or_hold)
     approved.callback_query(SaveHolding.filter())(on_save)
     approved.callback_query(ShowKinds.filter())(on_show_kinds)

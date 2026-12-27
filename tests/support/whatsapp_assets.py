@@ -2,7 +2,8 @@
 switched on, and what their messages became in the database."""
 
 import uuid
-from typing import Final
+from datetime import date
+from typing import Final, NamedTuple
 
 from sqlalchemy import func, select
 
@@ -27,6 +28,14 @@ WHATSAPP_PERSON_TELEGRAM_ID: Final = 5353  # not the bot tests' person, who is t
 
 # What a holding draft holds: its side, kind (None: still asked), name, unit and amount.
 type DraftedHolding = tuple[str, str | None, str, str, int | None]
+
+
+class DraftedEntry(NamedTuple):
+    """What an entry's draft holds, as first read."""
+
+    name: str
+    amount_minor: int | None  # None: still to be picked
+    day: date
 
 
 async def someone_with_assets(
@@ -67,6 +76,19 @@ async def drafted_holdings(databases: Databases, user_id: uuid.UUID) -> list[Dra
     async with databases.owner.connect() as connection:
         rows = (await connection.execute(query)).all()
     return [(row.side, row.kind, row.name, row.unit, row.amount_minor) for row in rows]
+
+
+async def drafted_entries(databases: Databases, user_id: uuid.UUID) -> list[DraftedEntry]:
+    """The person's entry drafts, oldest first."""
+    columns = entry_drafts.c
+    query = (
+        select(columns.transaction_name, columns.amount_minor, columns.occurred_on)
+        .where(columns.user_id == user_id)
+        .order_by(columns.created_at)
+    )
+    async with databases.owner.connect() as connection:
+        rows = (await connection.execute(query)).all()
+    return [DraftedEntry(row.transaction_name, row.amount_minor, row.occurred_on) for row in rows]
 
 
 async def saved_holdings(databases: Databases, user_id: uuid.UUID) -> list[tuple[str, str]]:

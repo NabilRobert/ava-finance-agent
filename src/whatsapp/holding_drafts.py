@@ -21,6 +21,7 @@ from bot.asset_lines import ASSET_LINES, AssetLines
 from bot.holding_answers import (
     not_drafted_line,
     read_as_holding,
+    refusal_before_asking,
     saved_text,
     unchanged_line,
     unsaved_line,
@@ -95,6 +96,10 @@ async def offer_holding(turn: AssetTurn, text: str) -> list[str] | None:
     if read is None or (read == ASK_KIND and turn.message.has_media):
         return None
     if read == ASK_KIND:
+        key, language = turn.message.request_key("holding"), turn.voice.language
+        refused = await refusal_before_asking(turn.holdings, turn.user_id, text, language, key)
+        if refused is not None:
+            return [refused]
         turn.ask(SpendOrHoldQuestion(text))
         return [spend_or_hold_text(turn)]
     return await draft_holding(turn, text)
