@@ -43,7 +43,9 @@ async def _holding(
     if message.text is None:
         return None
     offered = await offer_holding(AssetTurn(context, user_id, message, voice), message.text)
-    return offered or drafts.holding_reply(message.text, voice, context.is_assets_open)
+    if offered is None and not context.is_assets_open:
+        return drafts.closed_assets_reply(message.text, voice)
+    return offered
 
 
 async def draft_or_question(

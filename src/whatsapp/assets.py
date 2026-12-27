@@ -3,8 +3,8 @@ Yosan asked about a holding. The holding's own steps are in holding_drafts.py an
 holding_changes.py; the words, cards, total and routes are Telegram's (bot/assets.py).
 
 - "aset" shows the notice while assets are off, and "ya" within 10 minutes switches them on
-  under that version of it; with them on, the total. It follows BOT_ASSETS_OPEN, as /aset
-  does: closed, it is read as help.
+  under that version of it, then goes on with the holding that led there. With them on, it
+  shows the total. It follows BOT_ASSETS_OPEN, as /aset does: closed, it is read as help.
 - "aset mati" switches them off and keeps the holdings.
 - An open question is answered by a number, a word or a text; any other message closes it
   and is read as usual. It is forgotten only once its answer worked, so a retry still works.
@@ -92,9 +92,12 @@ async def _answer_switch_on(
     if word is not Word.YES:
         return None
     switched = await turn.holdings.switch(turn.user_id, True, question.notice_version)
-    if "is_on" in switched:
+    if "is_on" not in switched:
+        # A newer notice since is shown first: nobody switches on under one they didn't see.
+        return await _show_notice(turn, question.holding_text)
+    if question.holding_text is None:
         return [turn.lines.switched_on]
-    return await _show_assets(turn)  # a newer notice since: nobody switches on unread
+    return [turn.lines.switched_on, *await _hold(turn, question.holding_text)]
 
 
 async def _answer_spend_or_hold(
@@ -105,13 +108,22 @@ async def _answer_spend_or_hold(
     number = None if word is not None else read_choice_number((turn.message.text or "").strip())
     if number == SPENDING:
         return AsSpending(replace(turn.message, text=question.text))
-    if number == HOLDING:  # "aset" first: always a holding (D55)
-        drafted = await holding_drafts.draft_holding(turn, f"aset {question.text}")
-        return [turn.lines.assets_off] if drafted is None else drafted
+    if number == HOLDING:
+        return await _hold(turn, question.text)
     if number is not None and number <= LARGEST_CHOICE_NUMBER:
         turn.ask(question)
         return [holding_drafts.spend_or_hold_text(turn)]
     return None
+
+
+async def _hold(turn: AssetTurn, text: str) -> list[str]:
+    """The text as a holding; with assets off, the notice first, and the text waits for it."""
+    drafted = await holding_drafts.draft_holding(turn, f"aset {text}")  # always one (D55)
+    if drafted is not None:
+        return drafted
+    return (
+        await _show_notice(turn, text) if turn.context.is_assets_open else [turn.lines.assets_off]
+    )
 
 
 async def _answer_change(
@@ -137,8 +149,14 @@ async def _show_assets(turn: AssetTurn) -> list[str]:
         worth = as_whatsapp(worth_message(await turn.holdings.worth(turn.user_id), turn.lines))
         hint = turn.own.switch_off_hint.format(off=voice.word(Word.ASSETS_OFF))
         return [f"{worth}\n\n{hint}"]
+    return await _show_notice(turn)
+
+
+async def _show_notice(turn: AssetTurn, holding_text: str | None = None) -> list[str]:
+    """The notice and how to switch on; `holding_text` is the holding to go on with then."""
+    voice = turn.voice
     notice = await turn.holdings.notice(voice.language)
-    turn.ask(SwitchOnQuestion(notice["version"]))
+    turn.ask(SwitchOnQuestion(notice["version"], holding_text))
     ask = turn.own.switch_on_ask.format(yes=voice.word(Word.YES), cancel=voice.word(Word.CANCEL))
     return [f"{as_whatsapp(notice_message(notice['text']))}\n\n{ask}"]
 

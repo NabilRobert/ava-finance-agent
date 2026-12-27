@@ -86,10 +86,12 @@ def spend_or_hold_text(turn: AssetTurn) -> str:
 
 async def offer_holding(turn: AssetTurn, text: str) -> list[str] | None:
     """The card when `text` is a holding, or the spending-or-holding question; None for
-    everything else, and with assets off: an entry or a question, as before. A photo of a
-    purchase ("beli emas 2jt") is a receipt, so it goes on as an entry without asking."""
+    everything else. A photo of what could be spending ("beli emas 2jt", or savings while
+    assets are off) is a receipt, so it goes on as an entry without asking."""
     context = turn.context
-    read = await read_as_holding(context.client, turn.memory.own_kinds, turn.user_id, text)
+    read = await read_as_holding(
+        context.client, turn.memory.own_kinds, turn.user_id, text, context.is_assets_open
+    )
     if read is None or (read == ASK_KIND and turn.message.has_media):
         return None
     if read == ASK_KIND:

@@ -17,6 +17,13 @@ class SwitchAssets(CallbackData, prefix="aon"):
     notice_version: int
 
 
+class SwitchOnFor(CallbackData, prefix="aonfor"):
+    """Switch assets on, then go on with the message waiting under `token` (D119)."""
+
+    notice_version: int
+    token: str
+
+
 class SaveHolding(CallbackData, prefix="hsave"):
     draft_id: uuid.UUID
 

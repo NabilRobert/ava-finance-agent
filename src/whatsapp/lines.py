@@ -49,8 +49,7 @@ class WhatsAppLines:
     draft_replaced: str
     draft_replaced_with_photo: str  # the older one had a receipt photo: send that again
     not_on_whatsapp: str  # Telegram's /sheet: not on WhatsApp yet
-    holding_not_on_whatsapp: str  # a typed holding: not drafted as spending (bug 134)
-    holding_while_assets_off: str  # {assets}: the same, once assets are open (D119)
+    holding_not_on_whatsapp: str  # a typed holding while assets are closed (bug 134)
     not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
@@ -101,10 +100,6 @@ ID: Final = WhatsAppLines(
     holding_not_on_whatsapp=(
         "Sepertinya itu aset, bukan pengeluaran, jadi tidak dicatat. Aset belum bisa dicatat "
         "di WhatsApp. Untuk sekarang, catat aset di aplikasi web atau Telegram."
-    ),
-    holding_while_assets_off=(
-        "Sepertinya itu aset, bukan pengeluaran, jadi tidak dicatat. Asetmu belum dinyalakan: "
-        "kirim *{assets}* untuk menyalakannya, lalu tulis lagi."
     ),
     not_read=(
         "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
@@ -162,10 +157,6 @@ EN: Final = WhatsAppLines(
     holding_not_on_whatsapp=(
         "That looks like an asset, not spending, so it wasn't recorded. Assets can't be "
         "recorded on WhatsApp yet. For now, record them in the web app or on Telegram."
-    ),
-    holding_while_assets_off=(
-        "That looks like an asset, not spending, so it wasn't recorded. Your assets are off: "
-        "send *{assets}* to switch them on, then write it again."
     ),
     not_read=(
         "I couldn't read that message, so nothing was saved. "
@@ -227,10 +218,6 @@ JA: Final = WhatsAppLines(
     holding_not_on_whatsapp=(
         "支出ではなく資産のようなので、記録していません。資産はまだ WhatsApp では記録できません。"
         "今は Web アプリか Telegram で記録してください。"
-    ),
-    holding_while_assets_off=(
-        "支出ではなく資産のようなので、記録していません。資産はまだオフです。"
-        "*{assets}* と送ってオンにしてから、もう一度書いてください。"
     ),
     not_read=(
         "そのメッセージは読み取れなかったので、保存していません。"

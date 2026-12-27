@@ -21,10 +21,14 @@ flowchart LR
    `src/whatsapp/settings.py`; closed, "aset" gets help.
 2. **A holding.** `src/whatsapp/plain_message.py: answer_plain` offers a text or a photo's
    caption to `src/whatsapp/holding_drafts.py: offer_holding` before reading it as an entry.
-   `src/bot/holding_answers.py: read_as_holding` decides for both chats. Someone with assets
-   off gets a line on how to switch them on for savings, gold, silver, bonds and property
-   (`src/whatsapp/drafts.py: holding_reply`, bug 134); everything else goes on as an entry.
-3. **"beli emas 2jt"** could be either, so it asks: 1 spending, 2 holding.
+   `src/bot/holding_answers.py: read_as_holding` decides for both chats. While assets
+   are closed, savings get a line pointing to the web or Telegram
+   (`src/whatsapp/drafts.py: closed_assets_reply`, bug 134).
+3. **Spending, or something you own?** "beli emas 2jt" could be either, so it asks: 1 or 2.
+   So does "tabungan bca 15jt" with the person's assets off
+   (`src/bot/holding_answers.py: is_owned_savings`). 2 then shows the notice, and after "ya"
+   the same message becomes the holding. Telegram does this with buttons
+   (`src/bot/assets.py: on_switch_for`).
 4. **The card's words.** "ya" saves, "batal" drops, "ubah" changes the kind ("1 emas",
    "1 3") or the description ("2 rumah di Bandung"). A kind that doesn't exist is offered,
    and "ya" makes it (`src/whatsapp/holding_changes.py: reply_to_change`). A card with no

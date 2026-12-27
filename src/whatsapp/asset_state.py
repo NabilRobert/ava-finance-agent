@@ -46,11 +46,12 @@ class SwitchOnQuestion:
     """The notice was shown: "ya" switches assets on under this version of it."""
 
     notice_version: int
+    holding_text: str | None = None  # the holding to go on with once on; None: none
 
 
 @dataclass(frozen=True)
 class SpendOrHoldQuestion:
-    """ "beli emas 2jt": 1 for spending, 2 for something they own."""
+    """ "beli emas 2jt", or savings while assets are off: 1 spending, 2 something they own."""
 
     text: str
 

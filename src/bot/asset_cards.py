@@ -24,6 +24,7 @@ from bot.asset_button_data import (
     ShowKinds,
     SpendOrHold,
     SwitchAssets,
+    SwitchOnFor,
 )
 from bot.asset_lines import AssetLines
 from bot.cell import box
@@ -108,8 +109,13 @@ def notice_message(markdown: str) -> Text:
     return Text(*parts[:-1])
 
 
-def switch_buttons(notice_version: int, lines: AssetLines) -> InlineKeyboardMarkup:
+def switch_buttons(
+    notice_version: int, lines: AssetLines, token: str | None = None
+) -> InlineKeyboardMarkup:
+    """Switch on, or not now. `token` is the message to go on with once on; None: none."""
     on = SwitchAssets(is_on=True, notice_version=notice_version).pack()
+    if token is not None:
+        on = SwitchOnFor(notice_version=notice_version, token=token).pack()
     off = SwitchAssets(is_on=False, notice_version=notice_version).pack()
     return InlineKeyboardMarkup(
         inline_keyboard=[[

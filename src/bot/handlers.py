@@ -30,7 +30,8 @@ from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
 from bot.approval import approved_router
-from bot.assets import offer_holding, on_aset
+from bot.assets import offer_holding
+from bot.assets_switch import on_aset
 from bot.cell import sendable
 from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary

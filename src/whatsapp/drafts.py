@@ -10,16 +10,17 @@ Nothing is saved without "ya". Photos never go to a model (Ava stores them seale
 
 import logging
 from collections.abc import Mapping
-from typing import Final, cast
+from typing import cast
 
 import httpx
 
-from ava.metadata.vocabulary import EntryDirection, HoldingKind, HoldingSide
+from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency
-from ava.parsing.holdings import HoldingRead, read_holding
+from ava.parsing.holdings import read_holding
 from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
+from bot.holding_answers import is_owned_savings
 from bot.waiting_photos import is_shown
 from whatsapp import name_wait, replaced_draft
 from whatsapp.chat_state import OpenDraft, Photo
@@ -146,33 +147,10 @@ def _open_draft(
     )
 
 
-# What a person keeps as owned and never spends in one go: the only holdings told why they
-# weren't recorded while assets are off. Everything else read_holding finds is everyday
-# spending too, and goes on as it did in 1.0: a loan's instalment ("cicilan rumah 3jt",
-# "kpr 5jt"), a debt ("hutang budi 100rb"), a price in another currency ("lunch 15 usd",
-# which gets the "rupiah and yen only" line), a top-up ("gopay 200rb"), cash, a vehicle,
-# money lent.
-OWNED_SAVINGS_KINDS: Final = frozenset(
-    {HoldingKind.SAVINGS, HoldingKind.BONDS, HoldingKind.GOLD, HoldingKind.SILVER,
-     HoldingKind.PROPERTY}
-)  # fmt: skip
-
-
-def holding_reply(text: str, voice: Voice, is_assets_open: bool) -> list[str] | None:
-    """Someone whose assets are off: savings with an amount ("tabungan bca 15jt",
-    "emas 10 gram") get a fixed reply, as drafted they became spending (bug 134). It says
-    how to switch assets on, or while they're closed (BOT_ASSETS_OPEN), where to go. "beli
-    emas 1jt" (ASK_KIND) could be spending, and a holding word with no amount may be a
-    question, so both go on as before, as does every kind outside OWNED_SAVINGS_KINDS.
-    None: answered as before."""
-    read = read_holding(text)
-    if not isinstance(read, HoldingRead) or read.amount_minor is None:
-        return None
-    if read.side != HoldingSide.OWNED or read.kind not in OWNED_SAVINGS_KINDS:
-        return None
-    if not is_assets_open:
-        return [voice.own.holding_not_on_whatsapp]
-    return [voice.own.holding_while_assets_off.format(assets=voice.word(Word.ASSETS))]
+def closed_assets_reply(text: str, voice: Voice) -> list[str] | None:
+    """While assets are closed (BOT_ASSETS_OPEN), owned savings are told where to go instead:
+    drafted, they became spending (bug 134). None: read as an entry or a question."""
+    return [voice.own.holding_not_on_whatsapp] if is_owned_savings(read_holding(text)) else None
 
 
 async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:

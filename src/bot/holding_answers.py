@@ -12,8 +12,8 @@ from typing import Final, Literal
 
 import httpx
 
-from ava.metadata.vocabulary import HoldingSide
-from ava.parsing.holdings import HoldingRead, OwnKinds, read_holding
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
 from ava_client import AvaClient
 from ava_client.holding_types import CustomKindResponse
 from ava_client.holdings import Holdings, is_assets_off
@@ -55,18 +55,44 @@ async def kinds_for_reading(
     return kinds
 
 
+# What a person keeps as owned and never spends in one go: the only holdings asked about
+# while assets are off. Everything else read_holding finds is everyday spending too: a loan's
+# instalment ("cicilan rumah 3jt", "kpr 5jt"), a debt ("hutang budi 100rb"), a price in
+# another currency ("lunch 15 usd"), a top-up ("gopay 200rb"), cash, a vehicle, money lent.
+OWNED_SAVINGS_KINDS: Final = frozenset(
+    {HoldingKind.SAVINGS, HoldingKind.BONDS, HoldingKind.GOLD, HoldingKind.SILVER,
+     HoldingKind.PROPERTY}
+)  # fmt: skip
+
+
+def is_owned_savings(read: HoldingRead | Literal["ask_kind"] | None) -> bool:
+    """Savings, bonds, gold, silver or property with an amount ("tabungan bca 15jt"): drafted
+    as an entry, it would become spending (bug 134). "beli emas 1jt" (ASK_KIND) may well be
+    spending, and a holding word with no amount may be a question."""
+    if not isinstance(read, HoldingRead) or read.amount_minor is None:
+        return False
+    return read.side == HoldingSide.OWNED and read.kind in OWNED_SAVINGS_KINDS
+
+
 async def read_as_holding(
-    client: AvaClient, kept_kinds: dict[str, KnownKinds], user_id: str, text: str
+    client: AvaClient,
+    kept_kinds: dict[str, KnownKinds],
+    user_id: str,
+    text: str,
+    is_assets_open: bool,
 ) -> HoldingRead | Literal["ask_kind"] | None:
     """The holding this message is for this person, ASK_KIND when it could be spending too,
-    or None: no holding, or their assets are off. A message with no holding word may still
-    name one of their own kinds (D61)."""
+    or None for no holding. A message with no holding word may still name one of their own
+    kinds (D61). With their assets off, only owned savings are asked about, and only while
+    assets are open to switch on (D119)."""
     read = read_holding(text)
     if read is None:
         read = read_holding(text, own_kinds=await kinds_for_reading(client, kept_kinds, user_id))
-    if read is None or not await Holdings(client).is_on(user_id):
+    if read is None:
         return None
-    return read
+    if await Holdings(client).is_on(user_id):
+        return read
+    return ASK_KIND if is_assets_open and is_owned_savings(read) else None
 
 
 def not_drafted_line(answer: Mapping[str, object], language: Language) -> str | None:

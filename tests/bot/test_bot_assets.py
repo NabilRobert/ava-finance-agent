@@ -97,10 +97,10 @@ async def test_spending_tapped_on_spend_or_hold_answers_in_the_persons_language(
     assert ID.save_question in talk.seen()[-1], talk.seen()[-1]
 
 
-async def test_with_assets_off_a_holding_word_is_an_entry_or_a_question_as_before(
+async def test_with_assets_off_everyday_spending_with_a_holding_word_is_an_entry_as_before(
     talk: Conversation,
 ) -> None:
-    await talk.person.say("tabungan 25jt")
+    await talk.person.say("cicilan rumah 3jt")
     assert not [data for data in last_buttons(talk.session) if data.startswith("hsave:")]
     assert await talk.count(holdings) == 0
 

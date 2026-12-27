@@ -4691,13 +4691,18 @@ for `bot/holding_answers.py` and `bot/own_kinds.py`. Only WhatsApp's own instruc
   new notice.
 - A saved card no longer repeats the question it asked.
 
-**While a person's assets are off,** WhatsApp doesn't record "tabungan bca 15jt" as spending:
-it says how to switch assets on. Telegram still drafts it as spending; making them the same is
-an open question.
+**Savings while a person's assets are off.** "tabungan bca 15jt" became spending on Telegram,
+and WhatsApp refused it (bug 134). Both now ask whether it is spending or something they own.
+"Own" shows the notice, and once assets are on the same message becomes the holding, so nobody
+writes it twice. It is asked only while assets are open, and only for savings, bonds, gold,
+silver and property with an amount: a loan's instalment or a debt is everyday spending. A
+captioned photo isn't asked about, as "own" would lose the photo; it stays an entry.
 
 **Part two:** deleting all holdings from WhatsApp, its 3 days, undo and reminder.
 
 **Alternatives considered.**
 - *A second reader or second cards for WhatsApp.* The two chats would drift apart.
 - *A switch of its own for WhatsApp.* Nothing needs assets open on one chat only.
+- *Refusing savings while assets are off, or drafting them as spending.* One loses what was
+  typed; the other puts savings in the spending totals.
 - *Letting "1" and "2" change a card without "ubah".* A bare number is an amount or an answer.

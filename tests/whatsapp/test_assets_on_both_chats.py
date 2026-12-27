@@ -3,9 +3,7 @@ chats, and both must read it the same way, show the same card and refuse in the 
 Only the way to answer differs: a button there, a typed word here. All data made up."""
 
 import re
-import uuid
 from collections.abc import AsyncGenerator
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
@@ -15,7 +13,8 @@ from bot.asset_lines import EN
 from bot.replies import LINES
 
 from ..conftest import Databases
-from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.bot_conversation import talk_to_bot
+from ..support.both_chats import BothChats
 from ..support.fake_telegram import last_buttons
 from ..support.whatsapp_assets import (
     DraftedHolding,
@@ -26,7 +25,7 @@ from ..support.whatsapp_assets import (
     someone_with_assets,
 )
 from ..support.whatsapp_fixtures import photo_event
-from ..support.whatsapp_talk import Talk, talk
+from ..support.whatsapp_talk import talk
 
 CARD_NUMBER: Final = "4111 1111 1111 1111"  # the published test number
 
@@ -45,27 +44,6 @@ HOLDINGS: Final[list[tuple[str, DraftedHolding]]] = [
     ("aset mobil", ("owned", "vehicle", "mobil", "IDR", None)),
 ]
 SPENDING: Final = ["kopi 35rb", "bensin motor 20rb", "bayar listrik 300rb"]
-
-
-@dataclass
-class BothChats:
-    databases: Databases
-    telegram: Conversation
-    telegram_user: uuid.UUID
-    whatsapp: Talk
-    whatsapp_user: uuid.UUID
-    lid: str
-
-    async def say(self, text: str) -> tuple[str, str]:
-        """What each chat answered last to the same message: Telegram, then WhatsApp."""
-        await self.telegram.person.say(text)
-        return self.telegram.seen()[-1], (await self.whatsapp.say(self.lid, text))[-1]
-
-    async def answer(self, button: str, word: str) -> tuple[str, str]:
-        """The same answer on each chat: the first button starting so, and the typed word."""
-        buttons = last_buttons(self.telegram.session)
-        await self.telegram.person.tap(next(b for b in buttons if b.startswith(button)))
-        return self.telegram.seen()[-1], (await self.whatsapp.say(self.lid, word))[-1]
 
 
 @pytest.fixture
@@ -101,7 +79,7 @@ async def test_a_holding_is_read_the_same_on_both_chats(
 @pytest.mark.parametrize("text", SPENDING)
 async def test_spending_stays_spending_on_both_chats(chats: BothChats, text: str) -> None:
     await chats.say(text)
-    for user_id in (chats.telegram_user, chats.whatsapp_user):
+    for user_id in chats.people:
         assert await drafted_holdings(chats.databases, user_id) == []
         assert await entry_draft_count(chats.databases, user_id) == 1
 
@@ -116,9 +94,7 @@ async def test_buying_gold_asks_the_same_question_and_becomes_the_same_holding(
 ) -> None:
     telegram_asks, whatsapp_asks = await chats.say("beli emas 2jt")
     assert telegram_asks == EN.spend_or_hold and whatsapp_asks.startswith(EN.spend_or_hold)
-    buttons = last_buttons(chats.telegram.session)
-    await chats.telegram.person.tap(next(b for b in buttons if b.endswith(":1")))  # holding
-    await chats.whatsapp.say(chats.lid, "2")
+    await chats.answer_question(is_holding=True)
     telegram_draft = await drafted_holdings(chats.databases, chats.telegram_user)
     assert len(telegram_draft) == 1
     assert await drafted_holdings(chats.databases, chats.whatsapp_user) == telegram_draft
@@ -140,7 +116,7 @@ async def test_dropping_a_holding_says_the_same(chats: BothChats) -> None:
 
 
 async def test_a_name_two_holdings_share_asks_which_on_both(chats: BothChats) -> None:
-    for user_id in (chats.telegram_user, chats.whatsapp_user):
+    for user_id in chats.people:
         await add_two_golds(chats.databases, user_id)
     telegram_asks, whatsapp_asks = await chats.say("emas 12 gram")
     assert telegram_asks == EN.which_holding and whatsapp_asks.startswith(EN.which_holding)
@@ -154,14 +130,14 @@ async def test_a_photo_captioned_with_a_holding_is_a_holding_on_both(chats: Both
     telegram_card, telegram_note = chats.telegram.seen()[-2:]
     assert [telegram_note, heard[-1]] == [EN.photo_not_kept, EN.photo_not_kept]
     assert _words(heard[0]).startswith(_words(telegram_card))
-    for user_id in (chats.telegram_user, chats.whatsapp_user):
+    for user_id in chats.people:
         assert await entry_draft_count(chats.databases, user_id) == 0
 
 
 async def test_a_photo_of_bought_gold_is_a_receipt_on_both(chats: BothChats) -> None:
     await chats.telegram.person.send_photo("beli emas 2jt")
     await chats.whatsapp.send(photo_event(chats.lid, "beli emas 2jt", "image/jpeg"))
-    for user_id in (chats.telegram_user, chats.whatsapp_user):
+    for user_id in chats.people:
         assert await drafted_holdings(chats.databases, user_id) == []
         assert await entry_draft_count(chats.databases, user_id) == 1
 
@@ -174,5 +150,5 @@ async def test_a_kind_picked_and_saved_is_the_same_holding(chats: BothChats) -> 
     await chats.telegram.person.tap(next(b for b in buttons if b.endswith(":savings")))
     await chats.whatsapp.say(chats.lid, "savings")
     await chats.answer("hsave:", "ya")
-    for user_id in (chats.telegram_user, chats.whatsapp_user):
+    for user_id in chats.people:
         assert await saved_holdings(chats.databases, user_id) == [("BBCA", "savings")]

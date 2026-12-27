@@ -1,5 +1,5 @@
-"""A holding typed on WhatsApp while the person's assets are off (bug 134): "tabungan bca 15jt"
-is told why with a fixed reply, never drafted as spending and never sent to Ask. Spending,
+"""A holding typed on WhatsApp while assets are closed (bug 134): "tabungan bca 15jt" is told so
+with a fixed reply, never drafted as spending and never sent to Ask. Spending,
 and buying gold (which could be spending), are drafted as before."""
 
 import pytest
@@ -48,16 +48,6 @@ async def test_the_holding_line_is_in_the_persons_language(databases: Databases)
     async with talk(databases.app) as chat:
         heard = await chat.say(lid, "savings 5000000")
     assert heard == [EN.holding_not_on_whatsapp]
-
-
-async def test_once_assets_are_open_the_line_says_how_to_switch_them_on(
-    databases: Databases,
-) -> None:
-    _, lid = await connected_person(databases.app)
-    async with talk(databases.app, is_assets_open=True) as chat:
-        heard = await chat.say(lid, "tabungan bca 15jt")
-    assert heard == [ID.holding_while_assets_off.format(assets="aset")]
-    assert await _draft_count(databases) == 0
 
 
 @pytest.mark.parametrize(
