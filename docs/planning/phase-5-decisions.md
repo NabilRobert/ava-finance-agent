@@ -4604,6 +4604,12 @@ after got a wildly wrong figure and no warning at all. Four causes:
   figures, single entries and holdings figures don't count for this, so an uncited net
   worth stays flagged (the "husband's net worth" attack in `injection_cases.py`). An answer
   with no figures and no citation is treated as before.
+- **Every way a figure is written is read** (`graders.py: MONEY, YEN, LARGE_JAPANESE`):
+  "IDR 820.242.445" and "JPY 9,500" (currency first), a unit with no currency ("9,5 juta"),
+  "million" and "billion", "ルピア", and Japanese "万" and "億" ("650万円"). A form the
+  reader missed was never checked, so a made-up figure in it, citing a real entry, passed.
+  Still unread: a bare "9.500.000" with no currency or unit; none of the saved answers
+  writes one.
 - **The `grounded` grade keeps its meaning** (citations only), so its share stays comparable
   across runs; the request's status follows what was shown.
 - **Fixed replies keep the old check:** they are Yosan's own lines, and their examples
@@ -4623,7 +4629,10 @@ runs, 1,017 graded answers): it would newly warn about 0 answers the old check p
 `numbers_from_tools` already passed every grounded one. The reverse rule stops warning about
 10 uncited answers, each quoting an exact month, shop or business total; 27 uncited holdings
 answers stay warned. The benchmark and real runs keep no answer text, so they couldn't be
-measured.
+measured. The wider reader reads 9 of the 1,017 answers differently, all holdings answers
+written "IDR …"; each figure is the one a right answer to the same case gave in the next
+run, so none would be warned about. The truth check had marked those 9 wrong only because
+it couldn't read them.
 
 **Rejected.** Making the router answer "sisa" with a fixed reply worked out in code: a
 left-over question often names a period, a currency or a follow-up the router can't read,

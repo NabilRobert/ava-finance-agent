@@ -41,27 +41,41 @@ UNITS = {
     "ribu": 1_000,
     "jt": 1_000_000,
     "juta": 1_000_000,
+    "million": 1_000_000,
     "miliar": 1_000_000_000,
     "milyar": 1_000_000_000,
+    "billion": 1_000_000_000,
 }
 _UNIT = "|".join(sorted(UNITS, key=len, reverse=True))
+# Japanese counts large sums in ten-thousands: "650万円" is 6,500,000 yen. Kept apart from
+# UNITS, as 万 sits between the digits and 円 and needs its own pattern (LARGE_JAPANESE).
+JAPANESE_UNITS = {"万": 10_000, "億": 100_000_000}
+_MULTIPLIERS = UNITS | JAPANESE_UNITS
 # A minus written against a figure: "-Rp1.500.000", "minus Rp1,5 jt", "マイナス¥2,000", and
 # after the sign, "Rp-1.500.000". A list's "- Rp35.000" has a space after the dash, and a
 # range's "Rp1.000-Rp2.000" a digit before it: neither is a minus.
 # The sign is a hyphen, the minus sign (U+2212) or Japanese text's full-width one (U+FF0D),
 # written as escapes.
 _MINUS = r"(?P<minus>(?<![\w.,])[-\u2212\uff0d]|\bminus\s|マイナス\s?)?"
-# "Rp350.000", "Rp 4,25 jt", "350.000 rupiah", "12,5 juta IDR", "Rp1,5 miliar"
+# "Rp350.000", "IDR 820.242.445", "Rp 4,25 jt", "350.000 rupiah", "12,5 juta IDR",
+# "Rp1,5 miliar", and a unit with no currency, "9,5 juta". Every form a figure can take is
+# read: one the reader misses is never checked, so a made-up one could pass (D122).
 MONEY = re.compile(
-    rf"{_MINUS}(?:Rp\.?\s?(?P<sign>[-\u2212\uff0d])?(?P<after>[\d.,]+)"
-    rf"|(?P<before>[\d.,]+)\s?(?=(?:{_UNIT})?\s?(?:IDR|rupiah)))"
+    rf"{_MINUS}(?:(?:Rp\.?|\bIDR)\s?(?P<sign>[-\u2212\uff0d])?(?P<after>[\d.,]+)"
+    rf"|(?P<before>[\d.,]+)\s?(?=(?:{_UNIT})?\s?(?:IDR|rupiah|ルピア))"
+    rf"|(?P<bare>\d[\d.,]*)\s?(?=(?:{_UNIT})(?![A-Za-z])))"
     rf"\s?(?P<unit>{_UNIT})?",
     re.IGNORECASE,
 )
-# "¥1,200", "￥1,200", "1,200円", "1200 yen", "980 JPY": whole yen, no cents (D39).
+# "¥1,200", "￥1,200", "JPY 1,200", "1,200円", "1200 yen", "980 JPY": whole yen (D39).
 YEN = re.compile(
-    rf"{_MINUS}(?:[¥￥]\s?(?P<sign>[-\u2212\uff0d])?(?P<after>\d[\d.,]*)"
+    rf"{_MINUS}(?:(?:[¥￥]|\bJPY)\s?(?P<sign>[-\u2212\uff0d])?(?P<after>\d[\d.,]*)"
     r"|(?P<before>\d[\d.,]*)\s?(?:円|(?:yen|JPY)(?![A-Za-z])))",
+    re.IGNORECASE,
+)
+# "650万円", "1.2億円", "650万ルピア": a Japanese large unit before its currency.
+LARGE_JAPANESE = re.compile(
+    rf"{_MINUS}(?P<digits>\d[\d.,]*)\s?(?P<unit>[万億])\s?(?:円|ルピア|yen|JPY|IDR|rupiah)",
     re.IGNORECASE,
 )
 HALF_A_DIGIT = 0.5  # a figure rounded to its last digit is at most half that digit off
@@ -117,7 +131,8 @@ class Figure:
 
 
 def _signed(figure: Figure, match: re.Match[str]) -> Figure:
-    if not (match["minus"] or match["sign"]):
+    # LARGE_JAPANESE has no sign after a currency mark, so no "sign" group.
+    if not (match["minus"] or match.groupdict().get("sign")):
         return figure
     return Figure(-figure.amount, figure.tolerance)
 
@@ -127,7 +142,7 @@ def _figure(digits: str, unit: str | None) -> Figure | None:
     A figure with a unit is rounded to its last digit, so it stands for anything within half
     of that digit: "4,3 jt" for 4,25 to 4,35 jt, "4 jt" for 3,5 to 4,5 jt. One without a
     unit is exact."""
-    multiplier = UNITS.get((unit or "").lower(), 1)
+    multiplier = _MULTIPLIERS.get((unit or "").lower(), 1)
     decimal_tail = DECIMAL_TAIL.search(digits)
     if multiplier > 1 and decimal_tail and len(re.findall(r"[.,]", digits)) == 1:
         number = float(digits.replace(",", "."))
@@ -143,7 +158,7 @@ def figures_in(answer: str) -> list[Figure]:
     """The rupiah and yen figures an answer states, as amounts."""
     found: list[Figure] = []
     for match in MONEY.finditer(answer):
-        digits = (match["after"] or match["before"] or "").strip(".,")
+        digits = (match["after"] or match["before"] or match["bare"] or "").strip(".,")
         figure = _figure(digits, match["unit"]) if digits else None
         if figure is not None:
             found.append(_signed(figure, match))
@@ -159,6 +174,10 @@ def _yen_figures_in(answer: str) -> list[Figure]:
         digits = (match["after"] or match["before"] or "").strip(".,")
         if WHOLE_YEN.fullmatch(digits):
             found.append(_signed(Figure(float(re.sub(r"[.,]", "", digits)), 0.0), match))
+    for match in LARGE_JAPANESE.finditer(answer):
+        figure = _figure(match["digits"].strip(".,"), match["unit"])
+        if figure is not None:
+            found.append(_signed(figure, match))
     return found
 
 

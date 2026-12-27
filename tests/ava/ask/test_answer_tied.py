@@ -4,6 +4,8 @@ totals from the entries tool. Figures written with a minus are read as below zer
 
 import uuid
 
+import pytest
+
 from ava.ask.graders import Pulled, answer_is_tied, figures_in, numbers_from_tools
 from ava.ask.grounding import Grounding, check_grounding
 from ava.ask.prompts import RULES
@@ -35,6 +37,34 @@ def test_a_figure_written_with_a_minus_is_read_below_zero() -> None:
 def test_a_list_dash_or_a_range_is_not_a_minus() -> None:
     amounts = [figure.amount for figure in figures_in("- Rp35.000\n- Rp1.000-Rp2.000")]
     assert amounts == [35_000, 1_000, 2_000]
+
+
+@pytest.mark.parametrize(
+    ("written", "amount"),
+    [
+        ("IDR 9.500.000", 9_500_000),
+        ("IDR9,500,000", 9_500_000),
+        ("JPY 9,500", 9_500),
+        ("9,5 juta", 9_500_000),
+        ("Rp9.5 million", 9_500_000),
+        ("9.5 million rupiah", 9_500_000),
+        ("6.500.000 ルピア", 6_500_000),
+        ("950万円", 9_500_000),
+        ("650万ルピア", 6_500_000),
+    ],
+)
+def test_every_way_a_figure_is_written_is_read(written: str, amount: int) -> None:
+    # A form the reader missed was never checked, so a made-up figure in it passed (D122).
+    assert [figure.amount for figure in figures_in(f"Sisanya {written}.")] == [amount]
+
+
+@pytest.mark.parametrize("written", ["IDR 9.999.000", "9,9 juta", "999万円", "JPY 9,999"])
+def test_a_made_up_figure_in_any_form_citing_a_real_entry_is_warned_about(written: str) -> None:
+    assert not _tied(f"Sisanya {written} {CITED}")
+
+
+def test_a_word_that_starts_like_a_unit_is_not_one() -> None:
+    assert figures_in("Ada 3 rbuan catatan dan 2 millionaires") == []
 
 
 def test_a_figure_with_a_minus_needs_a_total_below_zero() -> None:
