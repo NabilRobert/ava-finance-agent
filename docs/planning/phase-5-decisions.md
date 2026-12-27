@@ -5036,10 +5036,10 @@ name and an amount that nobody would use again.
   and changes say "This draft is gone. If it wasn't saved, write it again." The entry line
   ("Write the entry again?") doesn't fit, because the same line answers a double tap on ✅:
   someone who had just saved would be told to save twice. The web shows no asset drafts.
-- One's own kind picked on a draft that's gone said "These buttons are old. Tap 🏷️ again",
+- Bug 149: one's own kind picked on a draft that's gone said "These buttons are old. Tap 🏷️ again",
   which led nowhere. It now says the draft is gone.
 - **Drafts from before the release** were promised to stay until saved or dropped.
-  Migration 0077 restarts their 7 days at the release, so none goes on the first purge.
+  Migration 0076 restarts their 7 days at the release, so none goes on the first purge.
 - **Order:** agreement v10 (D126) carries the sentence. This ships with it, never before:
   v9 says asset drafts are kept.
 

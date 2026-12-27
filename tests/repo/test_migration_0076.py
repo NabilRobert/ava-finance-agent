@@ -1,4 +1,4 @@
-"""Migration 0077 (D127) gives asset drafts made before the release their full 7 days: on a
+"""Migration 0076 (D127) gives asset drafts made before the release their full 7 days: on a
 copy of the test database, a month-old draft outlives the next purge and goes a week later."""
 
 import asyncio
@@ -41,10 +41,10 @@ async def _asset_drafts_purged(database: str, at: datetime) -> int:
         await engine.dispose()
 
 
-def test_0077_gives_a_draft_from_before_it_seven_days_from_the_release(
+def test_0076_gives_a_draft_from_before_it_seven_days_from_the_release(
     template_database: str,
 ) -> None:
-    name = f"ava_0077_{uuid.uuid4().hex[:8]}"
+    name = f"ava_0076_{uuid.uuid4().hex[:8]}"
     create = f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner'
     asyncio.run(run_as_admin(create))
     config = Config(str(REPO_ROOT / "alembic.ini"))
@@ -53,7 +53,7 @@ def test_0077_gives_a_draft_from_before_it_seven_days_from_the_release(
     try:
         command.downgrade(config, "0075")
         asyncio.run(_seed(name))
-        command.upgrade(config, "0077")
+        command.upgrade(config, "0076")
         assert asyncio.run(_asset_drafts_purged(name, released_at + timedelta(days=1))) == 0
         week_later = released_at + DRAFT_RETENTION + timedelta(hours=1)
         assert asyncio.run(_asset_drafts_purged(name, week_later)) == 1

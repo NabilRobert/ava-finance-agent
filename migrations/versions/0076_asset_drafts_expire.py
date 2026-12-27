@@ -7,7 +7,7 @@ touches is saved, dropped or purged within 7 days.
 
 Written by hand.
 
-Revision ID: 0077
+Revision ID: 0076
 Revises: 0075
 """
 
@@ -15,7 +15,7 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0077"
+revision: str = "0076"
 down_revision: str | None = "0075"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
