@@ -34,6 +34,23 @@ HELP_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
     "en": ("help",),
     "ja": ("ヘルプ",),
 }
+# The quick questions under an answer (D125, ask/quick_questions.py), typed alone on
+# WhatsApp: this month's spending, what is left, spending by category.
+THIS_MONTH_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
+    "id": ("bulan ini",),
+    "en": ("this month",),
+    "ja": ("今月",),
+}
+LEFT_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
+    "id": ("sisa", "sisa bulan ini"),
+    "en": ("left", "what's left"),
+    "ja": ("残り",),
+}
+BY_CATEGORY_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
+    "id": ("per kategori",),
+    "en": ("by category",),
+    "ja": ("カテゴリ別",),
+}
 TRAILING_MARKS: Final = "!.。！"
 # A question with no question word, asking for a sum or a report: "total belanja minggu
 # ini", "laporan", "sisa uang". Read as the first word, as a question word is, so "isi
@@ -68,6 +85,9 @@ NEVER_A_NAME: Final[frozenset[str]] = frozenset(
         "pengaturan", "settings", "設定", "lewati", "skip", "スキップ",
         *_spellings(CANCEL_WORDS),
         *_spellings(HELP_WORDS),
+        *_spellings(THIS_MONTH_WORDS),
+        *_spellings(LEFT_WORDS),
+        *_spellings(BY_CATEGORY_WORDS),
     }
 )  # fmt: skip
 

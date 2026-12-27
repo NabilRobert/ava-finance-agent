@@ -4,23 +4,32 @@ Telegram allows about one edit a second per chat, so the message is edited
 at most once a second; the last edit shows the whole answer. Each edit is the
 model's markdown rebuilt as Telegram formatting (formatting.py), without the
 citations: they are for Yosan's grounding check, not for people. A finished answer gets
-👍 and 👎 under it (A7); a tap keeps the thumb in Yosan and marks the one chosen.
+👍 and 👎 under it (A7); a tap keeps the thumb in Yosan and marks the one chosen. Below
+them sit the quick questions (D125): a tap asks one, answered in a new message.
 """
 
 import time
 import uuid
 from typing import Literal
 
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+    User,
+)
 from aiogram.utils.formatting import Text
 
+from ava.ask.quick_questions import QUICK_QUESTIONS
 from ava_client import AvaClient
 from bot import replies
 from bot.approval import Tapped
-from bot.button_data import RateAnswer
+from bot.button_data import QuickAsk, RateAnswer
 from bot.cell import sendable
 from bot.formatting import answer_text
 from bot.frozen import is_frozen_response
+from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.people import BotContext
 
@@ -58,16 +67,24 @@ class _Streamed:
         await self.message.edit_text(**sendable(content), reply_markup=buttons)
 
 
-def rating_buttons(request_id: uuid.UUID, chosen: Thumb | None = None) -> InlineKeyboardMarkup:
-    """👍 and 👎 for an answer; the one chosen, if any, carries a tick."""
-    row = [
+def answer_buttons(
+    request_id: uuid.UUID, language: Language, chosen: Thumb | None = None
+) -> InlineKeyboardMarkup:
+    """👍 and 👎 for an answer, the one chosen (if any) with a tick, then the quick questions."""
+    thumbs = [
         InlineKeyboardButton(
             text=(CHOSEN_MARK if rating == chosen else "") + thumb,
             callback_data=RateAnswer(request_id=request_id, rating=rating).pack(),
         )
         for rating, thumb in THUMBS.items()
     ]
-    return InlineKeyboardMarkup(inline_keyboard=[row])
+    quick = [
+        InlineKeyboardButton(
+            text=per_language[language].label, callback_data=QuickAsk(kind=kind).pack()
+        )
+        for kind, per_language in QUICK_QUESTIONS.items()
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[thumbs, quick])
 
 
 def refusal_line(reason: object, lines: Lines) -> str:
@@ -91,8 +108,17 @@ def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> 
     return Text(refusal_line(event.get("reason"), lines))
 
 
-async def stream_answer(message: Message, client: AvaClient, user_id: str, question: str) -> None:
-    lines = replies.lines_for(message.from_user)
+async def stream_answer(
+    message: Message,
+    client: AvaClient,
+    user_id: str,
+    question: str,
+    asker: User | None = None,  # None: the message's sender, who typed the question
+) -> None:
+    """The answer in a new message under `message`, in the asker's language; a tapped
+    button's message is the bot's own, so its tap names the person who tapped."""
+    who = asker or message.from_user
+    lines = replies.lines_for(who)
     placeholder = await message.answer(replies.THINKING)
     streamed = _Streamed(placeholder)
     final = Text(lines.answer_failed)
@@ -105,7 +131,8 @@ async def stream_answer(message: Message, client: AvaClient, user_id: str, quest
             continue
         final = _final_text(streamed, event, lines)
         if event.get("type") == "done" and event.get("request_id"):
-            buttons = rating_buttons(uuid.UUID(str(event["request_id"])))
+            request_id = uuid.UUID(str(event["request_id"]))
+            buttons = answer_buttons(request_id, language_of(who))
     await streamed.finish(final, buttons)
 
 
@@ -123,6 +150,16 @@ async def on_rate(
     if response.status_code != HTTP_OK:
         await callback.answer(lines.rating_failed)
         return
-    chosen = rating_buttons(callback_data.request_id, callback_data.rating)
+    language = language_of(callback.from_user)
+    chosen = answer_buttons(callback_data.request_id, language, callback_data.rating)
     await tapped.shown.edit_reply_markup(reply_markup=chosen)
     await callback.answer(lines.answer_rated)
+
+
+async def on_quick(
+    callback: CallbackQuery, context: BotContext, callback_data: QuickAsk, tapped: Tapped
+) -> None:
+    """Asks the quick question tapped, in the person's language, as if they typed it."""
+    await callback.answer()
+    question = QUICK_QUESTIONS[callback_data.kind][language_of(callback.from_user)].question
+    await stream_answer(tapped.shown, context.client, tapped.user_id, question, callback.from_user)

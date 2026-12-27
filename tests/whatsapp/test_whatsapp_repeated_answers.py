@@ -21,7 +21,7 @@ from ..support.scripted_model import services_with
 from ..support.whatsapp_fixtures import WEB_URL, FakeWaha, gateway_for, new_message_id
 from ..support.whatsapp_people import ready_person
 
-QUESTION = "berapa pengeluaranku bulan ini?"
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"
 # Its first words: the answer's layout wraps the rest across lines.
 WARNING = " ".join(UNGROUNDED_WARNINGS["id"].split()[:4])
 

@@ -19,7 +19,7 @@ from ..support.scripted_model import services_with
 from ..support.whatsapp_fixtures import new_message_id, text_event
 from ..support.whatsapp_people import connected_person
 
-QUESTION = "berapa pengeluaranku bulan ini?"
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"
 ANSWER = "Pengeluaranmu bulan ini belum ada."
 
 

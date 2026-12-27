@@ -1,14 +1,19 @@
 """👍 and 👎 under the bot's answers (A7; bot/answers.py): a finished answer carries them, a
-tap keeps the thumb in Yosan and ticks it, and a draft or a refusal gets none. A long answer
-is cut to fit one message, or Telegram refuses the last edit that brings the thumbs."""
+tap keeps the thumb in Yosan and ticks it, and a draft or a refusal gets none. Under them,
+the quick questions (D125): a tap asks one in a new answer. A long answer is cut to fit one
+message, or Telegram refuses the last edit that brings the thumbs."""
 
 from collections.abc import AsyncGenerator
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
-from aiogram.methods import AnswerCallbackQuery, EditMessageReplyMarkup
+from aiogram.methods import AnswerCallbackQuery, EditMessageReplyMarkup, SendMessage
+from aiogram.types import InlineKeyboardMarkup
 from sqlalchemy import select
 
+from ava.ask.plain_lines import LINES
 from ava.metadata.tables import feedback
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.cell import sendable
@@ -17,7 +22,7 @@ from bot.lines_en import EN
 
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
-from ..support.fake_telegram import last_buttons
+from ..support.fake_telegram import last_buttons, texts_to
 
 
 @pytest.fixture
@@ -41,9 +46,48 @@ async def _kept_ratings(talk: Conversation) -> list[str]:
 async def test_an_answer_carries_a_thumbs_up_and_down(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("berapa pengeluaran bulan ini?")
-    up, down = last_buttons(talk.session)
+    up, down, *_quick = last_buttons(talk.session)
     assert up.startswith("rate:") and up.endswith(":up")
     assert down.endswith(":down")
+
+
+async def test_an_answer_carries_the_quick_questions_in_the_persons_language(
+    talk: Conversation,
+) -> None:
+    await _approved(talk)
+    await talk.person.say("berapa pengeluaran bulan ini?")
+    assert last_buttons(talk.session)[2:] == [
+        "quick:this_month",
+        "quick:left",
+        "quick:by_category",
+    ]
+    assert _last_labels(talk)[1] == ["This month", "What's left", "By category"]
+
+
+async def test_a_quick_question_tap_is_answered_in_a_new_message(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("berapa pengeluaran bulan ini?")
+    before = _sent_messages(talk)
+
+    await talk.person.tap("quick:this_month")
+
+    assert _sent_messages(talk) == before + 1  # its own "…" message, then its answer
+    jakarta_today = datetime.now(ZoneInfo("Asia/Jakarta")).date()
+    month_names = {lines.months[jakarta_today.month - 1] for lines in LINES.values()}
+    answer = texts_to(talk.session, talk.person.chat.id)[-1]
+    assert any(name in answer for name in month_names), answer
+
+
+def _last_labels(talk: Conversation) -> list[list[str]]:
+    for method in reversed(talk.session.sent):
+        markup = getattr(method, "reply_markup", None)
+        if isinstance(markup, InlineKeyboardMarkup):
+            return [[button.text for button in row] for row in markup.inline_keyboard]
+    return []
+
+
+def _sent_messages(talk: Conversation) -> int:
+    return sum(isinstance(method, SendMessage) for method in talk.session.sent)
 
 
 async def test_a_tap_keeps_the_thumb_and_ticks_it(talk: Conversation) -> None:

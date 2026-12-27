@@ -41,7 +41,7 @@ from whatsapp import (
     settings_change,
     signing_up,
 )
-from whatsapp.answers import Question, answer
+from whatsapp.answers import Question, answer, quick_question
 from whatsapp.chat_state import AgreementShown
 from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -240,6 +240,10 @@ def _past_limit(text: str | None, limit: int, voice: Voice) -> list[str] | None:
 async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
+    quick = None if typed is None else quick_question(typed.word, voice)
+    if quick is not None:  # "sisa", "bulan ini": a quick question (D125)
+        question = Question(quick, message.request_key("ask"), message.chat_id)
+        return await _ask(context, user_id, question, voice)
     if typed is not None:  # "lapor" gets here only while reports are off: it gets help
         return await _word(context, user_id, typed.word, voice, message.request_key("draft"))
     if message.has_media:

@@ -82,6 +82,12 @@ class RateAnswer(CallbackData, prefix="rate"):
     rating: Literal["up", "down"]
 
 
+class QuickAsk(CallbackData, prefix="quick"):
+    """A quick question under an answer (D125): asked as typed, in the person's language."""
+
+    kind: Literal["this_month", "left", "by_category"]
+
+
 class DeleteAnswer(CallbackData, prefix="delete"):
     answer: Literal["yes", "no"]
 
