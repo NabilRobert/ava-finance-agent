@@ -4900,7 +4900,7 @@ English and no Japanese without the model. A name the model placed was guessed a
 time, even after the person kept the guess.
 
 **What changed.**
-- **The lists are data.** About 3,650 phrases (id ~960, en ~1,150, ja ~1,160, brands ~380),
+- **The lists are data.** About 3,650 phrases (id ~1,070, en ~1,060, ja ~1,160, brands ~380),
   one file per language and category in `src/ava/parsing/category_words/`, read by
   `parsing/starter_words.py`. A phrase may be in one category only: loading fails
   otherwise. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names
@@ -4970,15 +4970,21 @@ time, even after the person kept the guess.
   6.1% wrong (fails), id 96.5% and 1.7%, ja 95.7% and 0.0%. 5 of en's 7 wrong were traps,
   mostly really Makan: English names the thing last ("airport sandwich"), and the matcher
   took the longest or first phrase.
-- **Third round, English:** when every phrase found is English, the one ending last wins,
-  then the longest. Words both languages use ("laptop", "laundry", "vitamin", "karaoke")
-  moved from the id files to the en files, so an English name made of them reads in English
-  order. An Indonesian name keeps its order as long as it has one Indonesian-only word
-  ("sabun mobil" is soap). Brands don't count as English: one often comes first and is the
-  thing ("chatime brown sugar"). Also added: kitchen goods and other household words an
-  English name ends on ("mug", "cutter", "frame", "maker"). On two fresh English sets
-  written for it by agents (about 45% traps), traps went from 25% and 27% wrong to 6% and
-  5%, with ordinary names unchanged; the other sets didn't move.
+- **Third round, English only** (the id and ja files are as round two left them):
+  - When every phrase found is from the English files, the one ending last wins, then the
+    longest: English names the thing last ("airport sandwich"). An Indonesian name has an
+    Indonesian word in it, so it keeps longest-then-first ("sabun mobil" is soap).
+  - Tried and dropped: the last phrase winning whenever it is English (it flipped an
+    Indonesian name ending in one English word, and "chatime brown sugar"); counting
+    brands as English (same); moving words both languages use into the en files (it helped
+    English but changed the Indonesian lists).
+  - Round two's English single words that mean something else in another common name are
+    out or tied to a phrase: "box", "stand", "monitor", "bowls", "plates", "wrap" and
+    "glasses" ("beer glasses", "bp monitor", "cable tv", "glasses frame"). Added: household
+    words an English name ends on ("mug", "cutter", "frame", "maker", "holder").
+  - On two fresh English sets written for it by agents (about 45% traps), traps went from
+    25% and 27% wrong to 8% and 10%, ordinary names unchanged; every other set didn't move.
+    Those sets were then tuned on, so the sealed set 3 is the result.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
 

@@ -48,8 +48,8 @@ flowchart LR
      "まいばすけっと" isn't a bus (`best_match`'s `outside`).
    - The longest phrase wins, then the one first in the name. When every phrase found is
      from the English files, the one ending last wins: English names the thing last
-     ("airport sandwich"), Indonesian first ("sabun mobil"). Words both languages use
-     live in the English files; brands don't count, since a brand often comes first.
+     ("airport sandwich"), Indonesian first ("sabun mobil"). Brands don't count, since a
+     brand often comes first and is the thing ("chatime brown sugar").
    - The head is searched first (`head_of`): what comes before "di", "ke", "at", "to"
      or "for", or a time word ("after", "habis", "setelah"), or after a Japanese の with
      a word after it. So "taksi ke rumah sakit" is
@@ -115,7 +115,7 @@ draft's category was the model's guess:
 | First sealed score (1,280 phrases), id / en / ja | 86.1% / 81.7% / 81.7% | 3.5% / 0% / 1.7% |
 | Fresh blind set (≈115 per language), id / en / ja | 93.8% / 93.0% / 95.7% | 1.8% / 1.7% / 3.4% |
 | Sealed set 2 (3,600 phrases, 115 per language), id / en / ja | 96.5% / 88.7% / 95.7% | 1.7% / 6.1% / 0% |
-| Two English trap sets, before / after "the last English phrase wins" | | 25% → 6%, 27% → 5% of traps |
+| Two English trap sets, before / after "the last English phrase wins" | | 25% → 8%, 27% → 10% of traps |
 
 The words were written with the practice set in view, so the sealed set, which the bug
 hunter scores, is the honest number. The bar is 85% placed and at most 2% wrong per
