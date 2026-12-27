@@ -4547,3 +4547,48 @@ password change does (D92): `users.freeze_notice_due_at` (migration 0072), hande
   password took them the other way round and could have deadlocked, so it takes them in the
   same order now.
 - Still allowed while paused: ending sessions protects the account and records nothing.
+
+**👍 and 👎 (A7).** A message that is only a thumb, right after an answer, is kept through
+`POST /v1/questions/{request_id}/feedback`, the route Telegram's buttons use, and thanked in
+the bot's words. It is no question, entry or model call.
+
+- **Emoji only.** Any skin tone, and the same thumb repeated. "bagus" or "jelek" can be about
+  anything, and a thumb inside a sentence is part of the sentence.
+- **An answer is recent until any other message, and for an hour at most**
+  (`whatsapp/recent_answers.py`). "Any other message" is the real rule: an entry, a card, a
+  settings question or even "makasih" means the thumb may be about that instead. The hour is
+  time to read an answer, check it and come back; later, a lone 👍 is more likely about
+  something else. A restart forgets it too. The cost of being strict is one lost rating; the
+  cost of guessing is a wrong one nobody notices.
+- **A second thumb replaces the first,** as on Telegram, since a thumb doesn't end the hour.
+- **Nothing to rate:** the thumb goes on as before and gets D112's fixed line. That line, and
+  the ones for "halo" and "makasih", aren't answers, so a second 👍 doesn't rate them.
+- **Paused people are refused.** The route's Freeze use stays `record`: a rating is something
+  new kept about the person, which is what the pause stops. They get the paused line.
+- **Help says it in one line.** Answers carry no hint: it would be under every one of them.
+
+**Not built: reacting by long-press.** People on WhatsApp mostly react by holding a message,
+and Yosan doesn't see that today. WAHA's docs say what it would take:
+- a new webhook event, `message.reaction`, which the GOWS engine supports. Its payload names
+  the emoji (`reaction.text`, empty when the reaction is taken back) and the message reacted
+  to (`reaction.messageId`);
+- the event added to the session's `webhooks.events` at deploy. The docs don't say whether
+  that needs a restart;
+- the id of each answer Yosan sends, kept beside its question. The docs don't show what
+  `sendText` returns, or whether its id matches `reaction.messageId`, so both need a check on
+  a real WAHA first;
+- a rule for a reaction taken back: Ava has no way to remove a rating.
+It would rate exactly the message held, however old, so it needs no "recent" rule.
+
+**Alternatives considered.**
+- *One kind of "bukan saya" that always removes the password.* A sign-in alone doesn't mean
+  the password is known (it may have been an email code), and removing it would surprise
+  someone who only wanted to sign out.
+- *Telling a sign-in from the web back end, as for Telegram.* One more call per sign-in, which
+  could be slow or lost.
+- *Keeping a count of sign-ins, or each one's time.* More kept about people for a line that
+  "since" already covers.
+- *Rating the last answer whenever a thumb comes.* It would rate yesterday's answer when the
+  thumb is about something else.
+- *Ten minutes, as WhatsApp's open questions have.* Too short to check an answer first, and a
+  rating changes nothing the way a stale "ya" could.

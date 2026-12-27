@@ -170,6 +170,7 @@ them, it reports what it finds.
 | First setup on WhatsApp (D110) | After "setuju", three numbered questions (language, home currency, then time zone), each saved at once, then a welcome; "nanti" or "batal" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
 | Settings word (D113) | "pengaturan" on WhatsApp: the first setup's three questions again, each with its value now; "lewati" keeps one, "batal" leaves, and nothing is saved until the last answer | `src/whatsapp/settings_change.py`, `src/whatsapp/settings_lines.py` |
 | Typing sign (D116) | "typing…" in a WhatsApp chat while Ask writes an answer, from the question until the answer is ready; decoration, so a failed or slow WAHA call drops the sign and never delays the answer | `src/whatsapp/typing_sign.py`, `src/whatsapp/waha.py: start_typing` |
+| Rating on WhatsApp (D117) | 👍 or 👎 sent as the whole message right after an answer: kept as Telegram's buttons keep it, the newest one counting. The answer can be rated for an hour, or until any other message | `src/whatsapp/ratings.py`, `src/whatsapp/recent_answers.py` |
 | Replaced-draft line (D116) | On WhatsApp, the line a new draft's card (or a bare amount's name question) starts with when it takes the place of a draft Ava says is still unsaved (not saved or turned down on the web either): "Draf sebelumnya (kopi · Rp35.000) belum disimpan", and how to record it | `src/whatsapp/replaced_draft.py`, `src/whatsapp/lines.py`, `src/ava/api/chat.py: read_draft_outcome` |
 | Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
 | Chat link (D111) | Yosan's wa.me link, built once in Ava (`connect.py: chat_link`); the code card, Chat on WhatsApp, Open chat and the bot's /help and /web all open the chat with it, so nobody saves the number | `src/ava/whatsapp/connect.py`, `web/src/lib/whatsapp.ts`, `src/bot/whatsapp_connect.py` |
@@ -763,6 +764,8 @@ them, it reports what it finds.
 - **Change what WhatsApp says about a web sign-in, or how long "bukan saya" answers it:**
   `new_sign_in` and `signed_out_everywhere` in `src/whatsapp/lines.py`, one per language;
   `NOT_ME_QUESTION_SECONDS` in `src/whatsapp/not_me_questions.py` (D117).
+- **Change how long a WhatsApp answer can be rated:** `RECENT_ANSWER_SECONDS` in
+  `src/whatsapp/recent_answers.py` (D117).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
   window in `src/ava/signin/email_codes.py`; the password's length and tries in
   `src/ava/signin/passwords.py` and `src/ava/signin/email_accounts.py` (and the same numbers in

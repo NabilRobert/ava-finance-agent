@@ -37,6 +37,7 @@ from whatsapp import (
     first_setup,
     newcomer_guide,
     not_me,
+    ratings,
     reporting,
     settings_change,
     signing_up,
@@ -56,6 +57,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     # A photo's caption is the entry it belongs to, never a word, as on Telegram: read as a
     # word, a receipt captioned "simpan" saved the older draft and was dropped (bug 131).
     typed = None if message.has_media else read_word(message.text)
+    ratings.forget_unless_rating(context, message)
     answered = await _answer_to_a_question(context, typed, sender)
     if answered is not None:
         return answered
@@ -92,10 +94,13 @@ async def _reply(
     typed: Typed | None,
     voice: Voice,
 ) -> list[str]:
-    """The reply to a let-in person's message: an open question's answer first (a report, the
-    first setup, a settings change), before drafts, amounts and entries; then the rest."""
+    """The reply to a let-in person's message: a thumb on the answer just above it, then an
+    open question's answer (a report, the first setup, a settings change), before drafts,
+    amounts and entries; then the rest."""
     user_id = str(person["user_id"])
-    answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
+    answered = await ratings.rate_last_answer(context, user_id, message, voice)
+    if answered is None:
+        answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
     if answered is None:
         answered = await first_setup.reply_in_setup(context, user_id, message, typed)
     if answered is None:

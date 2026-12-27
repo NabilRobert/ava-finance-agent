@@ -55,7 +55,8 @@ ID: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "Tulis seperti cerita ke teman (*kopi 35rb*), atau kirim foto struk "
         "dengan keterangan.",
-        HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*",
+        HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*\n"
+        "Kirim 👍 atau 👎 tepat setelah jawaban untuk menilainya.",
     },
     describe={
         Word.YES: "simpan draf terbaru",
@@ -99,7 +100,8 @@ EN: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "Write it as you'd tell a friend (*coffee 35k*), or send a receipt "
         "photo with a caption.",
-        HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*",
+        HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*\n"
+        "Send 👍 or 👎 right after an answer to rate it.",
     },
     describe={
         Word.YES: "save the newest draft",
@@ -143,7 +145,8 @@ JA: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "友だちに話すように書くか（*コーヒー 500*）、説明つきでレシートの写真を"
         "送ってください。",
-        HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*",
+        HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*\n"
+        "回答のすぐ後に 👍 か 👎 を送ると、その回答を評価できます。",
     },
     describe={
         Word.YES: "最新の下書きを保存",

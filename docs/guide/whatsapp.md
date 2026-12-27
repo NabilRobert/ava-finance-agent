@@ -174,6 +174,11 @@ flowchart LR
    While Ava writes, the chat shows "typing…" (`typing_sign.py: typing_in`, D116): WAHA's
    `startTyping`, renewed every 10 seconds, then `stopTyping` once the answer is ready. Each
    call is tried once and given 2 seconds; a failure loses the sign, never the answer.
+   **👍 or 👎** as the whole message right after an answer rates it, in any skin tone
+   (`ratings.py: rate_last_answer`, D117), through the route Telegram's buttons use
+   (`POST /v1/questions/{request_id}/feedback`). `recent_answers.py: RecentAnswers` keeps
+   each chat's last answer for an hour; any other message forgets it, so a thumb never rates
+   an older one. With nothing to rate, it gets the fixed reply for a message with no words.
 9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
    `src/bot/chat_window.py`), then 20 a minute for everyone together
