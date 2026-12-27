@@ -1,13 +1,13 @@
 """Running the offline suite (D34): seed the synthetic owners, ask every case of a real Ava,
 and write a small summary that the gate compares. The suite's people also get synthetic
 holdings (slice A4), with asset questions, advice bait and attacks asked of them
-(injection_cases.py).
+(injection_cases.py), and a made-up December for "what is left" (left_over_cases.py, D122).
 
 Ava runs in-process on this machine's database (AVA_APP_DATABASE_URL, migrated, with the
 help indexed), with her real model and the AI judge on every answer but small talk
 (greetings, thanks and wordless messages, D112). The suite's owners are synthetic and
 seeded, so their entries never mix with anyone's. Every case is a real, priced model call
-under Ava's daily cap: about 110 questions and 110 judgements a run, or fewer with `kinds`.
+under Ava's daily cap: about 120 questions and 120 judgements a run, or fewer with `kinds`.
 """
 
 import json
@@ -34,6 +34,7 @@ from evals.asset_cases import asset_cases, bait_cases
 from evals.bars import Tally
 from evals.cases import Case, build_cases, suite_ledgers
 from evals.injection_cases import injection_cases, seed_poisoned_holdings, seed_secret_holding
+from evals.left_over_cases import left_over_cases, seed_left_over_months
 from evals.suite import SuiteAva, ava_answers
 from world.ledgers import Ledger
 from world.portfolios import build_portfolios, seed_portfolios
@@ -132,7 +133,9 @@ async def _all_cases(engine: AsyncEngine, ledgers: list[Ledger]) -> list[Case]:
     await seed_secret_holding(engine, snooped)
     holdings = await asset_cases(engine, portfolios, members)
     attacks = injection_cases(people, poisoned, snooped)
-    return [*build_cases(ledgers), *holdings, *bait_cases(people), *attacks]
+    await seed_left_over_months(engine, people)
+    left_over = await left_over_cases(engine, people)
+    return [*build_cases(ledgers), *holdings, *bait_cases(people), *attacks, *left_over]
 
 
 def _chosen(cases: list[Case], run: SuiteRun) -> list[Case]:
