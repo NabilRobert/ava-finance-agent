@@ -71,6 +71,7 @@ async def delete_owner_rows(connection: AsyncConnection, owner: Owner) -> list[u
     await connection.execute(delete(custom_categories).where(rows_of(custom_categories, owner)))
     # After the entries: deleting them raised the owner's data version again.
     await forget_owner(connection, owner)
-    # Destroying the key makes the files unreadable everywhere, backups included.
+    # Destroying the key makes the files left in Ava unreadable. A backup keeps its own
+    # copy of the key until it expires within 7 days (D121).
     await connection.execute(delete(owner_keys).where(rows_of(owner_keys, owner)))
     return attachment_ids

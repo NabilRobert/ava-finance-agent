@@ -40,7 +40,7 @@ TERMS_LINK = f"{DEFAULT_WEB_URL}/terms"
 async def _owed_person(
     engine: AsyncEngine, telegram_user_id: int | None, language: str | None = "id"
 ) -> uuid.UUID:
-    """Let in before v8: accepted the version they must have, not the newest."""
+    """Let in before the version told: accepted the version they must have, not the newest."""
     user_id = await ready_person(
         engine, telegram_user_id=telegram_user_id, language=language, has_accepted=False
     )
@@ -83,8 +83,8 @@ async def _due_ids(client: httpx.AsyncClient) -> set[str]:
     return {person["user_id"] for person in answer.json()["people"]}
 
 
-def test_v8_is_the_version_told_and_needs_no_acceptance() -> None:
-    assert TOLD_VERSION == CURRENT_VERSION == 8
+def test_v9_is_the_version_told_and_needs_no_acceptance() -> None:
+    assert TOLD_VERSION == CURRENT_VERSION == 9
     assert REQUIRED_VERSION < TOLD_VERSION  # an acceptance version would be asked, not told
 
 
@@ -95,10 +95,39 @@ def test_each_language_names_the_changes_and_links_the_terms(language: Language)
     assert "{" not in text  # every slot filled
     bullet = "・" if language == "ja" else "•"  # ja also uses ・ inside a line
     changes = [line for line in text.splitlines() if line.startswith(bullet)]
-    assert len(changes) == 4
+    # v8's four, never sent (D106), then v9's backups and the assets notice (D121)
+    assert len(changes) == 6
 
 
-async def test_a_telegram_person_let_in_before_v8_is_owed_it_in_their_words(
+# The words of the bullet v9 adds (D121): backups may keep a copy for up to 7 days.
+BACKUP_BULLET: dict[Language, str] = {
+    "id": "cadangan terenkripsi mungkin masih menyimpan salinannya paling lama 7 hari",
+    "en": "encrypted backups may keep a copy for up to 7 days",
+    "ja": "暗号化されたバックアップに最長7日間、写しが残ることがあります",
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_language_tells_of_the_backup_correction(language: Language) -> None:
+    assert BACKUP_BULLET[language] in notice_text(language, DEFAULT_WEB_URL)
+
+
+# Someone on assets who only uses Telegram never sees What's new, so the chat says it too.
+ADMIN_PAGE_BULLET: dict[Language, str] = {
+    "id": "pertanyaan dan jawabannya tampil di halaman admin",
+    "en": "the question and its answer show on the admin page",
+    "ja": "その質問と回答は管理画面に表示されます",
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_language_tells_that_asset_questions_show_on_the_admin_page(
+    language: Language,
+) -> None:
+    assert ADMIN_PAGE_BULLET[language] in notice_text(language, DEFAULT_WEB_URL)
+
+
+async def test_a_telegram_person_let_in_before_v9_is_owed_it_in_their_words(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     user_id = await _owed_person(databases.app, telegram_user_id=4242, language="ja")
@@ -132,11 +161,28 @@ async def test_marking_an_unknown_person_answers_404(client: httpx.AsyncClient) 
     assert told.status_code == 404
 
 
-async def test_whoever_accepted_v8_has_read_it(
+async def test_whoever_accepted_v9_has_read_it(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     await ready_person(databases.app, telegram_user_id=4242)  # accepted the newest
     assert await _due_ids(client) == set()
+
+
+async def test_someone_who_accepted_v8_is_owed_v9s_notice(
+    databases: Databases, client: httpx.AsyncClient
+) -> None:
+    user_id = await _owed_person(databases.app, telegram_user_id=4242)
+    async with databases.app.begin() as connection:
+        await record_acceptance(connection, user_id, 8, AgreementChannel.WEB, datetime.now(UTC))
+    assert await _due_ids(client) == {str(user_id)}
+
+
+async def test_someone_told_v8_is_owed_v9s_notice(
+    databases: Databases, client: httpx.AsyncClient
+) -> None:
+    user_id = await _owed_person(databases.app, telegram_user_id=4242)
+    await _change(databases.owner, user_id, {"terms_told_version": 8})
+    assert await _due_ids(client) == {str(user_id)}
 
 
 async def test_someone_owing_the_agreement_reads_it_there_instead(

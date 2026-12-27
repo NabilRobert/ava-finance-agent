@@ -95,7 +95,7 @@ export default {
       botExample: 'emas 10 gram',
       owed: 'Utang juga bisa',
       owedExample: 'aset cicilan motor 6,4jt',
-      privacy: 'Hanya kamu yang melihat asetmu. Yosan menampilkan angka, tidak pernah menyarankan beli atau jual.',
+      privacy: 'Hanya kamu yang bisa membuka asetmu. Yosan menampilkan angka, tidak pernah menyarankan beli atau jual.',
     },
     error: {
       title: 'Aset belum bisa dimuat.',
@@ -217,7 +217,7 @@ export default {
       off: 'Mati',
       on: 'Menyala',
       offNote:
-        'Catat yang kamu miliki dan utang, dinilai dengan harga emas dan kurs terbaru. Hanya kamu yang melihatnya.',
+        'Catat yang kamu miliki dan utang, dinilai dengan harga emas dan kurs terbaru. Hanya kamu yang bisa membukanya.',
       read: 'Baca pemberitahuan & nyalakan',
       since: 'Sejak {date}, lewat {channel} · Pemberitahuan v{version}.',
       channels: { web: 'web', bot: 'Telegram' },

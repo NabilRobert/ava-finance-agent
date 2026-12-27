@@ -95,7 +95,7 @@ export default {
       botExample: 'emas 10 gram',
       owed: '借入も記録できます',
       owedExample: 'aset cicilan motor 6,4jt',
-      privacy: '資産を見られるのはあなただけです。Yosan は数字を示すだけで、売買をすすめることはありません。',
+      privacy: '資産を開けるのはあなただけです。Yosan は数字を示すだけで、売買をすすめることはありません。',
     },
     error: {
       title: '資産を読み込めませんでした。',
@@ -215,7 +215,7 @@ export default {
       kicker: '任意',
       off: 'オフ',
       on: 'オン',
-      offNote: '持っているものと借りているものを記録し、最新の金価格と為替で評価します。見られるのはあなただけです。',
+      offNote: '持っているものと借りているものを記録し、最新の金価格と為替で評価します。開けるのはあなただけです。',
       read: 'お知らせを読んでオンにする',
       since: '{date}から、{channel}で · お知らせ v{version}。',
       channels: { web: 'ウェブ', bot: 'Telegram' },

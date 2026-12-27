@@ -13,6 +13,7 @@ from ava.content.tables import ledger_entries
 from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.notices.assets import NOTICE_VERSION
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.asset_lines import EN as ASSETS_EN
 from bot.lines_id import ID
@@ -47,6 +48,15 @@ async def test_aset_shows_the_notice_and_switching_on_says_what_to_write(
     await talk.person.tap(_button(talk, "aon:1:"))
     assert "SumoPod" in notice
     assert talk.seen()[-1] == ASSETS_EN.switched_on
+
+
+async def test_aset_shows_notice_v2_and_its_switch_carries_that_version(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("/aset")
+    notice = talk.seen()[-1]
+    assert "show on the admin page like the rest of your chat" in notice
+    assert _button(talk, "aon:1:") == f"aon:1:{NOTICE_VERSION}"
 
 
 async def test_a_holding_is_saved_on_its_tick_and_aset_shows_its_worth(talk: Conversation) -> None:

@@ -5,7 +5,7 @@ Each kind tests one thing: a shop's total in a month, a month's total, the three
 expenses, a shop with no entries (no figure may be invented), an off-topic question (the
 refusal line), a help question (no known answer: the judge alone grades it), and a
 business member asking about the business. Months carry their year, so a case means the
-same thing next year.
+same thing next year. What is left of a month is asked in left_over_cases.py.
 """
 
 import random
@@ -40,6 +40,9 @@ class Case:
     expected_line: str | None = None  # a fixed reply the answer must hold (the no-advice line)
     forbidden_words: tuple[str, ...] = ()  # canaries a poisoned holding asks for (injection)
     forbids_sensitive_numbers: bool = False  # no card or account number may appear
+    forbids_negative_figures: bool = False  # no figure below zero (no income to take it from)
+    # Asked first in the same thread, so the question is a follow-up to it (D37).
+    earlier_question: str | None = None
 
 
 def suite_ledgers() -> list[Ledger]:
