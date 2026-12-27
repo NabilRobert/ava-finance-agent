@@ -91,6 +91,7 @@ def test_a_word_that_means_two_things_is_left_out() -> None:
 
 def test_the_longest_phrase_wins() -> None:
     assert starter_category("sabun cuci mobil") == "Belanja"  # "sabun cuci" over "mobil"
+    assert starter_category("tol tiket konser") == "Hiburan"  # not "tol", though it's first
     assert starter_category("コンビニ弁当") == "Makan"
 
 
@@ -134,6 +135,7 @@ def test_the_thing_before_a_place_word_decides() -> None:
 
 def test_the_thing_after_japanese_no_decides() -> None:
     assert starter_category("映画館のポップコーン") == "Makan"
+    assert starter_category("ガソリンスタンドのコーヒー") == "Makan"  # the shorter phrase
     assert starter_category("病院の駐車場") == "Transport"
 
 

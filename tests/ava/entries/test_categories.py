@@ -66,7 +66,7 @@ async def test_the_model_places_a_name_the_lists_cannot(databases: Databases) ->
 async def test_the_guess_is_recorded_and_counts_toward_the_cap(databases: Databases) -> None:
     user_id = await add_person(databases.app)
     async with ava_client(databases.app, services_for(FakeCategoriser())) as client:
-        await draft_entry(client, user_id, "starbucks 60rb")
+        await draft_entry(client, user_id, "avengers doomsday 60rb")  # on no list
     async with databases.owner.connect() as connection:
         step = (
             await connection.execute(select(steps).where(steps.c.step_kind == StepKind.CATEGORISE))
