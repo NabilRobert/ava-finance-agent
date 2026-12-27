@@ -5,7 +5,7 @@
 receipts and taught words stay until their owner deletes them; what goes is what only
 mattered for a while:
 
-- a draft nobody saved or turned down within a week;
+- an entry or asset draft nobody saved or turned down within a week (asset drafts: D127);
 - an idempotency key a month old, long past any retry of its request;
 - a sign-in link or an invite link past its expiry, and a cached answer past its hour;
 - an Ask message older than 90 days (D37, `chat.py: forget_old_messages`);
@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask.chat import forget_old_messages
 from ava.content.account_tables import chat_connect_codes
+from ava.content.asset_tables import holding_drafts
 from ava.content.cache_tables import answer_cache
 from ava.content.report_tables import reports
 from ava.content.tables import business_invites, entry_drafts, idempotency_keys, web_signin_tokens
@@ -37,7 +38,8 @@ from ava.reports.vocabulary import DONE_RETENTION
 from ava.signin.code_reports import forget_old_report_tokens
 from ava.signin.email_codes import forget_old_codes
 
-DRAFT_RETENTION: Final = timedelta(days=7)  # its buttons in Telegram then say it's gone
+# For entry and asset drafts alike; a late save then says the draft is gone.
+DRAFT_RETENTION: Final = timedelta(days=7)
 IDEMPOTENCY_RETENTION: Final = timedelta(days=30)  # the tracker kept bare message ids as long
 # An answer has 30 s (ask/answer.py: ANSWER_DEADLINE_SECONDS); a request running an hour is
 # abandoned.
@@ -54,7 +56,8 @@ class SignUpLeftovers:
 
 @dataclass(frozen=True)
 class PurgeResult:
-    drafts: int
+    drafts: int  # entry drafts
+    holding_drafts: int
     idempotency_keys: int
     signin_links: int
     invites: int
@@ -82,6 +85,9 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         drafts = await connection.execute(
             delete(entry_drafts).where(entry_drafts.c.created_at < now - DRAFT_RETENTION)
         )
+        asset_drafts = await connection.execute(
+            delete(holding_drafts).where(holding_drafts.c.created_at < now - DRAFT_RETENTION)
+        )
         keys = await connection.execute(
             delete(idempotency_keys).where(
                 idempotency_keys.c.created_at < now - IDEMPOTENCY_RETENTION
@@ -102,6 +108,7 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         closed_reports = await forget_closed_reports(connection, now)
     return PurgeResult(
         drafts.rowcount,
+        asset_drafts.rowcount,
         keys.rowcount,
         links.rowcount,
         invites.rowcount,

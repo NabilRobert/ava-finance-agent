@@ -61,7 +61,8 @@ def purge() -> None:
     """Drops what was needed only for a while (owner login)."""
     result = asyncio.run(run_purge(AvaSettings()))
     typer.echo(
-        f"purged {result.drafts} drafts, {result.idempotency_keys} idempotency keys, "
+        f"purged {result.drafts} entry drafts, {result.holding_drafts} asset drafts, "
+        f"{result.idempotency_keys} idempotency keys, "
         f"{result.signin_links} sign-in links, {result.invites} invites, "
         f"{result.cached_answers} cached answers, {result.chat_messages} Ask messages, "
         f"closed {result.stale_requests} abandoned requests"
