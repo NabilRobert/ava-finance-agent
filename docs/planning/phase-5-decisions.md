@@ -5126,15 +5126,16 @@ questions ("how do I delete my data?") have one right answer that code can give.
 **What changed.**
 - **Four help routes** (`Route.HELP_DELETE`, `HELP_RECEIPT`, `HELP_CURRENCY`,
   `HELP_BUDGET`) answer with a fixed line and no model, on the router's fixed-line path
-  (D64). A question takes one only when it asks how, names exactly one topic, asks for
-  no figure and isn't about the person's own entries (`ask/help_routing.py`, phrases in
-  `help_phrases.py`). Bug 152: "can you show my yen entries" or "bisa hapus semua data
-  kemarin" took a fixed answer, since "can you" and "bisa" ask how too; asking to see, list,
-  compare or sum, or naming a day or period, now sends a question to the model. Each topic
-  also needs its action (record a currency, make a budget), delete takes nothing narrowed
-  ("the last data I entered"), and a receipt sent to the person is the model's. Anything doubtful goes
-  to the model, which reads the same page, so a miss costs money, never a wrong answer.
-  Like refusals, they count toward the 30 questions a day and may be judged (D112).
+  (D64). A question takes one only when it asks how and names exactly one topic, its thing
+  and its action, with no word left once those, the how-to words and a short list of
+  filler words are taken out (`ask/help_routing.py`, phrases in `help_phrases.py`).
+  Bug 152: listing what rules a question out ("show", "yesterday", "last") never ended:
+  "can you delete all my coffee data" still got the steps for deleting everything. Any
+  leftover word ("coffee", "duplicate", "lunch") now sends a question to the model.
+  Lowered on purpose: help.jsonl's how-to questions answered fixed went from 41 of 48 to
+  24 of 48, for no wrong help answer in any set (the test's floor is 23, its bar for
+  wrong help routes none). Anything doubtful goes to the model, which reads the same
+  page, so a miss costs money, never a wrong answer. Like refusals, they count toward the 30 questions a day and may be judged (D112).
 - **The answer follows the context and the channel** (`ask/help_answers.py`, sentences in
   `help_answers.toml`). A business hears the business page's rules. The web names its
   buttons, Telegram its commands and WhatsApp its typed words; a question from no known
