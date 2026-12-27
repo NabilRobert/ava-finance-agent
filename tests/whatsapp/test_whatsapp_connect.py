@@ -87,7 +87,8 @@ async def test_no_code_while_whatsapp_is_off(databases: Databases) -> None:
         response = await ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
         state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
     assert response.status_code == 404
-    assert state == {"is_on": False, "chat_link": None, "connected_at": None}
+    nothing = {"chat_link": None, "connected_at": None, "is_only_way_in": False}
+    assert state == {"is_on": False, **nothing}
 
 
 async def test_someone_not_let_in_gets_no_code(

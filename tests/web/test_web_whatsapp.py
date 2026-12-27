@@ -39,7 +39,12 @@ async def _sent_from_whatsapp(web: Web, code: str) -> None:
 
 async def test_the_card_shows_whatsapp_on_and_not_yet_connected(web: Web) -> None:
     found = (await web.browser.get("/api/whatsapp")).json()
-    assert found == {"is_on": True, "chat_link": f"https://wa.me/{NUMBER}", "connected_at": None}
+    assert found == {
+        "is_on": True,
+        "chat_link": f"https://wa.me/{NUMBER}",
+        "connected_at": None,
+        "is_only_way_in": False,
+    }
 
 
 async def test_a_code_from_the_web_comes_with_its_link(web: Web) -> None:

@@ -63,6 +63,7 @@ class WhatsAppConnectionJson(TypedDict):
     is_on: bool
     chat_link: str | None  # wa.me/<number> with nothing typed; None while WhatsApp is off
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
+    is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
 
 
 class ClaimJson(AnsweredJson):

@@ -6,7 +6,7 @@ GET    /v1/people/{user_id}/whatsapp         whether WhatsApp is on, its chat li
                                              this person connected
 GET    /v1/whatsapp/chat                     whether WhatsApp is on and its chat link, about
                                              no one: the web's public "Chat on WhatsApp"
-DELETE /v1/people/{user_id}/whatsapp         disconnect it
+DELETE /v1/people/{user_id}/whatsapp         disconnect it, unless it's their only way in
 
 For the WhatsApp service, about a chat:
 POST   /v1/whatsapp/claims                   "HUBUNGKAN <code>": whose account, masked
@@ -61,7 +61,7 @@ from ava.reports.notices import take_due_replies
 from ava.request.gates import Admission
 from ava.signin.password_notices import take_password_notice
 from ava.signin.signin_notices import take_signin_notice
-from ava.whatsapp.confirm import confirm_connect, connected_at, disconnect
+from ava.whatsapp.confirm import Disconnected, confirm_connect, connection_of, disconnect
 from ava.whatsapp.connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
@@ -79,6 +79,7 @@ from ava.whatsapp.signup import Signing, SignUpStatus, sign_up_chat
 
 router = APIRouter()
 NOT_FOUND = 404
+ONLY_WAY_IN = "WhatsApp is this account's only way in: add an email before disconnecting it"
 GONE = 410
 SECONDS_PER_MINUTE = 60
 
@@ -161,22 +162,25 @@ async def read_chat(request: Request) -> WhatsAppChatResponse:
 
 @router.get("/v1/people/{user_id}/whatsapp", response_model=WhatsAppConnectionResponse)
 async def read_connection(request: Request, user_id: uuid.UUID) -> WhatsAppConnectionResponse:
-    state = state_of(request)
-    async with state.engine.connect() as connection:
-        since = await connected_at(connection, user_id)
-    chat = _chat(state)
+    async with state_of(request).engine.connect() as connection:
+        found = await connection_of(connection, user_id)
+    chat = _chat(state_of(request))
     return WhatsAppConnectionResponse(
         is_on=chat.is_on,
         chat_link=chat.chat_link,
-        connected_at=since.isoformat() if since else None,
+        connected_at=found.connected_at.isoformat() if found else None,
+        is_only_way_in=found is not None and found.is_only_way_in,
     )
 
 
 @router.delete("/v1/people/{user_id}/whatsapp", response_model=DisconnectedResponse)
 async def remove_connection(request: Request, user_id: uuid.UUID) -> DisconnectedResponse:
     async with state_of(request).engine.begin() as connection:
-        if not await disconnect(connection, user_id):
-            raise HTTPException(status_code=NOT_FOUND, detail="no WhatsApp is connected")
+        outcome = await disconnect(connection, user_id)
+    if outcome is Disconnected.NOT_CONNECTED:
+        raise HTTPException(status_code=NOT_FOUND, detail="no WhatsApp is connected")
+    if outcome is Disconnected.ONLY_WAY_IN:
+        raise HTTPException(status_code=409, detail=ONLY_WAY_IN)
     return DisconnectedResponse()
 
 

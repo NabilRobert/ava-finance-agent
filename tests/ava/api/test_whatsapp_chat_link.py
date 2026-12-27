@@ -57,4 +57,5 @@ async def test_a_persons_whatsapp_comes_with_the_chat_link(
 ) -> None:
     user_id = await ready_person(databases.app)
     answer = await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())
-    assert answer.json() == {"is_on": True, "chat_link": CHAT, "connected_at": None}
+    nothing = {"connected_at": None, "is_only_way_in": False}
+    assert answer.json() == {"is_on": True, "chat_link": CHAT, **nothing}

@@ -198,11 +198,15 @@ async def _take_address(
 async def delete_email(request: Request, user_id: uuid.UUID) -> SessionsEndedResponse:
     cut_off = session_cut_off(datetime.now(UTC))
     async with state_of(request).engine.begin() as connection:
+        # The email's row, then the person's, as password_notices.py locks them. The chat is
+        # looked for after both, so disconnecting it at the same time can't take both ways in
+        # (whatsapp/confirm.py: disconnect); a refusal puts the email back.
+        is_removed = await remove_email(connection, user_id)
+        await end_sessions(connection, user_id, cut_off)
         if not await has_chat(connection, user_id):
             raise HTTPException(status_code=409, detail=ONLY_WAY_IN)
-        if not await remove_email(connection, user_id):
+        if not is_removed:
             raise HTTPException(status_code=404, detail=NOT_ADDED)
-        await end_sessions(connection, user_id, cut_off)
     return _sessions_ended(cut_off)
 
 

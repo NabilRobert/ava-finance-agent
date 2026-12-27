@@ -8,11 +8,13 @@ The code, the claim, the masked question and the one-phone rules are in connect.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
 from ava.metadata.vocabulary import ApprovalStatus
@@ -90,19 +92,51 @@ async def _is_approved(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
     return status == ApprovalStatus.APPROVED
 
 
-async def disconnect(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    """Forgets the person's WhatsApp, the number with it. False when none was connected."""
+class Disconnected(StrEnum):
+    DONE = "done"
+    NOT_CONNECTED = "not_connected"
+    ONLY_WAY_IN = "only_way_in"  # nothing was changed
+
+
+@dataclass(frozen=True)
+class Connection:
+    """A person's connected WhatsApp. It is their only way in with no Telegram and no email to
+    sign in with: without it they could reach neither a chat nor the web, nor their own data
+    (D118)."""
+
+    connected_at: datetime
+    is_only_way_in: bool
+
+
+async def connection_of(connection: AsyncConnection, user_id: uuid.UUID) -> Connection | None:
+    """None when no WhatsApp is connected."""
+    has_email = exists().where(account_emails.c.user_id == users.c.user_id)
+    query = (
+        select(whatsapp_accounts.c.connected_at, users.c.telegram_user_id.is_(None) & ~has_email)
+        .join(users, users.c.user_id == whatsapp_accounts.c.user_id)
+        .where(whatsapp_accounts.c.user_id == user_id)
+    )
+    row = (await connection.execute(query)).one_or_none()
+    return Connection(row[0], row[1]) if row else None
+
+
+async def disconnect(connection: AsyncConnection, user_id: uuid.UUID) -> Disconnected:
+    """Forgets the person's WhatsApp, the number with it, unless it's their only way in.
+
+    The person's row is locked first, as removing the email locks it (api/account_email.py):
+    done at once, the second waits and sees that the other way in has gone."""
+    await connection.execute(
+        select(users.c.user_id).where(users.c.user_id == user_id).with_for_update()
+    )
+    found = await connection_of(connection, user_id)
+    if found is None:
+        return Disconnected.NOT_CONNECTED
+    if found.is_only_way_in:
+        return Disconnected.ONLY_WAY_IN
     await connection.execute(
         delete(whatsapp_connect_codes).where(whatsapp_connect_codes.c.user_id == user_id)
     )
-    removed = await connection.execute(
+    await connection.execute(
         delete(whatsapp_accounts).where(whatsapp_accounts.c.user_id == user_id)
     )
-    return removed.rowcount > 0
-
-
-async def connected_at(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
-    """When the person's WhatsApp was connected; None when it isn't."""
-    return await connection.scalar(
-        select(whatsapp_accounts.c.connected_at).where(whatsapp_accounts.c.user_id == user_id)
-    )
+    return Disconnected.DONE

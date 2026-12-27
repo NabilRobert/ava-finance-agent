@@ -44,6 +44,7 @@ class WhatsAppConnectionResponse(WhatsAppChatResponse):
     """The chat as above, and when this person connected their WhatsApp."""
 
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
+    is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
 
 
 class DisconnectedResponse(BaseModel):
