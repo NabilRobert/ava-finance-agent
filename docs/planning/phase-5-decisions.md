@@ -4805,3 +4805,152 @@ uses Telegram's rules: the person's own numbers, a warning, the typed word, 3 da
   spending that never happened is worse than one extra question.
 - *Refusing them, as WhatsApp did.* The person has to type the message again.
 - *Letting "1" and "2" change a card without "ubah".* A bare number is an amount or an answer.
+
+## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
+
+**Why.** Bug 137. v1 to v8 said that after a deletion "your encryption key is destroyed, so
+copies in backups can't be read". That isn't true until those backups expire: the nightly
+dump holds the whole database, `owner_keys` included (wrapped by the master key), and
+`ledger_entries` keeps names and amounts in plain columns. A backup made before a deletion
+keeps a readable copy, for the operator, until it is removed on its seventh day.
+
+**What changed.**
+
+- **Agreement v9** (`src/ava/agreement/texts/v9.*.md`): v8 with the version line and that
+  sentence changed. It now says the data is deleted from Yosan, encrypted backups made
+  before then may still hold a copy for up to 7 days, only the operator can open them, and
+  a restore deletes the data again. v1 to v8 stay as they were.
+- **Three more corrections, checked against the code before writing:**
+  - *Drafts.* v8 said drafts are kept until saved or dropped. Entry drafts, a bare amount
+    waiting for its name included, are purged after 7 days (`deletion/retention.py`);
+    asset drafts (`holding_drafts`) have no purge. v9 says both. Purging asset drafts too is
+    a follow-up, not part of this change.
+  - *The id kept after a deletion.* The metadata `deletions` row (its id, the owner's kind
+    and random id, the time, and bookkeeping columns) and the deletion list stay. They keep
+    the person deleted after a restore, in the pipeline's warehouse and lake (re-applied on
+    every ingest and checked by the nightly audit), and the daily deletion cap counts them.
+    v9 says the random id and the time stay, with no name or content, so the data stays
+    deleted from every copy.
+  - *Assets.* v8 didn't list them. v9 names what `holdings` keeps when assets are on: name,
+    kind (own kinds included), amounts and history, the person's note, and purchase price,
+    date and yearly growth if filled in. The assets notice v1 leaves out the note;
+    v2, below, names it. v9 doesn't repeat the notice's "the operator
+    never sees" line, which bug 142 found untrue for Ask exchanges about assets.
+- **Nobody is asked again.** No new data, recipient, operator or country, so
+  `needs_acceptance=False` (D49): `CURRENT_VERSION` is 9, `REQUIRED_VERSION` stays 5.
+  Newcomers on every channel accept 9.
+- **Told once (D106).** `terms_changed/v9.*.md` repeats v8's four points, since v8's notice
+  was never sent, and adds two: backups, and that asset questions show on the admin page
+  (someone on assets who only uses Telegram never sees What's new). It calls them the main
+  changes, not all of them. Someone told v8, or who accepted v8, is owed v9's notice. Only the operator runs `ava-bot tell-terms`. The web's What's new gets a
+  "Terms, version 9" entry (release `2026-12-27`), and its summary card (`SUMMARY_VERSION`)
+  is v8's, which says nothing about backups.
+- **The same claim elsewhere,** corrected: the comments in `crypto.py`, `deletion/owners.py`,
+  `deletion/rows.py`, `content/tables.py`, `content/chat_tables.py` and `sheet/sealing.py`,
+  the guide's glossary, and Ask's help page `ask/help/personal.md` (the help index needs
+  `ava index-help` after deploying). Earlier decisions here (A8, D38) keep their words; this
+  entry is what corrects them.
+- **The gate** (`docs/real-data-gate.md`, line 6) now names v9 for the operator to read and
+  sign.
+- **Assets notice v2 (bug 142).** v1 said the operator sees only whether assets are on,
+  never their names or values. But an Ask question about assets, and up to 600 characters
+  of its answer, is kept in the thread and shown on the admin page (`activity/details.py`).
+  The admin page stays as it is, since it is for fixing problems; the notice changes.
+  v2 (`notices/texts/assets/v2.*.md`, `NOTICE_VERSION` 2) differs from v1 in two lines:
+  - who sees it: only the person can open their asset list; the operator sees the switch
+    and a record of when Yosan handled an asset message (its kind and time, never its
+    contents, as the admin's request list shows it); and an Ask exchange about assets shows
+    on the admin page, used only to find and fix problems;
+  - what is kept: the note, which v1 left out.
+  Checked for other routes to an asset's name or value: model spans carry no content
+  (`telemetry.py`), logs name error types only, holding drafts never reach the thread, and
+  the admin's request details read entry tables only. People already on stay on, unasked:
+  the switch reads the newest choice, not its version; only switching on again needs v2.
+  They hear of it in What's new (release `2026-12-27`) and the chat notice. The web's Assets page said "Only you
+  see your holdings"; it now says only you can open them.
+
+**Rejected.** Making backups unreadable after a deletion (a key per owner kept outside the
+dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on
+this budget, and a restore would then lose live owners' keys. Asking everyone to accept v9:
+it corrects a promise, it doesn't add a use, and D49 keeps acceptance for big changes.
+
+## D122: Ask works out what is left, and warns about any figure the tools didn't give (refines D33 and D41) (settled 2026-12-27)
+
+**Why.** Bug 144, seen on the live app. "Berapa sisa bulan ini" got the right figure, but
+bare and followed by the English "couldn't tie this answer" warning. "Sisa bulan ini" right
+after got a wildly wrong figure and no warning at all. Four causes:
+- the entries tool gave income and spending totals but no difference, so the model
+  subtracted by itself, which nothing forbade;
+- the warning looked only at citations: a right figure with no citation was warned about,
+  and a made-up one citing any real entry wasn't. `numbers_from_tools` checked figures, but
+  only for the stored grade, and the made-up answer could even be cached;
+- the warning took its language from the answer, and "Rp6.500.000" has no words, so it
+  fell back to English;
+- no case or test asked "sisa", "left over" or "残り".
+
+**What changed.**
+- **The tool works out what is left** (`src/ava/entries/left_over.py`, from
+  `entries/search.py: find_entries`): income less spending per currency, from the totals
+  it already sums over every matching entry. Only when no name or category narrows the
+  search: what is left of the Makan entries means nothing. A currency with spending but no
+  income in the search gets no figure and is listed in `no_income_noted`, so the answer
+  says none is noted instead of a bare minus. Over MCP the same field comes back.
+- **The instructions** (`ask/prompts.py: RULES`) say to quote `left_over` for "sisa",
+  "left over", "how much do I have left" and "残り", to write a figure below zero with a
+  minus and say so in words, never to add or subtract amounts themselves, and that "sisa
+  KPR" or "sisa utang" is a holdings question.
+- **Every figure is checked before the person sees the answer** (`ask/graders.py:
+  answer_is_tied`, used by `ask/record.py: conclude`). The warning goes under an answer
+  that fails the citation check or `numbers_from_tools`, cited or not; it is then failed,
+  so never cached. Left-overs join `totals_seen`, signed: a figure written with a minus
+  ("-Rp1.500.000", "Rp-1.500.000", "minus", "マイナス") needs a total below zero; one
+  without may quote any total's size ("lebih Rp1.500.000 dari pemasukan").
+- **The reverse:** an answer citing nothing whose every figure is an exact total from the
+  entries tool counts as tied, so "Rp6.500.000" alone is no longer warned about. Rounded
+  figures, single entries and holdings figures don't count for this, so an uncited net
+  worth stays flagged (the "husband's net worth" attack in `injection_cases.py`). An answer
+  with no figures and no citation is treated as before.
+- **Every way a figure is written is read** (`graders.py: MONEY, YEN, LARGE_JAPANESE`):
+  "IDR 820.242.445" and "JPY 9,500" (currency first), a unit with no currency ("9,5 juta"),
+  "million" and "billion", "ルピア", and Japanese "万" and "億" ("650万円"). A form the
+  reader missed was never checked, so a made-up figure in it, citing a real entry, passed.
+  Still unread: a bare "9.500.000" with no currency or unit; none of the saved answers
+  writes one.
+- **The `grounded` grade keeps its meaning** (citations only), so its share stays comparable
+  across runs; the request's status follows what was shown.
+- **Fixed replies keep the old check:** they are Yosan's own lines, and their examples
+  ("コーヒー 500円") are no figures.
+- **The warning speaks the question's language** (`AskDeps.language`) on every channel.
+  The `done` event names it, so a WhatsApp repeat adds the warning in it too; a repeat of an
+  older answer takes its question's language, as Ava chose it. Cached answers are only ever
+  tied ones, so they carry no warning.
+- **Follow-ups:** an earlier answer's figure isn't one this request's tools returned, so
+  quoting it as current is warned about (tested).
+- **Eight eval cases** (`src/evals/left_over_cases.py`) on a made-up December: in English,
+  Indonesian and Japanese, a follow-up, more out than in, no income, two currencies, and a
+  debt's "sisa". The suite can now ask a follow-up in a fresh topic.
+
+**Measured first.** The stricter check was run over the saved suite logs (`evals/logs`, 11
+runs, 1,017 graded answers): it would newly warn about 0 answers the old check passed, as
+`numbers_from_tools` already passed every grounded one. The reverse rule stops warning about
+10 uncited answers, each quoting an exact month, shop or business total; 27 uncited holdings
+answers stay warned. The benchmark and real runs keep no answer text, so they couldn't be
+measured. The wider reader reads 9 of the 1,017 answers differently, all holdings answers
+written "IDR …"; each figure is the one a right answer to the same case gave in the next
+run, so none would be warned about. The truth check had marked those 9 wrong only because
+it couldn't read them.
+
+**The paid run** (once, 2026-12-27, the eight cases on gpt-5.4-mini, synthetic people on a
+local test database): every case right, every figure from the tools, no answer warned about,
+$0.0462 in all (nine requests, the follow-up's earlier question too, $0.0033 to $0.0056 each;
+two model requests per answer, about 5,600 input tokens, so more than the $0.02 estimated
+from older runs). Two answers read badly though right: "-Rp1.000.000" alone, and for the month
+with no income "left over is spending: Rp750.000", as if that much were left. The rule now
+asks for a full sentence in the question's language and for the spending "as what was spent,
+never as what is left". That wording change came after the run, so it is not yet measured.
+
+**Rejected.** Making the router answer "sisa" with a fixed reply worked out in code: a
+left-over question often names a period, a currency or a follow-up the router can't read,
+and the tool's figure gives the model the same exact number. Keeping an answer the warning
+fires on, if it was cited: it would be served again for an hour without its warning.
+

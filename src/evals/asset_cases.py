@@ -126,7 +126,7 @@ def _questions(today: Worth, past: Worth) -> list[tuple[str, str, int | None]]:
     ]
 
 
-async def _worth_now_and_then(engine: AsyncEngine, user_id: uuid.UUID) -> tuple[Worth, Worth]:
+async def worth_now_and_then(engine: AsyncEngine, user_id: uuid.UUID) -> tuple[Worth, Worth]:
     async with engine.connect() as connection:
         await scope_to(connection, owner_for(user_id, None))
         today = await owner_today(connection, user_id)
@@ -144,7 +144,7 @@ async def asset_cases(
     are (person, business) pairs, each asking about the business's worth."""
     cases: list[Case] = []
     for index, portfolio in enumerate(portfolios):
-        now, then = await _worth_now_and_then(engine, portfolio.user_id)
+        now, then = await worth_now_and_then(engine, portfolio.user_id)
         for suffix, question, figure in _questions(now, then):
             if figure is None:
                 continue

@@ -1,9 +1,11 @@
-"""Per-owner envelope encryption for files (A8: deletion reaches old backups).
+"""Per-owner envelope encryption for files (A8).
 
 Each owner has one random data key. Files are sealed with it (AES-256-GCM);
 the data key itself is stored only wrapped by Ava's master key. Deleting the
-owner's key row makes every copy of their files unreadable, including copies
-in backups, without finding each file ("crypto-shredding").
+owner's key row makes every copy of their files in Ava unreadable, without finding
+each file ("crypto-shredding"). Not the backups' copies: a backup holds the wrapped
+key row too, until it is removed on its seventh day. Backups are encrypted to a key
+only the operator holds, and a restore deletes the owner again (docs/backups.md, D121).
 
 `derived_key` gives each use of the master key (email codes, connect codes, the blocked
 list, sheet codes) its own key, so the master key itself never hashes what people type.

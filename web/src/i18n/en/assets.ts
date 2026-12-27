@@ -96,7 +96,7 @@ export default {
       botExample: 'emas 10 gram',
       owed: 'Debts work too',
       owedExample: 'aset cicilan motor 6,4jt',
-      privacy: 'Only you see your holdings. Yosan shows numbers and never suggests buying or selling.',
+      privacy: 'Only you can open your holdings. Yosan shows numbers and never suggests buying or selling.',
     },
     error: {
       title: 'Your holdings couldn’t load.',
@@ -218,7 +218,7 @@ export default {
       off: 'Off',
       on: 'On',
       offNote:
-        'Keep track of what you own and owe, valued at the latest gold prices and exchange rates. Only you see it.',
+        'Keep track of what you own and owe, valued at the latest gold prices and exchange rates. Only you can open it.',
       read: 'Read the notice & switch on',
       since: 'Since {date}, via {channel} · Notice v{version}.',
       channels: { web: 'the web', bot: 'Telegram' },
