@@ -12,7 +12,7 @@ from typing import Literal, NotRequired, Protocol, TypedDict, TypeGuard
 from ava_client import AvaClient
 from ava_client.email import PersonStatus
 from ava_client.people import DaySummaryJson
-from ava_client.reports import RepliedKindName, ReplyKeyName
+from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
 
 
 class NumberRowsJson(TypedDict):
@@ -21,7 +21,7 @@ class NumberRowsJson(TypedDict):
 
 # Ava's RekeyOutcome, by name.
 RekeyOutcomeName = Literal["rekeyed", "no_lid", "taken", "shared_lid", "lookup_failed"]
-ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "blocked"]
+ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "moved", "blocked"]
 SignUpStatusName = Literal["joined", "known", "taken", "no_lid", "blocked"]
 
 
@@ -64,6 +64,9 @@ class WhatsAppConnectionJson(TypedDict):
     chat_link: str | None  # wa.me/<number> with nothing typed; None while WhatsApp is off
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
     is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
+    is_only_chat: bool  # connected, with no Telegram: it only moves, never disconnects (bug 138)
+    is_move_waiting: bool  # a new chat said YA: the WhatsApp connected now has to send the code
+    operator_contact: str | None  # whom to ask after losing the old number; None: not set
 
 
 class ClaimJson(AnsweredJson):
@@ -76,8 +79,10 @@ class ClaimJson(AnsweredJson):
 class ConfirmationJson(AnsweredJson):
     """The chat is connected to the account that made the code (Ava's ConfirmationResponse)."""
 
-    status: Literal["connected"]
+    # move_held: the account's WhatsApp has to send the same code first (bug 138)
+    status: Literal["connected", "move_held"]
     user_id: str
+    operator_contact: str | None  # move_held only: whom to ask after losing the old number
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
 
 
@@ -123,44 +128,6 @@ class SignUpJson(AnsweredJson):
 
     status: SignUpStatusName
     user_id: str | None  # None when taken or blocked
-
-
-class FieldChangeJson(TypedDict):
-    """One fixed field's value before and after, as Ava's FieldChangeResponse."""
-
-    before: str | int | None
-    after: str | int | None
-
-
-class DueFixJson(TypedDict):
-    """An admin's fix owed to the person, as Ava's DueFixResponse."""
-
-    transaction_name: str
-    currency: str
-    changes: dict[str, FieldChangeJson]
-
-
-class DueReplyJson(TypedDict):
-    """The admin's fixed reply to one of the person's reports (Ava's DueReplyResponse, D98)."""
-
-    reference: str  # names the report, as the admin's inbox does
-    kind: RepliedKindName
-    reply: ReplyKeyName
-    reason: str | None  # the admin's own words on a code report (D97); None on the others
-
-
-class WhatsAppNoticesJson(TypedDict):
-    """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse)."""
-
-    # The account was paused or unpaused since they last heard (D117); None when they know.
-    freeze_state: Literal["frozen", "unfrozen"] | None
-    fixes: list[DueFixJson]
-    password_changed_at: str | None  # ISO time of a password change on the web; None if none
-    # ISO time, on their own clock, of the first web sign-in since they were last told (D117).
-    signed_in_at: str | None  # None if there was none
-    report_replies: list[DueReplyJson]
-    # The changed-terms message, whole and in their language (D106); None when none is owed.
-    terms_notice: str | None
 
 
 class SignUpShown(Protocol):
@@ -276,12 +243,17 @@ class WhatsApp:
         return rekeyed
 
     async def notices(self, user_id: str) -> WhatsAppNoticesJson:
-        """What is owed to a WhatsApp-only person (WhatsAppNoticesJson), marked told as it
-        comes."""
-        response = await self._client.call("POST", f"/v1/people/{user_id}/whatsapp/notices")
+        """What is owed to a WhatsApp-only person, not yet marked told (bug 139)."""
+        response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp/notices")
         response.raise_for_status()
         due: WhatsAppNoticesJson = response.json()
         return due
+
+    async def notices_told(self, user_id: str, told: ToldNoticesJson) -> None:
+        """Every message of the reply that carried these notices was sent."""
+        path = f"/v1/people/{user_id}/whatsapp/notices/told"
+        response = await self._client.call("POST", path, body=told)
+        response.raise_for_status()
 
     async def end_sessions_after_not_me(self, user_id: str) -> None:
         """ "Not me" to a sign-in notice (D117): every web session ends."""
@@ -292,4 +264,10 @@ class WhatsApp:
         """ "Not me" to a password notice (D92): every web session ends and the password is
         removed; the email stays."""
         response = await self._client.call("POST", f"/v1/people/{user_id}/password/not-me")
+        response.raise_for_status()
+
+    async def remove_email_after_not_me(self, user_id: str) -> None:
+        """ "Not me" to an email notice (bug 138b): the email and its password are removed
+        and every web session ends."""
+        response = await self._client.call("POST", f"/v1/people/{user_id}/email/not-me")
         response.raise_for_status()

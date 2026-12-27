@@ -21,6 +21,7 @@ from ..support.whatsapp_people import add_email, connected_person, set_status
 from ..support.whatsapp_talk import talk
 
 ID = LINES["id"]
+NOTHING_WAITING = ID.not_me_unasked.format(web="web")
 SIGNED_IN_AT = datetime(2026, 12, 26, 7, 2, tzinfo=UTC)  # 14:02 in Jakarta
 KEPT_HASH = "stored"  # stands in for a stored hash: only whether it's still there is checked
 TOLD = ID.new_sign_in.format(time="26/12 14:02", not_me="bukan saya")
@@ -80,7 +81,7 @@ async def test_bukan_saya_signs_every_browser_out_and_keeps_the_password(
         await chat.say(lid, "kopi 35rb")
         assert not await _sessions_ended(databases, user_id)
         assert await chat.say(lid, "bukan saya") == [SIGNED_OUT]
-        assert await chat.say(lid, "bukan saya") == [ID.not_me_unasked]  # answered once
+        assert await chat.say(lid, "bukan saya") == [NOTHING_WAITING]  # answered once
     assert await _sessions_ended(databases, user_id)
     assert await _has_password(databases, user_id)
 
@@ -108,7 +109,7 @@ async def test_with_both_notices_open_bukan_saya_removes_the_password_too(
             await _set(databases, user_id, **{column: SIGNED_IN_AT})
             await chat.say(lid, "bantuan")
         assert await chat.say(lid, "bukan saya") == [PASSWORD_REMOVED]
-        assert await chat.say(lid, "bukan saya") == [ID.not_me_unasked]
+        assert await chat.say(lid, "bukan saya") == [NOTHING_WAITING]
     assert await _sessions_ended(databases, user_id)
     assert not await _has_password(databases, user_id)
 

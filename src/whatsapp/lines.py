@@ -39,6 +39,10 @@ class WhatsAppLines:
     connect_taken: str
     too_many_codes: str
     connected: str
+    # A "YA" that would replace the WhatsApp of someone with no Telegram (bug 138): {connect}
+    # is the connect word; {contact} is " (<operator contact>)", or nothing when none is set.
+    move_held: str
+    moved: str  # to the old chat, whose code finished the move
     # The web's one-time link (D118): {link} {web}. Its code comes as the next message.
     signin_link: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
@@ -54,10 +58,11 @@ class WhatsAppLines:
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
     sign_in_changed: str
+    email_changed: str  # an email added or changed on the web (bug 138b): {not_me}
     # A web sign-in, or several, since they last heard of one (D117): {time} {not_me}
     new_sign_in: str
     signed_out_everywhere: str  # "Not me" to that notice: {web}
-    not_me_unasked: str  # "Not me" typed when neither notice is open
+    not_me_unasked: str  # no notice open; never "nothing happened" (bug 143), {web}
 
 
 ID: Final = WhatsAppLines(
@@ -81,6 +86,16 @@ ID: Final = WhatsAppLines(
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
+    move_held=(
+        "Hampir selesai. Akun ini sudah terhubung ke WhatsApp lain, jadi WhatsApp itu harus "
+        "setuju dulu: kirim pesan yang sama (*{connect}* dan kodenya) dari WhatsApp yang "
+        "terhubung sekarang, sebelum kodenya habis. Setelah itu Yosan menjawab di sini.\n"
+        "Nomor lama sudah tidak ada? Minta bantuan pengelola Yosan{contact}."
+    ),
+    moved=(
+        "Selesai: akunmu pindah ke WhatsApp yang lebih dulu mengirim kode ini. Chat ini tidak "
+        "terhubung lagi ke akunmu."
+    ),
     signin_link=(
         "Ini tautan masuk ke Yosan di web. Buka tautannya, lalu isi kode di pesan berikutnya. "
         "Keduanya berlaku sekali, selama 5 menit. Jangan bagikan ke siapa pun: dengan keduanya, "
@@ -105,6 +120,10 @@ ID: Final = WhatsAppLines(
         "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
     ),
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
+    email_changed=(
+        "Email baru ditambahkan ke akun Yosan kamu di web. Bukan kamu? Balas *{not_me}* untuk "
+        "menghapus email itu dan kata sandinya, dan mengeluarkan semua browser."
+    ),
     new_sign_in=(
         "Ada yang masuk ke Yosan kamu di web sejak {time}. "
         "Bukan kamu? Balas *{not_me}* untuk mengeluarkan semua browser."
@@ -112,7 +131,11 @@ ID: Final = WhatsAppLines(
     signed_out_everywhere=(
         "Selesai: semua browser sudah keluar dari Yosan. Untuk masuk lagi, kirim *{web}*."
     ),
-    not_me_unasked="Tidak ada perubahan kata sandi atau login web yang perlu dijawab.",
+    not_me_unasked=(
+        "Tidak ada pemberitahuan yang masih menunggu jawaban. Kalau ada yang masuk tanpa "
+        'izinmu, kirim *{web}*, lalu pilih "Keluar di semua perangkat" di halaman Akun. Ada '
+        'email yang tidak kamu kenal? Pilih "Hapus" di sebelahnya dulu.'
+    ),
 )
 
 EN: Final = WhatsAppLines(
@@ -136,6 +159,16 @@ EN: Final = WhatsAppLines(
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
+    move_held=(
+        "Almost done. This account already has another WhatsApp, so that WhatsApp has to agree "
+        "first: send the same message (*{connect}* and the code) from the WhatsApp connected "
+        "now, before the code runs out. Then Yosan answers here.\n"
+        "Lost the old number? Ask Yosan's operator for help{contact}."
+    ),
+    moved=(
+        "Done: your account moved to the WhatsApp that sent this code first. This chat no "
+        "longer reaches your account."
+    ),
     signin_link=(
         "Here's your sign-in link for Yosan on the web. Open it, then type the code in the next "
         "message. Both work once, for 5 minutes. Don't share them: with both, someone else can "
@@ -163,6 +196,10 @@ EN: Final = WhatsAppLines(
         "Try writing it again, like *coffee 35k*."
     ),
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
+    email_changed=(
+        "A new email was added to your Yosan account on the web. Not you? Reply *{not_me}* to "
+        "remove that email and its password, and sign every browser out."
+    ),
     new_sign_in=(
         "Your Yosan has been signed in to on the web since {time}. "
         "Not you? Reply *{not_me}* to sign every browser out."
@@ -170,7 +207,11 @@ EN: Final = WhatsAppLines(
     signed_out_everywhere=(
         "Done: every browser is signed out of Yosan. To sign in again, send *{web}*."
     ),
-    not_me_unasked="There's no password change or web sign-in to answer.",
+    not_me_unasked=(
+        "No notice is waiting for an answer. If someone got in without your say-so, send "
+        '*{web}*, then choose "Sign out on every device" on the Account page. An email '
+        'there you don\'t know? Choose "Remove" beside it first.'
+    ),
 )
 
 JA: Final = WhatsAppLines(
@@ -196,6 +237,16 @@ JA: Final = WhatsAppLines(
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
+    move_held=(
+        "あと少しです。このアカウントには別のWhatsAppがつながっているため、先にそのWhatsAppの"
+        "同意が必要です。今つながっているWhatsAppから、同じメッセージ（*{connect}* とコード）を"
+        "コードの期限内に送ってください。そのあと、Yosanはこちらで返信します。\n"
+        "前の番号がもう使えない場合は、Yosanの運営者に相談してください{contact}。"
+    ),
+    moved=(
+        "完了しました。アカウントは、このコードを先に送ったWhatsAppに移りました。"
+        "このチャットはもうアカウントにつながっていません。"
+    ),
     signin_link=(
         "Yosan ウェブ版のサインインリンクです。リンクを開いて、次のメッセージのコードを入力して"
         "ください。どちらも1回だけ、5分間有効です。両方を知っている人はあなたとしてサインイン"
@@ -227,6 +278,11 @@ JA: Final = WhatsAppLines(
         "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
         "返信してください。"
     ),
+    email_changed=(
+        "Yosan のアカウントに、ウェブで新しいメールアドレスが追加されました。心当たりがなければ "
+        "*{not_me}* と返信してください。そのメールアドレスとパスワードを削除し、すべてのブラウザを"
+        "ログアウトします。"
+    ),
     new_sign_in=(
         "{time} 以降に、Yosan のウェブへのログインがありました。心当たりがなければ *{not_me}* と"
         "返信してください。すべてのブラウザをログアウトします。"
@@ -234,7 +290,11 @@ JA: Final = WhatsAppLines(
     signed_out_everywhere=(
         "すべてのブラウザをログアウトしました。もう一度ログインするには *{web}* と送ってください。"
     ),
-    not_me_unasked="答えるべきパスワードの変更やウェブへのログインはありません。",
+    not_me_unasked=(
+        "返事を待っているお知らせはありません。知らないうちに誰かがログインしていたら、"
+        "*{web}* と送り、アカウントページで「すべての端末でサインアウト」を選んでください。"
+        "知らないメールがあれば、先にその横の「削除」を選んでください。"
+    ),
 )
 
 LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}

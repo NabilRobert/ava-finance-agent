@@ -68,6 +68,7 @@ from ava.signin.email_accounts import (
 )
 from ava.signin.email_address import email_key
 from ava.signin.email_codes import TooManyCodes
+from ava.signin.email_notices import queue_email_notice, remove_email_after_not_me
 from ava.signin.email_sender import SendingRefused
 from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
@@ -179,6 +180,7 @@ async def add_email(
             return JSONResponse({"detail": CODE_GONE}, 410)
         if not await _take_address(connection, user_id, address, now):
             raise HTTPException(status_code=409, detail=TAKEN)
+        await queue_email_notice(connection, user_id, now)  # for a WhatsApp-only person
         await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
     return EmailVerifiedResponse()
 
@@ -233,6 +235,17 @@ async def password_not_me(request: Request, user_id: uuid.UUID) -> SessionsEnded
     account's own, so the answer needs no proof beyond being theirs."""
     async with state_of(request).engine.begin() as connection:
         cut_off = await remove_password_after_not_me(connection, user_id, datetime.now(UTC))
+    if cut_off is None:
+        raise HTTPException(status_code=404, detail=NO_PERSON)
+    return _sessions_ended(cut_off)
+
+
+@router.post("/v1/people/{user_id}/email/not-me", response_model=SessionsEndedResponse)
+async def email_not_me(request: Request, user_id: uuid.UUID) -> SessionsEndedResponse:
+    """From the bot's button or WhatsApp's typed answer to an email notice (bug 138b): as
+    password_not_me, the chat's own person needs no proof beyond being theirs."""
+    async with state_of(request).engine.begin() as connection:
+        cut_off = await remove_email_after_not_me(connection, user_id, datetime.now(UTC))
     if cut_off is None:
         raise HTTPException(status_code=404, detail=NO_PERSON)
     return _sessions_ended(cut_off)

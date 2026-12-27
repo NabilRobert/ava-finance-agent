@@ -9,11 +9,12 @@ are here; the others wait beside what they tell of: a report's reply
 A fix waits as `entry_fixes.whatsapp_due`. Only a personal entry's fix is marked: a
 business's entries are read in the business's scope, and a WhatsApp-only person can't be
 in a business. The details are read from the fix itself, under row security, and the mark
-is cleared as they're handed over: a send that then fails loses the notice, which beats
-telling it twice, as for the summary.
+is cleared only once the service says the reply went (bug 139): a crash between the two
+tells a fix twice, which beats losing it.
 """
 
 import uuid
+from dataclasses import dataclass
 from typing import TypedDict
 
 from sqlalchemy import exists, select, update
@@ -43,6 +44,14 @@ class DueFix(TypedDict):
     changes: dict[str, FieldChange]  # by field name: category, amount_minor, ...
 
 
+@dataclass(frozen=True)
+class OwedFixes:
+    """The fixes owed now, and their ids, to mark them told once they were sent."""
+
+    fix_ids: list[uuid.UUID]
+    fixes: list[DueFix]
+
+
 async def is_whatsapp_only(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
     """No Telegram, and a WhatsApp chat: the person the bot can't tell."""
     has_whatsapp = exists(
@@ -56,9 +65,8 @@ async def is_whatsapp_only(connection: AsyncConnection, user_id: uuid.UUID) -> b
     return found is not None
 
 
-async def take_due_fixes(connection: AsyncConnection, user_id: uuid.UUID) -> list[DueFix]:
-    """The oldest fixes owed to this person, each with its entry's name and currency, now
-    marked told."""
+async def owed_fixes(connection: AsyncConnection, user_id: uuid.UUID) -> OwedFixes:
+    """The oldest fixes owed to this person, each with its entry's name and currency."""
     await scope_to(connection, owner_for(user_id, None), user_id)
     rows = (
         await connection.execute(
@@ -78,13 +86,22 @@ async def take_due_fixes(connection: AsyncConnection, user_id: uuid.UUID) -> lis
             .limit(MAX_FIXES_PER_REPLY)
         )
     ).all()
-    if not rows:
-        return []
-    told = [row.fix_id for row in rows]
-    await connection.execute(
-        update(entry_fixes).where(entry_fixes.c.fix_id.in_(told)).values(whatsapp_due=False)
-    )
-    return [
+    fixes = [
         DueFix(transaction_name=row.transaction_name, currency=row.currency, changes=row.changes)
         for row in rows
     ]
+    return OwedFixes([row.fix_id for row in rows], fixes)
+
+
+async def mark_fixes_told(
+    connection: AsyncConnection, user_id: uuid.UUID, fix_ids: list[uuid.UUID]
+) -> None:
+    """These fixes reached the person; only their own are marked."""
+    if not fix_ids:
+        return
+    await scope_to(connection, owner_for(user_id, None), user_id)
+    await connection.execute(
+        update(entry_fixes)
+        .where(entry_fixes.c.user_id == user_id, entry_fixes.c.fix_id.in_(fix_ids))
+        .values(whatsapp_due=False)
+    )

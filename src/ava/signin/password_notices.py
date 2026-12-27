@@ -39,19 +39,23 @@ async def queue_password_notice(
     )
 
 
-async def take_password_notice(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
-    """When the owed password change happened, now marked told; None when nothing is owed.
-    Cleared as it's handed over: a send that then fails loses it, which beats telling it
-    twice, as for the admin's fixes."""
-    due_at = await connection.scalar(
-        select(users.c.password_notice_due_at).where(users.c.user_id == user_id).with_for_update()
+async def owed_password_notice(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
+    """When the owed password change happened; None when nothing is owed. Nothing is
+    marked: the service says once the message went (mark_password_notice_told)."""
+    return await connection.scalar(
+        select(users.c.password_notice_due_at).where(users.c.user_id == user_id)
     )
-    if due_at is None:
-        return None
+
+
+async def mark_password_notice_told(
+    connection: AsyncConnection, user_id: uuid.UUID, told_at: datetime
+) -> None:
+    """The notice of the change at `told_at` was sent. A newer change since stays owed."""
     await connection.execute(
-        update(users).where(users.c.user_id == user_id).values(password_notice_due_at=None)
+        update(users)
+        .where(users.c.user_id == user_id, users.c.password_notice_due_at == told_at)
+        .values(password_notice_due_at=None)
     )
-    return due_at
 
 
 async def remove_password_after_not_me(

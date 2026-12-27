@@ -14,7 +14,16 @@ export default {
     note: 'Catat dan tanya lewat WhatsApp juga. Yosan hanya membalas di sana, tidak pernah mengirim duluan.',
     connectedNote: 'Yosan menjawab pesan WhatsApp-mu.',
     onlyWayIn:
-      'Ini satu-satunya jalan masukmu ke Yosan, jadi tidak bisa diputuskan. Ganti nomor? Pindahkan akun ini ke nomor barumu.',
+      'Ini satu-satunya jalan masukmu ke Yosan, jadi tidak bisa diputuskan. Ganti nomor? Pindahkan akun ini ke nomor barumu: WhatsApp yang terhubung sekarang mengonfirmasi pindahnya.',
+    onlyChat:
+      'Ini satu-satunya chat-mu dengan Yosan, tempat kamu diberi tahu setiap kali ada yang masuk, jadi tidak bisa diputuskan. Ganti nomor? Pindahkan akun ini ke nomor barumu: WhatsApp yang terhubung sekarang mengonfirmasi pindahnya.',
+    // Nomor baru sudah membalas YA untuk "Ganti nomor" (bug 138)
+    move: {
+      waiting:
+        'Hampir selesai: sekarang kirim pesan yang sama dari WhatsApp yang terhubung sekarang, sebelum kodenya habis. Baru setelah itu nomor baru mengambil alih.',
+      lost: 'Nomor lama sudah tidak ada? Minta bantuan pengelola Yosan.',
+      lostAsk: 'Nomor lama sudah tidak ada? Minta bantuan pengelola Yosan: {contact}',
+    },
     changeNumber: 'Ganti nomor',
     connect: 'Hubungkan',
     open: 'Buka WhatsApp',

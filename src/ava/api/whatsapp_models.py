@@ -45,6 +45,10 @@ class WhatsAppConnectionResponse(WhatsAppChatResponse):
 
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
     is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
+    # Connected, with no Telegram: their only chat, which only moves (bug 138, move.py).
+    is_only_chat: bool
+    is_move_waiting: bool  # a new chat said YA: the WhatsApp connected now has to send the code
+    operator_contact: str | None  # whom to ask after losing the old number; None: not set
 
 
 class DisconnectedResponse(BaseModel):
@@ -61,11 +65,15 @@ class ClaimResponse(BaseModel):
 
 
 class ConfirmationResponse(BaseModel):
-    """The chat that claimed a code is connected to its account."""
+    """The chat that claimed a code is connected to its account, or (`move_held`) waits for
+    the account's WhatsApp to send the same code (bug 138)."""
 
-    status: Literal["connected"] = "connected"
+    status: Literal["connected", "move_held"]
     user_id: uuid.UUID
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
+    # Whom to ask, for someone who lost the old number: the operator the agreement names.
+    # None: connected, or no operator is set.
+    operator_contact: str | None = None
 
 
 class UnconnectedChatResponse(BaseModel):
@@ -132,19 +140,36 @@ class DueReplyResponse(BaseModel):
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
+class ToldNotices(BaseModel):
+    """What one reply told, as it was read, so marking it touches nothing that came after
+    (bug 139). Sent back by the service once every message of the reply went."""
+
+    freeze_state: FreezeState | None  # the state told; None when no pause notice was sent
+    fix_ids: list[uuid.UUID]
+    report_ids: list[uuid.UUID]
+    password_changed_at: datetime | None  # the change told of; None when none was
+    email_set_at: datetime | None  # the email change told of (bug 138b); None when none was
+    signed_in_at: datetime | None  # the time "since" told of; None when none was
+    terms_version: int | None  # the changed terms told of; None when none were
+
+
 class WhatsAppNoticesResponse(BaseModel):
-    """What a WhatsApp-only person is owed with their next reply, now marked told."""
+    """What a WhatsApp-only person is owed with their next reply. Nothing is marked told
+    until the service sends `told` back (POST .../notices/told)."""
 
     # Their account was paused or unpaused since they last heard (D117): how it is now.
     # None when they know.
     freeze_state: FreezeState | None
     fixes: list[DueFixResponse]
-    # When their password was changed on the web (D92); None when no change is owed.
     # The first web sign-in since they were last told of one (D117), on their own clock.
     # None when nothing is owed.
     signed_in_at: datetime | None
+    # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None
+    # When an email was last added or changed (bug 138b); None when no change is owed.
+    email_set_at: datetime | None
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.
     terms_notice: str | None
+    told: ToldNotices

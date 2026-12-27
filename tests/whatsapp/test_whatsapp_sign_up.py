@@ -21,6 +21,7 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.deletion.retention import purge_expired
 from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
+from ava_client.whatsapp_notices import DueFixJson, WhatsAppNoticesJson
 
 from ..conftest import Databases
 from ..support.ava_client import admin_headers, ava_client, headers
@@ -144,16 +145,23 @@ async def _fix_category(ava: httpx.AsyncClient, user_id: str) -> None:
     assert response.status_code == 200, response.text
 
 
-async def _notices(ava: httpx.AsyncClient, user_id: str) -> list[dict[str, object]]:
-    response = await ava.post(f"/v1/people/{user_id}/whatsapp/notices", headers=headers())
+async def _sent_notices(ava: httpx.AsyncClient, user_id: str) -> WhatsAppNoticesJson:
+    """What a reply carried, marked told as the service does once it was sent."""
+    path = f"/v1/people/{user_id}/whatsapp/notices"
+    response = await ava.get(path, headers=headers())
     assert response.status_code == 200, response.text
-    return list(response.json()["fixes"])
+    owed: WhatsAppNoticesJson = response.json()
+    told = await ava.post(f"{path}/told", json=dict(owed["told"]), headers=headers())
+    assert told.status_code == 204, told.text
+    return owed
 
 
-async def _terms_notice(ava: httpx.AsyncClient, user_id: str) -> object:
-    response = await ava.post(f"/v1/people/{user_id}/whatsapp/notices", headers=headers())
-    assert response.status_code == 200, response.text
-    return response.json()["terms_notice"]
+async def _notices(ava: httpx.AsyncClient, user_id: str) -> list[DueFixJson]:
+    return (await _sent_notices(ava, user_id))["fixes"]
+
+
+async def _terms_notice(ava: httpx.AsyncClient, user_id: str) -> str | None:
+    return (await _sent_notices(ava, user_id))["terms_notice"]
 
 
 async def test_a_fix_waits_for_the_whatsapp_only_persons_next_reply_once(
