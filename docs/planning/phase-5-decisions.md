@@ -4511,14 +4511,15 @@ writes first on WhatsApp (W1), so a WhatsApp-only person learned of the admin's 
 from a refusal, and of its end not at all.
 
 **The pause (D102).** Freeze and Unfreeze queue a notice for the person's next reply, as a
-password change does (D92): `users.freeze_notice_due_at` (migration 0072), handed over by
-`POST /v1/people/{id}/whatsapp/notices`.
+password change does (D92): `users.freeze_notice_due_at` (migration 0072), read by
+`GET /v1/people/{id}/whatsapp/notices` and marked by `POST .../notices/told`.
 
 - **The mark means "what they were last told is no longer true".** Each Freeze or Unfreeze
   that changed something flips it (`ava/people/freeze_notices.py: flip_freeze_notice`). Paused
   and unpaused before they write cancel out, and nothing is told; paused, told, unpaused
-  tells the end once. The words are chosen from the account when the notice is handed over,
-  so it always says how things are right then.
+  tells the end once. The words are chosen from the account just before the reply. If the
+  admin changes it again before the reply went, marking compares what was told with how
+  the account is then, and the change stays owed (`mark_freeze_told`).
 - **Not twice in one turn.** A paused person who writes an entry or asks is refused with the
   paused line, so the notice in the same reply is dropped and counts as told
   (`whatsapp/due_notices.py: without_repeats`). A word that still works ("bantuan")
@@ -4526,8 +4527,15 @@ password change does (D92): `users.freeze_notice_due_at` (migration 0072), hande
 - **Telegram's words, never the admin's reason.** `frozen` and `unfrozen` from the bot's own
   lines. Someone with Telegram is told there and is owed nothing here. A Block clears the
   mark with the pause.
-- **Handing over is telling,** as for every notice: a send that then fails isn't repeated.
-  Little is lost, since the next thing a paused person tries to record says it again.
+- **Sent is told** (bug 139), for every notice this path carries: the pause, the sign-in,
+  the password change, the admin's fixes, replies to reports and changed terms. Reading
+  marks nothing; the service sends Ava a receipt of what it read (`ToldNotices`) once every
+  message of the reply went, and each mark is cleared only if it is still the one read: a
+  newer password change or terms version stays owed. A crash between the send and the
+  receipt tells a notice twice, which beats losing it. Two messages at once still tell it
+  once, because one chat's messages, their sends and the receipt run one at a time
+  (`whatsapp/webhook.py`). "bukan saya" opens only once its notice was sent.
+  This replaces D89's, D92's, D98's and D106's "cleared as it's handed over".
 
 **The web sign-in (2.2's notice).** The same queue: `users.signin_notice_due_at` (migration
 0072), told with the next reply, and "bukan saya" signs every browser out, as Telegram's
@@ -4565,6 +4573,13 @@ the bot's words. It is no question, entry or model call.
   something else. A restart forgets it too. The cost of being strict is one lost rating; the
   cost of guessing is a wrong one nobody notices.
 - **A second thumb replaces the first,** as on Telegram, since a thumb doesn't end the hour.
+- **A thumb sent as a reply that quotes a message rates nothing** (bug 140). It used to rate
+  the newest answer even when the person quoted an older one. WAHA marks a quoting message
+  with `replyTo` (`whatsapp/waha.py`); Yosan keeps only the newest answer's request id, not
+  which WhatsApp message carried it, so it can't tell the newest answer quoted from an older
+  one, and keeping more for it isn't worth it. A quoted thumb is answered as a lone thumb with
+  nothing to rate. The field's name is from WAHA's docs and wants the same check on a real
+  WAHA as the reactions below.
 - **Nothing to rate:** the thumb goes on as before and gets D112's fixed line. That line, and
   the ones for "halo" and "makasih", aren't answers, so a second 👍 doesn't rate them.
 - **Paused people are refused.** The route's Freeze use stays `record`: a rating is something

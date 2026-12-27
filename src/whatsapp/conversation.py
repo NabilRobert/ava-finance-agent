@@ -48,41 +48,53 @@ from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
 from whatsapp.help_list import help_text
 from whatsapp.name_wait import Sent
+from whatsapp.reply import Reply
 from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
 
 
-async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> list[str]:
+async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> Reply:
     # A photo's caption is the entry it belongs to, never a word, as on Telegram: read as a
     # word, a receipt captioned "simpan" saved the older draft and was dropped (bug 131).
     typed = None if message.has_media else read_word(message.text)
     ratings.forget_unless_rating(context, message)
     answered = await _answer_to_a_question(context, typed, sender)
     if answered is not None:
-        return answered
+        return Reply(answered)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
-        return await _not_connected(context, message, sender, typed, person.get("status"))
+        return Reply(await _not_connected(context, message, sender, typed, person.get("status")))
     voice = voice_for(person.get("language"))
     if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
-        return [] if person["status"] == "declined" else [voice.bot.still_waiting]
+        return Reply([] if person["status"] == "declined" else [voice.bot.still_waiting])
     user_id = str(person["user_id"])
     left = await commands.leaving(context, user_id, typed, voice)
     if left is not None:
         context.state.take_agreement(sender.whatsapp_id)  # "ya" now answers this (bug 70)
-        return left
+        return Reply(left)
     held_back = await _held_back(context, sender, person, voice)
     if held_back is not None:
-        return held_back
+        return Reply(held_back)
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
     answered = await _reply(context, person, message, typed, voice)
+    return await _with_what_is_owed(context, person, answered, voice)
+
+
+async def _with_what_is_owed(
+    context: ChatContext, person: ChatPersonJson, answered: list[str], voice: Voice
+) -> Reply:
+    """Yesterday's summary and the notices Ava kept, above the answer."""
     summary = await _first_summary(context, person, voice)
     # Each notice goes to one place: with Telegram, the bot told them at once (D118).
     is_told_there = person["has_telegram"]
-    notices = [] if is_told_there else await due_notices.take_due_notices(context, user_id, voice)
-    replies = due_notices.without_repeats(notices, answered)
-    return summary + replies + not_me.without_unasked(context, user_id, answered, voice)
+    user_id = str(person["user_id"])
+    owed = None if is_told_there else await due_notices.owed_notices(context, user_id, voice)
+    if owed is None:
+        return Reply(summary + answered)
+    notices = due_notices.without_repeats(owed.lines, answered)
+    answered = not_me.without_unasked(answered, bool(owed.opens), voice)
+    return Reply(summary + notices + answered, owed)
 
 
 async def _reply(

@@ -59,7 +59,8 @@ flowchart LR
    (`src/web/routes/reports.py: _tell_person`), in their language
    (`src/bot/report_lines.py: reply_notice`). Someone on WhatsApp alone has it marked
    `whatsapp_due`, and their next message brings it (`src/ava/reports/notices.py:
-   take_due_replies`, shown by `whatsapp/due_notices.py: take_due_notices`).
+   owed_replies`, shown by `whatsapp/due_notices.py: owed_notices`), marked told only
+   once that reply was sent (`mark_replies_told`, bug 139).
 **A sign-in code report (D97)** comes from the code email's report page instead
 ([web.md](web.md), "Report it"): kind `code`, channel `email`, the owner's description,
 and the reported inbox's keyed hash (`reports.address_hash`), filed by

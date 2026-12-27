@@ -124,11 +124,14 @@ flowchart LR
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
    and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
-   (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp/notices.py: take_due_fixes`).
+   (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/api/whatsapp_notices.py`).
    So do the other notices Telegram people get at once, put in order by
-   `src/whatsapp/due_notices.py: take_due_notices`: a pause or its end (D117), replies to
-   reports (D98), a password change (D92), a web sign-in (D117) and changed terms (D106). Ava
-   marks each told as it hands it over. The message is answered first and the notices are shown above the
+   `src/whatsapp/due_notices.py: owed_notices`: a pause or its end (D117), replies to
+   reports (D98), a password change (D92), a web sign-in (D117) and changed terms (D106).
+   Reading them marks nothing: once every message of the reply was sent, the webhook calls
+   `due_notices.py: mark_told`, which opens their "bukan saya" and sends Ava the receipt
+   (`POST .../notices/told`). A reply that can't be sent leaves them for the next one (bug
+   139). The message is answered first and the notices are shown above the
    answer; a notice the answer already says (the paused line) is left out. **"bukan saya"**
    answers the password and sign-in notices for a day (`not_me.py: answer_not_me`,
    `not_me_questions.py: NotMeQuestions`): it signs every browser out, and removes the
@@ -186,8 +189,11 @@ flowchart LR
    (`ratings.py: rate_last_answer`, D117), through the route Telegram's buttons use
    (`POST /v1/questions/{request_id}/feedback`). `recent_answers.py: RecentAnswers` keeps
    each chat's last answer for an hour; any other message forgets it, so a thumb never rates
-   an older one. With nothing to rate, it gets the fixed reply for a message with no words.
-9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
+   an older one. A thumb sent as a reply quoting a message rates nothing (`gateway.py:
+   IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
+   nothing to rate, it gets the fixed reply for a message with no words.
+9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
+   them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
    `src/bot/chat_window.py`), then 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test

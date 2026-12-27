@@ -15,9 +15,7 @@ POST   /v1/whatsapp/people                   the person behind a chat, by its ow
 POST   /v1/whatsapp/sign-ups                 "setuju": a stranger's account opens, or a
                                              connected person's newer agreement is accepted (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
-POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes, report replies, a
-                                          password change and the changed-terms notice
-                                          owed to them, now told (D89, D98, D92, D106)
+The notices owed to a WhatsApp-only person are in whatsapp_notices.py.
 
 No route here returns a person's phone number: the admin never sees it, and the person
 needn't. The service's startup clean-up (whatsapp_rekey.py) is the one exception.
@@ -33,7 +31,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
-from ava.agreement.chat_notice import take_whatsapp_notice
 from ava.agreement.registration import StaleAgreementError
 from ava.api.agreement import stale_agreement
 from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
@@ -44,23 +41,16 @@ from ava.api.whatsapp_models import (
     ConfirmationResponse,
     ConnectCodeResponse,
     DisconnectedResponse,
-    DueFixResponse,
-    DueReplyResponse,
     SignUpResponse,
     UnconnectedChatResponse,
     WhatsAppChatResponse,
     WhatsAppConnectionResponse,
-    WhatsAppNoticesResponse,
     WhatsAppPersonResponse,
     WhatsAppSummaryResponse,
 )
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.people.freeze_notices import take_freeze_notice
-from ava.reports.notices import take_due_replies
 from ava.request.gates import Admission
-from ava.signin.password_notices import take_password_notice
-from ava.signin.signin_notices import take_signin_notice
 from ava.whatsapp.confirm import Disconnected, confirm_connect, connection_of, disconnect
 from ava.whatsapp.connect import (
     CODE_DIGITS,
@@ -73,7 +63,6 @@ from ava.whatsapp.connect import (
     find_chat_owner,
 )
 from ava.whatsapp.first_chat import is_waiting_for_first_chat
-from ava.whatsapp.notices import take_due_fixes
 from ava.whatsapp.people import first_message_summary, whatsapp_person
 from ava.whatsapp.signup import Signing, SignUpStatus, sign_up_chat
 
@@ -270,32 +259,3 @@ async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
     except StaleAgreementError:
         raise stale_agreement() from None
     return SignUpResponse(status=signed.status, user_id=signed.user_id)
-
-
-@router.post("/v1/people/{user_id}/whatsapp/notices", response_model=WhatsAppNoticesResponse)
-async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesResponse:
-    """A POST, since handing them over marks them told. The terms notice comes as the whole
-    message, so the service needn't know the agreement's texts or the web's address."""
-    state = state_of(request)
-    async with state.engine.begin() as connection:
-        freeze_state = await take_freeze_notice(connection, user_id)
-        fixes = await take_due_fixes(connection, user_id)
-        password_changed_at = await take_password_notice(connection, user_id)
-        signed_in_at = await take_signin_notice(connection, user_id)
-        replies = await take_due_replies(connection, user_id)
-        terms_notice = await take_whatsapp_notice(connection, user_id, state.web_url)
-    due_fixes = [DueFixResponse.model_validate(fix) for fix in fixes]
-    due_replies = [
-        DueReplyResponse(
-            reference=each.reference, kind=each.kind, reply=each.reply, reason=each.reason
-        )
-        for each in replies
-    ]
-    return WhatsAppNoticesResponse(
-        freeze_state=freeze_state,
-        fixes=due_fixes,
-        password_changed_at=password_changed_at,
-        signed_in_at=signed_in_at,
-        report_replies=due_replies,
-        terms_notice=terms_notice,
-    )
