@@ -1,0 +1,136 @@
+health
+medicine
+medication
+meds
+flu meds
+cough medicine
+cold medicine
+@pharmacy
+@chemist
+doctor
+gp
+dentist
+dental
+@clinic
+clinic visit
+@hospital
+checkup
+check-up
+medical
+blood test
+lab test
+x-ray
+eye exam
+optician
+contact lenses
+vitamins
+supplements
+painkillers
+ibuprofen
+therapy
+physiotherapy
+vaccine
+vaccination
+prescription
+first aid
+bandage
+plasters
+# Everyday words added after the first sealed score (D123).
+@drugstore
+pharmacist
+pills
+antibiotics
+aspirin
+antihistamine
+allergy medicine
+allergy pills
+cough syrup
+cough drops
+throat lozenges
+lozenges
+nasal spray
+eye drops
+ointment
+antiseptic
+thermometer
+specialist
+pediatrician
+paediatrician
+dermatologist
+gynecologist
+obgyn
+orthodontist
+braces
+tooth filling
+root canal
+teeth cleaning
+dental cleaning
+eyeglasses
+spectacles
+hearing aid
+physio
+chiropractor
+acupuncture
+counseling
+counselling
+psychologist
+psychiatrist
+therapist
+mri
+ct scan
+ultrasound
+blood work
+urine test
+covid test
+pcr test
+antigen test
+flu shot
+booster shot
+immunisation
+immunization
+doctor visit
+doctor's visit
+@emergency room
+@urgent care
+surgery
+ambulance
+inhaler
+insulin
+birth control
+pregnancy test
+health check
+medical checkup
+fish oil
+probiotics
+multivitamin
+band-aid
+gauze
+crutches
+cold sore cream
+antacid
+laxative
+sleeping pills
+melatonin
+dental checkup
+flu medicine
+fever medicine
+lab fee
+medical fee
+consultation fee
+blood pressure monitor
+contact lens
+lens solution
+band aid
+bandaid
+hospital bill
+medical bill
+doctor bill
+dental bill
+clinic bill
+eyeglass frame
+glasses frame
+reading glasses
+prescription glasses
+bp monitor
+wheelchair
+wheel chair

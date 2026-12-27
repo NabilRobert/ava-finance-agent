@@ -22,7 +22,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/ava/holdings/` | Assets: holdings, prices and net worth (D51–D61) |
 | `src/ava/signin/`, `src/ava/whatsapp/` | Sign-in (web links, email codes, passwords, web sessions, Connect Telegram); Yosan's side of WhatsApp |
 | `src/ava/people/`, `src/ava/activity/`, `src/ava/deletion/` | Approvals, businesses and first setup; the admin's activity dashboard; deletion, the purge and the deletion list |
-| `src/ava/agreement/`, `notices/`, `content/`, `metadata/`, `parsing/` | The user agreement; the notices shown before a feature is switched on; the content and metadata tables; reading money out of a message |
+| `src/ava/agreement/`, `notices/`, `content/`, `metadata/`, `parsing/` | The user agreement; the notices shown before a feature is switched on; the content and metadata tables; reading money out of a message, and the starter word lists that place a name in a category (`parsing/category_words/`) |
 | `src/ava/reports/` | Reports and ideas people send, the admin's inbox and its fixed replies (D98); off unless `REPORTS_ON` |
 | `src/ava/sheet/` | The Google Sheet (D62): connecting a shared sheet, drawing its tabs, and the paced queue that keeps it current; off unless a Google key is set |
 | `web/src/components/` | The Vue components: `ui/` holds the shared building blocks (fields, panels, states, switches), `brand/` the logo and mascot, and every other folder one feature's pieces |
@@ -127,7 +127,6 @@ With `.env` filled in (`AVA_CALLER_KEY` and `AVA_MASTER_KEY` from
 `openssl rand -base64 32`, and `SUMOPOD_API_KEY`):
 
 ```bash
-uv run ava index-help   # embed the help pages once (about $0.00002)
 uv run ava serve        # the API on 127.0.0.1:8000
 ```
 
@@ -174,8 +173,8 @@ uv run python scripts/summarize_real_runs.py
 ## Benchmark
 
 The speed and burst bars ([docs/benchmark.md](docs/benchmark.md)), at $0: the pipeline's
-10x hour, then Yosan answering on qwen3.5:4b in the local Ollama (embeddings from SumoPod,
-a fraction of a cent), then the summary. Run one at a time; the second takes about half
+10x hour, then Yosan answering on qwen3.5:4b in the local Ollama (nothing is embedded
+since D124), then the summary. Run one at a time; the second takes about half
 an hour of the laptop:
 
 ```bash

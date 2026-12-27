@@ -35,10 +35,19 @@ class Route(StrEnum):
     GREETING = "greeting"  # D112: "halo", "selamat pagi", "こんにちは"
     THANKS = "thanks"  # D112: "makasih", "thank you", "ありがとう"
     NO_WORDS = "no_words"  # D112: no letter or digit at all: "?", "🙂", "..."
+    # D124: a how-to question answered from the help page in code, with no model.
+    HELP_DELETE = "help_delete"  # "how do I delete my data?"
+    HELP_RECEIPT = "help_receipt"  # "cara lampirin struk?"
+    HELP_CURRENCY = "help_currency"  # "can Yosan keep yen?"
+    HELP_BUDGET = "help_budget"  # "how do I keep a budget?"
 
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
 SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
+# D124: how-to questions with a fixed answer; still counted and judged like any question.
+HELP_ROUTES = frozenset(
+    {Route.HELP_DELETE, Route.HELP_RECEIPT, Route.HELP_CURRENCY, Route.HELP_BUDGET}
+)
 
 
 class RequestKind(StrEnum):
@@ -99,7 +108,7 @@ class StepKind(StrEnum):
     CACHE_LOOKUP = "cache_lookup"
     ROUTE = "route"
     FIND_ENTRIES = "find_entries"
-    SEARCH_HELP = "search_help"
+    SEARCH_HELP = "search_help"  # since D124 reads the whole page; the stored name stays
     LIST_PHOTOS = "list_photos"
     GENERATE = "generate"
     GROUNDING_CHECK = "grounding_check"
@@ -156,6 +165,14 @@ class Rating(StrEnum):
 class OwnerKind(StrEnum):
     USER = "user"
     BUSINESS = "business"
+
+
+class TaughtBy(StrEnum):
+    """How an owner taught Yosan a category word (D123). Only corrections count toward the
+    words everyone shares (D81), and a correction always replaces a kept guess."""
+
+    CORRECTION = "correction"  # the person changed the category
+    GUESS = "guess"  # the person kept the model's guess
 
 
 class DeletionRequester(StrEnum):

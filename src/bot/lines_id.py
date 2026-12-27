@@ -106,6 +106,7 @@ ID = Lines(
     ),
     answer_rated="Terima kasih, masukanmu tersimpan.",
     rating_failed="Masukan belum tersimpan. Coba lagi ya.",
+    rating_gone="Jawaban ini sudah tidak bisa dinilai.",
     delete_question="Hapus semua yang disimpan Yosan tentangmu?",
     delete_note="Kamu bisa membatalkannya selama 3 hari.",
     delete_not_done="Tidak ada yang dihapus.",

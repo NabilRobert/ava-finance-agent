@@ -23,7 +23,7 @@ import AgreementText from './AgreementText.vue'
 
 const CHANGED = 409 // Yosan's answer when the agreement changed after it was shown
 // The version agreement.summary in the message files reads: a display aid, not the agreement (D94).
-const SUMMARY_VERSION = 9
+const SUMMARY_VERSION = 10
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()

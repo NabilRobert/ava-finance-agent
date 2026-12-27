@@ -107,8 +107,9 @@ async def draft_in_kind(
         return {"status": "draft", **draft}
     if is_assets_off(draft) or is_frozen(draft):
         return unchanged_line(draft, language)
-    kind_lines = KIND_LINES[language]
-    return kind_lines.not_fitting if draft.get("detail") in NOT_FITTING else kind_lines.gone
+    if draft.get("detail") in NOT_FITTING:
+        return KIND_LINES[language].not_fitting
+    return ASSET_LINES[language].gone  # an asset draft's line, never a kind's (bug 149)
 
 
 async def on_pick_own_kind(

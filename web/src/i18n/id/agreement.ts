@@ -13,9 +13,9 @@ export default {
     },
     version: 'Versi {version}',
     // A short reading of the agreement (board Agreement), written for its version 8 (approved
-    // 2026-12-24) and still true of 9, whose corrections it doesn't
-    // repeat (D121): a display aid, not the agreement. The full text stays one tap away and is what's
-    // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
+    // 2026-12-24) and still true of 9 and 10, whose changes it doesn't repeat (D121, D126):
+    // drafts and learned names aren't in it. A display aid, not the agreement. The full text
+    // stays one tap away and is what's agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'Apa itu Yosan',

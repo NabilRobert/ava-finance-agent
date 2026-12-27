@@ -1,0 +1,131 @@
+kesehatan
+obat
+obat batuk
+obat flu
+obat pusing
+obat sakit kepala
+obat maag
+@apotek
+@apotik
+dokter
+dokter gigi
+@klinik
+@puskesmas
+@rumah sakit
+@rs
+sakit
+periksa mata
+cek lab
+laboratorium
+tes darah
+cek darah
+medical check up
+vitamin
+suplemen
+rontgen
+vaksin
+imunisasi
+bidan
+persalinan
+lensa kontak
+softlens
+terapi
+fisioterapi
+konsultasi dokter
+opname
+rawat inap
+rawat jalan
+operasi
+masker
+plester
+paracetamol
+parasetamol
+antibiotik
+salep
+tensi
+tambal gigi
+cabut gigi
+behel
+scaling gigi
+# Everyday words added after the first sealed score (D123).
+obat demam
+obat panas
+obat diare
+obat mag
+obat gatal
+obat mata
+tetes mata
+obat tetes
+obat luka
+obat herbal
+minyak kayu putih
+balsem
+koyo
+minyak angin
+obat cacing
+nebulizer
+dokter spesialis
+dokter anak
+dokter kulit
+dokter kandungan
+spesialis
+berobat
+usg
+cek kolesterol
+cek gula darah
+cek asam urat
+cek kesehatan
+general check up
+mcu
+pijat refleksi
+kacamata
+frame kacamata
+@optik
+gigi palsu
+kawat gigi
+perawatan gigi
+cek kehamilan
+test pack
+testpack
+kb
+pil kb
+suntik kb
+tensimeter
+termometer
+kursi roda
+ambulans
+ambulan
+igd
+ugd
+resep dokter
+tebus obat
+tebus resep
+psikolog
+psikiater
+konseling
+amoxicillin
+amoxicilin
+amoksisilin
+cefadroxil
+asam mefenamat
+ponstan
+cataflam
+dexamethasone
+ctm
+loratadine
+cetirizine
+salbutamol
+omeprazole
+lansoprazole
+ranitidin
+metformin
+amlodipine
+minyak telon
+periksa dokter
+periksa ke dokter
+periksa gigi
+periksa kandungan
+periksa lab
+periksa darah
+sakit gigi
+gigi berlubang

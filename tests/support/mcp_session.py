@@ -11,12 +11,11 @@ from mcp.shared.memory import create_client_server_memory_streams
 from ava.ask.mcp_server import build_mcp_server
 
 from ..conftest import Databases
-from .scripted_model import FakeEmbedder
 
 
 @asynccontextmanager
 async def mcp_session(databases: Databases, secret: bytes) -> AsyncGenerator[ClientSession]:
-    server = build_mcp_server(databases.app, FakeEmbedder(), secret)
+    server = build_mcp_server(databases.app, secret)
     lowlevel = server._lowlevel_server  # pyright: ignore[reportPrivateUsage]
     async with create_client_server_memory_streams() as (client_streams, server_streams):
         task = asyncio.ensure_future(

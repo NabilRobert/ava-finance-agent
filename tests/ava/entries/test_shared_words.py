@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 
 from ava.content.tables import category_words, shared_category_words, users
 from ava.entries.shared_words import rebuild_shared_words
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.metadata.vocabulary import ApprovalStatus, TaughtBy
 from ava.people.businesses import create_business
 
 from ...conftest import Databases
@@ -19,7 +19,13 @@ from ...support.category_client import FakeCategoriser, draft_entry, services_fo
 NOW = datetime(2027, 1, 10, 3, tzinfo=UTC)
 
 
-async def _taught(databases: Databases, word: str, category: str, people: int) -> list[uuid.UUID]:
+async def _taught(
+    databases: Databases,
+    word: str,
+    category: str,
+    people: int,
+    taught_by: TaughtBy = TaughtBy.CORRECTION,
+) -> list[uuid.UUID]:
     """`people` different people each filed `word` under `category`."""
     owners = [await add_person(databases.app) for _ in range(people)]
     async with databases.owner.begin() as connection:
@@ -30,6 +36,7 @@ async def _taught(databases: Databases, word: str, category: str, people: int) -
                     owner_id=owner_id,
                     word=word,
                     category=category,
+                    taught_by=taught_by,
                     updated_at=NOW,
                 )
             )
@@ -48,6 +55,11 @@ async def _rebuild(databases: Databases) -> dict[str, str]:
 async def test_a_word_three_people_agree_on_is_shared(databases: Databases) -> None:
     await _taught(databases, "mixue", "Makan", 3)
     assert await _rebuild(databases) == {"mixue": "Makan"}
+
+
+async def test_kept_guesses_never_count_toward_the_shared_words(databases: Databases) -> None:
+    await _taught(databases, "mixue", "Makan", 3, TaughtBy.GUESS)
+    assert await _rebuild(databases) == {}
 
 
 async def test_two_people_aren_t_enough(databases: Databases) -> None:

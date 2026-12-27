@@ -1,0 +1,71 @@
+tagihan
+listrik
+token listrik
+token pln
+pdam
+air pdam
+wifi
+internet
+pulsa
+kuota
+paket data
+paket internet
+kos
+kost
+kosan
+bayar kos
+sewa rumah
+kontrakan
+ngontrak
+cicilan
+angsuran
+kredit motor
+kredit mobil
+bpjs
+asuransi
+premi asuransi
+pajak
+pajak motor
+pajak mobil
+pbb
+stnk
+iuran
+iuran rt
+iuran sampah
+uang sampah
+iuran keamanan
+ipl
+tagihan kartu kredit
+tv kabel
+telepon rumah
+# Left out alone: "paylater", "kpr", "kartu kredit" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.
+# Everyday words added after the first sealed score (D123).
+beli token
+listrik prabayar
+listrik pascabayar
+tagihan air
+bayar air
+gas pgn
+kartu perdana
+sewa apartemen
+sewa kamar
+uang kos
+uang keamanan
+uang kebersihan
+pph
+bayar listrik
+bayar wifi
+bayar internet
+bayar bpjs
+bayar pajak
+tagihan listrik
+tagihan internet
+tagihan wifi
+tagihan hp
+bpjs kesehatan
+air pam
+pam
+sewa kos
+sewa bulanan
+bayar sewa

@@ -42,6 +42,7 @@ from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import IncomingMessage, Sender
 from whatsapp.help_list import help_text
 from whatsapp.holding_drafts import AssetTurn
+from whatsapp.rating_line import with_rating_line
 from whatsapp.reply import Reply, with_what_is_owed
 from whatsapp.web_link import signin_link
 from whatsapp.words import Typed, Word, read_open_word
@@ -71,10 +72,14 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     if held_back is not None:
         return Reply(held_back)
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
+    # Read before the reply, since the setup's last answer closes it (bug 155).
+    is_in_setup = first_setup.is_setting_up(context, user_id)
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
     answered = await _reply(context, person, message, typed, voice)
-    return await with_what_is_owed(context, person, answered, voice)
+    invitations = context.state.invitations
+    answered = with_rating_line(invitations, person, message.chat_id, answered, voice.language)
+    return await with_what_is_owed(context, person, answered, voice, is_in_setup)
 
 
 async def _reply(
@@ -88,7 +93,7 @@ async def _reply(
     open question's answer (a report, the first setup, a settings change), before drafts,
     amounts and entries; then the rest."""
     user_id = str(person["user_id"])
-    answered = await ratings.rate_last_answer(context, user_id, message, voice)
+    answered = await ratings.rate_last_answer(context, person, message, voice)
     if answered is None:
         answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
     if answered is None:

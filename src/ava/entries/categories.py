@@ -1,99 +1,41 @@
-"""Which category an entry goes in (D31), in one order for drafts from a message or the form:
+"""Which category an entry goes in (D31, D123), in one order for drafts from a message or the form:
 
-1. words the owner taught Ava by changing a draft's category ("avengers" -> Hiburan);
-2. the starter word lists (src/ava/parsing/keywords.py);
-3. for spending the lists can't place, words 3 or more people agree on (shared_words.py, D81);
-4. then a model's guess from the entry's name (categoriser.py), choosing from the built-ins
+1. what the owner taught Yosan: their corrections, then the model guesses they kept
+   (taught_words.py);
+2. the name of one of the owner's own categories inside the entry's name (D60): "makanan
+   kucing" goes in their "Kucing", not Belanja;
+3. the starter word lists (parsing/starter_words.py), for income its salary words;
+4. for spending the lists can't place, words 3 or more people agree on (shared_words.py, D81);
+5. then a model's guess from the entry's name (categoriser.py), choosing from the built-ins
    and the owner's own categories (D60);
-5. otherwise Lainnya.
+6. otherwise Lainnya.
 
-The person can always change it on the draft; a change is remembered for next time.
+The person can always change it on the draft; a change is remembered for next time, and so
+is a guess they keep (D123).
 """
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.tables import category_words
 from ava.entries.categoriser import Categoriser
-from ava.entries.custom_categories import choices_for
+from ava.entries.custom_categories import choices_for, custom_names
 from ava.entries.shared_words import shared_category
+from ava.entries.taught_words import keys_of, remembered_category
 from ava.limits.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
-from ava.parsing.keywords import (
-    DEFAULT_SPENDING_CATEGORY,
-    MEASURE_WORDS,
-    NUMBER_WORDS,
-)
+from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 from ava.parsing.message import Direction, read_category
+from ava.parsing.name_matching import fold_name, phrase_in_name
+from ava.parsing.starter_words import starter_category
 from ava.request.gates import RefusedError
 from ava.request.recording import Recorder, StepFailedError
 
 if TYPE_CHECKING:
     from ava.limits.rate_limits import PersonLimits
-
-MIN_WORD_LENGTH = 3  # "di", "ke" and the like say nothing about a category
-MAX_WORDS = 5  # an entry's name is short; a long one is remembered by its first words
-MAX_WORD_LENGTH = 40  # the column's size
-WORD_PATTERN = re.compile(r"[a-z]+")
-IGNORED_WORDS = MEASURE_WORDS | NUMBER_WORDS | frozenset("bayar beli dan untuk buat yang".split())
-
-
-def words_of(name: str) -> list[str]:
-    """The words of an entry's name that could say what it is, in order, without repeats."""
-    words: list[str] = []
-    for word in WORD_PATTERN.findall(name.lower()):
-        if len(word) >= MIN_WORD_LENGTH and word not in IGNORED_WORDS and word not in words:
-            words.append(word[:MAX_WORD_LENGTH])
-    return words[:MAX_WORDS]
-
-
-async def remembered_category(
-    connection: AsyncConnection, owner: Owner, words: list[str], direction: EntryDirection
-) -> str | None:
-    """The category of the first remembered word that fits this direction."""
-    if not words:
-        return None
-    rows = await connection.execute(
-        select(category_words.c.word, category_words.c.category).where(
-            category_words.c.owner_kind == owner.kind,
-            category_words.c.owner_id == owner.owner_id,
-            category_words.c.word.in_(words),
-        )
-    )
-    taught = {word: category for word, category in rows.all()}
-    choices = await choices_for(connection, owner, direction)
-    for word in words:
-        if taught.get(word) in choices:
-            return taught[word]
-    return None
-
-
-async def remember_category(
-    connection: AsyncConnection, owner: Owner, name: str, category: str
-) -> None:
-    """Each word of the name now means this category, for this owner only."""
-    now = datetime.now(UTC)
-    for word in words_of(name):
-        statement = insert(category_words).values(
-            owner_kind=owner.kind,
-            owner_id=owner.owner_id,
-            word=word,
-            category=category,
-            updated_at=now,
-        )
-        await connection.execute(
-            statement.on_conflict_do_update(
-                index_elements=["owner_kind", "owner_id", "word"],
-                set_={"category": category, "updated_at": now},
-            )
-        )
 
 
 @dataclass(frozen=True)
@@ -113,24 +55,52 @@ class Entry:
     direction: EntryDirection
 
 
+@dataclass(frozen=True)
+class Chosen:
+    """The category chosen, and whether it is the model's guess (kept, it is learned)."""
+
+    category: str
+    is_guess: bool = False
+
+
+async def own_category_in(
+    connection: AsyncConnection, owner: Owner, name: str, direction: EntryDirection
+) -> str | None:
+    """The owner's own category whose name is in the entry's name, the longest first."""
+    own = {
+        fold_name(category): category
+        for category in await custom_names(connection, owner, direction)
+    }
+    found = phrase_in_name(name, set(own))
+    return None if found is None else own[found]
+
+
+async def category_without_model(connection: AsyncConnection, entry: Entry) -> str | None:
+    """Steps 1 to 3: taught words, the owner's own categories, then the lists. Income always
+    gets one; None for spending none of them places."""
+    for step in (remembered_category, own_category_in):
+        found = await step(connection, entry.owner, entry.name, entry.direction)
+        if found is not None:
+            return found
+    if entry.direction is EntryDirection.INCOME:
+        return read_category(entry.name, Direction.INCOME)
+    return starter_category(entry.name)
+
+
 async def choose_category(
     connection: AsyncConnection, recorder: Recorder, entry: Entry, categorising: Categorising
-) -> str:
-    words = words_of(entry.name)
-    remembered = await remembered_category(connection, entry.owner, words, entry.direction)
-    if remembered is not None:
-        return remembered
-    rules = read_category(words, Direction(entry.direction.value))
-    if rules != DEFAULT_SPENDING_CATEGORY:
-        return rules
+) -> Chosen:
+    placed = await category_without_model(connection, entry)
+    if placed is not None:
+        return Chosen(placed)
     choices = await choices_for(connection, entry.owner, EntryDirection.SPENDING)
-    shared = await shared_category(connection, words)
+    shared = await shared_category(connection, keys_of(entry.name))
     if shared in choices:
-        return shared  # D81: saves a model call
+        return Chosen(shared)  # D81: saves a model call
     if categorising.categoriser is None:
-        return rules
+        return Chosen(DEFAULT_SPENDING_CATEGORY)
     guess = await _guess(connection, recorder, Guessing(entry.name, choices), categorising)
-    return guess or DEFAULT_SPENDING_CATEGORY
+    return Chosen(DEFAULT_SPENDING_CATEGORY) if guess is None else Chosen(guess, is_guess=True)
 
 
 @dataclass(frozen=True)

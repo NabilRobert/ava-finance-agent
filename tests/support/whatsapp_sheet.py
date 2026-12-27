@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
+from pydantic_ai.models.function import FunctionModel
 from sqlalchemy import func, select, update
 
 from ava.content.sheet_tables import SheetStatus, sheet_connections
@@ -79,10 +80,11 @@ def give_google(chat: Talk, sheets: FakeSheets) -> None:
 
 @asynccontextmanager
 async def sheet_chat(
-    databases: Databases, telegram_user_id: int | None = None
+    databases: Databases, telegram_user_id: int | None = None, model: FunctionModel | None = None
 ) -> AsyncGenerator[SheetChat]:
-    """An Indonesian speaker on WhatsApp with assets on and no sheet connected yet."""
-    async with talk(databases.app, is_assets_open=True) as chat:
+    """An Indonesian speaker on WhatsApp with assets on and no sheet connected yet. `model`
+    answers their questions, as in `talk`."""
+    async with talk(databases.app, model, is_assets_open=True) as chat:
         sheets = FakeSheets()
         give_google(chat, sheets)
         user_id, lid = await connected_person(databases.app, telegram_user_id=telegram_user_id)

@@ -119,7 +119,7 @@ const hasReply = computed(() =>
         <AnswerRating
           v-if="turn.answer && turn.isDone && turn.requestId"
           :rating="turn.rating"
-          :is-failed="turn.isRatingFailed"
+          :problem="turn.ratingProblem"
           @rate="$emit('rate', $event)"
         />
         <p v-if="turn.refusal" class="m-0 text-[17px] leading-normal">

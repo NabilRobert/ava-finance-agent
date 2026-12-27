@@ -1,0 +1,107 @@
+gofood
+grabfood
+shopeefood
+mcd
+mcdonald
+mcdonalds
+kfc
+burger king
+starbucks
+kopi kenangan
+janji jiwa
+fore coffee
+point coffee
+tomoro
+chatime
+mixue
+gong cha
+hokben
+richeese
+solaria
+pizza hut
+domino's
+dominos
+sushi tei
+yoshinoya
+marugame
+gacoan
+mie gacoan
+jco
+j.co
+breadtalk
+holland bakery
+es teh indonesia
+dunkin
+a&w
+wendy's
+ubereats
+uber eats
+foodpanda
+deliveroo
+マック
+マクド
+スタバ
+ケンタ
+ミスド
+サイゼ
+サイゼリヤ
+ガスト
+吉野家
+すき家
+松屋
+ドトール
+コメダ
+タリーズ
+丸亀製麺
+くら寿司
+スシロー
+ウーバーイーツ
+出前館
+朝マック
+ケンタッキー
+モス
+丸亀
+一蘭
+ほっともっと
+オリジン弁当
+ファミチキ
+からあげクン
+lチキ
+ココイチ
+coco壱
+天下一品
+日高屋
+大戸屋
+やよい軒
+なか卯
+幸楽苑
+王将
+銀だこ
+サブウェイ
+ピザーラ
+ピザハット
+サーティワン
+ゴンチャ
+鳥貴族
+磯丸水産
+牛角
+はま寿司
+かっぱ寿司
+一風堂
+リンガーハット
+てんや
+松のや
+ロイヤルホスト
+デニーズ
+ジョナサン
+バーミヤン
+ベローチェ
+chipotle
+taco bell
+popeyes
+nando's
+shake shack
+five guys
+tim hortons
+costa coffee
+pret

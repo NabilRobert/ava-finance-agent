@@ -1,0 +1,268 @@
+makan
+makanan
+sarapan
+makan siang
+makan malam
+minum
+minuman
+kopi
+ngopi
+kopi susu
+es kopi
+teh
+es teh
+teh manis
+teh tarik
+jus
+es jeruk
+es campur
+es krim
+eskrim
+boba
+nasi
+nasgor
+nasi goreng
+nasi uduk
+nasi kuning
+nasi padang
+nasi campur
+nasi bungkus
+nasi kotak
+nasi rames
+nasi pecel
+nasi liwet
+bakso
+soto
+sate
+mie
+mi
+mie ayam
+mie goreng
+mie rebus
+indomie
+bakmi
+kwetiau
+bihun
+ayam
+ayam goreng
+ayam geprek
+ayam bakar
+ayam penyet
+bebek goreng
+ikan bakar
+pecel lele
+pecel
+gado-gado
+gado gado
+ketoprak
+rendang
+gudeg
+rawon
+siomay
+batagor
+cilok
+cimol
+cireng
+seblak
+martabak
+terang bulan
+roti
+roti bakar
+gorengan
+kerupuk
+keripik
+camilan
+cemilan
+jajan
+jajanan
+permen
+cokelat
+coklat
+kue
+donat
+bubur
+bubur ayam
+lontong
+ketupat
+opor
+pempek
+empek-empek
+dimsum
+@warteg
+@warung
+@warung makan
+@rumah makan
+@restoran
+@resto
+@kantin
+katering
+lalapan
+takjil
+buka puasa
+sahur
+# Everyday words added after the first sealed score (D123).
+nasi telur
+nasi telor
+telur dadar
+telur ceplok
+telor ceplok
+telur balado
+nasi sayur
+nasi daging
+sayur asem
+sayur asam
+sayur lodeh
+sayur sop
+sop
+sup
+sop buntut
+sup ayam
+sop iga
+iga bakar
+tongseng
+gulai
+tengkleng
+konro
+coto
+coto makassar
+papeda
+ayam betutu
+babi guling
+nasi jinggo
+lontong sayur
+kupat tahu
+tahu goreng
+tahu isi
+tahu bulat
+tahu gejrot
+tahu campur
+tahu tek
+tahu sumedang
+tempe goreng
+tempe mendoan
+mendoan
+sate daging
+sop daging
+soto daging
+rawon daging
+gulai daging
+semur daging
+rendang daging
+empal
+pisang goreng
+singkong goreng
+ubi goreng
+kolak
+klepon
+onde-onde
+lumpia
+risol
+risoles
+pastel
+lemper
+serabi
+surabi
+cakwe
+bakpao
+bakpia
+es buah
+es doger
+es cendol
+cendol
+dawet
+es dawet
+es kelapa
+kelapa muda
+es tebu
+wedang jahe
+wedang ronde
+bandrek
+susu jahe
+es susu
+thai tea
+kopi tubruk
+kopi hitam
+air mineral
+jus buah
+salad buah
+rujak
+lauk
+lauk pauk
+ngemil
+nyemil
+@kafe
+@angkringan
+@burjo
+@warmindo
+nasi kucing
+@lesehan
+bakmi jawa
+mie aceh
+mie kocok
+capcay
+cap cay
+fuyunghai
+puyunghai
+bakwan
+ifumie
+ayam kecap
+sapo tahu
+nasi hainan
+goreng tepung
+cumi goreng
+cumi bakar
+udang goreng
+udang bakar
+kepiting saus
+sate ayam
+sate kambing
+sate padang
+sate taichan
+pecel ayam
+ayam rica
+ayam suwir
+ayam crispy
+chicken katsu
+ayam katsu
+nasi ayam
+nasi bebek
+bebek bakar
+sego
+sego kucing
+mie instan rebus
+kopi tetangga
+es kopi susu
+susu kedelai
+yogurt
+yoghurt
+roti tawar
+roti sobek
+croffle
+churros
+dessert box
+mochi
+cireng isi
+basreng
+makaroni
+makaroni pedas
+jus alpukat
+jus jeruk
+jus mangga
+jus tomat
+jus wortel
+jus apel
+jus jambu
+kentang goreng
+pisang keju
+tempe penyet
+tempe bacem
+oseng tempe
+orek tempe
+tahu bacem
+tahu penyet
+es
+es teler
+es pisang ijo
+es kacang merah
+es lilin
+es batu

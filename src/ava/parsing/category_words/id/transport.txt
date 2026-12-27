@@ -1,0 +1,132 @@
+transport
+transportasi
+ongkos jalan
+ojol
+ojek
+gocar
+goride
+grabcar
+grabbike
+grab bike
+grab car
+taksi
+taxi online
+bensin
+isi bensin
+solar
+pertamax
+pertalite
+bbm
+parkir
+parkiran
+tol
+e-toll
+etoll
+e toll
+kartu tol
+krl
+commuter line
+mrt
+lrt
+busway
+transjakarta
+kereta
+kereta api
+tiket kereta
+pesawat
+tiket pesawat
+angkot
+bus
+bis
+damri
+bajaj
+becak
+kapal
+feri
+tiket kapal
+motor
+mobil
+sepeda
+servis motor
+servis mobil
+service motor
+service mobil
+bengkel
+ganti oli
+oli
+tambal ban
+ganti ban
+cuci motor
+cuci mobil
+sewa motor
+sewa mobil
+aki
+sparepart
+suku cadang
+steam motor
+# Everyday words added after the first sealed score (D123).
+ojek online
+ojek pangkalan
+go-ride
+go ride
+go-car
+go car
+indriver
+isi angin
+ban bocor
+ganti aki
+servis ac mobil
+spion
+busi
+kampas rem
+rantai motor
+parkir motor
+parkir mobil
+tiket bus
+bus malam
+kereta cepat
+tiket krl
+speedboat
+perahu
+@spbu
+dexlite
+pertamax turbo
+biosolar
+cuci steam
+salon mobil
+uang bensin
+bensin eceran
+travel bandara
+@bandara
+ongkos ojek
+ongkos angkot
+naik ojek
+naik grab
+naik gojek
+naik taksi
+naik kereta
+naik bus
+karburator
+servis karbu
+injeksi
+shell super
+shell v-power
+v-power
+servis cvt
+cvt
+ban luar
+ban dalam
+spooring
+balancing
+velg
+shock breaker
+shockbreaker
+kopling
+kampas kopling
+oli gardan
+oli mesin
+filter oli
+filter udara
+tune up
+lampu motor
+lampu mobil

@@ -15,8 +15,9 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
   the next one.
 - **Yosan** (`scripts/bench_ava.py`): a real `ava serve` on a throwaway database with the
   real runs' synthetic people, answering with qwen3.5:4b on the laptop's Ollama with one
-  model slot, and embedding questions with SumoPod's text-embedding-3-small as production
-  does (Arthur, 2026-12-04; a fraction of a cent, reported below). qwen3.5:4b ran with
+  model slot. The run below also embedded questions with SumoPod's text-embedding-3-small,
+  as production did then (a fraction of a cent, reported below); since D124 nothing is
+  embedded, so a new run needs no key and costs nothing. qwen3.5:4b ran with
   reasoning off (`none`); gpt-5-mini runs at `minimal` (D15), so the local and hosted
   numbers are not like for like. Three passes:
   - 60 different questions, one at a time;

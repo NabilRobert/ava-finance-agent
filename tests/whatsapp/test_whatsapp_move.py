@@ -50,7 +50,9 @@ async def test_a_new_number_alone_only_holds_the_move(databases: Databases) -> N
 async def test_the_owner_still_hears_of_a_sign_in_and_can_say_bukan_saya(
     databases: Databases,
 ) -> None:
-    """The hunt's repro: a web session's "Change number" from another phone."""
+    """Someone signed in on the web asks to move the WhatsApp number to another phone. The
+    new phone never hears of the sign-in, the old number does, and "bukan saya" there ends
+    every web session."""
     user_id, old = await connected_person(databases.app, telegram_user_id=None)
     async with databases.owner.begin() as connection:
         signed_in_at = datetime(2026, 12, 26, 7, 2, tzinfo=UTC)

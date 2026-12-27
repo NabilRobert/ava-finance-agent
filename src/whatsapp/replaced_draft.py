@@ -18,9 +18,9 @@ The line must never say something false:
 - when Ava can't say within LOOKUP_SECONDS, the card goes without the line: no line beats a
   false one. Nothing is asked when nothing was replaced.
 
-A replaced holding's draft is dropped in Ava too (bug 148). Entry drafts run out after 7 days,
-but holding drafts are kept until saved or dropped (v9), and once another draft takes its
-place no "ya" or "batal" here can reach it: it would keep its name and amount for good.
+A replaced holding's draft is dropped in Ava too (bug 148). Holding drafts run out after 7
+days like entry drafts (D127), but once another draft takes its place no "ya" or "batal" here
+can reach it, so it goes at once rather than keep its name and amount for a week.
 
 Resending only the text of a draft with a receipt photo would lose the photo, so that line
 asks for the photo again, with its caption.

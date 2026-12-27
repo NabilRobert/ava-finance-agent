@@ -106,7 +106,8 @@ SMALL_TALK_EXTRAS: Phrases = (
     "yosan", "kak", "ya", "min", "banyak", "sekali", "so much", "very much", "a lot",
 )  # fmt: skip
 
-# How-to and settings questions: the agent searches the help, so they never get a line.
+# Other how-to and settings questions: the agent reads the help page (D124). The common
+# ones get a fixed answer first (help_routing.py).
 HELP: Phrases = (
     r"how (do|can|should) (i|we)", r"how to", r"(bagaimana|gimana|gmn) cara", r"caranya",
     r"cara (hapus|lampir|ekspor|export|pakai|catat|nyatet)", r"can (ava|yosan|i|we)", r"bisakah",
@@ -163,8 +164,12 @@ MONEY_QUESTION: Phrases = (
     r"money", r"uang", r"save", r"hemat", "いくら", "使", "払", "買", "支出", "予算",
 )  # fmt: skip
 
-# Holdings. Questions about spending, earning, prices or changes go to the agent.
+# Holdings. Questions about spending, earning, prices or changes go to the agent, and so
+# do questions about entries: "my yen transactions" are what they wrote, not yen they hold
+# (bug 154).
 NOT_ABOUT_HOLDINGS: Phrases = (
+    r"entry", r"entries", r"transactions?", r"records", r"catatan", r"transaksi", "記録",
+    "取引", "エントリ",
     r"spen[dt]\w*", r"pa(y|id)", r"bought", r"cost", r"pengeluaran", r"belanja", r"beli",
     r"bayar\w*", r"payments?", r"pembayaran", r"expenses?", r"buy", r"purchase\w*", r"habis",
     r"abis", r"ngabisin", r"biaya", r"ongkos", r"tagihan", r"bills?", r"income", r"earn\w*",

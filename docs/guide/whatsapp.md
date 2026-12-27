@@ -131,7 +131,9 @@ flowchart LR
 5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
    yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
-   and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
+   and WhatsApp never repeats it. Someone who joined today gets none, and nobody gets one
+   while answering the first setup, its last answer included (`reply.py:
+   with_what_is_owed`, bug 155): it comes with the next message. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
    (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/api/whatsapp_notices.py`).
    So do the other notices Telegram people get at once, put in order by
@@ -207,7 +209,13 @@ flowchart LR
    each chat's last answer for an hour; any other message forgets it, so a thumb never rates
    an older one. A thumb sent as a reply quoting a message rates nothing (`gateway.py:
    IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
-   nothing to rate, it gets the fixed reply for a message with no words.
+   nothing to rate, it gets the fixed reply for a message with no words. An answer shown with
+   the ⚠️ warning is rated like any other (bug 150); one Ava no longer has for them gets
+   `rating_gone`, "Jawaban ini sudah tidak bisa dinilai.", and is forgotten.
+   **The day's first answer says so** (`rating_line.py: with_rating_line`, D128): "Jawabannya
+   membantu? Kirim 👍 atau 👎" is its last paragraph. `is_worth_rating` leaves it out under
+   small talk, a refusal and an answer sent before. The day is the
+   person's own, which Ava sends as `today` with every lookup of the chat's person.
 9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
    them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,

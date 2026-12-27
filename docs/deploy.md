@@ -50,13 +50,8 @@ server. `ava.example.com` stands for the web app's real name.
    `GET /health` answers, and the bot and the web start only then; the rest
    "running". Check memory with `docker stats --no-stream` against the caps in
    the compose file.
-5. **The help pages** (once, about $0.00002):
-
-   ```bash
-   docker compose -f compose.prod.yaml run --rm ava ava index-help
-   ```
-
-   (`ava` is right here: the help index needs only Yosan's own login.)
+5. **The help pages:** nothing to do. Until D124 this step ran `ava index-help` to embed
+   them; the help tool now reads the pages whole, and the command is gone.
 
 6. **HTTPS.** Add `Caddyfile.example`'s block to the server's Caddy (after
    looking at an existing site's block, so it matches how Caddy runs there; a Caddy
@@ -184,6 +179,12 @@ avoids `prune` rather than risk them.
 4. With the operator's yes, clear the build cache, which `up -d --build` fills:
    `docker builder prune`.
 5. Note the disk use again, and put both numbers in the deploy report.
+
+**Since D124 (the release with migration 0075):** drop `ava index-help` from the deploy:
+the command no longer exists, and the help pages need nothing after an update. An
+`AVA_EMBEDDING_MODEL` or `AVA_EMBEDDING_BASE_URL` line left in the server's `.env` is
+ignored, so it can be deleted at leisure. The `help_chunks` table and the `vector`
+extension stay this release, unused, and go in a later migration.
 
 `migrate` runs again first; the services start only when it succeeds. Every app
 service, `jobs` included, runs the one `ava-app` image, so the nightly jobs always run the

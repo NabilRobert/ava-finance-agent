@@ -125,6 +125,7 @@ class ChatPersonJson(TypedDict):
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: CurrencyName  # shown by the settings word (D113)
     time_zone: TimeZoneName | None  # its setup code; None for a zone the setup doesn't offer
+    today: str  # the date where they are ("2026-12-27"), as their entries are dated (D128)
 
 
 def is_connected(person: UnconnectedChatJson | ChatPersonJson) -> TypeGuard[ChatPersonJson]:

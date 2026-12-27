@@ -23,10 +23,17 @@ class Reply:
 
 
 async def with_what_is_owed(
-    context: ChatContext, person: ChatPersonJson, answered: list[str], voice: Voice
+    context: ChatContext,
+    person: ChatPersonJson,
+    answered: list[str],
+    voice: Voice,
+    is_in_setup: bool,
 ) -> Reply:
-    """Yesterday's summary and the notices Ava kept, above the answer."""
-    summary = await _first_summary(context, person, voice)
+    """Yesterday's summary and the notices Ava kept, above the answer. No summary while the
+    first setup is answered, its last answer included: someone who joined just before
+    midnight would get yesterday's numbers above the welcome (bug 155). It comes, unsent,
+    with their next message."""
+    summary = [] if is_in_setup else await _first_summary(context, person, voice)
     # Each notice goes to one place: with Telegram, the bot told them at once (D118).
     is_told_there = person["has_telegram"]
     user_id = str(person["user_id"])

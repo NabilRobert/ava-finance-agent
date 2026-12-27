@@ -67,6 +67,10 @@ VERSIONS = (
     # how long drafts stay, what assets keep and that a deleted account's random id stays. No
     # new data or recipient, so nobody is asked again.
     AgreementVersion(9, needs_acceptance=False),
+    # Two sentences (D126): asset drafts now go after 7 days like entry drafts (D127), and
+    # what Yosan learns from a name saved with the model's category is kept, like taught
+    # words (D123). Neither is a new kind of data or a new recipient, so nobody is asked again.
+    AgreementVersion(10, needs_acceptance=False),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)

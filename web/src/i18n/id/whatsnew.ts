@@ -5,6 +5,12 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
+      '2027-01-04': {
+        terms: {
+          title: 'Ketentuan versi 10',
+          note: 'Draf aset yang tidak Anda simpan atau batalkan kini dihapus setelah 7 hari, seperti draf transaksi. Draf yang sudah ada pada hari pembaruan ini diberi 7 hari lagi sejak hari itu. Ketentuan kini juga menyebutkan bahwa saat Anda menyimpan transaksi dengan kategori tebakan Yosan, yang dipelajari Yosan dari namanya disimpan untuk Anda, seperti kata yang Anda ajarkan. Tidak perlu setuju lagi.',
+        },
+      },
       '2026-12-27': {
         terms: {
           title: 'Ketentuan versi 9',

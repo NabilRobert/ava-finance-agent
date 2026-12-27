@@ -185,15 +185,6 @@ async def test_a_failed_answer_leaves_nothing_to_rate(databases: Databases) -> N
         assert await chat.say(lid, "👎") == [NOT_READ]
 
 
-async def test_an_ungrounded_answer_leaves_nothing_to_rate(databases: Databases) -> None:
-    """It cites an entry Yosan never read, so Ava counts it as failed and keeps no rating."""
-    _, lid = await connected_person(databases.app)
-    invented = CountedModel(f"Kopi Rp35.000 [entry:{uuid.uuid4()}]")
-    async with talk(databases.app, invented.model()) as chat:
-        await chat.say(lid, QUESTION)
-        assert await chat.say(lid, "👎") == [NOT_READ]
-
-
 async def test_after_a_restart_a_thumb_rates_nothing(databases: Databases) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app, CountedModel().model()) as chat:

@@ -1,11 +1,9 @@
 """Ava's speed and burst bars on the local model (phase 3, D13, D15).
 
 Runs a real Ava (`ava serve`) on a throwaway database with the real runs' synthetic people,
-answering with qwen3.5:4b on the local Ollama ($0, reasoning "none") and embedding questions
-with SumoPod's text-embedding-3-small, as production does (Arthur, 2026-12-04). The server
-reads SUMOPOD_API_KEY from the .env in --env-dir and nothing else from it; this script never
-reads the key. The embeddings cost about $0.0001, under a benchmark cap of $0.05, and the
-spend is reported so it can be added to the project's $3. Three passes:
+answering with qwen3.5:4b on the local Ollama ($0, reasoning "none"). Since D124 nothing is
+embedded, so no key is needed and the run costs nothing; the spend is still reported, under
+a benchmark cap of $0.05, so a paid call would show. Three passes:
 
 1. speed: 60 different questions, one at a time: p95 whole answer (N7, under 15 s) and
    p95 first words (under 3 s);
@@ -13,7 +11,7 @@ spend is reported so it can be added to the project's $3. Three passes:
 3. burst: the 10x hour's arrival rate (1,250 an hour, N6) for --burst-minutes, with one
    model slot: how many are shed as overloaded, and the p95 of those answered.
 
-    uv run python scripts/bench_ava.py      # needs make test-db, Ollama with qwen3.5:4b, .env
+    uv run python scripts/bench_ava.py      # needs make test-db and Ollama with qwen3.5:4b
 
 Outcomes go to data/benchmark/ava.json, which bench_summary.py turns into a table, and the
 failed runs to data/benchmark/failed_runs.json, for labelling (label_studio_tasks.py).
@@ -48,12 +46,12 @@ SPEED_QUESTIONS = 60  # D15: the same 60 answering questions
 BURST_PER_HOUR = 1250  # N6: 10x an average hour of about 125
 SECONDS_PER_HOUR = 3600
 OUTPUT = Path("data/benchmark/ava.json")
-BENCHMARK_CAP_USD = "0.05"  # this database's own cap; the benchmark needs about $0.0001
+BENCHMARK_CAP_USD = "0.05"  # this database's own cap; the benchmark spends nothing
 BENCHMARK_QUESTION_LIMIT = 100_000  # far above the passes' few hundred questions
 
 
 def server_environment(database: str, files_dir: Path) -> dict[str, str]:
-    """Answers on Ollama, embeddings on SumoPod, fresh keys. The AVA_ names win over .env."""
+    """Answers on Ollama, fresh keys. The AVA_ names win over any .env."""
     return {
         **os.environ,
         "AVA_APP_DATABASE_URL": role_url("ava_app", database),
@@ -62,8 +60,6 @@ def server_environment(database: str, files_dir: Path) -> dict[str, str]:
         "AVA_FILES_DIR": str(files_dir),
         "AVA_MODEL_BASE_URL": "http://127.0.0.1:11434/v1",
         "AVA_ANSWER_MODEL": "qwen3.5:4b",
-        "AVA_EMBEDDING_MODEL": "text-embedding-3-small",
-        "AVA_EMBEDDING_BASE_URL": "https://ai.sumopod.com/v1",
         # qwen3.5 thinks for about a minute at any other effort on a laptop; gpt-5-mini runs
         # at "minimal" in production (D15), so the two aren't like for like.
         "AVA_ANSWER_REASONING_EFFORT": "none",
@@ -161,7 +157,7 @@ class _Run:
     database: str
     scratch: Path
     burst_minutes: float
-    env_dir: Path  # where the server reads .env, for SUMOPOD_API_KEY
+    env_dir: Path  # the folder the server runs in
     speed_questions: int  # SPEED_QUESTIONS, or a few for a quick check of the script
 
 
@@ -194,8 +190,6 @@ async def _main(burst_minutes: float, env_dir: Path, speed_questions: int) -> di
 def main(
     burst_minutes: float = 10.0, env_dir: Path = Path("."), speed_questions: int = SPEED_QUESTIONS
 ) -> None:
-    if not (env_dir / ".env").exists():
-        raise typer.BadParameter(f"no .env in {env_dir}: SUMOPOD_API_KEY is needed for embeddings")
     report = asyncio.run(_main(burst_minutes, env_dir.resolve(), speed_questions))
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, indent=1))

@@ -48,7 +48,13 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from ava.content.chat_tables import ChatChannel
 from ava.database.schema import metadata, stored_values
-from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection, OwnerKind
+from ava.metadata.vocabulary import (
+    ApprovalStatus,
+    DocumentType,
+    EntryDirection,
+    OwnerKind,
+    TaughtBy,
+)
 from ava.parsing.amount import Currency
 
 MEMBER_ROLES = ("owner", "member")
@@ -82,6 +88,17 @@ def _direction() -> Enum:
     return Enum(
         EntryDirection,
         name="entry_direction",
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=stored_values,
+    )
+
+
+def _taught_by() -> Enum:
+    return Enum(
+        TaughtBy,
+        name="taught_by",
         native_enum=False,
         create_constraint=True,
         length=20,
@@ -237,6 +254,8 @@ category_words = Table(
     Column("word", String(40), primary_key=True),
     Column("category", String(40), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
+    # D123: a correction, or a model's guess the person kept (migration 0075).
+    Column("taught_by", _taught_by(), nullable=False, server_default=TaughtBy.CORRECTION.value),
 )
 
 # Words 3 or more different people filed under the same built-in spending category
@@ -339,6 +358,8 @@ entry_drafts = Table(
     Column("changes", JSONB, nullable=True),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("source", _source(), nullable=True),  # D63: carried to the entry
+    # D123: the category is the model's guess, so keeping it teaches Yosan (migration 0075).
+    Column("is_category_guessed", Boolean, nullable=False, server_default=false()),
     # Each owner's drafts, as ledger_entries' policy reads them (migration 0043).
     Index("entry_drafts_user", "user_id", "business_id"),
     Index("entry_drafts_business", "business_id"),
@@ -405,6 +426,7 @@ pending_deletions = Table(
     CheckConstraint("requested_by IN ('person', 'admin', 'block')", name="requested_by"),
 )
 
+# Unused since D124 (the help tool reads whole pages); kept one release, then dropped.
 help_chunks = Table(
     "help_chunks",
     metadata,

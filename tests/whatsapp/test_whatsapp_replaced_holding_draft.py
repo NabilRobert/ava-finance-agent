@@ -1,6 +1,6 @@
-"""A holding's draft that another draft replaces is dropped in Ava (bug 148). Holding drafts
-are kept until saved or dropped (v9), and once replaced no "ya" or "batal" on WhatsApp can
-reach one, so it would keep its name and amount for good. All data made up."""
+"""A holding's draft that another draft replaces is dropped in Ava (bug 148). Once replaced,
+no "ya" or "batal" on WhatsApp can reach it, so it goes at once rather than wait for the
+7-day purge (D127). All data made up."""
 
 import httpx
 import pytest
