@@ -18,7 +18,7 @@ from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message, User
 
-from ava.parsing.holdings import ASK_KIND, read_holding
+from ava.parsing.holdings import ASK_KIND
 from ava_client.holding_types import HoldingDraftReadResponse
 from ava_client.holdings import (
     ChangeAnswer,
@@ -26,7 +26,6 @@ from ava_client.holdings import (
     Holdings,
     is_assets_off,
 )
-from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
     DescribeHolding,
@@ -51,14 +50,19 @@ from bot.asset_cards import (
 )
 from bot.asset_lines import AssetLines, asset_lines_for
 from bot.cell import sendable
-from bot.frozen import is_frozen
+from bot.holding_answers import (
+    not_drafted_line,
+    read_as_holding,
+    saved_text,
+    unchanged_line,
+    unsaved_line,
+)
 from bot.holding_deletion import holding_deletion_router, switch_off_buttons
 from bot.holding_deletion_lines import deletion_lines_for
 from bot.holding_description import DescribingHolding, on_describe, on_description
 from bot.language import language_of
 from bot.own_kinds import (
     NamingKind,
-    kinds_for_reading,
     on_kind_name,
     on_new_kind,
     on_pick_own_kind,
@@ -116,20 +120,13 @@ async def _show_draft(
 
 async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> bool:
     """Shows the draft, or says why there is none; False when it's no holding after all."""
-    lines = asset_lines_for(message.from_user)
-    status, reason = draft.get("status"), draft.get("reason")
     if _is_draft(draft):
-        await _show_draft(message, context, draft, lines)
-    elif status == "sensitive_number":
-        await message.answer(replies.lines_for(message.from_user).sensitive)
-    elif reason == "too_many_holdings":
-        await message.answer(lines.too_many)
-    elif is_frozen(draft):  # paused at their request (D102)
-        await message.answer(replies.lines_for(message.from_user).frozen)
-    elif reason == "rate_limited":
-        await message.answer(replies.lines_for(message.from_user).slow_down)
-    else:
+        await _show_draft(message, context, draft, asset_lines_for(message.from_user))
+        return True
+    why = not_drafted_line(draft, language_of(message.from_user))
+    if why is None:
         return False  # not a holding, or assets off: an entry or a question, as before
+    await message.answer(why)
     return True
 
 
@@ -140,12 +137,9 @@ def _keep_waiting(context: BotContext, text: str) -> str:
 
 
 async def offer_holding(message: Message, context: BotContext, user_id: str, text: str) -> bool:
-    """True when the message became a holding draft (or the spending-or-holding question).
-    A message with no holding word may still name one of the person's own kinds (D61)."""
-    read = read_holding(text)
+    """True when the message became a holding draft (or the spending-or-holding question)."""
+    read = await read_as_holding(context.client, context.own_kinds, user_id, text)
     if read is None:
-        read = read_holding(text, own_kinds=await kinds_for_reading(context, user_id))
-    if read is None or not await Holdings(context.client).is_on(user_id):
         return False
     if read == ASK_KIND:
         lines = asset_lines_for(message.from_user)
@@ -179,20 +173,11 @@ async def on_spend_or_hold(
         await entry_from_text(asked, context, tapped.user_id, text)
 
 
-def _unchanged_line(draft: ChangeAnswer, who: User | None) -> str:
-    """Why a change left no card: assets off, the account frozen (D102), or "gone"."""
-    if is_assets_off(draft):
-        return asset_lines_for(who).assets_off
-    if is_frozen(draft):
-        return replies.lines_for(who).frozen
-    return asset_lines_for(who).gone
-
-
 async def _edit_card(tapped: Tapped, draft: ChangeAnswer, who: User | None) -> None:
     """The changed card, or why not: a change answers {"detail": ...} for a draft already
     saved or dropped from another card, and an old card keeps its buttons."""
     if "draft_id" not in draft:
-        await tapped.shown.edit_text(_unchanged_line(draft, who))
+        await tapped.shown.edit_text(unchanged_line(draft, language_of(who)))
         return
     lines = asset_lines_for(who)
     await tapped.shown.edit_text(
@@ -210,18 +195,11 @@ async def on_save(
         # so "gone" goes in a toast instead of overwriting "Saved."
         await callback.answer(lines.gone)
         return
+    language = language_of(callback.from_user)
     if saved.get("status") == "saved":
-        await tapped.shown.edit_text(f"{lines.saved}\n{tapped.shown.text or ''}")
-    elif saved.get("reason") == "too_many_holdings":
-        await tapped.shown.edit_text(lines.too_many)
-    elif saved.get("reason") == "unit_not_for_holding":
-        await tapped.shown.edit_text(lines.other_unit)
-    elif is_assets_off(saved):
-        await tapped.shown.edit_text(lines.assets_off)
-    elif is_frozen(saved):  # paused since the card was shown (D102)
-        await tapped.shown.edit_text(replies.lines_for(callback.from_user).frozen)
+        await tapped.shown.edit_text(saved_text(tapped.shown.text or "", language))
     else:
-        await tapped.shown.edit_text(lines.gone)
+        await tapped.shown.edit_text(unsaved_line(saved, language))
     await callback.answer()
 
 

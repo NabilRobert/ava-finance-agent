@@ -1,5 +1,5 @@
 """A person's own asset kinds (D61) as the bot last fetched them, to read their names in a
-message before asking Yosan for a draft (bot/assets.py, `offer_holding`).
+message before asking Yosan for a draft (bot/holding_answers.py, `read_as_holding`).
 
 The bot reads a message locally first, so a message that is no holding costs no call to
 Yosan. A custom kind's name ("saham") is a holding word only for its owner, so the bot
