@@ -24,7 +24,7 @@ to 5 on WhatsApp.
 ## The flow: "25rb", then "kopi"
 
 1. **The front end sends the text as an entry.** This is `bot/handlers.py: entry_from_text`
-   on Telegram, `whatsapp/conversation.py: _entry_or_question` on WhatsApp, and
+   on Telegram, `whatsapp/plain_message.py: draft_or_question` on WhatsApp, and
    `web/src/lib/chat.ts: readAsEntry` on the web. Each calls `POST /v1/entries/drafts`.
 2. **Ava reads it.** `ava/entries/drafts.py: _read_message` parses "25rb": an amount, and
    no words left (`parsed.description == ""`). First it asks
@@ -83,7 +83,7 @@ sequenceDiagram
   Two bare amounts at once leave one wait (`test_two_bare_amounts_at_once_leave_one_wait`).
 - **Late.** After 10 minutes the wait is closed at the person's next message.
 - **WhatsApp's own words.** A numbered pick ("2" while choosing an amount) and an open
-  "ubah" edit are read before Ava sees the message (`conversation.py: _about_open_draft`).
+  "ubah" edit are read before Ava sees the message (`plain_message.py: _about_open_draft`).
   "batal" with no card open asks Ava to end the wait (`whatsapp/name_wait.py:
   cancel_in_ava`), so a restart or a wait begun on another channel still ends. Asking
   forgets the open card before it, so "ya" can't save the older one.

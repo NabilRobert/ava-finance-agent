@@ -5,7 +5,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 Slice A2 puts assets on Telegram: switching them on under a notice, writing holdings
 as messages, `/aset`'s total, deleting them in five steps, and the export. `/aset`
 stays silent until the bot's `BOT_ASSETS_OPEN` is set (off by default); the web's Assets
-page is open.
+page is open. WhatsApp does the same with typed words ([its flow](assets-whatsapp.md)).
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,8 @@ flowchart LR
    "emas 10 gram" is gold, 10 g. Only for someone with assets on does it become a draft
    (`POST /v1/holdings/drafts`, `src/ava/holdings/drafts.py: draft_holding`); anything
    else goes on as an entry or a question. "beli emas 2jt" asks first: spending, or
-   something you own?
+   something you own? A photo captioned with a holding is a holding too, and its photo
+   isn't kept; "aset" typed alone is `/aset` (D119).
 3. **The card.** The draft shows as a card (`bot/asset_cards.py: holding_card`) with
    ✅, 🏷️ for the kind, ❌, and ✏️ Keterangan for a description. ✏️ waits for the next
    message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes

@@ -114,10 +114,11 @@ async def talk(
     model: FunctionModel | None = None,
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
+    is_assets_open: bool = False,
 ) -> AsyncGenerator[Talk]:
     """The service and Ava wired together. `model` answers questions; by default it fails.
     Web sign-up's switch is off, as in production until it is tested (D94), and so is
-    reports' (D98) unless `is_reports_on`."""
+    reports' (D98) unless `is_reports_on`, and assets' (D51) unless `is_assets_open`."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -140,6 +141,7 @@ async def talk(
                 checked_settings(CALLER_KEY),
                 is_web_signup_on=is_web_signup_on,
                 is_reports_on=is_reports_on,
+                is_assets_open=is_assets_open,
             ),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,

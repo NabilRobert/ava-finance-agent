@@ -4208,7 +4208,7 @@ fixed replies too, grading code's own words.
   the Ask thread, so the web shows them again after a reload.
 - **WhatsApp's picks and open edit mode come first.** A numbered pick ("2" while choosing
   an amount) and D109's open edit mode are read before the message reaches Ava, as before
-  (`conversation.py: _about_open_draft`, then `_entry_or_question`). Ava's question is
+  (`plain_message.py: _about_open_draft`, then `draft_or_question`). Ava's question is
   only for a bare amount with no draft being edited. Asking forgets the open card, which
   ends any edit of it. The bare amount and its name are two messages, each with its own
   idempotency key, under WhatsApp's per-person lock.
@@ -4662,3 +4662,42 @@ two messages.
   prove the account is theirs.
 - *Asking for an email first.* Email sign-in may be off, and the chat already proves who they
   are.
+
+## D119: assets on WhatsApp are Telegram's, with typed words for the buttons (settled 2026-12-27, first of two parts)
+
+**Why.** Assets were on Telegram and the web only, and WhatsApp told people so (bug 134).
+Someone who uses only WhatsApp could not write a holding in the chat.
+
+**One set of rules.** WhatsApp reads a message with the bot's reader, sends it to the same
+routes and shows the bot's cards, total and refusals. What both need left the Telegram code
+for `bot/holding_answers.py` and `bot/own_kinds.py`. Only WhatsApp's own instructions are new
+(`whatsapp/asset_lines.py`). One table of messages is tested on both chats.
+
+- **One switch.** WhatsApp reads `BOT_ASSETS_OPEN`, so assets open on both chats together.
+  While it is off, "aset" gets help.
+- **"ya", "ubah" and "batal" mean the newest draft,** a holding's or an entry's. The line
+  naming a replaced draft (D116) covers both kinds.
+- **A question can always be left.** "batal" ends it, any other message is read as usual, and
+  it runs out after 10 minutes. "Which holding?" has no end of its own: it belongs to the
+  draft, and "ya" asks again rather than save a second holding of the same name.
+- **Retries.** A holding's draft and its "ya" carry the message's own key, so a message
+  delivered twice saves once.
+
+**Changed on Telegram too.**
+- A photo captioned with a holding became spending. Now it is a holding, with a line that the
+  photo isn't kept. A photo of bought gold ("beli emas 2jt") is a receipt and stays an entry.
+- "aset" typed alone is `/aset`.
+- "Switch on" under an old notice said assets were on when Yosan had refused. It now shows the
+  new notice.
+- A saved card no longer repeats the question it asked.
+
+**While a person's assets are off,** WhatsApp doesn't record "tabungan bca 15jt" as spending:
+it says how to switch assets on. Telegram still drafts it as spending; making them the same is
+an open question.
+
+**Part two:** deleting all holdings from WhatsApp, its 3 days, undo and reminder.
+
+**Alternatives considered.**
+- *A second reader or second cards for WhatsApp.* The two chats would drift apart.
+- *A switch of its own for WhatsApp.* Nothing needs assets open on one chat only.
+- *Letting "1" and "2" change a card without "ubah".* A bare number is an amount or an answer.

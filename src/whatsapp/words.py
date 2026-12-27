@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-from ava.parsing.typed_words import CANCEL_WORDS, HELP_WORDS, normal_word
+from ava.parsing.typed_words import ASSETS_WORDS, CANCEL_WORDS, HELP_WORDS, normal_word
 from ava.whatsapp.connect import CONNECT_WORD
 from bot.language import Language
 
@@ -43,7 +43,9 @@ class Word(StrEnum):
     REPORT = "report"  # report a problem or suggest an idea, as /lapor (D98)
     LATER = "later"  # the first setup's way out, as Telegram's "Later": defaults for the rest
     NEW_TOPIC = "new_topic"  # Ask answers without the earlier questions, as /new (D37)
-    NOT_ON_WHATSAPP = "not_on_whatsapp"  # Telegram's /aset and /sheet: not on WhatsApp yet
+    ASSETS = "assets"  # the total, or the notice that switches assets on, as /aset (D119)
+    ASSETS_OFF = "assets_off"  # switch assets off, keeping the holdings
+    NOT_ON_WHATSAPP = "not_on_whatsapp"  # Telegram's /sheet: not on WhatsApp yet
     SETTINGS = "settings"  # change the language, currency or time zone later (D113)
     SKIP = "skip"  # in the settings: keep this one as it is
 
@@ -94,11 +96,9 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
         "ja": ("設定", "/settings"),
     },
     Word.SKIP: {"id": ("lewati",), "en": ("skip",), "ja": ("スキップ",)},
-    Word.NOT_ON_WHATSAPP: {
-        "id": ("/aset", "/sheet"),
-        "en": ("/aset", "/sheet"),
-        "ja": ("/aset", "/sheet"),
-    },
+    Word.ASSETS: ASSETS_WORDS,  # shared with Telegram, which reads "aset" alone as /aset
+    Word.ASSETS_OFF: {"id": ("aset mati",), "en": ("assets off",), "ja": ("資産オフ",)},
+    Word.NOT_ON_WHATSAPP: {"id": ("/sheet",), "en": ("/sheet",), "ja": ("/sheet",)},
 }
 # Any message starting with "/" is a command: one no word names is read as help, so "/foo",
 # "/summary" alone, "/" or "/ new" never reach Ask (bug hunts 113, 115). Telegram's group

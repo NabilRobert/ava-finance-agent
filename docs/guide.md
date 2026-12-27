@@ -66,6 +66,7 @@ at each step.
 | [Prices and net worth](guide/assets-prices.md) | Assets' tables, the price fetch and the worth (slice A1) |
 | [Assets on Telegram](guide/assets-telegram.md) | From "emas 10 gram" to deleting holdings (slice A2) |
 | [Assets on the web](guide/assets-web.md) | The Add form and the drawer (slice A3) |
+| [Assets on WhatsApp](guide/assets-whatsapp.md) | From "aset" to a saved holding by typed words (D119) |
 | [A person's own asset kinds](guide/asset-kinds.md) | From "+ Jenis baru" to a moved holding (D61) |
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
 | [Liquid switches, bonds and percentages](guide/liquid-bonds-percents.md) | From the drawer's Liquid switch to the shares on Assets and Home (D103) |

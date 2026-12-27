@@ -116,7 +116,7 @@ async def shown_new_draft(
 ) -> list[str]:
     """shown_draft for a new message's draft: when it takes the place of an open draft that
     is still unsaved, its first reply says so (D116)."""
-    older = context.state.drafts.get(user_id)
+    older = context.state.newest_draft(user_id)
     shown = shown_draft(context, user_id, draft, voice, sent)
     return await replaced_draft.noted(context, user_id, older, shown, voice)
 
@@ -146,30 +146,33 @@ def _open_draft(
     )
 
 
-# What a person keeps as owned and never spends in one go: the only holdings told assets
-# aren't on WhatsApp yet. Everything else read_holding finds is everyday spending too, and
-# goes on as it did in 1.0: a loan's instalment ("cicilan rumah 3jt", "kpr 5jt"), a debt
-# ("hutang budi 100rb"), a price in another currency ("lunch 15 usd", which gets the
-# "rupiah and yen only" line), a top-up ("gopay 200rb"), cash, a vehicle, money lent.
+# What a person keeps as owned and never spends in one go: the only holdings told why they
+# weren't recorded while assets are off. Everything else read_holding finds is everyday
+# spending too, and goes on as it did in 1.0: a loan's instalment ("cicilan rumah 3jt",
+# "kpr 5jt"), a debt ("hutang budi 100rb"), a price in another currency ("lunch 15 usd",
+# which gets the "rupiah and yen only" line), a top-up ("gopay 200rb"), cash, a vehicle,
+# money lent.
 OWNED_SAVINGS_KINDS: Final = frozenset(
     {HoldingKind.SAVINGS, HoldingKind.BONDS, HoldingKind.GOLD, HoldingKind.SILVER,
      HoldingKind.PROPERTY}
 )  # fmt: skip
 
 
-def holding_reply(text: str, voice: Voice) -> list[str] | None:
-    """Assets aren't on WhatsApp yet, so savings with an amount ("tabungan bca 15jt",
-    "emas 10 gram"), read as Telegram's offer_holding reads it, are told so: drafted, they
-    became spending (bug 134). It's a fixed reply, with no Ask call. "beli emas 1jt"
-    (ASK_KIND) could be spending, and a holding word with no amount may be a question, so
-    both go on as before, as does every kind outside OWNED_SAVINGS_KINDS. None: answered
-    as before."""
+def holding_reply(text: str, voice: Voice, is_assets_open: bool) -> list[str] | None:
+    """Someone whose assets are off: savings with an amount ("tabungan bca 15jt",
+    "emas 10 gram") get a fixed reply, as drafted they became spending (bug 134). It says
+    how to switch assets on, or while they're closed (BOT_ASSETS_OPEN), where to go. "beli
+    emas 1jt" (ASK_KIND) could be spending, and a holding word with no amount may be a
+    question, so both go on as before, as does every kind outside OWNED_SAVINGS_KINDS.
+    None: answered as before."""
     read = read_holding(text)
     if not isinstance(read, HoldingRead) or read.amount_minor is None:
         return None
     if read.side != HoldingSide.OWNED or read.kind not in OWNED_SAVINGS_KINDS:
         return None
-    return [voice.own.holding_not_on_whatsapp]
+    if not is_assets_open:
+        return [voice.own.holding_not_on_whatsapp]
+    return [voice.own.holding_while_assets_off.format(assets=voice.word(Word.ASSETS))]
 
 
 async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:
@@ -188,9 +191,6 @@ async def photo_entry(
 ) -> list[str]:
     if message.text is None:
         return [voice.bot.photo_needs_caption]
-    holding = holding_reply(message.text, voice)
-    if holding is not None:
-        return holding
     draft = await draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":  # "simpan" alone: which entry is the photo of?
         return [_caption_hint(context, user_id, voice)]

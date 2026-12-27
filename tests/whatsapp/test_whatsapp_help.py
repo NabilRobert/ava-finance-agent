@@ -46,20 +46,20 @@ def test_every_word_and_group_is_described_in_every_language(language: Language)
 
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 def test_help_names_every_word_in_the_persons_language_and_fits_a_phone(language: Language) -> None:
-    text = help_text(Voice(language), is_reports_on=True)
+    text = help_text(Voice(language), is_reports_on=True, is_assets_open=True)
     for word in Word:
         assert f"*{WORDS[word][language][0]}*" in text, word
     assert len(text) <= HELP_LENGTH_BUDGET
 
 
 def test_help_shows_a_words_telegram_command_beside_it() -> None:
-    text = help_text(Voice("id"), is_reports_on=True)
+    text = help_text(Voice("id"), is_reports_on=True, is_assets_open=False)
     assert "• *hapus data* · */delete*:" in text
     assert "• *bantuan* · */help* · */start*:" in text
 
 
 def test_help_leaves_out_lapor_while_reports_are_off() -> None:
-    assert "*lapor*" not in help_text(Voice("id"), is_reports_on=False)
+    assert "*lapor*" not in help_text(Voice("id"), is_reports_on=False, is_assets_open=False)
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ def test_a_slash_command_or_a_question_mark_is_help_and_names_no_language(text: 
         ("/summary off", Word.SUMMARY_OFF),
         ("/summary on", Word.SUMMARY_ON),
         ("/new", Word.NEW_TOPIC),
-        ("/aset", Word.NOT_ON_WHATSAPP),
+        ("/aset", Word.ASSETS),
         ("/sheet", Word.NOT_ON_WHATSAPP),
         ("/new@yosan_bot", Word.NEW_TOPIC),  # Telegram's group form names the bot
         ("/summary@yosan_bot off", Word.SUMMARY_OFF),
@@ -109,7 +109,7 @@ async def test_bantuan_slash_help_start_and_a_question_mark_bring_the_whole_list
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         heard = await chat.say(lid, text)
-    assert heard == [help_text(Voice("id"), is_reports_on=False)]
+    assert heard == [help_text(Voice("id"), is_reports_on=False, is_assets_open=False)]
     assert await _thread_rows(databases) == 0  # never Ask
 
 
@@ -124,13 +124,10 @@ async def test_an_unknown_command_or_lapor_while_reports_are_off_gets_help_never
     assert await _thread_rows(databases) == 0
 
 
-@pytest.mark.parametrize("text", ["/aset", "/sheet"])
-async def test_aset_and_sheet_say_they_come_to_whatsapp_later(
-    databases: Databases, text: str
-) -> None:
+async def test_sheet_says_it_comes_to_whatsapp_later(databases: Databases) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
-        heard = await chat.say(lid, text)
+        heard = await chat.say(lid, "/sheet")
     assert heard == [OWN_ID.not_on_whatsapp]
 
 

@@ -9,6 +9,8 @@ The line must never say something false:
 - only a real replacement counts: the open draft before the message is no longer the open
   draft after it. A picked amount, an "ubah" edit, a named bare amount and WAHA's retry of
   the same message show the same draft again; a refused entry leaves the card open;
+- an entry's draft and a holding's count the same (D119): either can replace the other. A
+  holding's draft lives only in this chat, so Ava, asked the same way, knows no outcome;
 - the chat's memory only knows WhatsApp. The same draft sits in the person's Ask thread,
   where the web can save or turn it down, so Ava is asked first (`GET /v1/chat/drafts/{id}`,
   a read). Only "neither yet" gets the line, which covers a draft that ran out or was open
@@ -25,6 +27,7 @@ import logging
 from typing import Final
 
 from bot import replies
+from whatsapp.asset_state import OpenHolding
 from whatsapp.chat_state import OpenDraft
 from whatsapp.context import ChatContext, Voice
 from whatsapp.name_wait import without_formatting_marks
@@ -39,21 +42,27 @@ logger = logging.getLogger(__name__)
 
 
 async def noted(
-    context: ChatContext, user_id: str, older: OpenDraft | None, texts: list[str], voice: Voice
+    context: ChatContext,
+    user_id: str,
+    older: OpenDraft | OpenHolding | None,
+    texts: list[str],
+    voice: Voice,
 ) -> list[str]:
     """`texts`, the first starting with the line naming `older` when this message's draft
     took its place and Ava says it is still unsaved."""
     if older is None or not texts or not _is_replaced(context, user_id, older):
         return texts
+    if isinstance(older, OpenHolding) and older.amount is None:
+        return texts  # its card asked to write it again: nothing was lost
     if not await _is_unsaved(context, user_id, older.draft_id):
         return texts
     return [f"{replaced_line(older, voice)}\n\n{texts[0]}", *texts[1:]]
 
 
-def _is_replaced(context: ChatContext, user_id: str, older: OpenDraft) -> bool:
+def _is_replaced(context: ChatContext, user_id: str, older: OpenDraft | OpenHolding) -> bool:
     """Whether `older` is no longer the open draft: a new card took its place, or a bare
     amount's name question took it."""
-    now_open = context.state.drafts.get(user_id)
+    now_open = context.state.newest_draft(user_id)
     return now_open is None or now_open.draft_id != older.draft_id
 
 
@@ -69,16 +78,18 @@ async def _is_unsaved(context: ChatContext, user_id: str, draft_id: str) -> bool
     return outcome is None
 
 
-def replaced_line(older: OpenDraft, voice: Voice) -> str:
+def replaced_line(older: OpenDraft | OpenHolding, voice: Voice) -> str:
     """The line naming `older`, asking for its photo again when it had one."""
-    if older.photo is not None:
+    if isinstance(older, OpenDraft) and older.photo is not None:
         return voice.own.draft_replaced_with_photo.format(draft=_described(older))
     return voice.own.draft_replaced.format(draft=_described(older))
 
 
-def _described(older: OpenDraft) -> str:
-    """ "kopi · Rp35.000"; the name alone while its amount was still being chosen."""
+def _described(older: OpenDraft | OpenHolding) -> str:
+    """ "kopi · Rp35.000" or "emas · 10 g"; the name alone while an amount was being chosen."""
     name = _shortened(without_formatting_marks(older.name))
+    if isinstance(older, OpenHolding):
+        return f"{name}{NAME_AND_AMOUNT}{older.amount}"
     if older.amount_minor is None or older.amount_choices:
         return name
     return f"{name}{NAME_AND_AMOUNT}{replies.money(older.amount_minor, older.currency)}"

@@ -63,7 +63,7 @@ async def _delete(context: ChatContext, user_id: str, voice: Voice) -> str:
 async def answer_command(
     context: ChatContext, user_id: str, word: Word, voice: Voice
 ) -> list[str] | None:
-    """The reply to a summary switch, a new topic, or /aset and /sheet; None for any other
+    """The reply to a summary switch, a new topic, or /sheet; None for any other
     word, which the caller answers itself."""
     if word in SUMMARY_WORDS:
         return [await switch_summary(context, user_id, word, voice)]

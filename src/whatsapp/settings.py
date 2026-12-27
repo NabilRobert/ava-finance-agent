@@ -44,6 +44,9 @@ class WhatsAppSettings(BaseSettings):
     # Reports' switch (D98), the same line Ava, the web and the bot read: off, "lapor" is an
     # ordinary message.
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # Whether "aset" works (D51): the same line the bot reads for /aset, so assets open on
+    # both chats together. Off, "aset" gets help.
+    assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")
 
     def checked(self) -> "CheckedSettings":
         """The settings once every one is present and safe; raises SettingsError otherwise."""
@@ -62,6 +65,7 @@ class WhatsAppSettings(BaseSettings):
             web_url=self.web_url,
             is_web_signup_on=self.web_signup_on,
             is_reports_on=self.reports_on,
+            is_assets_open=self.assets_open,
         )
 
 
@@ -78,6 +82,7 @@ class CheckedSettings:
     web_url: str
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94)
     is_reports_on: bool = False  # REPORTS_ON (D98)
+    is_assets_open: bool = False  # BOT_ASSETS_OPEN (D51)
 
 
 def _required(value: str | None, name: str) -> str:

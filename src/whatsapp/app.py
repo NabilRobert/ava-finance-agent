@@ -119,6 +119,7 @@ def create_whatsapp_app(
         newcomers=newcomers or newcomer_notice_from(pipeline_settings),
         is_web_signup_on=settings.is_web_signup_on,
         is_reports_on=settings.is_reports_on,
+        is_assets_open=settings.is_assets_open,
     )
     admin_alerts = alerts or alerts_from(pipeline_settings)
     watch = BanWatch(admin_alerts)
