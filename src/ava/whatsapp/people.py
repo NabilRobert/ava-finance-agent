@@ -8,7 +8,7 @@ repeat it (W6).
 
 import uuid
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -37,6 +37,7 @@ class WhatsAppPerson:
     # Shown as "now: ..." when the chat's settings word changes them (D113).
     home_currency: Currency
     time_zone: TimeZoneCode | None  # its code; None for a zone the setup doesn't offer
+    today: date  # where they are, as their entries are dated (D128: one rating line a day)
 
 
 async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> WhatsAppPerson:
@@ -62,6 +63,7 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         await is_pending_deletion(connection, user_id),
         Currency(row.home_currency),
         _zone_code(row.time_zone),
+        datetime.now(ZoneInfo(row.time_zone)).date(),
     )
 
 

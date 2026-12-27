@@ -4592,6 +4592,7 @@ the bot's words. It is no question, entry or model call.
 - **Paused people are refused.** The route's Freeze use stays `record`: a rating is something
   new kept about the person, which is what the pause stops. They get the paused line.
 - **Help says it in one line.** Answers carry no hint: it would be under every one of them.
+  D128 adds one to the day's first answer.
 
 **Not built: reacting by long-press.** People on WhatsApp mostly react by holding a message,
 and Yosan doesn't see that today. WAHA's docs say what it would take:
@@ -5017,3 +5018,30 @@ here.
   have to change in the same deploy.
 - Dropping `help_chunks` now: after a rollback, the previous release's help tool would
   fail on every help question.
+
+## D128: on WhatsApp, the day's first answer says it can be rated (amends D117) (settled 2026-12-27)
+
+**Why.** Telegram and the web have 👍 and 👎 buttons under an answer. On WhatsApp nothing
+showed that sending one rates it, except a line in help.
+
+**What changed.**
+- **One line, last in the reply:** "Jawabannya membantu? Balas 👍 atau 👎"
+  (`src/whatsapp/rating_line.py`). Under the first answer of the person's day only, and not
+  once they rated an answer that day. Under every answer it would be noise (D117).
+- **Their day,** as for their entries: `POST /v1/whatsapp/people` now also answers `today`,
+  the date in the person's time zone. The service asks it for every message already, so
+  there is no extra call.
+- **Only where a thumb counts,** whether the model or code wrote the answer. Not under an
+  answer with the ⚠️ warning: Ava records it as failed and refuses its rating. Nor under
+  small talk, a fixed refusal, an error, or an answer sent before (a retried message or the
+  cache). None of those uses up the day's line.
+- **Never kept.** It is added after the answer came back from Ava, so the kept answer, the
+  cache and the chat history don't have it.
+- **In memory only.** A restart may show it once more that day, and a rating given on
+  Telegram or the web isn't known here. Neither is worth a column.
+
+**Considered and rejected.**
+- The line in Ava's answer: it would be cached, kept in the chat history and shown on the
+  other channels.
+- Working out the day from the setup's time zone code: it is empty for a zone the setup
+  doesn't offer.

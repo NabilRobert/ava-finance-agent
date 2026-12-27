@@ -98,7 +98,7 @@ async def test_two_people_asking_at_once_each_get_their_own_sign(databases: Data
         # Each answer, after the day's first summary these people get (no Telegram).
         for lid in (first, second):
             assert _calls_in(chat.waha, lid) == ["start", "stop", "text", "text"]
-        assert chat.waha.texts.count("Looking it up.") == 2
+        assert sum(text.startswith("Looking it up.") for text in chat.waha.texts) == 2
 
 
 async def test_a_second_question_waits_its_turn_and_gets_its_own_sign(

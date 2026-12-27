@@ -12,6 +12,7 @@ words is (D112).
 import re
 from typing import Final
 
+from ava_client.whatsapp import ChatPersonJson
 from bot.answers import HTTP_OK, THUMBS, Thumb
 from bot.frozen import is_frozen_response
 from whatsapp.context import ChatContext, Voice
@@ -43,7 +44,7 @@ def forget_unless_rating(context: ChatContext, message: IncomingMessage) -> None
 
 
 async def rate_last_answer(
-    context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
+    context: ChatContext, person: ChatPersonJson, message: IncomingMessage, voice: Voice
 ) -> list[str] | None:
     """Keeps the thumb and says thanks; None when it isn't one or there's nothing to rate."""
     rating = read_thumb(message)
@@ -51,9 +52,11 @@ async def rate_last_answer(
     if rating is None or request_id is None:
         return None
     path = f"/v1/questions/{request_id}/feedback"
+    user_id = str(person["user_id"])
     body = {"user_id": user_id, "rating": rating}
     response = await context.client.call("POST", path, body=body)
     if response.status_code == HTTP_OK:
+        context.state.invitations.settle(user_id, person["today"])
         return [voice.bot.answer_rated]
     if is_frozen_response(response):
         return [voice.bot.frozen]
