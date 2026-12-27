@@ -145,6 +145,16 @@ def test_the_thing_after_japanese_no_decides() -> None:
     assert starter_category("病院の駐車場") == "Transport"
 
 
+def test_the_thing_before_a_time_word_decides() -> None:
+    assert starter_category("taxi home after drinks") == "Transport"
+    assert starter_category("gojek habis kondangan") == "Transport"
+
+
+def test_a_word_with_two_meanings_alone_is_left_to_the_model() -> None:
+    assert starter_category("sewa tenda") is None  # a rental, not the rent
+    assert starter_category("periksa mobil") == "Transport"  # a car check, not a doctor's
+
+
 def test_the_whole_name_decides_when_its_head_names_nothing() -> None:
     assert starter_category("gas for the scooter") == "Transport"
 

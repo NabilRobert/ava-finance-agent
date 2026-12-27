@@ -29,8 +29,12 @@ _LATIN_PHRASE: Final = re.compile(r"[a-z0-9 .&'+-]+")
 _LETTER: Final = re.compile(r"[a-z]")
 MIN_PLURAL_STEM = 3  # "bus" -> "buses", but no "mis" from "mi"
 PLURAL_ENDINGS: Final = ("es", "s")
-# Words that say where or for whom, not what: the thing comes before them.
-PLACE_WORDS: Final = frozenset("at to from for in di ke dari buat untuk".split())
+# Words that say where, when or for whom, not what: the thing comes before them ("taksi ke
+# rumah sakit", "taxi home after drinks", "gojek habis kondangan").
+PLACE_WORDS: Final = frozenset(
+    "at to from for in after before during di ke dari buat untuk setelah sesudah sebelum habis"
+    " abis selama pas".split()
+)
 # "AのB" is B of A, so B is the thing. Only の with a letter before it and a letter after
 # it that isn't hiragana: "のり弁" starts with one and is a single word, and "犬のおやつ" is
 # kept whole. Hiragana may come before it, as in "映画館までのバス" and "駅前行きのバス".
@@ -127,8 +131,8 @@ def best_match(
 def head_of(name: str) -> str | None:
     """The part of a name that says what was bought, folded; None when the whole name does.
 
-    English and Indonesian: the words before the first place word that has words before
-    it. Japanese: what follows the last の between two words."""
+    English and Indonesian: the words before the first place or time word that has words
+    before it. Japanese: what follows the last の between two words."""
     widths_folded = " ".join(fold_widths(name).lower().split())
     parts = _JAPANESE_OF.split(widths_folded)
     if len(parts) > 1:

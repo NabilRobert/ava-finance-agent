@@ -9,13 +9,11 @@ obat maag
 @apotik
 dokter
 dokter gigi
-gigi
 @klinik
 @puskesmas
 @rumah sakit
 @rs
 sakit
-periksa
 periksa mata
 cek lab
 laboratorium
@@ -60,7 +58,6 @@ tetes mata
 obat tetes
 obat luka
 obat herbal
-jamu
 minyak kayu putih
 balsem
 koyo
@@ -80,10 +77,7 @@ cek asam urat
 cek kesehatan
 general check up
 mcu
-pijat
 pijat refleksi
-urut
-tukang urut
 kacamata
 frame kacamata
 @optik
@@ -127,3 +121,11 @@ ranitidin
 metformin
 amlodipine
 minyak telon
+periksa dokter
+periksa ke dokter
+periksa gigi
+periksa kandungan
+periksa lab
+periksa darah
+sakit gigi
+gigi berlubang

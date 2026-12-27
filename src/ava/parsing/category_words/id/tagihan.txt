@@ -14,7 +14,6 @@ kos
 kost
 kosan
 bayar kos
-sewa
 sewa rumah
 kontrakan
 ngontrak
@@ -67,3 +66,6 @@ tagihan hp
 bpjs kesehatan
 air pam
 pam
+sewa kos
+sewa bulanan
+bayar sewa
