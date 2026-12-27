@@ -5040,6 +5040,8 @@ name and an amount that nobody would use again.
   which led nowhere. It now says the draft is gone.
 - **Drafts from before the release** were promised to stay until saved or dropped.
   Migration 0076 restarts their 7 days at the release, so none goes on the first purge.
+  A rollback changes nothing, and a second run of it starts the 7 days again, never
+  shortens them. v10's notice says so in one line.
 - **Order:** agreement v10 (D126) carries the sentence. This ships with it, never before:
   v9 says asset drafts are kept.
 

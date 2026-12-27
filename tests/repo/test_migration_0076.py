@@ -1,10 +1,12 @@
 """Migration 0076 (D127) gives asset drafts made before the release their full 7 days: on a
-copy of the test database, a month-old draft outlives the next purge and goes a week later."""
+copy of the test database, a month-old draft outlives the next purge and goes a week later,
+also when the release was rolled back and deployed again."""
 
 import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
@@ -41,8 +43,9 @@ async def _asset_drafts_purged(database: str, at: datetime) -> int:
         await engine.dispose()
 
 
+@pytest.mark.parametrize("deploys", [1, 2], ids=["first deploy", "again after a rollback"])
 def test_0076_gives_a_draft_from_before_it_seven_days_from_the_release(
-    template_database: str,
+    template_database: str, deploys: int
 ) -> None:
     name = f"ava_0076_{uuid.uuid4().hex[:8]}"
     create = f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner'
@@ -54,6 +57,9 @@ def test_0076_gives_a_draft_from_before_it_seven_days_from_the_release(
         command.downgrade(config, "0075")
         asyncio.run(_seed(name))
         command.upgrade(config, "0076")
+        for _ in range(deploys - 1):
+            command.downgrade(config, "0075")
+            command.upgrade(config, "0076")
         assert asyncio.run(_asset_drafts_purged(name, released_at + timedelta(days=1))) == 0
         week_later = released_at + DRAFT_RETENTION + timedelta(hours=1)
         assert asyncio.run(_asset_drafts_purged(name, week_later)) == 1

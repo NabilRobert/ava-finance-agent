@@ -26,4 +26,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Nothing to undo: the version before never reads a draft's `created_at`."""
+    """Nothing to undo: the version before never deletes an asset draft or reads its
+    `created_at`. Upgrading again starts the 7 days again, so they never get shorter."""
