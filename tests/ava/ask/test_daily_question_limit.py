@@ -64,6 +64,16 @@ async def test_small_talk_uses_none_of_the_day_s_questions(databases: Databases)
     assert questions == [200, 200]
 
 
+async def test_plain_questions_count_towards_the_day_s_questions(databases: Databases) -> None:
+    """Code answers them with no model (D125), but they are questions all the same."""
+    me = await add_person(databases.app)
+    async with ava_client(databases.app, _two_a_day()) as client:
+        plain = [(await _ask(client, me, "pengeluaran bulan ini")).status_code for _ in range(2)]
+        third = await _ask(client, me, "pengeluaran bulan ini")
+    assert plain == [200, 200]
+    assert (third.status_code, third.json()["reason"]) == (429, "daily_limit")
+
+
 async def test_small_talk_past_the_day_s_limit_is_still_answered(databases: Databases) -> None:
     me = await add_person(databases.app)
     async with ava_client(databases.app, _two_a_day()) as client:

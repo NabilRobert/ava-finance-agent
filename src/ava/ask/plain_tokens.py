@@ -144,7 +144,8 @@ def _year_or_count(number: int, text: str, end: int) -> tuple[Token, int] | None
 def _number_at(text: str, start: int) -> tuple[Token, int] | None:
     """The digits at `start` as a month, year or count; None if there are none."""
     end = start
-    while end < len(text) and text[end].isdigit():
+    # isdecimal, not isdigit: "᧚" is a digit int() can't read, and failed the question.
+    while end < len(text) and text[end].isdecimal():
         end += 1
     if end == start:
         return None

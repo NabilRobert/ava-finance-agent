@@ -61,3 +61,8 @@ def test_an_own_category_named_like_a_built_in_stays_that_category() -> None:
 
 def test_an_empty_own_category_name_is_ignored() -> None:
     assert tokens_of("sisa", lexicon_with(["  "])) == [Token("measure", "left")]
+
+
+def test_a_digit_int_cannot_read_is_an_unknown_word_not_a_crash() -> None:
+    new_tai_lue_digit_one = "\u19da"  # str.isdigit() is True, int() raises
+    assert tokens_of(f"top {new_tai_lue_digit_one}") is None

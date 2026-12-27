@@ -185,6 +185,7 @@ async def test_a_month_with_nothing_noted_says_so(databases: Databases) -> None:
 
     assert asked.text == "Belum ada pengeluaran yang dicatat untuk 1\u201330 November 2025."
     assert asked.model_calls == []
+    assert asked.done["is_grounded"] is True  # nothing found, nothing to cite
 
 
 async def test_a_question_with_one_unknown_word_goes_to_the_agent(databases: Databases) -> None:
