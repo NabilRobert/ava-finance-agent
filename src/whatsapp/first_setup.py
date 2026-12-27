@@ -74,6 +74,12 @@ def start_setup(context: ChatContext, user_id: str, language: Language) -> str:
     return question_text(question)
 
 
+def is_setting_up(context: ChatContext, user_id: str) -> bool:
+    """Whether this person's first setup has a question open (not a settings change)."""
+    question = context.state.setup_of(user_id)
+    return question is not None and not question.current
+
+
 async def reply_in_setup(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None
 ) -> list[str] | None:
