@@ -82,11 +82,13 @@ const steps = computed(() => firstSteps())
                 <span class="text-[15px] font-semibold md:text-base">{{ step.title }}</span>
                 <span class="text-[13px] text-muted italic md:text-sm">{{ step.example }}</span>
               </span>
+              <!-- The first step's chip sits at the row's right edge and breathes (grows 3.5%):
+                   it grows from that edge, so at its largest it never passes the row (bug 146). -->
               <span
                 class="font-bold whitespace-nowrap"
                 :class="
                   index === 0
-                    ? 'rounded-xl bg-plum px-3 py-[7px] text-[13px] text-on-accent motion-safe:max-md:animate-[dc-breathe_3.2s_ease-in-out_infinite] md:bg-transparent md:p-0 md:text-[15px] md:text-plum-ink'
+                    ? 'rounded-xl bg-plum px-3 py-[7px] text-[13px] text-on-accent max-md:origin-right motion-safe:max-md:animate-[dc-breathe_3.2s_ease-in-out_infinite] md:bg-transparent md:p-0 md:text-[15px] md:text-plum-ink'
                     : 'text-sm text-plum-ink md:text-[15px]'
                 "
                 >{{ step.action }}</span
