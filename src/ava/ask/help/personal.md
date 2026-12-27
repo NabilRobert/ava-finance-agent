@@ -28,5 +28,6 @@ about are the easiest savings to find.
 
 ## Deleting your data
 You can ask to delete everything Yosan keeps about you. Yosan stops using it at
-once, you can change your mind for 3 days, and after that it is gone,
-backups included.
+once, you can change your mind for 3 days, and after that it is deleted from
+Yosan. Encrypted backups made before then may hold a copy for up to 7 days, and
+only the operator can open them.

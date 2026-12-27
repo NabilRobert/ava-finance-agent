@@ -7,7 +7,8 @@ and its answer, an `entry` and its draft card (or the note saying why there's no
 a `topic` marker that starts Ava's memory afresh.
 
 The text lives only in `sealed_body`, sealed with the person's own data key (D18), so
-deleting them makes every copy unreadable, backups included. Rows go with the person or
+deleting them makes every copy in Ava unreadable (a backup keeps the key until it expires
+within 7 days, D121). Rows go with the person or
 the business (the foreign keys cascade) and after 90 days (src/ava/ask/chat.py). Content
 only: nothing here reaches the metadata or the pipeline.
 
