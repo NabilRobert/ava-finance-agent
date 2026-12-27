@@ -75,6 +75,16 @@ draft's category was the model's guess:
 - A phrase may sit in one category only. Loading fails otherwise, naming both, and
   `tests/ava/parsing/test_starter_words.py` checks it.
 - A name longer than 40 characters is not learned as a whole, only by its words.
+- "A different kept name" means a different name, not another save. Saving, resending or
+  editing one entry writes the same row again, so it never counts twice. Editing a saved
+  entry teaches only through "Ingat untuk", which is a correction.
+- Deleting an entry leaves what it taught, as corrections always have. Deleting the
+  person or business deletes all of it.
+- A rollback is safe: both new columns have a server default and the upsert's key is
+  unchanged, so the version before still saves corrections and drafts
+  (`tests/repo/test_migration_0075.py`). One gap: that version's correction of a word
+  already learned from a guess keeps `taught_by = 'guess'`. It still files the name, but
+  doesn't count toward the shared words.
 - Japanese names were never learned before, because `words_of` read only a to z. They are
   now, one run of Japanese letters being one word.
 - Migration 0075 gave every existing taught word `taught_by = 'correction'`. Drafts
@@ -86,8 +96,8 @@ draft's category was the model's guess:
 |---|---|---|
 | Before, 40 names per language | id 19, en 4, ja 0 | |
 | Practice set, id (115 scored) | 115 (100%) | 0 |
-| Practice set, en (115 scored) | 113 (98.3%) | 0 |
-| Practice set, ja (115 scored) | 113 (98.3%) | 0 |
+| Practice set, en (115 scored) | 112 (97.4%) | 0 |
+| Practice set, ja (115 scored) | 115 (100%) | 0 |
 
 The words were written with the practice set in view, so the sealed set, which the bug
 hunter scores, is the honest number. The bar is 85% placed and at most 2% wrong per

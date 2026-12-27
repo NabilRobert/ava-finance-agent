@@ -4936,8 +4936,11 @@ time, even after the person kept the guess.
 - **Shared words (amends D81)** count corrections only. Three people keeping one wrong
   guess would otherwise share the model's mistake.
 - **Migration 0075** adds `category_words.taught_by` (existing rows are corrections) and
-  `entry_drafts.is_category_guessed`. Deleting a person or business deletes all their
-  taught words, as before.
+  `entry_drafts.is_category_guessed`, both with a server default, so the version before
+  still saves after a rollback. Deleting a person or business deletes all their taught
+  words, as before; deleting an entry leaves what it taught, as with corrections.
+- **Two different names, not two saves:** a word is learned from guesses only when two
+  different kept names agree. Saving, resending or editing one entry rewrites one row.
 - **Kept as they were:** income words, command words and NOT_A_TRANSACTION.
   - The holdings reader's own-kind check now uses the new lists; its holdout stays 50 of
     50.
@@ -4946,7 +4949,7 @@ time, even after the person kept the guess.
 
 **Measured.**
 - Practice set, 115 scored names per language: placed without the model id 100%, en
-  98.3%, ja 98.3%; wrong 0 in each.
+  97.4%, ja 100%; wrong 0 in each.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
 
