@@ -14,8 +14,10 @@ owner stopped hearing of the intruder. So when such an account already has a Wha
 
 Nothing else moves such an account: the web refuses to disconnect a person's only chat
 (confirm.py: disconnect), so "disconnect, then connect" is no way round. Someone who lost
-the old phone asks the operator. Someone with Telegram is told there of every change and
-connects at the "YA" as before, and so does an account's first WhatsApp.
+the old phone asks the operator. Someone with Telegram connects at the "YA" as before, and
+is told there at once of every WhatsApp connected or replaced, with a "Not me" that
+disconnects it (bug 138d: owner_telegram.py). An account's first WhatsApp connects at the
+"YA" too. An account with a WhatsApp gets no Telegram (bug 138c: signin/chat_connect.py).
 
 Both steps are kept in the database, so a restart between them changes nothing. A new code
 drops a waiting move (connect.py: create_connect_code).

@@ -24,6 +24,10 @@ class SigninLines:
     email_notice: str  # {browser} {time}: an email was added or changed on the web (bug 138b)
     email_not_me: str  # under an email notice: removes it and its password, signs out
     email_undone: str  # the answer after that button, or WhatsApp's "bukan saya"
+    whatsapp_notice: str  # a WhatsApp was connected or replaced, whoever did it (bug 138d)
+    whatsapp_not_me: str  # under it: disconnects that WhatsApp and signs out everywhere
+    whatsapp_undone: str  # the answer after that button
+    whatsapp_already_gone: str  # that WhatsApp went since: the one connected now stays
     signed_out: str  # the notice after "Not me"
     browser_on_system: str  # {browser} {system}
     unknown_browser: str
@@ -50,6 +54,19 @@ EN = SigninLines(
     email_undone=(
         "Done: that email and its password are removed, and every browser is signed out. "
         "Your chat with Yosan still works."
+    ),
+    whatsapp_notice=(
+        "A WhatsApp was just connected to your Yosan account. Not you? Tap the button below: "
+        "it disconnects that WhatsApp and signs out every browser."
+    ),
+    whatsapp_not_me="Not me: disconnect that WhatsApp",
+    whatsapp_undone=(
+        "Done: that WhatsApp is disconnected and every browser is signed out. "
+        "Send /web here to sign in yourself."
+    ),
+    whatsapp_already_gone=(
+        "That WhatsApp isn't connected any more, so the one connected now stays. "
+        "Every browser is signed out."
     ),
     signed_out=(
         "Signed out everywhere: every browser has to sign in again. "
@@ -83,6 +100,19 @@ ID = SigninLines(
         "Selesai: email itu dan kata sandinya sudah dihapus, dan semua browser sudah keluar. "
         "Chat-mu dengan Yosan tetap jalan."
     ),
+    whatsapp_notice=(
+        "Sebuah WhatsApp baru saja terhubung ke akun Yosan kamu. Bukan kamu? Ketuk tombol di "
+        "bawah: WhatsApp itu diputus dan semua browser dikeluarkan."
+    ),
+    whatsapp_not_me="Bukan saya: putuskan WhatsApp itu",
+    whatsapp_undone=(
+        "Selesai: WhatsApp itu diputus dan semua browser dikeluarkan. "
+        "Kirim /web di sini untuk masuk sendiri."
+    ),
+    whatsapp_already_gone=(
+        "WhatsApp itu sudah tidak terhubung, jadi WhatsApp yang terhubung sekarang tetap. "
+        "Semua browser sudah dikeluarkan."
+    ),
     signed_out=(
         "Sudah keluar di semua perangkat: setiap browser harus masuk lagi. "
         "Kirim /web di sini untuk masuk sendiri."
@@ -115,6 +145,19 @@ JA = SigninLines(
     email_undone=(
         "そのメールアドレスとパスワードを削除し、すべてのブラウザをログアウトしました。"
         "Yosan とのチャットはそのまま使えます。"
+    ),
+    whatsapp_notice=(
+        "YosanアカウントにWhatsAppが接続されました。心当たりがなければ下のボタンをタップしてください。"
+        "そのWhatsAppの接続を解除し、すべてのブラウザからログアウトします。"
+    ),
+    whatsapp_not_me="自分ではない：そのWhatsAppを解除",
+    whatsapp_undone=(
+        "完了：そのWhatsAppの接続を解除し、すべてのブラウザからログアウトしました。"
+        "自分でサインインするには、ここで /web を送ってください。"
+    ),
+    whatsapp_already_gone=(
+        "そのWhatsAppはもう接続されていないため、今接続されているWhatsAppはそのままです。"
+        "すべてのブラウザからログアウトしました。"
     ),
     signed_out=(
         "すべての端末からログアウトしました。どのブラウザも再ログインが必要です。"

@@ -11,6 +11,7 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import Final
 
 import httpx
@@ -35,6 +36,7 @@ from whatsapp import webhook
 from whatsapp.admin_notice import NewcomerNotice, newcomer_notice_from
 from whatsapp.ban_watch import BanWatch, session_check
 from whatsapp.context import ChatContext
+from whatsapp.owner_notice import OwnerNotice, owner_notice_from
 from whatsapp.settings import CheckedSettings, WhatsAppSettings
 from whatsapp.startup_rekey import rekey_at_startup
 from whatsapp.waha import WahaGateway
@@ -87,15 +89,24 @@ def main() -> None:
     """Without this, Typer makes a lone command the root, and `ava-whatsapp run` fails."""
 
 
+@dataclass(frozen=True)
+class TelegramNotices:
+    """What the service sends to Telegram: the admin's newcomer notice (D89) and the owner's
+    notice that a WhatsApp joined (bug 138d). Tests pass recorders."""
+
+    newcomers: NewcomerNotice
+    owners: OwnerNotice
+
+
 def create_whatsapp_app(
     settings: CheckedSettings,
     waha_transport: httpx.AsyncBaseTransport | None = None,
     ava_transport: httpx.AsyncBaseTransport | None = None,
     alerts: Alerts | None = None,
-    newcomers: NewcomerNotice | None = None,
+    notices: TelegramNotices | None = None,
 ) -> FastAPI:
-    """The app. Tests pass stand-ins for WAHA, Ava, the alerts and the admin's newcomer
-    notice, so none is needed."""
+    """The app. Tests pass stand-ins for WAHA, Ava, the alerts and the Telegram notices, so
+    none is needed."""
     waha_http = httpx.AsyncClient(transport=waha_transport, timeout=WAHA_TIMEOUT_SECONDS)
     ava_http = httpx.AsyncClient(
         transport=ava_transport,
@@ -112,11 +123,15 @@ def create_whatsapp_app(
         MAX_FILE_BYTES,  # Ava's own limit for a receipt
     )
     pipeline_settings = PipelineSettings()
+    notices = notices or TelegramNotices(
+        newcomer_notice_from(pipeline_settings), owner_notice_from(pipeline_settings)
+    )
     context = ChatContext(
         AvaClient(ava_http, settings.caller_key, "whatsapp"),
         gateway,
         settings.web_url,
-        newcomers=newcomers or newcomer_notice_from(pipeline_settings),
+        newcomers=notices.newcomers,
+        owners=notices.owners,
         is_web_signup_on=settings.is_web_signup_on,
         is_reports_on=settings.is_reports_on,
     )

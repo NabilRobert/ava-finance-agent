@@ -77,6 +77,7 @@ from ava.api.signin import router as signin_router
 from ava.api.summaries import router as summaries_router
 from ava.api.terms_notice import router as terms_notice_router
 from ava.api.whatsapp import router as whatsapp_router
+from ava.api.whatsapp_not_me import router as whatsapp_not_me_router
 from ava.api.whatsapp_notices import router as whatsapp_notices_router
 from ava.api.whatsapp_rekey import router as whatsapp_rekey_router
 from ava.ask.answer import AskServices, Question, answer_stream, prepare
@@ -185,6 +186,7 @@ ROUTERS = (
     sheet_entries_router,
     whatsapp_router,
     whatsapp_notices_router,
+    whatsapp_not_me_router,
     whatsapp_rekey_router,
     reports_router,
     report_inbox_router,

@@ -23,6 +23,7 @@ from ava.whatsapp.connect import WhatsAppChat, is_on_another_account, owner_of
 from ava.whatsapp.first_chat import is_waiting_for_first_chat, let_in
 from ava.whatsapp.move import connect_chat, hold_move, needs_old_chat
 from ava.whatsapp.number_rows import is_waiting_for_lid
+from ava.whatsapp.owner_telegram import OwnerTelegram, owner_telegram
 from ava.whatsapp.terms import NOTICE_VERSION
 
 
@@ -32,6 +33,7 @@ class Connected:
 
     user_id: uuid.UUID
     is_newcomer: bool
+    owner_telegram: OwnerTelegram | None  # told there at once (138d); None: no Telegram
 
 
 @dataclass(frozen=True)
@@ -79,7 +81,8 @@ async def confirm_connect(
     await connect_chat(connection, claimed.user_id, chat, now)
     if is_newcomer:
         await let_in(connection, claimed.user_id)
-    return Connected(claimed.user_id, is_newcomer)
+    telegram = await owner_telegram(connection, claimed.user_id, now)
+    return Connected(claimed.user_id, is_newcomer, telegram)
 
 
 async def _claimed_code(

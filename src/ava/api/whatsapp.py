@@ -41,6 +41,7 @@ from ava.api.whatsapp_models import (
     ConfirmationResponse,
     ConnectCodeResponse,
     DisconnectedResponse,
+    OwnerTelegramResponse,
     SignUpResponse,
     UnconnectedChatResponse,
     WhatsAppChatResponse,
@@ -233,7 +234,10 @@ async def confirm(request: Request, body: ChatBody) -> ConfirmationResponse:
             operator_contact=contact,
         )
     return ConfirmationResponse(
-        status="connected", user_id=connected.user_id, is_newcomer=connected.is_newcomer
+        status="connected",
+        user_id=connected.user_id,
+        is_newcomer=connected.is_newcomer,
+        owner_telegram=OwnerTelegramResponse.of(connected.owner_telegram),
     )
 
 
