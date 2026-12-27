@@ -40,6 +40,7 @@ SIDES: frozenset[Measure] = frozenset({"spending", "income"})
 LEFT_ONLY: frozenset[Measure] = frozenset({"left"})
 BIGGEST_ONLY: frozenset[Measure] = frozenset({"biggest"})
 EVERY_CATEGORY_WORDS: frozenset[Measure] = frozenset({"categories", "biggest"})
+LISTED_SHAPES: frozenset[str] = frozenset({"total", "category"})  # a list word asks entries
 DIRECTION_OF: dict[Measure, EntryDirection] = {
     "spending": EntryDirection.SPENDING,
     "income": EntryDirection.INCOME,
@@ -71,6 +72,8 @@ class _Parts:
     names_business: bool
     asks_how_much: bool
     names_money: bool
+    asks_list: bool  # "daftar", "list", 一覧: the entries themselves
+    names_total: bool  # "total", "jumlah", 合計
 
 
 def _parts_of(tokens: Sequence[Token]) -> _Parts:
@@ -88,6 +91,8 @@ def _parts_of(tokens: Sequence[Token]) -> _Parts:
         names_business=any(token.role == "business" for token in tokens),
         asks_how_much=any(token.role == "how_much" for token in tokens),
         names_money=any(token.role == "money" for token in tokens),
+        asks_list=any(token.role == "list" for token in tokens),
+        names_total=any(token.role == "total" for token in tokens),
     )
 
 
@@ -219,7 +224,7 @@ def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
     if not _fits_asker(parts, asked):
         return None
     shape = _shape(parts)
-    if shape is None:
+    if shape is None or _wants_every_entry(parts, shape):
         return None
     period = _period(parts.period_tokens, asked.today)
     if period is None and shape == "left" and not parts.period_tokens:
@@ -230,6 +235,12 @@ def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
     if read_as is None or not _sides_agree(read_as, asked):
         return None
     return read_as
+
+
+def _wants_every_entry(parts: _Parts, shape: Shape) -> bool:
+    """ "List my expenses this month": the agent lists them all, where code would show 3.
+    Not the biggest N, per category or what is left, nor a question naming a total."""
+    return parts.asks_list and shape in LISTED_SHAPES and not parts.names_total
 
 
 def _sides_agree(question: PlainQuestion, asked: Asked) -> bool:

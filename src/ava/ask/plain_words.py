@@ -178,30 +178,43 @@ HOW_MUCH: Final[tuple[str, ...]] = (
 # "total", which every measure here already is.
 FILLERS: Final[tuple[str, ...]] = (
     # Indonesian
-    "total", "totalnya", "jumlah", "jumlahnya", "aku", "saya",
+    "aku", "saya",
     "gue", "gw", "ku", "ya", "dong", "sih", "nih", "kah", "yang", "di", "untuk", "buat",
     "selama", "sejauh", "apa", "saja", "aja", "semua", "ada", "tolong", "coba", "kasih",
-    "tau", "tahu", "mau tau", "mau tahu", "minta", "sudah", "udah", "udh", "daftar",
-    "rincian", "pada", "dalam", "ke", "bulan", "ongkos", "sepanjang", "keseluruhan", "deh",
-    "kak",
+    "tau", "tahu", "mau tau", "mau tahu", "minta", "sudah", "udah", "udh", "pada",
+    "dalam", "ke", "bulan", "ongkos", "sepanjang", "deh", "kak",
     # English
     "how", "what", "whats", "what's", "is", "are", "my", "i", "did", "do", "the", "a",
-    "so far", "in", "on", "for", "during", "show", "me", "tell", "list", "give", "please",
-    "pls", "all", "of", "amount", "sum", "overall", "thing", "it", "it's", "i've", "ive",
-    "total's", "can you tell me", "can you show me", "could you tell me",
-    "could you show me", "can you give me", "what was my", "what were my", "what was the",
-    "what were the",
+    "so far", "in", "on", "for", "during", "show", "me", "tell", "give", "please",
+    "pls", "all", "of", "amount", "thing", "it", "it's", "i've", "ive", "can you tell me",
+    "can you show me", "could you tell me", "could you show me", "can you give me",
+    "what was my", "what were my", "what was the", "what were the",
     # Japanese: particles and set phrases, matched anywhere
-    "合計", "総額", "金額", "の", "は", "を", "に", "で", "が", "か", "ね",
-    "よ", "私", "僕", "俺", "今まで", "これまで", "今日まで", "教えて", "ください", "見せて",
-    "です", "でした", "全部", "全体", "何円", "分", "って", "どの", "もの", "トータル",
-    "ごうけい", "だった", "ですか", "知りたい", "お願い", "お願いします", "ちょうだい",
+    "金額", "の", "は", "を", "に", "で", "が", "か", "ね",
+    "よ", "私", "僕", "俺", "今まで", "これまで", "今日まで", "教えて", "ください",
+    "です", "でした", "全部", "全体", "何円", "分", "って", "どの", "もの", "だった", "ですか",
+    "知りたい", "お願い", "お願いします", "ちょうだい",
     # Out (bug 156), as each can change what is asked: can, could, may and mau (what one
     # could or will spend); have, has, been, was, were ("was I paid", "what do I have");
     # until, up to, sampai, dari and まで (a span, not one period); あと and masih (what is
     # still to come; あと is read as "left"); you; します (a plan); 円 ("in yen"). Their safe
     # uses come back as whole phrases ("can you tell me", "what were my", "have i spent",
     # "今日まで"); "what was i paid" has none of them.
+)  # fmt: skip
+
+# Words asking for the entries themselves: today the agent lists them all, where code
+# would give a total and the 3 biggest. No answer, unless the question is the biggest N,
+# per category or what is left, or names a total ("show me my total spending").
+LIST_WORDS: Final[tuple[str, ...]] = (
+    "list", "show all", "show me my", "daftar", "rincian", "apa saja", "apa aja", "一覧",
+    "明細", "見せて",
+)  # fmt: skip
+
+# Words naming a total: nothing to read on their own, but they keep a list word's question
+# with code, since a total is what it asks.
+TOTAL_WORDS: Final[tuple[str, ...]] = (
+    "total", "totalnya", "total's", "jumlah", "jumlahnya", "keseluruhan", "sum", "overall",
+    "合計", "総額", "トータル", "ごうけい",
 )  # fmt: skip
 
 # Money words name no measure: "berapa uangku bulan ini" asks what is left or owned, not

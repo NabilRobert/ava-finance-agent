@@ -23,7 +23,7 @@ JAPANESE_YEAR = "年"
 
 type Role = Literal[
     "measure", "period", "month", "year", "count", "category", "category_word", "business",
-    "how_much", "money", "filler", "ambiguous",
+    "how_much", "money", "list", "total", "filler", "ambiguous",
 ]  # fmt: skip
 
 
@@ -55,6 +55,8 @@ def _static_lexicon() -> Lexicon:
     lexicon.update({phrase: Token("business") for phrase in words.BUSINESS_WORDS})
     lexicon.update({phrase: Token("how_much") for phrase in words.HOW_MUCH})
     lexicon.update({phrase: Token("money") for phrase in words.MONEY_WORDS})
+    lexicon.update({phrase: Token("list") for phrase in words.LIST_WORDS})
+    lexicon.update({phrase: Token("total") for phrase in words.TOTAL_WORDS})
     lexicon.update({phrase: Token("ambiguous") for phrase in words.AMBIGUOUS})
     lexicon.update({phrase: Token("filler") for phrase in words.FILLERS})
     return lexicon

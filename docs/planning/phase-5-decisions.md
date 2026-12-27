@@ -5318,6 +5318,14 @@ Examples: "how much can I spend" (a plan), "until last month" (a span), "was I p
   - Simple questions taken were unchanged after the safe phrases came back: practice
     en 100%, id 96%, ja 94%; dev en 21 of 23; none read wrongly in any set.
 
+**A list goes to the agent.** "Daftar tagihan januari", "list my expenses this month",
+"rincian pengeluaran minggu ini" or 今月の支出を見せて ask for the entries themselves. The
+agent lists them all, where code would give a total and the 3 biggest. So list, "show all",
+"show me my", daftar, rincian, "apa saja", "apa aja", 一覧, 明細 and 見せて send the question to
+the agent, unless it asks for the biggest N, per category or what is left, or names a total
+("show me my total spending", 合計). Spec tests: `tests/ava/ask/test_plain_list_words.py`.
+Simple questions taken were unchanged.
+
 ## D126: Agreement v10 says asset drafts go after 7 days and kept guesses teach (amends D121) (settled 2026-12-27)
 
 **Why.** Two of v9's sentences stop being true in 1.2. D127 purges asset drafts after 7
