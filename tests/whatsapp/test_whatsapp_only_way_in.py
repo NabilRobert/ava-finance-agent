@@ -61,12 +61,13 @@ async def test_with_telegram_whatsapp_can_be_disconnected(databases: Databases) 
         assert (await _disconnect(chat.ava, user_id)).status_code == 200
 
 
-async def test_with_an_email_whatsapp_can_be_disconnected(databases: Databases) -> None:
+async def test_with_an_email_but_no_telegram_whatsapp_still_stays(databases: Databases) -> None:
+    """Their only chat: it can only move, with its own say-so (bug 138)."""
     user_id, _ = await connected_person(databases.app, telegram_user_id=None)
     await add_email(databases.app, user_id, EMAIL)
     async with talk(databases.app) as chat:
         assert not await _is_only_way_in(chat.ava, user_id)
-        assert (await _disconnect(chat.ava, user_id)).status_code == 200
+        assert (await _disconnect(chat.ava, user_id)).status_code == 409
 
 
 async def test_removing_the_email_and_whatsapp_at_once_leaves_one_way_in(
@@ -85,10 +86,9 @@ async def test_removing_the_email_and_whatsapp_at_once_leaves_one_way_in(
 
 
 async def test_refusing_to_remove_the_only_email_keeps_it(databases: Databases) -> None:
-    user_id, _ = await connected_person(databases.app, telegram_user_id=None)
+    user_id = await ready_person(databases.app, telegram_user_id=None)
     await add_email(databases.app, user_id, EMAIL)
     async with talk(databases.app) as chat:
-        await _disconnect(chat.ava, user_id)
         refused = await chat.ava.delete(f"/v1/people/{user_id}/email", headers=headers())
     assert refused.status_code == 409
     assert await _has_a_way_in(databases, user_id)
@@ -98,8 +98,10 @@ async def test_a_new_number_takes_over_from_the_old_one(databases: Databases) ->
     user_id, old_lid = await connected_person(databases.app, telegram_user_id=None)
     new = new_lid()
     async with talk(databases.app) as chat:
-        await chat.say(new, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        code = await chat.new_code(user_id)
+        await chat.say(new, f"HUBUNGKAN {code}")
         await chat.say(new, "ya")
+        await chat.say(old_lid, f"HUBUNGKAN {code}")  # the old number's say-so (bug 138)
         from_the_new = await chat.say(new, "kopi 35rb")
         from_the_old = await chat.say(old_lid, "halo")
     assert "Rp35.000" in from_the_new[-1]

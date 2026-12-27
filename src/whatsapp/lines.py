@@ -39,6 +39,10 @@ class WhatsAppLines:
     connect_taken: str
     too_many_codes: str
     connected: str
+    # A "YA" that would replace the WhatsApp of someone with no Telegram (bug 138): {connect}
+    # is the connect word; {contact} is " (<operator contact>)", or nothing when none is set.
+    move_held: str
+    moved: str  # to the old chat, whose code finished the move
     # The web's one-time link (D118): {link} {web}. Its code comes as the next message.
     signin_link: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
@@ -81,6 +85,16 @@ ID: Final = WhatsAppLines(
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
+    move_held=(
+        "Hampir selesai. Akun ini sudah terhubung ke WhatsApp lain, jadi WhatsApp itu harus "
+        "setuju dulu: kirim pesan yang sama (*{connect}* dan kodenya) dari WhatsApp yang "
+        "terhubung sekarang, sebelum kodenya habis. Setelah itu Yosan menjawab di sini.\n"
+        "Nomor lama sudah tidak ada? Minta bantuan pengelola Yosan{contact}."
+    ),
+    moved=(
+        "Selesai: akunmu pindah ke WhatsApp yang lebih dulu mengirim kode ini. Chat ini tidak "
+        "terhubung lagi ke akunmu."
+    ),
     signin_link=(
         "Ini tautan masuk ke Yosan di web. Buka tautannya, lalu isi kode di pesan berikutnya. "
         "Keduanya berlaku sekali, selama 5 menit. Jangan bagikan ke siapa pun: dengan keduanya, "
@@ -136,6 +150,16 @@ EN: Final = WhatsAppLines(
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
+    move_held=(
+        "Almost done. This account already has another WhatsApp, so that WhatsApp has to agree "
+        "first: send the same message (*{connect}* and the code) from the WhatsApp connected "
+        "now, before the code runs out. Then Yosan answers here.\n"
+        "Lost the old number? Ask Yosan's operator for help{contact}."
+    ),
+    moved=(
+        "Done: your account moved to the WhatsApp that sent this code first. This chat no "
+        "longer reaches your account."
+    ),
     signin_link=(
         "Here's your sign-in link for Yosan on the web. Open it, then type the code in the next "
         "message. Both work once, for 5 minutes. Don't share them: with both, someone else can "
@@ -196,6 +220,16 @@ JA: Final = WhatsAppLines(
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
+    move_held=(
+        "あと少しです。このアカウントには別のWhatsAppがつながっているため、先にそのWhatsAppの"
+        "同意が必要です。今つながっているWhatsAppから、同じメッセージ（*{connect}* とコード）を"
+        "コードの期限内に送ってください。そのあと、Yosanはこちらで返信します。\n"
+        "前の番号がもう使えない場合は、Yosanの運営者に相談してください{contact}。"
+    ),
+    moved=(
+        "完了しました。アカウントは、このコードを先に送ったWhatsAppに移りました。"
+        "このチャットはもうアカウントにつながっていません。"
+    ),
     signin_link=(
         "Yosan ウェブ版のサインインリンクです。リンクを開いて、次のメッセージのコードを入力して"
         "ください。どちらも1回だけ、5分間有効です。両方を知っている人はあなたとしてサインイン"

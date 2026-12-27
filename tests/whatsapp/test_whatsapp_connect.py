@@ -22,7 +22,7 @@ from ava.whatsapp.connect import (
 )
 
 from ..conftest import Databases
-from ..support.ava_client import ava_client, headers
+from ..support.ava_client import OPERATOR_CONTACT, ava_client, headers
 from ..support.whatsapp_people import connect_directly, ready_person, set_status, whatsapp_id_of
 
 # Any 32 bytes: these tests make and claim codes themselves, past the API.
@@ -88,6 +88,8 @@ async def test_no_code_while_whatsapp_is_off(databases: Databases) -> None:
         state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
     assert response.status_code == 404
     nothing = {"chat_link": None, "connected_at": None, "is_only_way_in": False}
+    nothing |= {"is_only_chat": False, "is_move_waiting": False}
+    nothing |= {"operator_contact": OPERATOR_CONTACT}
     assert state == {"is_on": False, **nothing}
 
 
@@ -133,6 +135,7 @@ async def test_ya_connects_the_chat_and_the_page_sees_it(
         "status": "connected",
         "user_id": str(user_id),
         "is_newcomer": False,  # already in: only a waiting web sign-up is a newcomer (D87)
+        "operator_contact": None,  # only a held move names whom to ask (bug 138)
     }
     assert await _owner(ava) == str(user_id)
     assert state["connected_at"] is not None

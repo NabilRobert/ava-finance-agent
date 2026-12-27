@@ -21,7 +21,7 @@ class NumberRowsJson(TypedDict):
 
 # Ava's RekeyOutcome, by name.
 RekeyOutcomeName = Literal["rekeyed", "no_lid", "taken", "shared_lid", "lookup_failed"]
-ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "blocked"]
+ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "moved", "blocked"]
 SignUpStatusName = Literal["joined", "known", "taken", "no_lid", "blocked"]
 
 
@@ -64,6 +64,9 @@ class WhatsAppConnectionJson(TypedDict):
     chat_link: str | None  # wa.me/<number> with nothing typed; None while WhatsApp is off
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
     is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
+    is_only_chat: bool  # connected, with no Telegram: it only moves, never disconnects (bug 138)
+    is_move_waiting: bool  # a new chat said YA: the WhatsApp connected now has to send the code
+    operator_contact: str | None  # whom to ask after losing the old number; None: not set
 
 
 class ClaimJson(AnsweredJson):
@@ -76,8 +79,10 @@ class ClaimJson(AnsweredJson):
 class ConfirmationJson(AnsweredJson):
     """The chat is connected to the account that made the code (Ava's ConfirmationResponse)."""
 
-    status: Literal["connected"]
+    # move_held: the account's WhatsApp has to send the same code first (bug 138)
+    status: Literal["connected", "move_held"]
     user_id: str
+    operator_contact: str | None  # move_held only: whom to ask after losing the old number
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
 
 

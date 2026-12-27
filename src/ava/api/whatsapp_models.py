@@ -45,6 +45,10 @@ class WhatsAppConnectionResponse(WhatsAppChatResponse):
 
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
     is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
+    # Connected, with no Telegram: their only chat, which only moves (bug 138, move.py).
+    is_only_chat: bool
+    is_move_waiting: bool  # a new chat said YA: the WhatsApp connected now has to send the code
+    operator_contact: str | None  # whom to ask after losing the old number; None: not set
 
 
 class DisconnectedResponse(BaseModel):
@@ -61,11 +65,15 @@ class ClaimResponse(BaseModel):
 
 
 class ConfirmationResponse(BaseModel):
-    """The chat that claimed a code is connected to its account."""
+    """The chat that claimed a code is connected to its account, or (`move_held`) waits for
+    the account's WhatsApp to send the same code (bug 138)."""
 
-    status: Literal["connected"] = "connected"
+    status: Literal["connected", "move_held"]
     user_id: uuid.UUID
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
+    # Whom to ask, for someone who lost the old number: the operator the agreement names.
+    # None: connected, or no operator is set.
+    operator_contact: str | None = None
 
 
 class UnconnectedChatResponse(BaseModel):

@@ -37,9 +37,11 @@ flowchart LR
    bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
    greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
    **Disconnecting and changing number** (D118). Account's row disconnects it
-   (`src/ava/whatsapp/confirm.py: disconnect`), unless the person has no Telegram and no
-   email: then Ava answers 409 and the row offers Change number, a new code sent from the
-   new phone, whose "YA" takes the old number's place.
+   (`src/ava/whatsapp/confirm.py: disconnect`), unless the person has no Telegram: then Ava
+   answers 409 and the row offers Change number. A new code goes from the new phone, whose
+   "YA" only holds the move (`confirm_connect` returns `MoveHeld`, the chat hears
+   `move_held`); the WhatsApp connected now sends the same code, and `move.py: finish_move`
+   lets the new number take over (bug 138). The row says so while `is_move_waiting`.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once: `_reply_to` marks it seen before

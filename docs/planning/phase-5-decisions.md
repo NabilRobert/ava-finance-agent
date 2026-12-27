@@ -4648,8 +4648,7 @@ have shut the person out of their own data for good. Ava refuses it (409), as it
 refuses to remove the only email.
 
 - Both removals lock the person's row, so doing them at the same moment can't take both.
-- Account says why and offers **Change number** instead: the same connect code, sent from the
-  new number, which takes the old one's place at "YA".
+- Account says why and offers **Change number** instead (below).
 
 **What the pages say.** For someone whose only chat is WhatsApp (`/api/me:
 has_only_whatsapp`), Account, More and an empty Home name WhatsApp. The daily summary shows
@@ -4658,11 +4657,28 @@ time either. The reminder before holdings are deleted is promised only to people
 Telegram, because only the bot sends it. A dead link doesn't say which chat it came from, so
 its page names neither and offers both.
 
-**The risk accepted.** A web session can change the number. Someone who gets into a person's
-session could move the account to their own WhatsApp, and the person's chat would become a
-stranger's. It was already so for anyone who connects WhatsApp from the web. What stands
-against it is the sign-in notice with "bukan saya", the 5-minute code, and not sharing the
-two messages.
+**Changing number needs the old number's say-so (bug 138).** A web session alone could move
+an account to another WhatsApp: the queued sign-in notice then went to the new number, and
+the owner's "bukan saya" reached nothing. Someone with no Telegram hears every notice on
+WhatsApp, so for them a new number never takes over by itself (`ava/whatsapp/move.py`):
+
+- The new number sends the code and "YA" as ever, but its "YA" only holds the move
+  (`whatsapp_connect_codes.move_held_at`, migration 0073). It is told to send the same message
+  from the WhatsApp connected now, before the code runs out.
+- That WhatsApp sends it, and only then does the new number take over; it hears "moved". Its
+  own "bukan saya" works meanwhile, since it is still the account's chat.
+- An email doesn't change this, since an intruder could add one first. Nor does the web: it
+  refuses to disconnect the only chat of someone with no Telegram (409, `is_only_chat`), so
+  "disconnect, then connect" is no way round. HUBUNGKAN from the new number is the same path.
+- A new code drops a waiting move; a used or run-out code moves nothing; a blocked account
+  or one being deleted never moves. Both steps are kept in the database, so a restart in
+  between changes nothing.
+- Someone who lost the old phone is told to ask the operator, with the agreement's contact.
+- The account's first WhatsApp, and anyone with Telegram (told there of every change),
+  connect at "YA" as before.
+- *Not checked:* whether WhatsApp's own "Change number" keeps the chat's LID. If it does,
+  that chat stays connected and nothing needs moving, and Account could say so; it needs a
+  test on a real phone before any page promises it.
 
 **Not built.**
 - *Connecting Telegram from Account for someone with only WhatsApp.* The connect link needs an

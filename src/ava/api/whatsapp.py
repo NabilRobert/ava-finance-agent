@@ -51,7 +51,13 @@ from ava.api.whatsapp_models import (
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.request.gates import Admission
-from ava.whatsapp.confirm import Disconnected, confirm_connect, connection_of, disconnect
+from ava.whatsapp.confirm import (
+    Disconnected,
+    MoveHeld,
+    confirm_connect,
+    connection_of,
+    disconnect,
+)
 from ava.whatsapp.connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
@@ -63,12 +69,14 @@ from ava.whatsapp.connect import (
     find_chat_owner,
 )
 from ava.whatsapp.first_chat import is_waiting_for_first_chat
+from ava.whatsapp.move import finish_move, is_move_waiting
 from ava.whatsapp.people import first_message_summary, whatsapp_person
 from ava.whatsapp.signup import Signing, SignUpStatus, sign_up_chat
 
 router = APIRouter()
 NOT_FOUND = 404
 ONLY_WAY_IN = "WhatsApp is this account's only way in: add an email before disconnecting it"
+ONLY_CHAT = "WhatsApp is this account's only chat: move it to another number instead"
 GONE = 410
 SECONDS_PER_MINUTE = 60
 
@@ -153,12 +161,16 @@ async def read_chat(request: Request) -> WhatsAppChatResponse:
 async def read_connection(request: Request, user_id: uuid.UUID) -> WhatsAppConnectionResponse:
     async with state_of(request).engine.connect() as connection:
         found = await connection_of(connection, user_id)
+        is_waiting = await is_move_waiting(connection, user_id, datetime.now(UTC))
     chat = _chat(state_of(request))
     return WhatsAppConnectionResponse(
         is_on=chat.is_on,
         chat_link=chat.chat_link,
         connected_at=found.connected_at.isoformat() if found else None,
         is_only_way_in=found is not None and found.is_only_way_in,
+        is_only_chat=found is not None and found.is_only_chat,
+        is_move_waiting=is_waiting,
+        operator_contact=state_of(request).operator.contact,
     )
 
 
@@ -170,6 +182,8 @@ async def remove_connection(request: Request, user_id: uuid.UUID) -> Disconnecte
         raise HTTPException(status_code=NOT_FOUND, detail="no WhatsApp is connected")
     if outcome is Disconnected.ONLY_WAY_IN:
         raise HTTPException(status_code=409, detail=ONLY_WAY_IN)
+    if outcome is Disconnected.ONLY_CHAT:
+        raise HTTPException(status_code=409, detail=ONLY_CHAT)
     return DisconnectedResponse()
 
 
@@ -183,14 +197,17 @@ async def _is_blocked_chat(request: Request, connection: AsyncConnection, body: 
 @router.post("/v1/whatsapp/claims", response_model=ClaimResponse)
 async def claim(request: Request, body: ClaimBody) -> ClaimResponse:
     """`status` ask, unknown, taken, no_lid (WAHA knows no LID for the chat yet: nothing is
-    kept, send again later) or blocked (the service stays silent)."""
+    kept, send again later), moved (the account's own WhatsApp sent the code of a move it
+    held: the new chat took its place) or blocked (the service stays silent)."""
     state = state_of(request)
+    master_key = state.keys.master_key
+    now = datetime.now(UTC)
     async with state.engine.begin() as connection:
         if await _is_blocked_chat(request, connection, body):
             return ClaimResponse(status=ClaimStatus.BLOCKED, account=None)
-        claimed = await claim_connect_code(
-            connection, state.keys.master_key, body.code, body.chat(), datetime.now(UTC)
-        )
+        if await finish_move(connection, master_key, body.code, body.chat(), now) is not None:
+            return ClaimResponse(status=ClaimStatus.MOVED, account=None)
+        claimed = await claim_connect_code(connection, master_key, body.code, body.chat(), now)
     return ClaimResponse(status=claimed.status, account=claimed.account)
 
 
@@ -207,7 +224,17 @@ async def confirm(request: Request, body: ChatBody) -> ConfirmationResponse:
         )
     if connected is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
-    return ConfirmationResponse(user_id=connected.user_id, is_newcomer=connected.is_newcomer)
+    if isinstance(connected, MoveHeld):
+        contact = state.operator.contact
+        return ConfirmationResponse(
+            status="move_held",
+            user_id=connected.user_id,
+            is_newcomer=False,
+            operator_contact=contact,
+        )
+    return ConfirmationResponse(
+        status="connected", user_id=connected.user_id, is_newcomer=connected.is_newcomer
+    )
 
 
 @router.post("/v1/whatsapp/people", response_model=ChatPersonResponse)

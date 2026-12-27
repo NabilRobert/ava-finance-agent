@@ -140,7 +140,8 @@ async def _answer_to_a_question(
     if shown is None:
         return None
     # "setuju" too, so a chat that sent a code never opens a second account (bug hunt 112).
-    connected = await connecting.confirm_held_claim(context, sender)
+    assert typed is not None  # _accepting gives an agreement only for a typed word
+    connected = await connecting.confirm_held_claim(context, sender, Voice(typed.language))
     if connected is not None:
         return connected
     return await signing_up.accept(context, sender, shown)
@@ -170,7 +171,7 @@ async def _not_connected(
     if status == "declined":
         return []
     if typed is not None and typed.word in (Word.YES, Word.AGREE):
-        connected = await connecting.confirm_held_claim(context, sender)
+        connected = await connecting.confirm_held_claim(context, sender, Voice(typed.language))
         if connected is not None:
             return connected
     if not context.limits.strangers.may_reply(sender.whatsapp_id):

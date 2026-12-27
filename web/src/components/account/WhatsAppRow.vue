@@ -7,8 +7,10 @@
 // connected, "Open chat" beside Disconnect opens Yosan's chat (nothing typed), so nobody has to
 // save the number; it only opens a chat the person starts (W1).
 // Someone with no Telegram and no email has only WhatsApp to get in with, so Yosan refuses to
-// disconnect it (D118): the row says why and offers "Change number" instead, the same code sent
-// from the new number, which takes the old one's place when it says YA.
+// disconnect it (D118). Someone with no Telegram hears of sign-ins there, so it stays too, or
+// anyone signed in could cut them off (bug 138). The row says why and offers "Change number":
+// the same code sent from the new number, then from the one connected now, which the row says
+// once the new number's YA has landed.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
@@ -32,8 +34,12 @@ const isAsking = ref(false) // the disconnect question is open
 const isPhone = ref(false) // read when a code is made: a phone opens the link, not a QR code
 const isConnected = computed(() => Boolean(state.value?.connected_at))
 const isOnlyWayIn = computed(() => isConnected.value && state.value?.is_only_way_in === true)
+const isOnlyChat = computed(() => isConnected.value && state.value?.is_only_chat === true)
+const isMoveWaiting = computed(() => isConnected.value && state.value?.is_move_waiting === true)
+const operatorContact = computed(() => state.value?.operator_contact ?? null)
 const note = computed(() => {
   if (isOnlyWayIn.value) return 'whatsapp.onlyWayIn'
+  if (isOnlyChat.value) return 'whatsapp.onlyChat'
   return isConnected.value ? 'whatsapp.connectedNote' : 'whatsapp.note'
 })
 const chatLink = computed(() => state.value?.chat_link ?? null) // null while WhatsApp is off
@@ -104,7 +110,7 @@ onUnmounted(stopChecking)
         >{{ $t('whatsapp.openChat') }}</a
       >
       <button
-        v-if="isOnlyWayIn && !code"
+        v-if="isOnlyChat && !code"
         type="button"
         class="btn btn-sm btn-quiet"
         data-test="whatsapp-change-number"
@@ -113,7 +119,7 @@ onUnmounted(stopChecking)
         {{ $t('whatsapp.changeNumber') }}
       </button>
       <button
-        v-if="!isOnlyWayIn"
+        v-if="!isOnlyChat"
         type="button"
         class="btn btn-sm btn-quiet"
         data-test="whatsapp-disconnect"
@@ -136,6 +142,10 @@ onUnmounted(stopChecking)
         $t('whatsapp.connected')
       }}</span>
       <WhatsAppCodeCard v-if="code" :code="code" :is-phone="isPhone" />
+      <p v-if="isMoveWaiting" class="text-sm" role="status" data-test="whatsapp-move-waiting">
+        {{ $t('whatsapp.move.waiting') }}
+        {{ operatorContact ? $t('whatsapp.move.lostAsk', { contact: operatorContact }) : $t('whatsapp.move.lost') }}
+      </p>
       <ConfirmBox
         v-if="isAsking"
         :message="$t('whatsapp.disconnectQuestion')"

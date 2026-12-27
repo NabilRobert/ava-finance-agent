@@ -110,7 +110,7 @@ export async function showWhatsAppConnected(page: Page): Promise<void> {
     if (route.request().method() !== 'GET') return route.continue()
     const connectedAt = new Date().toISOString()
     const chat = { is_on: true, chat_link: 'https://wa.me/6280000000000' } // stack.py's made-up number
-    return route.fulfill({ json: { ...chat, connected_at: connectedAt, is_only_way_in: true } })
+    return route.fulfill({ json: { ...chat, connected_at: connectedAt, is_only_way_in: true, is_only_chat: true } })
   })
 }
 
