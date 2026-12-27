@@ -4891,7 +4891,7 @@ left-over question often names a period, a currency or a follow-up the router ca
 and the tool's figure gives the model the same exact number. Keeping an answer the warning
 fires on, if it was cited: it would be served again for an hour without its warning.
 
-## D123: categories from about 3,600 words in three languages, and learning kept guesses (amends D31 and D81) (settled 2026-12-27)
+## D123: categories from about 3,650 words in three languages, and learning kept guesses (amends D31 and D81) (settled 2026-12-27)
 
 **Why.** Most entries paid a model call for their category. The starter list had 97 words,
 all Indonesian, read only a to z: on 40 names per language it placed 19 Indonesian, 4
@@ -4899,7 +4899,7 @@ English and no Japanese without the model. A name the model placed was guessed a
 time, even after the person kept the guess.
 
 **What changed.**
-- **The lists are data.** About 3,600 phrases (id ~1,050, en ~1,000, ja ~1,160, brands ~380),
+- **The lists are data.** About 3,650 phrases (id ~960, en ~1,150, ja ~1,160, brands ~380),
   one file per language and category in `src/ava/parsing/category_words/`, read by
   `parsing/starter_words.py`. A phrase may be in one category only: loading fails
   otherwise. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names
@@ -4909,7 +4909,8 @@ time, even after the person kept the guess.
   - Both sides are folded: widths, case, and hiragana as katakana.
   - Latin phrases match whole words, with a plural "s" or "es". Japanese phrases match
     inside the text, with no tokenizer.
-  - The longest phrase wins, then the first in the name.
+  - The longest phrase wins, then the first in the name. When every phrase found is from
+    the English files, the last one wins instead: English names the thing last.
   - One refinement: the head is searched first, meaning the words before "di", "ke",
     "at", "to" or "for", or after Japanese の between two words. "taksi ke rumah sakit"
     is Transport, not Kesehatan.
@@ -4964,6 +4965,19 @@ time, even after the person kept the guess.
   meanings are left to the model ("sewa", "periksa", "gigi", "jamu", "pijat"). Names
   mixing two categories were measured too: 1 to 8 in 120 per set, mostly right, so they
   are not sent to the model wholesale.
+- **Sealed set 2** (hunter, on e8f2620e, 115 per language, model off): en 88.7% placed and
+  6.1% wrong (fails), id 96.5% and 1.7%, ja 95.7% and 0.0%. 5 of en's 7 wrong were traps,
+  mostly really Makan: English names the thing last ("airport sandwich"), and the matcher
+  took the longest or first phrase.
+- **Third round, English:** when every phrase found is English, the one ending last wins,
+  then the longest. Words both languages use ("laptop", "laundry", "vitamin", "karaoke")
+  moved from the id files to the en files, so an English name made of them reads in English
+  order. An Indonesian name keeps its order as long as it has one Indonesian-only word
+  ("sabun mobil" is soap). Brands don't count as English: one often comes first and is the
+  thing ("chatime brown sugar"). Also added: kitchen goods and other household words an
+  English name ends on ("mug", "cutter", "frame", "maker"). On two fresh English sets
+  written for it by agents (about 45% traps), traps went from 25% and 27% wrong to 6% and
+  5%, with ordinary names unchanged; the other sets didn't move.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
 
