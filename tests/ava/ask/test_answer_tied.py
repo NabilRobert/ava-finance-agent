@@ -122,3 +122,10 @@ def test_the_rules_say_to_quote_left_over_and_never_to_subtract() -> None:
     assert "quote left_over exactly" in RULES
     assert "Never add up or subtract amounts yourself" in RULES
     assert "sisa KPR" in RULES  # a debt's "sisa" stays a holdings question
+
+
+def test_the_rules_say_how_to_word_a_left_over() -> None:
+    # The paid run of bug 144 gave "-Rp1.000.000" bare, and "left over is spending: Rp750.000"
+    # for a month with no income, which reads as if Rp750.000 were left.
+    assert "Give it in a full sentence in the question's language, never a bare figure" in RULES
+    assert "as what was spent, never as what is left" in RULES

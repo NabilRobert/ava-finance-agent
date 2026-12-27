@@ -4634,6 +4634,15 @@ written "IDR …"; each figure is the one a right answer to the same case gave i
 run, so none would be warned about. The truth check had marked those 9 wrong only because
 it couldn't read them.
 
+**The paid run** (once, 2026-12-27, the eight cases on gpt-5.4-mini, synthetic people on a
+local test database): every case right, every figure from the tools, no answer warned about,
+$0.0462 in all (nine requests, the follow-up's earlier question too, $0.0033 to $0.0056 each;
+two model requests per answer, about 5,600 input tokens, so more than the $0.02 estimated
+from older runs). Two answers read badly though right: "-Rp1.000.000" alone, and for the month
+with no income "left over is spending: Rp750.000", as if that much were left. The rule now
+asks for a full sentence in the question's language and for the spending "as what was spent,
+never as what is left". That wording change came after the run, so it is not yet measured.
+
 **Rejected.** Making the router answer "sisa" with a fixed reply worked out in code: a
 left-over question often names a period, a currency or a follow-up the router can't read,
 and the tool's figure gives the model the same exact number. Keeping an answer the warning
