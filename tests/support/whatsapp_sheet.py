@@ -9,12 +9,11 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select, update
 
 from ava.content.sheet_tables import SheetStatus, sheet_connections
-from ava.content.tables import users
 from ava.sheet.render import render_parts
 from ava.sheet.update import Outcome, update_sheet
 
 from ..conftest import Databases
-from .ava_client import headers
+from .ava_client import admin_headers, headers
 from .sheet_api_client import SHEET_ID, SHEET_ON, connect, services_like, sheet_path
 from .sheet_fakes import FakeSheets
 from .whatsapp_assets import switch_assets_on
@@ -64,15 +63,11 @@ class SheetChat:
         return await update_sheet(self.databases.app, services, self.user_id, now, render_parts)
 
     async def set_frozen(self, is_frozen: bool) -> None:
-        values = (
-            {"frozen_at": func.now(), "frozen_reason": "asked"}
-            if is_frozen
-            else {"frozen_at": None, "frozen_reason": None}
-        )
-        async with self.databases.owner.begin() as connection:
-            await connection.execute(
-                update(users).where(users.c.user_id == self.user_id).values(**values)
-            )
+        """Paused or unpaused by the admin, as the admin page does it (D102)."""
+        path = f"/v1/admin/people/{self.user_id}/{'freeze' if is_frozen else 'unfreeze'}"
+        body = {"reason": "asked"} if is_frozen else None
+        changed = await self.chat.ava.post(path, json=body, headers=admin_headers())
+        assert changed.is_success, changed.text
 
 
 def give_google(chat: Talk, sheets: FakeSheets) -> None:

@@ -5,7 +5,9 @@ from collections.abc import AsyncGenerator
 
 import pytest
 
+from ava.sheet.google import SheetsErrorKind
 from ava.sheet.notices import lost_to_tell
+from bot.lines_id import ID as BOT_ID
 from whatsapp.sheet_lines import SHEET_LINES
 
 from ..conftest import Databases
@@ -47,6 +49,13 @@ async def test_losing_it_again_is_told_again(owner: SheetChat) -> None:
     assert LOST in await owner.say("bantuan")
 
 
+async def test_a_retry_google_did_not_answer_leaves_the_next_loss_owed(owner: SheetChat) -> None:
+    owner.sheets.fail_next(SheetsErrorKind.BUSY)
+    await owner.say("perbarui sheet")  # tried and queued again, with the old loss told
+    await owner.lose_sheet()
+    assert LOST in await owner.say("bantuan")
+
+
 async def test_a_receipt_for_an_older_loss_leaves_the_new_one_owed(owner: SheetChat) -> None:
     path = f"/v1/people/{owner.user_id}/whatsapp/notices"
     read = (await owner.chat.ava.get(path, headers=headers())).json()
@@ -77,6 +86,17 @@ async def test_while_assets_are_closed_it_waits_unmarked(
     async with talk(databases.app) as closed:
         while_closed = await closed.say(owner.lid, "bantuan")
     assert (LOST in while_closed, LOST in await owner.say("bantuan")) == (False, True)
+
+
+async def test_another_notice_told_while_assets_are_closed_does_not_mark_it(
+    databases: Databases, owner: SheetChat
+) -> None:
+    await owner.set_frozen(True)
+    await owner.say("bantuan")
+    await owner.set_frozen(False)
+    async with talk(databases.app) as closed:
+        assert BOT_ID.unfrozen in await closed.say(owner.lid, "bantuan")
+    assert LOST in await owner.say("bantuan")
 
 
 async def test_someone_with_telegram_is_told_there_instead(databases: Databases) -> None:

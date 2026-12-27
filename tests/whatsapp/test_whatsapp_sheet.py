@@ -17,6 +17,7 @@ from bot.lines_id import ID as BOT_ID
 from bot.sheet_walk_lines import WALK_LINES
 from whatsapp.lines import ID as OWN
 from whatsapp.sheet_lines import SHEET_LINES, WHATSAPP_SHEET_LINES
+from whatsapp.words import read_open_word
 
 from ..conftest import Databases
 from ..support.ava_client import headers
@@ -218,7 +219,7 @@ async def test_a_sheet_disconnected_on_the_web_meanwhile_ends_the_same(owner: Sh
 
 async def test_someone_paused_may_look_and_disconnect_but_not_update(owner: SheetChat) -> None:
     await owner.set_frozen(True)
-    [shown, *_] = await owner.say("sheet")
+    *_, shown = await owner.say("sheet")  # after the pause notice
     updated = await owner.say("perbarui sheet")
     await owner.say("sheet mati")
     ended = await owner.say("ya")
@@ -245,9 +246,9 @@ async def test_while_assets_are_closed_only_the_slash_command_is_answered(
 ) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
-        command, word = await chat.say(lid, "/sheet"), await chat.say(lid, "sheet mati")
-    assert command == [OWN.not_on_whatsapp]
-    assert word != [OWN.not_on_whatsapp]
+        assert await chat.say(lid, "/sheet") == [OWN.not_on_whatsapp]
+    for word in ("sheet", "perbarui sheet", "sheet mati"):  # read as any other message
+        assert read_open_word(word, is_assets_open=False) is None
 
 
 @pytest.mark.parametrize("text", ["beli sheet masker 20rb", "sheet masker 20rb", "bed sheet 150rb"])
