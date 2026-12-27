@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from ava.api.ledger_models import FieldChangeResponse
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.parsing.amount import Currency
+from ava.people.freeze_notices import FreezeState
 from ava.people.setup import TimeZoneCode
 from ava.reports.vocabulary import ReplyKey, ReportKind
 from ava.whatsapp.connect import ClaimStatus
@@ -131,13 +132,33 @@ class DueReplyResponse(BaseModel):
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
-class WhatsAppNoticesResponse(BaseModel):
-    """What a WhatsApp-only person is owed with their next reply, now marked told."""
+class ToldNotices(BaseModel):
+    """What one reply told, as it was read, so marking it touches nothing that came after
+    (bug 139). Sent back by the service once every message of the reply went."""
 
+    freeze_state: FreezeState | None  # the state told; None when no pause notice was sent
+    fix_ids: list[uuid.UUID]
+    report_ids: list[uuid.UUID]
+    password_changed_at: datetime | None  # the change told of; None when none was
+    signed_in_at: datetime | None  # the time "since" told of; None when none was
+    terms_version: int | None  # the changed terms told of; None when none were
+
+
+class WhatsAppNoticesResponse(BaseModel):
+    """What a WhatsApp-only person is owed with their next reply. Nothing is marked told
+    until the service sends `told` back (POST .../notices/told)."""
+
+    # Their account was paused or unpaused since they last heard (D117): how it is now.
+    # None when they know.
+    freeze_state: FreezeState | None
     fixes: list[DueFixResponse]
+    # The first web sign-in since they were last told of one (D117), on their own clock.
+    # None when nothing is owed.
+    signed_in_at: datetime | None
     # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.
     terms_notice: str | None
+    told: ToldNotices

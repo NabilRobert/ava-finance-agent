@@ -14,6 +14,7 @@ from sqlalchemy import Table, func, select
 from ava.content.tables import entry_drafts, ledger_entries, users
 from whatsapp import conversation
 from whatsapp.chat_state import ChatState
+from whatsapp.reply import Reply
 
 from ..conftest import Databases
 from ..support.whatsapp_fixtures import new_lid, new_message_id, text_event
@@ -95,12 +96,12 @@ class HandlingWatch:
         self.running = 0
         self.most_at_once = 0
 
-    async def handle(self, *_: object) -> list[str]:
+    async def handle(self, *_: object) -> Reply:
         self.running += 1
         self.most_at_once = max(self.most_at_once, self.running)
         await asyncio.sleep(HANDLING_SECONDS)
         self.running -= 1
-        return []
+        return Reply([])
 
 
 async def test_two_messages_from_one_chat_are_handled_one_after_the_other(

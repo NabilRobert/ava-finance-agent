@@ -20,9 +20,10 @@ from ava.agreement.acceptance import record_acceptance
 from ava.agreement.chat_notice import (
     LANGUAGES,
     TOLD_VERSION,
+    mark_whatsapp_notice_told,
     notice_text,
+    owed_whatsapp_notice,
     queue_whatsapp,
-    take_whatsapp_notice,
     telegram_due,
 )
 from ava.content.tables import pending_deletions, users
@@ -259,16 +260,20 @@ async def test_someone_with_both_chats_hears_on_telegram_only(
     assert await _due_ids(client) == {str(user_id)}
 
 
-async def test_the_queued_notice_is_taken_once_and_marks_them_told(databases: Databases) -> None:
+async def test_the_queued_notice_is_told_once_it_was_sent(databases: Databases) -> None:
     user_id = await _whatsapp_only(databases.app, language="en")
     async with databases.app.begin() as connection:
         await queue_whatsapp(connection)
-        first = await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL)
-        second = await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL)
+        first = await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL)
+        unsent = await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL)
+        assert first is not None
+        await mark_whatsapp_notice_told(connection, user_id, first.version)
+        sent = await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL)
         told = await connection.scalar(
             select(users.c.terms_told_version).where(users.c.user_id == user_id)
         )
-    assert (first, second, told) == (notice_text("en", DEFAULT_WEB_URL), None, TOLD_VERSION)
+    assert first == unsent  # reading alone marks nothing (bug 139)
+    assert (first.text, sent, told) == (notice_text("en", DEFAULT_WEB_URL), None, TOLD_VERSION)
 
 
 async def test_a_queued_notice_waits_while_they_are_frozen(databases: Databases) -> None:
@@ -277,16 +282,16 @@ async def test_a_queued_notice_waits_while_they_are_frozen(databases: Databases)
         await queue_whatsapp(connection)
     await _change(databases.owner, user_id, {"frozen_at": datetime.now(UTC)})
     async with databases.app.begin() as connection:
-        assert await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
+        assert await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
     await _change(databases.owner, user_id, {"frozen_at": None})
     async with databases.app.begin() as connection:
-        assert await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is not None
+        assert await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is not None
 
 
 async def test_nothing_waits_for_someone_never_queued(databases: Databases) -> None:
     user_id = await _whatsapp_only(databases.app)
     async with databases.app.begin() as connection:
-        assert await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
+        assert await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
 
 
 async def test_told_on_telegram_drops_a_notice_queued_for_whatsapp(
@@ -298,7 +303,7 @@ async def test_told_on_telegram_drops_a_notice_queued_for_whatsapp(
     await _change(databases.owner, user_id, {"telegram_user_id": 4242})
     await client.post(f"/v1/people/{user_id}/terms-notice/told", headers=headers())
     async with databases.app.begin() as connection:
-        assert await take_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
+        assert await owed_whatsapp_notice(connection, user_id, DEFAULT_WEB_URL) is None
 
 
 async def test_a_page_after_a_user_id_starts_past_it(databases: Databases) -> None:

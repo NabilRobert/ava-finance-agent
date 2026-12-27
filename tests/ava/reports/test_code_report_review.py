@@ -9,7 +9,7 @@ from collections.abc import AsyncGenerator
 
 import pytest
 
-from ava.reports.notices import DueReply, take_due_replies
+from ava.reports.notices import DueReply, owed_replies
 from ava.reports.vocabulary import ReplyKey, ReportKind
 
 from ...conftest import Databases
@@ -144,7 +144,7 @@ async def test_a_whatsapp_only_owner_hears_the_reason_with_their_next_message(
     [listed] = await reports.inbox()
     await reports.answer(listed["report_id"], "approved", REASON)
     async with reports.databases.app.begin() as connection:
-        due = await take_due_replies(connection, user_id)
+        due = (await owed_replies(connection, user_id)).replies
     assert due == [DueReply(str(listed["reference"]), ReportKind.CODE, ReplyKey.APPROVED, REASON)]
 
 

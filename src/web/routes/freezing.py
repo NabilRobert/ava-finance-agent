@@ -5,8 +5,8 @@ POST /api/admin/people/{user_id}/unfreeze   Unfreeze (admin only)
 
 Ava does the work (src/ava/api/people_list.py); this side adds the admin's own user id, so
 Ava refuses the admin's own account, and tells the person on Telegram once, in their own
-language. The admin's reason never reaches them. Someone without Telegram hears it the
-next time they write, as the refusal itself.
+language. The admin's reason never reaches them. Someone whose only chat is WhatsApp hears
+it from Ava with their next reply (src/ava/people/freeze_notices.py, D117).
 
 Registered before business.py, whose `/api/admin/people/{user_id}/{action}` would
 otherwise take these paths and refuse the action it doesn't know.

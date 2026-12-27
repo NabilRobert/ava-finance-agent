@@ -242,7 +242,7 @@ async def unfreeze(
     """Ends a Freeze: Yosan records and answers for them again, and the reason is forgotten."""
     _refuse_own_account(user_id, action)
     async with state_of(request).engine.begin() as connection:
-        change = await unfreeze_person(connection, user_id)
+        change = await unfreeze_person(connection, user_id, datetime.now(UTC))
     if change is None:
         raise HTTPException(status_code=404, detail="no frozen person with that id")
     log.info("the admin unfroze %s", user_id)
