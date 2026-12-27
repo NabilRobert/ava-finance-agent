@@ -32,7 +32,7 @@ async def _ask(databases: Databases) -> list[dict[str, object]]:
     user_id = await add_person(databases.app)
     services = services_with(_calls_a_tool_every_time())
     async with ava_client(databases.app, services) as client:
-        question = {"user_id": str(user_id), "question": "What did I pay in March?"}
+        question = {"user_id": str(user_id), "question": "What did I pay for internet in March?"}
         response = await client.post("/v1/questions", json=question, headers=headers())
     return [json.loads(line) for line in response.text.splitlines()]
 

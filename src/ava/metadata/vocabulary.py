@@ -35,10 +35,15 @@ class Route(StrEnum):
     GREETING = "greeting"  # D112: "halo", "selamat pagi", "こんにちは"
     THANKS = "thanks"  # D112: "makasih", "thank you", "ありがとう"
     NO_WORDS = "no_words"  # D112: no letter or digit at all: "?", "🙂", "..."
+    # D125: code knew every word of a common money question and answered it, no model.
+    PLAIN_QUESTION = "plain_question"
 
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
 SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
+# Answers no judge grades: small talk answers nothing (D112), and a plain question's answer
+# is code's own sentence over code's own figures, with no model to check (D125).
+UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, Route.PLAIN_QUESTION})
 
 
 class RequestKind(StrEnum):

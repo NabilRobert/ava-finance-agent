@@ -41,6 +41,7 @@ from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
+from ava.ask.plain_answer import answer_plainly
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.ask.record import AnswerEvent, conclude, failed_event, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
@@ -52,9 +53,11 @@ from ava.limits.budget import ensure_budget, ensure_fair_share
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.vocabulary import (
     SMALL_TALK_ROUTES,
+    UNJUDGED_ROUTES,
     RefusalReason,
     RequestKind,
     RequestStatus,
+    Route,
     StepKind,
 )
 from ava.metadata.writer import record_route
@@ -119,7 +122,7 @@ class PreparedAsk:
     cached: CachedAnswer | None
     ticket: Ticket | None
     earlier: Sequence[RememberedTurn] = ()
-    # A fixed route's line (D64), sent without the model.
+    # A fixed route's line (D64) or a plain question's answer (D125), sent without the model.
     fixed_answer: str | None = None
     routed: Routed = TO_AGENT
 
@@ -176,6 +179,11 @@ async def _look_up_or_line_up(
         now = datetime.now(UTC)
         await services.limits.admit_daily_question(connection, admission.user_id, now)
     fixed = fixed_line(routed, deps.language)
+    if fixed is None and routed.route == Route.AGENT:
+        # D125: a money question code knows every word of is answered by code, no model.
+        fixed = await answer_plainly(deps, question.text, bool(earlier))
+        if fixed is not None:
+            routed = Routed(Route.PLAIN_QUESTION)
     if fixed is not None:
         return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
     key, cached = None, None
@@ -346,8 +354,8 @@ async def _answer_in_turn(
     closing.is_done = True
     for event in concluded:
         yield event
-    if prepared.routed.route in SMALL_TALK_ROUTES:
-        return  # "halo" answers nothing: nothing for the judge to grade (D112)
+    if prepared.routed.route in UNJUDGED_ROUTES:
+        return  # small talk answers nothing (D112); a plain answer has no model to check (D125)
     entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
     question = question_to_judge(prepared.earlier, text, prepared.fixed_answer is not None)
     judged = AnswerToJudge(prepared.deps.recorder, question, entries, whole)

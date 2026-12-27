@@ -21,7 +21,7 @@ from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person, ava_client, headers
 from ...support.scripted_model import failing_model, scripted_model, services_with
 
-QUESTION = "What did I pay in March?"
+QUESTION = "What did I pay for internet in March?"
 
 
 def _shedder(slots: int = 1, answer_seconds: float = 5.0) -> LoadShedder:

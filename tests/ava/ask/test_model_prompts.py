@@ -34,7 +34,9 @@ def _capturing_stream(seen: list[str | None]) -> FunctionModel:
 
 
 async def _instructions_for_a_question(
-    databases: Databases, business_id: uuid.UUID | None, text: str = "How much this month?"
+    databases: Databases,
+    business_id: uuid.UUID | None,
+    text: str = "How much on coffee this month?",
 ) -> str | None:
     seen: list[str | None] = []
     user_id = await add_person(databases.app, business_id=business_id)
