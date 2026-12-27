@@ -4569,6 +4569,13 @@ the bot's words. It is no question, entry or model call.
   something else. A restart forgets it too. The cost of being strict is one lost rating; the
   cost of guessing is a wrong one nobody notices.
 - **A second thumb replaces the first,** as on Telegram, since a thumb doesn't end the hour.
+- **A thumb sent as a reply that quotes a message rates nothing** (bug 140). It used to rate
+  the newest answer even when the person quoted an older one. WAHA marks a quoting message
+  with `replyTo` (`whatsapp/waha.py`); Yosan keeps only the newest answer's request id, not
+  which WhatsApp message carried it, so it can't tell the newest answer quoted from an older
+  one, and keeping more for it isn't worth it. A quoted thumb is answered as a lone thumb with
+  nothing to rate. The field's name is from WAHA's docs and wants the same check on a real
+  WAHA as the reactions below.
 - **Nothing to rate:** the thumb goes on as before and gets D112's fixed line. That line, and
   the ones for "halo" and "makasih", aren't answers, so a second 👍 doesn't rate them.
 - **Paused people are refused.** The route's Freeze use stays `record`: a rating is something

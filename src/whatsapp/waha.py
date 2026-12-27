@@ -260,4 +260,5 @@ def _read_message(payload: JsonObject) -> IncomingMessage | None:
         return None
     text = body if isinstance(body, str) and body.strip() else None
     sent_at = timestamp_of(payload["timestamp"])
-    return IncomingMessage(message_id, chat_id, text, sent_at, has_media)
+    is_quoting = fields_or_empty(payload.get("replyTo")) != {}  # null or absent: not a reply
+    return IncomingMessage(message_id, chat_id, text, sent_at, has_media, is_quoting)

@@ -181,8 +181,11 @@ flowchart LR
    (`ratings.py: rate_last_answer`, D117), through the route Telegram's buttons use
    (`POST /v1/questions/{request_id}/feedback`). `recent_answers.py: RecentAnswers` keeps
    each chat's last answer for an hour; any other message forgets it, so a thumb never rates
-   an older one. With nothing to rate, it gets the fixed reply for a message with no words.
-9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
+   an older one. A thumb sent as a reply quoting a message rates nothing (`gateway.py:
+   IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
+   nothing to rate, it gets the fixed reply for a message with no words.
+9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
+   them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
    `src/bot/chat_window.py`), then 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
