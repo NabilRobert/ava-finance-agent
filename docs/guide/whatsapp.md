@@ -31,11 +31,15 @@ flowchart LR
    text)`. Ava returns the plain link as `chat_link` in `GET /v1/people/{id}/whatsapp` and in
    `GET /v1/whatsapp/chat`, which is about no one; the web passes that on publicly as
    `GET /api/whatsapp/chat` (`src/web/routes/whatsapp.py: read_chat`, cached 5 minutes).
-   `web/src/lib/whatsapp.ts: useWhatsAppGreeting` reads it and adds the page's greeting
+   `web/src/lib/whatsapp.ts: useWhatsAppLinks` reads it and adds the page's greeting
    (`withTypedText`) for `components/signin/ChatOnWhatsApp.vue`, on the sign-in page's
    first screen and the public About. Account's row shows Open chat once connected; the
    bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
    greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
+   **Disconnecting and changing number** (D118). Account's row disconnects it
+   (`src/ava/whatsapp/confirm.py: disconnect`), unless the person has no Telegram and no
+   email: then Ava answers 409 and the row offers Change number, a new code sent from the
+   new phone, whose "YA" takes the old number's place.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once: `_reply_to` marks it seen before
@@ -83,7 +87,11 @@ flowchart LR
    connect instead, and a code Ava still holds for the chat wins over signing up. The admin
    hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
-   summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
+   summary switch do (`commands.py`).
+   **The web** (D118). "web" asks Ava for the same one-time link and code as Telegram's
+   `/web` (`conversation.py: _signin_link` → `POST /v1/people/{id}/signin-links`) and sends
+   two messages: the link, then the code alone, so holding the second copies just the code.
+   Spending the link queues the sign-in notice (`src/ava/api/signin.py: redeem_signin_link`).
    **The first setup** (D110). After "setuju" opens the account, `first_setup.start_setup`
    adds the language question to the "accepted" message and keeps a `SetupQuestion` in
    `ChatState.setting_up`. `handle` passes the next messages to `first_setup.reply_in_setup`

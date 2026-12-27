@@ -2749,7 +2749,7 @@ sign-up branch, behind the same switch as the sign-up itself (D94):
   `src/ava/deletion/unconnected.py`); once in, they are approved anyway.
 - **The "web" word and help** point someone with a sign-in email and no Telegram to the
   web's email sign-in, not "the web needs Telegram" (`src/whatsapp/conversation.py:
-  _signin_link`, `WhatsAppPerson.has_email`).
+  _signin_link`, `WhatsAppPerson.has_email`). (Replaced by D118: "web" gives a link.)
 - **A code that failed** (wrong, or run out before "ya") gets, with the switch on, one more
   line: "Signing up on the website? Get a new code on the Connect page." Without it, a web
   sign-up whose code ran out could type "ya" into D89's chat sign-up and open a second,
@@ -2799,7 +2799,7 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
   so the chat shows a newer agreement to accept. "hapus data" then "ya" deletes everything
   after 3 days, and "urungkan" undoes it, as /delete and /undo. "ringkasan mati" and
   "ringkasan nyala" switch the daily summary. Help says the web needs Telegram:
-  `has_web_link` stays Telegram's.
+  `has_web_link` stays Telegram's. (Amended by D118: "web" gives them a link too.)
 - **Notices without writing first.** Of the bot's pushes, only the admin's entry fixes can
   reach a WhatsApp-only person. The others follow something done on the web or Telegram (a
   sheet, a holdings deletion, a business, a web sign-in), and the daily summary already
@@ -4602,3 +4602,63 @@ photos, the web photos and PDFs; no channel sends a kept receipt back, so help p
 "View receipt" on the web's Entries page; and the home currency changes on the web's Account
 page or with WhatsApp's settings word. The pages are read from the help index, so
 `ava index-help` has to run at the deploy (docs/deploy.md).
+
+## D118: "web" on WhatsApp gives everyone the one-time sign-in link, and WhatsApp can't be disconnected while it's the only way in (settled 2026-12-27)
+
+**Why.** Someone who signed up in the WhatsApp chat had no way to the web: links were made
+only for people with Telegram (D89). They could not see, export or fix their entries there.
+
+**The link.** "web" gives anyone let in the same link and code as Telegram's `/web` (D30,
+D77): one use, 5 minutes, 5 tries, one live link per person. Ava makes one for anyone with a
+chat, Telegram or WhatsApp (`api/signin.py: new_signin_link`), because the link goes only
+there. An email account with no chat still gets none.
+
+- **`has_web_link` had two meanings, now apart.** "Can have a link" is true for everyone the
+  chat answers, so it is gone, with the lines for people who couldn't. "Is told on Telegram"
+  is `has_telegram`, and decides only where notices go: Telegram when they have it, else
+  WhatsApp.
+- **Two messages: the link, then the code alone.** Telegram copies the code with a button and
+  stops the message being forwarded. WhatsApp has neither, and copies and forwards whole
+  messages. On its own, the code can be copied by holding it, and one message passed on
+  alone signs nobody in. Someone who forwards both gives their account away, so the first
+  message says not to.
+- **Who gets none, as on Telegram.** Waiting people hear they are waiting, blocked people hear
+  nothing, and someone whose deletion waits hears how to undo it. Paused people do get one:
+  they may still see and export their data.
+- **The sign-in is told (D117).** Spending the link queues the "since" notice in the same
+  transaction, and "bukan saya" ends the session.
+
+**The only way in.** With no Telegram and no email, disconnecting WhatsApp on Account would
+have shut the person out of their own data for good. Ava refuses it (409), as it already
+refuses to remove the only email.
+
+- Both removals lock the person's row, so doing them at the same moment can't take both.
+- Account says why and offers **Change number** instead: the same connect code, sent from the
+  new number, which takes the old one's place at "YA".
+
+**What the pages say.** For someone whose only chat is WhatsApp (`/api/me:
+has_only_whatsapp`), Account, More and an empty Home name WhatsApp. The daily summary shows
+its switch but no time, since it comes with the day's first message. The first setup asks no
+time either. The reminder before holdings are deleted is promised only to people with
+Telegram, because only the bot sends it. A dead link doesn't say which chat it came from, so
+its page names neither and offers both.
+
+**The risk accepted.** A web session can change the number. Someone who gets into a person's
+session could move the account to their own WhatsApp, and the person's chat would become a
+stranger's. It was already so for anyone who connects WhatsApp from the web. What stands
+against it is the sign-in notice with "bukan saya", the 5-minute code, and not sharing the
+two messages.
+
+**Not built.**
+- *Connecting Telegram from Account for someone with only WhatsApp.* The connect link needs an
+  email on the account today, so the row says "Not connected" with no button, as before.
+- *The reminder before holdings are deleted, and the lost-sheet notice, on WhatsApp.* They
+  belong to assets (D119) and the sheet (D120).
+
+**Alternatives considered.**
+- *One message, as on Telegram.* Copying it copies everything, and one forward gives both
+  halves away.
+- *Letting them disconnect after a warning.* There is no way back afterwards, and nobody to
+  prove the account is theirs.
+- *Asking for an email first.* Email sign-in may be off, and the chat already proves who they
+  are.

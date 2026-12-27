@@ -50,10 +50,12 @@ flowchart TD
    registered yet: their verified login waits in the cookie alone
    (`sessions.py: start_newcomer_session`) until they accept the agreement
    (step 16).
-   **Or a link from the bot (D30, D77):** `/web` in Telegram (`src/bot/handlers.py:
+   **Or a link from a chat (D30, D77, D118):** `/web` in Telegram (`src/bot/handlers.py:
    on_web`) asks Yosan for a one-time token and a 6-digit code
    (`src/ava/signin/web_signin.py: create_signin_token`, 5 minutes, one per person) and
-   sends `<AVA_WEB_URL>/#signin=<token>` with the code under it, no link preview.
+   sends `<AVA_WEB_URL>/#signin=<token>` with the code under it, no link preview. "web" on
+   WhatsApp sends the same two halves as two messages
+   (`src/whatsapp/conversation.py: _signin_link`).
    The link alone signs nobody in. The page reads the token
    (`web/src/lib/signin.ts`) and opens `web/src/components/signin/LinkSignIn.vue`,
    which asks `POST /api/login/link/preview` whose link it is and its limits (code
