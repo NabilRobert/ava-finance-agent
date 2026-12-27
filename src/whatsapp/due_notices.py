@@ -19,10 +19,12 @@ from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
 from bot.report_lines import reply_notice, report_lines_in
+from bot.sheet_cards import lost_text
 from whatsapp import not_me
 from whatsapp.asset_lines import WHATSAPP_ASSET_LINES
 from whatsapp.context import ChatContext, Voice
 from whatsapp.not_me_questions import NotMeKind
+from whatsapp.sheet_lines import SHEET_LINES
 from whatsapp.words import Word
 
 log: Final = logging.getLogger("whatsapp.due_notices")
@@ -40,14 +42,15 @@ class OwedNotices:
 
 async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> OwedNotices | None:
     """What Ava kept for this person, most urgent first: a pause, their holdings'
-    deletion a day away, the admin's fixes and replies to reports, a password change, a web
-    sign-in, then changed terms. None when
-    nothing is owed."""
+    deletion a day away, a lost Google Sheet, the admin's fixes and replies to reports, a
+    password change, a web sign-in, then changed terms. None when nothing is owed."""
     due = await context.whatsapp.notices(user_id)
+    if not context.is_assets_open:  # its words wouldn't work: it waits, still owed (D120)
+        due["lost_sheet_at"] = due["told"]["lost_sheet_at"] = None
     security = not_me.security_notices(due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    urgent = _freeze_lines(due, voice) + _deletion_reminder(due, voice)
+    urgent = _freeze_lines(due, voice) + _deletion_reminder(due, voice) + _lost_sheet(due, voice)
     lines = urgent + _from_the_admin(due, voice) + security.lines + terms
     if not lines:
         return None
@@ -80,6 +83,13 @@ def _deletion_reminder(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
     day = day_label(due["holdings_deleted_on"], voice.bot)
     lines = WHATSAPP_ASSET_LINES[voice.language]
     return [lines.deletion_reminder.format(date=day, undo=voice.word(Word.UNDO))]
+
+
+def _lost_sheet(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
+    """Yosan can't write their Google Sheet any more (D62, D120), as Telegram says it."""
+    if due["lost_sheet_at"] is None:
+        return []
+    return [lost_text(due["lost_sheet_reason"], SHEET_LINES[voice.language])]
 
 
 def _from_the_admin(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:

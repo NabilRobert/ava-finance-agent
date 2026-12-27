@@ -11,6 +11,7 @@ import re
 import uuid
 from collections.abc import Callable, Mapping
 from datetime import datetime
+from enum import StrEnum
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import (
@@ -67,9 +68,18 @@ def signin_link(web_url: str, link: SigninLink, lines: Lines) -> str:
     return lines.signin_link.format(link=signin_address(web_url, link), code=link.code)
 
 
-def signin_address(web_url: str, link: SigninLink) -> str:
-    """The token after `#`, so it never reaches a server log or a link preview (D30)."""
-    return f"{web_url.rstrip('/')}/#signin={link.token}"
+class WebPage(StrEnum):
+    """The web pages a chat's link may open (web/src/lib/pages.ts). A sign-in link takes its
+    page from here only, never from a message or an address (D120)."""
+
+    HOME = "/"
+    SHEET = "/sheet"
+
+
+def signin_address(web_url: str, link: SigninLink, page: WebPage = WebPage.HOME) -> str:
+    """The token after `#`, so it never reaches a server log or a link preview (D30). The
+    page stays in the address while the person types the code, so it opens after that."""
+    return f"{web_url.rstrip('/')}{page}#signin={link.token}"
 
 
 def copy_code_button(code: str, lines: Lines) -> InlineKeyboardMarkup:

@@ -43,6 +43,17 @@ test.describe('a /web link signed out', () => {
     await typeCode(page, link.code, 'signin.codeGroup')
     await expectSignedInAs(page, person)
   })
+
+  // WhatsApp's "sheet" (D120): the page is in the address, and stays there after the code.
+  test('a link to the Google Sheet page opens it once the code is typed', async ({ page, yosan }) => {
+    const person = yosan.newPerson()
+    await yosan.telegramAccount(person)
+    const link = await yosan.webLinkFor(person)
+    await page.goto(link.path.replace('/#', '/sheet#'))
+    await typeCode(page, link.code, 'signin.codeGroup')
+    await expect(page.getByTestId('sidebar-person')).toContainText(person.handle)
+    await expect(page).toHaveURL(/\/sheet$/) // the token is gone, the page is kept
+  })
 })
 
 test.describe('a /web link while signed in', () => {

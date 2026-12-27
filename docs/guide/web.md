@@ -55,7 +55,7 @@ flowchart TD
    (`src/ava/signin/web_signin.py: create_signin_token`, 5 minutes, one per person) and
    sends `<AVA_WEB_URL>/#signin=<token>` with the code under it, no link preview. "web" on
    WhatsApp sends the same two halves as two messages
-   (`src/whatsapp/conversation.py: _signin_link`).
+   (`src/whatsapp/web_link.py: signin_link`).
    The link alone signs nobody in. The page reads the token
    (`web/src/lib/signin.ts`) and opens `web/src/components/signin/LinkSignIn.vue`,
    which asks `POST /api/login/link/preview` whose link it is and its limits (code

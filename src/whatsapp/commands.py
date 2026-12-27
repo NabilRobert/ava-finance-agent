@@ -78,13 +78,13 @@ async def _delete(context: ChatContext, user_id: str, voice: Voice) -> str:
 async def answer_command(
     context: ChatContext, user_id: str, word: Word, voice: Voice
 ) -> list[str] | None:
-    """The reply to a summary switch, a new topic, or /sheet; None for any other
-    word, which the caller answers itself."""
+    """The reply to a summary switch, a new topic, or a closed /sheet; None for any
+    other word, which the caller answers itself."""
     if word in SUMMARY_WORDS:
         return [await switch_summary(context, user_id, word, voice)]
     if word is Word.NEW_TOPIC:
         return await start_new_topic(context, user_id, voice)
-    if word is Word.NOT_ON_WHATSAPP:
+    if word is Word.SHEET:  # only while assets are closed; open, assets.py answers it
         return [voice.own.not_on_whatsapp]
     return None
 

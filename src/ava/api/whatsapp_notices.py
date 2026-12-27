@@ -1,5 +1,5 @@
 """The notices a WhatsApp-only person is owed with their next reply (D89, D92, D98, D106, D117,
-bug 138b).
+D120, bug 138b).
 
 GET  /v1/people/{user_id}/whatsapp/notices        what is owed now, and a receipt of it
 POST /v1/people/{user_id}/whatsapp/notices/told   the receipt, once the reply went
@@ -31,6 +31,8 @@ from ava.api.whatsapp_models import (
 from ava.holdings.deletion import mark_deletion_told, owed_deletion_reminder
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
 from ava.reports.notices import mark_replies_told, owed_replies
+from ava.sheet.notices import mark_told as mark_lost_sheet_told
+from ava.sheet.notices import owed_lost_sheet
 from ava.signin.email_notices import mark_email_notice_told, owed_email_notice
 from ava.signin.password_notices import mark_password_notice_told, owed_password_notice
 from ava.signin.signin_notices import mark_signin_notice_told, owed_signin_notice
@@ -52,6 +54,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         reminder = await owed_deletion_reminder(connection, user_id, datetime.now(UTC))
         replies = await owed_replies(connection, user_id)
         terms = await owed_whatsapp_notice(connection, user_id, state.web_url)
+        lost_sheet = await owed_lost_sheet(connection, user_id)
     told = ToldNotices(
         freeze_state=freeze_state,
         fix_ids=fixes.fix_ids,
@@ -60,6 +63,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         email_set_at=email_set_at,
         signed_in_at=signed_in_at,
         holdings_delete_after=None if reminder is None else reminder.delete_after,
+        lost_sheet_at=None if lost_sheet is None else lost_sheet.lost_at,
         terms_version=None if terms is None else terms.version,
     )
     return WhatsAppNoticesResponse(
@@ -69,6 +73,8 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         email_set_at=email_set_at,
         signed_in_at=signed_in_at,
         holdings_deleted_on=None if reminder is None else reminder.delete_on,
+        lost_sheet_at=None if lost_sheet is None else lost_sheet.lost_at,
+        lost_sheet_reason=None if lost_sheet is None else lost_sheet.reason,
         report_replies=[
             DueReplyResponse(
                 reference=each.reference, kind=each.kind, reply=each.reply, reason=each.reason
@@ -83,8 +89,8 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
 @router.post("/v1/people/{user_id}/whatsapp/notices/told", status_code=NO_CONTENT)
 async def notices_told(request: Request, user_id: uuid.UUID, body: ToldNotices) -> Response:
     """Each mark is cleared only if it is still the one that was read: a newer password
-    change, email change, holdings deletion, terms version or pause change since stays
-    owed."""
+    change, email change, holdings deletion, lost sheet, terms version or pause change
+    since stays owed."""
     async with state_of(request).engine.begin() as connection:
         if body.freeze_state is not None:
             await mark_freeze_told(connection, user_id, body.freeze_state, datetime.now(UTC))
@@ -101,4 +107,6 @@ async def notices_told(request: Request, user_id: uuid.UUID, body: ToldNotices) 
         await mark_replies_told(connection, user_id, body.report_ids)
         if body.terms_version is not None:
             await mark_whatsapp_notice_told(connection, user_id, body.terms_version)
+        if body.lost_sheet_at is not None:
+            await mark_lost_sheet_told(connection, user_id, body.lost_sheet_at)
     return Response(status_code=NO_CONTENT)

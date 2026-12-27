@@ -7,6 +7,9 @@ with the loss's own time. A loss is told again only if it is a new one, after th
 shared again (migration 0040). A retry that fails is answered on the spot, so it is marked
 told there (`ava/sheet/retry.py`) and never sent twice.
 
+Someone with only WhatsApp is told with their next reply instead (D120), through the notices
+route (ava/api/whatsapp_notices.py): `owed_lost_sheet` reads, `mark_told` marks.
+
 Only people Yosan may write to are listed: approved, on Telegram, and not waiting out a
 deletion. Nothing here reads the sheet's id.
 """
@@ -15,7 +18,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.sheet_tables import SheetStatus, sheet_connections
@@ -76,6 +79,30 @@ async def lost_to_tell(connection: AsyncConnection) -> list[LostSheet]:
             )
         )
     return found
+
+
+@dataclass(frozen=True)
+class OwedLoss:
+    lost_at: datetime  # which loss it tells of
+    reason: str | None  # as LostSheet.lost_reason
+
+
+async def owed_lost_sheet(connection: AsyncConnection, user_id: uuid.UUID) -> OwedLoss | None:
+    """The person's own loss, not told yet; None when there is none, or while frozen (D102).
+    Asked only for someone without Telegram (whatsapp/reply.py): the bot tells the others."""
+    await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+    lost, told = sheet_connections.c.lost_at, sheet_connections.c.lost_told_at
+    found = await connection.execute(
+        select(lost, sheet_connections.c.lost_reason).where(
+            sheet_connections.c.user_id == user_id,
+            sheet_connections.c.status == SheetStatus.LOST,
+            lost.is_not(None),
+            or_(told.is_(None), told < lost),
+            not_frozen(sheet_connections.c.user_id),
+        )
+    )
+    row = found.first()
+    return None if row is None else OwedLoss(row.lost_at, row.lost_reason)
 
 
 async def mark_told(connection: AsyncConnection, user_id: uuid.UUID, lost_at: datetime) -> bool:
