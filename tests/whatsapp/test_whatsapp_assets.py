@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import Feature
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.asset_lines import EN, ID
 from bot.holding_deletion_lines import deletion_lines_in
 from whatsapp import asset_state
@@ -72,6 +73,17 @@ async def test_an_entry_after_the_notice_is_an_entry_and_closes_the_question(
         assert await entry_draft_count(databases, user_id) == 1
         [saved] = await chat.say(lid, "ya")  # the coffee; it no longer answers the notice
     assert "kopi" in saved
+    assert await _choices(databases) == []
+
+
+@pytest.mark.parametrize("between", ["pengaturan", "lapor", "a" * (MAX_MESSAGE_CHARS + 1)])
+async def test_a_message_another_step_answers_closes_the_notices_question(
+    databases: Databases, between: str
+) -> None:
+    async with talk(databases.app, is_assets_open=True, is_reports_on=True) as chat:
+        _, lid = await someone_with_assets(databases, chat, is_on=False)
+        for text in ("aset", between, "batal", "ya"):
+            await chat.say(lid, text)
     assert await _choices(databases) == []
 
 
