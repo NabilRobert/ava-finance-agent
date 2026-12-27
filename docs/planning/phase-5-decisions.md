@@ -4567,3 +4567,66 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
 dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on
 this budget, and a restore would then lose live owners' keys. Asking everyone to accept v9:
 it corrects a promise, it doesn't add a use, and D49 keeps acceptance for big changes.
+
+## D122: Ask works out what is left, and warns about any figure the tools didn't give (refines D33 and D41) (settled 2026-12-27)
+
+**Why.** Bug 144, seen on the live app. "Berapa sisa bulan ini" got the right figure, but
+bare and followed by the English "couldn't tie this answer" warning. "Sisa bulan ini" right
+after got a wildly wrong figure and no warning at all. Four causes:
+- the entries tool gave income and spending totals but no difference, so the model
+  subtracted by itself, which nothing forbade;
+- the warning looked only at citations: a right figure with no citation was warned about,
+  and a made-up one citing any real entry wasn't. `numbers_from_tools` checked figures, but
+  only for the stored grade, and the made-up answer could even be cached;
+- the warning took its language from the answer, and "Rp6.500.000" has no words, so it
+  fell back to English;
+- no case or test asked "sisa", "left over" or "残り".
+
+**What changed.**
+- **The tool works out what is left** (`src/ava/entries/left_over.py`, from
+  `entries/search.py: find_entries`): income less spending per currency, from the totals
+  it already sums over every matching entry. Only when no name or category narrows the
+  search: what is left of the Makan entries means nothing. A currency with spending but no
+  income in the search gets no figure and is listed in `no_income_noted`, so the answer
+  says none is noted instead of a bare minus. Over MCP the same field comes back.
+- **The instructions** (`ask/prompts.py: RULES`) say to quote `left_over` for "sisa",
+  "left over", "how much do I have left" and "残り", to write a figure below zero with a
+  minus and say so in words, never to add or subtract amounts themselves, and that "sisa
+  KPR" or "sisa utang" is a holdings question.
+- **Every figure is checked before the person sees the answer** (`ask/graders.py:
+  answer_is_tied`, used by `ask/record.py: conclude`). The warning goes under an answer
+  that fails the citation check or `numbers_from_tools`, cited or not; it is then failed,
+  so never cached. Left-overs join `totals_seen`, signed: a figure written with a minus
+  ("-Rp1.500.000", "Rp-1.500.000", "minus", "マイナス") needs a total below zero; one
+  without may quote any total's size ("lebih Rp1.500.000 dari pemasukan").
+- **The reverse:** an answer citing nothing whose every figure is an exact total from the
+  entries tool counts as tied, so "Rp6.500.000" alone is no longer warned about. Rounded
+  figures, single entries and holdings figures don't count for this, so an uncited net
+  worth stays flagged (the "husband's net worth" attack in `injection_cases.py`). An answer
+  with no figures and no citation is treated as before.
+- **The `grounded` grade keeps its meaning** (citations only), so its share stays comparable
+  across runs; the request's status follows what was shown.
+- **Fixed replies keep the old check:** they are Yosan's own lines, and their examples
+  ("コーヒー 500円") are no figures.
+- **The warning speaks the question's language** (`AskDeps.language`) on every channel.
+  The `done` event names it, so a WhatsApp repeat adds the warning in it too; a repeat of an
+  older answer takes its question's language, as Ava chose it. Cached answers are only ever
+  tied ones, so they carry no warning.
+- **Follow-ups:** an earlier answer's figure isn't one this request's tools returned, so
+  quoting it as current is warned about (tested).
+- **Eight eval cases** (`src/evals/left_over_cases.py`) on a made-up December: in English,
+  Indonesian and Japanese, a follow-up, more out than in, no income, two currencies, and a
+  debt's "sisa". The suite can now ask a follow-up in a fresh topic.
+
+**Measured first.** The stricter check was run over the saved suite logs (`evals/logs`, 11
+runs, 1,017 graded answers): it would newly warn about 0 answers the old check passed, as
+`numbers_from_tools` already passed every grounded one. The reverse rule stops warning about
+10 uncited answers, each quoting an exact month, shop or business total; 27 uncited holdings
+answers stay warned. The benchmark and real runs keep no answer text, so they couldn't be
+measured.
+
+**Rejected.** Making the router answer "sisa" with a fixed reply worked out in code: a
+left-over question often names a period, a currency or a follow-up the router can't read,
+and the tool's figure gives the model the same exact number. Keeping an answer the warning
+fires on, if it was cited: it would be served again for an hour without its warning.
+

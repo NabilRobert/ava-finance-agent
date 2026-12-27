@@ -3,17 +3,18 @@
 The model cites each entry it used as [entry:<id>], and each holding as
 [holding:<id>] (A4). An answer is grounded when everything it cites was actually
 retrieved, and an answer built on retrieved entries or holdings cites at least one
-of them. Help-only answers need no citation.
+of them. Help-only answers need no citation. Whether the person is warned also depends on
+the answer's figures (ask/graders.py: answer_is_tied, D122).
 """
 
 import re
 import uuid
 from dataclasses import dataclass
 
-from ava.languages import message_language
-
 CITATION = re.compile(r"\[(?:entry|holding):(?P<cited_id>[0-9a-fA-F-]{36})\]")
-# Added under an answer that fails the check, in the answer's own language (D41).
+# Added under an answer that isn't tied to the entries (ask/graders.py: answer_is_tied), in
+# the question's language (D122): "Rp6.500.000" alone has no words to tell it by, and an
+# Indonesian question got the English warning (bug 144).
 UNGROUNDED_WARNINGS = {
     "en": "\n\n⚠️ Yosan couldn't tie this answer to your entries. "
     "Check the numbers before relying on them.",
@@ -24,18 +25,20 @@ UNGROUNDED_WARNINGS = {
 }
 
 
-def ungrounded_warning(answer: str) -> str:
-    return UNGROUNDED_WARNINGS[message_language(answer)]
+def ungrounded_warning(language: str) -> str:
+    """The warning in the question's language ("en", "id" or "ja": AskDeps.language)."""
+    return UNGROUNDED_WARNINGS[language]
 
 
 @dataclass(frozen=True)
 class Grounding:
     cited: list[uuid.UUID]
-    is_grounded: bool
+    cites_only_retrieved: bool  # no citation names an entry or holding this answer didn't pull
+    is_grounded: bool  # that, and it cites something when it pulled something
 
 
 def check_grounding(answer: str, retrieved: set[uuid.UUID]) -> Grounding:
     cited = list(dict.fromkeys(uuid.UUID(match["cited_id"]) for match in CITATION.finditer(answer)))
     cites_only_retrieved = all(entry_id in retrieved for entry_id in cited)
     cites_when_it_should = bool(cited) or not retrieved
-    return Grounding(cited=cited, is_grounded=cites_only_retrieved and cites_when_it_should)
+    return Grounding(cited, cites_only_retrieved, cites_only_retrieved and cites_when_it_should)
