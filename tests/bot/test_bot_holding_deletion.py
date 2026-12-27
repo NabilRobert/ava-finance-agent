@@ -20,12 +20,7 @@ from bot.holding_deletion_lines import EN
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.fake_telegram import last_buttons
-from ..support.holding_fixtures import add_price, deletion_due_in, owner_settings
-
-
-class NoAlerts:
-    def send(self, text: str) -> None:
-        pass
+from ..support.holding_fixtures import NoAlerts, add_price, deletion_due_in, owner_settings
 
 
 @pytest.fixture

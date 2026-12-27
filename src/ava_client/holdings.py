@@ -154,13 +154,15 @@ class Holdings:
     async def ask_deletion(self, user_id: str) -> DeletionAskedResponse:
         """Assets off now, the holdings deleted after the grace; gives `delete_on`. Asked only
         for a person Yosan lets in; a refusal would fail at the caller's first key."""
-        return (await self._call("POST", f"/v1/people/{user_id}/holdings/deletion")).json()
+        body: dict[str, object] = {"channel": self._channel}
+        return (await self._call("POST", f"/v1/people/{user_id}/holdings/deletion", body)).json()
 
-    async def undo_deletion(self, user_id: str) -> bool:
-        """True when a waiting deletion was cancelled; False when it already ran."""
+    async def undo_deletion(self, user_id: str) -> bool | None:
+        """True when a waiting deletion was cancelled; False when there was none, or it already
+        ran. None: Yosan refused, as the person has yet to accept the agreement."""
         path = f"/v1/people/{user_id}/holdings/deletion"
         undone: DeletionUndoneResponse | RefusedResponse = (await self._call("DELETE", path)).json()
-        return bool(undone.get("cancelled"))
+        return undone["cancelled"] if "cancelled" in undone else None
 
     async def due_reminders(self) -> list[DeletionReminderResponse]:
         return (await self._call("GET", "/v1/holdings/deletion-reminders")).json()

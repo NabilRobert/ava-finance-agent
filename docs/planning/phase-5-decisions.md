@@ -4663,7 +4663,7 @@ two messages.
 - *Asking for an email first.* Email sign-in may be off, and the chat already proves who they
   are.
 
-## D119: assets on WhatsApp are Telegram's, with typed words for the buttons (settled 2026-12-27, first of two parts)
+## D119: assets on WhatsApp are Telegram's, with typed words for the buttons (settled 2026-12-27)
 
 **Why.** Assets were on Telegram and the web only, and WhatsApp told people so (bug 134).
 Someone who uses only WhatsApp could not write a holding in the chat.
@@ -4704,7 +4704,15 @@ captioned photo isn't asked about, as "own" would lose the photo; it stays an en
 - *While assets are closed* nothing changes: Telegram drafts it as spending, and WhatsApp says
   to use the web or Telegram.
 
-**Part two:** deleting all holdings from WhatsApp, its 3 days, undo and reminder.
+**Deleting the holdings (part two).** "aset mati" asks to keep or delete them, and deleting
+uses Telegram's rules: the person's own numbers, a warning, the typed word, 3 days, undo.
+- *The warning and the typed word are one message.* Telegram has a button between them; typing
+  the word is already the confirmation.
+- *"batal" changes nothing,* so assets stay on. Telegram's button there says "Keep my holdings"
+  and switches off, because that is what its words promise.
+- *"urungkan" keeps the holdings too,* not only a whole account, and so does Telegram's
+  `/undo`, which used to say there was nothing to undo.
+- *The reminder comes later,* with the notices that wait for the person's next message.
 
 **Alternatives considered.**
 - *A second reader or second cards for WhatsApp.* The two chats would drift apart.

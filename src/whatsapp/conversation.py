@@ -69,6 +69,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     left = await commands.leaving(context, user_id, typed, voice)
     if left is not None:
         context.state.take_agreement(sender.whatsapp_id)  # "ya" now answers this (bug 70)
+        context.state.assets.forget_question(user_id)
         return left
     held_back = await _held_back(context, sender, person, voice)
     if held_back is not None:

@@ -37,6 +37,7 @@ from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.frozen import is_frozen, is_frozen_response
+from bot.holding_deletion import undo_holdings_deletion
 from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
@@ -255,9 +256,13 @@ async def on_undo(message: Message, context: BotContext) -> None:
         return
     who = message.from_user
     person = await context.client.person(who.id, who.full_name, who.username)
-    is_undone = person.user_id is not None and await context.client.undo_delete(person.user_id)
     lines = replies.lines_for(who)
-    await message.answer(lines.undone if is_undone else lines.nothing_to_undo)
+    if person.user_id is None:
+        await message.answer(lines.nothing_to_undo)
+    elif await context.client.undo_delete(person.user_id):
+        await message.answer(lines.undone)
+    else:
+        await undo_holdings_deletion(message, who, context, person.user_id)
 
 
 def messages_router() -> Router:

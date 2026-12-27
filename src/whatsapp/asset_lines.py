@@ -13,6 +13,10 @@ from bot.language import Language
 class WhatsAppAssetLines:
     switch_on_ask: str  # {yes} {cancel}: under the notice
     switch_off_hint: str  # {off}: under the total
+    leave_on: str  # {cancel}: under "keep your holdings, or delete them?"
+    still_on: str  # after {cancel} while switching off
+    go_on: str  # {yes} {cancel}: under what deleting means
+    will_delete: str  # {date} {undo}
     kinds: str  # the heading of the numbered kinds
     new_kind: str  # under them, after "ubah": how to name a new one
     change_ask: str  # {cancel}: after "ubah"; the kinds follow
@@ -26,7 +30,13 @@ class WhatsAppAssetLines:
 
 ID: Final = WhatsAppAssetLines(
     switch_on_ask="Nyalakan aset? Balas *{yes}* untuk menyalakan, *{cancel}* kalau nanti saja.",
-    switch_off_hint="Kirim *{off}* untuk mematikan aset.",
+    switch_off_hint="Kirim *{off}* untuk mematikan aset atau menghapus asetmu.",
+    leave_on="Balas dengan nomornya, atau *{cancel}* kalau aset tetap menyala.",
+    still_on="Tidak ada yang berubah: aset tetap menyala.",
+    go_on="Balas *{yes}* untuk lanjut, *{cancel}* kalau tidak jadi.",
+    will_delete=(
+        "Aset mati. Asetmu akan dihapus pada {date}. Berubah pikiran? Kirim *{undo}* sebelum itu."
+    ),
     kinds="Jenis:",
     new_kind="➕ Jenis baru: *1* lalu namanya",
     change_ask=(
@@ -51,7 +61,14 @@ ID: Final = WhatsAppAssetLines(
 
 EN: Final = WhatsAppAssetLines(
     switch_on_ask="Switch assets on? Reply *{yes}* to switch them on, *{cancel}* for not now.",
-    switch_off_hint="Send *{off}* to switch assets off.",
+    switch_off_hint="Send *{off}* to switch assets off or delete your holdings.",
+    leave_on="Reply with its number, or *{cancel}* to leave assets on.",
+    still_on="Nothing changed: assets are still on.",
+    go_on="Reply *{yes}* to go on, *{cancel}* to stop.",
+    will_delete=(
+        "Assets are off. Your holdings will be deleted on {date}. "
+        "Changed your mind? Send *{undo}* before then."
+    ),
     kinds="Kinds:",
     new_kind="➕ New kind: *1* and its name",
     change_ask=(
@@ -76,7 +93,14 @@ EN: Final = WhatsAppAssetLines(
 
 JA: Final = WhatsAppAssetLines(
     switch_on_ask="資産をオンにしますか？オンにするなら *{yes}*、今はしないなら *{cancel}*。",
-    switch_off_hint="資産をオフにするには *{off}* と送ってください。",
+    switch_off_hint="資産をオフにする、または記録を削除するには *{off}* と送ってください。",
+    leave_on="番号で返信してください。オンのままにするなら *{cancel}*。",
+    still_on="何も変えていません。資産はオンのままです。",
+    go_on="続けるなら *{yes}*、やめるなら *{cancel}* と返信してください。",
+    will_delete=(
+        "資産をオフにしました。{date}に記録が削除されます。"
+        "気が変わったら、それまでに *{undo}* と送ってください。"
+    ),
     kinds="種類：",
     new_kind="➕ 新しい種類：*1* と名前",
     change_ask=(

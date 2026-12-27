@@ -38,10 +38,19 @@ flowchart LR
 5. **One newest draft.** "ya" means the newest draft, a holding's or an entry's. Keeping one
    forgets the other (`src/whatsapp/chat_state.py: keep_holding`), and the new card names
    the unsaved one it replaced (`src/whatsapp/replaced_draft.py: noted`, D116).
-6. **The total.** "aset" with assets on shows Telegram's total. "aset mati" switches assets
-   off and keeps the holdings.
+6. **The total.** "aset" with assets on shows Telegram's total.
+7. **Switching off and deleting (D57).** "aset mati" asks: 1 keeps the holdings, 2 deletes
+   them (`src/whatsapp/holding_deletion.py: ask_switch_off`). Deleting explains with the
+   person's own numbers, warns after "ya", and waits for HAPUS, DELETE or 削除. Assets are
+   then off and the holdings go after 3 days. "batal" changes nothing at any step, and any
+   other message closes the question.
+8. **Undo.** "urungkan" keeps the holdings until they are gone
+   (`src/whatsapp/commands.py: leaving`). It first undoes a deletion of everything, if one
+   waits. Telegram's `/undo` does the same (`src/bot/holding_deletion.py:
+   undo_holdings_deletion`).
 
 What the chat remembers is in memory (`src/whatsapp/asset_state.py: AssetMemory`): after a
 restart "ya" no longer knows the holding, and the person writes it again.
 
-**Not yet:** deleting all holdings from WhatsApp, with its undo and reminder.
+**Not yet:** the reminder the day before the holdings are deleted. Someone who uses only
+WhatsApp gets the date when they ask, and no reminder.

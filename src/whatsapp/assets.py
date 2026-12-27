@@ -5,7 +5,7 @@ holding_changes.py; the words, cards, total and routes are Telegram's (bot/asset
 - "aset" shows the notice while assets are off, and "ya" within 10 minutes switches them on
   under that version of it, then goes on with the holding that led there. With them on, it
   shows the total. It follows BOT_ASSETS_OPEN, as /aset does: closed, it is read as help.
-- "aset mati" switches them off and keeps the holdings.
+- "aset mati" switches them off, keeping the holdings or deleting them (holding_deletion.py).
 - An open question is answered by a number, a word or a text; any other message closes it
   and is read as usual. It is forgotten only once its answer worked, so a retry still works.
 """
@@ -13,13 +13,13 @@ holding_changes.py; the words, cards, total and routes are Telegram's (bot/asset
 from dataclasses import dataclass, replace
 
 from bot.asset_cards import notice_message, worth_message
-from bot.holding_deletion_lines import deletion_lines_in
-from whatsapp import holding_changes, holding_drafts
+from whatsapp import holding_changes, holding_deletion, holding_drafts
 from whatsapp.asset_state import (
     AssetQuestion,
     ChangeQuestion,
     OpenHolding,
     SpendOrHoldQuestion,
+    SwitchOffQuestion,
     SwitchOnQuestion,
 )
 from whatsapp.choice_numbers import read_choice_number
@@ -53,7 +53,7 @@ async def reply_about_assets(turn: AssetTurn, typed: Typed | None) -> AssetReply
     if word is Word.ASSETS and turn.context.is_assets_open:
         return await _show_assets(turn)
     if word is Word.ASSETS_OFF and turn.context.is_assets_open:
-        return await _switch_off(turn)
+        return await holding_deletion.ask_switch_off(turn)
     open_holding = turn.memory.holdings.get(turn.user_id)
     if open_holding is None or turn.message.has_media:
         return None
@@ -81,6 +81,8 @@ async def _answer(turn: AssetTurn, question: AssetQuestion, word: Word | None) -
         return await _answer_switch_on(turn, question, word)
     if isinstance(question, SpendOrHoldQuestion):
         return await _answer_spend_or_hold(turn, question, word)
+    if isinstance(question, SwitchOffQuestion):
+        return await holding_deletion.answer_switch_off(turn, question, word)
     return await _answer_change(turn, question, word)
 
 
@@ -162,10 +164,3 @@ async def _show_notice(turn: AssetTurn, holding_text: str | None = None) -> list
     turn.ask(SwitchOnQuestion(notice["version"], holding_text))
     ask = turn.own.switch_on_ask.format(yes=voice.word(Word.YES), cancel=voice.word(Word.CANCEL))
     return [f"{as_whatsapp(notice_message(notice['text']))}\n\n{ask}"]
-
-
-async def _switch_off(turn: AssetTurn) -> list[str]:
-    if not await turn.holdings.is_on(turn.user_id):
-        return [turn.lines.assets_off]
-    await turn.holdings.switch_off(turn.user_id)
-    return [deletion_lines_in(turn.voice.language).switched_off]

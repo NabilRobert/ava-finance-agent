@@ -60,8 +60,9 @@ flowchart LR
    asks: keep the holdings, or delete them? Keeping switches off at once. Deleting
    takes five steps (`src/bot/holding_deletion.py`): an explanation with the person's
    own numbers and the export to keep a copy, a warning with "Keep my holdings" first,
-   the typed word (HAPUS, DELETE or 削除), then the date with Undo. Asking switches
-   assets off and starts a 3-day grace (`POST /v1/people/{id}/holdings/deletion`,
+   the typed word (HAPUS, DELETE or 削除), then the date with Undo (`/undo`
+   works too). Asking switches assets off and starts a 3-day grace
+   (`POST /v1/people/{id}/holdings/deletion`,
    `src/ava/holdings/deletion.py: request_deletion`).
 6. **The reminder and the deletion.** A loop beside polling
    (`bot/holding_deletion.py: run_holding_reminders`) sends a reminder with Undo the day

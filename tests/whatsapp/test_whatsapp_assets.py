@@ -92,9 +92,11 @@ async def test_aset_mati_switches_off_and_keeps_the_holdings(databases: Database
         await chat.say(lid, "tabungan bca 15jt")
         await chat.say(lid, "ya")
         [total] = await chat.say(lid, "aset")
-        off = await chat.say(lid, "assets off")
+        asked = await chat.say(lid, "assets off")
+        off = await chat.say(lid, "1")
         off_again = await chat.say(lid, "assets off")
     assert "*assets off*" in total
+    assert asked[0].startswith(deletion_lines_in("en").keep_or_delete)
     assert off == [deletion_lines_in("en").switched_off]
     assert off_again == [EN.assets_off]
     assert await _choices(databases) == [(True, "web"), (False, "whatsapp")]

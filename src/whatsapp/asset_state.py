@@ -7,6 +7,7 @@ keeping either forgets the other (chat_state.py: keep_draft, keep_holding).
 """
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Final
 
 from bot.known_kinds import KnownKinds
@@ -66,7 +67,20 @@ class ChangeQuestion:
     offered_kind: str | None = None  # a new kind's name waiting for "ya"; None: none
 
 
-type AssetQuestion = SwitchOnQuestion | SpendOrHoldQuestion | ChangeQuestion
+class OffStep(StrEnum):
+    """Where someone is in switching assets off (holding_deletion.py)."""
+
+    KEEP_OR_DELETE = "keep_or_delete"
+    EXPLAINED = "explained"  # "ya" goes on to the warning
+    TYPE_WORD = "type_word"  # only the typed word deletes
+
+
+@dataclass(frozen=True)
+class SwitchOffQuestion:
+    step: OffStep
+
+
+type AssetQuestion = SwitchOnQuestion | SpendOrHoldQuestion | ChangeQuestion | SwitchOffQuestion
 
 
 @dataclass(frozen=True)
@@ -95,6 +109,10 @@ class AssetMemory:
             if open_holding is None or open_holding.draft_id != asked.question.draft_id:
                 return None
         return asked
+
+    def forget_question(self, user_id: str) -> None:
+        """Another step answered this message, so what was asked before is no question now."""
+        self.questions.pop(user_id, None)
 
     def close(self, user_id: str, asked: AskedQuestion) -> None:
         """Forgets this question, unless its answer asked another one."""
