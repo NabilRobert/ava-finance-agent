@@ -127,7 +127,6 @@ With `.env` filled in (`AVA_CALLER_KEY` and `AVA_MASTER_KEY` from
 `openssl rand -base64 32`, and `SUMOPOD_API_KEY`):
 
 ```bash
-uv run ava index-help   # embed the help pages once (about $0.00002)
 uv run ava serve        # the API on 127.0.0.1:8000
 ```
 
@@ -174,8 +173,8 @@ uv run python scripts/summarize_real_runs.py
 ## Benchmark
 
 The speed and burst bars ([docs/benchmark.md](docs/benchmark.md)), at $0: the pipeline's
-10x hour, then Yosan answering on qwen3.5:4b in the local Ollama (embeddings from SumoPod,
-a fraction of a cent), then the summary. Run one at a time; the second takes about half
+10x hour, then Yosan answering on qwen3.5:4b in the local Ollama (nothing is embedded
+since D124), then the summary. Run one at a time; the second takes about half
 an hour of the laptop:
 
 ```bash

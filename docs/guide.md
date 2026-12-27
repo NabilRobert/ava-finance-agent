@@ -74,7 +74,7 @@ at each step.
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
-| [Less AI](guide/less-ai.md) | Categories from about 1,280 words in three languages, and learning the guesses people keep (D123) |
+| [Less AI](guide/less-ai.md) | Categories from about 1,280 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
@@ -291,6 +291,7 @@ them, it reports what it finds.
 | What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/ui/WhatsNew.vue` |
 | Taught word | A name, or a word of it, that the owner filed in a category: by changing a draft's category (a correction), or by keeping the model's guess (D123). It wins over the word lists and the model next time, for that owner only; corrections come before kept guesses | `src/ava/entries/taught_words.py`, `category_words` |
 | Starter lists | About 1,280 phrases in Indonesian, English, Japanese and brands that place a name in a category without the model; the longest phrase in the name wins (D123) | `src/ava/parsing/category_words/`, `src/ava/parsing/starter_words.py` |
+| Fixed help answer | A how-to question (deleting your data, a receipt, currencies, a budget) answered by a fixed line for the context, channel and language, with no model (D124) | `src/ava/ask/help_routing.py`, `src/ava/ask/help_answers.py` |
 | Kept guess | A model's category the person saved unchanged; Yosan learns the whole name, and a single word once two names agree, never Lainnya (D123) | `src/ava/entries/taught_words.py: learn_kept_guess` |
 | Liquid | What is owned that is quick to turn into cash without losing much value (D95, D108): cash, savings, bonds, e-wallets, foreign currency, gold and silver, plus own kinds switched to liquid. A new own kind named for stocks or a money-market fund starts liquid. The Assets page shows liquid and non-liquid totals, each as a share of what is owned | `src/ava/holdings/worth.py: LIQUID_KINDS, is_liquid`, `web/src/lib/holdingLines.ts: liquidParts` |
 | Own asset kind | A holding kind a person made beside the fixed 12 (D61): up to 20, each for owned or owed, with a colour and an icon; its holdings are kind `other` with `custom_kind_id`, and deleting it moves them | `src/ava/holdings/custom_holding_kinds.py`, `src/ava/holdings/kind_choice.py`, `src/ava/api/holding_kinds.py`, `src/bot/own_kinds.py` |
@@ -824,8 +825,8 @@ them, it reports what it finds.
   side in `mcp_tools.py` and the gateway's allow-list in
   `ops/gateway/ava-routes.example.yaml`), its instructions
   in `ava/ask/prompts.py: SYSTEM_PROMPTS, RULES`.
-- **Change the budget or the models:** `AVA_MONTHLY_BUDGET_USD`, `AVA_ANSWER_MODEL`,
-  `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
+- **Change the budget or the model:** `AVA_MONTHLY_BUDGET_USD`, `AVA_ANSWER_MODEL` and
+  `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
   `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.
 - **Change the real runs:** the people and entries in
   `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
@@ -848,9 +849,13 @@ them, it reports what it finds.
   `src/pipeline/bigquery/settings.py`).
 - **Compare another table in both warehouses:** add it to `FINGERPRINTS`
   in `src/pipeline/bigquery/compare.py`.
-- **Change the help:** edit `src/ava/ask/help/*.md`, then run `ava index-help`.
-  Questions must be embedded by the same model as the index, so changing
-  `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
+- **Change the help:** edit `src/ava/ask/help/*.md`; the help tool reads the page whole,
+  so nothing needs rebuilding (D124). Keep each page under 4,000 characters
+  (`tests/ava/ask/test_help_tool.py`). If the change touches a fixed help answer, change its
+  sentence in `src/ava/ask/help_answers.toml` too. A new how-to topic with a fixed answer
+  needs a route (`Route` in `src/ava/metadata/vocabulary.py` and a migration widening
+  `request_routes`), its phrases (`src/ava/ask/help_phrases.py`) and a `HelpTopic`
+  (`src/ava/ask/help_routing.py`). See [Less AI](guide/less-ai.md).
 
 - **Change the cache's lifetime or what makes a question the same:**
   `CACHE_LIFETIME` and `clean_question` in `src/ava/ask/answer_cache.py`.

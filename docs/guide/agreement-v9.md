@@ -84,9 +84,9 @@ What's new tells them.
 The code's comments said the same thing (`src/ava/crypto.py`, `src/ava/deletion/owners.py`,
 `rows.py`, `src/ava/content/tables.py`, `chat_tables.py`, `src/ava/sheet/sealing.py`), and so
 did Ask's help page `src/ava/ask/help/personal.md`. They now say that a deleted key makes
-the data unreadable in Yosan, and that a backup keeps its copy until it expires. After
-deploying, rebuild the help index (`ava index-help`, see [deploy](../deploy.md)) so Ask
-quotes the new help text.
+the data unreadable in Yosan, and that a backup keeps its copy until it expires. At the
+time, deploying meant rebuilding the help index (`ava index-help`) so Ask quoted the new
+help text; since D124 the help tool reads the page whole, so the new text is used at once.
 
 ## Where to change things
 

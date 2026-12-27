@@ -4959,3 +4959,58 @@ time, even after the person kept the guess.
 - Learning every word of a kept guess at once: one entry named after a person would file
   that person under a category.
 - Counting kept guesses toward the shared words: see above.
+
+## D124: fixed answers to common how-to questions, and a help tool that reads whole pages (replaces D5's help index and D59) (settled 2026-12-27)
+
+**Why.** Every how-to question paid for a model answer, plus an embedding call to search
+the help index, and every deploy had to rebuild that index (`ava index-help`). The pages
+are two short files of six sections each: searching them saved nothing, and the common
+questions ("how do I delete my data?") have one right answer that code can give.
+
+**What changed.**
+- **Four help routes** (`Route.HELP_DELETE`, `HELP_RECEIPT`, `HELP_CURRENCY`,
+  `HELP_BUDGET`) answer with a fixed line and no model, on the router's fixed-line path
+  (D64). A question takes one only when it asks how, names exactly one topic, and asks for
+  no figure (`ask/help_routing.py`, phrases in `help_phrases.py`). Anything doubtful goes
+  to the model, which reads the same page, so a miss costs money, never a wrong answer.
+  Like refusals, they count toward the 30 questions a day and may be judged (D112).
+- **The answer follows the context and the channel** (`ask/help_answers.py`, sentences in
+  `help_answers.toml`). A business hears the business page's rules. The web names its
+  buttons, Telegram its commands and WhatsApp its typed words; a question from no known
+  channel (MCP, no channel header) hears every way. Tests check that each quoted button
+  is the web app's own and each word is WhatsApp's.
+- **The help tool returns the context's whole page** (`ask/help_pages.py`), in-process and
+  over MCP, with no topic argument and no model call. A test keeps each page under 4,000
+  characters, about 1,000 tokens: under a tenth of a cent a call, and twice today's
+  longest page.
+- **Removed:** the embedder, `AVA_EMBEDDING_MODEL` and `AVA_EMBEDDING_BASE_URL` (a line
+  left in `.env` is ignored, since the settings ignore unknown names), `ava index-help`,
+  the embedding prices, the deploy step (docs/deploy.md), and the world runs' embedding
+  step. The benchmark needs no key now.
+- **Kept on purpose:**
+  - the tool's name `search_my_help` and the step kind `search_help`, so the server's
+    gateway allow-list, the step CHECK and the pipeline's frozen columns need no change;
+  - the `help_chunks` table and the `vector` extension, unused, for one release, so a
+    rollback still finds them. They go in a later migration (follow-up).
+- **Migration 0075** widens the `request_routes` CHECK (0070) with the four routes.
+
+**Measured.** No question in the four router sets is sent to a help route it shouldn't
+take (0 of 588), so the router's bar of at most 2% wrong per language holds. A new set,
+evals/ask_router/help.jsonl (96 questions, 32 a language), was written by an agent that
+never saw the phrases. Scored blind, it had 1 wrong help route and 20 of 48 how-to
+questions answered fixed. After widening the phrases on it, it has 0 wrong and 42 of 48,
+so it is no longer held out. The 14 how-to questions in dev and heldout were relabelled
+from agent to their help route. The same set shows three older holdings misroutes
+("食費の予算3万円" read as a yen holding), reported to the bug hunter rather than fixed
+here.
+
+**Considered and rejected.**
+- Keeping the index and fixing only the cost: still an embedding call per help question,
+  and a deploy step to forget.
+- Full-text search over the sections (Postgres `tsvector`): still an index to rebuild, for
+  pages short enough to read whole.
+- A small model to classify how-to questions: a paid call to save a paid call.
+- Renaming the tool to `read_my_help`: clearer, but the server's gateway allow-list would
+  have to change in the same deploy.
+- Dropping `help_chunks` now: after a rollback, the previous release's help tool would
+  fail on every help question.

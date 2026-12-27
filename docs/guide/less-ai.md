@@ -1,10 +1,14 @@
-# Less AI: categories from words (D123)
+# Less AI: categories from words (D123) and help without search (D124)
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
 1,280 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
+
+Help questions cost less too: the common how-to questions get a fixed answer with no
+model, and the model's help tool reads the whole page instead of searching an index of
+embeddings (see [Help without the model](#help-without-the-model-d124)).
 
 ## What the person sees
 
@@ -89,11 +93,65 @@ The words were written with the practice set in view, so the sealed set, which t
 hunter scores, is the honest number. The bar is 85% placed and at most 2% wrong per
 language.
 
+## Help without the model (D124)
+
+"How do I delete my data?" used to go to the model, which called the help tool, which
+embedded the question and searched the help index for the three closest sections. Now:
+
+```mermaid
+flowchart LR
+    Q[How-to question] --> R{Asks how, one topic,<br/>no figure?}
+    R -- yes --> F[Fixed answer, no model]
+    R -- no --> M[Model reads the whole help page]
+```
+
+1. **The router reads the question** (`src/ava/ask/router.py: route_question`, then
+   `help_routing.py: help_route`). It takes a help route only when the question asks how
+   (`HOW_TO`), names exactly one topic, and asks for no figure (`ASKS_FOR_A_FIGURE`, so
+   "budget makan 1,5jt, masih aman?" goes to the model). A topic needs its words and, for
+   deleting and receipts, its action; words such as "entry" or "show" make it another
+   question ("how do I delete an entry?" is not leaving Yosan). The phrases are in
+   `help_phrases.py`. The four routes: `help_delete`, `help_receipt`, `help_currency`,
+   `help_budget`.
+2. **The fixed answer is put together** (`routes.py: fixed_line`, then
+   `help_answers.py: help_answer`): the asker's context (personal or business), then the
+   channel the question came in by (`request/channel.py: current_channel`), then the
+   language. The web names its buttons, Telegram its commands, WhatsApp its typed words; a
+   question from no known channel hears every way. The sentences are in
+   `help_answers.toml`, and each says what the help page says.
+3. **Anything else goes to the model**, whose help tool (`tools.py: search_my_help`, and
+   the same over MCP in `mcp_server.py`) returns the context's whole page
+   (`help_pages.py: help_page`). The pages are under 4,000 characters, about 1,000
+   tokens, so this is cheap and needs no embedding call. The name still says "search" so
+   the gateway's allow-list and the recorded step (`search_help`) stay as they were.
+
+Gone with it: the embedder, `AVA_EMBEDDING_MODEL` and `AVA_EMBEDDING_BASE_URL` (a line
+left in `.env` is ignored), `ava index-help`, and the embedding prices. The `help_chunks`
+table and the `vector` extension stay one release, unused.
+
+| Router sets | Questions | Sent to a help route wrongly | How-to questions answered fixed |
+|---|---|---|---|
+| dev, heldout, hunt | 492 | 0 | 14 of 14 (seen while writing the phrases) |
+| help.jsonl, scored blind | 96 | 1 ("anggaran gimana nih") | 20 of 48 |
+| help.jsonl, after widening the phrases on it | 96 | 0 | 42 of 48 |
+
+A how-to question the router misses still gets a right answer from the model: a miss
+costs money, never a wrong answer. `test_help_routing.py` keeps wrong help routes at or
+under 2% per language and at least 75% of help.jsonl's how-to questions answered fixed.
+
 ## Where to change things
 
 - **Add a word:** the file of its language and category in
   `src/ava/parsing/category_words/` (see that folder's `__init__.py`).
 - **Add a place word:** `PLACE_WORDS` in `src/ava/parsing/name_matching.py`.
+- **A fixed help answer's wording:** its sentence in `src/ava/ask/help_answers.toml`
+  (tests check the web labels and WhatsApp words it quotes still exist).
+- **Which questions get a fixed help answer:** `src/ava/ask/help_phrases.py`; add a
+  question that must or mustn't to `tests/ava/ask/test_help_routing.py` or
+  `evals/ask_router/help.jsonl`.
+- **A new help topic:** a `Route` (`src/ava/metadata/vocabulary.py`, in `HELP_ROUTES`) and
+  a migration widening `request_routes`, its phrases, a `HelpTopic` in `help_routing.py`
+  and its `HelpAnswer` in `help_answers.py`.
 - **How long a whole name may be to be learned:** `MAX_WORD_LENGTH` in
   `src/ava/entries/taught_words.py` (the column's size).
 
@@ -105,3 +163,6 @@ language.
 | Folding | Writing a name the way the lists compare it: widths, case and hiragana made alike | `name_matching.py: fold_name` |
 | Head | The part of a name that says what was bought, searched first | `name_matching.py: head_of` |
 | Kept guess | A model's category the person saved unchanged; learned for that owner only | `taught_words.py: learn_kept_guess`, `category_words.taught_by` |
+| Help route | A how-to question answered by a fixed line with no model: deleting, receipts, currencies, budgets | `src/ava/ask/help_routing.py`, `Route.HELP_*` |
+| Fixed help answer | The line for a help route, by context, channel and language | `src/ava/ask/help_answers.py`, `help_answers.toml` |
+| Whole help page | What the model's help tool returns since D124, instead of searched sections | `src/ava/ask/help_pages.py: help_page` |
