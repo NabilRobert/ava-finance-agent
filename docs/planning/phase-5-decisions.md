@@ -5032,6 +5032,49 @@ here.
 - Dropping `help_chunks` now: after a rollback, the previous release's help tool would
   fail on every help question.
 
+## D126: Agreement v10 says asset drafts go after 7 days and kept guesses teach (amends D121) (settled 2026-12-27)
+
+**Why.** Two of v9's sentences stop being true in 1.2. D127 purges asset drafts after 7
+days, where v9 said they stay until saved or dropped. And D123 learns from a kept guess (the
+model's category, saved unchanged), where v9 only named "words you teach".
+
+**What changed.**
+
+- **Agreement v10** (`src/ava/agreement/texts/v10.*.md`): v9 with the version line and the
+  "entries you save" sentences changed, in id, en and ja. "Entry and asset drafts you don't
+  save or drop are deleted automatically after 7 days", and "Words you teach Yosan for
+  categories are kept too, and so is what Yosan learns from an entry's name when you save
+  it with the category Yosan guessed." v1 to v9 stay as they were.
+- **Checked against the code first.** The wording first proposed ("the categories you keep
+  when you save an entry") read as every save, and as the category alone. Only a model guess
+  saved unchanged teaches (`entries/confirm.py`), what's kept is the folded name with its
+  category, and later a word two kept names share (`entries/taught_words.py:
+  learn_kept_guess`). Lainnya and Pemasukan Lain teach nothing. It is the owner's alone
+  and goes with the account (`deletion/rows.py`). So v10 names what's learned from a name.
+- **Nobody is asked again.** No new data, recipient, operator or country, so
+  `needs_acceptance=False` (D49): `CURRENT_VERSION` is 10, `REQUIRED_VERSION` stays 5.
+  Newcomers on every channel accept 10.
+- **Told once (D106).** `terms_changed/v10.*.md` carries v9's six points, so someone never
+  told v9 hears them, then two more: asset drafts now go after 7 days, and older ones "were
+  given 7 more days from that day" of the update (0076 restarts their count at deploy). The
+  past tense keeps it true for someone who reads it days later; it names no date. Then the
+  learning. What's new gets "Terms, version 10" with the same lines. The web summary
+  mentions neither, so `SUMMARY_VERSION` moves to 10 unchanged.
+- **The date is provisional: check it on deploy day.** v10 says it is in effect from 4
+  January 2027, and What's new's release id is `2027-01-04`. 1.2 ships after the v1 gate
+  (target 3 January), and v10 must not claim a day before the code that keeps its promise
+  is live. Whoever deploys checks that the date is the deploy day; if not, one small commit
+  changes the three `v10.*.md` version lines and the release id together
+  (`test_v10s_date_is_the_same_in_every_language_and_in_whats_new` checks they agree). A
+  release id in the future breaks nothing: What's new's order is the list's own and its
+  "new" mark compares ids, but the pop-up shows the id as the day it shipped.
+- **Unchanged:** the assets notice and the help answers say nothing about drafts being kept.
+  `docs/real-data-gate.md` stays on v9, the version live when it was signed.
+
+**Rejected.** Writing the release date into the notice: it isn't known when the text is
+written, and "from this update" in the present tense ("Older ones stay for 7 more days")
+turns false for someone reading on day 8.
+
 ## D127: unsaved asset drafts are deleted after 7 days (amends D121) (settled 2026-12-27)
 
 **Why.** Entry drafts nobody saved or dropped go after 7 days; asset drafts stayed for

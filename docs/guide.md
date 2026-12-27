@@ -78,6 +78,7 @@ at each step.
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
+| [Agreement v10](guide/agreement-v10.md) | Asset drafts go after 7 days and kept guesses teach; older drafts' 7 days, and who hears of it (D126) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
 | [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, and every page on a phone, against a real stack with a fake email sender |
@@ -794,8 +795,8 @@ them, it reports what it finds.
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
 - **Change the email clause:** its summary is `email.account.clause` in
-  `web/src/i18n/<language>/email.ts` and its full text is in agreement v9
-  (`src/ava/agreement/texts/v9.*.md`); when its meaning
+  `web/src/i18n/<language>/email.ts` and its full text is in agreement v10
+  (`src/ava/agreement/texts/v10.*.md`); when its meaning
   changes, raise `NOTICE_VERSION` in `src/ava/signin/email_terms.py`, and the page then asks
   anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email

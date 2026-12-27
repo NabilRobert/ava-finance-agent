@@ -75,6 +75,8 @@ draft's category was the model's guess:
 - Only corrections count toward the shared words (`shared_words.py: _agreement`). Three
   people keeping one wrong guess would otherwise share the model's mistake.
 - Deleting a person or business deletes all their taught words (`deletion/rows.py`).
+- Agreement v10 says so: what Yosan learns from a name saved with its guessed category is
+  kept, like taught words ([agreement v10](agreement-v10.md), D126).
 
 ## The edges
 

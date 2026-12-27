@@ -31,8 +31,8 @@ Three more lines now say what the code does:
 
 - **Drafts:** entry drafts you don't save or drop go after 7 days
   (`src/ava/deletion/retention.py: DRAFT_RETENTION`); asset drafts stay until saved or
-  dropped, since nothing purged `holding_drafts` in v9. From v10 they go after 7 days too
-  (D127).
+  dropped, since nothing purged `holding_drafts` in v9. From
+  [v10](agreement-v10.md) they go after 7 days too (D126, D127).
 - **The id after a deletion:** the metadata `deletions` row and the deletion list keep the
   account's random id and the time, no name or content. That is how a restore, and the
   pipeline's warehouse and lake, delete the person again
