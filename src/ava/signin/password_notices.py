@@ -39,36 +39,45 @@ async def queue_password_notice(
     )
 
 
-async def take_password_notice(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
-    """When the owed password change happened, now marked told; None when nothing is owed.
-    Cleared as it's handed over: a send that then fails loses it, which beats telling it
-    twice, as for the admin's fixes."""
-    due_at = await connection.scalar(
-        select(users.c.password_notice_due_at).where(users.c.user_id == user_id).with_for_update()
+async def owed_password_notice(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
+    """When the owed password change happened; None when nothing is owed. Nothing is
+    marked: the service says once the message went (mark_password_notice_told)."""
+    return await connection.scalar(
+        select(users.c.password_notice_due_at).where(users.c.user_id == user_id)
     )
-    if due_at is None:
-        return None
+
+
+async def mark_password_notice_told(
+    connection: AsyncConnection, user_id: uuid.UUID, told_at: datetime
+) -> None:
+    """The notice of the change at `told_at` was sent. A newer change since stays owed."""
     await connection.execute(
-        update(users).where(users.c.user_id == user_id).values(password_notice_due_at=None)
+        update(users)
+        .where(users.c.user_id == user_id, users.c.password_notice_due_at == told_at)
+        .values(password_notice_due_at=None)
     )
-    return due_at
 
 
 async def remove_password_after_not_me(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> datetime | None:
     """Every web session ended and the password removed; the cut-off, or None when there's
-    no such person. An owed notice is dropped: it has been answered."""
+    no such person. Notices still owed are dropped, a sign-in's too: this answers both.
+
+    The email's row is changed before the person's, as every sign-in does: the other way
+    round, a password sign-in at the same moment could deadlock with this (D117)."""
     cut_off = session_cut_off(now)
-    if not await end_sessions(connection, user_id, cut_off):
-        return None
     await connection.execute(
         update(account_emails)
         .where(account_emails.c.user_id == user_id)
         .values(password_hash=None, password_set_at=None, password_failures=0)
     )
+    if not await end_sessions(connection, user_id, cut_off):
+        return None
     await connection.execute(
-        update(users).where(users.c.user_id == user_id).values(password_notice_due_at=None)
+        update(users)
+        .where(users.c.user_id == user_id)
+        .values(password_notice_due_at=None, signin_notice_due_at=None)
     )
     log.info("Not me on a password notice: sessions ended, password removed for %s", user_id)
     return cut_off

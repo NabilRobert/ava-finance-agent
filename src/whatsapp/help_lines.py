@@ -55,7 +55,8 @@ ID: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "Tulis seperti cerita ke teman (*kopi 35rb*), atau kirim foto struk "
         "dengan keterangan.",
-        HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*",
+        HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*\n"
+        "Kirim 👍 atau 👎 tepat setelah jawaban untuk menilainya.",
     },
     describe={
         Word.YES: "simpan draf terbaru",
@@ -70,7 +71,7 @@ ID: Final = HelpLines(
         Word.UNDO: "batalkan penghapusan dalam 3 hari itu",
         Word.CONNECT: "+ kode 6 angka dari halaman Akun di web: sambungkan akun itu ke sini",
         Word.AGREE: "setujui perjanjian saat diminta",
-        Word.NOT_ME: "jawab pemberitahuan kata sandi yang bukan dari kamu",
+        Word.NOT_ME: "jawab pemberitahuan kata sandi atau login web yang bukan dari kamu",
         Word.LATER: "lewati pertanyaan pengaturan awal",
         Word.SETTINGS: "ubah bahasa, mata uang utama, atau zona waktu",
         Word.SKIP: "di pengaturan: biarkan pilihan ini tetap",
@@ -99,7 +100,8 @@ EN: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "Write it as you'd tell a friend (*coffee 35k*), or send a receipt "
         "photo with a caption.",
-        HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*",
+        HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*\n"
+        "Send 👍 or 👎 right after an answer to rate it.",
     },
     describe={
         Word.YES: "save the newest draft",
@@ -114,7 +116,7 @@ EN: Final = HelpLines(
         Word.UNDO: "stop the deletion within those 3 days",
         Word.CONNECT: "+ the 6-digit code from the web's Account page: link that account here",
         Word.AGREE: "accept the agreement when asked",
-        Word.NOT_ME: "answer a password notice that wasn't you",
+        Word.NOT_ME: "answer a password or web sign-in notice that wasn't you",
         Word.LATER: "skip the first setup's questions",
         Word.SETTINGS: "change your language, home currency or time zone",
         Word.SKIP: "in the settings: keep this one as it is",
@@ -143,7 +145,8 @@ JA: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "友だちに話すように書くか（*コーヒー 500*）、説明つきでレシートの写真を"
         "送ってください。",
-        HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*",
+        HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*\n"
+        "回答のすぐ後に 👍 か 👎 を送ると、その回答を評価できます。",
     },
     describe={
         Word.YES: "最新の下書きを保存",
@@ -158,7 +161,7 @@ JA: Final = HelpLines(
         Word.UNDO: "その3日間のうちに削除をやめる",
         Word.CONNECT: "＋ Webのアカウントページの6桁のコード：そのアカウントをここにつなぐ",
         Word.AGREE: "求められたときに規約に同意",
-        Word.NOT_ME: "身に覚えのないパスワードの通知に答える",
+        Word.NOT_ME: "身に覚えのないパスワードやログインの通知に答える",
         Word.LATER: "最初の設定の質問を飛ばす",
         Word.SETTINGS: "言語、基本の通貨、タイムゾーンを変更",
         Word.SKIP: "設定の中で：この項目を変えない",

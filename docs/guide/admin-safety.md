@@ -112,7 +112,8 @@ types `kopi 25000` to the bot. Later the daily summary job runs.
 8. Back in `src/web/routes/freezing.py: _tell_person`, the web back end picks the
    `frozen` line in Rina's language (`bot/replies.py: lines_in`) and sends it on
    Telegram (`src/web/messengers.py: telegram_teller`). If sending fails, it is only
-   logged, so the Freeze still counts. The admin's reason is never sent.
+   logged, so the Freeze still counts. The admin's reason is never sent. Someone whose
+   only chat is WhatsApp hears it from there with their next reply (D117).
 
 **Part B: Rina tries to record an entry on Telegram**
 
@@ -227,9 +228,12 @@ sequenceDiagram
   as an alert (`bot/answers.py: on_rate`). A question's refusal goes through
   `bot/answers.py: refusal_line`.
 - **WhatsApp.** `src/whatsapp/drafts.py: _why_not` maps `frozen` to the same line
-  (`voice.bot.frozen`), and questions use the same `refusal_line` (D69). WhatsApp gets
-  no Freeze or Unfreeze notice: `_tell_person` only uses Telegram. A WhatsApp-only
-  person learns of it as the reply to their next entry or question.
+  (`voice.bot.frozen`), and questions use the same `refusal_line` (D69). A
+  WhatsApp-only person gets the paused and unpaused lines with their next reply, since
+  Yosan never writes first there: `src/ava/people/freeze_notices.py: flip_freeze_notice`
+  marks `users.freeze_notice_due_at`, and a pause that ended before they wrote cancels
+  itself. When the reply is already the refusal, the notice isn't said a second time
+  (`src/whatsapp/due_notices.py: without_repeats`, D117).
 - **The web banner.** `/api/me` carries `is_frozen` (`src/web/routes/account.py`, from
   Ava's `api/account.py` or `api/people_telegram.py`). `web/src/App.vue` passes it to the
   viewer. `web/src/layout/AppShell.vue` shows a `NoteBox` with `shell.frozen` (the same

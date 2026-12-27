@@ -7,7 +7,7 @@ and that nothing needs doing. No button accepts anything.
 
 Nothing goes out on its own. `ava-bot tell-terms`, run by hand after a deploy, does it:
 1. it queues the notice for every WhatsApp-only person owed it (`queue_whatsapp`), since
-   Yosan never writes first there (D89); their next reply carries it (`take_whatsapp_notice`);
+   Yosan never writes first there (D89); their next reply carries it (`owed_whatsapp_notice`);
 2. it pages through the Telegram people owed it (`telegram_due`), sends each, and marks
    them told (`mark_told`), so a second run tells nobody twice. One run at a time
    (agreement/notice_runs.py).
@@ -146,30 +146,43 @@ async def queue_whatsapp(connection: AsyncConnection) -> int:
     return queued.rowcount
 
 
-async def take_whatsapp_notice(
+@dataclass(frozen=True)
+class OwedTerms:
+    """The changed-terms message owed, and the version it tells of, to mark it told."""
+
+    version: int
+    text: str
+
+
+async def owed_whatsapp_notice(
     connection: AsyncConnection, user_id: uuid.UUID, web_url: str
-) -> str | None:
-    """The notice queued for this person, in their language, now marked told; None when
-    none waits, or when they're no longer owed it (frozen, or accepted it, since the run).
-    It's the queued version's text, even if a newer one has shipped since. Cleared as it's
-    handed over: a send that then fails loses it, which beats telling it twice, as for the
-    admin's fixes (whatsapp/notices.py)."""
+) -> OwedTerms | None:
+    """The notice queued for this person, in their language; None when none waits, or when
+    they're no longer owed it (frozen, or accepted it, since the run). It's the queued
+    version's text, even if a newer one has shipped since. Nothing is marked: the service
+    says once the message went (mark_whatsapp_notice_told), so a failed send loses nothing."""
     row = (
         await connection.execute(
-            select(users.c.terms_notice_queued_version, users.c.language)
-            .where(users.c.user_id == user_id, _is_owed())
-            .with_for_update(of=users)
+            select(users.c.terms_notice_queued_version, users.c.language).where(
+                users.c.user_id == user_id, _is_owed()
+            )
         )
     ).first()
     if row is None or row.terms_notice_queued_version is None:
         return None
     version: int = row.terms_notice_queued_version
+    return OwedTerms(version, notice_text(language_of(row.language), web_url, version))
+
+
+async def mark_whatsapp_notice_told(
+    connection: AsyncConnection, user_id: uuid.UUID, version: int
+) -> None:
+    """The notice of `version` was sent. A newer one queued since stays queued."""
     await connection.execute(
         update(users)
-        .where(users.c.user_id == user_id)
+        .where(users.c.user_id == user_id, users.c.terms_notice_queued_version == version)
         .values(terms_told_version=version, terms_notice_queued_version=None)
     )
-    return notice_text(language_of(row.language), web_url, version)
 
 
 async def counts(connection: AsyncConnection) -> dict[Channel, LanguageCounts]:

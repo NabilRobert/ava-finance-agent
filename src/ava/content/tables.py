@@ -153,6 +153,12 @@ users = Table(
     # the admin's own words for why, never shown to the person. Both None while not frozen.
     Column("frozen_at", DateTime(timezone=True), nullable=True),
     Column("frozen_reason", String(FROZEN_REASON_MAX), nullable=True),
+    # A Freeze or Unfreeze a WhatsApp-only person hasn't heard of, since when (D117): set
+    # while what they were last told is no longer true. None when nothing is owed.
+    Column("freeze_notice_due_at", DateTime(timezone=True), nullable=True),
+    # The first web sign-in since a WhatsApp-only person was last told of one (D117); only
+    # the time, never the browser. None when nothing is owed.
+    Column("signin_notice_due_at", DateTime(timezone=True), nullable=True),
     # When a pending email sign-up with no chat was cancelled (bugs 111, 112): its email is
     # gone already, and the daily purge deletes the row. None for every other account.
     Column("signup_cancelled_at", DateTime(timezone=True), nullable=True),

@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from ava.ask.grounding import ungrounded_warning
+from ava.ask.router import is_small_talk
 from bot.answers import refusal_line
 from bot.formatting import answer_text
 from whatsapp.context import CHANNEL, ChatContext, Voice
@@ -48,12 +49,21 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
         kind = event.get("type")
         if kind == "text":
             pieces.append(str(event["text"]))
-        elif kind == "done" and not pieces:  # a repeat: only the first answer's done event
-            pieces.extend(_repeated(event))
-        elif kind != "done":
+        elif kind == "done":
+            if not pieces:  # a repeat: only the first answer's done event
+                pieces.extend(_repeated(event))
+            _keep_for_rating(context, question, event)
+        else:
             return refusal_line(event.get("reason"), voice.bot)
     written = as_whatsapp(answer_text("".join(pieces), voice.bot))
     return written or voice.bot.answer_failed
+
+
+def _keep_for_rating(context: ChatContext, question: Question, done: Mapping[str, object]) -> None:
+    """What the chat's next 👍 or 👎 rates. Not the fixed reply to "makasih" or to a stray
+    👍, which answers nothing."""
+    if not is_small_talk(question.text):
+        context.state.answers.keep(question.chat_id, str(done["request_id"]))
 
 
 def _repeated(done: Mapping[str, object]) -> list[str]:

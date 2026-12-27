@@ -5,6 +5,7 @@
   an account; `email_terms.py`: the email clause.
 - `email_sender.py`, `resend_sender.py`, `email_words.py`: how a code reaches an inbox.
 - `passwords.py`, `password_notices.py`: the optional web password and its notices.
+- `signin_notices.py`: a web sign-in, told on WhatsApp with the person's next reply.
 - `web_sessions.py`: ending web sessions ("sign out everywhere").
 - `chat_connect.py`: linking an email sign-up to a Telegram chat.
 """

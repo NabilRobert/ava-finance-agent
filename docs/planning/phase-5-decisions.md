@@ -4500,6 +4500,121 @@ live WAHA yet: check it on the next deploy.
   writes to the draft and is refused while frozen, so it isn't a read.
 
 
+## D117: WhatsApp-only people hear of a pause and a web sign-in, and can rate an answer with 👍 or 👎 (settled 2026-12-27)
+
+**Why.** Three things Telegram has and WhatsApp didn't (the parity review). Yosan never
+writes first on WhatsApp (W1), so a WhatsApp-only person learned of the admin's pause only
+from a refusal, and of its end not at all.
+
+**The pause (D102).** Freeze and Unfreeze queue a notice for the person's next reply, as a
+password change does (D92): `users.freeze_notice_due_at` (migration 0072), read by
+`GET /v1/people/{id}/whatsapp/notices` and marked by `POST .../notices/told`.
+
+- **The mark means "what they were last told is no longer true".** Each Freeze or Unfreeze
+  that changed something flips it (`ava/people/freeze_notices.py: flip_freeze_notice`). Paused
+  and unpaused before they write cancel out, and nothing is told; paused, told, unpaused
+  tells the end once. The words are chosen from the account just before the reply. If the
+  admin changes it again before the reply went, marking compares what was told with how
+  the account is then, and the change stays owed (`mark_freeze_told`).
+- **Not twice in one turn.** A paused person who writes an entry or asks is refused with the
+  paused line, so the notice in the same reply is dropped and counts as told
+  (`whatsapp/due_notices.py: without_repeats`). A word that still works ("bantuan")
+  brings the notice above its answer.
+- **Telegram's words, never the admin's reason.** `frozen` and `unfrozen` from the bot's own
+  lines. Someone with Telegram is told there and is owed nothing here. A Block clears the
+  mark with the pause.
+- **Sent is told** (bug 139), for every notice this path carries: the pause, the sign-in,
+  the password change, the admin's fixes, replies to reports and changed terms. Reading
+  marks nothing; the service sends Ava a receipt of what it read (`ToldNotices`) once every
+  message of the reply went, and each mark is cleared only if it is still the one read: a
+  newer password change or terms version stays owed. A crash between the send and the
+  receipt tells a notice twice, which beats losing it. Two messages at once still tell it
+  once, because one chat's messages, their sends and the receipt run one at a time
+  (`whatsapp/webhook.py`). "bukan saya" opens only once its notice was sent.
+  This replaces D89's, D92's, D98's and D106's "cleared as it's handed over".
+
+**The web sign-in (2.2's notice).** The same queue: `users.signin_notice_due_at` (migration
+0072), told with the next reply, and "bukan saya" signs every browser out, as Telegram's
+"Not me" does.
+
+- **Kept by the sign-in itself.** `queue_signin_notice` runs in the transaction that signs the
+  person in by code or password, not as a call from the web afterwards. So there is no extra
+  call to slow the sign-in, fail it or be lost. The web also stops asking for the Telegram of
+  someone the sign-in says has none.
+- **Only a time.** The browser and system would be new data about people, which agreement v8
+  would have to cover.
+- **One notice, "since" the first sign-in.** Several sign-ins before the person writes keep
+  the first one's time. The last one's would let the person's own sign-in hide a stranger's
+  earlier one; "since" stays true for all of them.
+- **"bukan saya" with both notices open does the stronger thing:** every browser out and the
+  password removed, whichever notice came last, and the reply says so. Each notice's question
+  stays open for its own day (`whatsapp/not_me_questions.py`).
+- **It closes only once Ava has acted.** It used to close first, so WAHA's retry after a
+  failure was told there was nothing to answer.
+- **Lock order.** A sign-in now changes the email's row, then the person's. "Not me" to a
+  password took them the other way round and could have deadlocked, so it takes them in the
+  same order now.
+- Still allowed while paused: ending sessions protects the account and records nothing.
+
+**👍 and 👎 (A7).** A message that is only a thumb, right after an answer, is kept through
+`POST /v1/questions/{request_id}/feedback`, the route Telegram's buttons use, and thanked in
+the bot's words. It is no question, entry or model call.
+
+- **Emoji only.** Any skin tone, and the same thumb repeated. "bagus" or "jelek" can be about
+  anything, and a thumb inside a sentence is part of the sentence.
+- **An answer is recent until any other message, and for an hour at most**
+  (`whatsapp/recent_answers.py`). "Any other message" is the real rule: an entry, a card, a
+  settings question or even "makasih" means the thumb may be about that instead. The hour is
+  time to read an answer, check it and come back; later, a lone 👍 is more likely about
+  something else. A restart forgets it too. The cost of being strict is one lost rating; the
+  cost of guessing is a wrong one nobody notices.
+- **A second thumb replaces the first,** as on Telegram, since a thumb doesn't end the hour.
+- **A thumb sent as a reply that quotes a message rates nothing** (bug 140). It used to rate
+  the newest answer even when the person quoted an older one. WAHA marks a quoting message
+  with `replyTo` (`whatsapp/waha.py`); Yosan keeps only the newest answer's request id, not
+  which WhatsApp message carried it, so it can't tell the newest answer quoted from an older
+  one, and keeping more for it isn't worth it. A quoted thumb is answered as a lone thumb with
+  nothing to rate. The field's name is from WAHA's docs and wants the same check on a real
+  WAHA as the reactions below.
+- **Nothing to rate:** the thumb goes on as before and gets D112's fixed line. That line, and
+  the ones for "halo" and "makasih", aren't answers, so a second 👍 doesn't rate them.
+- **Paused people are refused.** The route's Freeze use stays `record`: a rating is something
+  new kept about the person, which is what the pause stops. They get the paused line.
+- **Help says it in one line.** Answers carry no hint: it would be under every one of them.
+
+**Not built: reacting by long-press.** People on WhatsApp mostly react by holding a message,
+and Yosan doesn't see that today. WAHA's docs say what it would take:
+- a new webhook event, `message.reaction`, which the GOWS engine supports. Its payload names
+  the emoji (`reaction.text`, empty when the reaction is taken back) and the message reacted
+  to (`reaction.messageId`);
+- the event added to the session's `webhooks.events` at deploy. The docs don't say whether
+  that needs a restart;
+- the id of each answer Yosan sends, kept beside its question. The docs don't show what
+  `sendText` returns, or whether its id matches `reaction.messageId`, so both need a check on
+  a real WAHA first;
+- a rule for a reaction taken back: Ava has no way to remove a rating.
+It would rate exactly the message held, however old, so it needs no "recent" rule.
+
+**Alternatives considered.**
+- *One kind of "bukan saya" that always removes the password.* A sign-in alone doesn't mean
+  the password is known (it may have been an email code), and removing it would surprise
+  someone who only wanted to sign out.
+- *Telling a sign-in from the web back end, as for Telegram.* One more call per sign-in, which
+  could be slow or lost.
+- *Keeping a count of sign-ins, or each one's time.* More kept about people for a line that
+  "since" already covers.
+- *Rating the last answer whenever a thumb comes.* It would rate yesterday's answer when the
+  thumb is about something else.
+- *Ten minutes, as WhatsApp's open questions have.* Too short to check an answer first, and a
+  rating changes nothing the way a stale "ya" could.
+
+**The help pages (bug 136).** They now say what each channel really does: the chats take
+photos, the web photos and PDFs; no channel sends a kept receipt back, so help points to
+"View receipt" on the web's Entries page; and the home currency changes on the web's Account
+page or with WhatsApp's settings word. The pages are read from the help index, so
+`ava index-help` has to run at the deploy (docs/deploy.md).
+
+
 ## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
 
 **Why.** Bug 137. v1 to v8 said that after a deletion "your encryption key is destroyed, so

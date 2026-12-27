@@ -3,8 +3,9 @@ reset (forgot password, D92) sends the same kind of notice, saying the password 
 
 "New sign-in to Yosan on the web: Chrome on Mac, 19/12 14:02. Not you?" with a "Not me"
 button that signs out everywhere (bot/signin.py). The browser and system come from the
-User-Agent through ua-parser; no address or place is read or kept. A person with no
-Telegram yet (a web sign-up that hasn't connected a chat) gets no notice, and a notice
+User-Agent through ua-parser; no address or place is read or kept. Someone whose only chat
+is WhatsApp hears from Ava with their next reply (ava/signin/signin_notices.py, D117), and
+someone with no chat yet (a web sign-up that hasn't connected one) gets no notice. A notice
 that can't be sent never fails the sign-in.
 """
 

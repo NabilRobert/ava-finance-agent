@@ -129,6 +129,20 @@ def test_a_text_with_waha_s_empty_card_list_is_still_read() -> None:
     assert message.text == "makan 25rb"
 
 
+@pytest.mark.parametrize(
+    ("reply_to", "is_quoting"),
+    [({"id": "false_answer", "body": "Pengeluaranmu Rp0."}, True), (None, False), ({}, False)],
+)
+def test_a_reply_that_quotes_a_message_is_marked_so(
+    reply_to: dict[str, str] | None, is_quoting: bool
+) -> None:
+    event = text_event(LID, "👍")
+    event["payload"]["replyTo"] = reply_to
+    message = read(event)
+    assert isinstance(message, IncomingMessage)
+    assert message.is_quoting is is_quoting
+
+
 def test_a_missing_from_me_is_malformed_rather_than_assumed() -> None:
     event = text_event(LID, "halo")
     del event["payload"]["fromMe"]

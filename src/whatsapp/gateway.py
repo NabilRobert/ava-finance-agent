@@ -44,6 +44,9 @@ class IncomingMessage:
     text: str | None  # the message, or a photo's caption; None when there is neither
     sent_at: datetime
     has_media: bool = False  # a photo, never downloaded until its draft is saved
+    # Sent as a reply that quotes an earlier message (WAHA's `replyTo`): about that message,
+    # which Yosan can't name, so a 👍 sent this way rates nothing (bug 140).
+    is_quoting: bool = False
 
     def request_key(self, request: AvaRequest) -> str:
         """The Idempotency-Key for an Ava request this message brings: the same on every

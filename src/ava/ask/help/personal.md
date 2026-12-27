@@ -6,13 +6,18 @@ did I pay for internet in March?". Yosan looks up your entries, adds them up,
 and shows the entries it used, so you can check them.
 
 ## Attaching a receipt or bill
-Send a photo or a PDF with an entry and say which kind it is: a receipt, a
-bill or a transfer screenshot. Yosan keeps it with that entry, encrypted, and
-only you can see it. Later, ask "show me the bill" and Yosan sends it back.
+On Telegram and WhatsApp, send a photo of the receipt, bill or transfer with
+the entry as its caption, such as "kopi 35rb". The chats take photos, not PDFs.
+On the web, attach photos or PDFs to an entry, up to 5. Yosan keeps them with
+that entry, encrypted, and only you can see them. Yosan can't send a receipt
+back in a chat. To see or download one, open the web app's Entries page and
+choose "View receipt" on its entry.
 
 ## Rupiah, yen and other currencies
 Yosan keeps rupiah and yen. A plain amount such as "kopi 500" is read in your
-home currency, which you pick on the Account page; write Rp or ¥ to say which.
+home currency; write Rp or ¥ to say which. To change your home currency, open
+the web app's Account page, or send "settings" ("pengaturan" in Indonesian) on
+WhatsApp. Telegram asks for it only once, when you start.
 Totals show rupiah and yen separately, and Yosan never converts one into the
 other. Changing your home currency changes new entries only. An amount in
 dollars or another currency isn't recorded: write it in rupiah or yen instead.
