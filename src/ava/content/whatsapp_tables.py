@@ -48,4 +48,8 @@ whatsapp_connect_codes = Table(
     Column("claimed_by", String(WHATSAPP_ID_CHARS), nullable=True),
     # The WhatsApp clauses' version the connect question carried (D90): "ya" accepts it.
     Column("claimed_notice_version", Integer, nullable=True),
+    # When the claiming chat said "YA" to an account that has another WhatsApp and no
+    # Telegram: the move waits for that WhatsApp to send the same code (bug 138, move.py).
+    # Null: no move is waiting.
+    Column("move_held_at", DateTime(timezone=True), nullable=True),
 )

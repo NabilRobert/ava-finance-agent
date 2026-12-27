@@ -126,6 +126,23 @@ async def test_a_thumb_with_no_answer_yet_gets_todays_reply(databases: Databases
     assert await _ratings(databases) == []
 
 
+def test_a_thumb_quoting_a_message_is_no_rating() -> None:
+    quoting = IncomingMessage("id", new_lid(), "👍", datetime.now(UTC), is_quoting=True)
+    assert read_thumb(quoting) is None
+
+
+async def test_a_thumb_quoting_an_earlier_answer_rates_nothing(databases: Databases) -> None:
+    """Bug 140: it rated the newest answer, though the person pointed at an older one."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app, CountedModel().model()) as chat:
+        await _answered(chat, lid)
+        await _answered(chat, lid)
+        quoting = text_event(lid, "👍")
+        quoting["payload"]["replyTo"] = {"id": "false_first_answer", "body": ANSWER}
+        assert THANKS not in await chat.send(quoting)
+    assert await _ratings(databases) == []
+
+
 @pytest.mark.parametrize(
     "between",
     ["kopi 35rb", "25rb", "pengaturan", "ubah", "bantuan", "makasih", "HUBUNGKAN 123"],

@@ -1,0 +1,61 @@
+"""The notices Ava keeps for a WhatsApp-only person's next reply, as JSON (D89, D98, D117).
+
+Ava's side is ava/api/whatsapp_notices.py; the calls are on ava_client.whatsapp.WhatsApp.
+"""
+
+from typing import Literal, TypedDict
+
+from ava_client.reports import RepliedKindName, ReplyKeyName
+
+
+class FieldChangeJson(TypedDict):
+    """One fixed field's value before and after, as Ava's FieldChangeResponse."""
+
+    before: str | int | None
+    after: str | int | None
+
+
+class DueFixJson(TypedDict):
+    """An admin's fix owed to the person, as Ava's DueFixResponse."""
+
+    transaction_name: str
+    currency: str
+    changes: dict[str, FieldChangeJson]
+
+
+class DueReplyJson(TypedDict):
+    """The admin's fixed reply to one of the person's reports (Ava's DueReplyResponse, D98)."""
+
+    reference: str  # names the report, as the admin's inbox does
+    kind: RepliedKindName
+    reply: ReplyKeyName
+    reason: str | None  # the admin's own words on a code report (D97); None on the others
+
+
+class ToldNoticesJson(TypedDict):
+    """What one reply told, as Ava read it (ToldNotices): sent back once the reply went."""
+
+    freeze_state: Literal["frozen", "unfrozen"] | None  # None: no pause notice was sent
+    fix_ids: list[str]
+    report_ids: list[str]
+    password_changed_at: str | None  # ISO time of the change told of; None when none was
+    email_set_at: str | None  # ISO time of the email change told of; None when none was
+    signed_in_at: str | None  # ISO time "since" told of; None when none was
+    terms_version: int | None  # the changed terms told of; None when none were
+
+
+class WhatsAppNoticesJson(TypedDict):
+    """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse).
+    Nothing is marked told until `told` is sent back."""
+
+    # The account was paused or unpaused since they last heard (D117); None when they know.
+    freeze_state: Literal["frozen", "unfrozen"] | None
+    fixes: list[DueFixJson]
+    password_changed_at: str | None  # ISO time of a password change on the web; None if none
+    email_set_at: str | None  # ISO time an email was added or changed (bug 138b); None if none
+    # ISO time, on their own clock, of the first web sign-in since they were last told (D117).
+    signed_in_at: str | None  # None if there was none
+    report_replies: list[DueReplyJson]
+    # The changed-terms message, whole and in their language (D106); None when none is owed.
+    terms_notice: str | None
+    told: ToldNoticesJson

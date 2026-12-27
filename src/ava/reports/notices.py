@@ -2,8 +2,8 @@
 
 Yosan never starts a WhatsApp chat, so a reply the bot would send on Telegram waits as
 `reports.whatsapp_due` and comes with the person's next message, beside the admin's entry
-fixes (`ava/whatsapp/notices.py`). The mark is cleared as the replies are handed over: a
-send that then fails loses the reply, which beats telling it twice.
+fixes (`ava/whatsapp/notices.py`). The mark is cleared only once the service says the
+reply went (bug 139): a crash between the two tells a reply twice, which beats losing it.
 """
 
 import uuid
@@ -28,8 +28,16 @@ class DueReply:
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
-async def take_due_replies(connection: AsyncConnection, user_id: uuid.UUID) -> list[DueReply]:
-    """The oldest replies owed to this person, now marked told."""
+@dataclass(frozen=True)
+class OwedReplies:
+    """The replies owed now, and their reports' ids, to mark them told once they were sent."""
+
+    report_ids: list[uuid.UUID]
+    replies: list[DueReply]
+
+
+async def owed_replies(connection: AsyncConnection, user_id: uuid.UUID) -> OwedReplies:
+    """The oldest replies owed to this person."""
     rows = (
         await connection.execute(
             select(
@@ -44,13 +52,21 @@ async def take_due_replies(connection: AsyncConnection, user_id: uuid.UUID) -> l
             .limit(MAX_REPLIES_PER_MESSAGE)
         )
     ).all()
-    if not rows:
-        return []
-    told = [row.report_id for row in rows]
-    await connection.execute(
-        update(reports).where(reports.c.report_id.in_(told)).values(whatsapp_due=False)
-    )
-    return [
+    replies = [
         DueReply(row.reference, ReportKind(row.kind), ReplyKey(row.reply), row.reason)
         for row in rows
     ]
+    return OwedReplies([row.report_id for row in rows], replies)
+
+
+async def mark_replies_told(
+    connection: AsyncConnection, user_id: uuid.UUID, report_ids: list[uuid.UUID]
+) -> None:
+    """These replies reached the person; only their own reports are marked."""
+    if not report_ids:
+        return
+    await connection.execute(
+        update(reports)
+        .where(reports.c.user_id == user_id, reports.c.report_id.in_(report_ids))
+        .values(whatsapp_due=False)
+    )

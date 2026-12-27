@@ -108,20 +108,3 @@ async def test_a_pause_waits_while_their_deletion_does(databases: Databases) -> 
         after = await chat.say(lid, "bantuan")
     assert BOT_ID.frozen not in waiting
     assert BOT_ID.frozen in after
-
-
-async def test_a_notice_whose_send_fails_is_not_repeated_but_the_refusal_says_it(
-    databases: Databases,
-) -> None:
-    """Marked told as it is handed over, as every notice is; what a paused person tries
-    next is refused with the same line, so the pause is never hidden."""
-    user_id, lid = await connected_person(databases.app, telegram_user_id=None)
-    async with talk(databases.app) as chat:
-        await _freeze(chat, user_id)
-        chat.waha.is_down = True
-        await chat.say(lid, "bantuan")
-        chat.waha.is_down = False
-        helped = await chat.say(lid, "bantuan")
-        refused = await chat.say(lid, "kopi 35rb")
-    assert BOT_ID.frozen not in helped
-    assert refused == [BOT_ID.frozen]

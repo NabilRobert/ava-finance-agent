@@ -11,7 +11,7 @@ import pytest
 
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION
-from bot.signin import NotMePassword
+from bot.signin import NotMeEmail, NotMePassword
 
 from ..conftest import Databases
 from ..support.web_harness import Web, ava_http, web_for
@@ -66,6 +66,15 @@ async def test_a_telegram_person_adds_an_email_by_code(page: AccountPage) -> Non
     added = await page.add()
     assert added.status_code == 200
     assert (await page.ways())["email"] == RINA
+
+
+async def test_an_email_added_is_told_on_telegram_with_its_own_not_me(page: AccountPage) -> None:
+    """Bug 138b: nobody heard of an email an intruder added."""
+    await page.add()
+    telegram_user_id, text, buttons = page.web.told_with_buttons[-1]
+    assert telegram_user_id == TELEGRAM_ID
+    assert text.startswith("Email baru ditambahkan ke akun Yosan kamu di web")  # Rina's Indonesian
+    assert buttons.inline_keyboard[0][0].callback_data == NotMeEmail().pack()
 
 
 async def test_an_older_clause_sends_no_code(page: AccountPage) -> None:

@@ -13,7 +13,7 @@ from ava.deletion.rows import delete_owner_rows
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.reports.inbox import ReportChange, answer_report, change_report
-from ava.reports.notices import DueReply, take_due_replies
+from ava.reports.notices import DueReply, mark_replies_told, owed_replies
 from ava.reports.sending import NewReport, send_report
 from ava.reports.vocabulary import (
     DONE_RETENTION,
@@ -39,8 +39,11 @@ async def _sent(
 
 
 async def _taken(databases: Databases, user_id: uuid.UUID) -> list[DueReply]:
+    """Read and, as a reply that went, marked told."""
     async with databases.app.begin() as connection:
-        return await take_due_replies(connection, user_id)
+        owed = await owed_replies(connection, user_id)
+        await mark_replies_told(connection, user_id, owed.report_ids)
+        return owed.replies
 
 
 async def _reports_of(databases: Databases, user_id: uuid.UUID) -> int:

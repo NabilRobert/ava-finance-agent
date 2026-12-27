@@ -37,9 +37,11 @@ flowchart LR
    bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
    greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
    **Disconnecting and changing number** (D118). Account's row disconnects it
-   (`src/ava/whatsapp/confirm.py: disconnect`), unless the person has no Telegram and no
-   email: then Ava answers 409 and the row offers Change number, a new code sent from the
-   new phone, whose "YA" takes the old number's place.
+   (`src/ava/whatsapp/confirm.py: disconnect`), unless the person has no Telegram: then Ava
+   answers 409 and the row offers Change number. A new code goes from the new phone, whose
+   "YA" only holds the move (`confirm_connect` returns `MoveHeld`, the chat hears
+   `move_held`); the WhatsApp connected now sends the same code, and `move.py: finish_move`
+   lets the new number take over (bug 138). The row says so while `is_move_waiting`.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once: `_reply_to` marks it seen before
@@ -124,15 +126,24 @@ flowchart LR
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
    and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
-   (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp/notices.py: take_due_fixes`).
+   (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/api/whatsapp_notices.py`).
    So do the other notices Telegram people get at once, put in order by
-   `src/whatsapp/due_notices.py: take_due_notices`: a pause or its end (D117), replies to
-   reports (D98), a password change (D92), a web sign-in (D117) and changed terms (D106). Ava
-   marks each told as it hands it over. The message is answered first and the notices are shown above the
+   `src/whatsapp/due_notices.py: owed_notices`, set above the answer by `reply.py:
+   with_what_is_owed`: a pause or its end (D117), replies to
+   reports (D98), a password change (D92), a web sign-in (D117) and changed terms (D106).
+   Reading them marks nothing: once every message of the reply was sent, the webhook calls
+   `due_notices.py: mark_told`, which opens their "bukan saya" and sends Ava the receipt
+   (`POST .../notices/told`). A reply that can't be sent leaves them for the next one (bug
+   139). The message is answered first and the notices are shown above the
    answer; a notice the answer already says (the paused line) is left out. **"bukan saya"**
-   answers the password and sign-in notices for a day (`not_me.py: answer_not_me`,
-   `not_me_questions.py: NotMeQuestions`): it signs every browser out, and removes the
-   password too when a password notice is open. It closes only once Ava has acted, so
+   answers the email, password and sign-in notices for a day (`not_me.py: answer_not_me`,
+   `not_me_questions.py: NotMeQuestions`): it signs every browser out, removes the
+   password too when a password notice is open, and the email with its password when an
+   email notice is (bug 138b). With several open it does the strongest and says what it did.
+   With none open (a restart or a day forgets the question) it signs nobody out and says
+   no notice is waiting, then how to act on the web: "Sign out on every device", and
+   "Remove" beside an email they don't know (`not_me.py: nothing_waiting`, bug 143). It
+   never says nothing happened, since the notice may well have been sent. It closes only once Ava has acted, so
    WAHA's retry after a failure still works.
 6. **The message itself.** A message over Ava's 4,096 characters is told it's too long
    (`conversation.py: _too_long`). Otherwise a typed word (`ya`, `ubah`, `batal`, `web`,
@@ -185,8 +196,11 @@ flowchart LR
    (`ratings.py: rate_last_answer`, D117), through the route Telegram's buttons use
    (`POST /v1/questions/{request_id}/feedback`). `recent_answers.py: RecentAnswers` keeps
    each chat's last answer for an hour; any other message forgets it, so a thumb never rates
-   an older one. With nothing to rate, it gets the fixed reply for a message with no words.
-9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
+   an older one. A thumb sent as a reply quoting a message rates nothing (`gateway.py:
+   IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
+   nothing to rate, it gets the fixed reply for a message with no words.
+9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
+   them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,
    `src/bot/chat_window.py`), then 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test

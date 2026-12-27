@@ -26,8 +26,11 @@ RATING_OF: Final[dict[str, Thumb]] = {thumb: rating for rating, thumb in THUMBS.
 
 
 def read_thumb(message: IncomingMessage) -> Thumb | None:
-    """The rating a message is, or None for any other. A photo's caption never is one."""
-    if message.has_media or message.text is None:
+    """The rating a message is, or None for any other. A photo's caption never is one, nor
+    a thumb sent as a reply quoting a message: Yosan keeps only the newest answer's request,
+    not which message that was, so it can't tell the newest answer from an older one being
+    quoted, and a wrong rating is worse than a lost one (bug 140)."""
+    if message.has_media or message.text is None or message.is_quoting:
         return None
     found = ONLY_A_THUMB.fullmatch(message.text.strip())
     return None if found is None else RATING_OF[found[1]]

@@ -50,7 +50,11 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
 def _refused(
     context: ChatContext, sender: Sender, voice: Voice, status: ClaimStatusName | None
 ) -> list[str] | None:
-    """A claim Ava turned down for who the chat is, not for a wrong code; None otherwise."""
+    """A claim Ava answered for who the chat is, not for its code being good or wrong: turned
+    down, or (moved) the account's own WhatsApp's say-so that finished a move (bug 138);
+    None otherwise."""
+    if status == "moved":
+        return [voice.own.moved]
     if status == "blocked":
         return []  # a deleted blocked person's chat hears nothing (D91)
     if status == "taken":
@@ -74,7 +78,21 @@ async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return [_code_failed(context, typed_in)]
+    if confirmed["status"] == "move_held":
+        return _move_held(context, sender, typed_in, confirmed)
     return await _connected(context, sender, confirmed)
+
+
+def _move_held(
+    context: ChatContext, sender: Sender, voice: Voice, confirmed: ConfirmationJson
+) -> list[str]:
+    """The account's WhatsApp has to send the same code (bug 138). The claim stays held, so
+    a "ya" or "setuju" meanwhile asks again rather than signing this chat up."""
+    context.state.hold_claim(sender.whatsapp_id)
+    contact = confirmed["operator_contact"]
+    shown_contact = f" ({contact})" if contact else ""
+    connect = voice.word(Word.CONNECT).upper()
+    return [voice.own.move_held.format(connect=connect, contact=shown_contact)]
 
 
 def _code_failed(context: ChatContext, voice: Voice) -> str:
@@ -85,7 +103,9 @@ def _code_failed(context: ChatContext, voice: Voice) -> str:
     return f"{voice.own.connect_unknown}\n\n{voice.own.connect_unknown_web_sign_up}"
 
 
-async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] | None:
+async def confirm_held_claim(
+    context: ChatContext, sender: Sender, typed_in: Voice
+) -> list[str] | None:
     """A "ya" or "setuju" whose connect question the service forgot (a restart, or a message
     in between) still finishes the connect while Ava holds this chat's claim; None when it
     holds none. "setuju" too, or a chat that sent a code would open a second account."""
@@ -94,6 +114,8 @@ async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] 
     if confirmed["http_status"] == GONE:
         return None
     context.state.take_agreement(sender.whatsapp_id)
+    if confirmed["status"] == "move_held":
+        return _move_held(context, sender, typed_in, confirmed)
     return await _connected(context, sender, confirmed)
 
 

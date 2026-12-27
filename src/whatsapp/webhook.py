@@ -22,7 +22,7 @@ from typing import Final
 from fastapi import Request
 from fastapi.responses import PlainTextResponse, Response
 
-from whatsapp import conversation
+from whatsapp import conversation, due_notices
 from whatsapp.ban_watch import BanWatch
 from whatsapp.context import ChatContext
 from whatsapp.gateway import (
@@ -65,17 +65,21 @@ async def _reply_to(context: ChatContext, message: IncomingMessage) -> None:
     try:
         sender = await context.gateway.identify(message.chat_id)
         # Sent inside the lock too, so one chat's replies come in the order of its messages.
+        # The notices are marked inside it as well: the chat's next message, waiting here,
+        # then can't read them as still owed and send them again (bug 139).
         async with context.state.one_at_a_time(sender.whatsapp_id):
-            answers = await conversation.handle(context, message, sender)
-            await send_replies(context, sender, answers)
+            reply = await conversation.handle(context, message, sender)
+            is_sent = await send_replies(context, sender, reply.texts)
+            if is_sent and reply.owed is not None:
+                await due_notices.mark_told(context, reply.owed)
     except BaseException:  # cancelled too: it wasn't answered, so the retry must be
         context.state.forget_seen(message.message_id)
         raise
 
 
-async def send_replies(context: ChatContext, sender: Sender, answers: list[str]) -> None:
-    """Sends the replies; a failure is logged, not raised, so WAHA doesn't send the message
-    again for Ava to repeat what it already saved."""
+async def send_replies(context: ChatContext, sender: Sender, answers: list[str]) -> bool:
+    """Sends the replies; whether every one went. A failure is logged, not raised, so WAHA
+    doesn't send the message again for Ava to repeat what it already saved."""
     pace = context.limits.replies
     is_first_turn = pace.is_first_turn(sender.reply_to)
     try:
@@ -84,6 +88,8 @@ async def send_replies(context: ChatContext, sender: Sender, answers: list[str])
             await context.gateway.send_text(sender.reply_to, text)
     except Exception as error:  # any send failure is reported the same way, by type alone
         log.error("whatsapp_reply_failed error_type=%s", type(error).__name__)
+        return False
+    return True
 
 
 async def _dispatch(context: ChatContext, watch: BanWatch, body: bytes) -> Response:

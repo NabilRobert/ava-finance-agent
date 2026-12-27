@@ -34,15 +34,25 @@ async def queue_signin_notice(
     )
 
 
-async def take_signin_notice(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
-    """The first sign-in's time, on the person's own clock, now marked told; None when
-    nothing is owed. The row is locked, so two messages at once take one notice."""
+async def owed_signin_notice(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
+    """The first sign-in's time since the person was last told, on their own clock; None
+    when nothing is owed. Nothing is marked: the service says once the message went
+    (mark_signin_notice_told)."""
     due_at = await connection.scalar(
-        select(users.c.signin_notice_due_at).where(users.c.user_id == user_id).with_for_update()
+        select(users.c.signin_notice_due_at).where(users.c.user_id == user_id)
     )
     if due_at is None:
         return None
-    await connection.execute(
-        update(users).where(users.c.user_id == user_id).values(signin_notice_due_at=None)
-    )
     return due_at.astimezone(await person_zone(connection, user_id))
+
+
+async def mark_signin_notice_told(
+    connection: AsyncConnection, user_id: uuid.UUID, told_at: datetime
+) -> None:
+    """The notice "since `told_at`" was sent. Later sign-ins kept that time (queue keeps the
+    first), so they were covered by it; only a mark from after a "bukan saya" is left."""
+    await connection.execute(
+        update(users)
+        .where(users.c.user_id == user_id, users.c.signin_notice_due_at == told_at)
+        .values(signin_notice_due_at=None)
+    )

@@ -4511,14 +4511,15 @@ writes first on WhatsApp (W1), so a WhatsApp-only person learned of the admin's 
 from a refusal, and of its end not at all.
 
 **The pause (D102).** Freeze and Unfreeze queue a notice for the person's next reply, as a
-password change does (D92): `users.freeze_notice_due_at` (migration 0072), handed over by
-`POST /v1/people/{id}/whatsapp/notices`.
+password change does (D92): `users.freeze_notice_due_at` (migration 0072), read by
+`GET /v1/people/{id}/whatsapp/notices` and marked by `POST .../notices/told`.
 
 - **The mark means "what they were last told is no longer true".** Each Freeze or Unfreeze
   that changed something flips it (`ava/people/freeze_notices.py: flip_freeze_notice`). Paused
   and unpaused before they write cancel out, and nothing is told; paused, told, unpaused
-  tells the end once. The words are chosen from the account when the notice is handed over,
-  so it always says how things are right then.
+  tells the end once. The words are chosen from the account just before the reply. If the
+  admin changes it again before the reply went, marking compares what was told with how
+  the account is then, and the change stays owed (`mark_freeze_told`).
 - **Not twice in one turn.** A paused person who writes an entry or asks is refused with the
   paused line, so the notice in the same reply is dropped and counts as told
   (`whatsapp/due_notices.py: without_repeats`). A word that still works ("bantuan")
@@ -4526,8 +4527,22 @@ password change does (D92): `users.freeze_notice_due_at` (migration 0072), hande
 - **Telegram's words, never the admin's reason.** `frozen` and `unfrozen` from the bot's own
   lines. Someone with Telegram is told there and is owed nothing here. A Block clears the
   mark with the pause.
-- **Handing over is telling,** as for every notice: a send that then fails isn't repeated.
-  Little is lost, since the next thing a paused person tries to record says it again.
+- **Sent is told** (bug 139), for every notice this path carries: the pause, the sign-in,
+  the password change, the admin's fixes, replies to reports and changed terms. Reading
+  marks nothing; the service sends Ava a receipt of what it read (`ToldNotices`) once every
+  message of the reply went, and each mark is cleared only if it is still the one read: a
+  newer password change or terms version stays owed. A crash between the send and the
+  receipt tells a notice twice, which beats losing it. Two messages at once still tell it
+  once, because one chat's messages, their sends and the receipt run one at a time
+  (`whatsapp/webhook.py`). "bukan saya" opens only once its notice was sent.
+  This replaces D89's, D92's, D98's and D106's "cleared as it's handed over".
+- **A late "bukan saya" never says nothing happened** (bug 143). Its question lives in
+  memory for a day and the notice is marked told, so after a restart or a day the reply
+  can't know a notice went out. It signs nobody out unasked, and says no notice is waiting
+  and how to act: send *web*, then "Sign out on every device" on Account, and "Remove"
+  beside an email they don't know. The labels are the page's own, checked by a test.
+  Stateless on purpose: no column. Telegram's "Not me" buttons carry their action in the
+  button, so a tap after a restart still acts.
 
 **The web sign-in (2.2's notice).** The same queue: `users.signin_notice_due_at` (migration
 0072), told with the next reply, and "bukan saya" signs every browser out, as Telegram's
@@ -4565,6 +4580,13 @@ the bot's words. It is no question, entry or model call.
   something else. A restart forgets it too. The cost of being strict is one lost rating; the
   cost of guessing is a wrong one nobody notices.
 - **A second thumb replaces the first,** as on Telegram, since a thumb doesn't end the hour.
+- **A thumb sent as a reply that quotes a message rates nothing** (bug 140). It used to rate
+  the newest answer even when the person quoted an older one. WAHA marks a quoting message
+  with `replyTo` (`whatsapp/waha.py`); Yosan keeps only the newest answer's request id, not
+  which WhatsApp message carried it, so it can't tell the newest answer quoted from an older
+  one, and keeping more for it isn't worth it. A quoted thumb is answered as a lone thumb with
+  nothing to rate. The field's name is from WAHA's docs and wants the same check on a real
+  WAHA as the reactions below.
 - **Nothing to rate:** the thumb goes on as before and gets D112's fixed line. That line, and
   the ones for "halo" and "makasih", aren't answers, so a second 👍 doesn't rate them.
 - **Paused people are refused.** The route's Freeze use stays `record`: a rating is something
@@ -4633,8 +4655,7 @@ have shut the person out of their own data for good. Ava refuses it (409), as it
 refuses to remove the only email.
 
 - Both removals lock the person's row, so doing them at the same moment can't take both.
-- Account says why and offers **Change number** instead: the same connect code, sent from the
-  new number, which takes the old one's place at "YA".
+- Account says why and offers **Change number** instead (below).
 
 **What the pages say.** For someone whose only chat is WhatsApp (`/api/me:
 has_only_whatsapp`), Account, More and an empty Home name WhatsApp. The daily summary shows
@@ -4643,11 +4664,44 @@ time either. The reminder before holdings are deleted is promised only to people
 Telegram, because only the bot sends it. A dead link doesn't say which chat it came from, so
 its page names neither and offers both.
 
-**The risk accepted.** A web session can change the number. Someone who gets into a person's
-session could move the account to their own WhatsApp, and the person's chat would become a
-stranger's. It was already so for anyone who connects WhatsApp from the web. What stands
-against it is the sign-in notice with "bukan saya", the 5-minute code, and not sharing the
-two messages.
+**Changing number needs the old number's say-so (bug 138).** A web session alone could move
+an account to another WhatsApp: the queued sign-in notice then went to the new number, and
+the owner's "bukan saya" reached nothing. Someone with no Telegram hears every notice on
+WhatsApp, so for them a new number never takes over by itself (`ava/whatsapp/move.py`):
+
+- The new number sends the code and "YA" as ever, but its "YA" only holds the move
+  (`whatsapp_connect_codes.move_held_at`, migration 0073). It is told to send the same message
+  from the WhatsApp connected now, before the code runs out.
+- That WhatsApp sends it, and only then does the new number take over; it hears "moved". Its
+  own "bukan saya" works meanwhile, since it is still the account's chat.
+- An email doesn't change this, since an intruder could add one first. Nor does the web: it
+  refuses to disconnect the only chat of someone with no Telegram (409, `is_only_chat`), so
+  "disconnect, then connect" is no way round. HUBUNGKAN from the new number is the same path.
+- A new code drops a waiting move; a used or run-out code moves nothing; a blocked account
+  or one being deleted never moves. Both steps are kept in the database, so a restart in
+  between changes nothing.
+- Someone who lost the old phone is told to ask the operator, with the agreement's contact.
+- The account's first WhatsApp, and anyone with Telegram (told there of every change),
+  connect at "YA" as before.
+- *Not checked:* whether WhatsApp's own "Change number" keeps the chat's LID. If it does,
+  that chat stays connected and nothing needs moving, and Account could say so; it needs a
+  test on a real phone before any page promises it.
+
+**An email added or changed is told (bug 138b).** "bukan saya" to a sign-in only ended
+sessions: an email the intruder had added stayed, and adding one was told on no chat. Now it
+is told as a password change is (D92): at once on Telegram (`web/signin_notice.py:
+send_email_added_notice`), with the next reply on WhatsApp (`users.email_notice_due_at`,
+migration 0074).
+
+- Its "Not me" removes the email on the account now with its password, and ends every
+  session (`ava/signin/email_notices.py: remove_email_after_not_me`). It drops every security
+  notice still owed, since it does all their "Not me"s do. An owner who changed the email
+  themself since adds it again.
+- On WhatsApp the email notice is the strongest: with several open, "bukan saya" does the
+  email's, which covers the password's and the sign-in's, and says what it did. Telegram's
+  buttons stay one per notice, each doing its own notice's set; the email's does the same as
+  WhatsApp's.
+- The notice names no address and, on WhatsApp, no time, like the password's.
 
 **Not built.**
 - *Connecting Telegram from Account for someone with only WhatsApp.* The connect link needs an

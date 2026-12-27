@@ -14,6 +14,9 @@ export interface WhatsAppChat {
 export interface WhatsAppState extends WhatsAppChat {
   connected_at: string | null // null while this person has no WhatsApp connected
   is_only_way_in: boolean // no Telegram and no email: Yosan refuses to disconnect it (D118)
+  is_only_chat: boolean // no Telegram: it only moves, with its own say-so (bug 138)
+  is_move_waiting: boolean // a new number said YA: the one connected now has to send the code
+  operator_contact: string | null // whom to ask after losing the old number; null: not set
 }
 
 export interface ConnectCode {
