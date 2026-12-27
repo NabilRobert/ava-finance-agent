@@ -139,10 +139,10 @@ class WhatsAppNoticesResponse(BaseModel):
     # None when they know.
     freeze_state: FreezeState | None
     fixes: list[DueFixResponse]
-    # When their password was changed on the web (D92); None when no change is owed.
     # The first web sign-in since they were last told of one (D117), on their own clock.
     # None when nothing is owed.
     signed_in_at: datetime | None
+    # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
