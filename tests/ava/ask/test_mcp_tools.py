@@ -123,6 +123,31 @@ async def test_an_answer_over_mcp_cites_entries_and_records_the_tool_step(
     assert "find_entries" in kinds
 
 
+async def test_a_left_over_quoted_over_mcp_counts_as_a_figure_from_the_tools(
+    databases: Databases,
+) -> None:
+    # Rp1.000.000 in, Rp350.000 out: Rp650.000 is only in left_over, which must cross MCP and
+    # be counted, so the uncited figure shows no warning (D122).
+    user_id = await add_person(databases.app)
+    await _add_entry(databases, user_id)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            ledger_entries.insert().values(
+                entry_id=uuid.uuid4(),
+                user_id=user_id,
+                transaction_name="Gaji",
+                amount_minor=1_000_000,
+                currency="IDR",
+                occurred_on=date(2026, 3, 1),
+                direction="income",
+            )
+        )
+    quoted = scripted_model(MARCH, lambda _results: "Sisa uangmu Rp650.000.")
+    async with _over_mcp(databases, services_with(quoted)) as over_mcp:
+        done = await _ask(databases, user_id, over_mcp)
+    assert done["is_grounded"] is True
+
+
 async def test_the_token_reads_only_the_asking_owners_entries(databases: Databases) -> None:
     owner_of_entry = await add_person(databases.app)
     await _add_entry(databases, owner_of_entry)

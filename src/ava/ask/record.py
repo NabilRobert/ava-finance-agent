@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask.answer_cache import CachedAnswer, keep_answer
-from ava.ask.graders import Grade, Pulled, grade_answer
+from ava.ask.graders import Grade, Pulled, answer_is_tied, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.content.tables import idempotency_keys
@@ -46,11 +46,15 @@ class ErrorEvent(TypedDict):
 
 
 class DoneEvent(CachedAnswer):
-    """The last event of an answer: the whole text, what it cites, and how it was made."""
+    """The last event of an answer: the whole text, what it cites, and how it was made.
+    `is_grounded` is whether it was shown without the warning (graders.py: answer_is_tied)."""
 
     type: Literal["done"]
     request_id: str
     is_cached: bool  # sent from the answer cache, with no model
+    # The question's language ("en", "id" or "ja"), so a repeat adds the warning in it (D122).
+    # Missing from repeats of answers given before bug 144.
+    language: NotRequired[str]
 
 
 # One line of the answer's stream (POST /v1/questions).
@@ -58,29 +62,36 @@ type AnswerEvent = TextEvent | ErrorEvent | DoneEvent
 
 
 async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) -> list[AnswerEvent]:
-    """Checks the citations, then writes and returns the final event (and any warning)."""
+    """Checks the citations and the figures, then writes and returns the final event (and any
+    warning). An answer that isn't tied to the entries is warned about, failed, and so never
+    kept in the cache (D122)."""
     recorder = prepared.deps.recorder
     events: list[AnswerEvent] = []
     deps = prepared.deps
     grounding = check_grounding(answer, deps.retrieved_entry_ids | deps.holdings.holding_ids)
+    pulled = Pulled(deps.entry_amounts, deps.totals_seen | deps.holdings.figures, deps.totals_seen)
+    # A fixed reply is Yosan's own line, not the model's: its examples ("コーヒー 500円") are
+    # no figures, so only its citations are checked, as before (D122).
+    is_fixed = prepared.fixed_answer is not None
+    is_tied = grounding.is_grounded if is_fixed else answer_is_tied(answer, grounding, pulled)
     try:
         with recorder.step(StepKind.GROUNDING_CHECK):
-            if not grounding.is_grounded:
+            if not is_tied:
                 raise StepFailedError(ErrorType.UNGROUNDED)
     except StepFailedError:
-        events.append({"type": "text", "text": ungrounded_warning(answer)})
+        events.append({"type": "text", "text": ungrounded_warning(deps.language)})
     done: DoneEvent = {
         "type": "done",
         "request_id": str(recorder.request_id),
         "answer": answer,
         "citations": [str(entry_id) for entry_id in grounding.cited],
         "photos": prepared.deps.photo_ids,
-        "is_grounded": grounding.is_grounded,
+        "is_grounded": is_tied,
         "entry_count": deps.entries_covered,
         "is_cached": False,
+        "language": deps.language,
     }
-    status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
-    pulled = Pulled(deps.entry_amounts, deps.totals_seen | deps.holdings.figures)
+    status = RequestStatus.SUCCEEDED if is_tied else RequestStatus.FAILED
     await finish_request(engine, prepared, status, done, grade_answer(answer, grounding, pulled))
     return [*events, done]
 
@@ -90,7 +101,13 @@ async def send_cached(
 ) -> list[AnswerEvent]:
     """A kept answer, sent whole: no model, no spend, recorded as a cache hit."""
     request_id = str(prepared.deps.recorder.request_id)
-    done: DoneEvent = {"type": "done", "request_id": request_id, **cached, "is_cached": True}
+    done: DoneEvent = {
+        "type": "done",
+        "request_id": request_id,
+        **cached,
+        "is_cached": True,
+        "language": prepared.deps.language,
+    }
     await finish_request(engine, prepared, RequestStatus.SUCCEEDED, done)
     return [{"type": "text", "text": cached["answer"]}, done]
 

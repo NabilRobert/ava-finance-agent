@@ -93,9 +93,11 @@ flowchart TD
    per run of Yosan, `src/ava/ask/agent.py`, capped at 6 model requests and 6
    tool calls by `ANSWER_LIMITS`) with four tools
    that are locked to the asking owner, streams the words, then checks the
-   citations (`src/ava/ask/grounding.py`), writes the final row and the spend, and
-   keeps a grounded answer in the cache (`keep_answer`); that last part is in
-   `src/ava/ask/record.py: conclude, finish_request`. A caller who leaves, while
+   citations (`src/ava/ask/grounding.py`) and every figure against what the tools
+   returned (`src/ava/ask/graders.py: answer_is_tied`, D122): an answer that isn't tied
+   gets the warning in the question's language and is failed. It then writes the final
+   row and the spend, and keeps a tied answer in the cache (`keep_answer`); that last part
+   is in `src/ava/ask/record.py: conclude, finish_request`. A caller who leaves, while
    waiting for a slot or mid-answer, still gets their request closed as failed.
    The tools run in-process (`src/ava/ask/tools.py`) or, when
    `AVA_TOOLS_URL` is set, in Yosan's MCP server behind mcp-gateway
@@ -114,6 +116,9 @@ flowchart TD
    counts entries with no category under Lainnya, as the pages show them),
    or searches one `category` (bug 128). An entry's name may not say its
    category, so a name search for "makan" misses the coffees filed under Makan.
+   For "sisa" or "how much is left", a search no name or category narrows also
+   gives `left_over`, income less spending per currency, which the model quotes
+   (`src/ava/entries/left_over.py`, D122).
    `entry_count` says how many entries the totals cover; the answer's
    "Answered from N of your entries" shows it, and the cited rows are examples
    (`tools.py: AskDeps.entries_covered`, `AnswerSources.vue`).
