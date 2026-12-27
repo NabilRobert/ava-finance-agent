@@ -5042,8 +5042,10 @@ time, even after the person kept the guess.
 - **Two different names, not two saves:** a word is learned from guesses only when two
   different kept names agree. Saving, resending or editing one entry rewrites one row.
 - **Kept as they were:** income words, command words and NOT_A_TRANSACTION.
-  - The holdings reader's own-kind check now uses the new lists; its holdout stays 50 of
-    50.
+  - The holdings reader's own-kind check keeps its own short list of everyday spending
+    words (`SPENDING_ITEM_WORDS` in `parsing/holdings.py`), the entry reader's words from
+    before D123. Round one pointed it at the new lists, which stopped own kinds such as
+    "Jam tangan" or "Sepeda" being read (bug 153); it must not grow with them.
   - WhatsApp's "3 <word>" edit understands the new words too.
   - The dev corpus label for "tiket masuk museum" moves from Lainnya to Hiburan.
 
