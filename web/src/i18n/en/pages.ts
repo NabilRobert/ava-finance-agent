@@ -137,7 +137,7 @@ const pages: typeof pagesId = {
     },
     table: { entry: 'Entry', date: 'Date', amount: 'Amount' }, // a list of entries in an answer
     history: 'History',
-    historyEmpty: 'Your questions and entries show up here, Telegram ones too.',
+    historyEmpty: 'Your questions and entries show up here, the ones from chat too.',
     today: 'Today',
     yesterday: 'Yesterday',
     via: { telegram: 'via Telegram', whatsapp: 'via WhatsApp' },
@@ -247,6 +247,8 @@ const pages: typeof pagesId = {
     summary: 'Daily summary',
     summaryNote:
       'On Telegram: what you spent and earned, and your top categories. Before noon it covers the day before; from noon, the day so far.',
+    summaryNoteWhatsApp:
+      'On WhatsApp: yesterday’s spending, income and top categories, with your first message of the day.',
     summaryTime: 'Time',
     summaryStates: { on: 'On', off: 'Off' },
     summaryPreview: 'Preview today',

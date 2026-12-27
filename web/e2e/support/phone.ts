@@ -103,12 +103,14 @@ export async function fillForWidths(page: Page): Promise<void> {
   await page.evaluate(seedThroughPage, LONG)
 }
 
-/** WhatsApp shows as connected on Account: the row the report came from. Only the read is
- * answered here; Yosan's number is set on the stack (stack.py), so the row shows. */
+/** WhatsApp shows as connected on Account, as the only way in (D118): the widest row, with
+ * its longer note and Open chat beside Change number. Only the read is answered here. */
 export async function showWhatsAppConnected(page: Page): Promise<void> {
   await page.route('**/api/whatsapp', async (route) => {
     if (route.request().method() !== 'GET') return route.continue()
-    return route.fulfill({ json: { is_on: true, connected_at: new Date().toISOString() } })
+    const connectedAt = new Date().toISOString()
+    const chat = { is_on: true, chat_link: 'https://wa.me/6280000000000' } // stack.py's made-up number
+    return route.fulfill({ json: { ...chat, connected_at: connectedAt, is_only_way_in: true } })
   })
 }
 

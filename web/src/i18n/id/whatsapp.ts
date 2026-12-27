@@ -12,7 +12,10 @@ export default {
     },
     title: 'WhatsApp',
     note: 'Catat dan tanya lewat WhatsApp juga. Yosan hanya membalas di sana, tidak pernah mengirim duluan.',
-    connectedNote: 'Yosan menjawab pesan WhatsApp-mu seperti di Telegram.',
+    connectedNote: 'Yosan menjawab pesan WhatsApp-mu.',
+    onlyWayIn:
+      'Ini satu-satunya jalan masukmu ke Yosan, jadi tidak bisa diputuskan. Ganti nomor? Pindahkan akun ini ke nomor barumu.',
+    changeNumber: 'Ganti nomor',
     connect: 'Hubungkan',
     open: 'Buka WhatsApp',
     byHand: 'Atau kirim {message} ke {number}. Kodenya hanya bisa dipakai sekali, selama {minutes} menit.',
@@ -28,7 +31,8 @@ export default {
     // "Chat on WhatsApp" for someone new: the sign-in page and the public About
     chat: {
       button: 'Chat di WhatsApp',
-      note: 'Baru di Yosan? Sapa Yosan di WhatsApp dan daftar di chat. Tak perlu menyimpan nomornya.',
+      note: 'Baru di Yosan? Sapa Yosan di WhatsApp dan daftar di chat. Sudah punya akun? Kirim “web” untuk tautan masuk.',
+      getLink: 'Minta tautan di WhatsApp',
       greeting: 'Halo Yosan',
     },
     connected: 'Terhubung',

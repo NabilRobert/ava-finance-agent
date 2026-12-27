@@ -13,6 +13,7 @@ export interface WhatsAppChat {
 
 export interface WhatsAppState extends WhatsAppChat {
   connected_at: string | null // null while this person has no WhatsApp connected
+  is_only_way_in: boolean // no Telegram and no email: Yosan refuses to disconnect it (D118)
 }
 
 export interface ConnectCode {
@@ -41,10 +42,19 @@ export function withTypedText(chatLink: string, text: string): string {
   return `${chatLink}?text=${encodeURIComponent(text)}`
 }
 
-// The link that opens Yosan's chat with a greeting typed in, for someone new (the sign-in page,
-// the public About); null while Yosan has no WhatsApp number or it can't be read, so nothing
-// about WhatsApp shows. A greeting, not an amount, so the chat answers with its newcomer guide.
-export function useWhatsAppGreeting(): ComputedRef<string | null> {
+// What "Get a link on WhatsApp" types: the chat takes it in all three languages, so it stays
+// right when the page's language isn't the one the person set in the chat.
+const SIGN_IN_WORD = 'web'
+
+export interface WhatsAppLinks {
+  greeting: ComputedRef<string | null> // opens the chat for someone new, a greeting typed in
+  signIn: ComputedRef<string | null> // opens it to ask for a sign-in link (D118)
+}
+
+// The signed-out pages' links into Yosan's chat, each with its words typed in; null while Yosan
+// has no WhatsApp number or it can't be read, so nothing about WhatsApp shows. The first is a
+// greeting, not an amount, so the chat answers with its newcomer guide.
+export function useWhatsAppLinks(): WhatsAppLinks {
   const { t } = useI18n()
   const chatLink = ref<string | null>(null)
   onMounted(async () => {
@@ -54,7 +64,10 @@ export function useWhatsAppGreeting(): ComputedRef<string | null> {
       chatLink.value = null // sign-in goes on without WhatsApp
     }
   })
-  return computed(() => (chatLink.value ? withTypedText(chatLink.value, t('whatsapp.chat.greeting')) : null))
+  return {
+    greeting: computed(() => chatLink.value && withTypedText(chatLink.value, t('whatsapp.chat.greeting'))),
+    signIn: computed(() => chatLink.value && withTypedText(chatLink.value, SIGN_IN_WORD)),
+  }
 }
 
 export function isExpired(code: ConnectCode, now: Date = new Date()): boolean {

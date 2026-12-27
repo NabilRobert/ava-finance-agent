@@ -264,8 +264,8 @@ export default {
       word: 'HAPUS',
       button: 'Hapus aset',
       scheduledTitle: 'Aset dihapus {date}',
-      scheduledNote:
-        '{n} aset dan riwayatnya sudah disembunyikan. Sampai {date} kamu bisa membatalkan; sehari sebelumnya Yosan mengingatkan lewat Telegram.',
+      scheduledNote: '{n} aset dan riwayatnya sudah disembunyikan. Sampai {date} kamu bisa membatalkan.',
+      scheduledReminder: 'Sehari sebelumnya Yosan mengingatkan lewat Telegram.',
       undo: 'Batalkan penghapusan',
       undone: 'Dibatalkan: asetmu tetap ada. Aset masih mati; nyalakan lagi kapan saja.',
     },

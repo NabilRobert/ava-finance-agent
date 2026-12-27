@@ -72,6 +72,8 @@ const home: typeof homeId = {
     emptyCategories: '最初の記録のあと、ここにカテゴリーが表示されます。Yosan が推測し、あなたが変更できます。',
     telegramTitle: 'Telegram を使っていますか？',
     telegramNote: 'ボットからの記録もここに表示されます。{bot} に「kopi 35rb」と送ってみてください。',
+    whatsappTitle: 'WhatsApp を使っていますか？',
+    whatsappNote: 'チャットからの記録もここに表示されます。WhatsApp で Yosan に「kopi 35rb」と送ってみてください。',
   },
 }
 

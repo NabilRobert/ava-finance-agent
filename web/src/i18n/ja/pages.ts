@@ -137,7 +137,7 @@ const pages: typeof pagesId = {
     },
     table: { entry: '項目', date: '日付', amount: '金額' }, // a list of entries in an answer
     history: '履歴',
-    historyEmpty: 'あなたの質問と記録がここに表示されます。Telegram からのものも含みます。',
+    historyEmpty: 'あなたの質問と記録がここに表示されます。チャットからのものも含みます。',
     today: '今日',
     yesterday: '昨日',
     via: { telegram: 'Telegram 経由', whatsapp: 'WhatsApp 経由' },
@@ -243,6 +243,8 @@ const pages: typeof pagesId = {
     summary: '日次まとめ',
     summaryNote:
       'Telegram で、支出・収入と支出の多い項目をお届けします。正午より前の時刻なら前日分、正午以降なら今日これまでの分です。',
+    summaryNoteWhatsApp:
+      'WhatsApp で、前日の支出・収入と支出の多い項目を、その日の最初のメッセージへの返信と一緒にお届けします。',
     summaryTime: '時刻',
     summaryStates: { on: 'オン', off: 'オフ' },
     summaryPreview: '今日のプレビュー',

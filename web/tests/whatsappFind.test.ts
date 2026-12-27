@@ -88,6 +88,8 @@ describe('Chat on WhatsApp on the sign-in page', () => {
     await page.get('[data-test=choose-sign-in]').trigger('click')
     await flushPromises()
     expect(chatLink(page).exists()).toBe(false)
+    // Someone who already chats finds the way to a sign-in link under "Already chat with Yosan?"
+    expect(page.get('[data-test=sign-in-whatsapp]').attributes('href')).toBe(`${CHAT}?text=web`)
     delete window.turnstile
   })
 })

@@ -72,6 +72,8 @@ const home: typeof homeId = {
     emptyCategories: 'Categories show here after your first entry. Yosan guesses them, and you can change them.',
     telegramTitle: 'Using Telegram?',
     telegramNote: 'Entries from the bot show here too. Send “kopi 35rb” to {bot}.',
+    whatsappTitle: 'Using WhatsApp?',
+    whatsappNote: 'Entries from the chat show here too. Send “kopi 35rb” to Yosan on WhatsApp.',
   },
 }
 

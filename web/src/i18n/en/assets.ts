@@ -265,8 +265,8 @@ export default {
       word: 'DELETE',
       button: 'Delete holdings',
       scheduledTitle: 'Holdings deleted on {date}',
-      scheduledNote:
-        'Your {n} holdings and their history are hidden now. Until {date} you can undo it; the day before, Yosan reminds you on Telegram.',
+      scheduledNote: 'Your {n} holdings and their history are hidden now. Until {date} you can undo it.',
+      scheduledReminder: 'The day before, Yosan reminds you on Telegram.',
       undo: 'Undo the deletion',
       undone: 'Undone: your holdings stay. Assets is still off; switch it on any time.',
     },

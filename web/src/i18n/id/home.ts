@@ -66,5 +66,7 @@ export default {
       'Kategori muncul di sini setelah catatan pertamamu. Yosan menebak kategorinya, kamu bisa mengubahnya.',
     telegramTitle: 'Pakai Telegram?',
     telegramNote: 'Catatan dari bot muncul di sini juga. Kirim “kopi 35rb” ke {bot}.',
+    whatsappTitle: 'Pakai WhatsApp?',
+    whatsappNote: 'Catatan dari chat muncul di sini juga. Kirim “kopi 35rb” ke Yosan di WhatsApp.',
   },
 }
