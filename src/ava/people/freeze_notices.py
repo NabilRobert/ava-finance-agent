@@ -6,15 +6,15 @@ person's next message, like a password change (ava/signin/password_notices.py).
 
 The mark means "what they were last told is no longer true", so each Freeze or Unfreeze
 flips it: paused and unpaused before they write cancel out, and nothing is told. What is
-told is read from the account when it's handed over, so it is always the state right then.
-The admin's reason is never read here.
+told is read from the account just before the reply, and marked only once it was sent: if
+the admin changed it in between, the change stays owed. The admin's reason is never read.
 """
 
 import uuid
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import case, null, select, update
+from sqlalchemy import case, func, null, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
@@ -36,19 +36,32 @@ async def flip_freeze_notice(
     )
 
 
-async def take_freeze_notice(connection: AsyncConnection, user_id: uuid.UUID) -> FreezeState | None:
-    """The account's state now, when the person hasn't heard of it, and marked told; None
-    when nothing is owed. The row is locked, so two messages at once take one notice."""
+async def owed_freeze_notice(connection: AsyncConnection, user_id: uuid.UUID) -> FreezeState | None:
+    """The account's state now, when the person hasn't heard of it; None when nothing is
+    owed. Nothing is marked: the service says once the message went (mark_freeze_told)."""
     row = (
         await connection.execute(
-            select(users.c.freeze_notice_due_at, users.c.frozen_at)
-            .where(users.c.user_id == user_id)
-            .with_for_update()
+            select(users.c.freeze_notice_due_at, users.c.frozen_at).where(
+                users.c.user_id == user_id
+            )
         )
     ).first()
     if row is None or row.freeze_notice_due_at is None:
         return None
-    await connection.execute(
-        update(users).where(users.c.user_id == user_id).values(freeze_notice_due_at=None)
-    )
     return "unfrozen" if row.frozen_at is None else "frozen"
+
+
+async def mark_freeze_told(
+    connection: AsyncConnection, user_id: uuid.UUID, told: FreezeState, now: datetime
+) -> None:
+    """They were just told `told`. Nothing is owed if that is still how the account is;
+    otherwise the admin changed it since it was read, and the change is owed."""
+    is_still_true = (
+        users.c.frozen_at.is_(None) if told == "unfrozen" else users.c.frozen_at.is_not(None)
+    )
+    owed_since = func.coalesce(users.c.freeze_notice_due_at, now)
+    await connection.execute(
+        update(users)
+        .where(users.c.user_id == user_id)
+        .values(freeze_notice_due_at=case((is_still_true, null()), else_=owed_since))
+    )

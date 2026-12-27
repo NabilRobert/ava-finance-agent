@@ -10,37 +10,44 @@ removes the password, so whoever changed it can't come back with it; the email s
 the owner signs in with a code to set a new one. With both open, it does the second.
 """
 
+from dataclasses import dataclass
 from datetime import datetime
 
-from ava_client.whatsapp import WhatsAppNoticesJson
+from ava_client.whatsapp_notices import WhatsAppNoticesJson
 from bot.signin_lines import signin_lines_in
 from whatsapp.context import ChatContext, Voice
+from whatsapp.not_me_questions import NotMeKind
 from whatsapp.words import Word
 
 
-def security_lines(
-    context: ChatContext, user_id: str, due: WhatsAppNoticesJson, voice: Voice
-) -> list[str]:
-    """The notices owed, each of which opens its "bukan saya"."""
+@dataclass(frozen=True)
+class SecurityNotices:
+    """The password and sign-in notices owed, and the "bukan saya" each opens once sent."""
+
+    lines: list[str]
+    opens: list[NotMeKind]
+
+
+def security_notices(due: WhatsAppNoticesJson, voice: Voice) -> SecurityNotices:
+    """The notices owed. Their questions open only once the reply went (due_notices.py):
+    unsent, "bukan saya" would answer a notice the person never saw."""
     not_me = voice.word(Word.NOT_ME)
-    told: list[str] = []
+    told = SecurityNotices([], [])
     if due["password_changed_at"] is not None:
-        context.state.not_me.ask(user_id, "password")
-        told.append(voice.own.sign_in_changed.format(not_me=not_me))
+        told.opens.append("password")
+        told.lines.append(voice.own.sign_in_changed.format(not_me=not_me))
     if due["signed_in_at"] is not None:
-        context.state.not_me.ask(user_id, "sign_in")
+        told.opens.append("sign_in")
         time_format = signin_lines_in(voice.language).time_format
         since = datetime.fromisoformat(due["signed_in_at"]).strftime(time_format)
-        told.append(voice.own.new_sign_in.format(time=since, not_me=not_me))
+        told.lines.append(voice.own.new_sign_in.format(time=since, not_me=not_me))
     return told
 
 
-def without_unasked(
-    context: ChatContext, user_id: str, answered: list[str], voice: Voice
-) -> list[str]:
+def without_unasked(answered: list[str], brings_a_notice: bool, voice: Voice) -> list[str]:
     """The answer, less "nothing to answer" when this very reply brings a notice: under it,
     that line would read as "nothing happened" (bug 81)."""
-    if context.state.not_me.open_kind(user_id) is None:
+    if not brings_a_notice:
         return answered
     return [line for line in answered if line != voice.own.not_me_unasked]
 

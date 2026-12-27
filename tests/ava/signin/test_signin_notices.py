@@ -14,7 +14,11 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.password_notices import remove_password_after_not_me
-from ava.signin.signin_notices import queue_signin_notice, take_signin_notice
+from ava.signin.signin_notices import (
+    mark_signin_notice_told,
+    owed_signin_notice,
+    queue_signin_notice,
+)
 
 from ...conftest import Databases
 from ...support.ava_client import ava_client, headers
@@ -28,8 +32,12 @@ FIRST = datetime(2026, 12, 26, 7, 2, tzinfo=UTC)
 
 
 async def _take(databases: Databases, user_id: uuid.UUID) -> datetime | None:
+    """Read and, as a reply that went, marked told."""
     async with databases.app.begin() as connection:
-        return await take_signin_notice(connection, user_id)
+        owed = await owed_signin_notice(connection, user_id)
+        if owed is not None:
+            await mark_signin_notice_told(connection, user_id, owed)
+        return owed
 
 
 async def _queue(databases: Databases, user_id: uuid.UUID, now: datetime) -> None:
@@ -123,8 +131,8 @@ async def test_several_sign_ins_at_once_all_work_and_owe_one_notice(
     await sign_ins.set_password(person)
     answers = await asyncio.gather(*(sign_ins.by_password() for _ in range(4)))
     assert [answer.status_code for answer in answers] == [200] * 4
-    taken = await asyncio.gather(*(_take(databases, person) for _ in range(4)))
-    assert len([time for time in taken if time is not None]) == 1
+    assert await _take(databases, person) is not None
+    assert await _take(databases, person) is None  # one notice covers all four
 
 
 async def test_the_time_comes_on_the_persons_own_clock(databases: Databases) -> None:

@@ -2,12 +2,11 @@
 told is no longer true, none when a pause and its end cancel out, none for anyone the web
 tells on Telegram."""
 
-import asyncio
 import uuid
 from datetime import UTC, datetime
 
 from ava.people.approvals import block_person
-from ava.people.freeze_notices import FreezeState, take_freeze_notice
+from ava.people.freeze_notices import FreezeState, mark_freeze_told, owed_freeze_notice
 from ava.people.freezing import freeze_person, unfreeze_person
 
 from ...conftest import Databases
@@ -27,8 +26,12 @@ async def _unfreeze(databases: Databases, user_id: uuid.UUID) -> None:
 
 
 async def _take(databases: Databases, user_id: uuid.UUID) -> FreezeState | None:
+    """Read and, as a reply that went, marked told."""
     async with databases.app.begin() as connection:
-        return await take_freeze_notice(connection, user_id)
+        owed = await owed_freeze_notice(connection, user_id)
+        if owed is not None:
+            await mark_freeze_told(connection, user_id, owed, datetime.now(UTC))
+        return owed
 
 
 async def _whatsapp_only(databases: Databases) -> uuid.UUID:
@@ -93,11 +96,17 @@ async def test_a_block_drops_the_pause_notice_with_the_pause(databases: Database
     assert await _take(databases, person) is None
 
 
-async def test_two_messages_at_once_take_one_notice(databases: Databases) -> None:
+async def test_an_unfreeze_between_reading_and_sending_stays_owed(databases: Databases) -> None:
+    """Told "paused" from what was read, while the admin unpaused meanwhile (bug 139)."""
     person = await _whatsapp_only(databases)
     await _freeze(databases, person)
-    taken = await asyncio.gather(*(_take(databases, person) for _ in range(5)))
-    assert sorted(state for state in taken if state) == ["frozen"]
+    async with databases.app.begin() as connection:
+        read = await owed_freeze_notice(connection, person)
+    await _unfreeze(databases, person)
+    async with databases.app.begin() as connection:
+        assert read is not None
+        await mark_freeze_told(connection, person, read, datetime.now(UTC))
+    assert await _take(databases, person) == "unfrozen"
 
 
 async def test_nobody_by_that_id_is_owed_nothing(databases: Databases) -> None:

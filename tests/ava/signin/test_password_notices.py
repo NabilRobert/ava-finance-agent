@@ -14,7 +14,7 @@ from sqlalchemy import select
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.signin.email_sender import FakeEmailSender
-from ava.signin.password_notices import take_password_notice
+from ava.signin.password_notices import mark_password_notice_told, owed_password_notice
 
 from ...conftest import Databases
 from ...support.ava_client import ava_client, headers
@@ -49,8 +49,12 @@ class Person:
         return await self.client.post(path, headers=headers())
 
     async def take_notice(self) -> datetime | None:
+        """Read and, as a reply that went, marked told."""
         async with self.databases.app.begin() as connection:
-            return await take_password_notice(connection, self.user_id)
+            owed = await owed_password_notice(connection, self.user_id)
+            if owed is not None:
+                await mark_password_notice_told(connection, self.user_id, owed)
+            return owed
 
 
 async def _person(databases: Databases, user_id: uuid.UUID) -> AsyncGenerator[Person]:
