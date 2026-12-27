@@ -136,3 +136,17 @@ def _every_table() -> list[tuple[str, tuple[str, ...]]]:
         ]
     )
     return every
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "pengeluaran di atas 5000 bulan ini",  # a threshold: code reads no amounts
+        "spending over 100 dollars this month",
+        "今月5000円以上の支出",
+        "今月100ドル使った？",
+        "biggest 5000 expenses this month",  # past the most code lists
+    ],
+)
+def test_a_question_with_an_amount_goes_to_the_agent(question: str) -> None:
+    assert read(question) is None
