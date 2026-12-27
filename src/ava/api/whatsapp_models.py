@@ -148,6 +148,7 @@ class ToldNotices(BaseModel):
     fix_ids: list[uuid.UUID]
     report_ids: list[uuid.UUID]
     password_changed_at: datetime | None  # the change told of; None when none was
+    email_set_at: datetime | None  # the email change told of (bug 138b); None when none was
     signed_in_at: datetime | None  # the time "since" told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
 
@@ -165,6 +166,8 @@ class WhatsAppNoticesResponse(BaseModel):
     signed_in_at: datetime | None
     # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None
+    # When an email was last added or changed (bug 138b); None when no change is owed.
+    email_set_at: datetime | None
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.

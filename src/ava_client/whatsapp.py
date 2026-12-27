@@ -265,3 +265,9 @@ class WhatsApp:
         removed; the email stays."""
         response = await self._client.call("POST", f"/v1/people/{user_id}/password/not-me")
         response.raise_for_status()
+
+    async def remove_email_after_not_me(self, user_id: str) -> None:
+        """ "Not me" to an email notice (bug 138b): the email and its password are removed
+        and every web session ends."""
+        response = await self._client.call("POST", f"/v1/people/{user_id}/email/not-me")
+        response.raise_for_status()

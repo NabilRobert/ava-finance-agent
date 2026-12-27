@@ -1,4 +1,5 @@
-"""A WhatsApp-only person's password and sign-in notices, and their "bukan saya" (D92, D117).
+"""A WhatsApp-only person's email, password and sign-in notices, and their "bukan saya" (D92,
+D117, bug 138b).
 
 When someone's password is changed on the web, or someone signs in there, Telegram people
 get the bot's notice with a "Not me" button at once. Yosan never writes first on WhatsApp,
@@ -7,7 +8,9 @@ so a WhatsApp-only person is told with their next reply instead, from the notice
 
 Replying "bukan saya" to a sign-in signs every browser out. To a password change it also
 removes the password, so whoever changed it can't come back with it; the email stays, and
-the owner signs in with a code to set a new one. With both open, it does the second.
+the owner signs in with a code to set a new one. To an email added or changed, it removes
+that email and its password too. With several open, it does the strongest, which does all
+the others do, and says what it did.
 """
 
 from dataclasses import dataclass
@@ -33,6 +36,9 @@ def security_notices(due: WhatsAppNoticesJson, voice: Voice) -> SecurityNotices:
     unsent, "bukan saya" would answer a notice the person never saw."""
     not_me = voice.word(Word.NOT_ME)
     told = SecurityNotices([], [])
+    if due["email_set_at"] is not None:
+        told.opens.append("email")
+        told.lines.append(voice.own.email_changed.format(not_me=not_me))
     if due["password_changed_at"] is not None:
         told.opens.append("password")
         told.lines.append(voice.own.sign_in_changed.format(not_me=not_me))
@@ -60,7 +66,10 @@ async def answer_not_me(context: ChatContext, user_id: str, voice: Voice) -> lis
     kind = questions.open_kind(user_id)
     if kind is None:
         return [voice.own.not_me_unasked]
-    if kind == "password":
+    if kind == "email":
+        await context.whatsapp.remove_email_after_not_me(user_id)
+        done = signin_lines_in(voice.language).email_undone
+    elif kind == "password":
         await context.whatsapp.remove_password_after_not_me(user_id)
         done = signin_lines_in(voice.language).reset_undone
     else:

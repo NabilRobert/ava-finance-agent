@@ -21,6 +21,9 @@ class SigninLines:
     not_me: str  # the button that signs out everywhere
     reset_not_me: str  # under a password notice: signs out everywhere and removes it
     reset_undone: str  # the answer after that button
+    email_notice: str  # {browser} {time}: an email was added or changed on the web (bug 138b)
+    email_not_me: str  # under an email notice: removes it and its password, signs out
+    email_undone: str  # the answer after that button, or WhatsApp's "bukan saya"
     signed_out: str  # the notice after "Not me"
     browser_on_system: str  # {browser} {system}
     unknown_browser: str
@@ -38,6 +41,15 @@ EN = SigninLines(
     reset_undone=(
         "Done: every browser is signed out and the password is removed. "
         "Sign in with an email code to set a new one."
+    ),
+    email_notice=(
+        "A new email was added to your Yosan account on the web: {browser}, {time}. "
+        "Not you? Tap the button below."
+    ),
+    email_not_me="Not me: remove that email and sign out everywhere",
+    email_undone=(
+        "Done: that email and its password are removed, and every browser is signed out. "
+        "Your chat with Yosan still works."
     ),
     signed_out=(
         "Signed out everywhere: every browser has to sign in again. "
@@ -62,6 +74,15 @@ ID = SigninLines(
         "Selesai: semua browser sudah keluar dan kata sandinya dihapus. "
         "Masuk dengan kode email untuk membuat yang baru."
     ),
+    email_notice=(
+        "Email baru ditambahkan ke akun Yosan kamu di web: {browser}, {time}. "
+        "Bukan kamu? Ketuk tombol di bawah."
+    ),
+    email_not_me="Bukan saya: hapus email itu dan keluar di semua perangkat",
+    email_undone=(
+        "Selesai: email itu dan kata sandinya sudah dihapus, dan semua browser sudah keluar. "
+        "Chat-mu dengan Yosan tetap jalan."
+    ),
     signed_out=(
         "Sudah keluar di semua perangkat: setiap browser harus masuk lagi. "
         "Kirim /web di sini untuk masuk sendiri."
@@ -85,6 +106,15 @@ JA = SigninLines(
     reset_undone=(
         "すべてのブラウザをログアウトし、パスワードを削除しました。"
         "メールのコードでサインインして、新しいパスワードを設定してください。"
+    ),
+    email_notice=(
+        "Yosan のアカウントに、ウェブで新しいメールアドレスが追加されました：{browser}、{time}。"
+        "心当たりがなければ下のボタンを押してください。"
+    ),
+    email_not_me="自分ではない：そのメールを削除してすべてログアウト",
+    email_undone=(
+        "そのメールアドレスとパスワードを削除し、すべてのブラウザをログアウトしました。"
+        "Yosan とのチャットはそのまま使えます。"
     ),
     signed_out=(
         "すべての端末からログアウトしました。どのブラウザも再ログインが必要です。"

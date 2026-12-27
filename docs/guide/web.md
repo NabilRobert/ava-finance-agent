@@ -113,6 +113,12 @@ flowchart TD
    (`queue_password_notice`, read with `owed_password_notice` and marked once sent). So does a sign-in by code or
    password (`ava/signin/signin_notices.py: queue_signin_notice`, D117): it is kept in the
    sign-in's own transaction, so the web asks nothing more (`routes/email.py: _signed_in`).
+   **An email added or changed** on Account is told the same way (bug 138b): the web sends
+   `signin_notice.py: send_email_added_notice`, whose "Not me" (`bot/signin.py: NotMeEmail`)
+   calls `POST /v1/people/{id}/email/not-me` (`ava/signin/email_notices.py:
+   remove_email_after_not_me`): the email on the account and its password go, and every
+   session ends. A WhatsApp-only person's notice waits as `users.email_notice_due_at`
+   (`queue_email_notice`, in `ava/api/account_email.py: add_email`).
    **Report it (D97):** while `REPORTS_ON` is on, each code email to an inbox on an account
    ends "Didn't ask for a code? Report it" (any other keeps "You can ignore this email"). Just before the send,
    `ava/api/code_emails.py: code_email` saves a one-time report token

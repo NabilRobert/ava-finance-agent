@@ -58,6 +58,7 @@ class WhatsAppLines:
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
     sign_in_changed: str
+    email_changed: str  # an email added or changed on the web (bug 138b): {not_me}
     # A web sign-in, or several, since they last heard of one (D117): {time} {not_me}
     new_sign_in: str
     signed_out_everywhere: str  # "Not me" to that notice: {web}
@@ -119,6 +120,10 @@ ID: Final = WhatsAppLines(
         "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
     ),
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
+    email_changed=(
+        "Email baru ditambahkan ke akun Yosan kamu di web. Bukan kamu? Balas *{not_me}* untuk "
+        "menghapus email itu dan kata sandinya, dan mengeluarkan semua browser."
+    ),
     new_sign_in=(
         "Ada yang masuk ke Yosan kamu di web sejak {time}. "
         "Bukan kamu? Balas *{not_me}* untuk mengeluarkan semua browser."
@@ -187,6 +192,10 @@ EN: Final = WhatsAppLines(
         "Try writing it again, like *coffee 35k*."
     ),
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
+    email_changed=(
+        "A new email was added to your Yosan account on the web. Not you? Reply *{not_me}* to "
+        "remove that email and its password, and sign every browser out."
+    ),
     new_sign_in=(
         "Your Yosan has been signed in to on the web since {time}. "
         "Not you? Reply *{not_me}* to sign every browser out."
@@ -260,6 +269,11 @@ JA: Final = WhatsAppLines(
     sign_in_changed=(
         "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
         "返信してください。"
+    ),
+    email_changed=(
+        "Yosan のアカウントに、ウェブで新しいメールアドレスが追加されました。心当たりがなければ "
+        "*{not_me}* と返信してください。そのメールアドレスとパスワードを削除し、すべてのブラウザを"
+        "ログアウトします。"
     ),
     new_sign_in=(
         "{time} 以降に、Yosan のウェブへのログインがありました。心当たりがなければ *{not_me}* と"

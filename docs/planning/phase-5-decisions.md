@@ -4680,6 +4680,22 @@ WhatsApp, so for them a new number never takes over by itself (`ava/whatsapp/mov
   that chat stays connected and nothing needs moving, and Account could say so; it needs a
   test on a real phone before any page promises it.
 
+**An email added or changed is told (bug 138b).** "bukan saya" to a sign-in only ended
+sessions: an email the intruder had added stayed, and adding one was told on no chat. Now it
+is told as a password change is (D92): at once on Telegram (`web/signin_notice.py:
+send_email_added_notice`), with the next reply on WhatsApp (`users.email_notice_due_at`,
+migration 0074).
+
+- Its "Not me" removes the email on the account now with its password, and ends every
+  session (`ava/signin/email_notices.py: remove_email_after_not_me`). It drops every security
+  notice still owed, since it does all their "Not me"s do. An owner who changed the email
+  themself since adds it again.
+- On WhatsApp the email notice is the strongest: with several open, "bukan saya" does the
+  email's, which covers the password's and the sign-in's, and says what it did. Telegram's
+  buttons stay one per notice, each doing its own notice's set; the email's does the same as
+  WhatsApp's.
+- The notice names no address and, on WhatsApp, no time, like the password's.
+
 **Not built.**
 - *Connecting Telegram from Account for someone with only WhatsApp.* The connect link needs an
   email on the account today, so the row says "Not connected" with no button, as before.

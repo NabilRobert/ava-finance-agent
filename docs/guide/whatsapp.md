@@ -136,9 +136,10 @@ flowchart LR
    (`POST .../notices/told`). A reply that can't be sent leaves them for the next one (bug
    139). The message is answered first and the notices are shown above the
    answer; a notice the answer already says (the paused line) is left out. **"bukan saya"**
-   answers the password and sign-in notices for a day (`not_me.py: answer_not_me`,
-   `not_me_questions.py: NotMeQuestions`): it signs every browser out, and removes the
-   password too when a password notice is open. It closes only once Ava has acted, so
+   answers the email, password and sign-in notices for a day (`not_me.py: answer_not_me`,
+   `not_me_questions.py: NotMeQuestions`): it signs every browser out, removes the
+   password too when a password notice is open, and the email with its password when an
+   email notice is (bug 138b). With several open it does the strongest and says what it did. It closes only once Ava has acted, so
    WAHA's retry after a failure still works.
 6. **The message itself.** A message over Ava's 4,096 characters is told it's too long
    (`conversation.py: _too_long`). Otherwise a typed word (`ya`, `ubah`, `batal`, `web`,
