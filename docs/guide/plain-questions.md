@@ -15,6 +15,8 @@ or the month's spending cap is reached.
 - Rupiah and yen are never added together. Each currency has its own amount.
 - A month with nothing noted gets its own sentence: "Belum ada pengeluaran yang dicatat
   untuk 1–30 November 2025."
+- They ask **sisa bulan ini**. Code answers "Sisa 1–27 Desember 2026: Rp4.200.000. Ini
+  pemasukan yang dicatat (…) dikurangi pengeluaran yang dicatat (…), bukan saldo rekening."
 - They ask **pengeluaran kopi bulan ini**. "kopi" could be a shop, an item or a category,
   so code doesn't guess. The agent answers.
 - Under every Telegram answer, beside 👍 and 👎, are three buttons: **Bulan ini**,
@@ -100,9 +102,12 @@ that nothing is read wrongly, never to tune.
 
 ## Traps
 
-- "What is left" waits for D122's left-over figure. Until it is merged, `answer_plainly`
-  sends "sisa" questions to the agent, so the quick question "Sisa" is answered by the
-  agent for now.
+- "What is left" is D122's own figure: the search works it out (`entries/left_over.py:
+  left_over_of`) for any search no category narrows, and the reply quotes it. Code never
+  subtracts a second time. A currency with spending but no income gets a sentence saying
+  so, not a figure. "Left" lists no entries, so it has nothing to cite.
+- A plain answer is checked like the model's: every figure must be one the search gave
+  (`ask/record.py: conclude`). Only fixed lines skip that check.
 - "The biggest 2" with rupiah and yen shows each currency's biggest in turn, as the entries
   tool does: amounts in different currencies can't be ranked against each other.
 - Tests that need *any* model question must not use a plain one. "What did I pay in

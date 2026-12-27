@@ -7,9 +7,11 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 
+import pytest
 from pydantic import TypeAdapter
 from sqlalchemy import select, update
 
+from ava.ask import plain_answer
 from ava.ask.answer import AskServices
 from ava.ask.judge import Judging, finish_judging
 from ava.content.category_tables import custom_categories
@@ -193,3 +195,45 @@ async def test_a_question_with_one_unknown_word_goes_to_the_agent(databases: Dat
 
     assert asked.model_calls == ["called"]
     assert await _route_of(databases, asked.done["request_id"]) == "agent"
+
+
+async def test_left_is_income_less_spending_from_the_search_s_own_figure(
+    databases: Databases,
+) -> None:
+    asked = await _ask(databases, "sisa desember 2025")
+
+    assert asked.text.startswith(
+        "Sisa 1\u201331 Desember 2025: Rp8.462.000. Ini pemasukan yang dicatat (Rp9.000.000) "
+        "dikurangi pengeluaran yang dicatat (Rp538.000), bukan saldo rekening."
+    )
+    assert "Belum ada pemasukan JPY" in asked.text  # yen spent, no yen income: no figure
+    assert (asked.model_calls, asked.done["is_grounded"]) == ([], True)
+    assert await _route_of(databases, asked.done["request_id"]) == "plain_question"
+
+
+async def test_left_below_zero_says_short_by_and_is_still_grounded(databases: Databases) -> None:
+    user_id = await _person_with_december(databases, "id")
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(ledger_entries)
+            .where(ledger_entries.c.transaction_name == "Gaji Desember")
+            .values(amount_minor=500_000)
+        )
+
+    asked = await _ask(databases, "sisa desember 2025", user_id=user_id)
+
+    assert asked.text.startswith("Sisa 1\u201331 Desember 2025: kurang Rp38.000.")
+    assert (asked.model_calls, asked.done["is_grounded"]) == ([], True)
+
+
+async def test_a_plain_answer_s_figures_are_checked_like_the_model_s(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def made_up(*_written_for: object) -> str:
+        return "Sisa Desember 2025: Rp42.000.000."  # no search gave this figure
+
+    monkeypatch.setattr(plain_answer, "write_answer", made_up)
+    asked = await _ask(databases, "sisa desember 2025")
+
+    assert asked.done["is_grounded"] is False
+    assert asked.model_calls == []

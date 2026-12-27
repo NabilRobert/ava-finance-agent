@@ -36,8 +36,7 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
         is_business = deps.owner.kind == OwnerKind.BUSINESS
         own = await _own_categories(connection, deps.owner)
         question = read_plain(text, Asked(deps.today, own, is_follow_up, is_business))
-        if question is None or question.shape == "left":
-            # "Left" waits for D122's left-over figure; until then the agent answers it.
+        if question is None:
             return None
         with deps.recorder.step(StepKind.FIND_ENTRIES):
             found = await _search(connection, deps.owner, question)
@@ -65,8 +64,19 @@ async def _search(
         direction=question.direction,
         biggest_first=True,
     )
-    shown = question.count if question.shape == "biggest" else EXAMPLE_ROWS
-    return await find_entries(connection, owner, query, limit=shown)
+    return await find_entries(connection, owner, query, limit=_rows_listed(question))
+
+
+def _rows_listed(question: PlainQuestion) -> int:
+    """How many entries the answer lists and cites. "Left" lists none: its two totals are
+    the answer, and rows fetched but never cited would read as an answer that should cite."""
+    match question.shape:
+        case "biggest":
+            return question.count
+        case "left":
+            return 0
+        case _:
+            return EXAMPLE_ROWS
 
 
 def _note(deps: AskDeps, found: EntrySearch) -> None:
@@ -77,7 +87,18 @@ def _note(deps: AskDeps, found: EntrySearch) -> None:
 
 
 def _found_of(found: EntrySearch) -> Found:
-    return Found(found.totals, found.category_totals, found.entry_count, found.rows)
+    """The search as the reply reads it. "Left" takes D122's own left-over figure, which the
+    search works out for a question no category narrows; the reply never subtracts."""
+    if found.left_over is None:
+        return Found(found.totals, found.category_totals, found.entry_count, found.rows)
+    return Found(
+        found.totals,
+        found.category_totals,
+        found.entry_count,
+        found.rows,
+        left=found.left_over["left_minor_units"],
+        no_income=found.left_over["no_income_noted"],
+    )
 
 
 def _with_table(written: str, rows: list[dict[str, object]], today: date) -> str:
