@@ -5126,8 +5126,11 @@ questions ("how do I delete my data?") have one right answer that code can give.
 **What changed.**
 - **Four help routes** (`Route.HELP_DELETE`, `HELP_RECEIPT`, `HELP_CURRENCY`,
   `HELP_BUDGET`) answer with a fixed line and no model, on the router's fixed-line path
-  (D64). A question takes one only when it asks how, names exactly one topic, and asks for
-  no figure (`ask/help_routing.py`, phrases in `help_phrases.py`). Anything doubtful goes
+  (D64). A question takes one only when it asks how, names exactly one topic, asks for
+  no figure and isn't about the person's own entries (`ask/help_routing.py`, phrases in
+  `help_phrases.py`). Bug 152: "can you show my yen entries" or "bisa hapus semua data
+  kemarin" took a fixed answer, since "can you" and "bisa" ask how too; asking to see, list,
+  compare or sum, or naming a day or period, now sends a question to the model. Anything doubtful goes
   to the model, which reads the same page, so a miss costs money, never a wrong answer.
   Like refusals, they count toward the 30 questions a day and may be judged (D112).
 - **The answer follows the context and the channel** (`ask/help_answers.py`, sentences in

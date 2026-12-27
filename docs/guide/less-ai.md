@@ -142,7 +142,10 @@ flowchart LR
 1. **The router reads the question** (`src/ava/ask/router.py: route_question`, then
    `help_routing.py: help_route`). It takes a help route only when the question asks how
    (`HOW_TO`), names exactly one topic, and asks for no figure (`ASKS_FOR_A_FIGURE`, so
-   "budget makan 1,5jt, masih aman?" goes to the model). A topic needs its words and, for
+   "budget makan 1,5jt, masih aman?" goes to the model). A question that asks to see, list,
+   compare or sum something, or names a day or a period, is about the person's entries and
+   goes to the model too (`LOOKS_AT_ENTRIES`, `NAMES_A_DAY_OR_PERIOD`, bug 152): "can you
+   show my yen entries" is no how-to, "can" or "bisa" notwithstanding. A topic needs its words and, for
    deleting and receipts, its action; words such as "entry" or "show" make it another
    question ("how do I delete an entry?" is not leaving Yosan). The phrases are in
    `help_phrases.py`. The four routes: `help_delete`, `help_receipt`, `help_currency`,
