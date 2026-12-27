@@ -76,6 +76,18 @@ def test_a_neighbouring_question_is_not_taken_for_the_topic(question: str) -> No
         "bisa hapus semua data kemarin",
         "can you send me the receipt from yesterday",
         "bisa kirim struk kemarin",
+        "can you give me my yen transactions",  # no action of the topic: not a how-to
+        "bisa kasih tau transaksi dolar ku",
+        "can you pull up my yen expenses",
+        "where can i find my rupiah entries",
+        "円の支出を教えてもらうことはできますか",
+        "can you delete the last data i entered",  # narrowed: not everything
+        "bisa hapus data yang barusan",
+        "さっき入れたデータを消す方法",
+        "can you send my receipt to me",  # sending it to them is the agent's
+        "can i delete my last data",
+        "さっきのデータを削除する方法",
+        "円の記録を出すことはできますか",  # 記録 the noun: no keeping of yen asked about
     ],
 )
 def test_a_question_about_their_own_entries_goes_to_the_agent(question: str) -> None:
@@ -92,9 +104,14 @@ def test_a_question_about_their_own_entries_goes_to_the_agent(question: str) -> 
         ("can yosan keep yen", Route.HELP_CURRENCY),
         ("how do i set a monthly budget", Route.HELP_BUDGET),  # "monthly" names no period
         ("月の予算はどうやって設定しますか", Route.HELP_BUDGET),
+        ("bisa catet yen gk?", Route.HELP_CURRENCY),  # catet: catat as it's typed
+        ("ドルで付けられるの？", Route.HELP_CURRENCY),
+        ("how do i manage a budget", Route.HELP_BUDGET),
+        ("予算を管理するにはどうしたらいい", Route.HELP_BUDGET),
     ],
 )
 def test_a_real_how_to_question_keeps_its_help_answer(question: str, route: Route) -> None:
+    """Each topic's how-to names what it's about: keeping a currency, making a budget."""
     assert help_route(question) == route
 
 

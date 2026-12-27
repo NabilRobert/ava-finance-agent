@@ -5130,7 +5130,9 @@ questions ("how do I delete my data?") have one right answer that code can give.
   no figure and isn't about the person's own entries (`ask/help_routing.py`, phrases in
   `help_phrases.py`). Bug 152: "can you show my yen entries" or "bisa hapus semua data
   kemarin" took a fixed answer, since "can you" and "bisa" ask how too; asking to see, list,
-  compare or sum, or naming a day or period, now sends a question to the model. Anything doubtful goes
+  compare or sum, or naming a day or period, now sends a question to the model. Each topic
+  also needs its action (record a currency, make a budget), delete takes nothing narrowed
+  ("the last data I entered"), and a receipt sent to the person is the model's. Anything doubtful goes
   to the model, which reads the same page, so a miss costs money, never a wrong answer.
   Like refusals, they count toward the 30 questions a day and may be judged (D112).
 - **The answer follows the context and the channel** (`ask/help_answers.py`, sentences in

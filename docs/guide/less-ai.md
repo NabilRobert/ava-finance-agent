@@ -145,9 +145,11 @@ flowchart LR
    "budget makan 1,5jt, masih aman?" goes to the model). A question that asks to see, list,
    compare or sum something, or names a day or a period, is about the person's entries and
    goes to the model too (`LOOKS_AT_ENTRIES`, `NAMES_A_DAY_OR_PERIOD`, bug 152): "can you
-   show my yen entries" is no how-to, "can" or "bisa" notwithstanding. A topic needs its words and, for
-   deleting and receipts, its action; words such as "entry" or "show" make it another
-   question ("how do I delete an entry?" is not leaving Yosan). The phrases are in
+   show my yen entries" is no how-to, "can" or "bisa" notwithstanding. Without its action
+   ("can you give me my yen transactions") a question goes to the model as well. A topic needs its words and its
+   action (delete, attach, record a currency, make a budget); words such as "entry",
+   "last" or "send me" make it another question ("how do I delete an entry?" is not
+   leaving Yosan). The phrases are in
    `help_phrases.py`. The four routes: `help_delete`, `help_receipt`, `help_currency`,
    `help_budget`.
 2. **The fixed answer is put together** (`routes.py: fixed_line`, then

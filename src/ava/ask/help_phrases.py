@@ -2,9 +2,10 @@
 
 Read like ask/router_phrases.py: Latin fragments as whole words (with -ku, -mu or -nya),
 Japanese anywhere. A question gets a help answer only when it asks how (HOW_TO), names
-exactly one topic, asks for no figure (ASKS_FOR_A_FIGURE), and is not about the person's own
-entries (LOOKS_AT_ENTRIES, NAMES_A_DAY_OR_PERIOD). Anything doubtful goes to
-the agent, which reads the same help page, so a phrase that might mislead is left out.
+exactly one topic with its action (CURRENCY_ACTIONS and the like), asks for no figure
+(ASKS_FOR_A_FIGURE), and is not about the person's own entries (LOOKS_AT_ENTRIES,
+NAMES_A_DAY_OR_PERIOD). Anything doubtful goes to the agent, which reads the same help
+page, so a phrase that might mislead is left out.
 """
 
 from ava.ask.phrase_matching import Phrases
@@ -73,6 +74,12 @@ NOT_ALL_MY_DATA: Phrases = (
     r"kategori", r"receipts?", r"struk", r"photos?", r"foto", r"holdings?", r"assets?",
     r"aset", r"sheet", r"business", r"bisnis", r"usaha", "記録", "エントリ", "カテゴリ",
     "レシート", "写真", "資産", "事業",
+    # Narrowed to what was just written: "the last data I entered" is one entry or a few
+    # (bug 152).
+    r"last", r"latest", r"recent\w*", r"just now", r"a moment ago", r"entered", r"added",
+    r"logged", r"put in", r"typed", r"input", r"terakhir", r"barusan", r"tadi", r"baru",
+    r"(ku|di)?masuk(kan|in)", r"(di)?tambah(kan|in)?", "さっき", "先ほど", "最後", "最近",
+    "入れた", "入力", "追加",
 )  # fmt: skip
 
 RECEIPT_THINGS: Phrases = (
@@ -85,15 +92,34 @@ RECEIPT_ACTIONS: Phrases = (
     # "add my electricity bill" records a bill; adding a photo of one attaches it.
     r"add (a |an |the )?(\w+ )?photos?", r"tempel\w*", "添付", "アップ", "送", "つけ", "付け",
 )  # fmt: skip
-# Seeing or finding a receipt already kept is the agent's (its photo tool).
+# Seeing, finding or being sent a receipt already kept is the agent's (its photo tool).
 NOT_ATTACHING: Phrases = (
     r"show", r"see", r"view", r"find", r"lihat", r"liat", r"tampilkan", r"tunjukkan",
     r"cari", "見せ", "見る", "見た", "探",
+    r"send (it |them )?(back )?(to )?me", r"to me", r"back", r"forward\w*",
+    r"kirim(in|kan)? (ke|buat|untuk) (aku|saya|gue|gw)", r"kirimin", r"balik", "送って",
+    "送り返", "私に",
 )  # fmt: skip
 
 CURRENCY_THINGS: Phrases = (
     r"currenc(y|ies)", r"mata uang", r"valuta", r"yen", r"dollars?", r"dolar", r"usd",
     r"rupiah", "通貨", "円", "ドル", "外貨", "ルピア",
 )  # fmt: skip
+# Each topic says what the how-to is about: keeping a currency, making a budget. Without
+# one ("can you give me my yen transactions") the question is about the person's entries,
+# and the agent answers it (bug 152). Japanese 記録 alone is the noun, so it needs a verb.
+CURRENCY_ACTIONS: Phrases = (
+    r"record(ing)?", r"keep(ing)?", r"log(ging)?", r"writ(e|ing)", r"track(ing)?",
+    r"support\w*", r"accept\w*", r"handle\w*", r"take", r"us(e|ing)", r"chang(e|ing)",
+    r"switch(ing)?", r"(men|di)?cat[ae]t", r"nyatet", r"(me|di)?pak(ai|e)", r"(meng|di)?ganti",
+    r"(meng|di)?ubah", r"mendukung", r"terima", r"simpan",
+    "記録(する|でき|して|し)", "付け", "対応", "使", "変え", "変更", "切り替え", "設定",
+)  # fmt: skip
 
 BUDGET_THINGS: Phrases = (r"budget\w*", r"ngebudget", r"anggaran", "予算")
+BUDGET_ACTIONS: Phrases = (
+    r"make", r"making", r"set( up)?", r"setting", r"plan\w*", r"start\w*", r"creat\w*",
+    r"stick to", r"keep(ing)?", r"manag\w*", r"budgeting", r"ngebudget", r"bikin",
+    r"(mem)?buat", r"(meng|di)?atur", r"mulai", r"pasang", r"(meny|di)?susun",
+    "立て", "作", "設定", "組", "管理",
+)  # fmt: skip
