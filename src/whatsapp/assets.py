@@ -45,8 +45,11 @@ async def reply_about_assets(turn: AssetTurn, typed: Typed | None) -> AssetReply
     """The reply to an answer, a word or a number about assets; None for any other message."""
     word = None if typed is None else typed.word
     asked = turn.memory.question_of(turn.user_id, turn.context.state.clock())
-    if asked is not None and not turn.message.has_media:
-        answered = await _answer(turn, asked.question, word)
+    if asked is not None:
+        # A photo answers nothing, yet it moves on from the question like any other message:
+        # the next "ya" is about the photo's card (bug 151).
+        has_answer = not turn.message.has_media
+        answered = await _answer(turn, asked.question, word) if has_answer else None
         turn.memory.close(turn.user_id, asked)
         if answered is not None:
             return answered
