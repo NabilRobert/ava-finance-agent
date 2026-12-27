@@ -5003,7 +5003,8 @@ time, even after the person kept the guess.
     after the first build's score went out at about 22:04. So it was not made before set
     3 was scored. Whoever made it had only per-category counts of misses, never the names,
     and it is the second build scored on set 3, which is therefore no longer blind.
-  - Decision on accepting round three: _waiting for the product owner_.
+  - Decision: round three passes on the original bar (raw, at most 2% wrong) on 03c38ea0,
+    so the word lists are final. The re-weighted reading wasn't needed.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
 
