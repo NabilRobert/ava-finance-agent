@@ -25,40 +25,74 @@ MEASURES: Final[dict[Measure, tuple[str, ...]]] = {
     "spending": (
         "pengeluaran", "keluar", "keluarin", "ngeluarin", "dikeluarkan", "habis", "abis",
         "habisin", "ngabisin", "bayar", "spending", "spend", "spent", "pay", "paid", "expense",
-        "purchase", "支出", "出費", "使った", "使いました", "使ってる", "使っている", "つかった",
-        # Typos seen in the study's questions: one known misspelling can't change the meaning.
-        "pengeluran", "pengluaran", "spned", "spnt",
+        "purchase", "biaya", "spends", "spendings", "expenditure", "expenditures", "outgoings",
+        "money out", "went out", "支出", "出費", "使った", "使いました", "使ってる",
+        "使っている", "つかった", "支払い", "支払った", "払った", "出ていった", "ししゅつ",
+        # Common misspellings: one known misspelling can't change the meaning.
+        "pengeluran", "pengluaran", "pengeluarn", "pengelaran", "spned", "spnt", "spedning",
+        "spendng", "spening", "expences", "expence",
     ),
     "income": (
         "pemasukan", "pendapatan", "penghasilan", "masuk", "income", "earned", "earn",
-        "earnings", "money in", "came in", "come in", "収入", "入金", "入った", "稼いだ",
+        "earnings", "earning", "incomes", "revenue", "money in", "came in", "come in",
+        "penerimaan", "収入", "入金", "入った", "入ってきた", "稼いだ", "稼ぎ", "所得",
+        "しゅうにゅう",
+        "pemasukkan", "pemasukn", "pendapatn", "incom", "incoem", "imcome",  # misspellings
     ),
     "left": (
-        "sisa", "tersisa", "nyisa", "left", "left over", "leftover", "remaining", "残り",
-        "残った", "残ってる", "収支",
+        "sisa", "tersisa", "nyisa", "left", "left over", "leftover", "remaining", "remain",
+        "remains", "net", "残り", "残った", "残ってる", "のこり", "収支",
+        # Out: "balance" and 残高 (a bank balance, which this is not), "tinggal" (also
+        # "to live"), "savings" (an account).
     ),
     "biggest": (
         "terbesar", "paling besar", "paling gede", "termahal", "paling mahal", "paling boros",
-        "biggest", "largest", "top", "most expensive", "一番大きい", "一番高い", "一番高かった",
-        "最大", "高い順", "大きい順", "トップ", "ベスト", "高額", "大きい",
+        "tertinggi", "paling tinggi", "terbanyak", "paling banyak", "biggest", "largest",
+        "top", "most expensive", "priciest", "costliest", "most costly", "highest",
+        "single biggest", "一番大きい", "一番高い", "一番高かった", "いちばん大きい",
+        "いちばん高い", "いちばん高かった", "最も高い", "最も高かった", "最も大きい", "最高額",
+        "最大", "高い順", "大きい順", "トップ", "ベスト", "高額", "大きい", "大きな出費",
+        # Out: "big" and 高い alone ("is my spending high?" asks yes or no).
     ),
     "categories": (
         "per kategori", "tiap kategori", "setiap kategori", "semua kategori", "by category",
-        "per category", "each category", "categories", "breakdown", "pembagian",
-        "where did my money go", "カテゴリ別", "カテゴリー別", "カテゴリごと", "カテゴリーごと",
-        "内訳",
+        "per category", "each category", "every category", "all categories", "categories",
+        "by categories", "split by category", "grouped by category", "breakdown", "pembagian",
+        "bagi per kategori", "dibagi per kategori", "per jenis", "where did my money go",
+        "カテゴリ別", "カテゴリー別", "カテゴリごと", "カテゴリーごと", "カテゴリ毎",
+        "カテゴリー毎", "各カテゴリ", "各カテゴリー", "カテゴリ一覧", "カテゴリー一覧",
+        "費目別", "項目別", "内訳",
     ),
 }  # fmt: skip
 
 PERIOD_WORDS: Final[dict[PeriodWord, tuple[str, ...]]] = {
-    "today": ("hari ini", "today", "今日", "きょう", "本日"),
-    "yesterday": ("kemarin", "kmrn", "yesterday", "昨日"),
-    "this_week": ("minggu ini", "this week", "今週"),
-    "last_week": ("minggu lalu", "minggu kemarin", "last week", "先週"),
-    "this_month": ("bulan ini", "bln ini", "this month", "今月", "こんげつ"),
-    "last_month": ("bulan lalu", "bulan kemarin", "bln lalu", "last month", "先月"),
-    "this_year": ("tahun ini", "thn ini", "this year", "今年"),
-    "last_year": ("tahun lalu", "tahun kemarin", "last year", "去年", "昨年"),
+    "today": ("hari ini", "hr ini", "today", "todays", "tody", "今日", "きょう", "本日"),
+    "yesterday": (
+        "kemarin", "kemaren", "kmrn", "kmrin", "kmaren", "yesterday", "yday", "yesterdays",
+        "yesteday", "yesturday", "昨日", "きのう",
+    ),
+    "this_week": ("minggu ini", "mgg ini", "pekan ini", "this week", "今週", "こんしゅう"),
+    "last_week": (
+        "minggu lalu", "minggu kemarin", "minggu kemaren", "mgg lalu", "pekan lalu",
+        "last week", "previous week", "先週", "せんしゅう",
+    ),
+    "this_month": (
+        "bulan ini", "bln ini", "this month", "current month", "month to date", "今月",
+        "こんげつ", "当月",
+    ),
+    "last_month": (
+        "bulan lalu", "bulan kemarin", "bulan kemaren", "bulan sebelumnya", "bln lalu",
+        "bln kemarin", "last month", "previous month", "先月", "せんげつ", "前月",
+    ),
+    "this_year": (
+        "tahun ini", "thn ini", "this year", "year to date", "ytd", "今年", "ことし", "年初から",
+    ),
+    "last_year": (
+        "tahun lalu", "tahun kemarin", "tahun kemaren", "tahun sebelumnya", "thn lalu",
+        "last year", "previous year", "去年", "昨年", "きょねん", "前年",
+    ),
+    # Out: "past week" and "past month" (the last 7 or 30 days, not the calendar ones),
+    # 今年度 (a fiscal year), "semalam" (last night).
 }  # fmt: skip
 
 # Spending words that ask for several: with "biggest" and no number, the biggest 5.
@@ -84,15 +118,29 @@ COUNT_WORDS: Final[dict[str, int]] = {
 
 # Built-in categories by the words that name them, in three languages.
 CATEGORY_NAMES: Final[dict[str, tuple[str, ...]]] = {
-    "Makan": ("makan", "makanan", "food", "meals", "eating", "食費", "食事", "食べ物"),
-    "Transport": ("transport", "transportasi", "transportation", "交通費", "交通"),
-    "Belanja": ("kategori belanja", "shopping"),
-    "Tagihan": ("tagihan", "bills", "bill", "utilities", "光熱費", "請求"),
-    "Hiburan": ("hiburan", "entertainment", "娯楽費", "娯楽", "エンタメ"),
-    "Kesehatan": ("kesehatan", "health", "medical", "医療費", "医療", "健康"),
+    "Makan": (
+        "makan", "makanan", "food", "meals", "eating", "食費", "食事", "食べ物", "しょくひ",
+    ),
+    "Transport": (
+        "transport", "transportasi", "transportation", "交通費", "交通", "こうつうひ",
+    ),
+    "Belanja": ("kategori belanja", "shopping", "ショッピング"),
+    # 固定費 (fixed costs) are filed as bills; the answer names Tagihan, so a reader who
+    # meant rent too sees which category was totalled.
+    "Tagihan": (
+        "tagihan", "bills", "bill", "utilities", "utility", "光熱費", "公共料金", "固定費", "請求",
+    ),
+    "Hiburan": ("hiburan", "entertainment", "leisure", "娯楽費", "娯楽", "エンタメ", "レジャー"),
+    "Kesehatan": ("kesehatan", "health", "healthcare", "medical", "医療費", "医療", "健康"),
     # The catch-all, named as "the other expenses": "lain" alone stays ambiguous.
-    "Lainnya": ("lainnya", "other", "others", "その他"),
-    "Gaji": ("gaji", "gajian", "salary", "wages", "給料", "給与"),
+    "Lainnya": (
+        "lainnya", "lain-lain", "lain lain", "lainlain", "other", "others", "misc",
+        "miscellaneous", "その他", "雑費",
+    ),
+    "Gaji": (
+        "gaji", "gajian", "upah", "salary", "wages", "paycheck", "給料", "給与", "きゅうりょう",
+    ),
+    # Out: "jajan" (snacks, a part of Makan), "groceries" and "travel" (each fits two).
 }  # fmt: skip
 
 # Category words that are also general words: met alone, no answer.
@@ -108,7 +156,10 @@ BUSINESS_WORDS: Final[tuple[str, ...]] = (
 # "How much": no measure of its own, but with none named, a first question asking how
 # much of a period means spending ("berapa bulan ini?").
 HOW_MUCH: Final[tuple[str, ...]] = (
-    "berapa", "brp", "berapakah", "how much", "much", "いくら", "どれくらい", "どのくらい",
+    "berapa", "brp", "brapa", "brpa", "berapakah", "seberapa", "berapa banyak", "how much",
+    "much", "いくら", "どれくらい", "どのくらい", "どれぐらい", "どのぐらい", "どれだけ",
+    "どんだけ",
+    # Out: "how many" and いくつ, which ask how many entries.
 )  # fmt: skip
 
 # Words that say nothing about what is asked: question words, pronouns, particles, and
@@ -119,21 +170,28 @@ FILLERS: Final[tuple[str, ...]] = (
     "gue", "gw", "ku", "ya", "dong", "sih", "nih", "kah", "yang", "di", "untuk", "buat",
     "selama", "sejauh", "sampai", "apa", "saja", "aja", "semua", "ada", "tolong", "coba",
     "kasih", "tau", "tahu", "mau", "minta", "sudah", "udah", "udh", "uang", "duit", "daftar",
-    "rincian", "dari", "pada", "dalam", "ke", "masih", "bulan", "ongkos",
+    "rincian", "dari", "pada", "dalam", "ke", "masih", "bulan", "ongkos", "sepanjang",
+    "keseluruhan", "deh", "kak",
     # English
     "how", "what", "whats", "what's", "is", "are", "was", "were", "my", "i", "did",
     "do", "have", "has", "been", "the", "a", "so far", "in", "on", "for", "during", "show",
     "me", "tell", "list", "give", "please", "pls", "all", "of", "money", "amount", "sum",
-    "overall", "until", "up to", "far", "thing",
+    "overall", "until", "up to", "far", "thing", "can", "could", "you", "it", "it's", "i've",
+    "ive", "total's",
     # Japanese: particles and set phrases, matched anywhere
     "合計", "総額", "金額", "の", "は", "を", "に", "で", "が", "か", "ね",
     "よ", "私", "僕", "俺", "今まで", "これまで", "教えて", "ください", "見せて", "です",
     "でした", "全部", "全体", "何円", "円", "まで", "分", "って", "あと", "どの", "もの",
+    "トータル", "ごうけい", "お金", "だった", "ですか", "知りたい", "お願い", "します",
+    "ちょうだい",
 )  # fmt: skip
 
 # "kategori" alone: a category's total when a category is named ("kategori makan"), every
 # category's when none is ("kategori apa yang paling besar").
-CATEGORY_WORDS: Final[tuple[str, ...]] = ("kategori", "category", "カテゴリ", "カテゴリー")
+CATEGORY_WORDS: Final[tuple[str, ...]] = (
+    "kategori", "kategory", "katagori", "category", "catagory", "categroy", "カテゴリ",
+    "カテゴリー",
+)  # fmt: skip
 
 # Japanese counters after a count: "3つ", "5件".
 COUNTERS: Final[tuple[str, ...]] = ("つ", "件", "個")

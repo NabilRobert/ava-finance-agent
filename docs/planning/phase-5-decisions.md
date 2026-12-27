@@ -4613,3 +4613,33 @@ unknown word, and the question goes to the agent as today.
   it reads from closed sets, and the reply shows its reading. **Bar:** at most 2% wrong of
   the questions it takes, and at least 60% of simple questions taken in each language,
   scored by the bug hunter on a sealed set.
+
+**Scores, round one** (on 2d28b7a3, today 2026-12-27). Of the questions code took, none
+was wrong in any language, and it took none of the questions meant for the agent.
+
+| Simple questions taken | id | en | ja |
+|---|---|---|---|
+| Practice set (tuned on) | 96% | 100% | 90% |
+| Sealed set, "left" counted | 84% | 72% | 60% |
+| Sealed set, "left" handed on (before D122's figure) | 74% | 64% | 52% |
+
+Japanese was exactly on the bar, with no margin.
+
+**Round two.**
+- *What was added:* whole families of everyday words, not only the words the sealed set missed:
+  - every usual way to say yesterday, last month, this year so far, spending, income and
+    "how much";
+  - hiragana spellings, superlatives ("priciest", 最も高い), category phrasings (費目別,
+    "split by category"), "lain lain", "misc" and common misspellings;
+  - possessives ("today's", with either apostrophe).
+- *What stays out:* words with a second meaning, so they still send the question on:
+  - "balance" and 残高 (a bank balance);
+  - "how many" and いくつ (a count);
+  - "past week" (the last 7 days);
+  - "big" and 高い alone (yes-or-no questions);
+  - "jajan" (only part of Makan);
+  - "tinggal" (also "to live");
+  - 今年度 (a fiscal year).
+- *The old sealed set:* its misses are known, so it is now a practice set.
+- *The fresh set:* the bug hunter writes a new sealed set of the same size and mix, and
+  scores it once, against the same bar, "left" included.

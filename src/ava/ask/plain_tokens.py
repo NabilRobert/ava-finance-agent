@@ -15,6 +15,8 @@ from typing import Literal
 from ava.ask import plain_words as words
 
 LATIN_SUFFIXES = ("nya", "ku", "mu")  # "pengeluaranku", "sisanya"
+POSSESSIVE = "'s"  # "today's spending" asks what "today" does
+CURLY_APOSTROPHE = "\u2019"  # phones type "today\u2019s"; NFKC leaves it as it is
 JAPANESE_MONTH = "月"
 JAPANESE_YEAR = "年"
 
@@ -75,7 +77,7 @@ def lexicon_with(own_categories: Iterable[str]) -> Lexicon:
 
 
 def normalized(text: str) -> str:
-    return unicodedata.normalize("NFKC", text).casefold()
+    return unicodedata.normalize("NFKC", text).casefold().replace(CURLY_APOSTROPHE, "'")
 
 
 def _is_latin(character: str) -> bool:
@@ -91,6 +93,8 @@ def _is_gap(character: str) -> bool:
 def _latin_end(text: str, end: int) -> int | None:
     """Where a Latin phrase ending at `end` really ends, allowing a suffix; None if the word
     goes on ("top" inside "topup")."""
+    if text.startswith(POSSESSIVE, end):
+        end += len(POSSESSIVE)
     if end == len(text) or not _is_latin(text[end]):
         return end
     for suffix in LATIN_SUFFIXES:
