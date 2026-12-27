@@ -1,9 +1,11 @@
-"""Agreement v9 (D121, bug 137): one sentence corrected. v1 to v8 said a deletion makes the
-copies in backups unreadable; a backup keeps them, key included, until it expires. Only new
+"""Agreement v9 (D121, bug 137): v8 corrected. v1 to v8 said a deletion makes the copies in
+backups unreadable; a backup keeps them, key included, until it expires. v9 also says how long
+drafts are kept, that the deleted account's random id stays, and what assets store. Only new
 people accept v9; nobody already in is asked again, and `tell-terms` tells them once."""
 
 import difflib
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 import pytest
 from sqlalchemy import select
@@ -36,11 +38,61 @@ CORRECTION: dict[Language, tuple[str, ...]] = {
     "en": ("only the operator can open them", "your data is deleted again"),
     "ja": ("開けるのは運営者だけ", "あなたのデータはもう一度削除されます"),
 }
-# The only v8 lines v9 may change (1-based): the version line, then the backup sentence.
-CHANGED_V8_LINES: dict[Language, list[int]] = {
-    "id": [3, 209, 210, 211],
-    "en": [3, 197, 198, 199],
-    "ja": [3, 90],
+# What else v9 says (D121): entry drafts go after 7 days and asset drafts stay; the assets
+# item, own kinds included; and the deleted account's random id and time, kept on purpose.
+NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
+    "id": (
+        "Draf transaksi yang tidak Anda simpan atau batalkan dihapus otomatis setelah 7 hari.",
+        "Draf aset disimpan sampai Anda menyimpan atau membatalkannya.",
+        "**Aset, jika Anda menyalakannya:**",
+        "termasuk jenis yang Anda buat sendiri",
+        "Yosan tetap menyimpan ID acak akun Anda dan waktu penghapusannya",
+    ),
+    "en": (
+        "Entry drafts you don't save or drop are deleted automatically after 7 days.",
+        "Asset drafts are kept until you save or drop them.",
+        "**Assets, if you switch them on:**",
+        "including kinds you create yourself",
+        "Yosan still keeps your account's random ID and when it was deleted",
+    ),
+    "ja": (
+        "保存も取り消しもしなかった記録の下書きは、7日後に自動で削除されます。",
+        "資産の下書きは、保存するか取り消すまで保管されます。",
+        "**資産（オンにした場合）**",
+        "自分で作った種類を含む",
+        "アカウントのランダムな ID と削除した日時",
+    ),
+}
+# The assets notice's claim that the operator never sees them, which bug 142 found untrue:
+# an Ask exchange about assets shows on the admin page. v9 mustn't repeat it.
+OPERATOR_NEVER_SEES: dict[Language, str] = {
+    "id": "tidak pernah nama, nilai atau jumlah asetmu",
+    "en": "never the names, values",
+    "ja": "名前、金額、件数は見えません",
+}
+EditKind = Literal["replace", "insert after"]
+# The only edits v9 makes to v8: what, from and to which of v8's 1-based lines, and how many
+# lines v9 has there. The version line, the drafts sentence, the assets item after "Your
+# businesses", and the deletion item's sentences.
+V8_EDITS: dict[Language, list[tuple[EditKind, int, int, int]]] = {
+    "id": [
+        ("replace", 3, 3, 1),
+        ("replace", 94, 95, 3),
+        ("insert after", 107, 107, 3),
+        ("replace", 209, 211, 6),
+    ],
+    "en": [
+        ("replace", 3, 3, 1),
+        ("replace", 91, 93, 4),
+        ("insert after", 103, 103, 3),
+        ("replace", 197, 199, 6),
+    ],
+    "ja": [
+        ("replace", 3, 3, 1),
+        ("replace", 51, 51, 1),
+        ("insert after", 54, 54, 1),
+        ("replace", 90, 90, 1),
+    ],
 }
 
 
@@ -71,15 +123,31 @@ def test_v9_says_who_can_open_a_backup_and_that_a_restore_deletes_again(
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_v9_changes_only_the_version_line_and_the_backup_sentence(language: Language) -> None:
+def test_v9_says_how_long_drafts_stay_what_assets_store_and_which_id_is_kept(
+    language: Language,
+) -> None:
+    text = _flat(_text(PUBLISHED, language))
+    assert [phrase for phrase in NEW_PASSAGES[language] if phrase not in text] == []
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_v9_never_says_the_operator_cannot_see_assets(language: Language) -> None:
+    assert OPERATOR_NEVER_SEES[language] not in _flat(_text(PUBLISHED, language))
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_v9_makes_only_the_intended_edits_to_v8(language: Language) -> None:
     v8_lines = _text(8, language).splitlines()
     v9_lines = _text(PUBLISHED, language).splitlines()
     matcher = difflib.SequenceMatcher(a=v8_lines, b=v9_lines, autojunk=False)
-    changed: list[int] = []
-    for tag, v8_start, v8_end, _v9_start, _v9_end in matcher.get_opcodes():
-        if tag != "equal":
-            changed.extend(range(v8_start + 1, v8_end + 1))
-    assert changed == CHANGED_V8_LINES[language]
+    edits: list[tuple[EditKind, int, int, int]] = []
+    for tag, v8_start, v8_end, v9_start, v9_end in matcher.get_opcodes():
+        v9_count = v9_end - v9_start
+        if tag == "insert":
+            edits.append(("insert after", v8_start, v8_start, v9_count))
+        elif tag != "equal":  # a deleted line is a "replace" with no v9 lines here
+            edits.append(("replace", v8_start + 1, v8_end, v9_count))
+    assert edits == V8_EDITS[language]
 
 
 @pytest.mark.parametrize("version", range(REQUIRED_SINCE_V5, PUBLISHED))

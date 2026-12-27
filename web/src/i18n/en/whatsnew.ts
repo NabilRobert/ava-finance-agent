@@ -10,7 +10,7 @@ const whatsNew: typeof whatsNewId = {
       '2026-12-27': {
         terms: {
           title: 'Terms, version 9',
-          note: "One sentence about backups is corrected: after you delete your data, encrypted backups made before then may still hold a copy for up to 7 days, and only the operator can open them. If a backup is ever restored, your data is deleted again. There's nothing to accept again.",
+          note: "The sentence about backups is corrected: after you delete your data, encrypted backups made before then may still hold a copy for up to 7 days, and only the operator can open them. If a backup is ever restored, your data is deleted again. The terms also now say that entry drafts you don't save are deleted after 7 days, what assets keep if you switch them on, and that Yosan keeps a deleted account's random ID so its data stays deleted. There's nothing to accept again.",
         },
       },
       '2026-12-24': {

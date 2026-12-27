@@ -2,7 +2,8 @@
 
 [Back to the guide](../guide.md)
 
-v9 corrects one sentence of v8. Everything about who accepts what is as in
+v9 corrects v8: what deletion does to backups, how long drafts stay, which id stays after a
+deletion, and what assets keep. Everything about who accepts what is as in
 [agreement v8](agreement-v8.md): only newcomers accept, and people on 5 to 8 aren't asked.
 
 ## What changed, and why
@@ -26,6 +27,19 @@ Each part is something the code does: backups are encrypted with `age` to a key 
 operator holds; both the server and the Mac remove nights older than six days; and
 `ava deletions-reapply` deletes a restored person again (`src/ava/deletion/restore_list.py`).
 
+Three more lines now say what the code does:
+
+- **Drafts:** entry drafts you don't save or drop go after 7 days
+  (`src/ava/deletion/retention.py: DRAFT_RETENTION`); asset drafts stay until saved or
+  dropped, since nothing purges `holding_drafts`.
+- **The id after a deletion:** the metadata `deletions` row and the deletion list keep the
+  account's random id and the time, no name or content. That is how a restore, and the
+  pipeline's warehouse and lake, delete the person again
+  (`src/ava/deletion/restore_list.py`, `src/pipeline/ingest/run.py`).
+- **Assets:** what `holdings` keeps when assets are on (`src/ava/content/asset_tables.py`):
+  name, kind (own kinds too), amounts and history, the note, and the purchase price, date
+  and yearly growth if filled in.
+
 Nothing new is kept or sent, so v9 has `needs_acceptance=False`: `CURRENT_VERSION` is 9 and
 `REQUIRED_VERSION` stays 5.
 
@@ -41,7 +55,8 @@ Sari (made up) accepted v8 on Telegram.
    owed v9's notice too.
 3. The real run (`ava-bot tell-terms`, without `--dry-run`) sends her
    `src/ava/notices/texts/terms_changed/v9.<language>.md`. v8's notice was never sent, so
-   v9's repeats its four points and adds a fifth, about backups.
+   v9's repeats its four points and adds a fifth, about backups. It lists the main
+   changes, not every line.
 4. On the web, What's new opens once with "Terms, version 9" (`web/src/lib/whatsNew.ts`,
    release `2026-12-27`). Nothing asks her to accept.
 

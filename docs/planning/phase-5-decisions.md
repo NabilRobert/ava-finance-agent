@@ -4510,15 +4510,31 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
 
 **What changed.**
 
-- **Agreement v9** (`src/ava/agreement/texts/v9.*.md`): v8 with only the version line and
-  that sentence changed. It now says the data is deleted from Yosan, encrypted backups made
+- **Agreement v9** (`src/ava/agreement/texts/v9.*.md`): v8 with the version line and that
+  sentence changed. It now says the data is deleted from Yosan, encrypted backups made
   before then may still hold a copy for up to 7 days, only the operator can open them, and
   a restore deletes the data again. v1 to v8 stay as they were.
+- **Three more corrections, checked against the code before writing:**
+  - *Drafts.* v8 said drafts are kept until saved or dropped. Entry drafts, a bare amount
+    waiting for its name included, are purged after 7 days (`deletion/retention.py`);
+    asset drafts (`holding_drafts`) have no purge. v9 says both. Purging asset drafts too is
+    a follow-up, not part of this change.
+  - *The id kept after a deletion.* The metadata `deletions` row (its id, the owner's kind
+    and random id, the time, and bookkeeping columns) and the deletion list stay. They keep
+    the person deleted after a restore, in the pipeline's warehouse and lake (re-applied on
+    every ingest and checked by the nightly audit), and the daily deletion cap counts them.
+    v9 says the random id and the time stay, with no name or content, so the data stays
+    deleted from every copy.
+  - *Assets.* v8 didn't list them. v9 names what `holdings` keeps when assets are on: name,
+    kind (own kinds included), amounts and history, the person's note, and purchase price,
+    date and yearly growth if filled in. The assets notice (v1) leaves out the note; that
+    is logged, and the notice is unchanged. v9 doesn't repeat the notice's "the operator
+    never sees" line, which bug 142 found untrue for Ask exchanges about assets.
 - **Nobody is asked again.** No new data, recipient, operator or country, so
   `needs_acceptance=False` (D49): `CURRENT_VERSION` is 9, `REQUIRED_VERSION` stays 5.
   Newcomers on every channel accept 9.
 - **Told once (D106).** `terms_changed/v9.*.md` repeats v8's four points, since v8's notice
-  was never sent, and adds the backup point. Someone told v8, or who accepted v8, is owed
+  was never sent, and adds the backup point; it calls them the main changes, not all of them. Someone told v8, or who accepted v8, is owed
   v9's notice. Only the operator runs `ava-bot tell-terms`. The web's What's new gets a
   "Terms, version 9" entry (release `2026-12-27`), and its summary card (`SUMMARY_VERSION`)
   is v8's, which says nothing about backups.

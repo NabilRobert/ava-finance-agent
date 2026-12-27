@@ -8,7 +8,7 @@ export default {
       '2026-12-27': {
         terms: {
           title: 'Ketentuan versi 9',
-          note: 'Satu kalimat tentang cadangan diperbaiki: setelah Anda menghapus data, cadangan terenkripsi yang dibuat sebelumnya mungkin masih menyimpan salinannya paling lama 7 hari, dan hanya pengelola yang bisa membukanya. Jika cadangan dipulihkan, data Anda dihapus lagi. Tidak perlu setuju lagi.',
+          note: 'Kalimat tentang cadangan diperbaiki: setelah Anda menghapus data, cadangan terenkripsi yang dibuat sebelumnya mungkin masih menyimpan salinannya paling lama 7 hari, dan hanya pengelola yang bisa membukanya. Jika cadangan dipulihkan, data Anda dihapus lagi. Ketentuan kini juga menyebutkan bahwa draf transaksi yang tidak disimpan dihapus setelah 7 hari, apa yang disimpan untuk aset jika Anda menyalakannya, dan bahwa Yosan menyimpan ID acak akun yang dihapus agar datanya tetap terhapus. Tidak perlu setuju lagi.',
         },
       },
       '2026-12-24': {
