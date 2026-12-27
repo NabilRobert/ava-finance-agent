@@ -12,7 +12,7 @@ from whatsapp.sheet_lines import SHEET_LINES
 from ..conftest import Databases
 from ..support.whatsapp_sheet import sheet_chat
 
-QUESTION = "berapa pengeluaranku bulan ini?"
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"  # code doesn't read "kopi" (D125)
 ANSWER = "Pengeluaranmu bulan ini belum ada."
 LINE = RATING_LINES["id"]
 LOST = SHEET_LINES["id"].lost_not_found
