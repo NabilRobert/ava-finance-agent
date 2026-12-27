@@ -23,6 +23,7 @@ from ava.whatsapp.connect import WhatsAppChat, is_on_another_account, owner_of
 from ava.whatsapp.first_chat import is_waiting_for_first_chat, let_in
 from ava.whatsapp.move import connect_chat, hold_move, needs_old_chat
 from ava.whatsapp.number_rows import is_waiting_for_lid
+from ava.whatsapp.owner_telegram import OwnerTelegram, owner_telegram
 from ava.whatsapp.terms import NOTICE_VERSION
 
 
@@ -32,6 +33,7 @@ class Connected:
 
     user_id: uuid.UUID
     is_newcomer: bool
+    owner_telegram: OwnerTelegram | None  # told there at once (138d); None: no Telegram
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,11 @@ async def confirm_connect(
     if not is_current or not await _may_join(connection, chat, claimed.user_id, is_newcomer):
         await _use_up_code(connection, claimed.user_id)
         return None
+    # Locked as a Telegram "Yes" locks it (ava/signin/chat_connect.py), so the two at once
+    # can't both find the account with no chat (bug 138c).
+    await connection.execute(
+        select(users.c.user_id).where(users.c.user_id == claimed.user_id).with_for_update()
+    )
     if await needs_old_chat(connection, claimed.user_id, chat):
         await hold_move(connection, claimed.user_id, now)  # the code stays for the old chat
         return MoveHeld(claimed.user_id)
@@ -74,7 +81,8 @@ async def confirm_connect(
     await connect_chat(connection, claimed.user_id, chat, now)
     if is_newcomer:
         await let_in(connection, claimed.user_id)
-    return Connected(claimed.user_id, is_newcomer)
+    telegram = await owner_telegram(connection, claimed.user_id, now)
+    return Connected(claimed.user_id, is_newcomer, telegram)
 
 
 async def _claimed_code(

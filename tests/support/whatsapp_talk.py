@@ -24,9 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
 from ava.settings import AvaSettings
+from ava_client.whatsapp import OwnerTelegramJson
 from bot.language import Language
 from whatsapp.admin_notice import JoinedBy
-from whatsapp.app import create_whatsapp_app
+from whatsapp.app import TelegramNotices, create_whatsapp_app
 from whatsapp.sign_up_lines import SIGN_UP_LINES
 
 from .ava_client import (
@@ -66,6 +67,16 @@ class RecordedAlerts:
         self.texts.append(text)
 
 
+class RecordedOwners:
+    """The owner's Telegram notices that a WhatsApp joined (bug 138d), instead of Telegram."""
+
+    def __init__(self) -> None:
+        self.told: list[OwnerTelegramJson] = []
+
+    async def tell_whatsapp_connected(self, owner: OwnerTelegramJson, /) -> None:
+        self.told.append(owner)
+
+
 class RecordedNewcomers:
     """The admin's newcomer notices, as Yosan ids, instead of Telegram (D89)."""
 
@@ -85,6 +96,7 @@ class Talk:
     waha: FakeWaha
     alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
     newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
+    owners: RecordedOwners = field(default_factory=RecordedOwners)
     service_app: FastAPI | None = None  # the service itself, to run its lifespan; None: not kept
     ava_app: FastAPI | None = None  # Ava itself, to give it a fake Google; None: not kept
 
@@ -137,6 +149,7 @@ async def talk(
         )
         ava_transport = httpx.ASGITransport(app=ava_app)
         waha, alerts, newcomers = FakeWaha(), RecordedAlerts(), RecordedNewcomers()
+        owners = RecordedOwners()
         service_app = create_whatsapp_app(
             replace(
                 checked_settings(CALLER_KEY),
@@ -147,7 +160,7 @@ async def talk(
             waha_transport=waha.transport(),
             ava_transport=ava_transport,
             alerts=alerts,
-            newcomers=newcomers,
+            notices=TelegramNotices(newcomers, owners),
         )
         async with (
             httpx.AsyncClient(
@@ -155,4 +168,4 @@ async def talk(
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts, newcomers, service_app, ava_app)
+            yield Talk(service, ava, waha, alerts, newcomers, owners, service_app, ava_app)

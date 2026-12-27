@@ -42,6 +42,13 @@ flowchart LR
    "YA" only holds the move (`confirm_connect` returns `MoveHeld`, the chat hears
    `move_held`); the WhatsApp connected now sends the same code, and `move.py: finish_move`
    lets the new number take over (bug 138). The row says so while `is_move_waiting`.
+   Someone with Telegram is told there at once of every WhatsApp connected or replaced
+   (`connecting.py: _connected` → `owner_notice.py: TelegramOwnerNotice`, bug 138d); its
+   "Not me" (`bot/signin.py: on_not_me_whatsapp`) disconnects that WhatsApp
+   (`ava/whatsapp/owner_telegram.py: disconnect_after_not_me`) and ends every session.
+   An account with a WhatsApp gets no Connect Telegram token either
+   (`ava/signin/chat_connect.py: create_connect_token`, bug 138c), since a Telegram would
+   end the old number's say-so.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once: `_reply_to` marks it seen before

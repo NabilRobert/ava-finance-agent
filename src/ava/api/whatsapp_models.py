@@ -18,6 +18,7 @@ from ava.people.freeze_notices import FreezeState
 from ava.people.setup import TimeZoneCode
 from ava.reports.vocabulary import ReplyKey, ReportKind
 from ava.whatsapp.connect import ClaimStatus
+from ava.whatsapp.owner_telegram import OwnerTelegram
 from ava.whatsapp.signup import SignUpStatus
 
 
@@ -64,6 +65,24 @@ class ClaimResponse(BaseModel):
     account: str | None  # the masked account when status is ask; None otherwise
 
 
+class OwnerTelegramResponse(BaseModel):
+    """Where the service tells the owner that this WhatsApp joined (bug 138d)."""
+
+    telegram_user_id: int
+    language: str | None  # None: the person never chose one
+    connection_mark: int  # this connection, for the notice's "Not me" button
+
+    @classmethod
+    def of(cls, telegram: OwnerTelegram | None) -> "OwnerTelegramResponse | None":
+        if telegram is None:
+            return None
+        return cls(
+            telegram_user_id=telegram.telegram_user_id,
+            language=telegram.language,
+            connection_mark=telegram.connection_mark,
+        )
+
+
 class ConfirmationResponse(BaseModel):
     """The chat that claimed a code is connected to its account, or (`move_held`) waits for
     the account's WhatsApp to send the same code (bug 138)."""
@@ -74,6 +93,7 @@ class ConfirmationResponse(BaseModel):
     # Whom to ask, for someone who lost the old number: the operator the agreement names.
     # None: connected, or no operator is set.
     operator_contact: str | None = None
+    owner_telegram: OwnerTelegramResponse | None = None  # None: held, or no Telegram
 
 
 class UnconnectedChatResponse(BaseModel):

@@ -97,10 +97,12 @@ async def _reply(
         answered = await settings_change.reply_in_settings(context, user_id, message, typed)
     if answered is None:  # a message past Ava's limit is told so, whatever it is
         answered = _too_long(message, voice)
+    if answered is None and typed is not None and typed.word is Word.SETTINGS:
+        answered = [settings_change.start_settings(context, user_id, person, voice)]
     if answered is not None:
+        # Any other message closes an asset question, so a later "ya" can't answer it.
+        context.state.assets.forget_question(user_id)
         return answered
-    if typed is not None and typed.word is Word.SETTINGS:  # needs the person's values now
-        return [settings_change.start_settings(context, user_id, person, voice)]
     about_assets = await assets.reply_about_assets(
         AssetTurn(context, user_id, message, voice), typed
     )
