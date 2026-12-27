@@ -10,7 +10,7 @@ from ..conftest import Databases
 from ..support.counted_ava import ANSWER, counted_ava
 from ..support.whatsapp_people import ready_person
 
-QUESTION = "berapa pengeluaranku bulan ini?"  # goes to the model, not a fixed reply
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"  # goes to the model, not a fixed reply
 UNKNOWN_NAME_ENTRY = "zxqv 20rb"  # a name no word list knows, so the categoriser is asked
 CHANNEL = "whatsapp"  # in the Ask thread, so a second question is a follow-up, not a cache hit
 
