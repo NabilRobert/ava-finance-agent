@@ -156,6 +156,8 @@ class WhatsAppNoticesJson(TypedDict):
     freeze_state: Literal["frozen", "unfrozen"] | None
     fixes: list[DueFixJson]
     password_changed_at: str | None  # ISO time of a password change on the web; None if none
+    # ISO time, on their own clock, of the first web sign-in since they were last told (D117).
+    signed_in_at: str | None  # None if there was none
     report_replies: list[DueReplyJson]
     # The changed-terms message, whole and in their language (D106); None when none is owed.
     terms_notice: str | None
@@ -280,6 +282,11 @@ class WhatsApp:
         response.raise_for_status()
         due: WhatsAppNoticesJson = response.json()
         return due
+
+    async def end_sessions_after_not_me(self, user_id: str) -> None:
+        """ "Not me" to a sign-in notice (D117): every web session ends."""
+        response = await self._client.call("POST", f"/v1/people/{user_id}/sessions/end")
+        response.raise_for_status()
 
     async def remove_password_after_not_me(self, user_id: str) -> None:
         """ "Not me" to a password notice (D92): every web session ends and the password is

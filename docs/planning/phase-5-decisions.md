@@ -4517,10 +4517,33 @@ password change does (D92): `users.freeze_notice_due_at` (migration 0072), hande
   so it always says how things are right then.
 - **Not twice in one turn.** A paused person who writes an entry or asks is refused with the
   paused line, so the notice in the same reply is dropped and counts as told
-  (`whatsapp/due_notices.py: notices_and_reply`). A word that still works ("bantuan")
+  (`whatsapp/due_notices.py: without_repeats`). A word that still works ("bantuan")
   brings the notice above its answer.
 - **Telegram's words, never the admin's reason.** `frozen` and `unfrozen` from the bot's own
   lines. Someone with Telegram is told there and is owed nothing here. A Block clears the
   mark with the pause.
 - **Handing over is telling,** as for every notice: a send that then fails isn't repeated.
   Little is lost, since the next thing a paused person tries to record says it again.
+
+**The web sign-in (2.2's notice).** The same queue: `users.signin_notice_due_at` (migration
+0072), told with the next reply, and "bukan saya" signs every browser out, as Telegram's
+"Not me" does.
+
+- **Kept by the sign-in itself.** `queue_signin_notice` runs in the transaction that signs the
+  person in by code or password, not as a call from the web afterwards. So there is no extra
+  call to slow the sign-in, fail it or be lost. The web also stops asking for the Telegram of
+  someone the sign-in says has none.
+- **Only a time.** The browser and system would be new data about people, which agreement v8
+  would have to cover.
+- **One notice, "since" the first sign-in.** Several sign-ins before the person writes keep
+  the first one's time. The last one's would let the person's own sign-in hide a stranger's
+  earlier one; "since" stays true for all of them.
+- **"bukan saya" with both notices open does the stronger thing:** every browser out and the
+  password removed, whichever notice came last, and the reply says so. Each notice's question
+  stays open for its own day (`whatsapp/not_me_questions.py`).
+- **It closes only once Ava has acted.** It used to close first, so WAHA's retry after a
+  failure was told there was nothing to answer.
+- **Lock order.** A sign-in now changes the email's row, then the person's. "Not me" to a
+  password took them the other way round and could have deadlocked, so it takes them in the
+  same order now.
+- Still allowed while paused: ending sessions protects the account and records nothing.

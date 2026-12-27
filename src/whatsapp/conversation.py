@@ -36,7 +36,7 @@ from whatsapp import (
     due_notices,
     first_setup,
     newcomer_guide,
-    password_notice,
+    not_me,
     reporting,
     settings_change,
     signing_up,
@@ -81,7 +81,8 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     answered = await _reply(context, person, message, typed, voice)
     summary = await _first_summary(context, person, voice)
     notices = await due_notices.take_due_notices(context, user_id, voice)
-    return summary + due_notices.notices_and_reply(notices, answered, voice)
+    replies = due_notices.without_repeats(notices, answered)
+    return summary + replies + not_me.without_unasked(context, user_id, answered, voice)
 
 
 async def _reply(
@@ -288,7 +289,7 @@ async def _word(
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
     if word is Word.NOT_ME:
-        return await password_notice.remove_password_after_not_me(context, user_id, voice)
+        return await not_me.answer_not_me(context, user_id, voice)
     command = await commands.answer_command(context, user_id, word, voice)
     return command if command is not None else [help_text(voice, context.is_reports_on)]
 

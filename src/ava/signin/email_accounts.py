@@ -24,6 +24,7 @@ from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.signin.email_address import email_key
 from ava.signin.password_notices import queue_password_notice
 from ava.signin.passwords import password_matches
+from ava.signin.signin_notices import queue_signin_notice
 from ava.signin.web_sessions import end_sessions, session_cut_off
 from ava.signin.web_signin import SignedInPerson, signed_in_person
 
@@ -38,7 +39,9 @@ async def account_of(connection: AsyncConnection, address: str) -> uuid.UUID | N
     )
 
 
-async def sign_in_by_email(connection: AsyncConnection, address: str) -> SignedInPerson | None:
+async def sign_in_by_email(
+    connection: AsyncConnection, address: str, now: datetime
+) -> SignedInPerson | None:
     """Who a right code for `address` signs in: the account it's on, or None when it is on
     none, since email never opens an account (D92). Call it only after the code was spent,
     in the same transaction."""
@@ -46,6 +49,7 @@ async def sign_in_by_email(connection: AsyncConnection, address: str) -> SignedI
     if user_id is None:
         return None
     await _clear_password_failures(connection, user_id)
+    await queue_signin_notice(connection, user_id, now)
     return await signed_in_person(connection, user_id)
 
 
@@ -137,6 +141,7 @@ async def sign_in_by_password(
         await _count_wrong_password(connection, row.user_id, row.password_window_started_at, now)
         return None
     await _clear_password_failures(connection, row.user_id)
+    await queue_signin_notice(connection, row.user_id, now)
     return await signed_in_person(connection, row.user_id)
 
 

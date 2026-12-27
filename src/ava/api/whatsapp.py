@@ -60,6 +60,7 @@ from ava.people.freeze_notices import take_freeze_notice
 from ava.reports.notices import take_due_replies
 from ava.request.gates import Admission
 from ava.signin.password_notices import take_password_notice
+from ava.signin.signin_notices import take_signin_notice
 from ava.whatsapp.confirm import confirm_connect, connected_at, disconnect
 from ava.whatsapp.connect import (
     CODE_DIGITS,
@@ -277,6 +278,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         freeze_state = await take_freeze_notice(connection, user_id)
         fixes = await take_due_fixes(connection, user_id)
         password_changed_at = await take_password_notice(connection, user_id)
+        signed_in_at = await take_signin_notice(connection, user_id)
         replies = await take_due_replies(connection, user_id)
         terms_notice = await take_whatsapp_notice(connection, user_id, state.web_url)
     due_fixes = [DueFixResponse.model_validate(fix) for fix in fixes]
@@ -290,6 +292,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         freeze_state=freeze_state,
         fixes=due_fixes,
         password_changed_at=password_changed_at,
+        signed_in_at=signed_in_at,
         report_replies=due_replies,
         terms_notice=terms_notice,
     )

@@ -233,7 +233,7 @@ sequenceDiagram
   Yosan never writes first there: `src/ava/people/freeze_notices.py: flip_freeze_notice`
   marks `users.freeze_notice_due_at`, and a pause that ended before they wrote cancels
   itself. When the reply is already the refusal, the notice isn't said a second time
-  (`src/whatsapp/due_notices.py: notices_and_reply`, D117).
+  (`src/whatsapp/due_notices.py: without_repeats`, D117).
 - **The web banner.** `/api/me` carries `is_frozen` (`src/web/routes/account.py`, from
   Ava's `api/account.py` or `api/people_telegram.py`). `web/src/App.vue` passes it to the
   viewer. `web/src/layout/AppShell.vue` shows a `NoteBox` with `shell.frozen` (the same

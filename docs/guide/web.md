@@ -108,7 +108,9 @@ flowchart TD
    calls `POST /v1/people/{id}/password/not-me` (`ava/signin/password_notices.py:
    remove_password_after_not_me`): every session ends and the password goes, the email
    stays. A WhatsApp-only person's notice waits for their next reply
-   (`queue_password_notice`, read with `take_password_notice`).
+   (`queue_password_notice`, read with `take_password_notice`). So does a sign-in by code or
+   password (`ava/signin/signin_notices.py: queue_signin_notice`, D117): it is kept in the
+   sign-in's own transaction, so the web asks nothing more (`routes/email.py: _signed_in`).
    **Report it (D97):** while `REPORTS_ON` is on, each code email to an inbox on an account
    ends "Didn't ask for a code? Report it" (any other keeps "You can ignore this email"). Just before the send,
    `ava/api/code_emails.py: code_email` saves a one-time report token

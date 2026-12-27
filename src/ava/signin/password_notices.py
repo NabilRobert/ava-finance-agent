@@ -58,17 +58,22 @@ async def remove_password_after_not_me(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> datetime | None:
     """Every web session ended and the password removed; the cut-off, or None when there's
-    no such person. An owed notice is dropped: it has been answered."""
+    no such person. Notices still owed are dropped, a sign-in's too: this answers both.
+
+    The email's row is changed before the person's, as every sign-in does: the other way
+    round, a password sign-in at the same moment could deadlock with this (D117)."""
     cut_off = session_cut_off(now)
-    if not await end_sessions(connection, user_id, cut_off):
-        return None
     await connection.execute(
         update(account_emails)
         .where(account_emails.c.user_id == user_id)
         .values(password_hash=None, password_set_at=None, password_failures=0)
     )
+    if not await end_sessions(connection, user_id, cut_off):
+        return None
     await connection.execute(
-        update(users).where(users.c.user_id == user_id).values(password_notice_due_at=None)
+        update(users)
+        .where(users.c.user_id == user_id)
+        .values(password_notice_due_at=None, signin_notice_due_at=None)
     )
     log.info("Not me on a password notice: sessions ended, password removed for %s", user_id)
     return cut_off

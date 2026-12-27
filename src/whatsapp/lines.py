@@ -56,7 +56,10 @@ class WhatsAppLines:
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
     sign_in_changed: str
-    not_me_unasked: str  # "Not me" typed when no password notice is open
+    # A web sign-in, or several, since they last heard of one (D117): {time} {not_me}
+    new_sign_in: str
+    signed_out_everywhere: str  # "Not me" to that notice: {web}
+    not_me_unasked: str  # "Not me" typed when neither notice is open
 
 
 ID: Final = WhatsAppLines(
@@ -105,7 +108,14 @@ ID: Final = WhatsAppLines(
     ),
     web_by_email="Buka {url} dan masuk dengan email Anda: Yosan mengirim kodenya ke email itu.",
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
-    not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
+    new_sign_in=(
+        "Ada yang masuk ke Yosan kamu di web sejak {time}. "
+        "Bukan kamu? Balas *{not_me}* untuk mengeluarkan semua browser."
+    ),
+    signed_out_everywhere=(
+        "Selesai: semua browser sudah keluar dari Yosan. Untuk masuk lagi, kirim *{web}*."
+    ),
+    not_me_unasked="Tidak ada perubahan kata sandi atau login web yang perlu dijawab.",
 )
 
 EN: Final = WhatsAppLines(
@@ -155,7 +165,14 @@ EN: Final = WhatsAppLines(
     ),
     web_by_email="Open {url} and sign in with your email: Yosan sends the code there.",
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
-    not_me_unasked="There's no password change to answer.",
+    new_sign_in=(
+        "Your Yosan has been signed in to on the web since {time}. "
+        "Not you? Reply *{not_me}* to sign every browser out."
+    ),
+    signed_out_everywhere=(
+        "Done: every browser is signed out of Yosan. To sign in again, send *{web}*."
+    ),
+    not_me_unasked="There's no password change or web sign-in to answer.",
 )
 
 JA: Final = WhatsAppLines(
@@ -214,7 +231,14 @@ JA: Final = WhatsAppLines(
         "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
         "返信してください。"
     ),
-    not_me_unasked="答えるべきパスワードの変更はありません。",
+    new_sign_in=(
+        "{time} 以降に、Yosan のウェブへのログインがありました。心当たりがなければ *{not_me}* と"
+        "返信してください。すべてのブラウザをログアウトします。"
+    ),
+    signed_out_everywhere=(
+        "すべてのブラウザをログアウトしました。もう一度ログインするには *{web}* と送ってください。"
+    ),
+    not_me_unasked="答えるべきパスワードの変更やウェブへのログインはありません。",
 )
 
 LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}

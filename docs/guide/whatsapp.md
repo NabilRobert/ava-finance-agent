@@ -119,9 +119,13 @@ flowchart LR
    (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp/notices.py: take_due_fixes`).
    So do the other notices Telegram people get at once, put in order by
    `src/whatsapp/due_notices.py: take_due_notices`: a pause or its end (D117), replies to
-   reports (D98), a password change (D92) and changed terms (D106). Ava marks each told as
-   it hands it over. The message is answered first and the notices are shown above the
-   answer; a notice the answer already says (the paused line) is left out.
+   reports (D98), a password change (D92), a web sign-in (D117) and changed terms (D106). Ava
+   marks each told as it hands it over. The message is answered first and the notices are shown above the
+   answer; a notice the answer already says (the paused line) is left out. **"bukan saya"**
+   answers the password and sign-in notices for a day (`not_me.py: answer_not_me`,
+   `not_me_questions.py: NotMeQuestions`): it signs every browser out, and removes the
+   password too when a password notice is open. It closes only once Ava has acted, so
+   WAHA's retry after a failure still works.
 6. **The message itself.** A message over Ava's 4,096 characters is told it's too long
    (`conversation.py: _too_long`). Otherwise a typed word (`ya`, `ubah`, `batal`, `web`,
    `bantuan`, in id, en or ja, from the one table in `words.py`, with Telegram's commands as
