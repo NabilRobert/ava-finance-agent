@@ -164,8 +164,12 @@ MONEY_QUESTION: Phrases = (
     r"money", r"uang", r"save", r"hemat", "いくら", "使", "払", "買", "支出", "予算",
 )  # fmt: skip
 
-# Holdings. Questions about spending, earning, prices or changes go to the agent.
+# Holdings. Questions about spending, earning, prices or changes go to the agent, and so
+# do questions about entries: "my yen transactions" are what they wrote, not yen they hold
+# (bug 154).
 NOT_ABOUT_HOLDINGS: Phrases = (
+    r"entry", r"entries", r"transactions?", r"records", r"catatan", r"transaksi", "記録",
+    "取引", "エントリ",
     r"spen[dt]\w*", r"pa(y|id)", r"bought", r"cost", r"pengeluaran", r"belanja", r"beli",
     r"bayar\w*", r"payments?", r"pembayaran", r"expenses?", r"buy", r"purchase\w*", r"habis",
     r"abis", r"ngabisin", r"biaya", r"ongkos", r"tagihan", r"bills?", r"income", r"earn\w*",

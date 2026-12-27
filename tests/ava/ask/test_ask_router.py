@@ -181,3 +181,20 @@ def test_foreign_money_they_hold_is_still_a_holding(question: str) -> None:
     routed = route_question(question, False, ())
     assert routed.route == Route.HOLDING_VALUE
     assert routed.holding is not None and routed.holding.kind == HoldingKind.FOREIGN_CURRENCY
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "can you show my yen entries",
+        "can you give me my yen transactions",
+        "ドルの記録はどこで見られる?",
+        "catatan dolar aku mana",
+        "transaksi yen ku bulan ini",
+        "円の取引を見せて",
+        "list my dollar records",
+    ],
+)
+def test_entries_in_a_currency_are_no_holding(question: str) -> None:
+    """Bug 154: entries or transactions in yen are what they wrote, not yen they hold."""
+    assert _route(question) == Route.AGENT
