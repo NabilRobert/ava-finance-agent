@@ -12,7 +12,8 @@
 - entry_drafts: a message read into an entry, waiting for the person's ✅
   (D20); confirming moves it into ledger_entries.
 - owner_keys: one data key per owner, wrapped by Ava's master key. Deleting
-  the row destroys every file of that owner, backups included (A8).
+  the row makes every file of that owner in Ava unreadable (A8); a backup keeps
+  the row until it expires within 7 days (D121).
 - attachments: encrypted files, linked to an entry.
 - idempotency_keys: the first result of each request, returned on a repeat (I5).
 - pending_deletions: owners who asked to be deleted, with the end of their

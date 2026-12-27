@@ -241,7 +241,7 @@ disable the old key in the console, wait a day and delete it.
 
 Email sign-in (D74) is off: with `EMAIL_SIGNIN_ON=false` the page shows only Telegram and
 the /web link, and the email routes answer 404 (D82). Five settings in `.env`, all under
-"Email sign-in" in `env.example`, turn it on, in this order. v8 covers email (D100):
+"Email sign-in" in `env.example`, turn it on, in this order. v8 and v9 cover email (D100):
 signing up with one on the web, the welcome email, Cloudflare Turnstile, and the address
 accepted as its own clause when someone adds one.
 

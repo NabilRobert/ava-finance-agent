@@ -7,6 +7,16 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-27': {
+        terms: {
+          title: 'Terms, version 9',
+          note: "The sentence about backups is corrected: after you delete your data, encrypted backups made before then may still hold a copy for up to 7 days, and only the operator can open them. If a backup is ever restored, your data is deleted again. The terms also now say that entry drafts you don't save are deleted after 7 days, what assets keep if you switch them on, and that Yosan keeps a deleted account's random ID so its data stays deleted. There's nothing to accept again.",
+        },
+        assetsNotice: {
+          title: 'Assets notice, version 2',
+          note: 'If you ask Yosan about your assets, the question and its answer show on the admin page like the rest of your chat; the operator uses them only to fix problems. The notice now also names the note you can add. Assets you already have stay on, with nothing to accept again.',
+        },
+      },
       '2026-12-24': {
         terms: {
           title: 'Terms, version 8',

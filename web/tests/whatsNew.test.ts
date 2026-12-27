@@ -34,7 +34,7 @@ describe('the pop-up', () => {
     mount(WhatsNew, { props: { release: LATEST }, attachTo: document.body })
     const changes = document.querySelectorAll('[data-test=whats-new-change]')
     expect(changes).toHaveLength(LATEST.changes.length)
-    expect(document.body.textContent).toContain('Terms, version 8')
+    expect(document.body.textContent).toContain('Terms, version 9')
   })
 
   it('dates a second release of the day from its id', () => {
