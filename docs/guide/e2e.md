@@ -72,6 +72,10 @@ with the zoom: that was the report it guards (Account on a Samsung phone, larger
 `web/e2e/specs/phoneFitSheets.spec.ts` opens the sheets, drawers and confirm boxes once, at
 360 wide with 130% text, where they spill first. Logs' filter menu is opened at every size
 in the admin walk, since its chip sits near the screen's edge only at some.
+`web/e2e/specs/phoneFitBreathing.spec.ts` holds every endless animation at its peak (a
+breathing button at 103.5%) and measures the first pages a new person sees: the walk reads
+one frame at whatever point the breath is, so a button too big only at the peak failed by
+chance (bug 146).
 
 1. **The phone.** `web/e2e/support/phone.ts: phoneContext` opens a 360×640 (or 390×844)
    screen with touch and the phone's zoom-to-fit (`isMobile`, in Chromium and WebKit; Playwright
