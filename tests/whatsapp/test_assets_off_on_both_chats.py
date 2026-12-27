@@ -2,12 +2,15 @@
 spending or something they own. "Own" shows the notice, and switching on goes on with the same
 message. Everyday spending with a holding's word stays an entry. All data made up."""
 
+import uuid
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Final
 
 import pytest
+from sqlalchemy import select, update
 
+from ava.content.tables import users
 from ava.notices.assets import NOTICE_VERSION
 from bot.asset_lines import EN
 from bot.replies import LINES
@@ -65,24 +68,28 @@ async def test_own_shows_the_notice_then_goes_on_with_the_same_message(
 
 @pytest.mark.parametrize("text", ["tabungan bca 15jt", "tabungan bca 15jt kemarin"])
 async def test_spending_drafts_the_message_as_it_was_written(chats: BothChats, text: str) -> None:
-    """The same name, amount and day as the entry route reads from the message itself."""
-    drafted = await _answered_spending(chats, text)
-    direct = await _drafted_directly(chats, text)
-    assert drafted == [direct, direct]
+    """The same name, amount and day as the entry route reads from the message itself, for
+    someone in the same time zone: a draft's day is its person's own, and the two chats'
+    people sit in different zones (bug 157)."""
+    await chats.say(text)
+    await chats.answer_question(is_holding=False)
     for user_id in chats.people:
+        direct = await _drafted_directly(chats, text, await _time_zone(chats, user_id))
+        assert await drafted_entries(chats.databases, user_id) == [direct]
         assert await drafted_holdings(chats.databases, user_id) == []
 
 
-async def _answered_spending(chats: BothChats, text: str) -> list[DraftedEntry]:
-    await chats.say(text)
-    await chats.answer_question(is_holding=False)
-    return [
-        entry for each in chats.people for entry in await drafted_entries(chats.databases, each)
-    ]
+async def _time_zone(chats: BothChats, user_id: uuid.UUID) -> str:
+    query = select(users.c.time_zone).where(users.c.user_id == user_id)
+    async with chats.databases.owner.connect() as connection:
+        return str(await connection.scalar(query))
 
 
-async def _drafted_directly(chats: BothChats, text: str) -> DraftedEntry:
+async def _drafted_directly(chats: BothChats, text: str, time_zone: str) -> DraftedEntry:
     user_id = await add_person(chats.databases.app)
+    async with chats.databases.owner.begin() as connection:
+        is_theirs = users.c.user_id == user_id
+        await connection.execute(update(users).where(is_theirs).values(time_zone=time_zone))
     body = {"user_id": str(user_id), "text": text, "channel": "web"}
     drafted = await chats.whatsapp.ava.post("/v1/entries/drafts", json=body, headers=headers())
     assert drafted.status_code == 200, drafted.text
