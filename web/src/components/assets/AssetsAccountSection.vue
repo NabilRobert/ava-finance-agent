@@ -19,7 +19,7 @@ import { GRACE_DAYS } from '@/lib/deletion'
 import { DELETE_STEPS, cancelDeletion, deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
-import { mainChat } from '@/lib/person'
+import { mainChat, type MainChat } from '@/lib/person'
 import { session } from '@/lib/session'
 import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
@@ -59,10 +59,16 @@ const pendingDate = computed(() => {
   const after = deletionState.facts?.delete_after
   return after ? dayWithYear(localIsoDate(new Date(after)), locale.value) : ''
 })
-// The day-before reminder goes only to Telegram, so only someone with Telegram is promised it.
+// Telegram gets a reminder the day before. Yosan never writes first on WhatsApp, so there it
+// comes with the reply to a message from that day (D119). With no chat there is none.
+const REMINDER: Record<MainChat, string> = {
+  telegram: 'assets.delete.scheduledReminder',
+  whatsapp: 'assets.delete.scheduledReminderWhatsapp',
+}
 const scheduledNote = computed(() => {
   const note = t('assets.delete.scheduledNote', { n: deletionState.facts?.count ?? 0, date: pendingDate.value ?? '' })
-  return mainChat(session.me) === 'telegram' ? `${note} ${t('assets.delete.scheduledReminder')}` : note
+  const chat = mainChat(session.me)
+  return chat ? `${note} ${t(REMINDER[chat])}` : note
 })
 const since = computed(() => {
   const chosen = choice.value

@@ -52,8 +52,8 @@ class WhatsAppLines:
     # A new draft took the place of an unsaved one (D116): {draft} is "kopi · Rp35.000".
     draft_replaced: str
     draft_replaced_with_photo: str  # the older one had a receipt photo: send that again
-    not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
-    holding_not_on_whatsapp: str  # a typed holding: not drafted as spending (bug 134)
+    not_on_whatsapp: str  # Telegram's /sheet: not on WhatsApp yet
+    holding_not_on_whatsapp: str  # a typed holding while assets are closed (bug 134)
     not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.

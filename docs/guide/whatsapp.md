@@ -160,10 +160,9 @@ flowchart LR
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
    message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
-   to the profile text in `docs/deploy.md` if people should find it there. Assets aren't on
-   WhatsApp yet: a holding with its amount ("tabungan bca 15jt", typed or as a photo's
-   caption) is read first with Telegram's `read_holding` and gets a fixed line saying to use
-   the web or Telegram, never a spending draft or Ask (`drafts.py: holding_reply`, bug 134).
+   to the profile text in `docs/deploy.md` if people should find it there. **Holdings**
+   ("tabungan bca 15jt", typed or as a photo's caption) and "aset" are read before entries:
+   see [assets on WhatsApp](assets-whatsapp.md) (`plain_message.py: answer_plain`, D119).
    An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
@@ -175,6 +174,8 @@ flowchart LR
    out only when Ava says neither happened (`GET /v1/chat/drafts/{draft_id}`, a read); if
    Ava doesn't answer within 2 seconds, the card goes without it. The same draft shown
    again (a picked amount, an edit, a retry) gets no line and asks Ava nothing.
+   A replaced holding's draft is dropped in Ava as well (`replaced_draft.py: _drop_in_ava`,
+   bug 148), since no "ya" or "batal" can reach it any more.
    "ubah" keeps the draft and asks what to change, in the card's order (D109,
    `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
    amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by

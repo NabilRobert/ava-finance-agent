@@ -12,22 +12,18 @@ names read in messages.
   the person already has, on that side, gives the draft that one instead; one they have
   for the other side is said to be taken. A name Yosan refuses that another name would
   mend (a card number, a name taken) keeps the wait going.
-- `kinds_for_reading` gives the holding reader the person's own kinds' names, kept for a
-  few minutes (bot/known_kinds.py says why).
+- Reading a message with the person's own kinds' names is in bot/holding_answers.py.
 """
 
-import time
 from typing import Final
 
-import httpx
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message, User
+from aiogram.types import CallbackQuery, Message
 
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS
 from ava.lists.category_names import tidy_name
-from ava.metadata.vocabulary import HoldingSide
-from ava.parsing.holdings import OwnKinds
+from ava_client import AvaClient
 from ava_client.holding_types import CustomKindResponse, HoldingDraftResponse
 from ava_client.holdings import (
     ASSETS_OFF,
@@ -38,15 +34,16 @@ from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
 from bot.asset_cards import card_buttons, holding_card, kind_buttons
-from bot.asset_lines import asset_lines_for
+from bot.asset_lines import ASSET_LINES, asset_lines_for
 from bot.cell import sendable
 from bot.frozen import FROZEN, is_frozen
-from bot.kind_lines import KindLines, kind_lines_for
-from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
+from bot.holding_answers import SENSITIVE, unchanged_line
+from bot.kind_lines import KIND_LINES, KindLines, kind_lines_for
+from bot.known_kinds import KnownKinds
+from bot.language import Language, language_of
 from bot.people import BotContext, keep_newest
 
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
-SENSITIVE: Final = "sensitive_number"  # Yosan's 422 for a card or account number
 # Yosan's refusals of a new kind's name, and what the bot then says; any other is bad_name.
 # name_taken reaches here only for the other side: one on the draft's side is picked.
 REFUSAL_LINES: Final = {
@@ -65,34 +62,9 @@ class NamingKind(StatesGroup):
     name = State()  # waiting for a new kind's name
 
 
-async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
-    """The person's own kinds' names and sides; none with assets off.
-
-    Assets are checked first, so someone with them off makes no kinds call (Yosan would
-    refuse it). Only Yosan's list itself is kept, never a refusal or an error: a kept empty
-    answer hid their kinds for minutes after assets were switched on again (bug 122). Yosan
-    unreachable reads as none, not kept, so the message still goes on as an entry."""
-    now = time.monotonic()
-    known = context.own_kinds.get(user_id)
-    if known is not None and known.is_fresh(now):
-        return known.kinds
-    holdings = Holdings(context.client)
-    try:
-        if not await holdings.is_on(user_id):
-            return ()
-        listed = await holdings.kinds(user_id)
-    except httpx.HTTPError:  # a timeout, or Yosan down: the entry needs no kinds
-        return ()
-    if "custom" not in listed:  # a refusal or an error: nothing to keep
-        return ()
-    custom: list[CustomKindResponse] = listed["custom"]
-    kinds = tuple((str(each["name"]), HoldingSide(each["side"])) for each in custom)
-    keep_newest(context.own_kinds, user_id, KnownKinds(now, kinds), MAX_KEPT_PEOPLE)
-    return kinds
-
-
-async def _own_of_side(context: BotContext, user_id: str, side: str) -> list[CustomKindResponse]:
-    listed = await Holdings(context.client).kinds(user_id)
+async def own_kinds_of(client: AvaClient, user_id: str, side: str) -> list[CustomKindResponse]:
+    """The person's own kinds for one side, A to Z; none when Yosan refuses."""
+    listed = await Holdings(client).kinds(user_id)
     custom: list[CustomKindResponse] = listed.get("custom", [])
     return [each for each in custom if each["side"] == side]
 
@@ -112,7 +84,7 @@ async def on_show_kinds(
     callback: CallbackQuery, context: BotContext, callback_data: ShowKinds, tapped: Tapped
 ) -> None:
     """🏷️: swaps the card's buttons for the kinds to pick from."""
-    listed = await _own_of_side(context, tapped.user_id, callback_data.side)
+    listed = await own_kinds_of(context.client, tapped.user_id, callback_data.side)
     earlier = context.kind_choices.get(str(callback_data.draft_id), [])
     own = _in_kept_places(earlier, listed)
     kept = [str(each["kind_id"]) for each in own]
@@ -124,22 +96,20 @@ async def on_show_kinds(
     await callback.answer()
 
 
-async def _pick(
-    context: BotContext, who: User | None, user_id: str, draft_id: str, kind_id: str
+async def draft_in_kind(
+    client: AvaClient, language: Language, user_id: str, draft_id: str, kind_id: str
 ) -> HoldingDraftResponse | str:
-    """The draft with the kind, or the line saying why not: it doesn't fit (a draft in
-    grams, a kind of the other side or deleted meanwhile), assets are off, the account is
-    frozen (D102), or the draft is gone."""
-    draft = await Holdings(context.client).change(user_id, draft_id, custom_kind_id=kind_id)
+    """The draft with one of the person's own kinds, or the line saying why not: it doesn't
+    fit (a draft in grams, a kind of the other side or deleted meanwhile), assets are off,
+    the account is frozen (D102), or the draft is gone."""
+    draft = await Holdings(client).change(user_id, draft_id, custom_kind_id=kind_id)
     if "draft_id" in draft:
         return {"status": "draft", **draft}
-    if is_assets_off(draft):
-        return asset_lines_for(who).assets_off
-    if is_frozen(draft):
-        return replies.lines_for(who).frozen
+    if is_assets_off(draft) or is_frozen(draft):
+        return unchanged_line(draft, language)
     if draft.get("detail") in NOT_FITTING:
-        return kind_lines_for(who).not_fitting
-    return asset_lines_for(who).gone
+        return KIND_LINES[language].not_fitting
+    return ASSET_LINES[language].gone  # an asset draft's line, never a kind's (bug 149)
 
 
 async def on_pick_own_kind(
@@ -154,7 +124,8 @@ async def on_pick_own_kind(
         await callback.answer(kind_lines.gone, show_alert=True)
         return
     kind_id = kept[callback_data.index]
-    draft = await _pick(context, callback.from_user, tapped.user_id, draft_id, kind_id)
+    language = language_of(callback.from_user)
+    draft = await draft_in_kind(context.client, language, tapped.user_id, draft_id, kind_id)
     if isinstance(draft, str):
         await callback.answer(draft, show_alert=True)
         return
@@ -175,41 +146,43 @@ async def on_new_kind(
     await callback.answer()
 
 
-async def _existing(context: BotContext, user_id: str, name: str, side: str) -> str | None:
+async def _existing(client: AvaClient, user_id: str, name: str, side: str) -> str | None:
     """The id of the person's kind with this name on this side, if they have one."""
     wanted = tidy_name(name).casefold()
-    own = await _own_of_side(context, user_id, side)
+    own = await own_kinds_of(client, user_id, side)
     found = [str(each["kind_id"]) for each in own if str(each["name"]).casefold() == wanted]
     return found[0] if found else None
 
 
-async def _made_or_existing(
-    context: BotContext, user_id: str, name: str, side: str
+async def made_or_existing_kind(
+    client: AvaClient, kept_kinds: dict[str, KnownKinds], user_id: str, name: str, side: str
 ) -> tuple[str, str, str] | str:
-    """(kind id, its name, which line to say), or Yosan's reason for refusing it."""
-    answer = await Holdings(context.client).add_kind(user_id, name, side)
+    """(kind id, its name, which line to say), or Yosan's reason for refusing it. WhatsApp's
+    typed new kind uses it too (D119)."""
+    answer = await Holdings(client).add_kind(user_id, name, side)
     if "kind" in answer:
-        context.own_kinds.pop(user_id, None)  # read the new name in messages at once
+        kept_kinds.pop(user_id, None)  # read the new name in messages at once
         return str(answer["kind"]["kind_id"]), str(answer["kind"]["name"]), "made"
     if is_assets_off(answer):
         return ASSETS_OFF
     if is_frozen(answer):
         return FROZEN
     reason = str(answer.get("detail"))
-    existing = await _existing(context, user_id, name, side) if reason == "name_taken" else None
+    existing = await _existing(client, user_id, name, side) if reason == "name_taken" else None
     if existing is not None:
         return existing, tidy_name(name), "picked_existing"
     return reason
 
 
-def _refusal_line(who: User | None, reason: str) -> str:
+def kind_refusal_line(reason: str, language: Language) -> str:
+    """Why a new kind wasn't made."""
     if reason == SENSITIVE:
-        return replies.lines_for(who).sensitive
+        return replies.LINES[language].sensitive
     if reason == ASSETS_OFF:
-        return asset_lines_for(who).assets_off
+        return ASSET_LINES[language].assets_off
     if reason == FROZEN:
-        return replies.lines_for(who).frozen
-    return getattr(kind_lines_for(who), REFUSAL_LINES.get(reason, "bad_name"))
+        return replies.LINES[language].frozen
+    return getattr(KIND_LINES[language], REFUSAL_LINES.get(reason, "bad_name"))
 
 
 async def on_kind_name(
@@ -222,16 +195,21 @@ async def on_kind_name(
         await message.answer(kind_lines.bad_name)  # still waiting for a name
         return
     waiting = await state.get_data()
-    result = await _made_or_existing(context, user_id, name, str(waiting["side"]))
+    language = language_of(message.from_user)
+    result = await made_or_existing_kind(
+        context.client, context.own_kinds, user_id, name, str(waiting["side"])
+    )
     if isinstance(result, str):
-        await message.answer(_refusal_line(message.from_user, result))
+        await message.answer(kind_refusal_line(result, language))
         if result not in MENDED_BY_ANOTHER_NAME:
             await state.clear()
         return
     await state.clear()
     kind_id, kind_name, said = result
     await message.answer(getattr(kind_lines, said).format(name=kind_name))
-    draft = await _pick(context, message.from_user, user_id, str(waiting["draft_id"]), kind_id)
+    draft = await draft_in_kind(
+        context.client, language, user_id, str(waiting["draft_id"]), kind_id
+    )
     if isinstance(draft, str):
         await message.answer(draft)
         return

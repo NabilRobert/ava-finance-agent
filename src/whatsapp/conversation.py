@@ -22,30 +22,30 @@ Yosan never starts a chat (W1).
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
-from bot.report_lines import question_too_long, report_lines_in, too_long_line
+from bot.report_lines import report_lines_in, too_long_line
 from whatsapp import (
+    assets,
     commands,
     connecting,
     draft_editing,
-    drafts,
     first_setup,
     newcomer_guide,
     not_me,
+    plain_message,
     ratings,
     reporting,
     settings_change,
     signing_up,
 )
-from whatsapp.answers import Question, answer
+from whatsapp.assets import AsSpending
 from whatsapp.chat_state import AgreementShown
-from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import IncomingMessage, Sender
 from whatsapp.help_list import help_text
-from whatsapp.name_wait import Sent
+from whatsapp.holding_drafts import AssetTurn
 from whatsapp.rating_line import with_rating_line
 from whatsapp.reply import Reply, with_what_is_owed
-from whatsapp.words import LARGEST_CHOICE_NUMBER, Typed, Word, read_word
+from whatsapp.words import Typed, Word, read_word
 
 
 async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> Reply:
@@ -66,6 +66,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     left = await commands.leaving(context, user_id, typed, voice)
     if left is not None:
         context.state.take_agreement(sender.whatsapp_id)  # "ya" now answers this (bug 70)
+        context.state.assets.forget_question(user_id)
         return Reply(left)
     held_back = await _held_back(context, sender, person, voice)
     if held_back is not None:
@@ -99,10 +100,19 @@ async def _reply(
         answered = await settings_change.reply_in_settings(context, user_id, message, typed)
     if answered is None:  # a message past Ava's limit is told so, whatever it is
         answered = _too_long(message, voice)
+    if answered is None and typed is not None and typed.word is Word.SETTINGS:
+        answered = [settings_change.start_settings(context, user_id, person, voice)]
     if answered is not None:
+        # Any other message closes an asset question, so a later "ya" can't answer it.
+        context.state.assets.forget_question(user_id)
         return answered
-    if typed is not None and typed.word is Word.SETTINGS:  # needs the person's values now
-        return [settings_change.start_settings(context, user_id, person, voice)]
+    about_assets = await assets.reply_about_assets(
+        AssetTurn(context, user_id, message, voice), typed
+    )
+    if isinstance(about_assets, AsSpending):  # "beli emas 1jt", and they said spending
+        return await plain_message.draft_or_question(context, user_id, about_assets.message, voice)
+    if about_assets is not None:
+        return about_assets
     closed = settings_change.close_for_entry(context, user_id, message, typed)
     return closed + await _answer(context, user_id, message, typed, voice)
 
@@ -182,14 +192,9 @@ async def _held_back(
 def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
     """Past Ava's limit its draft route answers 422 and nothing would be sent, so it's said
     before an edit, an amount pick or a draft reads it (bug hunt 113). None: short enough."""
-    return _past_limit(message.text, MAX_MESSAGE_CHARS, voice)
-
-
-def _past_limit(text: str | None, limit: int, voice: Voice) -> list[str] | None:
-    """The bot's "too long" line naming `limit`; None when the text fits (or there is none)."""
-    if text is None:
+    if message.text is None:
         return None
-    too_long = too_long_line(text, limit, report_lines_in(voice.language))
+    too_long = too_long_line(message.text, MAX_MESSAGE_CHARS, report_lines_in(voice.language))
     return None if too_long is None else [too_long]
 
 
@@ -198,65 +203,7 @@ async def _answer(
 ) -> list[str]:
     if typed is not None:  # "lapor" gets here only while reports are off: it gets help
         return await _word(context, user_id, typed.word, voice, message.request_key("draft"))
-    if message.has_media:
-        return await drafts.photo_entry(context, user_id, message, voice)
-    if message.text is None:
-        return []  # a sticker or a voice note: nothing to read
-    about_draft = await _about_open_draft(context, user_id, message.text, voice)
-    if about_draft is not None:
-        return about_draft
-    return await _entry_or_question(context, user_id, message, voice)
-
-
-async def _entry_or_question(
-    context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
-) -> list[str]:
-    """The text's draft, its name question when it's a bare amount (D112), or its answer;
-    a holding is told assets aren't on WhatsApp yet (bug 134)."""
-    assert message.text is not None  # the caller checked
-    holding = drafts.holding_reply(message.text, voice)
-    if holding is not None:
-        return holding
-    draft = await drafts.draft_from(context, user_id, message)
-    if draft.get("status") == "not_an_entry":
-        question = Question(message.text, message.request_key("ask"), message.chat_id)
-        return await _ask(context, user_id, question, voice)
-    return await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
-
-
-async def _ask(context: ChatContext, user_id: str, question: Question, voice: Voice) -> list[str]:
-    """A question past Ask's limit, shorter than a message's, is told so (bug hunt 115)."""
-    too_long = question_too_long(question.text, report_lines_in(voice.language))
-    if too_long is not None:
-        return [too_long]
-    return [await answer(context, user_id, question, voice)]
-
-
-async def _about_open_draft(
-    context: ChatContext, user_id: str, text: str, voice: Voice
-) -> list[str] | None:
-    """An edit after "ubah" (D109), or a number picking an amount; None for anything else."""
-    edited = await draft_editing.reply_in_edit(context, user_id, text, voice)
-    if edited is not None:
-        return edited
-    return await _picked_amount(context, user_id, text, voice)
-
-
-async def _picked_amount(
-    context: ChatContext, user_id: str, text: str, voice: Voice
-) -> list[str] | None:
-    """A bare number while Yosan asks which amount: the choice, or the choices again for a
-    small number past them ("3" of two would be an entry of Rp 3). None for anything else,
-    so a large number is an entry, as a typed number is on Telegram."""
-    open_draft = context.state.drafts.get(user_id)
-    number = read_choice_number(text.strip())
-    if open_draft is None or not open_draft.amount_choices or number is None:
-        return None
-    if 1 <= number <= len(open_draft.amount_choices):
-        return await drafts.pick_amount(context, user_id, number, open_draft, voice)
-    if number <= LARGEST_CHOICE_NUMBER:
-        return [open_draft.choices_text]
-    return None
+    return await plain_message.answer_plain(context, user_id, message, voice)
 
 
 async def _word(
@@ -270,7 +217,9 @@ async def _word(
     if word is Word.NOT_ME:
         return await not_me.answer_not_me(context, user_id, voice)
     command = await commands.answer_command(context, user_id, word, voice)
-    return command if command is not None else [help_text(voice, context.is_reports_on)]
+    if command is not None:
+        return command
+    return [help_text(voice, context.is_reports_on, context.is_assets_open)]
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> list[str]:

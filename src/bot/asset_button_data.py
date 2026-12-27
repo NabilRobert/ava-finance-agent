@@ -17,6 +17,15 @@ class SwitchAssets(CallbackData, prefix="aon"):
     notice_version: int
 
 
+class SwitchForHolding(CallbackData, prefix="aonfor"):
+    """The switch under the notice shown for a holding (D119): on goes on with the message
+    waiting under `token`, not now saves nothing."""
+
+    is_on: bool
+    notice_version: int
+    token: str
+
+
 class SaveHolding(CallbackData, prefix="hsave"):
     draft_id: uuid.UUID
 

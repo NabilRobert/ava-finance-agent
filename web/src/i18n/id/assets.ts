@@ -266,6 +266,8 @@ export default {
       scheduledTitle: 'Aset dihapus {date}',
       scheduledNote: '{n} aset dan riwayatnya sudah disembunyikan. Sampai {date} kamu bisa membatalkan.',
       scheduledReminder: 'Sehari sebelumnya Yosan mengingatkan lewat Telegram.',
+      scheduledReminderWhatsapp:
+        'Kalau kamu menulis ke Yosan di WhatsApp sehari sebelumnya, balasannya mengingatkanmu.',
       undo: 'Batalkan penghapusan',
       undone: 'Dibatalkan: asetmu tetap ada. Aset masih mati; nyalakan lagi kapan saja.',
     },

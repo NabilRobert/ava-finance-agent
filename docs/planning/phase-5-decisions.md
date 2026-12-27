@@ -4208,7 +4208,7 @@ fixed replies too, grading code's own words.
   the Ask thread, so the web shows them again after a reload.
 - **WhatsApp's picks and open edit mode come first.** A numbered pick ("2" while choosing
   an amount) and D109's open edit mode are read before the message reaches Ava, as before
-  (`conversation.py: _about_open_draft`, then `_entry_or_question`). Ava's question is
+  (`plain_message.py: _about_open_draft`, then `draft_or_question`). Ava's question is
   only for a bare amount with no draft being edited. Asking forgets the open card, which
   ends any edit of it. The bare amount and its name are two messages, each with its own
   idempotency key, under WhatsApp's per-person lock.
@@ -4743,6 +4743,70 @@ migration 0074).
   prove the account is theirs.
 - *Asking for an email first.* Email sign-in may be off, and the chat already proves who they
   are.
+
+## D119: assets on WhatsApp are Telegram's, with typed words for the buttons (settled 2026-12-27)
+
+**Why.** Assets were on Telegram and the web only, and WhatsApp told people so (bug 134).
+Someone who uses only WhatsApp could not write a holding in the chat.
+
+**One set of rules.** WhatsApp reads a message with the bot's reader, sends it to the same
+routes and shows the bot's cards, total and refusals. What both need left the Telegram code
+for `bot/holding_answers.py` and `bot/own_kinds.py`. Only WhatsApp's own instructions are new
+(`whatsapp/asset_lines.py`). One table of messages is tested on both chats.
+
+- **One switch.** WhatsApp reads `BOT_ASSETS_OPEN`, so assets open on both chats together.
+  While it is off, "aset" gets help.
+- **"ya", "ubah" and "batal" mean the newest draft,** a holding's or an entry's. The line
+  naming a replaced draft (D116) covers both kinds. A replaced holding's draft is also
+  dropped in Ava (bug 148): once replaced nothing on WhatsApp can reach one, so it would
+  keep its name and amount until the purge. One left open when the service restarts can't
+  be reached either; since D127 the daily purge deletes it after 7 days (before D127 it
+  stayed for good).
+- **A question can always be left.** "batal" ends it, any other message is read as usual, and
+  it runs out after 10 minutes. "Which holding?" has no end of its own: it belongs to the
+  draft, and "ya" asks again rather than save a second holding of the same name.
+- **Retries.** A holding's draft and its "ya" carry the message's own key, so a message
+  delivered twice saves once.
+
+**Changed on Telegram too.**
+- A photo captioned with a holding became spending. Now it is a holding, with a line that the
+  photo isn't kept. A photo of bought gold ("beli emas 2jt") is a receipt and stays an entry.
+- "aset" typed alone is `/aset`.
+- "Switch on" under an old notice said assets were on when Yosan had refused. It now shows the
+  new notice.
+- A saved card no longer repeats the question it asked.
+
+**Savings while a person's assets are off.** "tabungan bca 15jt" became spending on Telegram,
+and WhatsApp refused it (bug 134). Both now ask whether it is spending or something they own.
+"Own" shows the notice, and once assets are on the same message becomes the holding, so nobody
+writes it twice. It is asked only while assets are open, and only for savings, bonds, gold,
+silver and property with an amount: a loan's instalment or a debt is everyday spending. A
+captioned photo isn't asked about, as "own" would lose the photo; it stays an entry.
+- *Spending* drafts the original message, its amount and day unchanged.
+- *Saying no to the notice* tells them nothing was saved and how to record it as spending.
+- *Someone paused* may switch assets on but not record (D102), so they hear they are paused
+  instead of the question. The same goes for "beli emas 2jt" with assets on.
+- *While assets are closed* nothing changes: Telegram drafts it as spending, and WhatsApp says
+  to use the web or Telegram.
+
+**Deleting the holdings (part two).** "aset mati" asks to keep or delete them, and deleting
+uses Telegram's rules: the person's own numbers, a warning, the typed word, 3 days, undo.
+- *The warning and the typed word are one message.* Telegram has a button between them; typing
+  the word is already the confirmation.
+- *"batal" changes nothing,* so assets stay on. Telegram's button there says "Keep my holdings"
+  and switches off, because that is what its words promise.
+- *"urungkan" keeps the holdings too,* not only a whole account, and so does Telegram's
+  `/undo`, which used to say there was nothing to undo.
+- *The reminder waits for the person's next message* in the last day, as Yosan never writes
+  first on WhatsApp. It is marked told once sent, and the web says it works this way.
+
+**Alternatives considered.**
+- *A second reader or second cards for WhatsApp.* The two chats would drift apart.
+- *A switch of its own for WhatsApp.* Nothing needs assets open on one chat only.
+- *Drafting savings as spending while assets are off, as Telegram did.* Rp15.000.000 of
+  spending that never happened is worse than one extra question.
+- *Refusing them, as WhatsApp did.* The person has to type the message again.
+- *Letting "1" and "2" change a card without "ubah".* A bare number is an amount or an answer.
 
 ## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
 

@@ -10,7 +10,7 @@ the bot asks only once Yosan lets the person in, it is the answer alone.
 """
 
 from collections.abc import Mapping
-from typing import Unpack
+from typing import Literal, Unpack
 
 import httpx
 
@@ -39,6 +39,8 @@ from ava_client.holding_types import (
     WorthResponse,
 )
 
+type ChoiceChannel = Literal["bot", "whatsapp"]  # Ava's AgreementChannel, but the web's
+IDEMPOTENCY_HEADER = "Idempotency-Key"
 ASSETS_OFF = "assets_off"  # Yosan's refusal of any holding request with assets off (D51)
 
 
@@ -66,8 +68,10 @@ def is_assets_off(answer: Mapping[str, object]) -> bool:
 
 
 class Holdings:
-    def __init__(self, client: AvaClient) -> None:
+    def __init__(self, client: AvaClient, channel: ChoiceChannel = "bot") -> None:
+        """`channel`: where a choice to switch assets on or off is recorded as made."""
         self._client = client
+        self._channel: ChoiceChannel = channel
 
     async def _call(
         self,
@@ -75,8 +79,14 @@ class Holdings:
         path: str,
         body: dict[str, object] | None = None,
         params: dict[str, str] | None = None,
+        key: str | None = None,
     ) -> httpx.Response:
-        return await self._client.call(method, path, body=body, params=params)
+        """`key`: a message's own idempotency key, so its retry gets the first answer back;
+        None: a fresh one."""
+        headers = None if key is None else {IDEMPOTENCY_HEADER: key}
+        return await self._client.call(
+            method, path, body=body, params=params, extra_headers=headers
+        )
 
     async def notice(self, language: str) -> AssetsNoticeResponse:
         """The assets notice's current version and text."""
@@ -94,13 +104,13 @@ class Holdings:
         body: dict[str, object] = {
             "is_on": is_on,
             "notice_version": notice_version,
-            "channel": "bot",
+            "channel": self._channel,
         }
         return (await self._call("POST", f"/v1/people/{user_id}/assets", body)).json()
 
-    async def draft(self, user_id: str, text: str) -> DraftAnswer:
+    async def draft(self, user_id: str, text: str, key: str | None = None) -> DraftAnswer:
         body: dict[str, object] = {"user_id": user_id, "text": text}
-        return (await self._call("POST", "/v1/holdings/drafts", body)).json()
+        return (await self._call("POST", "/v1/holdings/drafts", body, key=key)).json()
 
     async def change(
         self, user_id: str, draft_id: str, **changes: Unpack[HoldingDraftChange]
@@ -109,9 +119,9 @@ class Holdings:
         body: dict[str, object] = {"user_id": user_id, **changes}
         return (await self._call("PATCH", f"/v1/holdings/drafts/{draft_id}", body)).json()
 
-    async def confirm(self, user_id: str, draft_id: str) -> ConfirmAnswer:
+    async def confirm(self, user_id: str, draft_id: str, key: str | None = None) -> ConfirmAnswer:
         path = f"/v1/holdings/drafts/{draft_id}/confirm"
-        return (await self._call("POST", path, params={"user_id": user_id})).json()
+        return (await self._call("POST", path, params={"user_id": user_id}, key=key)).json()
 
     async def discard(self, user_id: str, draft_id: str) -> DiscardAnswer:
         path = f"/v1/holdings/drafts/{draft_id}"
@@ -144,13 +154,15 @@ class Holdings:
     async def ask_deletion(self, user_id: str) -> DeletionAskedResponse:
         """Assets off now, the holdings deleted after the grace; gives `delete_on`. Asked only
         for a person Yosan lets in; a refusal would fail at the caller's first key."""
-        return (await self._call("POST", f"/v1/people/{user_id}/holdings/deletion")).json()
+        body: dict[str, object] = {"channel": self._channel}
+        return (await self._call("POST", f"/v1/people/{user_id}/holdings/deletion", body)).json()
 
-    async def undo_deletion(self, user_id: str) -> bool:
-        """True when a waiting deletion was cancelled; False when it already ran."""
+    async def undo_deletion(self, user_id: str) -> bool | None:
+        """True when a waiting deletion was cancelled; False when there was none, or it already
+        ran. None: Yosan refused, as the person has yet to accept the agreement."""
         path = f"/v1/people/{user_id}/holdings/deletion"
         undone: DeletionUndoneResponse | RefusedResponse = (await self._call("DELETE", path)).json()
-        return bool(undone.get("cancelled"))
+        return undone["cancelled"] if "cancelled" in undone else None
 
     async def due_reminders(self) -> list[DeletionReminderResponse]:
         return (await self._call("GET", "/v1/holdings/deletion-reminders")).json()

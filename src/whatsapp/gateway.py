@@ -19,7 +19,7 @@ from typing import Literal, Protocol
 
 # The Ava requests one message can bring, each with its own idempotency key: a message read
 # as no entry is asked as a question next, and the two must not share a key.
-type AvaRequest = Literal["draft", "ask"]
+type AvaRequest = Literal["draft", "ask", "holding", "save_holding"]
 
 
 class SignatureCheck(StrEnum):

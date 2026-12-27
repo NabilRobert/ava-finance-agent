@@ -1,5 +1,5 @@
-"""A holding typed on WhatsApp (bug 134): assets aren't on WhatsApp yet, so "tabungan bca 15jt"
-is told so with a fixed reply, never drafted as spending and never sent to Ask. Spending,
+"""A holding typed on WhatsApp while assets are closed (bug 134): "tabungan bca 15jt" is told so
+with a fixed reply, never drafted as spending and never sent to Ask. Spending,
 and buying gold (which could be spending), are drafted as before."""
 
 import pytest
@@ -23,7 +23,7 @@ async def _draft_count(databases: Databases) -> int | None:
 @pytest.mark.parametrize(
     "text", ["tabungan bca 15jt", "emas 10 gram", "emas 10 gram 15jt", "deposito 50jt"]
 )
-async def test_a_typed_holding_is_told_assets_are_not_on_whatsapp_not_drafted(
+async def test_while_assets_are_closed_a_holding_is_told_so_not_drafted(
     databases: Databases, text: str
 ) -> None:
     _, lid = await connected_person(databases.app)

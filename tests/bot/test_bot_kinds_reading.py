@@ -1,4 +1,4 @@
-"""Reading a message with the person's own kinds (bot/own_kinds.py: kinds_for_reading, bug 122).
+"""Reading a message with the person's own kinds (bot/holding_answers.py, bug 122).
 Someone with assets off makes no kinds call, and the bot keeps only Yosan's list itself, never
 a refusal or a failed call, so their own kind reads in a message as soon as assets are on
 again, and a timeout still lets the message become an entry."""
@@ -12,8 +12,8 @@ import pytest
 from ava.metadata.vocabulary import HoldingSide
 from ava_client import AvaClient
 from ava_client.holdings import Holdings
-from bot.own_kinds import kinds_for_reading
-from bot.people import BotContext
+from bot.holding_answers import kinds_for_reading
+from bot.known_kinds import KnownKinds
 
 from ..conftest import Databases
 from ..support.ava_client import CALLER_KEY, ava_client, headers
@@ -41,8 +41,9 @@ async def test_an_assets_off_message_makes_no_kinds_call(databases: Databases) -
     async with ava_client(databases.app) as http:
         user_id = str(await person_with_assets(databases, http, is_on=False))
         statuses = _kinds_calls(http)
-        context = BotContext(AvaClient(http, CALLER_KEY, "telegram"), None)
-        assert await kinds_for_reading(context, user_id) == ()
+        client = AvaClient(http, CALLER_KEY, "telegram")
+        kept: dict[str, KnownKinds] = {}
+        assert await kinds_for_reading(client, kept, user_id) == ()
     assert statuses == []
 
 
@@ -52,10 +53,11 @@ async def test_own_kinds_read_as_soon_as_assets_are_on_again(databases: Database
         await add_kind(http, user_id)
         switch = f"/v1/people/{user_id}/assets"
         await http.post(switch, json={**SWITCH_ON, "is_on": False}, headers=headers())
-        context = BotContext(AvaClient(http, CALLER_KEY, "telegram"), None)
-        while_off = await kinds_for_reading(context, str(user_id))
+        client = AvaClient(http, CALLER_KEY, "telegram")
+        kept: dict[str, KnownKinds] = {}
+        while_off = await kinds_for_reading(client, kept, str(user_id))
         await http.post(switch, json=SWITCH_ON, headers=headers())
-        after_on = await kinds_for_reading(context, str(user_id))
+        after_on = await kinds_for_reading(client, kept, str(user_id))
     assert (while_off, after_on) == ((), SAHAM_KIND)
 
 
@@ -78,9 +80,10 @@ async def test_after_a_refusal_the_next_reading_asks_yosan_again() -> None:
     transport = _yosan_refusing_kinds_once()
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         statuses = _kinds_calls(http)
-        context = BotContext(AvaClient(http, CALLER_KEY, "telegram"), None)
-        refused = await kinds_for_reading(context, "person")
-        listed = await kinds_for_reading(context, "person")
+        client = AvaClient(http, CALLER_KEY, "telegram")
+        kept: dict[str, KnownKinds] = {}
+        refused = await kinds_for_reading(client, kept, "person")
+        listed = await kinds_for_reading(client, kept, "person")
     assert (refused, listed) == ((), (("Saham", HoldingSide.OWNED),))
     assert statuses == [403, 200]
 
