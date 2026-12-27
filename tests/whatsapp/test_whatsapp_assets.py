@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import Feature
+from ava.notices.assets import NOTICE_VERSION
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.asset_lines import EN, ID
 from bot.holding_deletion_lines import deletion_lines_in
@@ -93,7 +94,7 @@ async def test_a_notice_that_changed_since_is_shown_again_not_agreed_to(
     async with talk(databases.app, is_assets_open=True) as chat:
         _, lid = await someone_with_assets(databases, chat, is_on=False)
         [notice] = await chat.say(lid, "aset")
-        monkeypatch.setattr("ava.api.assets.NOTICE_VERSION", 2)
+        monkeypatch.setattr("ava.api.assets.NOTICE_VERSION", NOTICE_VERSION + 1)
         assert await chat.say(lid, "ya") == [notice]
     assert await _choices(databases) == []
 

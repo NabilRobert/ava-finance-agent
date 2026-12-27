@@ -8,6 +8,7 @@ from typing import Final
 
 import pytest
 
+from ava.notices.assets import NOTICE_VERSION
 from bot.asset_lines import EN
 from bot.replies import LINES
 
@@ -122,7 +123,7 @@ async def test_a_notice_that_changed_is_shown_again_and_the_message_still_waits(
 ) -> None:
     await chats.say("tabungan bca 15jt")
     await chats.answer_question(is_holding=True)
-    monkeypatch.setattr("ava.api.assets.NOTICE_VERSION", 2)
+    monkeypatch.setattr("ava.api.assets.NOTICE_VERSION", NOTICE_VERSION + 1)
     await chats.answer("aonfor:1:", "ya")
     for user_id in chats.people:
         assert await drafted_holdings(chats.databases, user_id) == []
