@@ -192,6 +192,21 @@ deployed code. (Before that change `jobs` had its own image,
 built once and never again; if an `ava-jobs` image is still there, `docker image rm
 ava-jobs` frees its space.)
 
+**Rolling back** to an older commit's images, with the operator's yes. Leave the database as
+it is, once you've checked that the older code works with the newer migrations. A plain
+`up -d` fails: the older `migrate` doesn't know the newer revision, and every service that
+waits for it stays down. So start the services without it, and don't pull again, which would
+bring the new images back:
+
+```bash
+docker tag ghcr.io/nabilrobert/ava-app:<old-commit> ghcr.io/nabilrobert/ava-app:main
+docker tag ghcr.io/nabilrobert/ava-pipeline:<old-commit> ghcr.io/nabilrobert/ava-pipeline:main
+docker compose -f compose.prod.yaml up -d --no-deps ava bot web whatsapp pipeline-code pipeline
+```
+
+The nightly `jobs`, the backup among them, wait for `migrate` too and fail until a fixed
+version is deployed, so fix it the same day.
+
 An uptime probe should ask `GET /api/ready`: it answers 200 only while the web back end
 is up and Yosan answers its own `/health`, database included, and 503 otherwise. It isn't
 traced. `GET /api/health` answers whenever the web back end is up, without asking Yosan;
