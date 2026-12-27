@@ -51,14 +51,8 @@ def _group(lines: HelpLines, group: HelpGroup, words: tuple[Word, ...], voice: V
 
 
 def _word_row(lines: HelpLines, word: Word, voice: Voice) -> str:
-    """ "• *web* · */web*: what it does". The web's row follows bug 62's rule: a link for
-    someone it can give one to, email sign-in for someone with an email (D87), and for
-    anyone else no word at all, only that the web needs Telegram (D89)."""
-    if word is not Word.WEB or voice.has_web_link:
-        return f"• {_names(word, voice)}: {lines.describe[word]}"
-    if voice.has_email:
-        return f"• {_names(word, voice)}: {lines.web_by_email}"
-    return f"• {lines.web_needs_telegram}"
+    """ "• *web* · */web*: what it does"."""
+    return f"• {_names(word, voice)}: {lines.describe[word]}"
 
 
 def _names(word: Word, voice: Voice) -> str:

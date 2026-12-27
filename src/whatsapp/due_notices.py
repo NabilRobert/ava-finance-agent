@@ -2,7 +2,7 @@
 
 On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
 keeps what it would have said, and the person's next message brings it, in the bot's own
-words. Someone with Telegram was told there, so WhatsApp tells them nothing.
+words. Someone with Telegram was told there, so conversation.py asks for none.
 
 Reading them marks nothing. Once every message of the reply was sent, the webhook calls
 `mark_told`, which opens their "bukan saya" and tells Ava (bug 139). A reply that can't be
@@ -39,8 +39,6 @@ async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> Owed
     """What Ava kept for this person, most urgent first: a pause, the admin's fixes and
     replies to reports, a password change, a web sign-in, then changed terms. None when
     nothing is owed."""
-    if voice.has_web_link:
-        return None
     due = await context.whatsapp.notices(user_id)
     security = not_me.security_notices(due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.

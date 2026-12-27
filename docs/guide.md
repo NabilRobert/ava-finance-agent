@@ -170,7 +170,7 @@ them, it reports what it finds.
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
 | First setup on WhatsApp (D110) | After "setuju", three numbered questions (language, home currency, then time zone), each saved at once, then a welcome; "nanti" or "batal" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
 | Settings word (D113) | "pengaturan" on WhatsApp: the first setup's three questions again, each with its value now; "lewati" keeps one, "batal" leaves, and nothing is saved until the last answer | `src/whatsapp/settings_change.py`, `src/whatsapp/settings_lines.py` |
-| Typing sign (D116) | "typing…" in a WhatsApp chat while Ask writes an answer, from the question until the answer is ready; decoration, so a failed or slow WAHA call drops the sign and never delays the answer | `src/whatsapp/typing_sign.py`, `src/whatsapp/waha.py: start_typing` |
+| Typing sign (D116) | WhatsApp's three moving dots in the chat while Ask writes an answer, from the question until the answer is ready; decoration, so a failed or slow WAHA call drops the sign and never delays the answer | `src/whatsapp/typing_sign.py`, `src/whatsapp/waha.py: start_typing` |
 | Rating on WhatsApp (D117) | 👍 or 👎 sent as the whole message right after an answer: kept as Telegram's buttons keep it, the newest one counting. The answer can be rated for an hour, or until any other message | `src/whatsapp/ratings.py`, `src/whatsapp/recent_answers.py` |
 | Replaced-draft line (D116) | On WhatsApp, the line a new draft's card (or a bare amount's name question) starts with when it takes the place of a draft Ava says is still unsaved (not saved or turned down on the web either): "Draf sebelumnya (kopi · Rp35.000) belum disimpan", and how to record it | `src/whatsapp/replaced_draft.py`, `src/whatsapp/lines.py`, `src/ava/api/chat.py: read_draft_outcome` |
 | Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
@@ -370,7 +370,11 @@ them, it reports what it finds.
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
+| Sign-in link | A one-time, 5-minute link a chat sends on `/web` (Telegram) or "web" (WhatsApp, D118), with a 6-digit code; it signs that person in on the web app. On WhatsApp the code is a message of its own, so holding it copies only the code. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `src/whatsapp/conversation.py: _signin_link`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
+| Only way in (D118) | WhatsApp for someone with no Telegram and no email: Yosan refuses to disconnect it, and Account offers "Change number" instead | `src/ava/whatsapp/confirm.py: connection_of`, `web/src/components/account/WhatsAppRow.vue` |
+| WhatsApp notice on Telegram (bug 138d) | A WhatsApp connected or replaced on an account with Telegram, told there at once. Its "Not me" disconnects that WhatsApp (named by its connection moment, so an old button spares a newer one) and ends every session | `src/ava/whatsapp/owner_telegram.py`, `src/whatsapp/owner_notice.py`, `src/bot/signin.py` |
+| Email notice (bug 138b) | An email added or changed on the web, told like a password change: at once on Telegram, with the next reply on WhatsApp. Its "Not me" removes the email and its password and ends every session | `src/ava/signin/email_notices.py`, `src/web/signin_notice.py`, `src/whatsapp/not_me.py` |
+| Only chat, held move (bug 138) | WhatsApp for someone with no Telegram: it can't be disconnected, and a new number takes over only once the WhatsApp connected now sends the same code | `src/ava/whatsapp/move.py`, `src/ava/whatsapp/confirm.py: confirm_connect` |
 | Button data | What a Telegram button carries when tapped, at most 64 bytes: one aiogram `CallbackData` class per kind, such as `save:<draft>` | `src/bot/button_data.py` |
 | Approved router | The bot's handlers only an approved person reaches, behind one check (an inner middleware) that replies once to anyone else | `src/bot/approval.py` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
@@ -768,6 +772,10 @@ them, it reports what it finds.
 - **Change what WhatsApp says about a web sign-in, or how long "bukan saya" answers it:**
   `new_sign_in` and `signed_out_everywhere` in `src/whatsapp/lines.py`, one per language;
   `NOT_ME_QUESTION_SECONDS` in `src/whatsapp/not_me_questions.py` (D117).
+- **Change what "web" says on WhatsApp:** `signin_link` in `src/whatsapp/lines.py`; how long
+  the link lives is `SIGNIN_LIFETIME` in `src/ava/signin/web_signin.py`, and the lines name
+  the 5 minutes too.
+- **Change which chat the web's pages name:** `web/src/lib/person.ts: mainChat`.
 - **Change how long a WhatsApp answer can be rated:** `RECENT_ANSWER_SECONDS` in
   `src/whatsapp/recent_answers.py` (D117).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per

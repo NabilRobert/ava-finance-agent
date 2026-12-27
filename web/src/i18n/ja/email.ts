@@ -34,7 +34,7 @@ export default {
       turnstile: 'Cloudflare Turnstile で保護されています。通常パズルはありません。',
       or: 'または',
       telegram: 'Telegram で続ける',
-      alreadyBot: 'ボットをお使いですか？',
+      alreadyBot: 'Yosan とチャットをお使いですか？',
       tooMany: 'コードの送信が多すぎます。{minutes}分後にもう一度お試しください。',
       badEmail: 'このメールアドレスは使えません。もう一度ご確認ください。',
       sendingPaused:
@@ -133,7 +133,7 @@ export default {
       noEmail: 'メール未登録',
       addEmail: 'メールを追加',
       changeEmail: 'メールを変更',
-      emailWhy: 'メールがあれば、Telegram なしでウェブにサインインできます。',
+      emailWhy: 'メールがあれば、チャットのリンクなしでウェブにサインインできます。',
       stored:
         '保存されるのは、このメールアドレスと、設定した場合はパスワードのハッシュだけです。サインインとコードのためだけに使い、ニュースレターは送りません。',
       newEmail: '新しいメールアドレス',
@@ -164,13 +164,13 @@ export default {
       onlyChat: 'つながっている唯一のチャットなので、切断できません。',
       notConnected: '未接続',
       signOutAll: 'すべての端末でサインアウト',
-      signOutAllNote: 'この端末を含むすべてのウェブのセッションが終了します。Telegram はつながったままです。',
+      signOutAllNote: 'この端末を含むすべてのウェブのセッションが終了します。Yosan とのチャットはつながったままです。',
       signOutAllConfirm: 'この端末を含むすべての端末で Yosan からサインアウトしますか？',
       signOutAllYes: 'すべてサインアウト',
     },
     homeCard: {
       title: 'メールを追加',
-      body: 'Telegram なしでウェブにサインインできるようになります。記録はこれまでどおり使えます。',
+      body: 'チャットのリンクなしでウェブにサインインできるようになります。記録はこれまでどおり使えます。',
       add: 'メールを追加',
       later: 'あとで',
     },

@@ -121,16 +121,6 @@ async def test_help_lists_the_typed_words_in_the_persons_language(databases: Dat
     assert f"• *web* · */web*: {HELP_ID.describe[Word.WEB]}" in help_text
 
 
-async def test_help_says_the_web_needs_telegram_for_someone_it_cannot_give_a_link(
-    databases: Databases,
-) -> None:
-    _, lid = await connected_person(databases.app, telegram_user_id=None)
-    async with talk(databases.app) as chat:
-        heard = await chat.say(lid, "bantuan")  # a WhatsApp-only first message: summary first
-    assert f"• {HELP_ID.web_needs_telegram}" in heard[-1]
-    assert "*web*" not in heard[-1]  # no sign-in link to offer
-
-
 async def test_a_superscript_digit_while_choosing_an_amount_is_answered_not_a_crash(
     databases: Databases,
 ) -> None:

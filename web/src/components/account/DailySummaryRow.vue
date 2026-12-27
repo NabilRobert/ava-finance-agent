@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// The daily summary on Telegram (D42): the time and an on/off switch (board Account), and a
+// The daily summary (D42). On Telegram: the time and an on/off switch (board Account), and a
 // preview of today so far in the bot's own words. Loaded on its own, so the rest of Account shows even if Yosan
 // is slow to answer.
+// On WhatsApp it comes with the person's first message of the day, as Yosan never writes first
+// there (W1), so someone whose only chat is WhatsApp has no time to choose (D118).
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from '@/lib/api'
@@ -14,6 +16,7 @@ interface SummarySettings {
   at: string // "00:01"
 }
 
+defineProps<{ isOnWhatsapp?: boolean }>()
 const { t } = useI18n()
 const settings = ref<SummarySettings | null>(null)
 const problem = ref('')
@@ -63,10 +66,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SettingRow :label="$t('account.summary')" :note="$t('account.summaryNote')" phone-note data-test="summary-row">
+  <SettingRow
+    :label="$t('account.summary')"
+    :note="$t(isOnWhatsapp ? 'account.summaryNoteWhatsApp' : 'account.summaryNote')"
+    phone-note
+    data-test="summary-row"
+  >
     <div v-if="settings" class="flex shrink-0 items-center gap-2.5">
       <input
-        v-if="settings.is_enabled"
+        v-if="settings.is_enabled && !isOnWhatsapp"
         type="time"
         class="h-[38px] w-[92px] rounded-xl border border-line bg-page px-2.5 text-[15px]"
         :value="settings.at"

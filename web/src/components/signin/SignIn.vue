@@ -23,7 +23,7 @@ import { isNoAccount } from '@/lib/emailSignin'
 import { signinTokenFrom } from '@/lib/signin'
 import { keepSignInWay, keptSignInWay, type SignInWay } from '@/lib/signInWay'
 import type { TelegramLoginUser } from '@/lib/telegram'
-import { useWhatsAppGreeting } from '@/lib/whatsapp'
+import { useWhatsAppLinks } from '@/lib/whatsapp'
 import EmailCode from './EmailCode.vue'
 import LinkSignIn from './LinkSignIn.vue'
 import NoAccount from './NoAccount.vue'
@@ -58,7 +58,7 @@ const way = ref<SignInWay>(codeFor.value ? wayOf(codeFor.value) : keptSignInWay(
 watch(way, keepSignInWay)
 const shownWay = computed<SignInWay>(() => (hasChoice.value ? way.value : 'sign-in'))
 const hasTelegramNoAccount = ref(false) // Sign in's Telegram login is on no account
-const whatsappGreeting = useWhatsAppGreeting()
+const { greeting: whatsappGreeting, signIn: whatsappSignIn } = useWhatsAppLinks()
 
 function wayOf(step: CodeStep): SignInWay {
   return step.isSignUp ? 'sign-up' : 'sign-in'
@@ -188,6 +188,7 @@ function signIn(): void {
     :start-email="lastEmail"
     :problem="problem"
     :whatsapp-greeting="whatsappGreeting"
+    :whatsapp-sign-in="whatsappSignIn"
     @code-sent="codeSent"
     @signed-in="signedIn"
     @telegram="signIn"

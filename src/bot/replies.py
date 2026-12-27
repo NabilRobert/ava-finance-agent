@@ -63,10 +63,13 @@ def bot_commands(lines: Lines) -> list[BotCommand]:
 
 
 def signin_link(web_url: str, link: SigninLink, lines: Lines) -> str:
-    """The token after `#`, so it never reaches a server log or a link preview (D30); the
-    code as plain text under it, which the page asks for once the link is open."""
-    address = f"{web_url.rstrip('/')}/#signin={link.token}"
-    return lines.signin_link.format(link=address, code=link.code)
+    """The link, and under it the code as plain text, which the page asks for once it's open."""
+    return lines.signin_link.format(link=signin_address(web_url, link), code=link.code)
+
+
+def signin_address(web_url: str, link: SigninLink) -> str:
+    """The token after `#`, so it never reaches a server log or a link preview (D30)."""
+    return f"{web_url.rstrip('/')}/#signin={link.token}"
 
 
 def copy_code_button(code: str, lines: Lines) -> InlineKeyboardMarkup:

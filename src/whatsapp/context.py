@@ -13,6 +13,7 @@ from whatsapp.chat_state import ChatState
 from whatsapp.gateway import Gateway
 from whatsapp.limits import ChatLimits
 from whatsapp.lines import LINES, WhatsAppLines
+from whatsapp.owner_notice import LoggedOwnerNotice, OwnerNotice
 from whatsapp.sign_up_lines import SIGN_UP_LINES, SignUpLines
 from whatsapp.words import Word, shown
 
@@ -28,6 +29,7 @@ class ChatContext:
     state: ChatState = field(default_factory=ChatState)
     limits: ChatLimits = field(default_factory=ChatLimits)
     newcomers: NewcomerNotice = field(default_factory=LoggedNewcomerNotice)  # D89
+    owners: OwnerNotice = field(default_factory=LoggedOwnerNotice)  # bug 138d
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94): web sign-ups may be connecting
     is_reports_on: bool = False  # REPORTS_ON (D98): "lapor" sends a report or an idea
 
@@ -41,8 +43,6 @@ class Voice:
     """One person's words: the bot's lines, WhatsApp's own, and the typed words to show."""
 
     language: Language
-    has_web_link: bool = True  # False while "web" can't give them a link (no Telegram yet)
-    has_email: bool = False  # a sign-in email: with no link, "web" points to email sign-in
 
     @property
     def bot(self) -> Lines:
@@ -60,8 +60,8 @@ class Voice:
         return shown(word, self.language)
 
 
-def voice_for(language: str | None, has_web_link: bool = True, has_email: bool = False) -> Voice:
+def voice_for(language: str | None) -> Voice:
     for known in LANGUAGES:
         if language == known:
-            return Voice(known, has_web_link, has_email)
-    return Voice(DEFAULT_LANGUAGE, has_web_link, has_email)
+            return Voice(known)
+    return Voice(DEFAULT_LANGUAGE)

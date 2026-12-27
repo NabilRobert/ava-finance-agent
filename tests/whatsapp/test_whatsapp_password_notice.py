@@ -18,6 +18,8 @@ from ..conftest import Databases
 from ..support.whatsapp_people import connected_person, set_status
 from ..support.whatsapp_talk import talk
 
+NOTHING_WAITING = ID.not_me_unasked.format(web="web")
+
 TOLD = ID.sign_in_changed.format(not_me=shown(Word.NOT_ME, "id"))
 # Stands in for a stored hash: only whether it's still there is checked.
 KEPT_HASH = "stored"
@@ -79,7 +81,7 @@ async def test_bukan_saya_before_seeing_the_notice_changes_nothing(
         kept = await _password_hash(databases, user_id)
         again = await chat.say(lid, "bukan saya")
     assert answer[-1] == TOLD  # after yesterday's summary
-    assert ID.not_me_unasked not in answer  # under the notice it would deny it (bug 81)
+    assert NOTHING_WAITING not in answer  # under the notice it would deny it (bug 81)
     assert kept == KEPT_HASH
     assert again == [signin_lines_in("id").reset_undone]
 
@@ -104,7 +106,7 @@ async def test_bukan_saya_with_no_notice_owed_says_there_is_nothing_to_answer(
     async with talk(databases.app) as chat:
         await chat.say(lid, "halo")  # yesterday's summary comes first
         answer = await chat.say(lid, "bukan saya")
-    assert answer == [ID.not_me_unasked]
+    assert answer == [NOTHING_WAITING]
 
 
 def test_a_notices_question_closes_after_a_day() -> None:

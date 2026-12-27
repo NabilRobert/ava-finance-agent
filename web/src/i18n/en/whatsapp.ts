@@ -12,7 +12,19 @@ export default {
     },
     title: 'WhatsApp',
     note: 'Record and ask from WhatsApp too. Yosan only replies there, never writes first.',
-    connectedNote: 'Yosan answers your WhatsApp messages as it does on Telegram.',
+    connectedNote: 'Yosan answers your WhatsApp messages.',
+    onlyWayIn:
+      'It’s your only way into Yosan, so it can’t be disconnected. Changed your number? Move this account to it: the WhatsApp connected now confirms the move.',
+    onlyChat:
+      'It’s your only chat with Yosan, where you hear of every sign-in, so it can’t be disconnected. Changed your number? Move this account to it: the WhatsApp connected now confirms the move.',
+    // A new number said YA to "Change number" (bug 138)
+    move: {
+      waiting:
+        'Almost done: now send the same message from the WhatsApp connected now, before the code runs out. Only then does the new number take over.',
+      lost: 'Lost that number? Ask Yosan’s operator for help.',
+      lostAsk: 'Lost that number? Ask Yosan’s operator for help: {contact}',
+    },
+    changeNumber: 'Change number',
     connect: 'Connect',
     open: 'Open WhatsApp',
     byHand: 'Or send {message} to {number}. The code works once, for {minutes} minutes.',
@@ -28,7 +40,8 @@ export default {
     // "Chat on WhatsApp" for someone new: the sign-in page and the public About
     chat: {
       button: 'Chat on WhatsApp',
-      note: 'New to Yosan? Say hi on WhatsApp and sign up in the chat. No need to save the number.',
+      note: 'New to Yosan? Say hi on WhatsApp and sign up in the chat. Already there? Send “web” for a sign-in link.',
+      getLink: 'Get a link on WhatsApp',
       greeting: 'Hi Yosan',
     },
     connected: 'Connected',

@@ -12,7 +12,7 @@ import ChatOnWhatsApp from '@/components/signin/ChatOnWhatsApp.vue'
 import StepList from '@/components/ui/StepList.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 import { useAboutSteps } from '@/lib/about'
-import { useWhatsAppGreeting } from '@/lib/whatsapp'
+import { useWhatsAppLinks } from '@/lib/whatsapp'
 
 // signedIn: true when they're signed in but have no pages yet, so the button opens Yosan
 // rather than offering to sign in; null when it isn't known (Yosan couldn't be reached).
@@ -20,7 +20,7 @@ import { useWhatsAppGreeting } from '@/lib/whatsapp'
 defineProps<{ signedIn: boolean | null }>()
 
 const steps = useAboutSteps()
-const whatsappGreeting = useWhatsAppGreeting()
+const { greeting: whatsappGreeting } = useWhatsAppLinks()
 </script>
 
 <template>

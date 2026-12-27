@@ -39,6 +39,7 @@ from ava_client.email import (
     SessionsEndedResponse,
     SignedInResponse,
 )
+from web import signin_notice
 from web.sessions import (
     Change,
     Person,
@@ -49,7 +50,6 @@ from web.sessions import (
     start_email_newcomer_session,
     start_session,
 )
-from web.signin_notice import send_password_changed_notice, send_signin_notice
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -171,10 +171,7 @@ def _visitor(request: Request) -> str | None:
 
 async def _signed_in(request: Request, person: SignedInResponse) -> SessionStartedResponse:
     """A session for the person Ava just signed in, and the bot's sign-in notice."""
-    user_id = person["user_id"]
-    csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
-    if person["telegram_user_id"] is not None:  # WhatsApp-only: Ava keeps their notice (D117)
-        await send_signin_notice(request, user_id)
+    csrf_token = await signin_notice.start_told_session(request, person)
     return SessionStartedResponse(status=person["status"], csrf_token=csrf_token)
 
 
@@ -256,7 +253,7 @@ async def reset_password(
     person: SignedInResponse = answer.json()
     user_id = person["user_id"]
     csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
-    await send_password_changed_notice(request, user_id)  # with "Not me"
+    await signin_notice.send_password_changed_notice(request, user_id)  # with "Not me"
     return SessionStartedResponse(status=person["status"], csrf_token=csrf_token)
 
 
@@ -279,7 +276,10 @@ async def send_add_email_code(
 )
 async def add_email(request: Request, body: AddEmailBody, person: Change) -> JSONResponse:
     path = f"/v1/people/{person.user_id}/email"
-    return forwarded(await web_state(request).ava.call("POST", path, body=body.model_dump()))
+    answer = await web_state(request).ava.call("POST", path, body=body.model_dump())
+    if answer.status_code == OK:  # told with "Not me" (bug 138b)
+        await signin_notice.send_email_added_notice(request, person.user_id)
+    return forwarded(answer)
 
 
 @router.delete(
@@ -305,7 +305,7 @@ async def change_password(
         return forwarded(answer)
     ended: SessionsEndedResponse = answer.json()
     kept = _kept_signed_in(request, person, ended["session_from"], "changed")
-    await send_password_changed_notice(request, person.user_id)  # with "Not me"
+    await signin_notice.send_password_changed_notice(request, person.user_id)  # with "Not me"
     return kept
 
 

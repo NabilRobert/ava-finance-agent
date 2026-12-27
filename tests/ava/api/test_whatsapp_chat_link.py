@@ -10,7 +10,7 @@ import pytest
 from ava.whatsapp.connect import chat_link
 
 from ...conftest import Databases
-from ...support.ava_client import ava_client, headers
+from ...support.ava_client import OPERATOR_CONTACT, ava_client, headers
 from ...support.whatsapp_people import ready_person
 
 NUMBER = "628000000001"
@@ -57,4 +57,6 @@ async def test_a_persons_whatsapp_comes_with_the_chat_link(
 ) -> None:
     user_id = await ready_person(databases.app)
     answer = await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())
-    assert answer.json() == {"is_on": True, "chat_link": CHAT, "connected_at": None}
+    nothing = {"connected_at": None, "is_only_way_in": False, "is_only_chat": False}
+    nothing |= {"is_move_waiting": False, "operator_contact": OPERATOR_CONTACT}
+    assert answer.json() == {"is_on": True, "chat_link": CHAT, **nothing}

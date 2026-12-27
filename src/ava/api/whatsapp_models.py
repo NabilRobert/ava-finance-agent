@@ -18,6 +18,7 @@ from ava.people.freeze_notices import FreezeState
 from ava.people.setup import TimeZoneCode
 from ava.reports.vocabulary import ReplyKey, ReportKind
 from ava.whatsapp.connect import ClaimStatus
+from ava.whatsapp.owner_telegram import OwnerTelegram
 from ava.whatsapp.signup import SignUpStatus
 
 
@@ -44,6 +45,11 @@ class WhatsAppConnectionResponse(WhatsAppChatResponse):
     """The chat as above, and when this person connected their WhatsApp."""
 
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
+    is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
+    # Connected, with no Telegram: their only chat, which only moves (bug 138, move.py).
+    is_only_chat: bool
+    is_move_waiting: bool  # a new chat said YA: the WhatsApp connected now has to send the code
+    operator_contact: str | None  # whom to ask after losing the old number; None: not set
 
 
 class DisconnectedResponse(BaseModel):
@@ -59,12 +65,35 @@ class ClaimResponse(BaseModel):
     account: str | None  # the masked account when status is ask; None otherwise
 
 
-class ConfirmationResponse(BaseModel):
-    """The chat that claimed a code is connected to its account."""
+class OwnerTelegramResponse(BaseModel):
+    """Where the service tells the owner that this WhatsApp joined (bug 138d)."""
 
-    status: Literal["connected"] = "connected"
+    telegram_user_id: int
+    language: str | None  # None: the person never chose one
+    connection_mark: int  # this connection, for the notice's "Not me" button
+
+    @classmethod
+    def of(cls, telegram: OwnerTelegram | None) -> "OwnerTelegramResponse | None":
+        if telegram is None:
+            return None
+        return cls(
+            telegram_user_id=telegram.telegram_user_id,
+            language=telegram.language,
+            connection_mark=telegram.connection_mark,
+        )
+
+
+class ConfirmationResponse(BaseModel):
+    """The chat that claimed a code is connected to its account, or (`move_held`) waits for
+    the account's WhatsApp to send the same code (bug 138)."""
+
+    status: Literal["connected", "move_held"]
     user_id: uuid.UUID
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
+    # Whom to ask, for someone who lost the old number: the operator the agreement names.
+    # None: connected, or no operator is set.
+    operator_contact: str | None = None
+    owner_telegram: OwnerTelegramResponse | None = None  # None: held, or no Telegram
 
 
 class UnconnectedChatResponse(BaseModel):
@@ -88,8 +117,7 @@ class WhatsAppPersonResponse(BaseModel):
     needs_agreement: bool  # a newer agreement is owed: shown and accepted in the chat
     needs_terms: bool  # only WhatsApp's clauses are owed (D90)
     language: str | None  # the one they chose, else Telegram's; None when unknown
-    has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
-    has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
+    has_telegram: bool  # their notices go there at once, so none wait for WhatsApp (D118)
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: Currency  # shown by the chat's settings word (D113)
     time_zone: TimeZoneCode | None  # its setup code; None for a zone the setup doesn't offer
@@ -140,6 +168,7 @@ class ToldNotices(BaseModel):
     fix_ids: list[uuid.UUID]
     report_ids: list[uuid.UUID]
     password_changed_at: datetime | None  # the change told of; None when none was
+    email_set_at: datetime | None  # the email change told of (bug 138b); None when none was
     signed_in_at: datetime | None  # the time "since" told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
 
@@ -157,6 +186,8 @@ class WhatsAppNoticesResponse(BaseModel):
     signed_in_at: datetime | None
     # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None
+    # When an email was last added or changed (bug 138b); None when no change is owed.
+    email_set_at: datetime | None
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.

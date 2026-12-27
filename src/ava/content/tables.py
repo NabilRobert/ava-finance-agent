@@ -159,6 +159,9 @@ users = Table(
     # The first web sign-in since a WhatsApp-only person was last told of one (D117); only
     # the time, never the browser. None when nothing is owed.
     Column("signin_notice_due_at", DateTime(timezone=True), nullable=True),
+    # When an email was last added or changed for a WhatsApp-only person who wasn't told yet
+    # (bug 138b); only the time. None when nothing is owed.
+    Column("email_notice_due_at", DateTime(timezone=True), nullable=True),
     # When a pending email sign-up with no chat was cancelled (bugs 111, 112): its email is
     # gone already, and the daily purge deletes the row. None for every other account.
     Column("signup_cancelled_at", DateTime(timezone=True), nullable=True),

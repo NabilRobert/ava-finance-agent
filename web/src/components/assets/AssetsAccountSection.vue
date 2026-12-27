@@ -19,6 +19,7 @@ import { GRACE_DAYS } from '@/lib/deletion'
 import { DELETE_STEPS, cancelDeletion, deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
+import { mainChat } from '@/lib/person'
 import { session } from '@/lib/session'
 import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
@@ -57,6 +58,11 @@ const currency = computed<Currency>(() => session.me?.home_currency ?? 'IDR')
 const pendingDate = computed(() => {
   const after = deletionState.facts?.delete_after
   return after ? dayWithYear(localIsoDate(new Date(after)), locale.value) : ''
+})
+// The day-before reminder goes only to Telegram, so only someone with Telegram is promised it.
+const scheduledNote = computed(() => {
+  const note = t('assets.delete.scheduledNote', { n: deletionState.facts?.count ?? 0, date: pendingDate.value ?? '' })
+  return mainChat(session.me) === 'telegram' ? `${note} ${t('assets.delete.scheduledReminder')}` : note
 })
 const since = computed(() => {
   const chosen = choice.value
@@ -108,7 +114,7 @@ async function confirmDelete(): Promise<void> {
       v-if="pendingDate"
       :kicker="$t('assets.delete.kicker', { n: DELETE_STEPS, total: DELETE_STEPS })"
       :title="$t('assets.delete.scheduledTitle', { date: pendingDate })"
-      :note="$t('assets.delete.scheduledNote', { n: deletionState.facts?.count ?? 0, date: pendingDate })"
+      :note="scheduledNote"
       :undo-label="$t('assets.delete.undo')"
       undo-test="undo-assets-deletion"
       :busy="deletionState.isBusy"

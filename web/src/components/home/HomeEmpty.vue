@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Home before the first entry (boards StateEmpty, DesktopEmpty): on a phone the greeting row
 // ("Selamat datang"), then the empty month card, three first steps, an empty ring where the
-// categories will be, and a pointer to the Telegram bot, whose entries show here too. On a
-// desktop the card carries the logo, the shortcuts sit under it, and the twelve months show
-// as empty shimmering bars.
-import { Send } from 'lucide-vue-next'
+// categories will be, and a pointer to the person's chat (the bot, or WhatsApp), whose
+// entries show here too. On a desktop the card carries the logo, the shortcuts sit under it,
+// and the twelve months show as empty shimmering bars.
+import { MessageCircle, Send } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { handle } from '@/lib/person'
+import { handle, mainChat } from '@/lib/person'
 import { monthsFrom } from '@/lib/chart'
 import { periodLabel } from '@/lib/dateRange'
 import { monthName } from '@/lib/dates'
@@ -26,6 +26,13 @@ const SHIMMER_STEP_SECONDS = 0.2 // each empty bar shimmers a beat after the one
 const { t, locale } = useI18n()
 const kicker = computed(() => t('home.leftMonth', { month: monthName(locale.value, currentMonth()) }))
 const bot = computed(() => handle(session.me?.bot_username) ?? t('signin.botFallback'))
+// Without a chat yet, the bot: it is the one an email account connects.
+const isOnWhatsApp = computed(() => mainChat(session.me) === 'whatsapp')
+const chatHint = computed(() =>
+  isOnWhatsApp.value
+    ? { icon: MessageCircle, title: t('home.whatsappTitle'), note: t('home.whatsappNote') }
+    : { icon: Send, title: t('home.telegramTitle'), note: t('home.telegramNote', { bot: bot.value }) },
+)
 const zero = computed(() => formatMoney(0))
 const months = computed(() =>
   monthsFrom(addMonths(currentMonth(), 1 - MONTHS_SHOWN), MONTHS_SHOWN).map((month) =>
@@ -75,11 +82,13 @@ const steps = computed(() => firstSteps())
                 <span class="text-[15px] font-semibold md:text-base">{{ step.title }}</span>
                 <span class="text-[13px] text-muted italic md:text-sm">{{ step.example }}</span>
               </span>
+              <!-- The first step's chip sits at the row's right edge and breathes (grows 3.5%):
+                   it grows from that edge, so at its largest it never passes the row (bug 146). -->
               <span
                 class="font-bold whitespace-nowrap"
                 :class="
                   index === 0
-                    ? 'rounded-xl bg-plum px-3 py-[7px] text-[13px] text-on-accent motion-safe:max-md:animate-[dc-breathe_3.2s_ease-in-out_infinite] md:bg-transparent md:p-0 md:text-[15px] md:text-plum-ink'
+                    ? 'rounded-xl bg-plum px-3 py-[7px] text-[13px] text-on-accent max-md:origin-right motion-safe:max-md:animate-[dc-breathe_3.2s_ease-in-out_infinite] md:bg-transparent md:p-0 md:text-[15px] md:text-plum-ink'
                     : 'text-sm text-plum-ink md:text-[15px]'
                 "
                 >{{ step.action }}</span
@@ -120,13 +129,16 @@ const steps = computed(() => firstSteps())
           <span v-for="month in months" :key="month" class="flex-1 text-center">{{ month }}</span>
         </div>
       </section>
-      <aside class="flex items-start gap-3 rounded-[20px] border border-dashed border-(--other) bg-card px-4 py-3.5">
+      <aside
+        data-test="chat-hint"
+        class="flex items-start gap-3 rounded-[20px] border border-dashed border-(--other) bg-card px-4 py-3.5"
+      >
         <span class="grid size-9 shrink-0 place-items-center rounded-full bg-(--cat-blue-tint) text-(--cat-blue-ink)">
-          <Send class="size-[18px]" aria-hidden="true" />
+          <component :is="chatHint.icon" class="size-[18px]" aria-hidden="true" />
         </span>
         <span class="flex flex-col gap-1">
-          <span class="text-[15px] font-bold">{{ $t('home.telegramTitle') }}</span>
-          <span class="text-[13px] leading-[1.45] text-muted">{{ $t('home.telegramNote', { bot }) }}</span>
+          <span class="text-[15px] font-bold">{{ chatHint.title }}</span>
+          <span class="text-[13px] leading-[1.45] text-muted">{{ chatHint.note }}</span>
         </span>
       </aside>
     </div>

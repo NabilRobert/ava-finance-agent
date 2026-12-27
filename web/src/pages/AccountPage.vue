@@ -15,7 +15,7 @@ import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { failureMessage } from '@/lib/failure'
 import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
-import { handle } from '@/lib/person'
+import { CONNECTED_THROUGH, handle, mainChat, type MainChat } from '@/lib/person'
 import { openReportForm } from '@/lib/reports'
 import { LANG_NAMES, LANGS, applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
@@ -31,6 +31,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import SettingRow from '@/components/account/SettingRow.vue'
 import SignInSecurity from '@/components/account/SignInSecurity.vue'
 
+const VIA_CHAT: Record<MainChat, string> = { telegram: 'shell.viaTelegram', whatsapp: 'shell.viaWhatsApp' }
 const emit = defineEmits<{ 'signed-out': [] }>()
 const { t, locale } = useI18n()
 const theme = ref<Theme>(savedTheme())
@@ -44,6 +45,7 @@ const themesShort = computed(() =>
   themes.value.map((option) => (option.value === 'device' ? { ...option, label: t('account.deviceShort') } : option)),
 )
 
+const chat = computed(() => mainChat(session.me))
 const homeCurrency = computed<Currency>(() => session.me?.home_currency ?? DEFAULT_CURRENCY)
 const currencies = computed(() => CURRENCIES.map((value) => ({ value, label: t(`account.currencies.${value}`) })))
 const currencyProblem = ref('')
@@ -90,12 +92,14 @@ onMounted(() => {
           }}</span>
           <span class="text-[13px] text-on-brand-muted md:hidden"
             >{{ handle(session.me?.username) ?? '' }}<template v-if="session.me?.username"> · </template
-            >{{ $t('shell.viaTelegram') }}</span
+            ><template v-if="chat">{{ $t(VIA_CHAT[chat]) }}</template></span
           >
           <span v-if="session.me?.username" class="text-[15px] text-on-brand-muted max-md:hidden">{{
             handle(session.me.username)
           }}</span>
-          <span class="text-[13px] text-gold max-md:hidden">{{ $t('shell.telegram') }}</span>
+          <span v-if="chat" class="text-[13px] text-gold max-md:hidden" data-test="account-chat">{{
+            $t(CONNECTED_THROUGH[chat])
+          }}</span>
         </span>
       </div>
       <DeletionPending v-if="session.me?.delete_after" class="md:hidden" />
@@ -140,7 +144,7 @@ onMounted(() => {
             <span v-if="currencyProblem" class="text-sm text-neg" role="alert">{{ currencyProblem }}</span>
           </template>
         </SettingRow>
-        <DailySummaryRow />
+        <DailySummaryRow :is-on-whatsapp="chat === 'whatsapp'" />
         <WhatsAppRow />
         <SettingRow :label="$t('account.export')" data-test="export-row">
           <template #aside>
