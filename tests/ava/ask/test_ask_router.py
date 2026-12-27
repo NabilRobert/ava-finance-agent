@@ -154,3 +154,30 @@ def test_one_holding_s_worth_names_its_kind(question: str, kind: HoldingKind | N
 )
 def test_the_holdings_list_and_what_is_owed_are_read(question: str, route: Route) -> None:
     assert _route(question) == route
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "食費の予算3万円、まだ大丈夫？",  # a budget in yen
+        "交通費の予算5000円、超えてない？",
+        "100ドルはルピアでいくら？",  # a conversion
+        "100 dollars in rupiah?",
+        "50 yen to rupiah",
+        "USD 100 berapa rupiah",  # the code before the sum
+        "$100 berapa rupiah",
+    ],
+)
+def test_a_currency_word_in_a_sum_is_no_holding(question: str) -> None:
+    """Bug 147: 円, ドル, dollars or USD beside digits is an amount, not money they hold."""
+    assert _route(question) == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["ドルはいくらある？", "円はいくら持ってる？", "berapa dolar saya", "how much yen do I have"],
+)
+def test_foreign_money_they_hold_is_still_a_holding(question: str) -> None:
+    routed = route_question(question, False, ())
+    assert routed.route == Route.HOLDING_VALUE
+    assert routed.holding is not None and routed.holding.kind == HoldingKind.FOREIGN_CURRENCY
