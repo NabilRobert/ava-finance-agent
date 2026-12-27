@@ -19,6 +19,8 @@ cek lab
 laboratorium
 tes darah
 cek darah
+medical check up
+vitamin
 suplemen
 rontgen
 vaksin
@@ -36,6 +38,7 @@ rawat jalan
 operasi
 masker
 plester
+paracetamol
 parasetamol
 antibiotik
 salep
@@ -60,6 +63,7 @@ balsem
 koyo
 minyak angin
 obat cacing
+nebulizer
 dokter spesialis
 dokter anak
 dokter kulit
@@ -71,6 +75,8 @@ cek kolesterol
 cek gula darah
 cek asam urat
 cek kesehatan
+general check up
+mcu
 pijat refleksi
 kacamata
 frame kacamata
@@ -97,10 +103,23 @@ tebus resep
 psikolog
 psikiater
 konseling
+amoxicillin
 amoxicilin
 amoksisilin
+cefadroxil
 asam mefenamat
+ponstan
+cataflam
+dexamethasone
+ctm
+loratadine
+cetirizine
+salbutamol
+omeprazole
+lansoprazole
 ranitidin
+metformin
+amlodipine
 minyak telon
 periksa dokter
 periksa ke dokter

@@ -14,7 +14,7 @@ only when nothing else in the name does. "Popcorn bioskop" is food and "parkir r
 is parking, though the place is the longer phrase.
 
 English names the thing last, so when every phrase found is English the last one wins:
-"airport sandwich" is food. Otherwise the longest wins, then the first ("tiket kereta").
+"airport sandwich" is food. Otherwise the longest wins, then the first ("sabun mobil").
 """
 
 from dataclasses import dataclass

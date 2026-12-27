@@ -65,7 +65,6 @@ tooth filling
 root canal
 teeth cleaning
 dental cleaning
-glasses
 eyeglasses
 spectacles
 hearing aid
@@ -128,23 +127,10 @@ medical bill
 doctor bill
 dental bill
 clinic bill
-# Shared with Indonesian; listed here so English names read the thing last (D123).
-vitamin
-medical check up
-general check up
-mcu
-paracetamol
-amoxicillin
-cefadroxil
-ponstan
-cataflam
-dexamethasone
-ctm
-loratadine
-cetirizine
-salbutamol
-omeprazole
-lansoprazole
-metformin
-amlodipine
-nebulizer
+eyeglass frame
+glasses frame
+reading glasses
+prescription glasses
+bp monitor
+wheelchair
+wheel chair

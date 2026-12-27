@@ -100,20 +100,3 @@ tipping
 gratuity
 visa application
 gift wrap
-# Shared with Indonesian; listed here so English names read the thing last (D123).
-laundry
-dry clean
-print
-transfer
-tips
-facial
-creambath
-smoothing
-rebonding
-nail art
-baby sitter
-laminating
-jne
-j&t
-jnt
-sicepat

@@ -144,7 +144,6 @@ refrigerator
 washing machine
 tv
 television
-monitor
 computer
 new phone
 smartphone
@@ -237,8 +236,6 @@ saucepan
 kitchen knife
 cutting board
 chopsticks
-plates
-bowls
 cutlery
 utensils
 spatula
@@ -266,32 +263,21 @@ ice tray
 frame
 poster
 holder
-stand
 maker
+gift box
+tissue box
+phone stand
+laptop stand
+computer monitor
+pc monitor
+gaming monitor
+baby monitor
+bowl set
+plate set
+dinner plates
+mixing bowl
+baking soda
 fan
-# Shared with Indonesian; listed here so English names read the thing last (D123).
-laptop
-charger
-earphone
-headset
-mouse
-keyboard
-facial wash
-toner
-sunblock
-body lotion
-pomade
-cotton bud
-dispenser
-modem
-flashdisk
-flash disk
-tempered glass
-softcase
-tumbler
-sheet mask
-jersey
-skincare
-makeup
-tissue
-box
+beer glasses
+shot glasses
+wine glass

@@ -19,11 +19,15 @@ pangkas rambut
 cukur
 @barbershop
 @salon
+laundry
 laundri
+dry clean
 fotokopi
 fotocopy
+print
 ngeprint
 cetak foto
+transfer
 kirim uang
 uang saku
 uang jajan
@@ -31,6 +35,7 @@ biaya admin
 admin bank
 biaya transfer
 denda
+tips
 materai
 # Everyday words added after the first sealed score (D123).
 oleh-oleh
@@ -39,6 +44,15 @@ ongkir
 ongkos kirim
 biaya kirim
 kirim paket
+jne
+j&t
+jnt
+sicepat
+creambath
+smoothing
+rebonding
+facial
+nail art
 sulam alis
 jasa setrika
 cuci kering
@@ -66,7 +80,9 @@ takziah
 uang duka
 gaji pembantu
 pembantu
+baby sitter
 jilid
+laminating
 laminasi
 pas foto
 paspor

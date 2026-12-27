@@ -148,11 +148,17 @@ def test_the_thing_after_japanese_no_decides() -> None:
 def test_an_english_name_says_the_thing_last() -> None:
     assert starter_category("airport sandwich") == "Makan"
     assert starter_category("coffee mug") == "Belanja"
-    assert starter_category("laundry day takeout") == "Makan"
+    assert starter_category("movie popcorn") == "Makan"
 
 
 def test_an_indonesian_name_says_the_thing_first() -> None:
     assert starter_category("sabun mobil") == "Belanja"  # car soap, not the car
+
+
+def test_a_word_with_another_meaning_at_the_end_is_tied_to_a_phrase() -> None:
+    assert starter_category("beer glasses") == "Belanja"  # not spectacles
+    assert starter_category("bp monitor") == "Kesehatan"  # not a screen
+    assert starter_category("cable tv") == "Tagihan"
 
 
 def test_a_brand_first_is_still_the_thing() -> None:

@@ -20,14 +20,23 @@ bbm
 parkir
 parkiran
 tol
+e-toll
+etoll
 e toll
 kartu tol
+krl
+commuter line
+mrt
+lrt
+busway
+transjakarta
 kereta
 kereta api
 tiket kereta
 pesawat
 tiket pesawat
 angkot
+bus
 bis
 damri
 bajaj
@@ -52,6 +61,7 @@ cuci mobil
 sewa motor
 sewa mobil
 aki
+sparepart
 suku cadang
 steam motor
 # Everyday words added after the first sealed score (D123).
@@ -76,6 +86,7 @@ tiket bus
 bus malam
 kereta cepat
 tiket krl
+speedboat
 perahu
 @spbu
 dexlite
@@ -99,7 +110,10 @@ karburator
 servis karbu
 injeksi
 shell super
+shell v-power
+v-power
 servis cvt
+cvt
 ban luar
 ban dalam
 spooring
@@ -113,5 +127,6 @@ oli gardan
 oli mesin
 filter oli
 filter udara
+tune up
 lampu motor
 lampu mobil

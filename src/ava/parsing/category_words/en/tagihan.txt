@@ -87,7 +87,5 @@ parking permit
 city gas
 gas utility
 propane
-# Shared with Indonesian; listed here so English names read the thing last (D123).
-wifi
-internet
-bpjs
+tv subscription
+tv bill

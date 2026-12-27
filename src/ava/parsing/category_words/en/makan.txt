@@ -88,7 +88,6 @@ french fries
 chips
 nachos
 hot dog
-wrap
 burrito
 bagel
 muffin
@@ -226,17 +225,9 @@ gelato
 sorbet
 frozen yogurt
 take-out
-# Shared with Indonesian; listed here so English names read the thing last (D123).
-thai tea
-yogurt
-yoghurt
-croffle
-churros
-dessert box
-mochi
-chicken katsu
-dimsum
 snack box
 rice box
 nasi box
 meal box
+chicken wrap
+tortilla wrap

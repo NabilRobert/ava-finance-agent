@@ -136,7 +136,7 @@ def best_match(
     A phrase that lies inside one of `outside` doesn't count there: "train" inside "train
     station", "バス" inside "まいばすけっと". When every phrase found is one of `last_wins`
     (English), the one ending last wins instead, then the longest: English names the thing
-    last ("airport sandwich", "movie popcorn"), Indonesian first ("tiket kereta")."""
+    last ("airport sandwich", "movie popcorn"), Indonesian first ("sabun mobil")."""
     found = _matches(text, phrases, outside)
     if not found:
         return None

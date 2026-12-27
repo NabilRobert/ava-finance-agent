@@ -87,6 +87,7 @@ ketupat
 opor
 pempek
 empek-empek
+dimsum
 @warteg
 @warung
 @warung makan
@@ -178,6 +179,7 @@ wedang ronde
 bandrek
 susu jahe
 es susu
+thai tea
 kopi tubruk
 kopi hitam
 air mineral
@@ -220,6 +222,7 @@ pecel ayam
 ayam rica
 ayam suwir
 ayam crispy
+chicken katsu
 ayam katsu
 nasi ayam
 nasi bebek
@@ -230,8 +233,14 @@ mie instan rebus
 kopi tetangga
 es kopi susu
 susu kedelai
+yogurt
+yoghurt
 roti tawar
 roti sobek
+croffle
+churros
+dessert box
+mochi
 cireng isi
 basreng
 makaroni
