@@ -1,7 +1,6 @@
 """A scripted stand-in for the answer model: calls a tool, then answers. $0, no network."""
 
 import asyncio
-import hashlib
 import json
 from collections.abc import AsyncIterator, Callable
 from typing import TypedDict
@@ -14,18 +13,6 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls
 from ava.ask.answer import AskServices
 
 from .ava_client import CALLER_KEY
-
-EMBEDDING_SIZE = 8
-
-
-class FakeEmbedder:
-    """Repeatable vectors from a hash: the same text always lands in the same place."""
-
-    async def embed(self, texts: list[str]) -> list[list[float]]:
-        return [
-            [byte / 255 for byte in hashlib.sha256(text.encode()).digest()[:EMBEDDING_SIZE]]
-            for text in texts
-        ]
 
 
 def tool_results(messages: list[ModelMessage]) -> list[ToolReturnPart]:
@@ -100,8 +87,6 @@ def services_with(model: Model, monthly_budget_usd: float = 10.0) -> AskServices
     return AskServices(
         model=model,
         model_name="gpt-5.4-mini",
-        embedder=FakeEmbedder(),
-        embedding_model="text-embedding-3-small",
         caller_key=CALLER_KEY,
         monthly_budget_usd=monthly_budget_usd,
     )

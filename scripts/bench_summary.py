@@ -132,8 +132,8 @@ def main() -> None:
         f"Bars: whole answer p95 under {SPEED_BAR_SECONDS:.0f} s (N7), first words p95 under "
         f"{FIRST_WORDS_BAR_SECONDS:.0f} s. The burst ran for {report['burst_minutes']:g} minutes. "
         'qwen3.5:4b ran with reasoning off ("none"); gpt-5-mini runs at "minimal" (D15), '
-        "so the two are not like for like. Embeddings came from SumoPod: "
-        f"${report['spent_usd']:.5f} in all.",
+        "so the two are not like for like. Nothing is embedded since D124: "
+        f"${report['spent_usd']:.5f} spent in all.",
         "",
         *ava_table(report),
         "",

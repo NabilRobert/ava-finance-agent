@@ -1,5 +1,5 @@
-"""The token estimate (src/ava/limits/pricing.py: estimate_tokens) that embedding costs and
-D37's memory budget are measured with: it must never count long text as next to nothing."""
+"""The token estimate (src/ava/limits/pricing.py: estimate_tokens) that D37's memory budget
+is measured with: it must never count long text as next to nothing."""
 
 import pytest
 

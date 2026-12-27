@@ -19,7 +19,7 @@ from ava.content.tables import ledger_entries
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
-from ...support.scripted_model import FakeEmbedder, scripted_model, services_with
+from ...support.scripted_model import scripted_model, services_with
 
 SERVER_SECRET = b"s" * 32
 SERVER_URL = "http://127.0.0.1:8001/mcp"
@@ -28,7 +28,7 @@ MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 
 @asynccontextmanager
 async def _over_mcp(databases: Databases, services: AskServices) -> AsyncGenerator[AskServices]:
-    server = build_mcp_server(databases.app, FakeEmbedder(), SERVER_SECRET)
+    server = build_mcp_server(databases.app, SERVER_SECRET)
     app = server.streamable_http_app()
     async with (
         server.session_manager.run(),

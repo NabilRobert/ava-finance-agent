@@ -3,7 +3,6 @@
 import pytest
 from pydantic_ai.models.openai import OpenAIChatModel
 
-from ava.ask.help_index import OpenAICompatibleEmbedder
 from ava.ask.models import build_ask_services
 from ava.settings import AvaSettings
 
@@ -15,6 +14,7 @@ def _settings(monkeypatch: pytest.MonkeyPatch, **environment: str) -> AvaSetting
         "AVA_ANSWER_MODEL",
         "AI_MODEL",
         "AVA_EMBEDDING_BASE_URL",
+        "AVA_EMBEDDING_MODEL",
     ):
         monkeypatch.delenv(name, raising=False)
     for name, value in environment.items():
@@ -46,33 +46,17 @@ def test_reasoning_can_be_turned_off_for_a_local_model(monkeypatch: pytest.Monke
     assert settings.answer_reasoning_effort == "none"
 
 
-def test_embeddings_come_from_the_answer_endpoint_unless_set(
+def test_an_embedding_setting_left_in_the_env_does_not_stop_the_start(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    settings = _settings(monkeypatch, AVA_MODEL_BASE_URL="http://127.0.0.1:11434/v1")
-    assert settings.embedding_url() == "http://127.0.0.1:11434/v1"
-
-
-def test_embeddings_can_come_from_another_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nothing is embedded since D124; a server's .env may still name the old settings."""
     settings = _settings(
         monkeypatch,
         AVA_MODEL_BASE_URL="http://127.0.0.1:11434/v1",
-        AVA_EMBEDDING_BASE_URL="https://ai.sumopod.com",
-    )
-    assert settings.model_base_url == "http://127.0.0.1:11434/v1"
-    assert settings.embedding_url() == "https://ai.sumopod.com/v1"
-
-
-def test_only_the_embedder_uses_the_embedding_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = _settings(
-        monkeypatch,
-        AVA_MODEL_BASE_URL="http://127.0.0.1:11434/v1",
+        AVA_EMBEDDING_MODEL="text-embedding-3-small",
         AVA_EMBEDDING_BASE_URL="https://ai.sumopod.com/v1",
         AVA_ANSWER_MODEL="qwen3.5:4b",
     )
-    services = build_ask_services(settings, "caller")
-    embedder = services.embedder
-    model = services.model
-    assert isinstance(embedder, OpenAICompatibleEmbedder) and isinstance(model, OpenAIChatModel)
-    assert str(embedder._client.base_url) == "https://ai.sumopod.com/v1/"  # pyright: ignore[reportPrivateUsage]
+    model = build_ask_services(settings, "caller").model
+    assert isinstance(model, OpenAIChatModel)
     assert str(model.client.base_url) == "http://127.0.0.1:11434/v1/"

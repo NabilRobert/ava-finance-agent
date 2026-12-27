@@ -1,0 +1,99 @@
+"""Which how-to questions get a fixed help answer (src/ava/ask/help_routing.py, D124): one
+that asks how about exactly one topic and wants no figure. Anything else goes on to the
+agent, which reads the same help page."""
+
+import pytest
+
+from ava.ask.help_routing import help_route
+from ava.ask.router import route_question
+from ava.metadata.vocabulary import HELP_ROUTES, Route
+
+from .test_ask_router_eval import LANGUAGES, MAX_WRONG_SHARE, SET_NAMES, load_set
+
+
+@pytest.mark.parametrize(
+    ("question", "route"),
+    [
+        ("How do I delete my data?", Route.HELP_DELETE),
+        ("cara hapus akun gimana?", Route.HELP_DELETE),
+        ("アカウントを削除する方法を教えて", Route.HELP_DELETE),
+        ("Where do I upload an invoice?", Route.HELP_RECEIPT),
+        ("bisa lampirin nota gk?", Route.HELP_RECEIPT),
+        ("領収書はどうやって添付するの？", Route.HELP_RECEIPT),
+        ("Can I record yen?", Route.HELP_CURRENCY),
+        ("bisa pakai mata uang lain?", Route.HELP_CURRENCY),
+        ("ドルは記録できますか", Route.HELP_CURRENCY),
+        ("how should I make a budget", Route.HELP_BUDGET),
+        ("gimana cara bikin anggaran?", Route.HELP_BUDGET),
+        ("予算の立て方は？どうすればいい", Route.HELP_BUDGET),
+    ],
+)
+def test_a_how_to_question_on_one_topic_gets_its_help_route(question: str, route: Route) -> None:
+    assert help_route(question) == route
+    assert route_question(question, False, ()).route == route
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "budget makan 1,5jt sebulan, bulan ini masih aman gk",  # a figure: the agent works it out
+        "how much of my budget is left?",
+        "how do I convert 100 dollars to rupiah?",
+        "円はいくら使った？どうやって",
+    ],
+)
+def test_a_question_that_wants_a_figure_goes_to_the_agent(question: str) -> None:
+    assert help_route(question) is None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "how do I delete an entry?",  # one entry is not leaving Yosan
+        "how do I export my data?",  # the data, but no deleting
+        "how do I delete the business data?",  # a business's data is its owner's to delete
+        "how do I find the receipt I attached?",
+        "cara hapus kategori gimana",
+        "how do I see the receipt for the pharmacy?",  # finding one is the agent's
+        "gimana cara liat struk kemarin",
+    ],
+)
+def test_a_neighbouring_question_is_not_taken_for_the_topic(question: str) -> None:
+    assert help_route(question) is None
+
+
+def test_a_question_naming_two_topics_goes_to_the_agent() -> None:
+    assert help_route("how do I attach a receipt and keep a budget?") is None
+
+
+def test_a_topic_without_asking_how_goes_to_the_agent() -> None:
+    assert help_route("my budget is tight this month") is None
+    assert help_route("delete my data") is None  # a command word, not a question
+
+
+# evals/ask_router/help.jsonl: 96 how-to questions and near misses, 32 a language, written
+# by an agent that never saw the phrases. Scored once before the phrases were widened on it
+# (1 question sent to a help route it shouldn't take, 20 of 48 how-to questions caught),
+# so it is no longer held out. The other sets' 14 how-to questions were seen while the
+# phrases were written.
+HELP_SETS = (*SET_NAMES, "help")
+MIN_HOW_TO_CAUGHT_SHARE = 0.75  # 42 of 48 on 2026-12-27: a floor so the savings don't fade
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_help_routes_are_wrong_for_at_most_2_percent_of_each_language(language: str) -> None:
+    asked = [row for name in HELP_SETS for row in load_set(name) if row.language == language]
+    wrong: list[str] = []
+    for row in asked:
+        route = route_question(row.question, row.has_earlier_turns, ()).route
+        if route in HELP_ROUTES and route != row.expected:
+            wrong.append(row.question_id)
+    assert len(wrong) <= MAX_WRONG_SHARE * len(asked), wrong
+
+
+def test_most_how_to_questions_in_the_help_set_get_their_answer() -> None:
+    how_to = [row for row in load_set("help") if row.expected in HELP_ROUTES]
+    caught = [
+        row for row in how_to if route_question(row.question, False, ()).route == row.expected
+    ]
+    assert len(caught) >= MIN_HOW_TO_CAUGHT_SHARE * len(how_to)

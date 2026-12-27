@@ -36,7 +36,6 @@ from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, fin
 from ava.ask.answer_tables import TableFiller
 from ava.ask.chat_memory import RememberedTurn, as_message_history
 from ava.ask.deadline import Deadline
-from ava.ask.help_index import Embedder
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
@@ -58,6 +57,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.metadata.writer import record_route
+from ava.request.channel import current_channel
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
@@ -72,8 +72,6 @@ ANSWER_DEADLINE_SECONDS = 30.0
 class AskServices:
     model: Model
     model_name: str  # the price list's name for it
-    embedder: Embedder
-    embedding_model: str
     caller_key: str
     monthly_budget_usd: float
     # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set
@@ -132,9 +130,7 @@ async def prepare(
     admission = question.admission
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.ASK)
     context = "business" if admission.business_id else "personal"
-    deps = AskDeps(
-        engine, owner_of(admission), context, recorder, services.embedder, services.embedding_model
-    )
+    deps = AskDeps(engine, owner_of(admission), context, recorder)
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
@@ -175,7 +171,7 @@ async def _look_up_or_line_up(
     if routed.route not in SMALL_TALK_ROUTES:
         now = datetime.now(UTC)
         await services.limits.admit_daily_question(connection, admission.user_id, now)
-    fixed = fixed_line(routed, deps.language)
+    fixed = fixed_line(routed, deps.language, deps.context, current_channel())
     if fixed is not None:
         return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
     key, cached = None, None

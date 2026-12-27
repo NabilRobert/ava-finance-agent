@@ -426,6 +426,7 @@ pending_deletions = Table(
     CheckConstraint("requested_by IN ('person', 'admin', 'block')", name="requested_by"),
 )
 
+# Unused since D124 (the help tool reads whole pages); kept one release, then dropped.
 help_chunks = Table(
     "help_chunks",
     metadata,

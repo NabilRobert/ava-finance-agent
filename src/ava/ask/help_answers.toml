@@ -1,0 +1,94 @@
+# The fixed help answers' sentences (D124), by name, in Indonesian, English and Japanese.
+# src/ava/ask/help_answers.py puts them together by context and channel. Each says what
+# the help page (help/personal.md, help/business.md) says; quoted buttons and words must
+# match the web app and WhatsApp, which tests/ava/ask/test_help_answers.py checks.
+
+[delete_steps_web]
+id = 'Buka Akun lalu pilih "Hapus dataku". Dalam 3 hari, "Batalkan penghapusan" di sana menyimpan semuanya.'
+en = 'Open Account and choose "Delete my data". Within 3 days, "Undo deletion" there keeps it all.'
+ja = 'アカウントを開いて「データを削除」を選んでください。3日以内なら、そこで「削除を取り消す」を選ぶと全部残ります。'
+
+[delete_steps_telegram]
+id = 'Kirim /delete. Dalam 3 hari, /undo menyimpan semuanya.'
+en = 'Send /delete. Within 3 days, /undo keeps it all.'
+ja = '/delete を送ってください。3日以内なら /undo で全部残ります。'
+
+[delete_steps_whatsapp]
+id = 'Ketik "hapus data", lalu jawab "ya" dalam 5 menit. Dalam 3 hari, "urungkan" menyimpan semuanya.'
+en = 'Type "delete my data", then answer "yes" within 5 minutes. Within 3 days, "undo" keeps it all.'
+ja = '「データ削除」と送り、5分以内に「はい」と答えてください。3日以内なら「元に戻す」で全部残ります。'
+
+[delete_steps_anywhere]
+id = 'Pilih "Hapus dataku" di halaman Akun aplikasi web, kirim /delete di Telegram, atau ketik "hapus data" di WhatsApp. Kamu bisa membatalkannya dalam 3 hari.'
+en = "Choose \"Delete my data\" on the web app's Account page, send /delete on Telegram, or type \"delete my data\" on WhatsApp. You can undo it within 3 days."
+ja = 'ウェブアプリのアカウントで「データを削除」を選ぶか、Telegramで /delete を送るか、WhatsAppで「データ削除」と送ってください。3日以内なら取り消せます。'
+
+[delete_tail]
+id = 'Yosan langsung berhenti memakai datamu, dan setelah 3 hari datanya dihapus. Cadangan terenkripsi bisa menyimpan salinan hingga 7 hari, dan hanya operator yang bisa membukanya.'
+en = 'Yosan stops using your data at once, and after the 3 days it is deleted. Encrypted backups may hold a copy for up to 7 days, and only the operator can open them.'
+ja = 'Yosanはすぐにデータを使うのをやめ、3日たつと削除します。暗号化されたバックアップに最大7日間コピーが残ることがあり、開けるのは運営者だけです。'
+
+[business_delete_head]
+id = 'Catatan usaha milik usahanya: anggota yang keluar kehilangan akses, catatannya tetap ada, dan hanya pemilik usaha yang bisa menghapus data usaha. Untuk datamu sendiri:'
+en = "Business entries belong to the business: a member who leaves loses access, the business keeps its records, and only the business owner can delete the business's data. For your own data:"
+ja = '事業の記録は事業のものです。抜けたメンバーは見られなくなりますが記録は残り、事業のデータを削除できるのは事業のオーナーだけです。自分のデータは:'
+
+[receipt_steps_web]
+id = 'Lampirkan foto atau PDF ke catatan, sampai 5. Di Telegram atau WhatsApp, kirim fotonya dengan catatan sebagai keterangan, misalnya "kopi 35rb".'
+en = 'Attach photos or PDFs to an entry, up to 5. On Telegram or WhatsApp, send the photo with the entry as its caption, such as "kopi 35rb".'
+ja = '記録に写真かPDFを5つまで添付できます。TelegramやWhatsAppでは、記録をキャプションにして写真を送ってください（例:「kopi 35rb」）。'
+
+[receipt_steps_in_chat]
+id = 'Kirim foto struk, tagihan atau bukti transfer dengan catatannya sebagai keterangan, misalnya "kopi 35rb". Chat menerima foto, bukan PDF; di aplikasi web kamu bisa melampirkan foto atau PDF ke catatan, sampai 5.'
+en = 'Send a photo of the receipt, bill or transfer with the entry as its caption, such as "kopi 35rb". The chat takes photos, not PDFs; on the web app you can attach photos or PDFs to an entry, up to 5.'
+ja = 'レシート、請求書、振込明細の写真を、記録をキャプションにして送ってください（例:「kopi 35rb」）。チャットは写真のみでPDFは送れません。ウェブアプリなら記録に写真かPDFを5つまで添付できます。'
+
+[receipt_tail]
+id = 'Yosan menyimpannya bersama catatan itu, terenkripsi, dan hanya kamu yang bisa melihatnya. Untuk melihatnya, pilih "Lihat struk" pada catatannya di halaman Catatan.'
+en = 'Yosan keeps them with that entry, encrypted, and only you can see them. To see one, choose "View receipt" on its entry on the Entries page.'
+ja = '添付は暗号化してその記録と一緒に保管し、見られるのはあなただけです。見るときは、記録ページでその記録の「レシートを見る」を選んでください。'
+
+[business_receipt]
+id = 'Di aplikasi web, lampirkan foto atau PDF ke salah satu catatan usaha, sampai 5. Yosan menyimpannya bersama catatan itu, terenkripsi, untuk anggota usaha. Untuk melihatnya, pilih "Lihat struk" pada catatannya di halaman Catatan.'
+en = "In the web app, attach photos or PDFs to one of the business's entries, up to 5. Yosan keeps them with that entry, encrypted, for the business's members. To see one, choose \"View receipt\" on its entry on the Entries page."
+ja = 'ウェブアプリで、事業の記録に写真かPDFを5つまで添付できます。暗号化してその記録と一緒に、事業のメンバーのために保管します。見るときは、記録ページでその記録の「レシートを見る」を選んでください。'
+
+[currency_head]
+id = 'Yosan mencatat rupiah dan yen. Jumlah polos seperti "kopi 500" dibaca dalam mata uang utamamu; tulis Rp atau ¥ untuk memilih. Total rupiah dan yen ditampilkan terpisah, tanpa dikonversi, dan jumlah dalam dolar atau mata uang lain tidak dicatat.'
+en = "Yosan keeps rupiah and yen. A plain amount such as \"kopi 500\" is read in your home currency; write Rp or ¥ to say which. Totals show rupiah and yen separately, never converted, and an amount in dollars or another currency isn't recorded."
+ja = 'Yosanはルピアと円を記録します。「kopi 500」のような数字だけの金額は普段の通貨で読み、Rpか¥を付けると通貨を指定できます。合計はルピアと円を別々に表示して換算はせず、ドルなどほかの通貨の金額は記録されません。'
+
+[currency_steps_web]
+id = 'Untuk mengganti mata uang utama, buka Akun.'
+en = 'To change your home currency, open Account.'
+ja = '普段の通貨を変えるには、アカウントを開いてください。'
+
+[currency_steps_telegram]
+id = 'Telegram menanyakan mata uang utama sekali, saat mulai; untuk menggantinya, buka Akun di aplikasi web.'
+en = 'Telegram asks for your home currency once, when you start; to change it, open Account on the web app.'
+ja = 'Telegramでは普段の通貨を最初に一度だけ聞きます。変えるには、ウェブアプリのアカウントを開いてください。'
+
+[currency_steps_whatsapp]
+id = 'Untuk mengganti mata uang utama, ketik "pengaturan".'
+en = 'To change your home currency, type "settings".'
+ja = '普段の通貨を変えるには「設定」と送ってください。'
+
+[currency_steps_anywhere]
+id = 'Untuk mengganti mata uang utama, buka Akun di aplikasi web, atau ketik "pengaturan" di WhatsApp.'
+en = 'To change your home currency, open Account on the web app, or type "settings" on WhatsApp.'
+ja = '普段の通貨を変えるには、ウェブアプリのアカウントを開くか、WhatsAppで「設定」と送ってください。'
+
+[business_currency]
+id = 'Catatan usaha hanya dalam rupiah. Pembayaran ke pemasok dalam dolar atau yen tidak dicatat, dan Yosan tidak mengonversinya: tulis jumlahnya dalam rupiah. Yen untuk catatan pribadi anggota.'
+en = "A business's notes are kept in rupiah only. A supplier paid in dollars or yen isn't recorded, and Yosan doesn't convert it: write the amount in rupiah instead. Yen is for a member's own notes."
+ja = '事業の記録はルピアだけです。ドルや円での仕入れ先への支払いは記録されず、Yosanは換算もしません。金額をルピアで書いてください。円はメンバー個人の記録用です。'
+
+[budget]
+id = 'Pilih beberapa kategori yang penting, seperti makan, transportasi dan tagihan, lalu tentukan batas bulanan untuk masing-masing. Di pertengahan bulan, tanya Yosan "makan bulan ini gimana?" untuk melihat posisimu.'
+en = 'Pick a few categories that matter, such as food, transport and bills, and choose a monthly limit for each. Halfway through the month, ask Yosan "how am I doing on food this month?" to see where you stand.'
+ja = '食費、交通費、公共料金など大事なカテゴリをいくつか選び、それぞれ月の上限を決めてください。月の半ばにYosanに「今月の食費はどう？」と聞けば、今の状況がわかります。'
+
+[business_budget]
+id = 'Catat uang masuk dan keluar di hari terjadinya. Tanya tiap minggu "minggu ini uang masuk dan keluar berapa?": masalah kas terlihat selagi masih sempat bertindak.'
+en = 'Log money in and money out on the day it happens. Ask each week "what came in and went out this week?": it shows a cash problem while there is still time to act.'
+ja = '入金と出金はその日のうちに記録してください。毎週「今週の入金と出金は？」と聞けば、手を打てるうちに資金の問題が見えます。'

@@ -12,7 +12,8 @@ from datetime import date
 from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.ask.help_index import Embedder, search_help
+from ava.ask.help_answers import AskContext
+from ava.ask.help_pages import help_page
 from ava.ask.holdings import HoldingsResult, HoldingsSeen, holdings_for_model, note_holdings
 from ava.database.owner_scope import scope_to
 from ava.entries.search import (
@@ -22,20 +23,17 @@ from ava.entries.search import (
     find_entries,
     photos_for,
 )
-from ava.limits.pricing import estimate_tokens
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
-from ava.request.recording import ModelUsage, Recorder, StepFailedError
+from ava.request.recording import Recorder, StepFailedError
 
 
 @dataclass
 class AskDeps:
     engine: AsyncEngine
     owner: Owner
-    context: str  # personal or business
+    context: AskContext
     recorder: Recorder
-    embedder: Embedder
-    embedding_model: str
     # The person's today, for the instructions (ask/agent.py); set once the gates pass.
     today: date | None = None
     language: str = "en"  # the question's ("en", "id" or "ja"), named in the instructions
@@ -157,16 +155,14 @@ async def look_up_holdings(deps: AskDeps, day: date | None) -> HoldingsResult:
             return await holdings_for_model(connection, deps.owner, day, deps.language)
 
 
+# The name says "search" from before D124: kept, so the gateway's allow-list (ops/gateway)
+# and recorded steps stay as they are. It now takes no topic and searches nothing.
 @ask_toolset.tool
-async def search_my_help(ctx: RunContext[AskDeps], topic: str) -> list[str]:
-    """Ava's help and money tips for this context, most relevant first."""
+async def search_my_help(ctx: RunContext[AskDeps]) -> str:
+    """Yosan's whole help page for this context: how Yosan works, and money tips."""
     deps = ctx.deps
-    with deps.recorder.step(StepKind.SEARCH_HELP) as usage:
-        [vector] = await deps.embedder.embed([topic])
-        usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
-        async with deps.engine.connect() as connection:
-            chunks = await search_help(connection, vector, deps.context)
-    return [chunk.body for chunk in chunks]
+    with deps.recorder.step(StepKind.SEARCH_HELP):
+        return help_page(deps.context)
 
 
 @ask_toolset.tool

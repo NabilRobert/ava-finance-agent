@@ -26,6 +26,8 @@ policies:
         tools:
           find_my_entries: {}
           holdings_worth: {}
+          # Since D124 it takes no arguments and returns the context's whole help page;
+          # the name stays so this allow-list needn't change.
           search_my_help: {}
           list_photos: {}
 detector:

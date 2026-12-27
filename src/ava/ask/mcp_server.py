@@ -13,9 +13,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, TokenError, verify
-from ava.ask.help_index import Embedder, search_help
+from ava.ask.help_pages import help_page
 from ava.ask.holdings import holdings_for_model
 from ava.ask.tools import find_my_entries as find_my_entries_in_process
+from ava.ask.tools import search_my_help as search_my_help_in_process
 from ava.database.owner_scope import scope_to
 from ava.entries.search import EntryQuery, entry_ids_from, find_entries, photos_for
 from ava.metadata.records import Owner
@@ -30,7 +31,7 @@ def _owner(ctx: Context, secret: bytes) -> Owner:
         raise ToolError(str(error)) from error
 
 
-def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> MCPServer:
+def build_mcp_server(engine: AsyncEngine, secret: bytes) -> MCPServer:
     server = MCPServer("ava")
 
     # The in-process tool's description, which steers category questions: over the gateway the
@@ -72,14 +73,11 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
             # A plain JSON object, so the tool's output schema stays as clients know it.
             return {**await holdings_for_model(connection, owner, day, language)}
 
-    @server.tool()
-    async def search_my_help(ctx: Context, topic: str) -> list[str]:
-        """Ava's help and money tips for the owner's context."""
+    # The in-process tool's name and description, for the reason find_my_entries shares them.
+    @server.tool(description=inspect.getdoc(search_my_help_in_process))
+    async def search_my_help(ctx: Context) -> str:
         owner = _owner(ctx, secret)
-        [vector] = await embedder.embed([topic])
-        context = "business" if owner.kind == OwnerKind.BUSINESS else "personal"
-        async with engine.connect() as connection:
-            return [chunk.body for chunk in await search_help(connection, vector, context)]
+        return help_page("business" if owner.kind == OwnerKind.BUSINESS else "personal")
 
     @server.tool()
     async def list_photos(ctx: Context, entry_ids: list[str]) -> list[dict[str, str]]:

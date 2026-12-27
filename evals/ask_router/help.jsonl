@@ -1,0 +1,96 @@
+{"id": "help-en-01", "lang": "en", "question": "how do I delete all my data?", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-en-02", "lang": "en", "question": "delete the last entry", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-03", "lang": "en", "question": "how do I attach a receipt to an expense?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-en-04", "lang": "en", "question": "how much did I spend this month?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-05", "lang": "en", "question": "can you record expenses in yen?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-en-06", "lang": "en", "question": "show me the receipt from last tuesday", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-07", "lang": "en", "question": "how do I set a budget?", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-en-08", "lang": "en", "question": "food budget is 1m, am I still ok?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-09", "lang": "en", "question": "how much is 100 dollars in rupiah?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-10", "lang": "en", "question": "I want to leave Yosan completely, whats the process", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-en-11", "lang": "en", "question": "how do i export my data to a spreadsheet?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-12", "lang": "en", "question": "got a transfer proof screenshot, where do i send it so it goes on the entry?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-en-13", "lang": "en", "question": "can you remove the Coffee category", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-14", "lang": "en", "question": "whats the way to change my home currency to dollars", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-en-15", "lang": "en", "question": "how do I attach a receipt and set a budget?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-16", "lang": "en", "question": "any way to keep a monthly budget here?", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-en-17", "lang": "en", "question": "delete yesterday's lunch, i typed it twice", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-18", "lang": "en", "question": "how much have I spent in yen this week", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-19", "lang": "en", "question": "is there a way to wipe my account and everything in it?", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-en-20", "lang": "en", "question": "how do I change the language to japanese?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-21", "lang": "en", "question": "hwo can i upload a bill", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-en-22", "lang": "en", "question": "budget?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-23", "lang": "en", "question": "Does Yosan handle more than one currency, like USD and IDR?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-en-24", "lang": "en", "question": "did I already upload the receipt for the electricity bill?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-25", "lang": "en", "question": "walk me through making a budget pls", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-en-26", "lang": "en", "question": "am I over my 500k transport budget?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-27", "lang": "en", "question": "how do I add a new category?", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-28", "lang": "en", "question": "Hi, could you tell me how one goes about permanently erasing all of their records and closing the account?", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-en-29", "lang": "en", "question": "Is it possible to add an invoice photo to something I've already logged? how?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-en-30", "lang": "en", "question": "can i turn off the daily summary", "has_earlier": false, "expected": "agent"}
+{"id": "help-en-31", "lang": "en", "question": "if I pay for something in dollars, can you log it as dollars?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-en-32", "lang": "en", "question": "I'd like to start budgeting, how does that work with you?", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-id-01", "lang": "id", "question": "gmn cara hapus semua data aku?", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-id-02", "lang": "id", "question": "hapus transaksi terakhir dong", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-03", "lang": "id", "question": "cara lampirin struk ke catatan gmn ya?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-id-04", "lang": "id", "question": "bulan ini udh abis brp?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-05", "lang": "id", "question": "bisa catet pake yen gk?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-id-06", "lang": "id", "question": "liatin struk indomaret kemarin dong", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-07", "lang": "id", "question": "gmn sih cara bikin anggaran?", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-id-08", "lang": "id", "question": "budget makan 1jt, masih aman?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-09", "lang": "id", "question": "100 dollar brp rupiah", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-10", "lang": "id", "question": "aku mau berhenti pake yosan, akunnya bisa dihapus gmn caranya", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-id-11", "lang": "id", "question": "cara export data ke excel gimana?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-12", "lang": "id", "question": "bukti tf bs dikirim ke sini gk? caranya?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-id-13", "lang": "id", "question": "hapus kategori jajan aja", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-14", "lang": "id", "question": "mata uang utama aku mau ganti ke rupiah, gmn?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-id-15", "lang": "id", "question": "cara kirim struk sama atur budget gmn?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-16", "lang": "id", "question": "bs set budget bulanan gk di sini? caranya dong", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-id-17", "lang": "id", "question": "yg kopi 25rb tadi dihapus aja, dobel", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-18", "lang": "id", "question": "pengeluaran dollar aku minggu ini berapa", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-19", "lang": "id", "question": "kalo mau ilangin seluruh data + akun, lewat mana?", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-id-20", "lang": "id", "question": "gmn cara ganti bahasa ke inggris", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-21", "lang": "id", "question": "gmna uplod nota blanja?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-id-22", "lang": "id", "question": "anggaran gimana nih", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-23", "lang": "id", "question": "Apakah Yosan mendukung pencatatan dalam dolar?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-id-24", "lang": "id", "question": "struk listrik bulan lalu udah aku upload blm sih?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-25", "lang": "id", "question": "ajarin aku nyusun budget dong, gaji suka numpang lewat doang", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-id-26", "lang": "id", "question": "anggaran transport 500rb udh kelewat blm?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-27", "lang": "id", "question": "cara nambah kategori baru gmn", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-28", "lang": "id", "question": "Permisi, bagaimana cara menghapus akun beserta semua datanya secara permanen?", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-id-29", "lang": "id", "question": "abis nyatet belanja, fotonya invoice mau ditempel, caranya?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-id-30", "lang": "id", "question": "ringkasan harian bisa dimatiin gk?", "has_earlier": false, "expected": "agent"}
+{"id": "help-id-31", "lang": "id", "question": "kalo gajian yen tp jajan rupiah, kamu bs catet dua2nya?", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-id-32", "lang": "id", "question": "pengen mulai ngebudget nih, mulainya dr mana ya di yosan", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-ja-01", "lang": "ja", "question": "全部のデータを削除するにはどうすればいいですか？", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-ja-02", "lang": "ja", "question": "さっきの支出を削除して", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-03", "lang": "ja", "question": "レシートの添付方法を教えてください", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-ja-04", "lang": "ja", "question": "今月いくら使った？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-05", "lang": "ja", "question": "円でも記録できる？", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-ja-06", "lang": "ja", "question": "先週のスーパーのレシートを見せて", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-07", "lang": "ja", "question": "予算ってどうやって設定するの？", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-ja-08", "lang": "ja", "question": "食費の予算3万円、まだ大丈夫？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-09", "lang": "ja", "question": "100ドルはルピアでいくら？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-10", "lang": "ja", "question": "Yosanを退会したいんだけど、やり方は？", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-ja-11", "lang": "ja", "question": "データをエクスポートする方法を教えて", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-12", "lang": "ja", "question": "振込の控えってどこから送ればいいの？記録につけたい", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-ja-13", "lang": "ja", "question": "「カフェ」のカテゴリを削除してください", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-14", "lang": "ja", "question": "基準の通貨を円に変更したいのですが、どうすればよいでしょうか", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-ja-15", "lang": "ja", "question": "レシートの添付と予算の設定のやり方を教えて", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-16", "lang": "ja", "question": "毎月の予算を管理したいんだけど、どうしたらいい？", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-ja-17", "lang": "ja", "question": "昨日のランチ、二重に入ってたから消しといて", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-18", "lang": "ja", "question": "今週ドルで使った分はいくら？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-19", "lang": "ja", "question": "アカウントごと全部消すのってどうやるの", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-ja-20", "lang": "ja", "question": "言語を英語に変える方法は？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-21", "lang": "ja", "question": "領収書ってアップできる？どうやって？", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-ja-22", "lang": "ja", "question": "予算について", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-23", "lang": "ja", "question": "ルピアとドル、両方の通貨に対応していますか？", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-ja-24", "lang": "ja", "question": "電気代のレシート、もうアップしたっけ？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-25", "lang": "ja", "question": "予算の立て方を教えてほしいです", "has_earlier": false, "expected": "help_budget"}
+{"id": "help-ja-26", "lang": "ja", "question": "交通費の予算5000円、超えてない？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-27", "lang": "ja", "question": "カテゴリを追加するにはどうしたらいいですか", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-28", "lang": "ja", "question": "お手数ですが、登録した情報をすべて削除して利用をやめる手順をご案内いただけますか。", "has_earlier": false, "expected": "help_delete"}
+{"id": "help-ja-29", "lang": "ja", "question": "記録した買い物にレシート写真つけるのどうやんの", "has_earlier": false, "expected": "help_receipt"}
+{"id": "help-ja-30", "lang": "ja", "question": "毎日のまとめ通知って止められる？", "has_earlier": false, "expected": "agent"}
+{"id": "help-ja-31", "lang": "ja", "question": "ドルで払った時って、そのままドルで付けられるの？", "has_earlier": false, "expected": "help_currency"}
+{"id": "help-ja-32", "lang": "ja", "question": "予算くみたいんだけどどうすりゃいい", "has_earlier": false, "expected": "help_budget"}
