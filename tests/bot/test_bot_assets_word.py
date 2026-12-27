@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from ava.notices.assets import NOTICE_VERSION
 from bot.asset_lines import EN
 
 from ..conftest import Databases
@@ -29,7 +30,7 @@ async def test_switching_on_under_an_old_notice_shows_the_new_one(
         await talk.agree_and_set_up()
         await talk.person.say("/aset")
         notice, switch_on = talk.seen()[-1], last_buttons(talk.session)[0]
-        monkeypatch.setattr("ava.api.assets.NOTICE_VERSION", 2)
+        monkeypatch.setattr("ava.api.assets.NOTICE_VERSION", NOTICE_VERSION + 1)
         await talk.person.tap(switch_on)
         assert talk.seen()[-1] == notice
         await talk.person.tap(last_buttons(talk.session)[0])  # the new notice's own button
