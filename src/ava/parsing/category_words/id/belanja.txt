@@ -3,11 +3,11 @@ belanjaan
 belanja bulanan
 belanja online
 olshop
-pasar
-supermarket
-swalayan
-minimarket
-toko
+@pasar
+@supermarket
+@swalayan
+@minimarket
+@toko
 baju
 kaos
 celana
@@ -63,7 +63,6 @@ bumbu dapur
 sayur
 sayuran
 buah-buahan
-daging
 sembako
 gas elpiji
 elpiji
@@ -89,3 +88,176 @@ buku tulis
 pulpen
 pensil
 atk
+# Everyday words added after the first sealed score (D123).
+daging sapi
+daging ayam
+daging giling
+daging kambing
+daging cincang
+daging segar
+ayam potong
+ayam mentah
+ikan segar
+ikan asin
+buah
+tempe
+tahu
+sabun cuci piring
+sabun cuci muka
+sabun muka
+facial wash
+pembersih wajah
+toner
+serum wajah
+sunblock
+body lotion
+handbody
+hand body
+deodoran
+sisir
+catok
+kondisioner
+minyak rambut
+pomade
+pisau cukur
+alat cukur
+silet
+kapas
+cotton bud
+tisu basah
+tisu wajah
+kantong plastik
+kresek
+kantong sampah
+plastik sampah
+sapu
+alat pel
+pel lantai
+ember
+gayung
+keset
+handuk
+selimut
+gorden
+gordyn
+karpet
+tikar
+rak
+rak sepatu
+meja
+kursi
+kipas angin
+magic com
+magicom
+dispenser
+kulkas
+mesin cuci
+setrika
+televisi
+kompor
+kompor gas
+tabung gas
+bohlam
+baterai
+kabel
+stop kontak
+senter
+payung
+jas hujan
+kaos kaki
+celana dalam
+pakaian dalam
+beha
+kerudung
+jilbab
+hijab
+mukena
+sarung
+batik
+gamis
+daster
+piyama
+seragam
+sendal
+ransel
+koper
+kacamata hitam
+aksesoris
+kalung
+gelang
+anting
+hp baru
+casing hp
+case hp
+softcase
+tempered glass
+anti gores
+kartu memori
+flashdisk
+flash disk
+tinta printer
+tinta
+modem
+kecap
+saus sambal
+terigu
+mentega
+margarin
+keju
+susu kental manis
+kental manis
+kopi sachet
+kopi bubuk
+teh celup
+gula pasir
+bawang
+bawang merah
+bawang putih
+cabe
+cabai
+tomat
+kentang
+wortel
+makanan ikan
+pakan burung
+pewangi ruangan
+pengharum ruangan
+kapur barus
+pembersih lantai
+karbol
+pemutih
+spons
+susu formula
+baju bayi
+perlengkapan bayi
+kertas
+spidol
+penggaris
+penghapus
+stabilo
+lem
+gunting
+lakban
+selotip
+@toko bangunan
+material bangunan
+semen
+cat tembok
+paku
+tanaman
+pot bunga
+bibit
+masker wajah
+sheet mask
+perlengkapan mandi
+peralatan mandi
+alat mandi
+sendok
+garpu
+termos
+botol minum
+tumbler
+tas belanja
+gas melon
+tabung melon
+gas 3kg

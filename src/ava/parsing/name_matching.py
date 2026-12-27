@@ -16,6 +16,7 @@ when the head matches nothing.
 """
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Final
 
@@ -30,9 +31,10 @@ MIN_PLURAL_STEM = 3  # "bus" -> "buses", but no "mis" from "mi"
 PLURAL_ENDINGS: Final = ("es", "s")
 # Words that say where or for whom, not what: the thing comes before them.
 PLACE_WORDS: Final = frozenset("at to from for in di ke dari buat untuk".split())
-# "AのB" is B of A, so B is the thing. Only の between two letters that aren't hiragana:
-# "のり弁" starts with one and is a single word.
-_JAPANESE_OF: Final = re.compile("(?<=[^\u3041-\u3096\\s])の(?=[^\u3041-\u3096\\s])")
+# "AのB" is B of A, so B is the thing. Only の with a letter before it and a letter after
+# it that isn't hiragana: "のり弁" starts with one and is a single word, and "犬のおやつ" is
+# kept whole. Hiragana may come before it, as in "映画館までのバス" and "駅前行きのバス".
+_JAPANESE_OF: Final = re.compile("(?<=[^\\s])の(?=[^\u3041-\u3096\\s])")
 
 
 def _as_katakana(letter: re.Match[str]) -> str:
@@ -69,16 +71,32 @@ def _word_end(text: str, start: int, phrase: str) -> int | None:
     return None
 
 
-def first_place(text: str, phrase: str) -> int | None:
-    """Where the (folded) phrase first appears in the (folded) text; None if it doesn't."""
+def _starts_of(text: str, phrase: str) -> Iterator[int]:
+    """Every place the (folded) phrase appears in the (folded) text, Latin ones as whole words."""
     start = text.find(phrase)
     while start != -1:
         if not is_latin(phrase):
-            return start
-        if not _is_letter_at(text, start - 1) and _word_end(text, start, phrase) is not None:
-            return start
+            yield start
+        elif not _is_letter_at(text, start - 1) and _word_end(text, start, phrase) is not None:
+            yield start
         start = text.find(phrase, start + 1)
-    return None
+
+
+def first_place(text: str, phrase: str) -> int | None:
+    """Where the (folded) phrase first appears in the (folded) text; None if it doesn't."""
+    return next(_starts_of(text, phrase), None)
+
+
+def _spans_of(text: str, phrases: frozenset[str]) -> list[tuple[int, int]]:
+    """Where each of these phrases sits in the text, as (start, end)."""
+    spans: list[tuple[int, int]] = []
+    for phrase in phrases:
+        spans.extend((start, start + len(phrase)) for start in _starts_of(text, phrase))
+    return spans
+
+
+def _is_inside(start: int, end: int, spans: list[tuple[int, int]]) -> bool:
+    return any(span_start <= start and end <= span_end for span_start, span_end in spans)
 
 
 @dataclass(frozen=True)
@@ -87,11 +105,18 @@ class Match:
     start: int
 
 
-def best_match(text: str, phrases: frozenset[str] | set[str]) -> str | None:
-    """The longest listed phrase in the folded text, then the first; None when none is."""
+def best_match(
+    text: str, phrases: frozenset[str] | set[str], outside: frozenset[str] = frozenset()
+) -> str | None:
+    """The longest listed phrase in the folded text, then the first; None when none is.
+
+    A phrase that lies inside one of `outside` doesn't count there: "train" inside "train
+    station", "バス" inside "まいばすけっと"."""
+    blocked = _spans_of(text, outside)
     best: Match | None = None
     for phrase in phrases:
-        start = first_place(text, phrase)
+        starts = _starts_of(text, phrase)
+        start = next((at for at in starts if not _is_inside(at, at + len(phrase), blocked)), None)
         if start is None:
             continue
         if best is None or (len(phrase), -start) > (len(best.phrase), -best.start):
@@ -115,11 +140,14 @@ def head_of(name: str) -> str | None:
     return None
 
 
-def phrase_in_name(name: str, phrases: frozenset[str] | set[str]) -> str | None:
-    """The listed phrase that best says what the name is: the head first, then all of it."""
+def phrase_in_name(
+    name: str, phrases: frozenset[str] | set[str], outside: frozenset[str] = frozenset()
+) -> str | None:
+    """The listed phrase that best says what the name is: the head first, then all of it.
+    A phrase inside one of `outside` doesn't count (best_match)."""
     head = head_of(name)
     if head:
-        found = best_match(head, phrases)
+        found = best_match(head, phrases, outside)
         if found is not None:
             return found
-    return best_match(fold_name(name), phrases)
+    return best_match(fold_name(name), phrases, outside)

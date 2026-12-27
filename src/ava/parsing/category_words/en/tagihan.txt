@@ -35,3 +35,55 @@ cable tv
 wi-fi
 # Left out alone: "loan" can also be a person's own kind of holding (D61), which a
 # spending word would hide from the holdings reader. Longer phrases settle it.
+# Everyday words added after the first sealed score (D123).
+electric bill
+electricity token
+prepaid electricity
+sewage
+garbage collection
+trash collection
+home internet
+fibre
+fiber internet
+mobile plan
+phone plan
+sim card
+top up phone
+prepaid credit
+airtime
+data top up
+data package
+rent payment
+room rent
+boarding house
+dorm fee
+apartment rent
+hoa
+strata fee
+condo fee
+health insurance
+life insurance
+travel insurance
+home insurance
+motorbike insurance
+income tax
+vat
+tax payment
+annual fee
+loan repayment
+student loan
+paylater bill
+buy now pay later
+instalment plan
+monthly payment
+credit card payment
+pension contribution
+social security
+tv license
+tv licence
+security fee
+building fee
+parking permit
+city gas
+gas utility
+propane

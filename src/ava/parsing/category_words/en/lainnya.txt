@@ -5,7 +5,7 @@ birthday gift
 wedding gift
 present
 haircut
-barber
+@barber
 hairdresser
 dry cleaning
 printing
@@ -23,3 +23,79 @@ allowance
 pocket money
 offering
 tithe
+# Everyday words added after the first sealed score (D123).
+haircut and beard trim
+beard trim
+@hair salon
+@nail salon
+manicure
+pedicure
+hair color
+hair colour
+waxing
+@laundromat
+ironing
+tailor
+alterations
+shoe repair
+key cutting
+locksmith
+atm fee
+withdrawal fee
+late fee
+parking fine
+speeding ticket
+lost and found
+courier
+shipping
+postage
+stamps
+parcel
+delivery fee
+movers
+cleaning lady
+housekeeper
+maid
+nanny
+babysitter
+daycare
+gift card
+wedding
+funeral
+condolence
+flowers
+bouquet
+donation box
+church
+mosque
+temple offering
+charity run
+sponsorship
+loan to friend
+lent money
+paid back
+owed money
+reimbursement
+visa fee
+passport
+passport renewal
+notary
+legal fee
+lawyer
+stamp duty
+photo printing
+passport photo
+id photo
+lottery
+money sent
+shoe cleaning
+remittance
+remittance fee
+overseas transfer
+wire transfer
+international transfer
+photocopies
+tipped
+tipping
+gratuity
+visa application

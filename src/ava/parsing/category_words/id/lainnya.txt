@@ -17,8 +17,8 @@ potong rambut
 cukur rambut
 pangkas rambut
 cukur
-barbershop
-salon
+@barbershop
+@salon
 laundry
 laundri
 dry clean
@@ -37,3 +37,71 @@ biaya transfer
 denda
 tips
 materai
+# Everyday words added after the first sealed score (D123).
+oleh-oleh
+oleh oleh
+ongkir
+ongkos kirim
+biaya kirim
+kirim paket
+jne
+j&t
+jnt
+sicepat
+creambath
+smoothing
+rebonding
+facial
+nail art
+sulam alis
+jasa setrika
+cuci kering
+servis ac
+servis hp
+servis laptop
+sol sepatu
+jahit
+jahit baju
+permak
+vermak
+penjahit
+duplikat kunci
+perangko
+biaya layanan
+zakat fitrah
+fidyah
+qurban
+kurban
+kolekte
+persembahan
+perpuluhan
+melayat
+takziah
+uang duka
+gaji pembantu
+pembantu
+baby sitter
+jilid
+laminating
+laminasi
+pas foto
+paspor
+pembuatan paspor
+tilang
+notaris
+meterai
+sumbangan masjid
+infak masjid
+kotak amal
+kirim ortu
+transfer ortu
+kasih ortu
+buat ortu
+tf
+tf ortu
+cuci setrika
+setrikaan
+iuran duka
+kirim duit
+transfer duit
+tips mbak

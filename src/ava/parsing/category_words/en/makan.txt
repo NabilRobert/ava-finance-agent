@@ -42,17 +42,17 @@ cake
 ice cream
 donut
 doughnut
-bakery
+@bakery
 pastry
 bread
 croissant
-restaurant
-cafe
-café
-diner
-canteen
-cafeteria
-food court
+@restaurant
+@cafe
+@café
+@diner
+@canteen
+@cafeteria
+@food court
 street food
 takeaway
 take away
@@ -70,3 +70,150 @@ bbq
 hotpot
 hot pot
 popcorn
+# Everyday words added after the first sealed score (D123).
+chicken rice
+beef bowl
+rice bowl
+bento
+lunch box
+hot chocolate
+beer
+wine
+cocktail
+cola
+soda
+energy drink
+fruit juice
+fries
+french fries
+chips
+nachos
+hot dog
+wrap
+burrito
+bagel
+muffin
+cookie
+waffle
+pancakes
+crepe
+pie
+cheesecake
+brownie
+chocolate
+candy
+sweets
+pho
+banh mi
+laksa
+satay
+pad thai
+tom yum
+bibimbap
+korean bbq
+fried noodles
+noodle
+noodle soup
+seafood
+fish and chips
+grilled fish
+roast chicken
+chicken wings
+omelette
+omelet
+eggs benedict
+toast
+porridge
+congee
+oatmeal
+fast food
+drive thru
+drive-thru
+@coffee shop
+udon
+soba
+tempura
+katsu
+tonkatsu
+curry rice
+onigiri
+yakitori
+gyoza
+sashimi
+poke bowl
+@pub
+cheeseburger
+hamburger
+chicken burger
+meatballs
+spaghetti
+lasagna
+lasagne
+risotto
+kebab wrap
+shawarma
+falafel
+hummus
+nasi lemak
+breakfast set
+lunch set
+set meal
+combo meal
+happy meal
+iced tea
+lemonade
+green tea
+sponge cake
+butter chicken
+mac and cheese
+cheese burger
+onion rings
+mashed potatoes
+garlic bread
+cheese cake
+frappe
+frappuccino
+hotdog
+hot dogs
+footlong
+ice lolly
+popsicle
+ice pop
+flat white
+cold brew
+macchiato
+affogato
+chai latte
+chai
+gyudon
+katsudon
+oyakodon
+donburi
+takoyaki
+okonomiyaki
+melon pan
+yakiniku
+karaage
+shabu shabu
+sukiyaki
+izakaya
+kaiten sushi
+conveyor belt sushi
+taiyaki
+dorayaki
+unagi
+tamagoyaki
+tteokbokki
+kimbap
+japchae
+bulgogi
+samgyeopsal
+jjajangmyeon
+mee goreng
+char kway teow
+roti canai
+mango sticky rice
+som tam
+khao soi
+mapo tofu
+fried tofu

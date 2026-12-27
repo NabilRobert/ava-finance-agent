@@ -41,3 +41,29 @@ tv kabel
 telepon rumah
 # Left out alone: "paylater", "kpr", "kartu kredit" can also be a person's own kind of holding (D61), which a
 # spending word would hide from the holdings reader. Longer phrases settle it.
+# Everyday words added after the first sealed score (D123).
+beli token
+listrik prabayar
+listrik pascabayar
+tagihan air
+bayar air
+gas pgn
+kartu perdana
+sewa apartemen
+sewa kamar
+uang kos
+uang keamanan
+uang kebersihan
+pph
+bayar listrik
+bayar wifi
+bayar internet
+bayar bpjs
+bayar pajak
+tagihan listrik
+tagihan internet
+tagihan wifi
+tagihan hp
+bpjs kesehatan
+air pam
+pam

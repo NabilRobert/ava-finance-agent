@@ -8,4 +8,9 @@ To add a word, put it in the file of its language and category. Leave a word out
 can mean two things ("apple", a bare "gas"), unless a phrase settles it ("gas elpiji",
 "water bill"). A phrase may sit in one category only: loading fails otherwise, and
 tests/ava/parsing/test_starter_words.py says which.
+
+A line starting with "@" is a place: a shop, a hospital, a cinema ("@bioskop"). It names its
+category only when nothing else in the name does, and a word inside it doesn't count, so
+"popcorn bioskop" is food and "train station udon" isn't a train. Brands of shops and
+marketplaces are places too ("@indomaret").
 """

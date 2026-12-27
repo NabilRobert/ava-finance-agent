@@ -41,7 +41,7 @@ def test_no_phrase_is_listed_twice() -> None:
     seen: dict[str, Path] = {}
     for file in sorted(WORDS_FOLDER.glob("*/*.txt")):
         for line in file.read_text("utf-8").splitlines():
-            phrase = fold_name(line)
+            phrase = fold_name(line.strip().removeprefix(starter_words.PLACE_MARK))
             if not phrase or phrase.startswith("#"):
                 continue
             assert phrase not in seen, f"{phrase!r} is in {seen.get(phrase)} and {file}"
@@ -152,6 +152,38 @@ def test_the_whole_name_decides_when_its_head_names_nothing() -> None:
 def test_a_name_starting_with_a_place_word_has_no_head() -> None:
     assert head_of("di indomaret") is None
     assert head_of("のり弁") is None
+
+
+def test_japanese_no_after_hiragana_still_splits_off_the_thing() -> None:
+    assert head_of("映画館までのバス") == fold_name("バス")
+    assert starter_category("温泉行きの特急") == "Transport"
+
+
+def test_japanese_no_before_hiragana_keeps_the_name_whole() -> None:
+    assert head_of("犬のおやつ") is None
+    assert starter_category("犬のおやつ") == "Belanja"
+
+
+def test_a_line_starting_with_the_place_mark_lists_a_place() -> None:
+    assert "bioskop" in starter_words.STARTER_PLACES
+    assert STARTER_PHRASES["bioskop"] == "Hiburan"
+    assert "popcorn" not in starter_words.STARTER_PLACES
+
+
+def test_what_was_bought_wins_over_a_longer_place() -> None:
+    assert starter_category("popcorn bioskop") == "Makan"
+    assert starter_category("parkir rumah sakit") == "Transport"
+    assert starter_category("cinema nachos") == "Makan"
+
+
+def test_a_place_alone_names_its_category() -> None:
+    assert starter_category("bioskop") == "Hiburan"
+    assert starter_category("rumah sakit") == "Kesehatan"
+
+
+def test_a_word_inside_a_place_is_not_what_was_bought() -> None:
+    assert starter_category("train station udon") == "Makan"
+    assert starter_category("まいばすけっと") == "Belanja"  # not the バス inside it
 
 
 # Spending words before D123 too, so a person's own kind named like one was already hidden.
