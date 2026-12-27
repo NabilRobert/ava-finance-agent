@@ -18,6 +18,7 @@ from bot.replies import lines_for
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.fake_telegram import last_buttons
+from ..support.holding_api import SAHAM, kinds_path
 
 TELEGRAM_BUTTON_BYTES = 64
 
@@ -85,6 +86,18 @@ async def test_a_kinds_name_in_a_message_makes_a_holding_of_it_once_it_is_made(
     card = talk.seen()[-1]
     assert ASSETS_EN.save_question not in before
     assert ASSETS_EN.save_question in card and "Saham" in card
+
+
+async def test_an_own_kind_named_like_a_category_phrase_makes_an_asset_card(
+    talk: Conversation,
+) -> None:
+    """ "Jam tangan" is in the category lists, yet it's their kind of asset (bug 153)."""
+    kind = {**SAHAM, "name": "Jam tangan"}
+    made = await talk.client.call("POST", kinds_path(await talk.user_id()), body=kind)
+    assert made.status_code == 201, made.text
+    await talk.person.say("jam tangan 5jt")
+    card = talk.seen()[-1]
+    assert ASSETS_EN.save_question in card and "Jam Tangan" in card  # the kind, as Ava names it
 
 
 async def test_a_name_the_person_has_gives_the_draft_that_kind(talk: Conversation) -> None:

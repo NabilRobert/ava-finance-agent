@@ -72,6 +72,18 @@ async def test_one_of_their_own_kinds_is_on_the_list(databases: Databases) -> No
     assert ". Kripto" in asked and "Kripto" in card
 
 
+async def test_an_own_kind_named_like_a_category_phrase_makes_an_asset_card(
+    databases: Databases,
+) -> None:
+    """ "Sepeda" is in the category lists, yet it's their kind of asset (bug 153)."""
+    async with talk(databases.app) as chat:
+        user_id, lid = await someone_with_assets(databases, chat)
+        await add_kind(chat.ava, user_id, name="Sepeda")
+        [card] = await chat.say(lid, "sepeda 5jt")
+    assert EN.save_question in card and "Sepeda" in card
+    assert await entry_draft_count(databases, user_id) == 0
+
+
 async def test_a_new_kind_is_offered_and_made_only_on_ya(databases: Databases) -> None:
     async with talk(databases.app) as chat:
         user_id, lid = await someone_with_assets(databases, chat)

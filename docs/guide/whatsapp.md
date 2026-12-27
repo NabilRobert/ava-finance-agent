@@ -131,7 +131,9 @@ flowchart LR
 5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
    yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
-   and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
+   and WhatsApp never repeats it. Someone who joined today gets none, and nobody gets one
+   while answering the first setup, its last answer included (`reply.py:
+   with_what_is_owed`, bug 155): it comes with the next message. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
    (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/api/whatsapp_notices.py`).
    So do the other notices Telegram people get at once, put in order by

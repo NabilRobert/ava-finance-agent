@@ -127,7 +127,7 @@ async def _ask(
     ("question", "language", "channel", "route"),
     [
         ("How do I delete my data?", "en", ChatChannel.TELEGRAM, Route.HELP_DELETE),
-        ("gmn cara lampirin struk ke catatan?", "id", ChatChannel.WHATSAPP, Route.HELP_RECEIPT),
+        ("gmn cara lampirin struk?", "id", ChatChannel.WHATSAPP, Route.HELP_RECEIPT),
         ("円はどうやって記録できますか？", "ja", ChatChannel.WEB, Route.HELP_CURRENCY),
     ],
 )
@@ -141,7 +141,7 @@ async def test_a_how_to_question_gets_the_fixed_answer_with_no_model(
 
 
 async def test_a_business_question_gets_the_business_answer(databases: Databases) -> None:
-    question = "Can we record supplier payments in dollars?"
+    question = "Can we record expenses in dollars?"
     answer, calls, _ = await _ask(databases, question, "en", ChatChannel.WEB, uuid.uuid4())
     assert answer == help_answer(Route.HELP_CURRENCY, "business", ChatChannel.WEB, "en")
     assert calls == []

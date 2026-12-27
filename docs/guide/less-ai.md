@@ -141,10 +141,12 @@ flowchart LR
 
 1. **The router reads the question** (`src/ava/ask/router.py: route_question`, then
    `help_routing.py: help_route`). It takes a help route only when the question asks how
-   (`HOW_TO`), names exactly one topic, and asks for no figure (`ASKS_FOR_A_FIGURE`, so
-   "budget makan 1,5jt, masih aman?" goes to the model). A topic needs its words and, for
-   deleting and receipts, its action; words such as "entry" or "show" make it another
-   question ("how do I delete an entry?" is not leaving Yosan). The phrases are in
+   (`HOW_TO`) and names exactly one topic: its thing ("data", "yen") and its action
+   ("delete", "record"), with no word left once those, the how-to words and the filler
+   words (`FILLER`: "my", "the", "please", "dong", "教えて"…) are taken out. In Japanese,
+   leftover hiragana must split into known particles and endings (`JAPANESE_ENDINGS`).
+   Any other word ("coffee", "old", "yesterday", "send me", a figure) makes it a question
+   about the person's own entries, and it goes to the model (bug 152). The phrases are in
    `help_phrases.py`. The four routes: `help_delete`, `help_receipt`, `help_currency`,
    `help_budget`.
 2. **The fixed answer is put together** (`routes.py: fixed_line`, then
@@ -168,10 +170,15 @@ table and the `vector` extension stay one release, unused.
 | dev, heldout, hunt | 492 | 0 | 14 of 14 (seen while writing the phrases) |
 | help.jsonl, scored blind | 96 | 1 ("anggaran gimana nih") | 20 of 48 |
 | help.jsonl, after widening the phrases on it | 96 | 0 | 42 of 48 |
+| dev, heldout, hunt, leftover-word rule (bug 152) | 492 | 0 | 6 of 14 |
+| help.jsonl, leftover-word rule (bug 152) | 96 | 0 | 24 of 48 |
 
-A how-to question the router misses still gets a right answer from the model: a miss
-costs money, never a wrong answer. `test_help_routing.py` keeps wrong help routes at or
-under 2% per language and at least 75% of help.jsonl's how-to questions answered fixed.
+The leftover-word rule answers fewer questions fixed on purpose: the rules before it kept
+leaking questions about the person's entries into a fixed how-to ("can you delete all my
+coffee data" got the steps for deleting everything). A how-to question the router misses
+still gets a right answer from the model: a miss costs money, never a wrong answer.
+`test_help_routing.py` keeps wrong help routes at none in every set and at least 23 of
+help.jsonl's 48 how-to questions answered fixed.
 
 ## Where to change things
 
@@ -198,5 +205,6 @@ under 2% per language and at least 75% of help.jsonl's how-to questions answered
 | Head | The part of a name that says what was bought, searched first | `name_matching.py: head_of` |
 | Kept guess | A model's category the person saved unchanged; learned for that owner only | `taught_words.py: learn_kept_guess`, `category_words.taught_by` |
 | Help route | A how-to question answered by a fixed line with no model: deleting, receipts, currencies, budgets | `src/ava/ask/help_routing.py`, `Route.HELP_*` |
+| Leftover word | A word in a how-to question that isn't the topic's thing or action, a how-to word or filler; any one sends the question to the model | `help_routing.py: _has_word_left`, `help_phrases.py: FILLER` |
 | Fixed help answer | The line for a help route, by context, channel and language | `src/ava/ask/help_answers.py`, `help_answers.toml` |
 | Whole help page | What the model's help tool returns since D124, instead of searched sections | `src/ava/ask/help_pages.py: help_page` |

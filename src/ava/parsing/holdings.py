@@ -21,7 +21,7 @@ named like a spending word ("Kopi") counts only after "aset", so coffee stays sp
 
 import re
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.amount import clean_text
@@ -39,7 +39,6 @@ from ava.parsing.holding_words import (
     YEN_WORDS,
 )
 from ava.parsing.name_matching import fold_name
-from ava.parsing.starter_words import ALL_STARTER_PHRASES
 from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
@@ -168,9 +167,26 @@ def _name(text: str) -> str:
     return (" ".join(kept) or text.strip())[:MAX_NAME_CHARS]
 
 
-# The entry reader's spending words: an own kind named like one ("Kopi") isn't a holding
-# word, or "kopi 25rb" would make coffee an asset (K9b). "aset kopi 25jt" still is one.
-SPENDING_ITEM_WORDS = ALL_STARTER_PHRASES
+# Everyday spending words: an own kind named like one ("Kopi") isn't a holding word, or
+# "kopi 25rb" would make coffee an asset (K9b). "aset kopi 25jt" still is one. These are the
+# entry reader's words from before D123, kept here as a list of their own. It must not grow
+# with the category lists (starter_words.py): those name ~3,000 things people also own as
+# assets ("jam tangan", "sepeda", "lego", "時計"), and each one added would stop someone's own
+# kind of that name being read (bug 153).
+SPENDING_ITEM_WORDS: Final = frozenset(
+    """
+    makan makanan sarapan minum kopi ngopi nasi bakso soto sate mie ayam roti teh jajan
+    gorengan kerupuk permen warteg warung gofood grabfood shopeefood
+    grab gojek ojol ojek taksi bensin pertamax pertalite parkir tol krl mrt lrt busway
+    transjakarta kereta angkot bus pesawat motor mobil
+    belanja belanjaan indomaret alfamart shopee tokopedia lazada pasar supermarket baju
+    sepatu tas laptop beras sabun sayur
+    tagihan listrik pln pdam wifi internet indihome pulsa kuota kos kost sewa kontrakan
+    cicilan bpjs asuransi pajak
+    hiburan nonton bioskop netflix spotify youtube karaoke konser game liburan wisata
+    obat dokter apotek klinik rs sakit gigi vitamin periksa
+    """.split()
+)
 
 
 def _not_spending(own_kinds: OwnKinds) -> OwnKinds:

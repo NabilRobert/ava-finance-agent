@@ -1,6 +1,8 @@
 """A person's own kinds read as holding words (D61): their name makes a message a holding
 and picks the kind and side; the longest word wins, and a tie goes to the person's own."""
 
+import pytest
+
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.holdings import HoldingRead, read_holding
 
@@ -69,3 +71,13 @@ def test_an_own_kind_named_like_a_spending_word_leaves_the_message_spending() ->
 def test_aset_first_still_makes_a_spending_named_own_kind_a_holding() -> None:
     read = _read("aset kopi luwak 25jt", ("Kopi", HoldingSide.OWNED))
     assert (read.custom_kind, read.amount_minor) == ("Kopi", 25_000_000)
+
+
+@pytest.mark.parametrize(
+    "name", ["Jam tangan", "Sepeda", "Gitar", "Mainan", "Lego", "Arisan", "Camera", "時計"]
+)
+def test_an_own_kind_named_like_a_category_phrase_is_still_read_as_a_holding(name: str) -> None:
+    """The category lists name these things too, but only the short list of spending words
+    makes a person's own kind spending (bug 153)."""
+    read = _read(f"{name.lower()} 5jt", (name, HoldingSide.OWNED))
+    assert (read.custom_kind, read.amount_minor) == (name, 5_000_000)
