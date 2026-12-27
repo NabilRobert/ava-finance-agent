@@ -73,6 +73,8 @@ NEVER_A_NAME: Final[frozenset[str]] = frozenset(
         "topik baru", "new topic", "新しい話題",
         "pengaturan", "settings", "設定", "lewati", "skip", "スキップ",
         "aset", "assets", "資産", "aset mati", "assets off", "資産オフ",
+        "sheet", "シート", "perbarui sheet", "update sheet", "シート更新",
+        "sheet mati", "sheet off", "シートオフ",
         *_spellings(CANCEL_WORDS),
         *_spellings(HELP_WORDS),
     }

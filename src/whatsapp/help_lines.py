@@ -20,6 +20,7 @@ class HelpGroup(StrEnum):
     WEB = "web"
     SUMMARY = "summary"
     ASSETS = "assets"  # left out until assets open (D51, D119)
+    SHEET = "sheet"  # the same (D120)
     SETTINGS = "settings"  # the setup's answers, changed later (D113)
     REPORT = "report"  # left out while reports are off (D98)
     DATA = "data"
@@ -43,6 +44,7 @@ ID: Final = HelpLines(
         HelpGroup.DRAFT: "🧾 Draf",
         HelpGroup.ASK: "❓ Tanya",
         HelpGroup.ASSETS: "💰 Aset",
+        HelpGroup.SHEET: "📊 Google Sheet",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Ringkasan harian",
         HelpGroup.SETTINGS: "⚙️ Pengaturan",
@@ -79,7 +81,9 @@ ID: Final = HelpLines(
         Word.SETTINGS: "ubah bahasa, mata uang utama, atau zona waktu",
         Word.SKIP: "di pengaturan: biarkan pilihan ini tetap",
         Word.HELP: "daftar ini",
-        Word.NOT_ON_WHATSAPP: "Google Sheet belum ada di WhatsApp",
+        Word.SHEET: "tautan dan pembaruan terakhir sheet kamu, atau cara menyambungkannya",
+        Word.SHEET_UPDATE: "perbarui sekarang",
+        Word.SHEET_OFF: "putuskan sheet",
     },
 )
 
@@ -90,6 +94,7 @@ EN: Final = HelpLines(
         HelpGroup.DRAFT: "🧾 Drafts",
         HelpGroup.ASK: "❓ Ask",
         HelpGroup.ASSETS: "💰 Assets",
+        HelpGroup.SHEET: "📊 Google Sheet",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Daily summary",
         HelpGroup.SETTINGS: "⚙️ Settings",
@@ -126,7 +131,9 @@ EN: Final = HelpLines(
         Word.SETTINGS: "change your language, home currency or time zone",
         Word.SKIP: "in the settings: keep this one as it is",
         Word.HELP: "this list",
-        Word.NOT_ON_WHATSAPP: "the Google Sheet isn't on WhatsApp yet",
+        Word.SHEET: "your sheet's link and last update, or how to connect one",
+        Word.SHEET_UPDATE: "update it now",
+        Word.SHEET_OFF: "disconnect the sheet",
     },
 )
 
@@ -137,6 +144,7 @@ JA: Final = HelpLines(
         HelpGroup.DRAFT: "🧾 下書き",
         HelpGroup.ASK: "❓ 質問",
         HelpGroup.ASSETS: "💰 資産",
+        HelpGroup.SHEET: "📊 Googleスプレッドシート",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 毎日のまとめ",
         HelpGroup.SETTINGS: "⚙️ 設定",
@@ -173,7 +181,9 @@ JA: Final = HelpLines(
         Word.SETTINGS: "言語、基本の通貨、タイムゾーンを変更",
         Word.SKIP: "設定の中で：この項目を変えない",
         Word.HELP: "この一覧",
-        Word.NOT_ON_WHATSAPP: "Google スプレッドシートは、まだ WhatsApp にありません",
+        Word.SHEET: "シートのリンクと最終更新、またはつなぎ方",
+        Word.SHEET_UPDATE: "今すぐ更新",
+        Word.SHEET_OFF: "シートを切断",
     },
 )
 

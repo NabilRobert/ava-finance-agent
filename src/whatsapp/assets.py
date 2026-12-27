@@ -5,6 +5,7 @@ holding_changes.py; the words, cards, total and routes are Telegram's (bot/asset
 - "aset" shows the notice while assets are off, and "ya" within 10 minutes switches them on
   under that version of it, then goes on with the holding that led there. With them on, it
   shows the total. It follows BOT_ASSETS_OPEN, as /aset does: closed, it is read as help.
+- "sheet" and its words are the Google Sheet's (sheet.py, D120).
 - "aset mati" switches them off, keeping the holdings or deleting them (holding_deletion.py).
 - An open question is answered by a number, a word or a text; any other message closes it
   and is read as usual. It is forgotten only once its answer worked, so a retry still works.
@@ -13,10 +14,11 @@ holding_changes.py; the words, cards, total and routes are Telegram's (bot/asset
 from dataclasses import dataclass, replace
 
 from bot.asset_cards import notice_message, worth_message
-from whatsapp import holding_changes, holding_deletion, holding_drafts
+from whatsapp import holding_changes, holding_deletion, holding_drafts, sheet
 from whatsapp.asset_state import (
     AssetQuestion,
     ChangeQuestion,
+    DisconnectSheetQuestion,
     OpenHolding,
     SpendOrHoldQuestion,
     SwitchOffQuestion,
@@ -53,14 +55,23 @@ async def reply_about_assets(turn: AssetTurn, typed: Typed | None) -> AssetReply
         turn.memory.close(turn.user_id, asked)
         if answered is not None:
             return answered
-    if word is Word.ASSETS and turn.context.is_assets_open:
-        return await _show_assets(turn)
-    if word is Word.ASSETS_OFF and turn.context.is_assets_open:
-        return await holding_deletion.ask_switch_off(turn)
+    if turn.context.is_assets_open:
+        shown = await _answer_command(turn, word)
+        if shown is not None:
+            return shown
     open_holding = turn.memory.holdings.get(turn.user_id)
     if open_holding is None or turn.message.has_media:
         return None
     return await _about_open_holding(turn, open_holding, word)
+
+
+async def _answer_command(turn: AssetTurn, word: Word | None) -> list[str] | None:
+    """The words that work only while assets are open, the Google Sheet's among them."""
+    if word is Word.ASSETS:
+        return await _show_assets(turn)
+    if word is Word.ASSETS_OFF:
+        return await holding_deletion.ask_switch_off(turn)
+    return await sheet.answer_sheet_word(turn, word)
 
 
 async def _about_open_holding(
@@ -86,6 +97,8 @@ async def _answer(turn: AssetTurn, question: AssetQuestion, word: Word | None) -
         return await _answer_spend_or_hold(turn, question, word)
     if isinstance(question, SwitchOffQuestion):
         return await holding_deletion.answer_switch_off(turn, question, word)
+    if isinstance(question, DisconnectSheetQuestion):
+        return await sheet.answer_disconnect(turn, word)
     return await _answer_change(turn, question, word)
 
 

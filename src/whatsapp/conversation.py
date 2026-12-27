@@ -21,7 +21,6 @@ Yosan never starts a chat (W1).
 
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
-from bot import replies
 from bot.report_lines import report_lines_in, too_long_line
 from whatsapp import (
     assets,
@@ -45,13 +44,14 @@ from whatsapp.help_list import help_text
 from whatsapp.holding_drafts import AssetTurn
 from whatsapp.rating_line import with_rating_line
 from whatsapp.reply import Reply, with_what_is_owed
-from whatsapp.words import Typed, Word, read_word
+from whatsapp.web_link import signin_link
+from whatsapp.words import Typed, Word, read_open_word
 
 
 async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> Reply:
     # A photo's caption is the entry it belongs to, never a word, as on Telegram: read as a
     # word, a receipt captioned "simpan" saved the older draft and was dropped (bug 131).
-    typed = None if message.has_media else read_word(message.text)
+    typed = None if message.has_media else read_open_word(message.text, context.is_assets_open)
     ratings.forget_unless_rating(context, message)
     answered = await _answer_to_a_question(context, typed, sender)
     if answered is not None:
@@ -213,19 +213,10 @@ async def _word(
     if word in draft_editing.DRAFT_WORDS:
         return await draft_editing.answer_draft_word(context, user_id, word, voice, key)
     if word is Word.WEB:
-        return await _signin_link(context, user_id, voice)
+        return await signin_link(context, user_id, voice)
     if word is Word.NOT_ME:
         return await not_me.answer_not_me(context, user_id, voice)
     command = await commands.answer_command(context, user_id, word, voice)
     if command is not None:
         return command
     return [help_text(voice, context.is_reports_on, context.is_assets_open)]
-
-
-async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
-    """The same one-time link and code as Telegram's /web (D30, D77, D118), for anyone let in.
-    The code is a message of its own: WhatsApp has no copy button and copies whole messages,
-    and one of the two passed on alone signs nobody in."""
-    link = await context.client.signin_link(user_id)
-    address = replies.signin_address(context.web_url, link)
-    return [voice.own.signin_link.format(link=address, web=voice.word(Word.WEB)), link.code]

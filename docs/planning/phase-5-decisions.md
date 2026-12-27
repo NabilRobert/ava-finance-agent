@@ -4808,6 +4808,40 @@ uses Telegram's rules: the person's own numbers, a warning, the typed word, 3 da
 - *Refusing them, as WhatsApp did.* The person has to type the message again.
 - *Letting "1" and "2" change a card without "ubah".* A bare number is an amount or an answer.
 
+## D120: the Google Sheet on WhatsApp shows, updates and disconnects; the web connects it (settled 2026-12-27)
+
+**Why.** Someone with only WhatsApp could connect a sheet on the web, but the chat could not
+show it, stop it, or say that Yosan had lost it.
+
+**The words.** "sheet" shows the link and the last update, or why Yosan stopped. "perbarui
+sheet" updates it now, or tries a lost or paused one again. "sheet mati" disconnects it after
+one "ya", as "aset mati" does for assets. They use Telegram's routes and texts. The three
+lines that say "tap 🔁" name a word instead.
+
+- **Connecting stays on the web.** The walkthrough needs its buttons and pictures, and the
+  sheet's notice is accepted there too.
+- **The link opens the sheet page.** The page comes from a fixed list in the code (`WebPage`).
+  The web needed no change: it opens only its own pages, and it already kept the page in the
+  address while the person types the code.
+- **One switch.** The words follow `BOT_ASSETS_OPEN`. While it is off, `/sheet` says it isn't
+  on WhatsApp yet and "sheet" is read as any message, as before.
+- **Paused by the admin (D102).** The person can look and disconnect, but not update.
+- **A lost sheet is told with the next reply,** once per loss, marked in the column the bot
+  already used. While assets are closed it waits, since its words would not work.
+
+**Not on WhatsApp.** The sheet's language, replacing it, and the Catatan tabs' switch are on
+the web's sheet page. Disconnecting ends Catatan too, as on Telegram.
+
+**Found on the way.** An asset question stayed open when settings or a report answered the
+next message, so a later "ya" could still switch assets on. Any message closes it now.
+
+**Alternatives considered.**
+- *The walkthrough in the chat.* Four steps with pictures, already on the web.
+- *Naming the page in the message instead of linking to it.* One more step to get lost in.
+- *Putting the page's address in the link's token.* An address from outside could send a
+  signed-in person anywhere.
+- *A column of its own for WhatsApp's notice.* A loss is told once, whichever chat tells it.
+
 ## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
 
 **Why.** Bug 137. v1 to v8 said that after a deletion "your encryption key is destroyed, so

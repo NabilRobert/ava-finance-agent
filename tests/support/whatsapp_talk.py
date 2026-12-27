@@ -98,6 +98,7 @@ class Talk:
     newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
     owners: RecordedOwners = field(default_factory=RecordedOwners)
     service_app: FastAPI | None = None  # the service itself, to run its lifespan; None: not kept
+    ava_app: FastAPI | None = None  # Ava itself, to give it a fake Google; None: not kept
 
     async def post(self, event: WahaEvent) -> httpx.Response:
         body = json.dumps(event).encode()
@@ -167,4 +168,4 @@ async def talk(
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts, newcomers, owners, service_app)
+            yield Talk(service, ava, waha, alerts, newcomers, owners, service_app, ava_app)

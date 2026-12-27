@@ -13,6 +13,7 @@ from typing import Literal, NotRequired, TypedDict
 import httpx
 
 from ava_client import AvaClient
+from ava_client.holdings import ChoiceChannel
 
 # The words Ava's sheet enums send (ava.content.sheet_tables, ava.sheet.connect and
 # ava.sheet.retry), and the languages a notice comes in.
@@ -181,8 +182,11 @@ def _with_status[AnswerT: Answered](answer: AnswerT, http_status: int) -> Answer
 
 
 class Sheet:
-    def __init__(self, client: AvaClient) -> None:
+    """`channel` is the chat a switch is recorded as coming from."""
+
+    def __init__(self, client: AvaClient, channel: ChoiceChannel = "bot") -> None:
         self._client = client
+        self._channel: ChoiceChannel = channel
 
     async def _call(
         self,
@@ -206,7 +210,7 @@ class Sheet:
         body: dict[str, object] = {
             "is_on": is_on,
             "notice_version": notice_version,
-            "channel": "bot",
+            "channel": self._channel,
         }
         response = await self._call("POST", f"/v1/people/{user_id}/sheet/choice", body)
         return _with_status(response.json(), response.status_code)
@@ -223,7 +227,7 @@ class Sheet:
         body: dict[str, object] = {
             "is_on": is_on,
             "notice_version": notice_version,
-            "channel": "bot",
+            "channel": self._channel,
         }
         response = await self._call("POST", f"/v1/people/{user_id}/sheet/entries", body)
         return _with_status(response.json(), response.status_code)

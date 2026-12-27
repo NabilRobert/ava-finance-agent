@@ -217,7 +217,7 @@ them, it reports what it finds.
 | Connect from another device | Connect Telegram's link for a computer without the app (D104, bug 113): a QR code, Copy link, Telegram Web, and `/start connect_<token>` to send by hand, folded behind "No Telegram on this device?" so the way out stays on screen (bug 115) | `web/src/components/signin/ConnectElsewhere.vue`, `src/bot/handlers.py: on_start` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
-| Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
+| Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once (on Telegram at once, on WhatsApp with their next reply, D120), and waits for 🔁 Coba lagi or "perbarui sheet" | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
 | Catatan tabs | A connected sheet's Catatan (the person's entries, this year and last, newest first) and Per bulan (spending, income and the difference by month, as formulas over Catatan), switched on apart from the sheet under their own notice, at most 10 switches an hour per person | `src/ava/api/sheet_entries.py`, `src/ava/sheet/render/entries.py`, `src/ava/sheet/render/monthly.py` |
 | Entry source | Where an entry was written, `telegram`, `web` or `whatsapp`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
@@ -376,7 +376,7 @@ them, it reports what it finds.
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 5-minute link a chat sends on `/web` (Telegram) or "web" (WhatsApp, D118), with a 6-digit code; it signs that person in on the web app. On WhatsApp the code is a message of its own, so holding it copies only the code. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `src/whatsapp/conversation.py: _signin_link`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
+| Sign-in link | A one-time, 5-minute link a chat sends on `/web` (Telegram) or "web" (WhatsApp, D118), with a 6-digit code; it signs that person in on the web app. On WhatsApp the code is a message of its own, so holding it copies only the code. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `src/whatsapp/web_link.py: signin_link`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
 | Only way in (D118) | WhatsApp for someone with no Telegram and no email: Yosan refuses to disconnect it, and Account offers "Change number" instead | `src/ava/whatsapp/confirm.py: connection_of`, `web/src/components/account/WhatsAppRow.vue` |
 | WhatsApp notice on Telegram (bug 138d) | A WhatsApp connected or replaced on an account with Telegram, told there at once. Its "Not me" disconnects that WhatsApp (named by its connection moment, so an old button spares a newer one) and ends every session | `src/ava/whatsapp/owner_telegram.py`, `src/whatsapp/owner_notice.py`, `src/bot/signin.py` |
 | Email notice (bug 138b) | An email added or changed on the web, told like a password change: at once on Telegram, with the next reply on WhatsApp. Its "Not me" removes the email and its password and ends every session | `src/ava/signin/email_notices.py`, `src/web/signin_notice.py`, `src/whatsapp/not_me.py` |
@@ -455,7 +455,8 @@ them, it reports what it finds.
   and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
   `src/ava/sheet/queue.py`; the debounce is migration 0038's `mark_sheet_due`. The
   sheet's colours come from `web/scripts/make_themes.py` (`render/sheet_colours.json`).
-  The bot's sheet messages are `src/bot/sheet_lines.py`, and the connect walkthrough's
+  The bot's sheet messages are `src/bot/sheet_lines.py`, WhatsApp's own are
+  `src/whatsapp/sheet_lines.py`, and the connect walkthrough's
   words are `src/bot/sheet_walk_lines.py` on Telegram and `sheet.walk` in
   `web/src/i18n/*/sheet.ts` on the web (the sheet page's own lines are `sheet.page`;
   keep the two the same; which step fixes which
@@ -781,6 +782,8 @@ them, it reports what it finds.
 - **Change what WhatsApp says about a web sign-in, or how long "bukan saya" answers it:**
   `new_sign_in` and `signed_out_everywhere` in `src/whatsapp/lines.py`, one per language;
   `NOT_ME_QUESTION_SECONDS` in `src/whatsapp/not_me_questions.py` (D117).
+- **Let a chat's sign-in link open another web page:** add it to `WebPage` in
+  `src/bot/replies.py`. A link's page never comes from a message or an address (D120).
 - **Change what "web" says on WhatsApp:** `signin_link` in `src/whatsapp/lines.py`; how long
   the link lives is `SIGNIN_LIFETIME` in `src/ava/signin/web_signin.py`, and the lines name
   the 5 minutes too.

@@ -80,7 +80,18 @@ class SwitchOffQuestion:
     step: OffStep
 
 
-type AssetQuestion = SwitchOnQuestion | SpendOrHoldQuestion | ChangeQuestion | SwitchOffQuestion
+@dataclass(frozen=True)
+class DisconnectSheetQuestion:
+    """ "sheet mati" was sent: "ya" disconnects the Google Sheet (sheet.py, D120)."""
+
+
+type AssetQuestion = (
+    SwitchOnQuestion
+    | SpendOrHoldQuestion
+    | ChangeQuestion
+    | SwitchOffQuestion
+    | DisconnectSheetQuestion
+)
 
 
 @dataclass(frozen=True)

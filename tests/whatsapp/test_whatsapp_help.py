@@ -14,7 +14,6 @@ from whatsapp.context import Voice
 from whatsapp.help_lines import HELP_LINES, HelpGroup
 from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.help_list import HELP_GROUPS, help_text
-from whatsapp.lines import ID as OWN_ID
 from whatsapp.newcomer_guide import reminder_text
 from whatsapp.words import WORDS, Word, read_word
 
@@ -81,7 +80,7 @@ def test_a_slash_command_or_a_question_mark_is_help_and_names_no_language(text: 
         ("/summary on", Word.SUMMARY_ON),
         ("/new", Word.NEW_TOPIC),
         ("/aset", Word.ASSETS),
-        ("/sheet", Word.NOT_ON_WHATSAPP),
+        ("/sheet", Word.SHEET),
         ("/new@yosan_bot", Word.NEW_TOPIC),  # Telegram's group form names the bot
         ("/summary@yosan_bot off", Word.SUMMARY_OFF),
         ("/new please", Word.NEW_TOPIC),  # as Telegram, what follows a command is ignored
@@ -122,13 +121,6 @@ async def test_an_unknown_command_or_lapor_while_reports_are_off_gets_help_never
         [heard] = await chat.say(lid, text)
     assert heard.startswith(HELP_ID.heading)
     assert await _thread_rows(databases) == 0
-
-
-async def test_sheet_says_it_comes_to_whatsapp_later(databases: Databases) -> None:
-    _, lid = await connected_person(databases.app)
-    async with talk(databases.app) as chat:
-        heard = await chat.say(lid, "/sheet")
-    assert heard == [OWN_ID.not_on_whatsapp]
 
 
 @pytest.mark.parametrize("text", ["topik baru", "/new"])

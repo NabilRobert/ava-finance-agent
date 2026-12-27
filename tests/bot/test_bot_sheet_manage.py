@@ -24,6 +24,7 @@ from ..support.bot_sheet_talk import (
     NEW_SHEET_ID,
     button,
     connected,
+    last_markup,
     sheet_talk,
     walk_to_link,
 )
@@ -93,7 +94,7 @@ async def test_a_paused_sheet_has_coba_lagi_for_refresh_and_an_old_refresh_says_
     assert EN.paused in talk.seen()[-1]
     assert not any(data.startswith("shref") for data in buttons)
     assert "shrty" in buttons
-    assert answered[-1].text == EN.paused
+    assert (answered[-1].text, answered[-1].show_alert) == (EN.paused, True)
 
 
 async def test_coba_lagi_on_a_paused_sheet_brings_it_back(
@@ -111,6 +112,16 @@ async def test_coba_lagi_on_a_sheet_google_still_refuses_says_so(
     sheets.fail_on("batch_update", SheetsErrorKind.REJECTED)
     await talk.person.tap("shrty")
     assert talk.seen()[-1] == EN.still_paused
+
+
+async def test_coba_lagi_on_a_sheet_still_unshared_offers_it_again(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await _paused_card(talk, sheets)
+    sheets.sheets[SHEET_ID].shared_as = None
+    await talk.person.tap("shrty")
+    assert talk.seen()[-1] == EN.lost_not_found
+    assert last_markup(talk) is not None  # its own 🔁, not only the older card's
 
 
 async def test_bahasa_sheet_sets_the_sheets_language(

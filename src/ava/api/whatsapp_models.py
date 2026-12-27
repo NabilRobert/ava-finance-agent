@@ -173,6 +173,7 @@ class ToldNotices(BaseModel):
     signed_in_at: datetime | None  # the time "since" told of; None when none was
     # The holdings deletion reminded of, by its time (D119); None when none was.
     holdings_delete_after: datetime | None
+    lost_sheet_at: datetime | None  # the lost sheet told of (D120); None when none was
     terms_version: int | None  # the changed terms told of; None when none were
 
 
@@ -193,6 +194,9 @@ class WhatsAppNoticesResponse(BaseModel):
     email_set_at: datetime | None
     # The day their holdings are deleted, when that is a day away (D119); None otherwise.
     holdings_deleted_on: date | None
+    # When Yosan lost their Google Sheet (D120); None when no loss is owed.
+    lost_sheet_at: datetime | None
+    lost_sheet_reason: str | None  # "not_found" or "forbidden"; None when none is owed
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.
