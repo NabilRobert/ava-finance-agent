@@ -23,7 +23,15 @@ const { turns, isBusy, isLoading, problem, load, send, retry, saved, discarded, 
 )
 const log = ref<HTMLElement | null>(null)
 const composer = ref<InstanceType<typeof AskComposer> | null>(null)
-const suggestions = computed(() => [t('ask.suggestions.biggest'), t('ask.suggestions.compare')])
+// The chips after an answer: the quick questions code answers with no model (D125; the
+// bots' are in ask/quick_questions.py, with the same questions), then a comparison for
+// the agent. Each chip shows a short label and asks its whole question.
+const suggestions = computed(() => [
+  { label: t('ask.suggestions.thisMonth'), question: t('ask.quickQuestions.thisMonth') },
+  { label: t('ask.suggestions.left'), question: t('ask.quickQuestions.left') },
+  { label: t('ask.suggestions.byCategory'), question: t('ask.quickQuestions.byCategory') },
+  { label: t('ask.suggestions.compare'), question: t('ask.suggestions.compare') },
+])
 const history = computed(() => historyByDay(turns.value))
 let stopFollowing = (): void => undefined
 
@@ -112,11 +120,11 @@ watch(
         <div v-if="turns.length && !isBusy" class="flex gap-2 overflow-x-auto max-md:flex-nowrap md:flex-wrap">
           <button
             v-for="suggestion in suggestions"
-            :key="suggestion"
+            :key="suggestion.label"
             class="h-9 shrink-0 rounded-xl border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
-            @click="send(suggestion, [])"
+            @click="send(suggestion.question, [])"
           >
-            {{ suggestion }}
+            {{ suggestion.label }}
           </button>
           <button
             class="h-9 shrink-0 rounded-xl border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
