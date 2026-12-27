@@ -94,7 +94,8 @@ def test_each_language_names_the_changes_and_links_the_terms(language: Language)
     assert "{" not in text  # every slot filled
     bullet = "・" if language == "ja" else "•"  # ja also uses ・ inside a line
     changes = [line for line in text.splitlines() if line.startswith(bullet)]
-    assert len(changes) == 5  # v8's four, never sent (D106), and v9's backups (D121)
+    # v8's four, never sent (D106), then v9's backups and the assets notice (D121)
+    assert len(changes) == 6
 
 
 # The words of the bullet v9 adds (D121): backups may keep a copy for up to 7 days.
@@ -108,6 +109,21 @@ BACKUP_BULLET: dict[Language, str] = {
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_each_language_tells_of_the_backup_correction(language: Language) -> None:
     assert BACKUP_BULLET[language] in notice_text(language, DEFAULT_WEB_URL)
+
+
+# Someone on assets who only uses Telegram never sees What's new, so the chat says it too.
+ADMIN_PAGE_BULLET: dict[Language, str] = {
+    "id": "pertanyaan dan jawabannya tampil di halaman admin",
+    "en": "the question and its answer show on the admin page",
+    "ja": "その質問と回答は管理画面に表示されます",
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_language_tells_that_asset_questions_show_on_the_admin_page(
+    language: Language,
+) -> None:
+    assert ADMIN_PAGE_BULLET[language] in notice_text(language, DEFAULT_WEB_URL)
 
 
 async def test_a_telegram_person_let_in_before_v9_is_owed_it_in_their_words(

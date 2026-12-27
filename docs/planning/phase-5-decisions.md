@@ -4527,15 +4527,16 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
     deleted from every copy.
   - *Assets.* v8 didn't list them. v9 names what `holdings` keeps when assets are on: name,
     kind (own kinds included), amounts and history, the person's note, and purchase price,
-    date and yearly growth if filled in. The assets notice (v1) leaves out the note; that
-    is logged, and the notice is unchanged. v9 doesn't repeat the notice's "the operator
+    date and yearly growth if filled in. The assets notice v1 leaves out the note;
+    v2, below, names it. v9 doesn't repeat the notice's "the operator
     never sees" line, which bug 142 found untrue for Ask exchanges about assets.
 - **Nobody is asked again.** No new data, recipient, operator or country, so
   `needs_acceptance=False` (D49): `CURRENT_VERSION` is 9, `REQUIRED_VERSION` stays 5.
   Newcomers on every channel accept 9.
 - **Told once (D106).** `terms_changed/v9.*.md` repeats v8's four points, since v8's notice
-  was never sent, and adds the backup point; it calls them the main changes, not all of them. Someone told v8, or who accepted v8, is owed
-  v9's notice. Only the operator runs `ava-bot tell-terms`. The web's What's new gets a
+  was never sent, and adds two: backups, and that asset questions show on the admin page
+  (someone on assets who only uses Telegram never sees What's new). It calls them the main
+  changes, not all of them. Someone told v8, or who accepted v8, is owed v9's notice. Only the operator runs `ava-bot tell-terms`. The web's What's new gets a
   "Terms, version 9" entry (release `2026-12-27`), and its summary card (`SUMMARY_VERSION`)
   is v8's, which says nothing about backups.
 - **The same claim elsewhere,** corrected: the comments in `crypto.py`, `deletion/owners.py`,
@@ -4559,7 +4560,7 @@ keeps a readable copy, for the operator, until it is removed on its seventh day.
   (`telemetry.py`), logs name error types only, holding drafts never reach the thread, and
   the admin's request details read entry tables only. People already on stay on, unasked:
   the switch reads the newest choice, not its version; only switching on again needs v2.
-  They hear of it in What's new (release `2026-12-27`). The web's Assets page said "Only you
+  They hear of it in What's new (release `2026-12-27`) and the chat notice. The web's Assets page said "Only you
   see your holdings"; it now says only you can open them.
 
 **Rejected.** Making backups unreadable after a deletion (a key per owner kept outside the
