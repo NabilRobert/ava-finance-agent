@@ -5025,9 +5025,11 @@ here.
 showed that sending one rates it, except a line in help.
 
 **What changed.**
-- **One line, last in the reply:** "Jawabannya membantu? Balas 👍 atau 👎"
-  (`src/whatsapp/rating_line.py`). Under the first answer of the person's day only, and not
-  once they rated an answer that day. Under every answer it would be noise (D117).
+- **One line, last in the reply:** "Jawabannya membantu? Kirim 👍 atau 👎"
+  (`src/whatsapp/rating_line.py`). It says "send", not "reply": a thumb sent as a reply that
+  quotes the answer rates nothing (bug 140).
+- **Once a day:** under the first answer of the person's day only, and not once they rated an
+  answer that day. Under every answer it would be noise (D117).
 - **Their day,** as for their entries: `POST /v1/whatsapp/people` now also answers `today`,
   the date in the person's time zone. The service asks it for every message already, so
   there is no extra call.

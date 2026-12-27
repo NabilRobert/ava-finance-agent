@@ -12,6 +12,7 @@ from sqlalchemy import select, update
 from ava.content.cache_tables import answer_cache
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import idempotency_keys, users
+from bot.language import Language
 from bot.lines_id import ID as BOT_ID
 from whatsapp.rating_line import RATING_LINES
 
@@ -153,3 +154,10 @@ async def test_the_line_is_never_kept_with_the_answer(databases: Databases) -> N
         ]
     assert any(ANSWER in row for row in kept)
     assert not any(LINE in row for row in kept)
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+def test_the_line_never_asks_for_a_reply(language: Language) -> None:
+    """A thumb sent as WhatsApp's own "reply" quotes the answer, and rates nothing (bug 140)."""
+    asks_to_reply = ("balas", "reply", "返信")
+    assert not any(word in RATING_LINES[language].casefold() for word in asks_to_reply)

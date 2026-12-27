@@ -208,7 +208,7 @@ flowchart LR
    IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
    nothing to rate, it gets the fixed reply for a message with no words.
    **The day's first answer says so** (`rating_line.py: with_rating_line`, D128): "Jawabannya
-   membantu? Balas 👍 atau 👎" is its last paragraph. `is_worth_rating` leaves it out under
+   membantu? Kirim 👍 atau 👎" is its last paragraph. `is_worth_rating` leaves it out under
    small talk, a refusal, an answer with the ⚠️ warning and one sent before. The day is the
    person's own, which Ava sends as `today` with every lookup of the chat's person.
 9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among

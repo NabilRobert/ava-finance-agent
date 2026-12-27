@@ -23,10 +23,11 @@ from bot.people import keep_newest
 
 MAX_PEOPLE: Final = 2000  # as many as ChatState remembers of everything else
 
+# "Send", never "reply": a thumb sent as a reply quoting the answer rates nothing (bug 140).
 RATING_LINES: Final[dict[Language, str]] = {
-    "en": "Was this answer helpful? Reply 👍 or 👎",
-    "id": "Jawabannya membantu? Balas 👍 atau 👎",
-    "ja": "この回答は役に立ちましたか？👍 か 👎 で返信してください",
+    "en": "Was this answer helpful? Send 👍 or 👎",
+    "id": "Jawabannya membantu? Kirim 👍 atau 👎",
+    "ja": "この回答は役に立ちましたか？👍 か 👎 を送ってください",
 }
 
 
