@@ -31,11 +31,24 @@ flowchart LR
    text)`. Ava returns the plain link as `chat_link` in `GET /v1/people/{id}/whatsapp` and in
    `GET /v1/whatsapp/chat`, which is about no one; the web passes that on publicly as
    `GET /api/whatsapp/chat` (`src/web/routes/whatsapp.py: read_chat`, cached 5 minutes).
-   `web/src/lib/whatsapp.ts: useWhatsAppGreeting` reads it and adds the page's greeting
+   `web/src/lib/whatsapp.ts: useWhatsAppLinks` reads it and adds the page's greeting
    (`withTypedText`) for `components/signin/ChatOnWhatsApp.vue`, on the sign-in page's
    first screen and the public About. Account's row shows Open chat once connected; the
    bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
    greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
+   **Disconnecting and changing number** (D118). Account's row disconnects it
+   (`src/ava/whatsapp/confirm.py: disconnect`), unless the person has no Telegram: then Ava
+   answers 409 and the row offers Change number. A new code goes from the new phone, whose
+   "YA" only holds the move (`confirm_connect` returns `MoveHeld`, the chat hears
+   `move_held`); the WhatsApp connected now sends the same code, and `move.py: finish_move`
+   lets the new number take over (bug 138). The row says so while `is_move_waiting`.
+   Someone with Telegram is told there at once of every WhatsApp connected or replaced
+   (`connecting.py: _connected` → `owner_notice.py: TelegramOwnerNotice`, bug 138d); its
+   "Not me" (`bot/signin.py: on_not_me_whatsapp`) disconnects that WhatsApp
+   (`ava/whatsapp/owner_telegram.py: disconnect_after_not_me`) and ends every session.
+   An account with a WhatsApp gets no Connect Telegram token either
+   (`ava/signin/chat_connect.py: create_connect_token`, bug 138c), since a Telegram would
+   end the old number's say-so.
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once: `_reply_to` marks it seen before
@@ -83,7 +96,11 @@ flowchart LR
    connect instead, and a code Ava still holds for the chat wins over signing up. The admin
    hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
-   summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
+   summary switch do (`commands.py`).
+   **The web** (D118). "web" asks Ava for the same one-time link and code as Telegram's
+   `/web` (`conversation.py: _signin_link` → `POST /v1/people/{id}/signin-links`) and sends
+   two messages: the link, then the code alone, so holding the second copies just the code.
+   Spending the link queues the sign-in notice (`src/ava/api/signin.py: redeem_signin_link`).
    **The first setup** (D110). After "setuju" opens the account, `first_setup.start_setup`
    adds the language question to the "accepted" message and keeps a `SetupQuestion` in
    `ChatState.setting_up`. `handle` passes the next messages to `first_setup.reply_in_setup`
@@ -126,9 +143,14 @@ flowchart LR
    (`POST .../notices/told`). A reply that can't be sent leaves them for the next one (bug
    139). The message is answered first and the notices are shown above the
    answer; a notice the answer already says (the paused line) is left out. **"bukan saya"**
-   answers the password and sign-in notices for a day (`not_me.py: answer_not_me`,
-   `not_me_questions.py: NotMeQuestions`): it signs every browser out, and removes the
-   password too when a password notice is open. It closes only once Ava has acted, so
+   answers the email, password and sign-in notices for a day (`not_me.py: answer_not_me`,
+   `not_me_questions.py: NotMeQuestions`): it signs every browser out, removes the
+   password too when a password notice is open, and the email with its password when an
+   email notice is (bug 138b). With several open it does the strongest and says what it did.
+   With none open (a restart or a day forgets the question) it signs nobody out and says
+   no notice is waiting, then how to act on the web: "Sign out on every device", and
+   "Remove" beside an email they don't know (`not_me.py: nothing_waiting`, bug 143). It
+   never says nothing happened, since the notice may well have been sent. It closes only once Ava has acted, so
    WAHA's retry after a failure still works.
 6. **The message itself.** A message over Ava's 4,096 characters is told it's too long
    (`conversation.py: _too_long`). Otherwise a typed word (`ya`, `ubah`, `batal`, `web`,
@@ -175,7 +197,7 @@ flowchart LR
    (`gateway.py: IncomingMessage.request_key`, a hash of the message id per request kind),
    so Ava answers a retried message with its first answer and no model runs twice.
    "topik baru" or "/new" starts a new topic (`commands.py: start_new_topic`), as /new.
-   While Ava writes, the chat shows "typing…" (`typing_sign.py: typing_in`, D116): WAHA's
+   While Ava writes, the chat shows WhatsApp's three moving dots (`typing_sign.py: typing_in`, D116): WAHA's
    `startTyping`, renewed every 10 seconds, then `stopTyping` once the answer is ready. Each
    call is tried once and given 2 seconds; a failure loses the sign, never the answer.
    **👍 or 👎** as the whole message right after an answer rates it, in any skin tone

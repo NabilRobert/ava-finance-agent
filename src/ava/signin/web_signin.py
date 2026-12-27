@@ -1,4 +1,5 @@
-"""Sign-in links for the web app, sent by the bot on /web (D30, amended in 2.2).
+"""Sign-in links for the web app, sent on /web in Telegram (D30, amended in 2.2) and on
+"web" in WhatsApp (D118).
 
 A link sent to the person's own chat proves they own that account. Since 2.2 the link
 has two halves: the token after `#signin=` and a 6-digit code shown under the link in

@@ -20,13 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
 from ava.database.owner_scope import scope_to
-from ava.entries.categories import remembered_category, words_of
+from ava.entries.categories import Entry as CategoryEntry
+from ava.entries.categories import category_without_model
 from ava.entries.custom_categories import choices_for
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
-from ava.parsing.message import Direction, read_category
+from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 from ava.request.gates import Admission
 from ava.request.owners import owner_of
 
@@ -109,6 +110,7 @@ class DraftRow:
     occurred_time: time | None  # None on drafts from before migration 0028
     source: ChatChannel | None  # where it was written (D63); None: not said
     changes: StoredChanges | None = None  # None until the person changes something
+    is_category_guessed: bool = False  # the model's guess: kept, it is learned (D123)
 
     @classmethod
     def of(cls, row: RowMapping) -> "DraftRow":
@@ -126,6 +128,7 @@ class DraftRow:
             occurred_time=row["occurred_time"],
             source=row["source"],
             changes=row["changes"],
+            is_category_guessed=row.get("is_category_guessed", False),
         )
 
 
@@ -241,16 +244,16 @@ async def _refiled(
     connection: AsyncConnection, admission: Admission, draft: DraftRow, change: DraftChange
 ) -> DraftChange:
     """A flipped direction takes a category of its own side, unless the change names one:
-    the owner's taught words, else the word lists (no model: the person is waiting)."""
+    the owner's taught words, own categories, else the word lists (no model: the person is
+    waiting)."""
     current = _with_changes(draft)
     if change.direction is None or change.direction == current.direction:
         return change
     if change.category is not None:
         return change
-    words = words_of(change.transaction_name or current.transaction_name)
-    owner = owner_of(admission)
-    taught = await remembered_category(connection, owner, words, change.direction)
-    category = taught or read_category(words, Direction(change.direction.value))
+    name = change.transaction_name or current.transaction_name
+    entry = CategoryEntry(owner_of(admission), name, change.direction)
+    category = await category_without_model(connection, entry) or DEFAULT_SPENDING_CATEGORY
     return replace(change, category=category)
 
 

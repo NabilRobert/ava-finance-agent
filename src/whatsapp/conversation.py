@@ -19,8 +19,6 @@
 Yosan never starts a chat (W1).
 """
 
-import httpx
-
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
@@ -60,9 +58,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
         return Reply(await _not_connected(context, message, sender, typed, person.get("status")))
-    voice = voice_for(
-        person.get("language"), bool(person["has_web_link"]), bool(person["has_email"])
-    )
+    voice = voice_for(person.get("language"))
     if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
         return Reply([] if person["status"] == "declined" else [voice.bot.still_waiting])
     user_id = str(person["user_id"])
@@ -123,7 +119,8 @@ async def _answer_to_a_question(
     if shown is None:
         return None
     # "setuju" too, so a chat that sent a code never opens a second account (bug hunt 112).
-    connected = await connecting.confirm_held_claim(context, sender)
+    assert typed is not None  # _accepting gives an agreement only for a typed word
+    connected = await connecting.confirm_held_claim(context, sender, Voice(typed.language))
     if connected is not None:
         return connected
     return await signing_up.accept(context, sender, shown)
@@ -153,7 +150,7 @@ async def _not_connected(
     if status == "declined":
         return []
     if typed is not None and typed.word in (Word.YES, Word.AGREE):
-        connected = await connecting.confirm_held_claim(context, sender)
+        connected = await connecting.confirm_held_claim(context, sender, Voice(typed.language))
         if connected is not None:
             return connected
     if not context.limits.strangers.may_reply(sender.whatsapp_id):
@@ -270,21 +267,17 @@ async def _word(
     if word in draft_editing.DRAFT_WORDS:
         return await draft_editing.answer_draft_word(context, user_id, word, voice, key)
     if word is Word.WEB:
-        return [await _signin_link(context, user_id, voice)]
+        return await _signin_link(context, user_id, voice)
     if word is Word.NOT_ME:
         return await not_me.answer_not_me(context, user_id, voice)
     command = await commands.answer_command(context, user_id, word, voice)
     return command if command is not None else [help_text(voice, context.is_reports_on)]
 
 
-async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
-    """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only
-    for people with Telegram, so a WhatsApp-only person with an email is pointed to the
-    web's email sign-in (D87), and one without is told links come through Telegram."""
-    if not voice.has_web_link and voice.has_email:
-        return voice.own.web_by_email.format(url=context.web_url)
-    try:
-        link = await context.client.signin_link(user_id)
-    except httpx.HTTPStatusError:
-        return voice.own.web_needs_telegram
-    return replies.signin_link(context.web_url, link, voice.bot)  # the link and its code
+async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    """The same one-time link and code as Telegram's /web (D30, D77, D118), for anyone let in.
+    The code is a message of its own: WhatsApp has no copy button and copies whole messages,
+    and one of the two passed on alone signs nobody in."""
+    link = await context.client.signin_link(user_id)
+    address = replies.signin_address(context.web_url, link)
+    return [voice.own.signin_link.format(link=address, web=voice.word(Word.WEB)), link.code]

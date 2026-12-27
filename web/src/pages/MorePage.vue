@@ -12,7 +12,7 @@ import { assetsState, fetchWorth } from '@/lib/assets'
 import { formatMoney } from '@/lib/money'
 import { MORE, listedFor } from '@/lib/pages'
 import { useToast } from '@/lib/toast'
-import { handle } from '@/lib/person'
+import { CONNECTED_THROUGH, handle, mainChat } from '@/lib/person'
 import { session, signOut } from '@/lib/session'
 import { openWhatsNew } from '@/lib/whatsNew'
 import type { Approvals } from '@/lib/types'
@@ -57,10 +57,16 @@ function businessesNote(): string {
   return pending ? t('more.businessesNote', { name: first.name, n: pending }) : first.name
 }
 
+// The @handle, or the chat they came through; nothing for an email account with neither.
+function accountNote(): string {
+  const chat = mainChat(session.me)
+  return handle(session.me?.username) ?? (chat ? t(CONNECTED_THROUGH[chat]) : '')
+}
+
 function noteFor(name: string): string {
   const fixed = FIXED_NOTES[name]
   if (fixed) return t(fixed)
-  if (name === 'account') return handle(session.me?.username) ?? t('shell.telegram')
+  if (name === 'account') return accountNote()
   if (name === 'admin') return t('more.adminNote', { n: waitingCount.value })
   if (name === 'assets') return netWorth.value
   return name === 'businesses' ? businessesNote() : ''

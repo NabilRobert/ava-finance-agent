@@ -1,0 +1,168 @@
+"""The starter word lists (D123): data files read into one phrase-to-category map, and the
+matching that finds a listed phrase in an entry's name, in Indonesian, English and Japanese.
+
+Every name here is made up for the test.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from ava.parsing import category_words, starter_words
+from ava.parsing.holding_words import HOLDING_KINDS, PLAIN_HOLDING_KINDS
+from ava.parsing.keywords import COMMAND_WORDS, DEFAULT_SPENDING_CATEGORY, SPENDING_CATEGORIES
+from ava.parsing.name_matching import fold_name, head_of, phrase_in_name
+from ava.parsing.starter_words import (
+    ALL_STARTER_PHRASES,
+    STARTER_PHRASES,
+    load_starter_phrases,
+    starter_category,
+)
+
+WORDS_FOLDER = Path(category_words.__file__).parent
+MAX_LINES_PER_FILE = 300  # the repo's file size limit holds for data too
+
+
+def test_every_word_file_names_a_known_category_and_language() -> None:
+    files = sorted(WORDS_FOLDER.glob("*/*.txt"))
+    categories = {category.lower() for category in SPENDING_CATEGORIES}
+    assert files
+    for file in files:
+        assert file.parent.name in starter_words.WORD_FOLDERS, file
+        assert file.stem in categories, file
+
+
+def test_no_word_file_passes_the_size_limit() -> None:
+    for file in WORDS_FOLDER.glob("*/*.txt"):
+        assert len(file.read_text("utf-8").splitlines()) <= MAX_LINES_PER_FILE, file
+
+
+def test_no_phrase_is_listed_twice() -> None:
+    seen: dict[str, Path] = {}
+    for file in sorted(WORDS_FOLDER.glob("*/*.txt")):
+        for line in file.read_text("utf-8").splitlines():
+            phrase = fold_name(line)
+            if not phrase or phrase.startswith("#"):
+                continue
+            assert phrase not in seen, f"{phrase!r} is in {seen.get(phrase)} and {file}"
+            seen[phrase] = file
+
+
+def test_a_phrase_under_two_categories_stops_loading(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _File:
+        def __init__(self, text: str) -> None:
+            self.text = text
+
+        def read_text(self, _encoding: str) -> str:
+            return self.text
+
+    files = [("Makan", _File("kopi\n")), ("Hiburan", _File("kopi\n"))]
+    monkeypatch.setattr(starter_words, "_category_files", lambda: files)
+    with pytest.raises(ValueError, match="'kopi' is listed under both Makan and Hiburan"):
+        load_starter_phrases()
+
+
+def test_the_lists_hold_no_command_word() -> None:
+    assert COMMAND_WORDS.isdisjoint(STARTER_PHRASES)
+
+
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("nasi goreng", "Makan"),
+        ("grab bike ke kantor", "Transport"),
+        ("water bill", "Tagihan"),
+        ("cough medicine", "Kesehatan"),
+        ("zakat fitrah", DEFAULT_SPENDING_CATEGORY),
+        ("ラーメン", "Makan"),
+        ("家賃", "Tagihan"),
+    ],
+)
+def test_a_listed_phrase_places_the_name(name: str, category: str) -> None:
+    assert starter_category(name) == category
+
+
+def test_a_name_with_no_listed_phrase_is_not_placed() -> None:
+    assert starter_category("avengers doomsday") is None
+
+
+def test_lainnya_is_placed_by_its_own_words_not_by_default() -> None:
+    assert starter_category("potong rambut") == DEFAULT_SPENDING_CATEGORY
+
+
+def test_a_word_that_means_two_things_is_left_out() -> None:
+    assert starter_category("gas") is None
+    assert starter_category("gas elpiji") == "Belanja"
+
+
+def test_the_longest_phrase_wins() -> None:
+    assert starter_category("sabun cuci mobil") == "Belanja"  # "sabun cuci" over "mobil"
+    assert starter_category("tol tiket konser") == "Hiburan"  # not "tol", though it's first
+    assert starter_category("コンビニ弁当") == "Makan"
+
+
+def test_of_two_phrases_as_long_the_first_in_the_name_wins() -> None:
+    assert starter_category("teh tol") == "Makan"
+    assert starter_category("tol teh") == "Transport"
+
+
+def test_latin_phrases_match_whole_words_only() -> None:
+    assert starter_category("kosmetik") == "Belanja"  # not "kos", a room's rent
+    assert phrase_in_name("kosmetik", frozenset({"kos"})) is None
+
+
+def test_digits_may_touch_a_word() -> None:
+    assert starter_category("pertamax92") == "Transport"
+
+
+def test_a_plural_finds_its_listed_word() -> None:
+    assert starter_category("painkillers") == "Kesehatan"
+    assert starter_category("lunches") == "Makan"
+
+
+def test_a_two_letter_word_is_found_too() -> None:
+    assert starter_category("rs siloam") == "Kesehatan"
+
+
+# The last is LUNCH in full-width letters.
+@pytest.mark.parametrize("name", ["ランチ", "らんち", "ﾗﾝﾁ", "\uff2c\uff35\uff2e\uff23\uff28"])
+def test_widths_case_and_hiragana_are_read_alike(name: str) -> None:
+    assert starter_category(name) == "Makan"
+
+
+def test_japanese_is_found_inside_a_longer_name() -> None:
+    assert starter_category("会社の近くでラーメン大盛り") == "Makan"
+
+
+def test_the_thing_before_a_place_word_decides() -> None:
+    assert starter_category("taksi ke rumah sakit") == "Transport"
+    assert starter_category("coffee at the gas station") == "Makan"
+
+
+def test_the_thing_after_japanese_no_decides() -> None:
+    assert starter_category("映画館のポップコーン") == "Makan"
+    assert starter_category("ガソリンスタンドのコーヒー") == "Makan"  # the shorter phrase
+    assert starter_category("病院の駐車場") == "Transport"
+
+
+def test_the_whole_name_decides_when_its_head_names_nothing() -> None:
+    assert starter_category("gas for the scooter") == "Transport"
+
+
+def test_a_name_starting_with_a_place_word_has_no_head() -> None:
+    assert head_of("di indomaret") is None
+    assert head_of("のり弁") is None
+
+
+# Spending words before D123 too, so a person's own kind named like one was already hidden.
+SPENDING_BEFORE_THE_LISTS = {"motor", "mobil", "cicilan"}
+
+
+def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
+    """An own kind named like a spending word is dropped by the holdings reader (K9b), so
+    a phrase such as "kpr" or "kartu kredit" would stop someone's own "KPR" being read."""
+    holding_words: set[str] = set()
+    for _, _, words in (*HOLDING_KINDS, *PLAIN_HOLDING_KINDS):
+        holding_words.update(fold_name(word) for word in words)
+    clashes = holding_words & set(ALL_STARTER_PHRASES)
+    assert clashes <= SPENDING_BEFORE_THE_LISTS

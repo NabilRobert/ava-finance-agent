@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The /web link's page (D77, boards LinkCode, LinkCodeWrong, LinkGone): the link from the
-// bot only opens this page, and the person signs in by typing the code the chat shows under
-// the link. Opening the page spends nothing (a link preview opens it too); a wrong code
-// costs one try, and a link that is used, expired or out of tries shows LinkGone with the
-// way to a new one. The code's length, the link's minutes and the tries come from the
+// chat, Telegram or WhatsApp (D118), only opens this page, and the person signs in by typing
+// the code the chat sends with it. Opening the page spends nothing (a link preview opens it
+// too); a wrong code costs one try, and a link that is used, expired or out of tries shows
+// LinkGone with the way to a new one. The code's length, the link's minutes and the tries come from the
 // server's preview, never from this page.
 // Opened while signed in, the page first says whose session it would replace and whose it
 // opens, and keeping the current sign-in is the main button (bug 120): a link and code
@@ -11,11 +11,12 @@
 // The code then waits for the switch button instead of signing in as the last box fills,
 // and Enter in the boxes does nothing (evidence 105): only a press of the switch button
 // switches, so that button is not the form's submit button while signed in.
-import { ArrowRight, Clock, Mail, Send } from 'lucide-vue-next'
+import { ArrowRight, Clock, Mail, MessageCircle, Send } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, loginWithLink, previewLink, type LinkPreview } from '@/lib/api'
 import { handle, nameWithHandle } from '@/lib/person'
+import { useWhatsAppLinks } from '@/lib/whatsapp'
 import BusyLabel from '../ui/BusyLabel.vue'
 import CodeInput from '../ui/CodeInput.vue'
 import FieldProblem from '../ui/FieldProblem.vue'
@@ -44,6 +45,7 @@ const code = ref('')
 const triesLeft = ref<number | null>(null) // set only after a wrong code, for its warning
 const isSigningIn = ref(false)
 const codeBoxes = ref<InstanceType<typeof CodeInput> | null>(null)
+const { signIn: whatsappSignIn } = useWhatsAppLinks() // a dead link doesn't say which chat it came from
 const bot = computed(() => handle(props.botUsername) ?? t('signin.botFallback'))
 const switchWarning = computed(() => {
   const other = nameWithHandle(whose.value?.display_name, whose.value?.username) ?? t('signin.anotherAccount')
@@ -103,7 +105,7 @@ async function signIn(): Promise<void> {
   <WelcomeLayout v-if="isGone" compact :kicker="$t('signin.linkKicker')" :head="$t('signin.linkGoneHead')">
     <div class="flex flex-col gap-3.5" data-test="link-gone">
       <GateNote kind="gone" :text="$t('signin.linkUsed')" />
-      <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('signin.linkAgain', { bot }) }}</p>
+      <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('signin.linkAgain') }}</p>
       <a
         v-if="botUsername"
         :href="`https://t.me/${botUsername}`"
@@ -112,6 +114,16 @@ async function signIn(): Promise<void> {
         rel="noopener"
       >
         <Send class="size-5" aria-hidden="true" />{{ $t('signin.openBot', { bot }) }}
+      </a>
+      <a
+        v-if="whatsappSignIn"
+        :href="whatsappSignIn"
+        class="btn btn-quiet no-underline"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-test="link-again-whatsapp"
+      >
+        <MessageCircle class="size-5" aria-hidden="true" />{{ $t('whatsapp.chat.getLink') }}
       </a>
       <button type="button" class="flex w-fit items-center gap-2 text-[15px] text-plum-ink" @click="emit('leave')">
         <Mail class="size-4" aria-hidden="true" />{{ $t(isSignedIn ? 'signin.keepSession' : 'signin.otherWay') }}

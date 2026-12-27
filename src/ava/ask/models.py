@@ -1,6 +1,6 @@
-"""Builds the answer model and the embedder from settings (D15).
+"""Builds the answer model from settings (D15).
 
-Both talk to an OpenAI-compatible endpoint: SumoPod for gpt-5.4-mini, or
+It talks to an OpenAI-compatible endpoint: SumoPod for gpt-5.4-mini, or
 Ollama locally for the benchmark's comparison. A model missing from the price
 list is refused at start-up, so the spending cap can never undercount.
 """
@@ -10,7 +10,6 @@ from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from ava.ask.answer import AskServices
-from ava.ask.help_index import OpenAICompatibleEmbedder
 from ava.ask.judge import Judging, ModelJudge
 from ava.ask.load_shedding import LoadSettings, LoadShedder
 from ava.ask.mcp_tools import gateway_toolset
@@ -36,11 +35,10 @@ def _model_settings(settings: AvaSettings) -> OpenAIChatModelSettings:
 
 
 def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
-    for model in (settings.answer_model, settings.embedding_model):
-        if model not in MICROUSD_PER_INPUT_TOKEN:
-            raise ValueError(
-                f"{model} has no price in src/ava/limits/pricing.py: add it before using it"
-            )
+    if settings.answer_model not in MICROUSD_PER_INPUT_TOKEN:
+        raise ValueError(
+            f"{settings.answer_model} has no price in src/ava/limits/pricing.py: add it first"
+        )
     api_key = settings.model_api_key or NO_KEY
     client = AsyncOpenAI(
         base_url=settings.model_base_url, api_key=api_key, max_retries=MODEL_CLIENT_RETRIES
@@ -58,10 +56,6 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
             settings.judge_sample_rate,
         ),
         model_name=settings.answer_model,
-        embedder=OpenAICompatibleEmbedder(
-            settings.embedding_url(), api_key, settings.embedding_model
-        ),
-        embedding_model=settings.embedding_model,
         caller_key=caller_key,
         monthly_budget_usd=settings.monthly_budget_usd,
         toolset=(

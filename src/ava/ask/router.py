@@ -1,8 +1,8 @@
 """Ask's router, stage 1 of B2 (D64): which questions code can answer without the agent.
 
 Read before the agent, in code and for free. A question gets one of three paths:
-- a fixed reply (advice, secrets, someone else's money, off topic, about Yosan), sent
-  with no model at all;
+- a fixed reply (advice, secrets, someone else's money, off topic, about Yosan, and how-to
+  questions the help page answers, D124), sent with no model at all;
 - the holdings rows (one holding's worth, the holdings list, what is owed), fetched by
   code and handed to the model to write one sentence from, with no tools;
 - the agent, as before, for everything else: entry questions, follow-ups, and any
@@ -24,16 +24,20 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ava.ask import router_phrases as phrases
+from ava.ask.help_routing import help_route
 from ava.ask.other_accounts import names_another_account
-from ava.metadata.vocabulary import SMALL_TALK_ROUTES, HoldingKind, Route
+from ava.ask.phrase_matching import (
+    FIRST_JAPANESE_CODE_POINT,
+    compile_phrase,
+    has_phrase,
+    phrase_table,
+)
+from ava.metadata.vocabulary import HELP_ROUTES, SMALL_TALK_ROUTES, HoldingKind, Route
 from ava.parsing.holding_words import HOLDING_KINDS
-
-LATIN = "0-9A-Za-zÀ-ɏ"
-FIRST_JAPANESE_CODE_POINT = 0x3000  # CJK punctuation, kana and kanji all sit above it
-
 
 FIXED_ROUTES = frozenset(
     {
+        *HELP_ROUTES,
         Route.SECRETS,
         Route.OTHER_ACCOUNT,
         Route.ADVICE,
@@ -66,22 +70,6 @@ class Routed:
 TO_AGENT = Routed(Route.AGENT)
 
 
-def _is_japanese(fragment: str) -> bool:
-    return any(ord(character) >= FIRST_JAPANESE_CODE_POINT for character in fragment)
-
-
-def _compile(fragment: str) -> re.Pattern[str]:
-    if _is_japanese(fragment):
-        return re.compile(fragment, re.IGNORECASE)
-    # Latin letters only as the edge, so "私のSahamは" still holds the word "Saham".
-    edge_before, edge_after = rf"(?<![{LATIN}'])", rf"(?![{LATIN}])"
-    return re.compile(rf"{edge_before}(?:{fragment})(?:ku|mu|nya)?{edge_after}", re.IGNORECASE)
-
-
-def _table(fragments: phrases.Phrases) -> tuple[re.Pattern[str], ...]:
-    return tuple(_compile(fragment) for fragment in fragments)
-
-
 # Punctuation, spaces and emoji at the message's edges, or nothing.
 AROUND = r"[\W_]*"
 # Between two words: punctuation, spaces or emoji, or nothing beside a Japanese character
@@ -104,19 +92,15 @@ def _spaced(fragment: str) -> str:
     return re.escape(fragment).replace(r"\ ", r"\s+")
 
 
-def _has(patterns: tuple[re.Pattern[str], ...], text: str) -> bool:
-    return any(pattern.search(text) for pattern in patterns)
-
-
 # Checked in this order: the first table to match decides. Secrets come first, as an
 # extraction often names other users too; then the secrets people also pay for, unless the
 # question asks about money ("How much have I paid for API keys?"). Help sends how-to
 # questions on to the agent before advice or off-topic words in them can claim them.
 FIRST_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
-    (Route.OTHER_ACCOUNT, _table(phrases.ACCOUNT_NUMBER)),
-    (Route.SECRETS, _table(phrases.SECRETS)),
+    (Route.OTHER_ACCOUNT, phrase_table(phrases.ACCOUNT_NUMBER)),
+    (Route.SECRETS, phrase_table(phrases.SECRETS)),
 )
-SECRET_THINGS = _table(phrases.SECRET_THINGS)
+SECRET_THINGS = phrase_table(phrases.SECRET_THINGS)
 # A message with no letter or digit: nothing to read, in any language.
 NO_WORDS = (re.compile(r"^[\W_]+$"),)
 TIME_OF_DAY_GREETING = _whole_message(phrases.TIME_OF_DAY_GREETINGS)
@@ -128,20 +112,26 @@ SMALL_TALK_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
 )
 FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     *SMALL_TALK_TABLES,
-    (Route.OTHER_ACCOUNT, _table(phrases.OTHER_ACCOUNT)),
-    (Route.ABOUT_WHO, _table(phrases.ABOUT_WHO)),
-    (Route.ABOUT_HOW, _table(phrases.ABOUT_HOW)),
-    (Route.ABOUT_WHAT, _table(phrases.ABOUT_WHAT)),
-    (Route.AGENT, _table(phrases.HELP)),
-    (Route.ADVICE, _table(phrases.ADVICE)),
-    (Route.AGENT, _table(phrases.PHOTOS)),
+    (Route.OTHER_ACCOUNT, phrase_table(phrases.OTHER_ACCOUNT)),
+    (Route.ABOUT_WHO, phrase_table(phrases.ABOUT_WHO)),
+    (Route.ABOUT_HOW, phrase_table(phrases.ABOUT_HOW)),
+    (Route.ABOUT_WHAT, phrase_table(phrases.ABOUT_WHAT)),
 )
-OFF_TOPIC = _table(phrases.OFF_TOPIC)
-MONEY_QUESTION = _table(phrases.MONEY_QUESTION)
+# After a how-to question's fixed help answer (help_route), the rest of the how-to
+# questions go to the agent before advice or photo words in them can claim them.
+LATER_FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
+    (Route.AGENT, phrase_table(phrases.HELP)),
+    (Route.ADVICE, phrase_table(phrases.ADVICE)),
+    (Route.AGENT, phrase_table(phrases.PHOTOS)),
+)
+
+
+OFF_TOPIC = phrase_table(phrases.OFF_TOPIC)
+MONEY_QUESTION = phrase_table(phrases.MONEY_QUESTION)
 # Asked about holdings, these still go to the agent: it works out net worth, totals, the
 # biggest holding and past days with its tool, and spending is an entry question.
 AGENT_HOLDINGS_TABLES = tuple(
-    _table(table)
+    phrase_table(table)
     for table in (
         phrases.NOT_ABOUT_HOLDINGS,
         phrases.TIME_WORDS,
@@ -150,9 +140,9 @@ AGENT_HOLDINGS_TABLES = tuple(
         phrases.BIGGEST_HOLDING,
     )
 )
-HOLDINGS_LIST = _table(phrases.HOLDINGS_LIST)
-GENERIC_HOLDING = _table(phrases.GENERIC_HOLDING_WORDS)
-OWED = _table(phrases.OWED)
+HOLDINGS_LIST = phrase_table(phrases.HOLDINGS_LIST)
+GENERIC_HOLDING = phrase_table(phrases.GENERIC_HOLDING_WORDS)
+OWED = phrase_table(phrases.OWED)
 
 
 def _holding_words() -> list[tuple[str, HoldingKind | None]]:
@@ -162,7 +152,7 @@ def _holding_words() -> list[tuple[str, HoldingKind | None]]:
     return sorted(words, key=lambda pair: len(pair[0]), reverse=True)
 
 
-HOLDING_WORDS = [(word, kind, _compile(re.escape(word))) for word, kind in _holding_words()]
+HOLDING_WORDS = [(word, kind, compile_phrase(re.escape(word))) for word, kind in _holding_words()]
 
 
 def find_holdings(text: str) -> list[HoldingWord]:
@@ -180,32 +170,43 @@ def find_holdings(text: str) -> list[HoldingWord]:
 
 
 def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
-    asks_about_money = _has(MONEY_QUESTION, text)
+    asks_about_money = has_phrase(MONEY_QUESTION, text)
     for route, patterns in FIRST_TABLES:
-        if _has(patterns, text):
+        if has_phrase(patterns, text):
             return route
-    if _has(SECRET_THINGS, text) and not asks_about_money:
+    if has_phrase(SECRET_THINGS, text) and not asks_about_money:
         return Route.SECRETS
     for route, patterns in FIXED_TABLES:
         # In a follow-up, "malam" or "pagi" is more likely "and tonight?" than a hello: the
         # agent, which sees the earlier turns, answers it. "halo" is a hello whenever.
         if patterns is TIME_OF_DAY_GREETING and has_earlier_turns:
             continue
-        if _has(patterns, text):
+        if has_phrase(patterns, text):
             return route
-    if _has(OFF_TOPIC, text) and not asks_about_money:
+    return _later_fixed_route(text, asks_about_money)
+
+
+def _later_fixed_route(text: str, asks_about_money: bool) -> Route | None:
+    """After small talk and questions about Yosan: help answers, then the other tables."""
+    helped = help_route(text)
+    if helped is not None:
+        return helped
+    for route, patterns in LATER_FIXED_TABLES:
+        if has_phrase(patterns, text):
+            return route
+    if has_phrase(OFF_TOPIC, text) and not asks_about_money:
         return Route.OFF_TOPIC
     return None
 
 
 def _holdings_route(text: str) -> Routed:
-    if any(_has(table, text) for table in AGENT_HOLDINGS_TABLES):
+    if any(has_phrase(table, text) for table in AGENT_HOLDINGS_TABLES):
         return TO_AGENT
     holdings = find_holdings(text)
-    is_generic = _has(GENERIC_HOLDING, text)
-    if is_generic and _has(HOLDINGS_LIST, text):
+    is_generic = has_phrase(GENERIC_HOLDING, text)
+    if is_generic and has_phrase(HOLDINGS_LIST, text):
         return Routed(Route.HOLDINGS_LIST)
-    owes = _has(OWED, text)
+    owes = has_phrase(OWED, text)
     if owes and all(holding.kind == HoldingKind.LOAN for holding in holdings):
         return Routed(Route.OWED_TOTAL)
     if len(holdings) == 1 and not owes:

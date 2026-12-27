@@ -1,0 +1,43 @@
+tagihan
+listrik
+token listrik
+token pln
+pdam
+air pdam
+wifi
+internet
+pulsa
+kuota
+paket data
+paket internet
+kos
+kost
+kosan
+bayar kos
+sewa
+sewa rumah
+kontrakan
+ngontrak
+cicilan
+angsuran
+kredit motor
+kredit mobil
+bpjs
+asuransi
+premi asuransi
+pajak
+pajak motor
+pajak mobil
+pbb
+stnk
+iuran
+iuran rt
+iuran sampah
+uang sampah
+iuran keamanan
+ipl
+tagihan kartu kredit
+tv kabel
+telepon rumah
+# Left out alone: "paylater", "kpr", "kartu kredit" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

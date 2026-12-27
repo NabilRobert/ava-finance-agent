@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from ava.ids import uuid7
-from ava.limits.pricing import ANSWER_MODEL, EMBEDDING_MODEL, estimate_cost_microusd
+from ava.limits.pricing import ANSWER_MODEL, estimate_cost_microusd
 from ava.metadata.records import FeedbackRecord, RequestRecord, StepRecord
 from ava.metadata.vocabulary import (
     DocumentType,
@@ -153,8 +153,8 @@ def _ask(run: Run, timeout_rate: float) -> tuple[RequestStatus, bool]:
     if not run.add(StepKind.FIND_ENTRIES, run.latency_ms(60), retrieval_error):
         return RequestStatus.FAILED, False
     if run.chance(0.5):
-        question_embedding = ModelUse(EMBEDDING_MODEL, run.rng.randint(10, 60))
-        run.add(StepKind.SEARCH_HELP, run.latency_ms(80), usage=question_embedding)
+        # Reading the whole help page (D124): no model call, so no usage.
+        run.add(StepKind.SEARCH_HELP, run.latency_ms(5))
     if not _generate_with_retries(run, timeout_rate):
         return RequestStatus.FAILED, False
     grounding_error = ErrorType.UNGROUNDED if run.chance(UNGROUNDED_RATE) else None

@@ -21,7 +21,7 @@ class NumberRowsJson(TypedDict):
 
 # Ava's RekeyOutcome, by name.
 RekeyOutcomeName = Literal["rekeyed", "no_lid", "taken", "shared_lid", "lookup_failed"]
-ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "blocked"]
+ClaimStatusName = Literal["ask", "unknown", "taken", "no_lid", "moved", "blocked"]
 SignUpStatusName = Literal["joined", "known", "taken", "no_lid", "blocked"]
 
 
@@ -63,6 +63,10 @@ class WhatsAppConnectionJson(TypedDict):
     is_on: bool
     chat_link: str | None  # wa.me/<number> with nothing typed; None while WhatsApp is off
     connected_at: str | None  # ISO time; None while no WhatsApp is connected
+    is_only_way_in: bool  # connected, with no Telegram and no email: can't be disconnected
+    is_only_chat: bool  # connected, with no Telegram: it only moves, never disconnects (bug 138)
+    is_move_waiting: bool  # a new chat said YA: the WhatsApp connected now has to send the code
+    operator_contact: str | None  # whom to ask after losing the old number; None: not set
 
 
 class ClaimJson(AnsweredJson):
@@ -72,12 +76,23 @@ class ClaimJson(AnsweredJson):
     account: str | None  # the masked account when status is ask; None otherwise
 
 
+class OwnerTelegramJson(TypedDict):
+    """Where the owner is told that this WhatsApp joined (Ava's OwnerTelegramResponse)."""
+
+    telegram_user_id: int
+    language: str | None  # None: the person never chose one
+    connection_mark: int  # this connection, for the notice's "Not me" button (bug 138d)
+
+
 class ConfirmationJson(AnsweredJson):
     """The chat is connected to the account that made the code (Ava's ConfirmationResponse)."""
 
-    status: Literal["connected"]
+    # move_held: the account's WhatsApp has to send the same code first (bug 138)
+    status: Literal["connected", "move_held"]
     user_id: str
+    operator_contact: str | None  # move_held only: whom to ask after losing the old number
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
+    owner_telegram: OwnerTelegramJson | None  # told there at once; None: held, or none
 
 
 class UnconnectedChatJson(TypedDict):
@@ -106,8 +121,7 @@ class ChatPersonJson(TypedDict):
     needs_agreement: bool  # a newer agreement is owed: shown and accepted in the chat
     needs_terms: bool  # only WhatsApp's clauses are owed (D90)
     language: str | None  # the one they chose, else Telegram's; None when unknown
-    has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
-    has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
+    has_telegram: bool  # their notices go there at once, so none wait for WhatsApp (D118)
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: CurrencyName  # shown by the settings word (D113)
     time_zone: TimeZoneName | None  # its setup code; None for a zone the setup doesn't offer
@@ -259,4 +273,10 @@ class WhatsApp:
         """ "Not me" to a password notice (D92): every web session ends and the password is
         removed; the email stays."""
         response = await self._client.call("POST", f"/v1/people/{user_id}/password/not-me")
+        response.raise_for_status()
+
+    async def remove_email_after_not_me(self, user_id: str) -> None:
+        """ "Not me" to an email notice (bug 138b): the email and its password are removed
+        and every web session ends."""
+        response = await self._client.call("POST", f"/v1/people/{user_id}/email/not-me")
         response.raise_for_status()

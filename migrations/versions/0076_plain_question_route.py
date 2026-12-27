@@ -4,14 +4,15 @@ which questions code answered; it still counts towards the day's questions. The 
 text with a CHECK listing its values, so the new value replaces that constraint, as 0071
 did for refusal reasons.
 
-Revises 0072, the head on main. Migrations 0073 and 0074 (feat/whatsapp-assets) and 0075
-(feat/less-ai) land before this branch does; when they are merged in, this revises the
-last of them, and lists any route 0075 adds.
+Revises 0075 (D124), which widened the same CHECK with four help routes: they are listed
+here too, or this would refuse them. A migration is a snapshot, so the list is written out
+rather than read from 0075 or the Route enum; tests/repo/test_every_route_is_stored.py
+fails if a route is missing.
 
 Written by hand.
 
 Revision ID: 0076
-Revises: 0072
+Revises: 0075
 """
 
 from collections.abc import Sequence
@@ -19,14 +20,14 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "0076"
-down_revision: str | None = "0072"
+down_revision: str | None = "0075"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 ROUTES_BEFORE = (
     "agent", "secrets", "other_account", "advice", "off_topic", "about_what", "about_how",
     "about_who", "holding_value", "holdings_list", "owed_total", "greeting", "thanks",
-    "no_words",
+    "no_words", "help_delete", "help_receipt", "help_currency", "help_budget",
 )  # fmt: skip
 ROUTES_AFTER = (*ROUTES_BEFORE, "plain_question")
 

@@ -1,0 +1,46 @@
+taxi
+cab
+ride
+ride hailing
+petrol
+fuel
+gasoline
+diesel
+gas station
+refuel
+parking
+parking fee
+toll
+toll road
+train
+train ticket
+subway
+metro
+bus fare
+bus ticket
+fare
+commute
+flight
+plane ticket
+airfare
+air ticket
+airport transfer
+ferry
+boat ticket
+car service
+car repair
+car wash
+oil change
+tyre
+tire
+bike repair
+bicycle
+bike
+scooter
+motorcycle
+car rental
+rental car
+transportation
+travel card
+# Left out alone: "car", "motorbike" can also be a person's own kind of holding (D61), which a
+# spending word would hide from the holdings reader. Longer phrases settle it.

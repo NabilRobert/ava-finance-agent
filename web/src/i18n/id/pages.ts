@@ -144,7 +144,7 @@ export default {
     },
     table: { entry: 'Catatan', date: 'Tanggal', amount: 'Jumlah' }, // a list of entries in an answer
     history: 'Riwayat',
-    historyEmpty: 'Pertanyaan dan catatanmu muncul di sini, juga yang dari Telegram.',
+    historyEmpty: 'Pertanyaan dan catatanmu muncul di sini, juga yang dari chat.',
     today: 'Hari ini',
     yesterday: 'Kemarin',
     via: { telegram: 'lewat Telegram', whatsapp: 'lewat WhatsApp' },
@@ -257,6 +257,8 @@ export default {
     summary: 'Ringkasan harian',
     summaryNote:
       'Di Telegram: pengeluaran, pemasukan, dan kategori terbesarmu. Sebelum jam 12 siang berisi hari sebelumnya; mulai jam 12, hari ini sejauh ini.',
+    summaryNoteWhatsApp:
+      'Di WhatsApp: pengeluaran, pemasukan, dan kategori terbesarmu kemarin, bersama pesan pertamamu hari itu.',
     summaryTime: 'Jam',
     summaryStates: { on: 'Nyala', off: 'Mati' },
     summaryPreview: 'Lihat contoh hari ini',

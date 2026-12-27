@@ -75,6 +75,7 @@ at each step.
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
+| [Less AI](guide/less-ai.md) | Categories from about 1,280 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
@@ -171,7 +172,7 @@ them, it reports what it finds.
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
 | First setup on WhatsApp (D110) | After "setuju", three numbered questions (language, home currency, then time zone), each saved at once, then a welcome; "nanti" or "batal" keeps the defaults | `src/whatsapp/first_setup.py`, `src/whatsapp/setup_lines.py` |
 | Settings word (D113) | "pengaturan" on WhatsApp: the first setup's three questions again, each with its value now; "lewati" keeps one, "batal" leaves, and nothing is saved until the last answer | `src/whatsapp/settings_change.py`, `src/whatsapp/settings_lines.py` |
-| Typing sign (D116) | "typing…" in a WhatsApp chat while Ask writes an answer, from the question until the answer is ready; decoration, so a failed or slow WAHA call drops the sign and never delays the answer | `src/whatsapp/typing_sign.py`, `src/whatsapp/waha.py: start_typing` |
+| Typing sign (D116) | WhatsApp's three moving dots in the chat while Ask writes an answer, from the question until the answer is ready; decoration, so a failed or slow WAHA call drops the sign and never delays the answer | `src/whatsapp/typing_sign.py`, `src/whatsapp/waha.py: start_typing` |
 | Rating on WhatsApp (D117) | 👍 or 👎 sent as the whole message right after an answer: kept as Telegram's buttons keep it, the newest one counting. The answer can be rated for an hour, or until any other message | `src/whatsapp/ratings.py`, `src/whatsapp/recent_answers.py` |
 | Replaced-draft line (D116) | On WhatsApp, the line a new draft's card (or a bare amount's name question) starts with when it takes the place of a draft Ava says is still unsaved (not saved or turned down on the web either): "Draf sebelumnya (kopi · Rp35.000) belum disimpan", and how to record it | `src/whatsapp/replaced_draft.py`, `src/whatsapp/lines.py`, `src/ava/api/chat.py: read_draft_outcome` |
 | Newcomer guide (D110) | A WhatsApp stranger's first reply: what Yosan is, the two ways in, then the agreement summary, in one message; then short reminders within the stranger's share | `src/whatsapp/newcomer_guide.py`, `src/whatsapp/newcomer_lines.py` |
@@ -289,7 +290,10 @@ them, it reports what it finds.
 | Home period | This month, last month or three months on Home, each in whole calendar months on the device's clock, so an entry dated later this month counts in it, as Catatan shows it | `web/src/lib/month.ts: periodRange` |
 | Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/insights/MonthCard.vue` |
 | What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/ui/WhatsNew.vue` |
-| Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/entries/categories.py`, `category_words` |
+| Taught word | A name, or a word of it, that the owner filed in a category: by changing a draft's category (a correction), or by keeping the model's guess (D123). It wins over the word lists and the model next time, for that owner only; corrections come before kept guesses | `src/ava/entries/taught_words.py`, `category_words` |
+| Starter lists | About 1,280 phrases in Indonesian, English, Japanese and brands that place a name in a category without the model; the longest phrase in the name wins (D123) | `src/ava/parsing/category_words/`, `src/ava/parsing/starter_words.py` |
+| Fixed help answer | A how-to question (deleting your data, a receipt, currencies, a budget) answered by a fixed line for the context, channel and language, with no model (D124) | `src/ava/ask/help_routing.py`, `src/ava/ask/help_answers.py` |
+| Kept guess | A model's category the person saved unchanged; Yosan learns the whole name, and a single word once two names agree, never Lainnya (D123) | `src/ava/entries/taught_words.py: learn_kept_guess` |
 | Liquid | What is owned that is quick to turn into cash without losing much value (D95, D108): cash, savings, bonds, e-wallets, foreign currency, gold and silver, plus own kinds switched to liquid. A new own kind named for stocks or a money-market fund starts liquid. The Assets page shows liquid and non-liquid totals, each as a share of what is owned | `src/ava/holdings/worth.py: LIQUID_KINDS, is_liquid`, `web/src/lib/holdingLines.ts: liquidParts` |
 | Own asset kind | A holding kind a person made beside the fixed 12 (D61): up to 20, each for owned or owed, with a colour and an icon; its holdings are kind `other` with `custom_kind_id`, and deleting it moves them | `src/ava/holdings/custom_holding_kinds.py`, `src/ava/holdings/kind_choice.py`, `src/ava/api/holding_kinds.py`, `src/bot/own_kinds.py` |
 | Own category | A category a person or business made beside the built-ins (D60): up to 20, capitalised, each for spending or income with a colour family and an icon; renaming or deleting one moves what was filed under it | `src/ava/entries/custom_categories.py`, `src/ava/api/categories.py`, `web/src/lib/customCategories.ts`, `src/bot/own_categories.py` |
@@ -373,7 +377,11 @@ them, it reports what it finds.
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
+| Sign-in link | A one-time, 5-minute link a chat sends on `/web` (Telegram) or "web" (WhatsApp, D118), with a 6-digit code; it signs that person in on the web app. On WhatsApp the code is a message of its own, so holding it copies only the code. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `src/whatsapp/conversation.py: _signin_link`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
+| Only way in (D118) | WhatsApp for someone with no Telegram and no email: Yosan refuses to disconnect it, and Account offers "Change number" instead | `src/ava/whatsapp/confirm.py: connection_of`, `web/src/components/account/WhatsAppRow.vue` |
+| WhatsApp notice on Telegram (bug 138d) | A WhatsApp connected or replaced on an account with Telegram, told there at once. Its "Not me" disconnects that WhatsApp (named by its connection moment, so an old button spares a newer one) and ends every session | `src/ava/whatsapp/owner_telegram.py`, `src/whatsapp/owner_notice.py`, `src/bot/signin.py` |
+| Email notice (bug 138b) | An email added or changed on the web, told like a password change: at once on Telegram, with the next reply on WhatsApp. Its "Not me" removes the email and its password and ends every session | `src/ava/signin/email_notices.py`, `src/web/signin_notice.py`, `src/whatsapp/not_me.py` |
+| Only chat, held move (bug 138) | WhatsApp for someone with no Telegram: it can't be disconnected, and a new number takes over only once the WhatsApp connected now sends the same code | `src/ava/whatsapp/move.py`, `src/ava/whatsapp/confirm.py: confirm_connect` |
 | Button data | What a Telegram button carries when tapped, at most 64 bytes: one aiogram `CallbackData` class per kind, such as `save:<draft>` | `src/bot/button_data.py` |
 | Approved router | The bot's handlers only an approved person reaches, behind one check (an inner middleware) that replies once to anyone else | `src/bot/approval.py` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
@@ -597,9 +605,11 @@ them, it reports what it finds.
   `src/ava/ask/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
   `src/ava/ask/chat.py`; how often the web asks for new ones: `POLL_INTERVAL_MS`
   in `web/src/lib/chat.ts`.
-- **Add a category or a keyword:** the word lists in `src/ava/parsing/keywords.py`
-  (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
-  web and the model all offer that list). The model's instructions and its
+- **Add a category or a keyword:** a category is `SPENDING_CATEGORIES` in
+  `src/ava/parsing/keywords.py` (the bot, the web and the model all offer that list),
+  with a word file per language in `src/ava/parsing/category_words/`; a word goes in
+  the file of its language and category (D123,
+  [Less AI](guide/less-ai.md#where-to-change-things)). The model's instructions and its
   time limit are in `src/ava/entries/categoriser.py`. How many people must agree before a
   word is shared: `MIN_PEOPLE` in `src/ava/entries/shared_words.py` (D81).
 - **Change the page size or the lookback:** `PAGE_SIZE` and `LOOKBACK` in
@@ -773,6 +783,10 @@ them, it reports what it finds.
 - **Change what WhatsApp says about a web sign-in, or how long "bukan saya" answers it:**
   `new_sign_in` and `signed_out_everywhere` in `src/whatsapp/lines.py`, one per language;
   `NOT_ME_QUESTION_SECONDS` in `src/whatsapp/not_me_questions.py` (D117).
+- **Change what "web" says on WhatsApp:** `signin_link` in `src/whatsapp/lines.py`; how long
+  the link lives is `SIGNIN_LIFETIME` in `src/ava/signin/web_signin.py`, and the lines name
+  the 5 minutes too.
+- **Change which chat the web's pages name:** `web/src/lib/person.ts: mainChat`.
 - **Change how long a WhatsApp answer can be rated:** `RECENT_ANSWER_SECONDS` in
   `src/whatsapp/recent_answers.py` (D117).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
@@ -816,8 +830,8 @@ them, it reports what it finds.
   side in `mcp_tools.py` and the gateway's allow-list in
   `ops/gateway/ava-routes.example.yaml`), its instructions
   in `ava/ask/prompts.py: SYSTEM_PROMPTS, RULES`.
-- **Change the budget or the models:** `AVA_MONTHLY_BUDGET_USD`, `AVA_ANSWER_MODEL`,
-  `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
+- **Change the budget or the model:** `AVA_MONTHLY_BUDGET_USD`, `AVA_ANSWER_MODEL` and
+  `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
   `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.
 - **Change the real runs:** the people and entries in
   `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
@@ -840,9 +854,13 @@ them, it reports what it finds.
   `src/pipeline/bigquery/settings.py`).
 - **Compare another table in both warehouses:** add it to `FINGERPRINTS`
   in `src/pipeline/bigquery/compare.py`.
-- **Change the help:** edit `src/ava/ask/help/*.md`, then run `ava index-help`.
-  Questions must be embedded by the same model as the index, so changing
-  `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
+- **Change the help:** edit `src/ava/ask/help/*.md`; the help tool reads the page whole,
+  so nothing needs rebuilding (D124). Keep each page under 4,000 characters
+  (`tests/ava/ask/test_help_tool.py`). If the change touches a fixed help answer, change its
+  sentence in `src/ava/ask/help_answers.toml` too. A new how-to topic with a fixed answer
+  needs a route (`Route` in `src/ava/metadata/vocabulary.py` and a migration widening
+  `request_routes`), its phrases (`src/ava/ask/help_phrases.py`) and a `HelpTopic`
+  (`src/ava/ask/help_routing.py`). See [Less AI](guide/less-ai.md).
 
 - **Change the cache's lifetime or what makes a question the same:**
   `CACHE_LIFETIME` and `clean_question` in `src/ava/ask/answer_cache.py`.

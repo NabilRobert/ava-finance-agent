@@ -64,6 +64,7 @@ class AvaPersonJson(TypedDict):
     chosen_language: str | None  # None until they pick one in the setup or on Account
     is_frozen: bool  # the admin froze the account at their request (D102)
     telegram_user_id: NotRequired[int | None]  # only in the answer by user id
+    has_chat: NotRequired[bool]  # Telegram or WhatsApp; only in the answer by user id
 
 
 # Who /api/me answers for: someone Ava knows, or a newcomer whose cookie is all there is.
@@ -101,6 +102,7 @@ class MeResponse(BotSettingsResponse):
     delete_after: str | None  # ISO time their asked-for deletion happens; None if none
     is_admin: bool
     has_telegram: bool
+    has_only_whatsapp: bool  # their one chat, so the page names WhatsApp, not Telegram (D118)
     reports: bool  # REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
     csrf_token: str
 
@@ -219,6 +221,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         delete_after=await _pending_deletion(request, person),
         is_admin=telegram_user_id is not None and settings.admin_telegram_id == telegram_user_id,
         has_telegram=telegram_user_id is not None,
+        has_only_whatsapp=telegram_user_id is None and person.get("has_chat", False),
         reports=settings.reports_on,
         csrf_token=request.session["csrf_token"],
         **bot.model_dump(),

@@ -39,6 +39,7 @@ class ToldNoticesJson(TypedDict):
     fix_ids: list[str]
     report_ids: list[str]
     password_changed_at: str | None  # ISO time of the change told of; None when none was
+    email_set_at: str | None  # ISO time of the email change told of; None when none was
     signed_in_at: str | None  # ISO time "since" told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
 
@@ -51,6 +52,7 @@ class WhatsAppNoticesJson(TypedDict):
     freeze_state: Literal["frozen", "unfrozen"] | None
     fixes: list[DueFixJson]
     password_changed_at: str | None  # ISO time of a password change on the web; None if none
+    email_set_at: str | None  # ISO time an email was added or changed (bug 138b); None if none
     # ISO time, on their own clock, of the first web sign-in since they were last told (D117).
     signed_in_at: str | None  # None if there was none
     report_replies: list[DueReplyJson]

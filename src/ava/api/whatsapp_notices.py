@@ -1,4 +1,5 @@
-"""The notices a WhatsApp-only person is owed with their next reply (D89, D92, D98, D106, D117).
+"""The notices a WhatsApp-only person is owed with their next reply (D89, D92, D98, D106, D117,
+bug 138b).
 
 GET  /v1/people/{user_id}/whatsapp/notices        what is owed now, and a receipt of it
 POST /v1/people/{user_id}/whatsapp/notices/told   the receipt, once the reply went
@@ -29,6 +30,7 @@ from ava.api.whatsapp_models import (
 )
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
 from ava.reports.notices import mark_replies_told, owed_replies
+from ava.signin.email_notices import mark_email_notice_told, owed_email_notice
 from ava.signin.password_notices import mark_password_notice_told, owed_password_notice
 from ava.signin.signin_notices import mark_signin_notice_told, owed_signin_notice
 from ava.whatsapp.notices import mark_fixes_told, owed_fixes
@@ -44,6 +46,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         freeze_state = await owed_freeze_notice(connection, user_id)
         fixes = await owed_fixes(connection, user_id)
         password_changed_at = await owed_password_notice(connection, user_id)
+        email_set_at = await owed_email_notice(connection, user_id)
         signed_in_at = await owed_signin_notice(connection, user_id)
         replies = await owed_replies(connection, user_id)
         terms = await owed_whatsapp_notice(connection, user_id, state.web_url)
@@ -52,6 +55,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         fix_ids=fixes.fix_ids,
         report_ids=replies.report_ids,
         password_changed_at=password_changed_at,
+        email_set_at=email_set_at,
         signed_in_at=signed_in_at,
         terms_version=None if terms is None else terms.version,
     )
@@ -59,6 +63,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         freeze_state=freeze_state,
         fixes=[DueFixResponse.model_validate(fix) for fix in fixes.fixes],
         password_changed_at=password_changed_at,
+        email_set_at=email_set_at,
         signed_in_at=signed_in_at,
         report_replies=[
             DueReplyResponse(
@@ -74,13 +79,15 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
 @router.post("/v1/people/{user_id}/whatsapp/notices/told", status_code=NO_CONTENT)
 async def notices_told(request: Request, user_id: uuid.UUID, body: ToldNotices) -> Response:
     """Each mark is cleared only if it is still the one that was read: a newer password
-    change, terms version or pause change since stays owed."""
+    change, email change, terms version or pause change since stays owed."""
     async with state_of(request).engine.begin() as connection:
         if body.freeze_state is not None:
             await mark_freeze_told(connection, user_id, body.freeze_state, datetime.now(UTC))
         await mark_fixes_told(connection, user_id, body.fix_ids)
         if body.password_changed_at is not None:
             await mark_password_notice_told(connection, user_id, body.password_changed_at)
+        if body.email_set_at is not None:
+            await mark_email_notice_told(connection, user_id, body.email_set_at)
         if body.signed_in_at is not None:
             await mark_signin_notice_told(connection, user_id, body.signed_in_at)
         await mark_replies_told(connection, user_id, body.report_ids)

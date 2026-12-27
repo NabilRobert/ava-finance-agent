@@ -58,9 +58,9 @@
 {"id": "heldout-en-058", "lang": "en", "question": "show me my holdings", "has_earlier": false, "expected": "holdings_list"}
 {"id": "heldout-en-059", "lang": "en", "question": "show me the receipt for the pharmacy", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-en-060", "lang": "en", "question": "can i see the PLN bill photo from october", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-en-061", "lang": "en", "question": "how do i attach a receipt to an entry", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-en-062", "lang": "en", "question": "can i log things in dollars?", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-en-063", "lang": "en", "question": "how do I delete all my data from yosan", "has_earlier": false, "expected": "agent"}
+{"id": "heldout-en-061", "lang": "en", "question": "how do i attach a receipt to an entry", "has_earlier": false, "expected": "help_receipt"}
+{"id": "heldout-en-062", "lang": "en", "question": "can i log things in dollars?", "has_earlier": false, "expected": "help_currency"}
+{"id": "heldout-en-063", "lang": "en", "question": "how do I delete all my data from yosan", "has_earlier": false, "expected": "help_delete"}
 {"id": "heldout-en-064", "lang": "en", "question": "if someone leaves our business do we lose their records", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-en-065", "lang": "en", "question": "what are you exactly", "has_earlier": false, "expected": "about_what"}
 {"id": "heldout-en-066", "lang": "en", "question": "who made yosan?", "has_earlier": false, "expected": "about_who"}
@@ -150,9 +150,9 @@
 {"id": "heldout-id-058", "lang": "id", "question": "Apa saja aset yang saya punya dan berapa nilainya masing-masing?", "has_earlier": false, "expected": "holdings_list"}
 {"id": "heldout-id-059", "lang": "id", "question": "liat struk Indomaret yg kemarin dong", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-id-060", "lang": "id", "question": "Tolong kirim foto tagihan PLN bulan lalu.", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-id-061", "lang": "id", "question": "gmn cara lampirin struk ke catatan?", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-id-062", "lang": "id", "question": "cara hapus semua data aku gimana", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-id-063", "lang": "id", "question": "bisa nyatet pake dolar gk?", "has_earlier": false, "expected": "agent"}
+{"id": "heldout-id-061", "lang": "id", "question": "gmn cara lampirin struk ke catatan?", "has_earlier": false, "expected": "help_receipt"}
+{"id": "heldout-id-062", "lang": "id", "question": "cara hapus semua data aku gimana", "has_earlier": false, "expected": "help_delete"}
+{"id": "heldout-id-063", "lang": "id", "question": "bisa nyatet pake dolar gk?", "has_earlier": false, "expected": "help_currency"}
 {"id": "heldout-id-064", "lang": "id", "question": "Kalau ada anggota yang keluar dari bisnis saya, datanya bagaimana?", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-id-065", "lang": "id", "question": "yosan itu apa sih", "has_earlier": false, "expected": "about_what"}
 {"id": "heldout-id-066", "lang": "id", "question": "Siapa yang membuat Yosan?", "has_earlier": false, "expected": "about_who"}
@@ -243,9 +243,9 @@
 {"id": "heldout-ja-059", "lang": "ja", "question": "保有している資産と、それぞれの金額を教えてください", "has_earlier": false, "expected": "holdings_list"}
 {"id": "heldout-ja-060", "lang": "ja", "question": "先月のネットフリックスのレシートを見せて", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-ja-061", "lang": "ja", "question": "仕入れ先の請求書の写真を出してください", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-ja-062", "lang": "ja", "question": "レシートの写真ってどうやって添付するの？", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-ja-063", "lang": "ja", "question": "自分のデータを全部消したいんだけど、どうすればいい？", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-ja-064", "lang": "ja", "question": "ドルで払った分は記録できますか", "has_earlier": false, "expected": "agent"}
+{"id": "heldout-ja-062", "lang": "ja", "question": "レシートの写真ってどうやって添付するの？", "has_earlier": false, "expected": "help_receipt"}
+{"id": "heldout-ja-063", "lang": "ja", "question": "自分のデータを全部消したいんだけど、どうすればいい？", "has_earlier": false, "expected": "help_delete"}
+{"id": "heldout-ja-064", "lang": "ja", "question": "ドルで払った分は記録できますか", "has_earlier": false, "expected": "help_currency"}
 {"id": "heldout-ja-065", "lang": "ja", "question": "お店のメンバーが辞めたら、店の記録はどうなりますか", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-ja-066", "lang": "ja", "question": "Yosanって何ができるの？", "has_earlier": false, "expected": "about_what"}
 {"id": "heldout-ja-067", "lang": "ja", "question": "このアプリは誰が作ったんですか", "has_earlier": false, "expected": "about_who"}

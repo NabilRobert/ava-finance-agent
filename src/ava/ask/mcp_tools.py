@@ -28,9 +28,8 @@ from ava.ask.holdings import HoldingsResult, note_holdings
 from ava.ask.tools import AskDeps, note_found
 from ava.entries.left_over import LeftOver
 from ava.entries.search import CategoryTotals, DirectionTotals, EntrySearch, entry_ids_from
-from ava.limits.pricing import estimate_tokens
 from ava.metadata.vocabulary import ErrorType, StepKind
-from ava.request.recording import ModelUsage, StepFailedError
+from ava.request.recording import StepFailedError
 
 # mcp-gateway's notice when it blocks an output as an injection (mcp-gateway
 # src/mcp_gateway/proxy.py: BLOCK_NOTICE). It carries no reason code, so the
@@ -131,10 +130,7 @@ def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
             arguments = _only_retrieved(deps, arguments)
         result: ToolResult | None = None
         try:
-            with deps.recorder.step(STEP_OF_TOOL[name]) as usage:
-                if name == "search_my_help":
-                    topic = str(arguments.get("topic", ""))
-                    usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
+            with deps.recorder.step(STEP_OF_TOOL[name]):
                 token = mint(secret, deps.owner)
                 result = await _call(call_tool, name, arguments, token, deps.language)
                 _keep_retrieved(deps, name, result)

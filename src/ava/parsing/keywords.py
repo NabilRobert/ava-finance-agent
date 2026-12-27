@@ -1,7 +1,7 @@
 """The word lists behind message.py, kept apart so changing a word touches no logic.
 
-Whole words only, matched on the lowered message. Per-person keywords (C3)
-arrive with the ledger in slice 2 and sit on top of these starter lists.
+Whole words only, matched on the lowered message. The category word lists are data, in
+category_words/ (starter_words.py reads them, D123).
 """
 
 import re
@@ -12,31 +12,17 @@ DEFAULT_SPENDING_CATEGORY: Final = "Lainnya"
 SALARY_CATEGORY: Final = "Gaji"
 OTHER_INCOME_CATEGORY: Final = "Pemasukan Lain"
 
-SPENDING_KEYWORDS: Final[dict[str, frozenset[str]]] = {
-    "Makan": frozenset(
-        "makan makanan sarapan minum kopi ngopi nasi bakso soto sate mie ayam roti teh jajan gorengan kerupuk "
-        "permen warteg warung gofood grabfood shopeefood".split()
-    ),
-    "Transport": frozenset(
-        "grab gojek ojol ojek taksi bensin pertamax pertalite parkir tol krl mrt lrt busway transjakarta kereta "
-        "angkot bus pesawat motor mobil".split()
-    ),
-    "Belanja": frozenset(
-        "belanja belanjaan indomaret alfamart shopee tokopedia lazada pasar supermarket baju sepatu tas laptop "
-        "beras sabun sayur".split()
-    ),
-    "Tagihan": frozenset(
-        "tagihan listrik pln pdam wifi internet indihome pulsa kuota kos kost sewa kontrakan cicilan bpjs "
-        "asuransi pajak".split()
-    ),
-    "Hiburan": frozenset(
-        "hiburan nonton bioskop netflix spotify youtube karaoke konser game liburan wisata".split()
-    ),
-    "Kesehatan": frozenset("obat dokter apotek klinik rs sakit gigi vitamin periksa".split()),
-}
-
 # Every category an entry can be in, by direction: what the person may pick on a draft (D31).
-SPENDING_CATEGORIES: Final[tuple[str, ...]] = (*SPENDING_KEYWORDS, DEFAULT_SPENDING_CATEGORY)
+# Their words are data (starter_words.py, D123); each has a word file per language.
+SPENDING_CATEGORIES: Final[tuple[str, ...]] = (
+    "Makan",
+    "Transport",
+    "Belanja",
+    "Tagihan",
+    "Hiburan",
+    "Kesehatan",
+    DEFAULT_SPENDING_CATEGORY,
+)
 INCOME_CATEGORIES: Final[tuple[str, ...]] = (SALARY_CATEGORY, OTHER_INCOME_CATEGORY)
 
 SALARY_WORDS: Final = frozenset("gaji gajian thr bonus upah honor lembur".split())

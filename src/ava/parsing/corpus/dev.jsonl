@@ -246,5 +246,5 @@
 {"text": "jual kopi 850rb masuk", "outcome": "entry", "amount": 850000, "direction": "income", "category": "Pemasukan Lain"}
 {"text": "850rb masuk", "outcome": "entry", "amount": 850000, "direction": "income", "category": "Pemasukan Lain"}
 {"text": "jual 3 kue 45rb", "outcome": "entry", "amount": 45000, "direction": "income", "category": "Pemasukan Lain"}
-{"text": "tiket masuk museum 50rb", "outcome": "entry", "amount": 50000, "direction": "spending", "category": "Lainnya"}
+{"text": "tiket masuk museum 50rb", "outcome": "entry", "amount": 50000, "direction": "spending", "category": "Hiburan"}
 {"text": "obat masuk angin 15rb", "outcome": "entry", "amount": 15000, "direction": "spending", "category": "Kesehatan"}

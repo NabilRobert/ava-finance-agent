@@ -1,0 +1,29 @@
+entertainment
+movie
+movie tickets
+cinema
+concert
+gig
+video game
+games
+in-game purchase
+game voucher
+game top up
+holiday
+vacation
+trip
+resort
+sightseeing
+tour
+theme park
+amusement park
+zoo
+museum ticket
+bowling
+billiards
+arcade
+streaming
+music
+festival
+party
+hobby

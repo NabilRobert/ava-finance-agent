@@ -29,7 +29,6 @@ from ava.metadata.vocabulary import OwnerKind
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
 from ...support.scripted_model import (
-    FakeEmbedder,
     found_entries,
     scripted_model,
     services_with,
@@ -49,7 +48,7 @@ async def _over_mcp(
     client_secret: bytes = SERVER_SECRET,
     server: MCPServer | None = None,
 ) -> AsyncGenerator[AskServices]:
-    server = server or build_mcp_server(databases.app, FakeEmbedder(), SERVER_SECRET)
+    server = server or build_mcp_server(databases.app, SERVER_SECRET)
     app = server.streamable_http_app()
     async with (
         server.session_manager.run(),

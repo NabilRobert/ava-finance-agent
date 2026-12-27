@@ -68,6 +68,7 @@ from ava.signin.email_accounts import (
 )
 from ava.signin.email_address import email_key
 from ava.signin.email_codes import TooManyCodes
+from ava.signin.email_notices import queue_email_notice, remove_email_after_not_me
 from ava.signin.email_sender import SendingRefused
 from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
@@ -179,6 +180,7 @@ async def add_email(
             return JSONResponse({"detail": CODE_GONE}, 410)
         if not await _take_address(connection, user_id, address, now):
             raise HTTPException(status_code=409, detail=TAKEN)
+        await queue_email_notice(connection, user_id, now)  # for a WhatsApp-only person
         await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
     return EmailVerifiedResponse()
 
@@ -198,11 +200,15 @@ async def _take_address(
 async def delete_email(request: Request, user_id: uuid.UUID) -> SessionsEndedResponse:
     cut_off = session_cut_off(datetime.now(UTC))
     async with state_of(request).engine.begin() as connection:
+        # The email's row, then the person's, as password_notices.py locks them. The chat is
+        # looked for after both, so disconnecting it at the same time can't take both ways in
+        # (whatsapp/confirm.py: disconnect); a refusal puts the email back.
+        is_removed = await remove_email(connection, user_id)
+        await end_sessions(connection, user_id, cut_off)
         if not await has_chat(connection, user_id):
             raise HTTPException(status_code=409, detail=ONLY_WAY_IN)
-        if not await remove_email(connection, user_id):
+        if not is_removed:
             raise HTTPException(status_code=404, detail=NOT_ADDED)
-        await end_sessions(connection, user_id, cut_off)
     return _sessions_ended(cut_off)
 
 
@@ -229,6 +235,17 @@ async def password_not_me(request: Request, user_id: uuid.UUID) -> SessionsEnded
     account's own, so the answer needs no proof beyond being theirs."""
     async with state_of(request).engine.begin() as connection:
         cut_off = await remove_password_after_not_me(connection, user_id, datetime.now(UTC))
+    if cut_off is None:
+        raise HTTPException(status_code=404, detail=NO_PERSON)
+    return _sessions_ended(cut_off)
+
+
+@router.post("/v1/people/{user_id}/email/not-me", response_model=SessionsEndedResponse)
+async def email_not_me(request: Request, user_id: uuid.UUID) -> SessionsEndedResponse:
+    """From the bot's button or WhatsApp's typed answer to an email notice (bug 138b): as
+    password_not_me, the chat's own person needs no proof beyond being theirs."""
+    async with state_of(request).engine.begin() as connection:
+        cut_off = await remove_email_after_not_me(connection, user_id, datetime.now(UTC))
     if cut_off is None:
         raise HTTPException(status_code=404, detail=NO_PERSON)
     return _sessions_ended(cut_off)

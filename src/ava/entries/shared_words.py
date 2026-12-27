@@ -1,6 +1,8 @@
 """Category words everyone shares (D81), so categorising gets cheaper as Yosan learns.
 
 Each person teaches Yosan words by changing a draft's category (D31, `category_words`).
+Only those corrections count here: a model's guess the person kept (D123) is the model's
+word, not theirs, and three people keeping one guess would share the model's mistake.
 When 3 or more different people filed the same word under the same built-in spending
 category ("kopi" -> Makan), that word goes in `shared_category_words`, and anyone's entry
 with it gets that category without a model call (categories.py: after the person's own
@@ -23,7 +25,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import category_words, shared_category_words
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import OwnerKind, TaughtBy
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY, SPENDING_CATEGORIES
 
 MIN_PEOPLE: Final = 3  # fewer could single out one person's words
@@ -39,6 +41,7 @@ async def _agreement(connection: AsyncConnection) -> dict[str, list[tuple[str, i
         select(category_words.c.word, category_words.c.category, people)
         .where(
             category_words.c.owner_kind == OwnerKind.USER,
+            category_words.c.taught_by == TaughtBy.CORRECTION,  # never a kept guess (D123)
             category_words.c.category.in_(SHAREABLE_CATEGORIES),
         )
         .group_by(category_words.c.word, category_words.c.category)

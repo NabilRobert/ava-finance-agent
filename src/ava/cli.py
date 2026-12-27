@@ -1,7 +1,6 @@
 """The `ava` command: run the service, rebuild the help index, purge due deletions.
 
 ava serve                 # the API on 127.0.0.1:8000
-ava index-help            # re-embed the help pages (calls the embedding model)
 ava purge-deletions       # delete owners past their 3-day grace, 2 a day (owner login)
 ava purge                 # drop old drafts, idempotency keys and expired links (owner login)
 ava deletions-reapply     # after a restore: show who on the deletion list came back; --yes deletes
@@ -22,7 +21,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.app import create_app
-from ava.ask.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.ask.mcp_server import build_mcp_server
 from ava.database.engines import make_engine
 from ava.deletion.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
@@ -48,26 +46,6 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     finally:
         if provider is not None:
             provider.shutdown()  # sends the spans still waiting in the batch
-
-
-@app.command(name="index-help")
-def index_help() -> None:
-    settings = AvaSettings()
-    embedder = OpenAICompatibleEmbedder(
-        settings.embedding_url(), settings.model_api_key, settings.embedding_model
-    )
-    stored = asyncio.run(_index(settings, embedder))
-    typer.echo(f"stored {stored} help chunks")
-
-
-async def _index(settings: AvaSettings, embedder: OpenAICompatibleEmbedder) -> int:
-    engine = make_engine(settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL"))
-    try:
-        return await rebuild_help_index(
-            engine, embedder, settings.embedding_model, settings.monthly_budget_usd
-        )
-    finally:
-        await engine.dispose()
 
 
 @app.command(name="purge-deletions")
@@ -131,10 +109,7 @@ def mcp(host: str = "127.0.0.1", port: int = 8001) -> None:
     """Serve Ava's tools over MCP. Put mcp-gateway in front; it forwards `_meta` unchanged."""
     settings = AvaSettings()
     engine = make_engine(settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL"))
-    embedder = OpenAICompatibleEmbedder(
-        settings.embedding_url(), settings.model_api_key, settings.embedding_model
-    )
-    server = build_mcp_server(engine, embedder, settings.token_secret())
+    server = build_mcp_server(engine, settings.token_secret())
     uvicorn.run(server.streamable_http_app(), host=host, port=port)
 
 

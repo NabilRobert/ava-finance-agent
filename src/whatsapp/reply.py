@@ -27,7 +27,10 @@ async def with_what_is_owed(
 ) -> Reply:
     """Yesterday's summary and the notices Ava kept, above the answer."""
     summary = await _first_summary(context, person, voice)
-    owed = await due_notices.owed_notices(context, str(person["user_id"]), voice)
+    # Each notice goes to one place: with Telegram, the bot told them at once (D118).
+    is_told_there = person["has_telegram"]
+    user_id = str(person["user_id"])
+    owed = None if is_told_there else await due_notices.owed_notices(context, user_id, voice)
     if owed is None:
         return Reply(summary + answered)
     notices = due_notices.without_repeats(owed.lines, answered)
@@ -43,12 +46,5 @@ async def _first_summary(context: ChatContext, person: ChatPersonJson, voice: Vo
     if summary is None:
         return []
     await context.client.summary_sent(str(person["user_id"]), str(summary["day"]))
-    lines = replace(voice.bot, summary_footer=_summary_footer(voice))
-    return [as_whatsapp(summary_message(summary, lines))]
-
-
-def _summary_footer(voice: Voice) -> str:
-    """The Account page for someone who can reach the web; the typed word otherwise."""
-    if voice.has_web_link:
-        return voice.own.summary_footer
-    return voice.sign_up.summary_footer.format(summary_off=voice.word(Word.SUMMARY_OFF))
+    footer = voice.sign_up.summary_footer.format(summary_off=voice.word(Word.SUMMARY_OFF))
+    return [as_whatsapp(summary_message(summary, replace(voice.bot, summary_footer=footer)))]

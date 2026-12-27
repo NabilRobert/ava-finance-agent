@@ -86,7 +86,8 @@ for it. A question Yosan won't answer because of its language gets
    (`src/ava/entries/draft_changes.py: change_draft`), and the card comes back as it now reads,
    with ✅ again. ✅ then saves the changes (`confirm.py: Corrections.over`); a category
    chosen is remembered for the owner's next entries (`confirm.py: _final_category` →
-   `categories.py: remember_category`); Don't save drops the draft. The card then
+   `taught_words.py: remember_category`; a kept model guess is learned too, D123); Don't
+   save drops the draft. The card then
    keeps the same box under a new heading, "✅ Saved · 14:32" or "Not saved"
    (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on
    the draft, and ✏️ Change opens its name, amount, date and time

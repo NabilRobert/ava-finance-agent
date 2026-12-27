@@ -59,10 +59,6 @@ class AvaSettings(BaseSettings):
     # on the real runs (D15 addendum): p95 whole answer 12.5 s against 20.2 s at the default.
     # "none" is for local models on Ollama: qwen3.5:4b thinks for about a minute otherwise.
     answer_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = "minimal"
-    embedding_model: str = "text-embedding-3-small"
-    # Where embeddings come from when not from the answer model's endpoint: the benchmark
-    # answers on a local Ollama and embeds on SumoPod (Arthur, 2026-12-04). Unset, the same.
-    embedding_base_url: str | None = None
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
     # Spent as a daily slice: what's left of the month over the days left (D65, budget.py).
     monthly_budget_usd: float = 10.0
@@ -105,16 +101,13 @@ class AvaSettings(BaseSettings):
     # The deployed commit, stamped on each report (D98); the deploy sets it.
     app_version: str = Field(default="dev", validation_alias="APP_VERSION", max_length=40)
 
-    @field_validator("model_base_url", "embedding_base_url")
+    @field_validator("model_base_url")
     @classmethod
     def add_api_path(cls, url: str | None) -> str | None:
         """`https://ai.sumopod.com` and `https://ai.sumopod.com/v1` both work."""
         if url is None or urlsplit(url).path.strip("/"):
             return url
         return url.rstrip("/") + OPENAI_API_PATH
-
-    def embedding_url(self) -> str:
-        return self.embedding_base_url or self.model_base_url
 
     def require(self, value: str | None, name: str) -> str:
         if not value:

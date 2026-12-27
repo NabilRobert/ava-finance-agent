@@ -1,0 +1,59 @@
+gofood
+grabfood
+shopeefood
+mcd
+mcdonald
+mcdonalds
+kfc
+burger king
+starbucks
+kopi kenangan
+janji jiwa
+fore coffee
+point coffee
+tomoro
+chatime
+mixue
+gong cha
+hokben
+richeese
+solaria
+pizza hut
+domino's
+dominos
+sushi tei
+yoshinoya
+marugame
+gacoan
+mie gacoan
+jco
+j.co
+breadtalk
+holland bakery
+es teh indonesia
+dunkin
+a&w
+wendy's
+ubereats
+uber eats
+foodpanda
+deliveroo
+マック
+マクド
+スタバ
+ケンタ
+ミスド
+サイゼ
+サイゼリヤ
+ガスト
+吉野家
+すき家
+松屋
+ドトール
+コメダ
+タリーズ
+丸亀製麺
+くら寿司
+スシロー
+ウーバーイーツ
+出前館

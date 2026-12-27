@@ -1,8 +1,8 @@
-"""Runs a real Ava for the benchmark: `ava index-help`, then `ava serve`, as subprocesses.
+"""Runs a real Ava for the benchmark: `ava serve`, as a subprocess.
 
-They run in the folder holding .env, so Ava itself reads SUMOPOD_API_KEY for embeddings;
-every other setting comes from the environment the benchmark hands them, whose AVA_ names
-win over .env.
+It runs in the folder the benchmark names; every setting it needs comes from the
+environment the benchmark hands it, whose AVA_ names win over any .env there. Since D124
+there is no help index to build first, and nothing is embedded.
 """
 
 import asyncio
@@ -42,8 +42,7 @@ async def _wait_until_up(base_url: str) -> None:
 
 @asynccontextmanager
 async def ava_server(environment: dict[str, str], env_dir: Path) -> AsyncIterator[str]:
-    """Indexes the help, starts Ava, yields its base URL, and stops it afterwards."""
-    subprocess.run([AVA, "index-help"], env=environment, cwd=env_dir, check=True)  # noqa: S603
+    """Starts Ava, yields its base URL, and stops it afterwards."""
     port = _free_port()
     server = subprocess.Popen(  # noqa: S603 -- the venv's own command, fixed arguments
         [AVA, "serve", "--host", HOST, "--port", str(port)], env=environment, cwd=env_dir

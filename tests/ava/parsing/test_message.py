@@ -303,9 +303,14 @@ def test_no_keyword_means_lainnya() -> None:
     assert written("kado 100rb").category == "Lainnya"
 
 
-def test_the_first_keyword_in_the_message_decides_the_category() -> None:
-    assert written("parkir makan 5rb").category == "Transport"
-    assert written("makan parkir 5rb").category == "Makan"
+def test_the_longest_listed_phrase_decides_the_category() -> None:
+    assert written("parkir nasi goreng 25rb").category == "Makan"
+    assert written("makan parkir 5rb").category == "Transport"
+
+
+def test_of_two_phrases_as_long_the_first_in_the_message_decides() -> None:
+    assert written("teh tol 5rb").category == "Makan"
+    assert written("tol teh 5rb").category == "Transport"
 
 
 def test_a_keyword_must_be_a_whole_word() -> None:

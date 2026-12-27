@@ -248,7 +248,7 @@ async def _named(
     admission, reading = naming.message.admission, naming.reading
     direction = _side_of(reading, naming.message.picked)
     entry = CategoryEntry(owner_of(admission), reading.description, direction)
-    category = await choose_category(connection, recorder, entry, categorising)
+    chosen = await choose_category(connection, recorder, entry, categorising)
     occurred_on, occurred_time = await _when_named(connection, admission, waiting, reading)
     # The draft now belongs to this request, the one that made it whole: its grades follow.
     # Its `changes` held only the wait's own flags, never a change of the person's.
@@ -257,7 +257,8 @@ async def _named(
         request_id=recorder.request_id,
         transaction_name=name_from(reading.description),
         direction=direction,
-        category=category,
+        category=chosen.category,
+        is_category_guessed=chosen.is_guess,
         occurred_on=occurred_on,
         occurred_time=occurred_time,
         changes=None,
@@ -285,6 +286,7 @@ async def _store_name(connection: AsyncConnection, recorder: Recorder, named: Dr
                 transaction_name=named.transaction_name,
                 direction=named.direction,
                 category=named.category,
+                is_category_guessed=named.is_category_guessed,
                 occurred_on=named.occurred_on,
                 occurred_time=named.occurred_time,
                 changes=null(),  # SQL NULL, as on a draft nobody changed

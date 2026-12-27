@@ -1,4 +1,4 @@
-"""Who hears what on WhatsApp (D69, W6): questions answered, the web link, people not let in
+"""Who hears what on WhatsApp (D69, W6): questions answered, people not let in
 yet, and the daily summary with a WhatsApp-only person's first message of the day."""
 
 from datetime import UTC, datetime, timedelta
@@ -11,12 +11,10 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from bot import replies
 from bot.agreement import RENEWED
-from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 from ..conftest import Databases
 from ..support.scripted_model import scripted_model
-from ..support.whatsapp_fixtures import WEB_URL
 from ..support.whatsapp_people import connected_person, set_status, spent_on
 from ..support.whatsapp_talk import talk
 
@@ -34,23 +32,6 @@ async def test_a_question_is_answered_and_kept_in_the_thread_as_whatsapp(
         channels = set(await connection.scalars(select(chat_messages.c.channel)))
     assert ANSWER in answered
     assert channels == {"whatsapp"}
-
-
-async def test_web_gives_the_same_one_time_link_as_telegram(databases: Databases) -> None:
-    _, lid = await connected_person(databases.app)
-    async with talk(databases.app) as chat:
-        [link] = await chat.say(lid, "web")
-    assert f"{WEB_URL}/#signin=" in link
-    assert link.startswith(replies.LINES["id"].signin_link.split("{")[0])
-
-
-async def test_web_for_someone_without_telegram_says_where_links_come_from(
-    databases: Databases,
-) -> None:
-    _, lid = await connected_person(databases.app, telegram_user_id=None)
-    async with talk(databases.app) as chat:
-        heard = await chat.say(lid, "web")  # after yesterday's summary: their first message
-    assert heard[-1] == ID.web_needs_telegram
 
 
 async def test_someone_still_waiting_for_approval_hears_only_that(databases: Databases) -> None:

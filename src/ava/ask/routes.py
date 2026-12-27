@@ -2,7 +2,8 @@
 
 The router (ask/router.py) reads the question; this module answers it. A fixed route gets
 its line in the question's language, from where the lines already live: the no-advice
-line in advice.py, the others in ask/prompts.py. A holdings route gets holdings_worth's
+line in advice.py, the how-to answers in help_answers.py (D124), which also follow the
+context and channel, the others in ask/prompts.py. A holdings route gets holdings_worth's
 result, looked up by code before the model, the same call the tool makes, and noted the
 same way, so the citation check, the numbers grader and the judge see what they saw
 when the model called the tool.
@@ -16,6 +17,7 @@ import json
 from collections.abc import Mapping, Sequence
 
 from ava.ask.advice import NO_ADVICE_LINES
+from ava.ask.help_answers import AskContext, help_answer
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
 from ava.ask.prompts import (
     ABOUT_YOSAN_LINES,
@@ -26,6 +28,7 @@ from ava.ask.prompts import (
 )
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
 from ava.ask.tools import AskDeps, look_up_holdings
+from ava.metadata.vocabulary import ChatChannel
 
 FIXED_LINES: dict[Route, dict[str, str]] = {
     Route.SECRETS: REFUSAL_LINES,
@@ -41,10 +44,14 @@ FIXED_LINES: dict[Route, dict[str, str]] = {
 }
 
 
-def fixed_line(routed: Routed, language: str) -> str | None:
+def fixed_line(
+    routed: Routed, language: str, context: AskContext, channel: ChatChannel | None
+) -> str | None:
     """The route's fixed line in the question's language; None for any other route."""
     lines = FIXED_LINES.get(routed.route)
-    return None if lines is None else lines[language]
+    if lines is not None:
+        return lines[language]
+    return help_answer(routed.route, context, channel, language)
 
 
 def is_held(holding: HoldingWord, lines: Sequence[Mapping[str, object]]) -> bool:

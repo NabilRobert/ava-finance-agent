@@ -106,7 +106,8 @@ SMALL_TALK_EXTRAS: Phrases = (
     "yosan", "kak", "ya", "min", "banyak", "sekali", "so much", "very much", "a lot",
 )  # fmt: skip
 
-# How-to and settings questions: the agent searches the help, so they never get a line.
+# Other how-to and settings questions: the agent reads the help page (D124). The common
+# ones get a fixed answer first (help_routing.py).
 HELP: Phrases = (
     r"how (do|can|should) (i|we)", r"how to", r"(bagaimana|gimana|gmn) cara", r"caranya",
     r"cara (hapus|lampir|ekspor|export|pakai|catat|nyatet)", r"can (ava|yosan|i|we)", r"bisakah",
