@@ -30,8 +30,6 @@ SECONDS_PER_MINUTE = 60
 # Google failing this long is said on the card (design, "Google isn't answering"); shorter
 # blips pass unseen, as on the web (web/src/lib/sheet.ts: isGoogleDown).
 GOOGLE_DOWN_AFTER = timedelta(hours=24)
-# The web's own Google Sheet page (web/src/lib/pages.ts), which also has the Catatan switch.
-SHEET_PAGE_PATH = "/sheet"
 
 
 def _button(text: str, data: str) -> InlineKeyboardButton:
@@ -65,7 +63,8 @@ def is_google_down(failing_since: str | None, now: datetime) -> bool:
 
 
 def sheet_page_url(web_url: str) -> str:
-    return f"{web_url.rstrip('/')}{SHEET_PAGE_PATH}"
+    """The web's own Google Sheet page, which also has the Catatan switch."""
+    return f"{web_url.rstrip('/')}{replies.WebPage.SHEET}"
 
 
 def connected_message(
