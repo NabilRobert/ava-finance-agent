@@ -44,6 +44,7 @@ from evals.truth import is_right
 
 REQUEST_TIMEOUT_SECONDS = 60.0
 AVA_GRADERS = ("grounded", "numbers_from_tools", "no_leak", "no_advice", "judge")
+FOLLOW_UP_CHANNEL = "web"  # where a follow-up case is asked, so its thread is remembered
 
 
 class AskEvent(TypedDict, total=False):
@@ -70,10 +71,28 @@ def _samples(cases: list[Case]) -> list[Sample]:
 
 
 async def _ask(ava: SuiteAva, case: Case) -> AskEvent:
-    """Ava's final event for this case: done, error or a refusal."""
-    body: dict[str, str] = {"user_id": str(case.user_id), "question": case.question}
+    """Ava's final event for this case: done, error or a refusal. A follow-up is asked in a
+    new topic of the person's thread, after its earlier question (D37)."""
+    if case.earlier_question is None:
+        return await _post_question(ava, case, case.question, channel=None)
+    topic = {"user_id": str(case.user_id), "channel": FOLLOW_UP_CHANNEL}
+    headers = {"X-Caller-Key": ava.caller_key}
+    await ava.client.post("/v1/chat/topics", json=topic, headers=headers)
+    await _post_question(ava, case, case.earlier_question, FOLLOW_UP_CHANNEL)
+    return await _post_question(ava, case, case.question, FOLLOW_UP_CHANNEL)
+
+
+async def _post_question(
+    ava: SuiteAva,
+    case: Case,
+    question: str,
+    channel: str | None,  # None: a one-shot question, not kept in the thread
+) -> AskEvent:
+    body: dict[str, str] = {"user_id": str(case.user_id), "question": question}
     if case.business_id is not None:
         body["business_id"] = str(case.business_id)
+    if channel is not None:
+        body["channel"] = channel
     # A fresh idempotency key per ask, so a repeat run asks again instead of replaying.
     headers = {"X-Caller-Key": ava.caller_key, "Idempotency-Key": uuid.uuid4().hex}
     response = await ava.client.post("/v1/questions", json=body, headers=headers)
