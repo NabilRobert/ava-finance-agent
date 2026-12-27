@@ -2,7 +2,8 @@
 
 A WhatsApp-only person has no web or Telegram to leave from, so leaving works in the chat:
 "hapus data" asks, as /delete does, and "ya" within 5 minutes asks Ava to delete everything
-after its 3 days (the bot's deletion). "urungkan" keeps it all, as /undo. Like the bot, these
+after its 3 days (the bot's deletion). "urungkan" keeps it all, as /undo, or keeps the
+holdings when only they wait to be deleted (D119). Like the bot, these
 work for anyone with an account, before the newest agreement too: deleting is how consent
 is withdrawn (D35).
 
@@ -10,7 +11,9 @@ is withdrawn (D35).
 reach on the Account page. "topik baru" starts Ask's memory afresh, as /new (D37).
 """
 
+from ava_client.holdings import Holdings
 from bot.frozen import is_frozen_response
+from bot.holding_deletion_lines import DELETION_LINES
 from bot.layout import day_label
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.words import Typed, Word
@@ -30,11 +33,23 @@ async def leaving(
     if typed.word is Word.DELETE:
         return [_ask_to_delete(context, user_id, voice)]
     if typed.word is Word.UNDO:
-        is_undone = await context.client.undo_delete(user_id)
-        return [voice.bot.undone if is_undone else voice.bot.nothing_to_undo]
+        return await _undo(context, user_id, voice)
     if was_asked:
         return await _answer_to_delete(context, user_id, typed.word, voice)
     return None
+
+
+async def _undo(context: ChatContext, user_id: str, voice: Voice) -> list[str] | None:
+    """Keeps everything, or else the holdings. None: they have an agreement to accept first,
+    which the caller shows, rather than hear there is nothing to undo."""
+    if await context.client.undo_delete(user_id):
+        return [voice.bot.undone]
+    is_undone = await Holdings(context.client, CHANNEL).undo_deletion(user_id)
+    if is_undone is None:
+        return None
+    if is_undone:
+        return [DELETION_LINES[voice.language].undone]
+    return [voice.bot.nothing_to_undo]
 
 
 def _ask_to_delete(context: ChatContext, user_id: str, voice: Voice) -> str:
@@ -63,7 +78,7 @@ async def _delete(context: ChatContext, user_id: str, voice: Voice) -> str:
 async def answer_command(
     context: ChatContext, user_id: str, word: Word, voice: Voice
 ) -> list[str] | None:
-    """The reply to a summary switch, a new topic, or /aset and /sheet; None for any other
+    """The reply to a summary switch, a new topic, or /sheet; None for any other
     word, which the caller answers itself."""
     if word in SUMMARY_WORDS:
         return [await switch_summary(context, user_id, word, voice)]

@@ -109,6 +109,13 @@ async def add_price(
     )
 
 
+class NoAlerts:
+    """The owner jobs' admin alerts, dropped."""
+
+    def send(self, text: str) -> None:
+        pass
+
+
 async def deletion_due_in(owner: AsyncEngine, user_id: uuid.UUID, wait: timedelta) -> None:
     """Moves an asked-for holdings deletion so it falls due `wait` from now (past if negative)."""
     async with owner.begin() as connection:

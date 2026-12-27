@@ -17,6 +17,7 @@ HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
     (HelpGroup.RECORD, ()),
     (HelpGroup.DRAFT, (Word.YES, Word.EDIT, Word.CANCEL)),
     (HelpGroup.ASK, (Word.NEW_TOPIC,)),
+    (HelpGroup.ASSETS, (Word.ASSETS, Word.ASSETS_OFF)),
     (HelpGroup.WEB, (Word.WEB,)),
     (HelpGroup.SUMMARY, (Word.SUMMARY_OFF, Word.SUMMARY_ON)),
     (HelpGroup.SETTINGS, (Word.SETTINGS,)),
@@ -29,13 +30,15 @@ HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
 SLASH: Final = "/"
 
 
-def help_text(voice: Voice, is_reports_on: bool) -> str:
+def help_text(voice: Voice, is_reports_on: bool, is_assets_open: bool) -> str:
     """The whole list in the person's language; the report group only while reports are on,
-    as "lapor" is read as help while they're off (D98)."""
+    as "lapor" is read as help while they're off (D98), and assets' only once they open."""
     lines = HELP_LINES[voice.language]
     groups = [lines.heading]
     for group, words in HELP_GROUPS:
         if group is HelpGroup.REPORT and not is_reports_on:
+            continue
+        if group is HelpGroup.ASSETS and not is_assets_open:
             continue
         groups.append(_group(lines, group, words, voice))
     return "\n\n".join(groups)

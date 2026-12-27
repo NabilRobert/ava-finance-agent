@@ -36,10 +36,15 @@ from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import OffStep, SwitchOff
 from bot.delivery import Delivery, deliver
-from bot.holding_deletion_lines import DeletionLines, deletion_lines_for, deletion_lines_in
+from bot.holding_deletion_lines import (
+    DeletionLines,
+    deletion_lines_for,
+    deletion_lines_in,
+    is_deletion_word,
+)
 from bot.layout import day_label
 from bot.lines import Lines
-from bot.people import BotContext
+from bot.people import BotContext, approved_user
 
 REMINDER_CHECK_SECONDS = 600  # reminders are a day ahead: every 10 minutes is plenty
 log = logging.getLogger(__name__)
@@ -132,12 +137,25 @@ async def on_word(message: Message, context: BotContext, state: FSMContext, user
     """Step 3's answer: the exact word asks for the deletion; anything else deletes nothing."""
     await state.clear()
     lines = deletion_lines_for(message.from_user)
-    if (message.text or "").strip().casefold() != lines.word.casefold():
+    if not is_deletion_word(message.text or "", lines):
         await message.answer(lines.wrong_word.format(word=lines.word))
         return
     asked = await Holdings(context.client).ask_deletion(user_id)
     when = day_label(str(asked["delete_on"]), replies.lines_for(message.from_user))
     await message.answer(lines.will_delete.format(date=when), reply_markup=undo_buttons(lines))
+
+
+async def undo_holdings_deletion(
+    message: Message, who: User, context: BotContext, user_id: str
+) -> None:
+    """/undo when no deletion of the whole account waits: keeps the holdings (D119). Someone
+    who has yet to accept the agreement is shown it, not told there is nothing to undo."""
+    is_undone = await Holdings(context.client).undo_deletion(user_id)
+    if is_undone is None:
+        await approved_user(who, message, context)
+        return
+    nothing = replies.lines_for(who).nothing_to_undo
+    await message.answer(deletion_lines_for(who).undone if is_undone else nothing)
 
 
 async def send_due_reminders(bot: Bot, client: AvaClient) -> int:

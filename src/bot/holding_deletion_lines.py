@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from aiogram.types import User
 
+from ava.parsing.typed_words import normal_word
 from bot.language import language_of
 
 
@@ -125,6 +126,11 @@ JA = DeletionLines(
 )
 
 DELETION_LINES: dict[str, DeletionLines] = {"en": EN, "id": ID, "ja": JA}
+
+
+def is_deletion_word(text: str, lines: DeletionLines) -> bool:
+    """Whether the whole message is the word step 3 asks for; case and full-width aside."""
+    return normal_word(text) == normal_word(lines.word)
 
 
 def deletion_lines_for(who: User | None) -> DeletionLines:

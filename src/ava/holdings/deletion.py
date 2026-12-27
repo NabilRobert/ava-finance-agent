@@ -8,7 +8,8 @@ undo and a reminder the day before, then deleted by the owner job.
   alert each time. The holdings, their amounts, drafts and the person's own kinds (D61)
   go; the person and their entries stay. The row keeps when, so the deletion list can say
   it (src/ava/deletion/restore_list.py).
-- `due_reminders` and `mark_reminded` serve the bot's reminder the day before.
+- `due_reminders` and `mark_reminded` serve the bot's reminder the day before, and
+  `owed_deletion_reminder` and `mark_deletion_told` WhatsApp's, with the next reply (D119).
 """
 
 import uuid
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -184,6 +185,20 @@ class DueReminder:
     delete_on: date  # on their own clock
 
 
+def _is_due_a_reminder(now: datetime) -> ColumnElement[bool]:
+    """Still waiting, due within a day (or past it, until the owner job runs), not told."""
+    return and_(
+        holding_deletions.c.deleted_at.is_(None),
+        holding_deletions.c.reminded_at.is_(None),
+        holding_deletions.c.delete_after <= now + REMIND_BEFORE,
+    )
+
+
+def _day_there(moment: datetime, time_zone: str | None) -> date:
+    """The day `moment` falls on for the person; UTC while they have no time zone."""
+    return moment.astimezone(ZoneInfo(time_zone or "UTC")).date()
+
+
 async def due_reminders(connection: AsyncConnection, now: datetime) -> list[DueReminder]:
     """Each deletion due within a day and not yet reminded, for someone on Telegram."""
     rows = await connection.execute(
@@ -195,19 +210,14 @@ async def due_reminders(connection: AsyncConnection, now: datetime) -> list[DueR
             holding_deletions.c.delete_after,
         )
         .join(users, users.c.user_id == holding_deletions.c.user_id)
-        .where(
-            holding_deletions.c.deleted_at.is_(None),
-            holding_deletions.c.reminded_at.is_(None),
-            holding_deletions.c.delete_after <= now + REMIND_BEFORE,
-            users.c.telegram_user_id.is_not(None),
-        )
+        .where(_is_due_a_reminder(now), users.c.telegram_user_id.is_not(None))
     )
     return [
         DueReminder(
             row.user_id,
             int(row.telegram_user_id),
             row.language,
-            row.delete_after.astimezone(ZoneInfo(row.time_zone or "UTC")).date(),
+            _day_there(row.delete_after, row.time_zone),
         )
         for row in rows.all()
     ]
@@ -217,5 +227,45 @@ async def mark_reminded(connection: AsyncConnection, user_id: uuid.UUID, now: da
     await connection.execute(
         update(holding_deletions)
         .where(holding_deletions.c.user_id == user_id)
+        .values(reminded_at=now)
+    )
+
+
+@dataclass(frozen=True)
+class OwedReminder:
+    """The reminder a WhatsApp-only person gets with their next reply."""
+
+    delete_after: datetime  # which deletion it tells of
+    delete_on: date  # on their own clock
+
+
+async def owed_deletion_reminder(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> OwedReminder | None:
+    """None when no deletion is a day away, or it was told. Asked only for someone without
+    Telegram, as every notice here is (whatsapp/reply.py): the bot reminds the others."""
+    row = (
+        await connection.execute(
+            select(holding_deletions.c.delete_after, users.c.time_zone)
+            .join(users, users.c.user_id == holding_deletions.c.user_id)
+            .where(holding_deletions.c.user_id == user_id, _is_due_a_reminder(now))
+        )
+    ).first()
+    if row is None:
+        return None
+    return OwedReminder(row.delete_after, _day_there(row.delete_after, row.time_zone))
+
+
+async def mark_deletion_told(
+    connection: AsyncConnection, user_id: uuid.UUID, delete_after: datetime, now: datetime
+) -> None:
+    """Marks the deletion told of. One undone and asked again since is another deletion,
+    with another time, and stays owed."""
+    await connection.execute(
+        update(holding_deletions)
+        .where(
+            holding_deletions.c.user_id == user_id,
+            holding_deletions.c.delete_after == delete_after,
+        )
         .values(reminded_at=now)
     )
