@@ -5291,6 +5291,33 @@ Answering one would give a wrong number, so the bar is none taken. Code took non
 and after the final merge of less-ai, so no leftover-word rule was needed. They are a spec
 test, `tests/ava/ask/test_plain_traps.py`.
 
+**Bug 156: known words that change the question.** The traps all had an unknown word, so
+they could not catch a question whose every word is known but one changes what is asked.
+Examples: "how much can I spend" (a plan), "until last month" (a span), "was I paid"
+(income), "berapa uangku" (what is owned), "sisa bayar" (still to pay), "habis gajian"
+(after payday).
+- *The rule:* a word is a filler only if the question means the same without it, in every
+  sentence the other known words can make.
+- *What changed:*
+  - can, could, may, mau, have, has, been, was, were, until, up to, sampai, dari, まで,
+    masih, you, します and 円 are no longer fillers;
+  - their safe uses come back only as whole phrases ("can you tell me", "what were my",
+    "have i spent", "did i pay", "mau tau", "今日まで");
+  - "may" is a month only after in, for, of or during; "pay", "ada berapa",
+    "berapa banyak" and "jumlah kategori" are ambiguous;
+  - あと is read as "left".
+- *Three new rules in the reader:*
+  - "left" beside spending or income goes to the agent;
+  - a money word (uang, duit, money, お金) needs a measure or a category;
+  - a side must match the category's side (Gaji and own income categories take only
+    income words).
+- *The test:* 60 attempts, written before the fix, in `tests/ava/ask/test_plain_meaning_words.py`.
+  Every filler, how-much word and measure was tried in a sentence of known words.
+  - Before the fix, 56 were read wrongly (en 21, id 19, ja 16). After, none: two of the
+    first list were in fact read rightly and are kept as right readings.
+  - Simple questions taken were unchanged after the safe phrases came back: practice
+    en 100%, id 96%, ja 94%; dev en 21 of 23; none read wrongly in any set.
+
 ## D126: Agreement v10 says asset drafts go after 7 days and kept guesses teach (amends D121) (settled 2026-12-27)
 
 **Why.** Two of v9's sentences stop being true in 1.2. D127 purges asset drafts after 7

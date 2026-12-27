@@ -93,7 +93,11 @@ that nothing is read wrongly, never to tune.
 
 ## Where to change things
 
-- **Teach it a word:** add it to the right table in `src/ava/ask/plain_words.py`. Add a
+- **Teach it a word:** add it to the right table in `src/ava/ask/plain_words.py`. A
+  filler must mean nothing in every sentence the other words can make ("can" fails: "how
+  much can I spend"); a word that is safe only in one phrase goes in as that phrase ("can
+  you tell me"). Then add an attempt to break it to `tests/ava/ask/test_plain_meaning_words.py`
+  (bug 156). Add a
   word only if it can't change what is asked. A word that could ("transaksi": "berapa
   transaksi" asks how many) stays out. A word with two meanings goes in `AMBIGUOUS`.
 - **Change an answer's wording:** `src/ava/ask/plain_lines.py`, in all three languages.

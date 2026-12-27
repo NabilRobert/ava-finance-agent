@@ -34,8 +34,10 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
         is_business = deps.owner.kind == OwnerKind.BUSINESS
-        own = await _own_categories(connection, deps.owner)
-        question = read_plain(text, Asked(deps.today, own, is_follow_up, is_business))
+        spending = await custom_names(connection, deps.owner, EntryDirection.SPENDING)
+        income = await custom_names(connection, deps.owner, EntryDirection.INCOME)
+        asked = Asked(deps.today, [*spending, *income], is_follow_up, is_business, income)
+        question = read_plain(text, asked)
         if question is None:
             return None
         with deps.recorder.step(StepKind.FIND_ENTRIES):
@@ -43,13 +45,6 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
     _note(deps, found)
     written = write_answer(question, _found_of(found), deps.language)
     return _with_table(written, found.rows, deps.today)
-
-
-async def _own_categories(connection: AsyncConnection, owner: Owner) -> list[str]:
-    names: list[str] = []
-    for direction in (EntryDirection.SPENDING, EntryDirection.INCOME):
-        names.extend(await custom_names(connection, owner, direction))
-    return names
 
 
 async def _search(

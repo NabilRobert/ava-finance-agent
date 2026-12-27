@@ -24,8 +24,10 @@ type PeriodWord = Literal[
 MEASURES: Final[dict[Measure, tuple[str, ...]]] = {
     "spending": (
         "pengeluaran", "keluar", "keluarin", "ngeluarin", "dikeluarkan", "habis", "abis",
-        "habisin", "ngabisin", "bayar", "spending", "spend", "spent", "pay", "paid", "expense",
-        "purchase", "biaya", "spends", "spendings", "expenditure", "expenditures", "outgoings",
+        "habisin", "ngabisin", "bayar", "spending", "spend", "spent", "paid", "did i pay",
+        "have i spent", "have spent", "i have spent", "was spent", "was my spending",
+        "were my expenses", "expense", "purchase", "biaya", "spends", "spendings",
+        "expenditure", "expenditures", "outgoings",
         "money out", "went out", "支出", "出費", "使った", "使いました", "使ってる",
         "使っている", "つかった", "支払い", "支払った", "払った", "出ていった", "ししゅつ",
         # Common misspellings: one known misspelling can't change the meaning.
@@ -34,14 +36,16 @@ MEASURES: Final[dict[Measure, tuple[str, ...]]] = {
     ),
     "income": (
         "pemasukan", "pendapatan", "penghasilan", "masuk", "income", "earned", "earn",
-        "earnings", "earning", "incomes", "revenue", "money in", "came in", "come in",
+        "earnings", "earning", "incomes", "revenue", "have i earned", "have earned",
+        "was my income", "were my earnings", "money in", "came in", "come in",
         "penerimaan", "収入", "入金", "入った", "入ってきた", "稼いだ", "稼ぎ", "所得",
         "しゅうにゅう",
         "pemasukkan", "pemasukn", "pendapatn", "incom", "incoem", "imcome",  # misspellings
     ),
     "left": (
-        "sisa", "tersisa", "nyisa", "left", "left over", "leftover", "remaining", "remain",
-        "remains", "net", "残り", "残った", "残ってる", "のこり", "収支",
+        "sisa", "tersisa", "nyisa", "masih sisa", "left", "have left", "was left", "left over",
+        "leftover", "remaining", "remain",
+        "remains", "net", "残り", "残った", "残ってる", "のこり", "あと", "収支",
         # Out: "balance" and 残高 (a bank balance, which this is not), "tinggal" (also
         # "to live"), "savings" (an account).
     ),
@@ -102,7 +106,8 @@ PLURALS: Final[tuple[str, ...]] = ("expenses", "purchases")
 # read from their digits (plain_reader.py).
 MONTH_NAMES: Final[dict[str, int]] = {
     "januari": 1, "january": 1, "jan": 1, "februari": 2, "february": 2, "feb": 2,
-    "maret": 3, "march": 3, "mar": 3, "april": 4, "apr": 4, "mei": 5, "may": 5,
+    "maret": 3, "march": 3, "mar": 3, "april": 4, "apr": 4, "mei": 5, "in may": 5,
+    "for may": 5, "of may": 5, "during may": 5,
     "juni": 6, "june": 6, "jun": 6, "juli": 7, "july": 7, "jul": 7, "agustus": 8,
     "august": 8, "agu": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9, "oktober": 10,
     "october": 10, "okt": 10, "oct": 10, "november": 11, "nov": 11, "desember": 12,
@@ -145,7 +150,14 @@ CATEGORY_NAMES: Final[dict[str, tuple[str, ...]]] = {
 
 # Category words that are also general words: met alone, no answer.
 # "買い物" is the shopping category or any purchase ("一番高かった買い物").
-AMBIGUOUS: Final[tuple[str, ...]] = ("belanja", "belanjaan", "lain", "買い物")
+AMBIGUOUS: Final[tuple[str, ...]] = (
+    "belanja", "belanjaan", "lain", "買い物",
+    # Bug 156: words or phrases that ask something else beside a plain reading.
+    "pay",  # also a salary ("my pay"); "did i pay" is read as spending
+    "may",  # also "may I spend"; a month only as "in may", "for may", "of may"
+    "ada berapa", "berapa banyak",  # also how many entries
+    "jumlah kategori", "total kategori", "total categories",  # also how many categories
+)  # fmt: skip
 
 # Words naming the business: read only in a business's question, where its own entries are
 # the ones asked about. In a personal question, no answer.
@@ -156,7 +168,7 @@ BUSINESS_WORDS: Final[tuple[str, ...]] = (
 # "How much": no measure of its own, but with none named, a first question asking how
 # much of a period means spending ("berapa bulan ini?").
 HOW_MUCH: Final[tuple[str, ...]] = (
-    "berapa", "brp", "brapa", "brpa", "berapakah", "seberapa", "berapa banyak", "how much",
+    "berapa", "brp", "brapa", "brpa", "berapakah", "seberapa", "how much",
     "much", "いくら", "どれくらい", "どのくらい", "どれぐらい", "どのぐらい", "どれだけ",
     "どんだけ",
     # Out: "how many" and いくつ, which ask how many entries.
@@ -168,23 +180,37 @@ FILLERS: Final[tuple[str, ...]] = (
     # Indonesian
     "total", "totalnya", "jumlah", "jumlahnya", "aku", "saya",
     "gue", "gw", "ku", "ya", "dong", "sih", "nih", "kah", "yang", "di", "untuk", "buat",
-    "selama", "sejauh", "sampai", "apa", "saja", "aja", "semua", "ada", "tolong", "coba",
-    "kasih", "tau", "tahu", "mau", "minta", "sudah", "udah", "udh", "uang", "duit", "daftar",
-    "rincian", "dari", "pada", "dalam", "ke", "masih", "bulan", "ongkos", "sepanjang",
-    "keseluruhan", "deh", "kak",
+    "selama", "sejauh", "apa", "saja", "aja", "semua", "ada", "tolong", "coba", "kasih",
+    "tau", "tahu", "mau tau", "mau tahu", "minta", "sudah", "udah", "udh", "daftar",
+    "rincian", "pada", "dalam", "ke", "bulan", "ongkos", "sepanjang", "keseluruhan", "deh",
+    "kak",
     # English
-    "how", "what", "whats", "what's", "is", "are", "was", "were", "my", "i", "did",
-    "do", "have", "has", "been", "the", "a", "so far", "in", "on", "for", "during", "show",
-    "me", "tell", "list", "give", "please", "pls", "all", "of", "money", "amount", "sum",
-    "overall", "until", "up to", "far", "thing", "can", "could", "you", "it", "it's", "i've",
-    "ive", "total's",
+    "how", "what", "whats", "what's", "is", "are", "my", "i", "did", "do", "the", "a",
+    "so far", "in", "on", "for", "during", "show", "me", "tell", "list", "give", "please",
+    "pls", "all", "of", "amount", "sum", "overall", "thing", "it", "it's", "i've", "ive",
+    "total's", "can you tell me", "can you show me", "could you tell me",
+    "could you show me", "can you give me", "what was my", "what were my", "what was the",
+    "what were the",
     # Japanese: particles and set phrases, matched anywhere
     "合計", "総額", "金額", "の", "は", "を", "に", "で", "が", "か", "ね",
-    "よ", "私", "僕", "俺", "今まで", "これまで", "教えて", "ください", "見せて", "です",
-    "でした", "全部", "全体", "何円", "円", "まで", "分", "って", "あと", "どの", "もの",
-    "トータル", "ごうけい", "お金", "だった", "ですか", "知りたい", "お願い", "します",
-    "ちょうだい",
+    "よ", "私", "僕", "俺", "今まで", "これまで", "今日まで", "教えて", "ください", "見せて",
+    "です", "でした", "全部", "全体", "何円", "分", "って", "どの", "もの", "トータル",
+    "ごうけい", "だった", "ですか", "知りたい", "お願い", "お願いします", "ちょうだい",
+    # Out (bug 156), as each can change what is asked: can, could, may and mau (what one
+    # could or will spend); have, has, been, was, were ("was I paid", "what do I have");
+    # until, up to, sampai, dari and まで (a span, not one period); あと and masih (what is
+    # still to come; あと is read as "left"); you; します (a plan); 円 ("in yen"). Their safe
+    # uses come back as whole phrases ("can you tell me", "what were my", "have i spent",
+    # "今日まで"); "what was i paid" has none of them.
 )  # fmt: skip
+
+# Money words name no measure: "berapa uangku bulan ini" asks what is left or owned, not
+# what was spent. With no measure and no category, no answer; "uang makan" names Makan.
+MONEY_WORDS: Final[tuple[str, ...]] = ("uang", "duit", "money", "お金")
+
+# Built-in income categories. A spending word with one ("habis gajian": after payday;
+# "spent salary") asks something else, and so does an income word with a spending one.
+INCOME_CATEGORIES: Final[frozenset[str]] = frozenset({"Gaji"})
 
 # "kategori" alone: a category's total when a category is named ("kategori makan"), every
 # category's when none is ("kategori apa yang paling besar").

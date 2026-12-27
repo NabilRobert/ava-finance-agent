@@ -10,7 +10,10 @@ the words fit one of the shapes below; otherwise None, and the agent answers as 
 - the biggest N (5 if no number), of one category or all, with one period.
 
 Two periods ("bulan ini dan bulan lalu"), two categories, a count with anything but the
-biggest, or a measure that doesn't fit ("sisa makan") is no answer.
+biggest, or a measure that doesn't fit ("sisa makan") is no answer. So is "left" beside
+spending or income ("sisa bayar": still to pay), a money word with nothing to measure
+("berapa uangku": what is owned), and a side that isn't the category's ("habis gajian":
+after payday) (bug 156).
 """
 
 from collections.abc import Iterable, Sequence
@@ -23,6 +26,7 @@ from ava.ask.plain_tokens import Token, lexicon_with, tokens_of
 from ava.ask.plain_words import (
     DEFAULT_COUNT,
     DEFAULT_PLURAL_COUNT,
+    INCOME_CATEGORIES,
     MAX_COUNT,
     MEASURES,
     PERIOD_WORDS,
@@ -66,6 +70,7 @@ class _Parts:
     is_plural: bool
     names_business: bool
     asks_how_much: bool
+    names_money: bool
 
 
 def _parts_of(tokens: Sequence[Token]) -> _Parts:
@@ -82,6 +87,7 @@ def _parts_of(tokens: Sequence[Token]) -> _Parts:
         is_plural=any(token.is_plural for token in tokens),
         names_business=any(token.role == "business" for token in tokens),
         asks_how_much=any(token.role == "how_much" for token in tokens),
+        names_money=any(token.role == "money" for token in tokens),
     )
 
 
@@ -136,7 +142,8 @@ def _shape(parts: _Parts) -> Shape | None:
     if parts.counts and others != BIGGEST_ONLY:
         return None
     if others == LEFT_ONLY:
-        return None if parts.categories else "left"
+        has_side = bool(parts.measures & SIDES)  # "sisa bayar", "net income": not what is left
+        return None if parts.categories or has_side else "left"
     if _asks_every_category(parts, others):
         return "categories"
     if others == BIGGEST_ONLY:
@@ -188,14 +195,17 @@ class Asked:
     them), and whether it's a business's question ("the business's spending")."""
 
     today: date
-    own_categories: Iterable[str] = ()
+    own_categories: Iterable[str] = ()  # spending and income alike
     is_follow_up: bool = False
     is_business: bool = False
+    own_income_categories: Iterable[str] = ()  # those of own_categories that are income
 
 
 def _fits_asker(parts: _Parts, asked: Asked) -> bool:
     if parts.is_ambiguous or (parts.names_business and not asked.is_business):
         return False
+    if parts.names_money and not (parts.measures or parts.categories):
+        return False  # "berapa uangku bulan ini": what is owned or left, not spent
     has_measure = bool(parts.measures or parts.categories or parts.says_category)
     return has_measure or (parts.asks_how_much and not asked.is_follow_up)
 
@@ -216,4 +226,17 @@ def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
         period = period_of_word("this_month", asked.today)
     if period is None:
         return None
-    return _question(parts, shape, period)
+    read_as = _question(parts, shape, period)
+    if read_as is None or not _sides_agree(read_as, asked):
+        return None
+    return read_as
+
+
+def _sides_agree(question: PlainQuestion, asked: Asked) -> bool:
+    """A side named with a category is that category's side: "habis gajian" (after payday)
+    and "masuk kategori makan" (falls under Makan) ask something else."""
+    if question.category is None or question.direction is None:
+        return True
+    income = INCOME_CATEGORIES | frozenset(asked.own_income_categories)
+    is_income = question.direction == EntryDirection.INCOME
+    return is_income == (question.category in income)

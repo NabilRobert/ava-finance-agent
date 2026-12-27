@@ -14,8 +14,10 @@ LAST_MONTH = Period(date(2026, 11, 1), date(2026, 11, 30))
 SPENDING, INCOME = EntryDirection.SPENDING, EntryDirection.INCOME
 
 
-def read(question: str, **asked: bool) -> PlainQuestion | None:
-    return read_plain(question, Asked(TODAY, ("Kopi Kantor",), **asked))
+def read(
+    question: str, is_follow_up: bool = False, is_business: bool = False
+) -> PlainQuestion | None:
+    return read_plain(question, Asked(TODAY, ("Kopi Kantor",), is_follow_up, is_business))
 
 
 @pytest.mark.parametrize(
