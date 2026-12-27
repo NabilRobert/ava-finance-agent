@@ -108,24 +108,41 @@ class Match:
     phrase: str
     start: int
 
+    @property
+    def end(self) -> int:
+        return self.start + len(self.phrase)
+
+
+def _matches(text: str, phrases: frozenset[str] | set[str], outside: frozenset[str]) -> list[Match]:
+    """Each phrase's first place in the text that isn't inside one of `outside`."""
+    blocked = _spans_of(text, outside)
+    found: list[Match] = []
+    for phrase in phrases:
+        starts = _starts_of(text, phrase)
+        start = next((at for at in starts if not _is_inside(at, at + len(phrase), blocked)), None)
+        if start is not None:
+            found.append(Match(phrase, start))
+    return found
+
 
 def best_match(
-    text: str, phrases: frozenset[str] | set[str], outside: frozenset[str] = frozenset()
+    text: str,
+    phrases: frozenset[str] | set[str],
+    outside: frozenset[str] = frozenset(),
+    last_wins: frozenset[str] = frozenset(),
 ) -> str | None:
     """The longest listed phrase in the folded text, then the first; None when none is.
 
     A phrase that lies inside one of `outside` doesn't count there: "train" inside "train
-    station", "バス" inside "まいばすけっと"."""
-    blocked = _spans_of(text, outside)
-    best: Match | None = None
-    for phrase in phrases:
-        starts = _starts_of(text, phrase)
-        start = next((at for at in starts if not _is_inside(at, at + len(phrase), blocked)), None)
-        if start is None:
-            continue
-        if best is None or (len(phrase), -start) > (len(best.phrase), -best.start):
-            best = Match(phrase, start)
-    return None if best is None else best.phrase
+    station", "バス" inside "まいばすけっと". When every phrase found is one of `last_wins`
+    (English), the one ending last wins instead, then the longest: English names the thing
+    last ("airport sandwich", "movie popcorn"), Indonesian first ("tiket kereta")."""
+    found = _matches(text, phrases, outside)
+    if not found:
+        return None
+    if all(match.phrase in last_wins for match in found):
+        return max(found, key=lambda match: (match.end, len(match.phrase))).phrase
+    return max(found, key=lambda match: (len(match.phrase), -match.start)).phrase
 
 
 def head_of(name: str) -> str | None:
@@ -145,13 +162,16 @@ def head_of(name: str) -> str | None:
 
 
 def phrase_in_name(
-    name: str, phrases: frozenset[str] | set[str], outside: frozenset[str] = frozenset()
+    name: str,
+    phrases: frozenset[str] | set[str],
+    outside: frozenset[str] = frozenset(),
+    last_wins: frozenset[str] = frozenset(),
 ) -> str | None:
     """The listed phrase that best says what the name is: the head first, then all of it.
-    A phrase inside one of `outside` doesn't count (best_match)."""
+    `outside` and `last_wins` are as in best_match."""
     head = head_of(name)
     if head:
-        found = best_match(head, phrases, outside)
+        found = best_match(head, phrases, outside, last_wins)
         if found is not None:
             return found
-    return best_match(fold_name(name), phrases, outside)
+    return best_match(fold_name(name), phrases, outside, last_wins)

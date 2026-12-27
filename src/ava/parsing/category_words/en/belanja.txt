@@ -22,20 +22,15 @@ socks
 underwear
 shampoo
 soap
-car wash soap
 toothpaste
 toothbrush
 detergent
-laundry detergent
 toilet paper
-tissues
 diapers
 cosmetics
 perfume
 headphones
-earphones
 earbuds
-phone charger
 cable
 phone case
 electronics
@@ -89,12 +84,7 @@ seasoning
 cereal
 coffee beans
 ground coffee
-tea bags
-dish soap
 dishwashing liquid
-trash bags
-garbage bags
-bin bags
 paper towels
 kitchen towel
 light bulb
@@ -120,7 +110,6 @@ bookshelf
 sofa
 couch
 storage box
-food containers
 tupperware
 umbrella
 air freshener
@@ -143,7 +132,6 @@ mascara
 nail polish
 sanitary pads
 tampons
-cotton buds
 cotton swabs
 hair dryer
 vacuum cleaner
@@ -219,9 +207,6 @@ bag of rice
 rice 5kg
 instant coffee
 bottled water
-dog shampoo
-hand soap
-laundry soap
 cleaning spray
 mouthwash
 dental floss
@@ -254,7 +239,6 @@ cutting board
 chopsticks
 plates
 bowls
-mugs
 cutlery
 utensils
 spatula
@@ -262,7 +246,52 @@ baking tray
 oven
 toaster
 air fryer
-coffee maker
 coffee machine
 water filter
 dish rack
+mug
+cutter
+peeler
+grater
+whisk
+ladle
+chopping board
+water bottle
+bottle brush
+food container
+thermos
+can opener
+bottle opener
+ice tray
+frame
+poster
+holder
+stand
+maker
+fan
+# Shared with Indonesian; listed here so English names read the thing last (D123).
+laptop
+charger
+earphone
+headset
+mouse
+keyboard
+facial wash
+toner
+sunblock
+body lotion
+pomade
+cotton bud
+dispenser
+modem
+flashdisk
+flash disk
+tempered glass
+softcase
+tumbler
+sheet mask
+jersey
+skincare
+makeup
+tissue
+box

@@ -20,15 +20,9 @@ tas
 dompet
 topi
 jam tangan
-laptop
 hp
 handphone
-charger
 kabel data
-earphone
-headset
-mouse
-keyboard
 sabun
 sabun mandi
 sabun cuci
@@ -42,11 +36,8 @@ detergen
 pewangi pakaian
 pelembut pakaian
 tisu
-tissue
 popok
 susu bayi
-skincare
-makeup
 kosmetik
 lipstik
 parfum
@@ -105,12 +96,8 @@ tahu
 sabun cuci piring
 sabun cuci muka
 sabun muka
-facial wash
 pembersih wajah
-toner
 serum wajah
-sunblock
-body lotion
 handbody
 hand body
 deodoran
@@ -118,12 +105,10 @@ sisir
 catok
 kondisioner
 minyak rambut
-pomade
 pisau cukur
 alat cukur
 silet
 kapas
-cotton bud
 tisu basah
 tisu wajah
 kantong plastik
@@ -149,7 +134,6 @@ kursi
 kipas angin
 magic com
 magicom
-dispenser
 kulkas
 mesin cuci
 setrika
@@ -189,15 +173,10 @@ anting
 hp baru
 casing hp
 case hp
-softcase
-tempered glass
 anti gores
 kartu memori
-flashdisk
-flash disk
 tinta printer
 tinta
-modem
 kecap
 saus sambal
 terigu
@@ -248,7 +227,6 @@ tanaman
 pot bunga
 bibit
 masker wajah
-sheet mask
 perlengkapan mandi
 peralatan mandi
 alat mandi
@@ -256,7 +234,6 @@ sendok
 garpu
 termos
 botol minum
-tumbler
 tas belanja
 gas melon
 tabung melon
@@ -267,7 +244,6 @@ kacamata renang
 kereta bayi
 kereta dorong
 pakan ayam
-jersey
 kapal api
 mesin kopi
 vitamin rambut

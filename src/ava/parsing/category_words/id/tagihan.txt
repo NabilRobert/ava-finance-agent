@@ -4,8 +4,6 @@ token listrik
 token pln
 pdam
 air pdam
-wifi
-internet
 pulsa
 kuota
 paket data
@@ -21,7 +19,6 @@ cicilan
 angsuran
 kredit motor
 kredit mobil
-bpjs
 asuransi
 premi asuransi
 pajak

@@ -3,10 +3,8 @@ nonton
 nonton film
 @bioskop
 film
-karaoke
 konser
 tiket konser
-game
 main game
 top up game
 topup game
@@ -19,24 +17,17 @@ tiket wisata
 rekreasi
 piknik
 jalan-jalan
-staycation
-hotel
-villa
 @taman hiburan
 @kebun binatang
 @museum
 @pantai
 @kolam renang
-camping
 mancing
-futsal
-badminton
 sewa lapangan
 komik
 majalah
 nonton bola
 tiket bola
-billiard
 biliar
 rental ps
 warnet
@@ -50,18 +41,11 @@ tiket masuk
 htm
 taman safari
 trans studio
-kidzania
-playground
 mandi bola
 odong-odong
 diamond ff
 top up ff
-free fire
-pubg
 uc pubg
-valorant
-roblox
-robux
 skin game
 joki game
 sewa ps
@@ -69,31 +53,20 @@ main ps
 tiket renang
 renang
 tenis
-padel
-mini soccer
 hobi
-action figure
-gundam
-gunpla
-webtoon
-wattpad
 naik gunung
 pendakian
 simaksi
 penginapan
-homestay
-glamping
 tiket pertandingan
 tiket nonton
 langganan spotify
 langganan youtube
 langganan disney
-steam wallet
 voucher steam
 timnas
 senar
 senar gitar
 gitar
 alat musik
-novel
 buku novel

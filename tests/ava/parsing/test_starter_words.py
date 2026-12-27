@@ -145,6 +145,20 @@ def test_the_thing_after_japanese_no_decides() -> None:
     assert starter_category("病院の駐車場") == "Transport"
 
 
+def test_an_english_name_says_the_thing_last() -> None:
+    assert starter_category("airport sandwich") == "Makan"
+    assert starter_category("coffee mug") == "Belanja"
+    assert starter_category("laundry day takeout") == "Makan"
+
+
+def test_an_indonesian_name_says_the_thing_first() -> None:
+    assert starter_category("sabun mobil") == "Belanja"  # car soap, not the car
+
+
+def test_a_brand_first_is_still_the_thing() -> None:
+    assert starter_category("chatime brown sugar") == "Makan"
+
+
 def test_the_thing_before_a_time_word_decides() -> None:
     assert starter_category("taxi home after drinks") == "Transport"
     assert starter_category("gojek habis kondangan") == "Transport"

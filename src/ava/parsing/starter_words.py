@@ -12,6 +12,9 @@ words of its own ("zakat", "haircut"), so a name the lists place there needs no 
 A line starting with "@" lists a place ("@bioskop", "@rumah sakit"): it names its category
 only when nothing else in the name does. "Popcorn bioskop" is food and "parkir rumah sakit"
 is parking, though the place is the longer phrase.
+
+English names the thing last, so when every phrase found is English the last one wins:
+"airport sandwich" is food. Otherwise the longest wins, then the first ("tiket kereta").
 """
 
 from dataclasses import dataclass
@@ -23,6 +26,7 @@ from ava.parsing.keywords import SPENDING_CATEGORIES
 from ava.parsing.name_matching import fold_name, phrase_in_name
 
 WORD_FOLDERS: Final = ("id", "en", "ja", "brands")
+ENGLISH_FOLDER: Final = "en"
 COMMENT_MARK: Final = "#"
 PLACE_MARK: Final = "@"
 
@@ -46,11 +50,11 @@ def _phrases_in(file: Traversable) -> list[Listed]:
     return phrases
 
 
-def _category_files() -> list[tuple[str, Traversable]]:
-    """Each word file with the category it lists, in a fixed order."""
+def _category_files(folders: tuple[str, ...] = WORD_FOLDERS) -> list[tuple[str, Traversable]]:
+    """Each word file of these folders with the category it lists, in a fixed order."""
     root = resources.files("ava.parsing.category_words")
     files: list[tuple[str, Traversable]] = []
-    for folder in WORD_FOLDERS:
+    for folder in folders:
         for category in SPENDING_CATEGORIES:
             file = root.joinpath(folder, f"{category.lower()}.txt")
             if file.is_file():
@@ -72,6 +76,15 @@ def load_starter_phrases() -> dict[str, str]:
     return category_of
 
 
+def load_english_phrases() -> frozenset[str]:
+    """The phrases of the English word files, folded: English names the thing last. Brands
+    stay out, since a brand often comes first and is the thing ("chatime brown sugar")."""
+    english: set[str] = set()
+    for _category, file in _category_files(folders=(ENGLISH_FOLDER,)):
+        english.update(listed.phrase for listed in _phrases_in(file))
+    return frozenset(english)
+
+
 def load_starter_places() -> frozenset[str]:
     """The listed phrases marked as places, folded."""
     places: set[str] = set()
@@ -84,6 +97,7 @@ STARTER_PHRASES: Final = load_starter_phrases()
 ALL_STARTER_PHRASES: Final = frozenset(STARTER_PHRASES)
 STARTER_PLACES: Final = load_starter_places()
 _THING_PHRASES: Final = ALL_STARTER_PHRASES - STARTER_PLACES
+_ENGLISH_PHRASES: Final = load_english_phrases()
 STARTER_WORDS: Final[dict[str, frozenset[str]]] = {
     category: frozenset(phrase for phrase, listed in STARTER_PHRASES.items() if listed == category)
     for category in SPENDING_CATEGORIES
@@ -93,6 +107,8 @@ STARTER_WORDS: Final[dict[str, frozenset[str]]] = {
 def starter_category(name: str) -> str | None:
     """The category the lists put this name in: what was bought first, then where; None when
     no listed phrase is in it."""
-    things = phrase_in_name(name, _THING_PHRASES, outside=STARTER_PLACES)
+    things = phrase_in_name(
+        name, _THING_PHRASES, outside=STARTER_PLACES, last_wins=_ENGLISH_PHRASES
+    )
     phrase = things or phrase_in_name(name, STARTER_PLACES)
     return None if phrase is None else STARTER_PHRASES[phrase]

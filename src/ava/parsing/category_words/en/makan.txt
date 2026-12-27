@@ -75,7 +75,6 @@ chicken rice
 beef bowl
 rice bowl
 bento
-lunch box
 hot chocolate
 beer
 wine
@@ -217,3 +216,27 @@ som tam
 khao soi
 mapo tofu
 fried tofu
+sushi train
+protein bar
+granola bar
+energy bar
+restaurant bill
+dinner bill
+gelato
+sorbet
+frozen yogurt
+take-out
+# Shared with Indonesian; listed here so English names read the thing last (D123).
+thai tea
+yogurt
+yoghurt
+croffle
+churros
+dessert box
+mochi
+chicken katsu
+dimsum
+snack box
+rice box
+nasi box
+meal box

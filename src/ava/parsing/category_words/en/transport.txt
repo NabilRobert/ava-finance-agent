@@ -105,3 +105,22 @@ towing
 commuter pass
 monthly pass
 ic card
+motorbike service
+motorcycle service
+scooter service
+# Shared with Indonesian; listed here so English names read the thing last (D123).
+bus
+mrt
+lrt
+krl
+commuter line
+transjakarta
+busway
+e-toll
+etoll
+speedboat
+tune up
+cvt
+v-power
+shell v-power
+sparepart

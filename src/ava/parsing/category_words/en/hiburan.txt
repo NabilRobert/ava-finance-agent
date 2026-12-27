@@ -104,3 +104,39 @@ yarn
 bouldering
 climbing gym
 rock climbing
+museum entry
+admission ticket
+admission fee
+entrance ticket
+entrance fee
+fan meeting
+fanmeet
+@internet cafe
+# Shared with Indonesian; listed here so English names read the thing last (D123).
+karaoke
+game
+staycation
+hotel
+villa
+camping
+futsal
+badminton
+billiard
+playground
+kidzania
+pubg
+valorant
+roblox
+robux
+free fire
+padel
+mini soccer
+action figure
+gundam
+gunpla
+webtoon
+wattpad
+homestay
+glamping
+steam wallet
+novel
