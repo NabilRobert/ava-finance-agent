@@ -13,6 +13,7 @@ from whatsapp.chat_state import ChatState
 from whatsapp.gateway import Gateway
 from whatsapp.limits import ChatLimits
 from whatsapp.lines import LINES, WhatsAppLines
+from whatsapp.owner_notice import LoggedOwnerNotice, OwnerNotice
 from whatsapp.sign_up_lines import SIGN_UP_LINES, SignUpLines
 from whatsapp.words import Word, shown
 
@@ -28,6 +29,7 @@ class ChatContext:
     state: ChatState = field(default_factory=ChatState)
     limits: ChatLimits = field(default_factory=ChatLimits)
     newcomers: NewcomerNotice = field(default_factory=LoggedNewcomerNotice)  # D89
+    owners: OwnerNotice = field(default_factory=LoggedOwnerNotice)  # bug 138d
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94): web sign-ups may be connecting
     is_reports_on: bool = False  # REPORTS_ON (D98): "lapor" sends a report or an idea
     is_assets_open: bool = False  # BOT_ASSETS_OPEN (D51): "aset" works, as /aset on Telegram

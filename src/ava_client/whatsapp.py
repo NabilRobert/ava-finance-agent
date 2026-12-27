@@ -76,6 +76,14 @@ class ClaimJson(AnsweredJson):
     account: str | None  # the masked account when status is ask; None otherwise
 
 
+class OwnerTelegramJson(TypedDict):
+    """Where the owner is told that this WhatsApp joined (Ava's OwnerTelegramResponse)."""
+
+    telegram_user_id: int
+    language: str | None  # None: the person never chose one
+    connection_mark: int  # this connection, for the notice's "Not me" button (bug 138d)
+
+
 class ConfirmationJson(AnsweredJson):
     """The chat is connected to the account that made the code (Ava's ConfirmationResponse)."""
 
@@ -84,6 +92,7 @@ class ConfirmationJson(AnsweredJson):
     user_id: str
     operator_contact: str | None  # move_held only: whom to ask after losing the old number
     is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
+    owner_telegram: OwnerTelegramJson | None  # told there at once; None: held, or none
 
 
 class UnconnectedChatJson(TypedDict):

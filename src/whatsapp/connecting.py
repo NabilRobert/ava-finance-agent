@@ -123,8 +123,12 @@ async def _connected(
     context: ChatContext, sender: Sender, confirmed: ConfirmationJson
 ) -> list[str]:
     """Connected, in the account's language; a web sign-up let in by this "YA" is a
-    newcomer, so the admin hears of it, with Block (D87)."""
+    newcomer, so the admin hears of it, with Block (D87). An owner with Telegram hears of
+    it there at once, with "Not me" (bug 138d)."""
     if confirmed["is_newcomer"]:
         await context.newcomers.tell(confirmed["user_id"], "web_sign_up")
+    owner = confirmed.get("owner_telegram")
+    if owner is not None:
+        await context.owners.tell_whatsapp_connected(owner)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     return [voice_for(person.get("language")).own.connected]
