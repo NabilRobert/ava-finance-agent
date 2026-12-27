@@ -6,7 +6,7 @@ reads it. Times are ISO text as `datetime.isoformat()` writes it, as the routes 
 
 import uuid
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -121,6 +121,7 @@ class WhatsAppPersonResponse(BaseModel):
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: Currency  # shown by the chat's settings word (D113)
     time_zone: TimeZoneCode | None  # its setup code; None for a zone the setup doesn't offer
+    today: date  # the date where they are, as their entries are dated (D128)
 
 
 # What POST /v1/whatsapp/people answers, told apart by `user_id` and `status`.

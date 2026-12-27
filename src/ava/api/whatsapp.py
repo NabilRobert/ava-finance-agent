@@ -263,6 +263,7 @@ async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
         is_deleting=found.is_deleting,
         home_currency=found.home_currency,
         time_zone=found.time_zone,
+        today=found.today,
     )
 
 

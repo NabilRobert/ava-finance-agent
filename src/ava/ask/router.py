@@ -50,6 +50,8 @@ FIXED_ROUTES = frozenset(
         Route.NO_WORDS,
     }
 )
+# The fixed lines that turn a question down rather than answer it.
+REFUSAL_ROUTES = frozenset({Route.SECRETS, Route.OTHER_ACCOUNT, Route.ADVICE, Route.OFF_TOPIC})
 HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
 
 
@@ -270,3 +272,9 @@ def is_small_talk(text: str) -> bool:
     """Whether the router answers this message, read as a first one, with a small-talk line
     ("halo", "makasih", "👍"): nothing was asked, so there is no answer to rate."""
     return route_question(text, False, ()).route in SMALL_TALK_ROUTES
+
+
+def is_refused(text: str) -> bool:
+    """Whether the router turns this message down with a fixed line (advice, secrets, someone
+    else's money, off topic), read as a first one."""
+    return route_question(text, False, ()).route in REFUSAL_ROUTES

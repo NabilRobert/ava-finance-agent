@@ -786,6 +786,8 @@ them, it reports what it finds.
 - **Change which chat the web's pages name:** `web/src/lib/person.ts: mainChat`.
 - **Change how long a WhatsApp answer can be rated:** `RECENT_ANSWER_SECONDS` in
   `src/whatsapp/recent_answers.py` (D117).
+- **Change the line that says a WhatsApp answer can be rated, or which answers get it:**
+  `RATING_LINES` and `is_worth_rating` in `src/whatsapp/rating_line.py` (D128).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
   window in `src/ava/signin/email_codes.py`; the password's length and tries in
   `src/ava/signin/passwords.py` and `src/ava/signin/email_accounts.py` (and the same numbers in

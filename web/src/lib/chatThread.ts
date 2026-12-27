@@ -10,6 +10,9 @@ import type { Draft, Receipt } from './types'
 export type ChatKind = 'question' | 'entry' | 'topic'
 export type DraftOutcome = 'pending' | 'saved' | 'discarded'
 export type Rating = 'up' | 'down' // a thumb on an answer (A7)
+// Why the last thumb wasn't kept: it didn't reach Yosan (trying again may work), or Yosan has
+// no such answer of theirs any more (trying again can't; bug 150).
+export type RatingProblem = 'unsaved' | 'gone'
 
 // One exchange as Ava keeps it: the person's message and her reply, or a topic marker.
 export interface ChatMessage {
@@ -51,7 +54,7 @@ export interface ChatTurn {
   draftId: string | null
   isDone: boolean
   rating: Rating | null
-  isRatingFailed: boolean // the last thumb didn't reach Yosan
+  ratingProblem: RatingProblem | null // null: the last thumb was kept, or none was sent
 }
 
 export interface HistoryDay {
@@ -108,7 +111,7 @@ export function newTurn(id: number, text: string, files: File[], kind: ChatKind 
     draftId: null,
     isDone: false,
     rating: null,
-    isRatingFailed: false,
+    ratingProblem: null,
   }
 }
 

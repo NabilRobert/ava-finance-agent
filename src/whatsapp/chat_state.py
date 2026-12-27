@@ -30,6 +30,7 @@ from bot.language import Language
 from bot.people import keep_newest
 from bot.waiting_photos import WaitingPhotos
 from whatsapp.not_me_questions import NotMeQuestions
+from whatsapp.rating_line import RatingInvitations
 from whatsapp.recent_answers import RecentAnswers
 
 MAX_PEOPLE: Final = 2000
@@ -144,6 +145,7 @@ class ChatState:
     # People told of a password change or a web sign-in, whose "bukan saya" is still open.
     not_me: NotMeQuestions = field(default_factory=NotMeQuestions)
     answers: RecentAnswers = field(default_factory=RecentAnswers)  # what 👍 or 👎 rates
+    invitations: RatingInvitations = field(default_factory=RatingInvitations)  # the line (D128)
     reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
     editing: dict[str, DraftEditing] = field(default_factory=dict[str, DraftEditing])
     # A photo whose caption was only an amount, with its wait's draft id, until that amount

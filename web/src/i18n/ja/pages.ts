@@ -74,6 +74,7 @@ const pages: typeof pagesId = {
     rateDown: '役に立たなかった',
     rated: 'フィードバックをありがとうございます',
     rateFailed: 'フィードバックを保存できませんでした。もう一度お試しください。',
+    rateGone: 'この回答はもう評価できません。',
     title: 'Yosan に質問',
     onlyFromYours: 'あなたの記録だけから',
     placeholder: '質問、または記録：「kopi 35rb」',

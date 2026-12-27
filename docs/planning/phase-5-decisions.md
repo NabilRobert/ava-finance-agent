@@ -4592,6 +4592,7 @@ the bot's words. It is no question, entry or model call.
 - **Paused people are refused.** The route's Freeze use stays `record`: a rating is something
   new kept about the person, which is what the pause stops. They get the paused line.
 - **Help says it in one line.** Answers carry no hint: it would be under every one of them.
+  D128 adds one to the day's first answer.
 
 **Not built: reacting by long-press.** People on WhatsApp mostly react by holding a message,
 and Yosan doesn't see that today. WAHA's docs say what it would take:
@@ -5122,3 +5123,50 @@ name and an amount that nobody would use again.
 - An `expires_at` column: a schema change for what `created_at` already says.
 - A fixed first day in the code: the release date isn't known, and a late release would
   shorten the 7 days.
+
+## D128: on WhatsApp, the day's first answer says it can be rated (amends D117) (settled 2026-12-27)
+
+**Why.** Telegram and the web have 👍 and 👎 buttons under an answer. On WhatsApp nothing
+showed that sending one rates it, except a line in help.
+
+**What changed.**
+- **One line, last in the reply:** "Jawabannya membantu? Kirim 👍 atau 👎"
+  (`src/whatsapp/rating_line.py`). It says "send", not "reply": a thumb sent as a reply that
+  quotes the answer rates nothing (bug 140).
+- **Once a day:** under the first answer of the person's day only, and not once they rated an
+  answer that day. Under every answer it would be noise (D117).
+- **Their day,** as for their entries: `POST /v1/whatsapp/people` now also answers `today`,
+  the date in the person's time zone. The service asks it for every message already, so
+  there is no extra call.
+- **Only where a thumb counts,** whether the model or code wrote the answer, and under an
+  answer with the ⚠️ warning too (bug 150, below). Not under small talk, a fixed refusal, an
+  error, or an answer sent before (a retried message or the cache). None of those uses up
+  the day's line.
+- **Never kept.** It is added after the answer came back from Ava, so the kept answer, the
+  cache and the chat history don't have it.
+- **In memory only.** A restart may show it once more that day, and a rating given on
+  Telegram or the web isn't known here. Neither is worth a column.
+
+**Considered and rejected.**
+- The line in Ava's answer: it would be cached, kept in the chat history and shown on the
+  other channels.
+- Working out the day from the setup's time zone code: it is empty for a zone the setup
+  doesn't offer.
+
+**Bug 150: an answer shown with the ⚠️ warning can be rated (on every channel).** Ava records
+such an answer as failed, and the rating check took only succeeded ones, so a thumb on it was
+refused. Telegram and the web said "try again", which could never work, and WhatsApp said it
+couldn't read the message. Settled 2026-12-27:
+- **Rated, and still failed.** `answer_feedback.py: _was_shown` also takes a failed Ask whose
+  grounding check failed as `ungrounded`, as `ask/record.py: conclude` writes it once the
+  whole answer is shown. The request's status stays: the failure counts and the cache rule
+  read it. A refusal, a provider failure, a broken stream, a grounding check that failed in
+  another way and someone else's answer are still refused.
+- **The pipeline counts these ratings as it is.** `mart_accuracy` counts every rating,
+  whatever the request's status, and the audit only looks for ratings whose request is gone.
+- **WhatsApp** keeps a warned answer for the next thumb as before, and D128's line may now go
+  under it.
+- **A rating that really can't be kept** (Ava answers 404: the answer is gone or isn't theirs)
+  now says so on each channel ("This answer can't be rated anymore."): `rating_gone` in the
+  bot's lines for Telegram and WhatsApp, `ask.rateGone` on the web. "Try again" stays for a
+  thumb that didn't reach Yosan.

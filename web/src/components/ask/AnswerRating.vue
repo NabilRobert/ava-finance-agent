@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// 👍 and 👎 under one of Yosan's answers (A7). It shows the thumb kept and says so when the
-// last one didn't reach Yosan; the page keeps it (lib/chat.ts: rate), so a reload shows it.
+// 👍 and 👎 under one of Yosan's answers (A7). It shows the thumb kept and says why when the
+// last one wasn't; the page keeps it (lib/chat.ts: rate), so a reload shows it.
 import { ThumbsDown, ThumbsUp } from 'lucide-vue-next'
-import type { Rating } from '@/lib/chatThread'
+import type { Rating, RatingProblem } from '@/lib/chatThread'
 
-defineProps<{ rating: Rating | null; isFailed: boolean }>()
+defineProps<{ rating: Rating | null; problem: RatingProblem | null }>()
 defineEmits<{ rate: [rating: Rating] }>()
 
 const THUMBS = [
   { rating: 'up', icon: ThumbsUp, label: 'ask.rateUp' },
   { rating: 'down', icon: ThumbsDown, label: 'ask.rateDown' },
 ] as const
+const PROBLEM_TEXT: Record<RatingProblem, string> = { unsaved: 'ask.rateFailed', gone: 'ask.rateGone' }
 </script>
 
 <template>
@@ -27,7 +28,7 @@ const THUMBS = [
     >
       <component :is="thumb.icon" class="size-4" aria-hidden="true" />
     </button>
-    <span v-if="isFailed" class="text-[13px] text-neg" role="alert">{{ $t('ask.rateFailed') }}</span>
+    <span v-if="problem" class="text-[13px] text-neg" role="alert">{{ $t(PROBLEM_TEXT[problem]) }}</span>
     <span v-else-if="rating" class="text-[13px] text-muted" role="status">{{ $t('ask.rated') }}</span>
   </div>
 </template>
