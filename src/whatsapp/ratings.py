@@ -13,12 +13,11 @@ import re
 from typing import Final
 
 from ava_client.whatsapp import ChatPersonJson
-from bot.answers import HTTP_OK, THUMBS, Thumb
+from bot.answers import HTTP_NOT_FOUND, HTTP_OK, THUMBS, Thumb
 from bot.frozen import is_frozen_response
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 
-HTTP_NOT_FOUND: Final = 404
 # One thumb, or the same one repeated, each in any skin tone and with or without the
 # invisible mark some keyboards add to show it as an emoji (U+FE0F).
 TONE_AND_MARK: Final = "[\U0001f3fb-\U0001f3ff]?\ufe0f?"
@@ -60,7 +59,7 @@ async def rate_last_answer(
         return [voice.bot.answer_rated]
     if is_frozen_response(response):
         return [voice.bot.frozen]
-    if response.status_code == HTTP_NOT_FOUND:  # not this person's, ungrounded, or gone
+    if response.status_code == HTTP_NOT_FOUND:  # gone, or not this person's (bug 150)
         context.state.answers.forget(message.chat_id)
-        return None
+        return [voice.bot.rating_gone]
     return [voice.bot.rating_failed]

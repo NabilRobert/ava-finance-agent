@@ -5033,10 +5033,10 @@ showed that sending one rates it, except a line in help.
 - **Their day,** as for their entries: `POST /v1/whatsapp/people` now also answers `today`,
   the date in the person's time zone. The service asks it for every message already, so
   there is no extra call.
-- **Only where a thumb counts,** whether the model or code wrote the answer. Not under an
-  answer with the ⚠️ warning: Ava records it as failed and refuses its rating. Nor under
-  small talk, a fixed refusal, an error, or an answer sent before (a retried message or the
-  cache). None of those uses up the day's line.
+- **Only where a thumb counts,** whether the model or code wrote the answer, and under an
+  answer with the ⚠️ warning too (bug 150, below). Not under small talk, a fixed refusal, an
+  error, or an answer sent before (a retried message or the cache). None of those uses up
+  the day's line.
 - **Never kept.** It is added after the answer came back from Ava, so the kept answer, the
   cache and the chat history don't have it.
 - **In memory only.** A restart may show it once more that day, and a rating given on
@@ -5047,3 +5047,21 @@ showed that sending one rates it, except a line in help.
   other channels.
 - Working out the day from the setup's time zone code: it is empty for a zone the setup
   doesn't offer.
+
+**Bug 150: an answer shown with the ⚠️ warning can be rated (on every channel).** Ava records
+such an answer as failed, and the rating check took only succeeded ones, so a thumb on it was
+refused. Telegram and the web said "try again", which could never work, and WhatsApp said it
+couldn't read the message. Settled 2026-12-27:
+- **Rated, and still failed.** `answer_feedback.py: _was_shown` also takes a failed Ask whose
+  grounding check failed as `ungrounded`, as `ask/record.py: conclude` writes it once the
+  whole answer is shown. The request's status stays: the failure counts and the cache rule
+  read it. A refusal, a provider failure, a broken stream, a grounding check that failed in
+  another way and someone else's answer are still refused.
+- **The pipeline counts these ratings as it is.** `mart_accuracy` counts every rating,
+  whatever the request's status, and the audit only looks for ratings whose request is gone.
+- **WhatsApp** keeps a warned answer for the next thumb as before, and D128's line may now go
+  under it.
+- **A rating that really can't be kept** (Ava answers 404: the answer is gone or isn't theirs)
+  now says so on each channel ("This answer can't be rated anymore."): `rating_gone` in the
+  bot's lines for Telegram and WhatsApp, `ask.rateGone` on the web. "Try again" stays for a
+  thumb that didn't reach Yosan.

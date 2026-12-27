@@ -206,10 +206,12 @@ flowchart LR
    each chat's last answer for an hour; any other message forgets it, so a thumb never rates
    an older one. A thumb sent as a reply quoting a message rates nothing (`gateway.py:
    IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
-   nothing to rate, it gets the fixed reply for a message with no words.
+   nothing to rate, it gets the fixed reply for a message with no words. An answer shown with
+   the ⚠️ warning is rated like any other (bug 150); one Ava no longer has for them gets
+   `rating_gone`, "Jawaban ini sudah tidak bisa dinilai.", and is forgotten.
    **The day's first answer says so** (`rating_line.py: with_rating_line`, D128): "Jawabannya
    membantu? Kirim 👍 atau 👎" is its last paragraph. `is_worth_rating` leaves it out under
-   small talk, a refusal, an answer with the ⚠️ warning and one sent before. The day is the
+   small talk, a refusal and an answer sent before. The day is the
    person's own, which Ava sends as `today` with every lookup of the chat's person.
 9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
    them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after

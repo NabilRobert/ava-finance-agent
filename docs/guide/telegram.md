@@ -123,10 +123,13 @@ for it. A question Yosan won't answer because of its language gets
    and 👎 under it (`answers.py: rating_buttons`); a tap (`on_rate`) sends the thumb to
    `POST /v1/questions/{id}/feedback` (`src/ava/api/feedback.py`), which keeps it only
    for the person's own answered question in that scope
-   (`src/ava/ask/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. On the
-   web, `components/ask/AnswerRating.vue` does the same under each answer through
-   `/api/questions/{id}/feedback` (`web/src/lib/chat.ts: rate`), and the Ask thread
-   brings the thumb back on reload (`src/ava/ask/chat_read.py: read_thread`, `ratings_for`).
+   (`src/ava/ask/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. An
+   answer shown with the ⚠️ warning counts as answered here, though Ava records it as failed
+   (`_was_shown`, bug 150). For an answer Ava no longer has for them (a 404) the toast says
+   it can't be rated, not "try again". On the web, `components/ask/AnswerRating.vue` does
+   the same under each answer through `/api/questions/{id}/feedback` (`web/src/lib/chat.ts:
+   rate`), and the Ask thread brings the thumb back on reload
+   (`src/ava/ask/chat_read.py: read_thread`, `ratings_for`).
 5. **The check before sending** (`src/bot/cell.py: sendable`): every message
    the bot sends or edits goes through it. `box_problems` lists any box line
    that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to

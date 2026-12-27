@@ -52,12 +52,11 @@ class RatingInvitations:
 
 
 def is_worth_rating(question: str, done: Mapping[str, object], is_repeat: bool) -> bool:
-    """Whether the line may go under this answer. Not under one Ava warned about, which it
-    counts as failed and never lets anyone rate; nor small talk or a fixed refusal; nor an
-    answer given before, sent again for a retried message or from the cache."""
+    """Whether the line may go under this answer. Not under small talk or a fixed refusal,
+    nor an answer given before, sent again for a retried message or from the cache. One Ava
+    warned about gets it: Ava counts it as failed, yet a thumb rates it (bug 150)."""
     is_old = is_repeat or done.get("is_cached") is True
-    is_tied = done.get("is_grounded") is True
-    return is_tied and not is_old and not is_small_talk(question) and not is_refused(question)
+    return not is_old and not is_small_talk(question) and not is_refused(question)
 
 
 def with_rating_line(

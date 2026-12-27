@@ -1,5 +1,6 @@
 // 👍 and 👎 under Yosan's answers on the web (A7): the buttons, the thumb kept by the page
-// and taken back when Yosan didn't keep it, and the thumb read back from the thread.
+// and taken back when Yosan didn't keep it, and the thumb read back from the thread. An answer
+// Yosan no longer has for them says so, not "try again" (bug 150).
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
@@ -68,6 +69,17 @@ describe('keeping a thumb', () => {
     const turn = turnFromMessage(1, answered({ rating: 'up' }))
     await chat.rate(turn, 'down')
     expect(turn.rating).toBe('up')
-    expect(turn.isRatingFailed).toBe(true)
+    expect(turn.ratingProblem).toBe('unsaved')
+  })
+
+  it('says the answer can no longer be rated when Yosan has no such answer of theirs', async () => {
+    vi.mocked(api.postJson).mockRejectedValue(new api.ApiError(404, 'not found'))
+    const chat = useChat(() => null)
+    const turn = turnFromMessage(1, answered())
+    await chat.rate(turn, 'down')
+    expect(turn.rating).toBeNull()
+    expect(turn.ratingProblem).toBe('gone')
+    const view = mount(ChatTurn, { props: { turn, businessId: null } })
+    expect(view.get('[role=alert]').text()).toBe('This answer can’t be rated anymore.')
   })
 })

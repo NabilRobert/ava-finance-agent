@@ -98,6 +98,7 @@ EN = Lines(
     answer_cut="…and more that doesn't fit in one message. Ask about a shorter time to see it all.",
     answer_rated="Thanks, your feedback is saved.",
     rating_failed="Your feedback wasn't saved. Please try again.",
+    rating_gone="This answer can't be rated anymore.",
     delete_question="Delete everything Yosan keeps about you?",
     delete_note="You can undo it for 3 days.",
     delete_not_done="Nothing was deleted.",

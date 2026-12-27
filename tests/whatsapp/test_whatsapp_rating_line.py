@@ -104,14 +104,17 @@ async def test_an_answer_code_wrote_has_the_line(databases: Databases) -> None:
         assert await chat.say(lid, "👍") == [BOT_ID.answer_rated]
 
 
-async def test_an_answer_yosan_warned_about_has_no_line(databases: Databases) -> None:
-    """Ava counts it as failed, so a thumb could not rate it."""
+async def test_an_answer_yosan_warned_about_has_the_line_under_the_warning(
+    databases: Databases,
+) -> None:
+    """Ava counts it as failed, yet a thumb rates it (bug 150)."""
     _, lid = await connected_person(databases.app)
     invented = _answering(f"Kopi Rp35.000 [entry:{uuid.uuid4()}]")
     async with talk(databases.app, invented) as chat:
         [warned] = await chat.say(lid, QUESTION)
+        assert await chat.say(lid, "👎") == [BOT_ID.answer_rated]
     assert "⚠️" in warned
-    assert LINE not in warned
+    assert warned.endswith(LINE)
 
 
 async def test_a_failed_or_empty_answer_has_no_line(databases: Databases) -> None:
