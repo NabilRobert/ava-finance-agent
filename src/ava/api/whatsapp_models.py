@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from ava.api.ledger_models import FieldChangeResponse
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.parsing.amount import Currency
+from ava.people.freeze_notices import FreezeState
 from ava.people.setup import TimeZoneCode
 from ava.reports.vocabulary import ReplyKey, ReportKind
 from ava.whatsapp.connect import ClaimStatus
@@ -134,6 +135,9 @@ class DueReplyResponse(BaseModel):
 class WhatsAppNoticesResponse(BaseModel):
     """What a WhatsApp-only person is owed with their next reply, now marked told."""
 
+    # Their account was paused or unpaused since they last heard (D117): how it is now.
+    # None when they know.
+    freeze_state: FreezeState | None
     fixes: list[DueFixResponse]
     # When their password was changed on the web (D92); None when no change is owed.
     password_changed_at: datetime | None

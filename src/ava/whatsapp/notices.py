@@ -1,10 +1,10 @@
 """Notices for someone whose only chat is WhatsApp, told with their next reply (D89, W1).
 
 Yosan never starts a WhatsApp chat, so what the bot would push on Telegram waits for the
-person's next message instead, as yesterday's summary does (W6). Of the bot's pushes, only
-the admin's entry fixes can reach a WhatsApp-only person: the others follow something done
-on the web or Telegram (a sheet, a holdings deletion, a business, a web sign-in), which
-such a person can't reach. The daily summary already comes with the first message.
+person's next message instead, as yesterday's summary does (W6). The admin's entry fixes
+are here; the others wait beside what they tell of: a report's reply
+(ava/reports/), a password change and a web sign-in (ava/signin/), a pause
+(ava/people/freeze_notices.py) and changed terms (ava/agreement/).
 
 A fix waits as `entry_fixes.whatsapp_due`. Only a personal entry's fix is marked: a
 business's entries are read in the business's scope, and a WhatsApp-only person can't be

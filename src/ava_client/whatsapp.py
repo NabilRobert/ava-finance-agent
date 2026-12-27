@@ -152,6 +152,8 @@ class DueReplyJson(TypedDict):
 class WhatsAppNoticesJson(TypedDict):
     """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse)."""
 
+    # The account was paused or unpaused since they last heard (D117); None when they know.
+    freeze_state: Literal["frozen", "unfrozen"] | None
     fixes: list[DueFixJson]
     password_changed_at: str | None  # ISO time of a password change on the web; None if none
     report_replies: list[DueReplyJson]
@@ -272,8 +274,8 @@ class WhatsApp:
         return rekeyed
 
     async def notices(self, user_id: str) -> WhatsAppNoticesJson:
-        """The admin's fixes, report replies, a password change and the changed-terms notice
-        owed to a WhatsApp-only person, marked told as they come (D89, D98, D92, D106)."""
+        """What is owed to a WhatsApp-only person (WhatsAppNoticesJson), marked told as it
+        comes."""
         response = await self._client.call("POST", f"/v1/people/{user_id}/whatsapp/notices")
         response.raise_for_status()
         due: WhatsAppNoticesJson = response.json()

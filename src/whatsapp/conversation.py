@@ -7,8 +7,8 @@
    declined person hears nothing; a pending one "still waiting"; one whose deletion waits
    how to undo it; someone who owes a newer agreement is shown it here.
 3. A WhatsApp-only person's message brings what the bot would have pushed: yesterday's
-   summary with the first message of the day (W6), the admin's fixes (D89), fixed
-   replies to their reports (D98) and changed terms (D106).
+   summary with the first message of the day (W6), and the notices Ava kept for them
+   (due_notices.py).
 4. Then the message itself: a report being written ("lapor", reporting.py, D98), the first
    setup's answer after a chat sign-up (first_setup.py, D43), a message past Ava's
    limit, a typed word (help lists them all, help_list.py), a photo, an
@@ -27,13 +27,13 @@ from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
-from bot.fix_notice import fix_notice
-from bot.report_lines import question_too_long, reply_notice, report_lines_in, too_long_line
+from bot.report_lines import question_too_long, report_lines_in, too_long_line
 from whatsapp import (
     commands,
     connecting,
     draft_editing,
     drafts,
+    due_notices,
     first_setup,
     newcomer_guide,
     password_notice,
@@ -79,10 +79,9 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
     answered = await _reply(context, person, message, typed, voice)
-    pushed = await _first_summary(context, person, voice) + await _due_notices(
-        context, user_id, voice
-    )
-    return pushed + password_notice.without_unasked_under_notice(answered, pushed, voice)
+    summary = await _first_summary(context, person, voice)
+    notices = await due_notices.take_due_notices(context, user_id, voice)
+    return summary + due_notices.notices_and_reply(notices, answered, voice)
 
 
 async def _reply(
@@ -198,29 +197,6 @@ def _summary_footer(voice: Voice) -> str:
     if voice.has_web_link:
         return voice.own.summary_footer
     return voice.sign_up.summary_footer.format(summary_off=voice.word(Word.SUMMARY_OFF))
-
-
-async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
-    """The admin's fixes Ava kept for this person, in the bot's words, the admin's fixed
-    replies to their reports (D98), a password change (D92), then the changed terms
-    (D106), last as the least urgent. Only a WhatsApp-only person has any: anyone with
-    Telegram was told there."""
-    if voice.has_web_link:
-        return []
-    due = await context.whatsapp.notices(user_id)
-    fixes = [
-        fix_notice(voice.bot, fix["transaction_name"], dict(fix["changes"]), fix["currency"])
-        for fix in due["fixes"]
-    ]
-    report_lines = report_lines_in(voice.language)
-    answers = [
-        reply_notice(report_lines, each["reference"], each["kind"], each["reply"], each["reason"])
-        for each in due["report_replies"]
-    ]
-    password = password_notice.password_changed_lines(context, user_id, due, voice)
-    # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
-    terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    return fixes + answers + password + terms
 
 
 def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:

@@ -4499,3 +4499,28 @@ live WAHA yet: check it on the next deploy.
   every exchange to learn one draft's outcome. *Asking with an empty change (`PATCH`)*
   writes to the draft and is refused while frozen, so it isn't a read.
 
+
+## D117: WhatsApp-only people hear of a pause and a web sign-in, and can rate an answer with 👍 or 👎 (settled 2026-12-27)
+
+**Why.** Three things Telegram has and WhatsApp didn't (the parity review). Yosan never
+writes first on WhatsApp (W1), so a WhatsApp-only person learned of the admin's pause only
+from a refusal, and of its end not at all.
+
+**The pause (D102).** Freeze and Unfreeze queue a notice for the person's next reply, as a
+password change does (D92): `users.freeze_notice_due_at` (migration 0072), handed over by
+`POST /v1/people/{id}/whatsapp/notices`.
+
+- **The mark means "what they were last told is no longer true".** Each Freeze or Unfreeze
+  that changed something flips it (`ava/people/freeze_notices.py: flip_freeze_notice`). Paused
+  and unpaused before they write cancel out, and nothing is told; paused, told, unpaused
+  tells the end once. The words are chosen from the account when the notice is handed over,
+  so it always says how things are right then.
+- **Not twice in one turn.** A paused person who writes an entry or asks is refused with the
+  paused line, so the notice in the same reply is dropped and counts as told
+  (`whatsapp/due_notices.py: notices_and_reply`). A word that still works ("bantuan")
+  brings the notice above its answer.
+- **Telegram's words, never the admin's reason.** `frozen` and `unfrozen` from the bot's own
+  lines. Someone with Telegram is told there and is owed nothing here. A Block clears the
+  mark with the pause.
+- **Handing over is telling,** as for every notice: a send that then fails isn't repeated.
+  Little is lost, since the next thing a paused person tries to record says it again.

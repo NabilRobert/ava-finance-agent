@@ -56,6 +56,7 @@ from ava.api.whatsapp_models import (
 )
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.people.freeze_notices import take_freeze_notice
 from ava.reports.notices import take_due_replies
 from ava.request.gates import Admission
 from ava.signin.password_notices import take_password_notice
@@ -273,6 +274,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
     message, so the service needn't know the agreement's texts or the web's address."""
     state = state_of(request)
     async with state.engine.begin() as connection:
+        freeze_state = await take_freeze_notice(connection, user_id)
         fixes = await take_due_fixes(connection, user_id)
         password_changed_at = await take_password_notice(connection, user_id)
         replies = await take_due_replies(connection, user_id)
@@ -285,6 +287,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         for each in replies
     ]
     return WhatsAppNoticesResponse(
+        freeze_state=freeze_state,
         fixes=due_fixes,
         password_changed_at=password_changed_at,
         report_replies=due_replies,
