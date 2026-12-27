@@ -116,6 +116,8 @@ draft's category was the model's guess:
 | Fresh blind set (≈115 per language), id / en / ja | 93.8% / 93.0% / 95.7% | 1.8% / 1.7% / 3.4% |
 | Sealed set 2 (3,600 phrases, 115 per language), id / en / ja | 96.5% / 88.7% / 95.7% | 1.7% / 6.1% / 0% |
 | Two English trap sets, before / after "the last English phrase wins" | | 25% → 8%, 27% → 10% of traps |
+| Sealed set 3, en, first build (4c5e1251) | 86.1% | 2.6% (misses the bar by one name) |
+| Sealed set 3, en, second build (03c38ea0); id and ja on set 2 | en 87.0%, id 96.5%, ja 95.7% | en 1.7%, id 1.7%, ja 0% |
 
 The words were written with the practice set in view, so the sealed set, which the bug
 hunter scores, is the honest number. The bar is 85% placed and at most 2% wrong per

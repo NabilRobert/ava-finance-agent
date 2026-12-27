@@ -4985,16 +4985,24 @@ time, even after the person kept the guess.
   - On two fresh English sets written for it by agents (about 45% traps), traps went from
     25% and 27% wrong to 8% and 10%, ordinary names unchanged; every other set didn't move.
     Those sets were then tuned on, so the sealed set 3 is the result.
-- **Sealed set 3** (hunter, English only, scored once with the model off, on 4c5e1251: the
-  third round before the id files were restored and before the two-meaning words above,
-  which are in the pushed 4b61bb4d): 86.1% placed and 2.6% wrong, 3 of 115 where the bar
-  set beforehand allows 2. It misses the bar by one name. Indonesian and Japanese, set 2
+- **Sealed set 3, first build** (hunter, English, model off, on 4c5e1251: the third round
+  before the id files were restored and before the two-meaning words above): 86.1% placed
+  and 2.6% wrong, 3 of 115 where the bar set beforehand allows 2. It misses the bar by one
+  name. Indonesian and Japanese, set 2
   scored again on the same commit, didn't move: id 96.5% and 1.7%, ja 95.7% and 0.0%.
   - Split by kind: ordinary names 80 of 93 placed (86.0%), 1 of 93 wrong (1.1%); traps 19
     of 22 placed, 2 of 22 wrong (9.1%). Set 2 had 5 of 10 traps wrong.
   - Re-weighted to set 2's trap share (8.7%): 86.05% placed and 1.77% wrong. The rule that
     reads the bar this way (re-weighted at least 85% placed and at most 2% wrong, and
     ordinary names alone at most 2% wrong) reached the scorer after the score, not before.
+- **Sealed set 3, second build** (03c38ea0, the pushed head, same code as 4b61bb4d), scored
+  once on the original bar, the last score on set 3: en 87.0% placed and 1.7% wrong (2 of
+  115), 13 left to the model. Passes. id (set 2) 96.5% and 1.7%, ja (set 2) 95.7% and
+  0.0%, unchanged. Ordinary names 81 of 93 placed, 0 wrong; traps 19 of 22 placed, 2 wrong.
+  - Timing, as it is: the second build's word changes (1d908cb8) were committed at 22:10,
+    after the first build's score went out at about 22:04. So it was not made before set
+    3 was scored. Whoever made it had only per-category counts of misses, never the names,
+    and it is the second build scored on set 3, which is therefore no longer blind.
   - Decision on accepting round three: _waiting for the product owner_.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
