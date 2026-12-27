@@ -9,9 +9,10 @@ from aiogram.types import CallbackQuery
 
 from ava_client.sheet import Sheet
 from bot.approval import Tapped, approved_router
-from bot.frozen import is_frozen
+from bot.language import language_of
 from bot.people import BotContext
 from bot.replies import lines_for
+from bot.sheet_answers import disconnect_reply, refresh_reply, retry_text
 from bot.sheet_button_data import (
     DisconnectSheet,
     RefreshSheet,
@@ -20,35 +21,18 @@ from bot.sheet_button_data import (
     SheetLanguage,
     Step,
 )
-from bot.sheet_cards import confirm_buttons, language_buttons, lost_buttons, lost_text
+from bot.sheet_cards import confirm_buttons, language_buttons, lost_buttons
 from bot.sheet_lines import SHEET_LANGUAGE_NAMES, sheet_lines_for
 from bot.sheet_steps import start_steps
-from bot.sheet_walk_lines import walk_lines_for
 
 OK = 200
-TOO_MANY_REQUESTS = 429
 
 
 async def on_refresh(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
     lines = sheet_lines_for(callback.from_user)
-    sheet = Sheet(context.client)
-    answer = await sheet.refresh(tapped.user_id)
-    if answer["http_status"] == OK:
-        reply = lines.refreshing
-    elif answer["http_status"] == TOO_MANY_REQUESTS:
-        reply = lines.refreshed_recently
-    elif is_frozen(answer):
-        reply = lines_for(callback.from_user).frozen
-    elif await _is_paused(sheet, tapped.user_id):  # a 🔄 from before it was paused
-        reply = lines.paused
-    else:
-        reply = lines.gone
-    await callback.answer(reply, show_alert=answer["http_status"] != OK)
-
-
-async def _is_paused(sheet: Sheet, user_id: str) -> bool:
-    connection = (await sheet.state(user_id)).get("connection")
-    return connection is not None and connection.get("status") == "paused"
+    frozen = lines_for(callback.from_user).frozen
+    reply = await refresh_reply(Sheet(context.client), tapped.user_id, lines, frozen)
+    await callback.answer(reply, show_alert=reply != lines.refreshing)
 
 
 async def on_language(
@@ -101,38 +85,24 @@ async def on_disconnect(
     if callback_data.step == Step.NO:
         await tapped.shown.edit_text(lines.cancelled)
         return
-    sheet = Sheet(context.client)
-    found = await sheet.state(tapped.user_id)
-    answer = await sheet.switch(tapped.user_id, False, int(found.get("notice_version", 1)))
-    if answer["http_status"] == OK:
-        await tapped.shown.edit_text(lines.disconnected)
-    elif is_frozen(answer):
-        await tapped.shown.edit_text(lines_for(callback.from_user).frozen)
-    else:  # still connected: saying "disconnected" would be untrue
-        await tapped.shown.edit_text(lines.gone)
+    frozen = lines_for(callback.from_user).frozen
+    reply = await disconnect_reply(Sheet(context.client), tapped.user_id, lines, frozen)
+    await tapped.shown.edit_text(reply)
 
 
 async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
     """🔁 on a lost or paused sheet: one write now. Still refused, the lost message stays with
     its buttons; the answer says what's still wrong."""
     lines = sheet_lines_for(callback.from_user)
+    frozen = lines_for(callback.from_user).frozen
     await callback.answer()
     answer = await Sheet(context.client).retry(tapped.user_id)
-    status = answer.get("status")
-    if status == "connected":
-        await tapped.shown.edit_text(lines.back)
-    elif status == "paused":
-        await tapped.shown.answer(lines.still_paused)
-    elif answer.get("problem") == "google_busy":
-        busy = walk_lines_for(callback.from_user).refused["google_busy"]
-        await tapped.shown.answer(busy, reply_markup=lost_buttons(lines))
-    elif status == "problem":
-        reason = "forbidden" if answer.get("problem") == "viewer_only" else "not_found"
-        await tapped.shown.answer(lost_text(reason, lines), reply_markup=lost_buttons(lines))
-    elif is_frozen(answer):  # the lost message keeps its 🔁 for after the Freeze
-        await tapped.shown.answer(lines_for(callback.from_user).frozen)
-    else:
-        await tapped.shown.edit_text(lines.gone)
+    text = retry_text(answer, lines, language_of(callback.from_user), frozen)
+    if text in (lines.back, lines.gone):
+        await tapped.shown.edit_text(text)
+        return
+    buttons = lost_buttons(lines) if answer.get("status") == "problem" else None
+    await tapped.shown.answer(text, reply_markup=buttons)  # paused or frozen keeps its 🔁
 
 
 def sheet_manage_router() -> Router:
