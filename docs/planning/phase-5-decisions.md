@@ -4677,6 +4677,32 @@ WhatsApp, so for them a new number never takes over by itself (`ava/whatsapp/mov
 - An email doesn't change this, since an intruder could add one first. Nor does the web: it
   refuses to disconnect the only chat of someone with no Telegram (409, `is_only_chat`), so
   "disconnect, then connect" is no way round. HUBUNGKAN from the new number is the same path.
+- Nor does a Telegram (bug 138c). An account with a WhatsApp gets no Connect Telegram
+  token (409), and a "Yes" for a token made before its WhatsApp connected is refused (410):
+  a web session's own Telegram would have turned off the old number's say-so and its
+  notices. No page offered it; only a sign-up with no chat sees Connect Telegram. Both
+  "Yes"es lock the person's row, so a WhatsApp "YA" and a Telegram "Yes" at once can't both
+  find the account chatless. If Yosan offers Telegram to WhatsApp people later, the link
+  goes in the WhatsApp chat itself, which proves the owner asked.
+
+**A WhatsApp joining a Telegram account is told there at once (bug 138d).** For someone
+with Telegram, a web session alone (perhaps an intruder's) could connect any phone's
+WhatsApp at its "YA", and nobody but that chat heard of it. The sign-in notice's "Not me"
+only ended sessions, so the intruder's WhatsApp stayed: it read the records, got web links
+with "web" and could ask for deletion.
+
+- Every WhatsApp connected or replaced on an account with Telegram is told there at once,
+  whoever started it: one extra message for an owner who did it themself is fine. Ava's
+  confirmation names the owner's Telegram (`ava/whatsapp/owner_telegram.py`), and the
+  WhatsApp service sends it through the Bot API as it sends the admin's newcomer notice
+  (`whatsapp/owner_notice.py`). A failed send is logged and never undoes the connection.
+- Its "Not me" (`bot/signin.py: NotMeWhatsApp`, `POST /v1/people/{id}/whatsapp/not-me`)
+  disconnects that WhatsApp, drops any live connect code and ends every web session. The
+  button names the connection by its moment (`connection_mark`, microseconds), so an old
+  button never cuts off a WhatsApp connected since: it then says the one connected now
+  stays, and still signs every browser out.
+- The sign-in notice's "Not me" still ends sessions only. What that session added (an
+  email, a WhatsApp) has its own notice and its own "Not me" since 138b and 138d.
 - A new code drops a waiting move; a used or run-out code moves nothing; a blocked account
   or one being deleted never moves. Both steps are kept in the database, so a restart in
   between changes nothing.

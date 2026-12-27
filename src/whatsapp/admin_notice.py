@@ -90,15 +90,24 @@ class LoggedNewcomerNotice:
 
 
 def newcomer_notice_from(settings: Settings) -> NewcomerNotice:
-    token, admin_telegram_id = settings.telegram_bot_token, settings.admin_telegram_id
-    if not token or not admin_telegram_id:
+    token = usable_bot_token(settings.telegram_bot_token)
+    admin_telegram_id = settings.admin_telegram_id
+    if token is None or not admin_telegram_id:
         return LoggedNewcomerNotice()
+    return TelegramNewcomerNotice(token, admin_telegram_id)
+
+
+def usable_bot_token(token: str | None) -> str | None:
+    """The token, checked once here since aiogram's refusal escapes every send (bug 72);
+    None when it's missing or isn't shaped like one, so notices are only logged."""
+    if not token:
+        return None
     try:
         validate_token(token)
     except TokenValidationError:
         logger.warning(
             "TELEGRAM_BOT_TOKEN isn't a bot token (copy it again from @BotFather), so "
-            "newcomers are only logged"
+            "Telegram notices from the WhatsApp service are only logged"
         )
-        return LoggedNewcomerNotice()
-    return TelegramNewcomerNotice(token, admin_telegram_id)
+        return None
+    return token
