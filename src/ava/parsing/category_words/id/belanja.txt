@@ -1,0 +1,91 @@
+belanja
+belanjaan
+belanja bulanan
+belanja online
+olshop
+pasar
+supermarket
+swalayan
+minimarket
+toko
+baju
+kaos
+celana
+kemeja
+jaket
+rok
+sepatu
+sandal
+tas
+dompet
+topi
+jam tangan
+laptop
+hp
+handphone
+charger
+kabel data
+earphone
+headset
+mouse
+keyboard
+sabun
+sabun mandi
+sabun cuci
+sampo
+shampo
+pasta gigi
+odol
+sikat gigi
+deterjen
+detergen
+pewangi pakaian
+pelembut pakaian
+tisu
+tissue
+popok
+susu bayi
+skincare
+makeup
+kosmetik
+lipstik
+parfum
+bedak
+pembalut
+beras
+telur
+telor
+gula
+minyak goreng
+tepung
+garam
+bumbu dapur
+sayur
+sayuran
+buah-buahan
+daging
+sembako
+gas elpiji
+elpiji
+perabot
+perabotan
+peralatan dapur
+panci
+wajan
+piring
+kasur
+bantal
+sprei
+lemari
+lampu
+obat nyamuk
+makanan kucing
+makanan anjing
+pasir kucing
+pakan ikan
+mainan
+alat tulis
+buku tulis
+pulpen
+pensil
+atk

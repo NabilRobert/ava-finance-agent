@@ -103,6 +103,7 @@ class Filing:
 
     direction: EntryDirection
     category: str
+    is_category_guessed: bool = False  # the model's guess: kept, it is learned (D123)
 
 
 class NewDraft(TypedDict):
@@ -117,6 +118,7 @@ class NewDraft(TypedDict):
     currency: Currency
     direction: EntryDirection
     category: str
+    is_category_guessed: bool
     occurred_on: date
     occurred_time: time
     source: ChatChannel | None  # where it was written (D63); None: not said
@@ -156,6 +158,7 @@ def _draft_row(
         "currency": parsed.currency or Currency.IDR,
         "direction": filing.direction,
         "category": filing.category,
+        "is_category_guessed": filing.is_category_guessed,
         "occurred_on": occurred_on,
         "occurred_time": occurred_time,
         "source": source,
@@ -202,7 +205,8 @@ async def _read_message(
     filing = Filing(direction, parsed.category)  # no words ("3 2"): no model to file by (D112)
     if parsed.description:
         entry = CategoryEntry(owner_of(request.admission), parsed.description, direction)
-        filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
+        chosen = await choose_category(connection, recorder, entry, categorising)
+        filing = Filing(direction, chosen.category, chosen.is_guess)
     row = _draft_row(parsed, request.admission, now, filing, request.source)
     shown = await _store(connection, recorder, row)
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
@@ -281,6 +285,7 @@ async def _store_form(
     # The name's card-number check is the request's (EntryName), before anything is counted.
     await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
+    chosen = await choose_category(connection, recorder, entry, categorising)
     row: NewDraft = {
         "draft_id": uuid.uuid4(),
         "user_id": request.admission.user_id,
@@ -290,7 +295,8 @@ async def _store_form(
         "amount_choices": None,
         "currency": request.currency or await owner_home_currency(connection, request.admission),
         "direction": request.direction,
-        "category": await choose_category(connection, recorder, entry, categorising),
+        "category": chosen.category,
+        "is_category_guessed": chosen.is_guess,
         "occurred_on": request.occurred_on,
         "occurred_time": request.occurred_time
         or to_the_minute(await owner_now(connection, request.admission.user_id)),

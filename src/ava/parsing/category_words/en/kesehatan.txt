@@ -1,0 +1,37 @@
+health
+medicine
+medication
+meds
+flu meds
+cough medicine
+cold medicine
+pharmacy
+chemist
+doctor
+gp
+dentist
+dental
+clinic
+clinic visit
+hospital
+checkup
+check-up
+medical
+blood test
+lab test
+x-ray
+eye exam
+optician
+contact lenses
+vitamins
+supplements
+painkillers
+ibuprofen
+therapy
+physiotherapy
+vaccine
+vaccination
+prescription
+first aid
+bandage
+plasters

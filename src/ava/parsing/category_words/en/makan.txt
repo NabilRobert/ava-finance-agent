@@ -1,0 +1,72 @@
+food
+meal
+eat out
+eating out
+breakfast
+lunch
+dinner
+brunch
+supper
+snack
+coffee
+iced coffee
+latte
+iced latte
+cappuccino
+espresso
+americano
+mocha
+matcha latte
+tea
+milk tea
+bubble tea
+juice
+smoothie
+drink
+soft drink
+pizza
+burger
+sandwich
+noodles
+chicken noodles
+ramen
+sushi
+fried rice
+fried chicken
+steak
+pasta
+salad
+soup
+dessert
+cake
+ice cream
+donut
+doughnut
+bakery
+pastry
+bread
+croissant
+restaurant
+cafe
+café
+diner
+canteen
+cafeteria
+food court
+street food
+takeaway
+take away
+takeout
+food delivery
+catering
+buffet
+dim sum
+kebab
+tacos
+curry
+dumplings
+barbecue
+bbq
+hotpot
+hot pot
+popcorn

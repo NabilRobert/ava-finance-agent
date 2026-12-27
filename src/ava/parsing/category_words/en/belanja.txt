@@ -1,0 +1,67 @@
+shopping
+groceries
+grocery
+convenience store
+market
+clothes
+clothing
+shirt
+t-shirt
+tshirt
+jeans
+pants
+trousers
+dress
+jacket
+shoes
+sneakers
+sandals
+bag
+wallet
+socks
+underwear
+shampoo
+soap
+car wash soap
+toothpaste
+toothbrush
+detergent
+laundry detergent
+toilet paper
+tissues
+diapers
+cosmetics
+perfume
+headphones
+earphones
+earbuds
+phone charger
+cable
+phone case
+electronics
+gadget
+kitchen stuff
+kitchenware
+cookware
+furniture
+home decor
+household items
+cleaning supplies
+vegetables
+fruit
+eggs
+meat
+flour
+sugar
+cooking oil
+cat food
+dog food
+pet food
+cat litter
+mosquito spray
+insect repellent
+stationery
+notebook
+pens
+online order
+online shopping

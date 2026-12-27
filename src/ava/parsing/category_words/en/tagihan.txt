@@ -1,0 +1,36 @@
+bill
+electricity
+electricity bill
+power bill
+water bill
+gas bill
+internet bill
+broadband
+phone bill
+phone credit
+mobile data
+data plan
+rent
+monthly rent
+mortgage
+loan
+car loan
+loan payment
+installment
+instalment
+credit card bill
+credit card
+insurance
+insurance premium
+car insurance
+tax
+car tax
+property tax
+road tax
+maintenance fee
+service charge
+utilities
+utility bill
+council tax
+cable tv
+wi-fi

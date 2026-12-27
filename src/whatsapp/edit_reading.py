@@ -22,7 +22,9 @@ from typing import Final, Literal
 
 from ava.parsing.amount import Ambiguous, Currency, clean_text, find_amounts
 from ava.parsing.home_currency import parse_amount_in
-from ava.parsing.keywords import SALARY_CATEGORY, SALARY_WORDS, SPENDING_KEYWORDS
+from ava.parsing.keywords import SALARY_CATEGORY, SALARY_WORDS
+from ava.parsing.name_matching import fold_name
+from ava.parsing.starter_words import STARTER_WORDS
 from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges
 from whatsapp.choice_numbers import read_choice_number
@@ -36,7 +38,7 @@ AMOUNT_FIELD: Final = "2"
 CATEGORY_FIELD: Final = "3"
 # The words that file an entry under a built-in category, so "3 makanan" is Makan.
 CATEGORY_WORDS: Final[Mapping[str, frozenset[str]]] = {
-    **SPENDING_KEYWORDS,
+    **STARTER_WORDS,
     SALARY_CATEGORY: SALARY_WORDS,
 }
 
@@ -168,6 +170,7 @@ def known_category(value: str, categories: tuple[str, ...]) -> str | None:
     for category in categories:
         if category.casefold() == wanted:
             return category
+    wanted = fold_name(value)
     for category, words in CATEGORY_WORDS.items():
         if category in categories and wanted in words:
             return category

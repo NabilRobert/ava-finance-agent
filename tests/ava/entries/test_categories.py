@@ -1,13 +1,16 @@
-"""Which category an entry goes in (D31): taught words, then the word lists, then a model's
-guess for what the lists can't place, then Lainnya; and the person's change is remembered.
+"""Which category an entry goes in (D31, D123): taught words, the owner's own categories,
+then the word lists, then a model's guess for what the lists can't place, then Lainnya; and
+the person's change is remembered.
 
 The model is a fake that records what it was asked, so no test reaches a real one.
 """
 
 import asyncio
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -16,9 +19,9 @@ from sqlalchemy import Table, func, select
 from ava.content.tables import category_words, model_spend
 from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
 from ava.entries import categoriser as categoriser_module
-from ava.entries.categories import words_of
 from ava.entries.categoriser import ModelCategoriser
 from ava.entries.file_store import FileStore
+from ava.entries.taught_words import words_of
 from ava.metadata.records import Owner
 from ava.metadata.tables import steps
 from ava.metadata.vocabulary import ErrorType, OwnerKind, StepKind
@@ -114,6 +117,38 @@ async def test_a_taught_word_wins_over_the_word_lists(databases: Databases) -> N
     assert later["category"] == "Tagihan"
 
 
+async def _add_own_category(client: httpx.AsyncClient, user_id: uuid.UUID, name: str) -> None:
+    body = {
+        "user_id": str(user_id),
+        "name": name,
+        "direction": "spending",
+        "colour": "gold",
+        "icon": "coffee",
+    }
+    await client.post("/v1/categories", json=body, headers=headers())
+
+
+async def test_an_own_category_named_in_the_entry_comes_before_the_lists(
+    databases: Databases,
+) -> None:
+    user_id, model = await add_person(databases.app), FakeCategoriser()
+    async with ava_client(databases.app, services_for(model)) as client:
+        await _add_own_category(client, user_id, "Kucing")
+        draft = await draft_entry(client, user_id, "makanan kucing 50rb")
+    assert draft["category"] == "Kucing"  # not Belanja, the lists' answer
+    assert model.asked == []
+
+
+async def test_a_taught_word_comes_before_an_own_category(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app, services_for(FakeCategoriser())) as client:
+        await _add_own_category(client, user_id, "Kucing")
+        first = await draft_entry(client, user_id, "makanan kucing 50rb")
+        await confirm_draft(client, user_id, first["draft_id"], category="Belanja")
+        later = await draft_entry(client, user_id, "makanan kucing 55rb")
+    assert later["category"] == "Belanja"
+
+
 async def test_what_one_person_teaches_stays_theirs(databases: Databases) -> None:
     teacher, other = await add_person(databases.app), await add_person(databases.app)
     async with ava_client(databases.app, services_for(FakeCategoriser("Belanja"))) as client:
@@ -197,7 +232,7 @@ async def test_deleting_a_person_forgets_the_words_they_taught(
     async with ava_client(databases.app, services_for(FakeCategoriser("Belanja"))) as client:
         draft = await draft_entry(client, user_id, "avengers doomsday 48rb")
         await confirm_draft(client, user_id, draft["draft_id"], category="Hiburan")
-    assert await _count(databases, category_words) == 2  # "avengers", "doomsday"
+    assert await _count(databases, category_words) == 3  # the whole name and its two words
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
         await request_deletion(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), now)

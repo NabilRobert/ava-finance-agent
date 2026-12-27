@@ -158,6 +158,14 @@ class OwnerKind(StrEnum):
     BUSINESS = "business"
 
 
+class TaughtBy(StrEnum):
+    """How an owner taught Yosan a category word (D123). Only corrections count toward the
+    words everyone shares (D81), and a correction always replaces a kept guess."""
+
+    CORRECTION = "correction"  # the person changed the category
+    GUESS = "guess"  # the person kept the model's guess
+
+
 class DeletionRequester(StrEnum):
     """Who asked for a pending deletion (D91). The person's own request withdraws their
     consent (D35), so only they undo it; Unblock and the admin's Undo cancel only theirs."""

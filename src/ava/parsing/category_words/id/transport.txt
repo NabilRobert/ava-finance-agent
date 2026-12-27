@@ -1,0 +1,66 @@
+transport
+transportasi
+ongkos jalan
+ojol
+ojek
+gocar
+goride
+grabcar
+grabbike
+grab bike
+grab car
+taksi
+taxi online
+bensin
+isi bensin
+solar
+pertamax
+pertalite
+bbm
+parkir
+parkiran
+tol
+e-toll
+etoll
+e toll
+kartu tol
+krl
+commuter line
+mrt
+lrt
+busway
+transjakarta
+kereta
+kereta api
+tiket kereta
+pesawat
+tiket pesawat
+angkot
+bus
+bis
+damri
+bajaj
+becak
+kapal
+feri
+tiket kapal
+motor
+mobil
+sepeda
+servis motor
+servis mobil
+service motor
+service mobil
+bengkel
+ganti oli
+oli
+tambal ban
+ganti ban
+cuci motor
+cuci mobil
+sewa motor
+sewa mobil
+aki
+sparepart
+suku cadang
+steam motor

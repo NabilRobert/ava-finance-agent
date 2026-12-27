@@ -38,7 +38,8 @@ from ava.parsing.holding_words import (
     TRADE_WORDS,
     YEN_WORDS,
 )
-from ava.parsing.keywords import SPENDING_KEYWORDS
+from ava.parsing.name_matching import fold_name
+from ava.parsing.starter_words import ALL_STARTER_PHRASES
 from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
@@ -169,12 +170,12 @@ def _name(text: str) -> str:
 
 # The entry reader's spending words: an own kind named like one ("Kopi") isn't a holding
 # word, or "kopi 25rb" would make coffee an asset (K9b). "aset kopi 25jt" still is one.
-SPENDING_ITEM_WORDS = frozenset(word for words in SPENDING_KEYWORDS.values() for word in words)
+SPENDING_ITEM_WORDS = ALL_STARTER_PHRASES
 
 
 def _not_spending(own_kinds: OwnKinds) -> OwnKinds:
     return tuple(
-        (name, side) for name, side in own_kinds if clean_text(name) not in SPENDING_ITEM_WORDS
+        (name, side) for name, side in own_kinds if fold_name(name) not in SPENDING_ITEM_WORDS
     )
 
 

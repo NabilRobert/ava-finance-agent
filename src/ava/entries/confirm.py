@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.ask.graders import Grade, grade_draft
 from ava.content.tables import entry_drafts, ledger_entries
 from ava.database.owner_scope import scope_to
-from ava.entries.categories import remember_category
 from ava.entries.custom_categories import choices_for
 from ava.entries.draft_changes import (
     DraftChange,
@@ -27,6 +26,7 @@ from ava.entries.draft_changes import (
     named_condition,
     owns_draft,
 )
+from ava.entries.taught_words import learn_kept_guess, remember_category
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind
 from ava.metadata.writer import record_grades
@@ -106,11 +106,14 @@ class Choosing:
 async def _final_category(
     connection: AsyncConnection, admission: Admission, draft: DraftRow, choosing: Choosing
 ) -> str | None:
-    """The draft's category, or the person's choice, which Ava remembers for next time."""
+    """The draft's category, or the person's choice, which Ava remembers for next time. A
+    model's guess kept as it was is learned too (D123)."""
     chosen = choosing.chosen
-    if chosen is None or chosen == draft.category:
-        return draft.category
     owner = owner_of(admission)
+    if chosen is None or chosen == draft.category:
+        if draft.is_category_guessed and draft.category is not None:
+            await learn_kept_guess(connection, owner, choosing.name, draft.category)
+        return draft.category
     if chosen not in await choices_for(connection, owner, choosing.direction):
         raise DraftProblemError("unknown_category")
     await remember_category(connection, owner, choosing.name, chosen)
