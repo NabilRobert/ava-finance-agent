@@ -5031,3 +5031,37 @@ here.
   have to change in the same deploy.
 - Dropping `help_chunks` now: after a rollback, the previous release's help tool would
   fail on every help question.
+
+## D127: unsaved asset drafts are deleted after 7 days (amends D121) (settled 2026-12-27)
+
+**Why.** Entry drafts nobody saved or dropped go after 7 days; asset drafts stayed for
+good. A WhatsApp card open when the service restarts can't be reached from the chat any
+more (bug 148's leftover), and a card on any channel can simply be forgotten. Each kept a
+name and an amount that nobody would use again.
+
+**What changed.**
+- The daily purge (`src/ava/deletion/retention.py: purge_expired`) deletes asset drafts
+  older than `DRAFT_RETENTION`, the 7 days entry drafts have. `ava purge` prints how many.
+- Only the draft goes. Saved holdings and their history stay, also when the draft was an
+  update to one.
+- **Changing a card doesn't extend it,** as with entry drafts: the 7 days count from the
+  message that made it.
+- **A way out:** every button of an expired card, a typed description, and WhatsApp's "ya"
+  and changes say "This draft is gone. If it wasn't saved, write it again." The entry line
+  ("Write the entry again?") doesn't fit, because the same line answers a double tap on ✅:
+  someone who had just saved would be told to save twice. The web shows no asset drafts.
+- Bug 149: one's own kind picked on a draft that's gone said "These buttons are old. Tap 🏷️ again",
+  which led nowhere. It now says the draft is gone.
+- **Drafts from before the release** were promised to stay until saved or dropped.
+  Migration 0076 restarts their 7 days at the release, so none goes on the first purge.
+  A rollback changes nothing, and a second run of it starts the 7 days again, never
+  shortens them. v10's notice says so in one line.
+- **Order:** agreement v10 (D126) carries the sentence. This ships with it, never before:
+  v9 says asset drafts are kept.
+
+**Considered and rejected.**
+- Clearing open cards when the WhatsApp service starts: misses forgotten cards, failed
+  drops and the other channels.
+- An `expires_at` column: a schema change for what `created_at` already says.
+- A fixed first day in the code: the release date isn't known, and a late release would
+  shorten the 7 days.

@@ -137,8 +137,9 @@ async def _pick(
         return asset_lines_for(who).assets_off
     if is_frozen(draft):
         return replies.lines_for(who).frozen
-    kind_lines = kind_lines_for(who)
-    return kind_lines.not_fitting if draft.get("detail") in NOT_FITTING else kind_lines.gone
+    if draft.get("detail") in NOT_FITTING:
+        return kind_lines_for(who).not_fitting
+    return asset_lines_for(who).gone
 
 
 async def on_pick_own_kind(

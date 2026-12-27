@@ -326,7 +326,7 @@ them, it reports what it finds.
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/holdings/worth.py`, `src/ava/holdings/worth_store.py` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so whoever switches on reads the current one. People already on stay on and hear of a new version in What's new (D51; v2 in D121) | `src/ava/notices/assets.py` |
-| Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py` |
+| Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55). Not saved or dropped within 7 days, it's deleted (D127) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py`, `src/ava/deletion/retention.py` |
 | Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card, plate and certificate numbers like the name (`parsing/identifiers.py`, AS3), in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/request/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
 | Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holding_amounts.py`, `src/ava/parsing/holdings_corpus/` |
 | Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holdings/deletion.py`, `src/bot/holding_deletion.py` |
@@ -710,7 +710,8 @@ them, it reports what it finds.
   (`PER_PERSON`, and `ALL_NEWCOMERS`, half the total a second) in
   `src/bot/newcomer_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**
-  `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/deletion/retention.py`;
+  `DRAFT_RETENTION` (entry and asset drafts; the agreement states it, so change both) and
+  `IDEMPOTENCY_RETENTION` in `src/ava/deletion/retention.py`;
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion/owners.py`. Both jobs run with the
   owner's login (`src/ava/deletion/owner_jobs.py`): Yosan's own login can't delete people
   (migration 0019).
