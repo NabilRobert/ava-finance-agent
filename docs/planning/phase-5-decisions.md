@@ -4891,7 +4891,7 @@ left-over question often names a period, a currency or a follow-up the router ca
 and the tool's figure gives the model the same exact number. Keeping an answer the warning
 fires on, if it was cited: it would be served again for an hour without its warning.
 
-## D123: categories from about 1,280 words in three languages, and learning kept guesses (amends D31 and D81) (settled 2026-12-27)
+## D123: categories from about 3,600 words in three languages, and learning kept guesses (amends D31 and D81) (settled 2026-12-27)
 
 **Why.** Most entries paid a model call for their category. The starter list had 97 words,
 all Indonesian, read only a to z: on 40 names per language it placed 19 Indonesian, 4
@@ -4899,7 +4899,7 @@ English and no Japanese without the model. A name the model placed was guessed a
 time, even after the person kept the guess.
 
 **What changed.**
-- **The lists are data.** About 1,280 phrases (id ~440, en ~310, ja ~380, brands ~160),
+- **The lists are data.** About 3,600 phrases (id ~1,050, en ~1,000, ja ~1,160, brands ~380),
   one file per language and category in `src/ava/parsing/category_words/`, read by
   `parsing/starter_words.py`. A phrase may be in one category only: loading fails
   otherwise. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names
@@ -4950,6 +4950,15 @@ time, even after the person kept the guess.
 **Measured.**
 - Practice set, 115 scored names per language: placed without the model id 100%, en
   97.4%, ja 100%; wrong 0 in each.
+- First sealed score (bug hunter, about 1,280 phrases): id 86.1% placed and 3.5% wrong,
+  en 81.7% and 0%, ja 81.7% and 1.7%. It missed the bar in all three.
+- **Second round.** About 3,600 phrases, widened from general knowledge, not from any
+  scored set. Places are marked with "@" and lose to what was bought ("popcorn bioskop"
+  is Makan), and a word inside a place doesn't count ("train station udon"). Japanese の
+  also splits after hiragana ("映画館までのバス"). Shop and chain names moved to brands.
+  A fresh blind set, written by agents that never saw the lists and scored once: id
+  93.8% placed and 1.8% wrong, en 93.0% and 1.7%, ja 95.7% and 3.4% (4 names, fixed
+  after). The sealed set is scored again by the bug hunter.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
 
