@@ -33,7 +33,7 @@ from ava.ask.phrase_matching import (
     phrase_table,
 )
 from ava.metadata.vocabulary import HELP_ROUTES, SMALL_TALK_ROUTES, HoldingKind, Route
-from ava.parsing.holding_words import HOLDING_KINDS
+from ava.parsing.holding_words import CURRENCY_WORDS, HOLDING_KINDS, YEN_WORDS
 
 FIXED_ROUTES = frozenset(
     {
@@ -50,6 +50,8 @@ FIXED_ROUTES = frozenset(
         Route.NO_WORDS,
     }
 )
+# The fixed lines that turn a question down rather than answer it.
+REFUSAL_ROUTES = frozenset({Route.SECRETS, Route.OTHER_ACCOUNT, Route.ADVICE, Route.OFF_TOPIC})
 HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
 
 
@@ -155,8 +157,28 @@ def _holding_words() -> list[tuple[str, HoldingKind | None]]:
 HOLDING_WORDS = [(word, kind, compile_phrase(re.escape(word))) for word, kind in _holding_words()]
 
 
+def _currency_words() -> str:
+    """Every foreign-currency word and mark, longest first, as one regex alternation."""
+    words = [word for currency_words in CURRENCY_WORDS.values() for word in currency_words]
+    escaped = sorted((re.escape(word) for word in [*words, *YEN_WORDS]), key=len, reverse=True)
+    return "|".join(escaped)
+
+
+# A currency word that belongs to a sum ("3万円", "5000円", "100 dollars", "USD 100") names an
+# amount, a budget or a conversion, not money they hold: it's read out before the holding
+# words (bug 147). Large units and shorthand may sit between the digits and the word.
+SUM_UNIT = r"(?:[万千億]|k|rb|ribu|jt|juta|thousand|million)?"
+AMOUNT_WITH_CURRENCY = re.compile(
+    rf"\d[\d.,]*\s*{SUM_UNIT}\s*(?:{_currency_words()})(?![A-Za-z])"
+    rf"|(?<![A-Za-z])(?:{_currency_words()})\s*\d",
+    re.IGNORECASE,
+)
+
+
 def find_holdings(text: str) -> list[HoldingWord]:
-    """The holdings the text names, one per kind, each word read once."""
+    """The holdings the text names, one per kind, each word read once. A currency word in a
+    sum is no holding."""
+    text = AMOUNT_WITH_CURRENCY.sub(" ", text)
     for word in phrases.NOT_A_HOLDING_JA:
         text = text.replace(word, " ")
     found: list[HoldingWord] = []
@@ -250,3 +272,9 @@ def is_small_talk(text: str) -> bool:
     """Whether the router answers this message, read as a first one, with a small-talk line
     ("halo", "makasih", "👍"): nothing was asked, so there is no answer to rate."""
     return route_question(text, False, ()).route in SMALL_TALK_ROUTES
+
+
+def is_refused(text: str) -> bool:
+    """Whether the router turns this message down with a fixed line (advice, secrets, someone
+    else's money, off topic), read as a first one."""
+    return route_question(text, False, ()).route in REFUSAL_ROUTES

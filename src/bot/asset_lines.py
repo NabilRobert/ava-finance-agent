@@ -20,6 +20,7 @@ class AssetLines:
     not_now: str
     switched_on: str
     not_now_reply: str
+    nothing_saved: str  # {spending}: said no to the notice shown for a holding (D119)
     title: str
     owned: str
     owed: str
@@ -44,10 +45,11 @@ class AssetLines:
     bad_description: str  # {limit}
     saved: str
     dropped: str
-    gone: str
+    gone: str  # expired, dropped, or saved by a double tap: it must be true of each
     too_many: str
     other_unit: str
     assets_off: str  # Yosan refused: assets were switched off since the card was shown
+    photo_not_kept: str  # a photo came with a holding, which keeps none
     spend_or_hold: str
     spending_button: str
     holding_button: str
@@ -60,6 +62,9 @@ EN = AssetLines(
     not_now="Not now",
     switched_on="Assets are on. Write what you have, like “gold 10 gram” or “savings 25jt”.",
     not_now_reply="OK. Type /aset any time.",
+    nothing_saved=(
+        "OK, nothing was saved. To record it as spending, send it again and choose {spending}."
+    ),
     title="Your net worth",
     owned="Owned",
     owed="Owed",
@@ -84,10 +89,11 @@ EN = AssetLines(
     bad_description="Send the description as text, up to {limit} characters.",
     saved="Saved.",
     dropped="Cancelled.",
-    gone="This draft is gone.",
+    gone="This draft is gone. If it wasn't saved, write it again.",
     too_many="You have 100 holdings, the most there can be.",
     other_unit="That holding is counted in another unit. Write the amount in its unit.",
     assets_off="Assets aren't on yet. Switch them on with /aset first.",
+    photo_not_kept="The photo isn't kept: holdings have no photos.",
     spend_or_hold="Is this spending, or something you own?",
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
@@ -102,6 +108,10 @@ ID = AssetLines(
         "Aset menyala. Tulis yang kamu punya, misalnya “emas 10 gram” atau “tabungan 25jt”."
     ),
     not_now_reply="Oke. Ketik /aset kapan saja.",
+    nothing_saved=(
+        "Oke, tidak ada yang disimpan. Untuk mencatatnya sebagai pengeluaran, kirim lagi "
+        "dan pilih {spending}."
+    ),
     title="Kekayaan bersihmu",
     owned="Dimiliki",
     owed="Utang",
@@ -126,10 +136,11 @@ ID = AssetLines(
     bad_description="Kirim keterangannya sebagai teks, paling banyak {limit} karakter.",
     saved="Tersimpan.",
     dropped="Dibatalkan.",
-    gone="Draf ini sudah tidak ada.",
+    gone="Draf ini sudah tidak ada. Kalau belum tersimpan, tulis lagi.",
     too_many="Sudah ada 100 aset, batasnya.",
     other_unit="Aset itu dihitung dalam satuan lain. Tulis jumlahnya dalam satuannya.",
     assets_off="Aset belum aktif. Nyalakan di /aset dulu.",
+    photo_not_kept="Fotonya tidak disimpan: aset tidak punya foto.",
     spend_or_hold="Ini pengeluaran, atau sesuatu yang kamu punya?",
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
@@ -142,6 +153,10 @@ JA = AssetLines(
     not_now="今はしない",
     switched_on="資産がオンになりました。「金 10グラム」「貯金 ¥1200000」のように書いてください。",
     not_now_reply="わかりました。いつでも /aset と入力してください。",
+    nothing_saved=(
+        "わかりました。何も保存していません。支出として記録するには、もう一度送って {spending} を"
+        "選んでください。"
+    ),
     title="あなたの純資産",
     owned="資産",
     owed="負債",
@@ -166,10 +181,11 @@ JA = AssetLines(
     bad_description="説明は{limit}文字までのテキストで送ってください。",
     saved="保存しました。",
     dropped="取り消しました。",
-    gone="この下書きはもうありません。",
+    gone="この下書きはもうありません。保存されていなければ、もう一度書いてください。",
     too_many="資産は100件までです。",
     other_unit="その資産は別の単位で記録されています。その単位で書いてください。",
     assets_off="資産はまだオンになっていません。先に /aset でオンにしてください。",
+    photo_not_kept="写真は保存されません。資産には写真をつけられません。",
     spend_or_hold="これは支出ですか、それとも持っているものですか？",
     spending_button="💸 支出",
     holding_button="🏦 資産",

@@ -113,11 +113,11 @@ async def test_a_kind_picked_after_assets_are_switched_off_says_they_are_off(
     assert talk.seen()[-1] == EN.assets_off
 
 
-async def test_holding_tapped_after_assets_are_switched_off_says_they_are_off(
+async def test_holding_tapped_after_assets_are_switched_off_shows_the_notice(
     talk: Conversation,
 ) -> None:
     await talk.person.say("beli emas 2jt")
     holding = next(data for data in last_buttons(talk.session) if data.endswith(":1"))  # 🏦
     await _switch_off_keeping_holdings(talk)
     await talk.person.tap(holding)
-    assert talk.seen()[-1] == EN.assets_off
+    assert last_buttons(talk.session)[0].startswith("aonfor:")  # its Switch on (D119)

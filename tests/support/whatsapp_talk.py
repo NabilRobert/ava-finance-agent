@@ -98,6 +98,7 @@ class Talk:
     newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
     owners: RecordedOwners = field(default_factory=RecordedOwners)
     service_app: FastAPI | None = None  # the service itself, to run its lifespan; None: not kept
+    ava_app: FastAPI | None = None  # Ava itself, to give it a fake Google; None: not kept
 
     async def post(self, event: WahaEvent) -> httpx.Response:
         body = json.dumps(event).encode()
@@ -126,10 +127,11 @@ async def talk(
     model: FunctionModel | None = None,
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
+    is_assets_open: bool = False,
 ) -> AsyncGenerator[Talk]:
     """The service and Ava wired together. `model` answers questions; by default it fails.
     Web sign-up's switch is off, as in production until it is tested (D94), and so is
-    reports' (D98) unless `is_reports_on`."""
+    reports' (D98) unless `is_reports_on`, and assets' (D51) unless `is_assets_open`."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -153,6 +155,7 @@ async def talk(
                 checked_settings(CALLER_KEY),
                 is_web_signup_on=is_web_signup_on,
                 is_reports_on=is_reports_on,
+                is_assets_open=is_assets_open,
             ),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,
@@ -165,4 +168,4 @@ async def talk(
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts, newcomers, owners, service_app)
+            yield Talk(service, ava, waha, alerts, newcomers, owners, service_app, ava_app)

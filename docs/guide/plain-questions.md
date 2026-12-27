@@ -61,7 +61,7 @@ flowchart LR
    (`ava/ask/answer_tables.py`) puts real rows and citations in its place.
 7. **It is sent like a fixed line.** `_look_up_or_line_up` returns it as the prepared
    answer, with the `plain_question` route (`ava/metadata/vocabulary.py: Route`, kept in
-   `request_routes` since migration 0076). That skips the cache, the spending cap and the
+   `request_routes` since migration 0077). That skips the cache, the spending cap and the
    model's queue. `_answer_in_turn` checks its citations and skips the judge
    (`UNJUDGED_ROUTES`).
 

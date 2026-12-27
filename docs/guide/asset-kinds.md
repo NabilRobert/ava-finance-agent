@@ -46,9 +46,9 @@ flowchart LR
    (`parsing/holdings.py: _kind_of`): "saham bbca 10jt" is their Saham. The longest
    word wins and a tie goes to theirs. `ava/holdings/drafts.py: _guessed_kind` puts the id
    in the draft's `changes`, as if picked, and the card says its name
-   (`custom_kind_name`). On Telegram the bot reads the message first, so it keeps each
+   (`custom_kind_name`). Each chat reads the message first, so it keeps each
    person's kind names for 5 minutes (`bot/known_kinds.py`,
-   `bot/own_kinds.py: kinds_for_reading`). It asks whether assets are on first, so someone
+   `bot/holding_answers.py: kinds_for_reading`). It asks whether assets are on first, so someone
    with them off makes no kinds call, and it keeps only Yosan's list, never a refusal, so
    their kinds read again as soon as assets are back on (bug 122). A timeout or Yosan down
    reads as no kinds, not kept, so the message still goes on as an entry.

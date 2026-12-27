@@ -6,7 +6,7 @@ an entry typed halfway is recorded as usual."""
 import uuid
 
 import pytest
-from sqlalchemy import Row, select
+from sqlalchemy import Row, select, update
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import entry_drafts, ledger_entries, users
@@ -55,6 +55,14 @@ async def _person(databases: Databases, user_id: str) -> Row[*tuple[object, ...]
     async with databases.owner.connect() as connection:
         query = select(users).where(users.c.user_id == uuid.UUID(user_id))
         return (await connection.execute(query)).one()
+
+
+async def _without_summaries(databases: Databases, user_id: str) -> None:
+    """For a test that writes after the setup closed: if midnight passed since the account
+    opened, the next reply would carry yesterday's summary too (bug 155)."""
+    is_theirs = users.c.user_id == uuid.UUID(user_id)
+    async with databases.owner.begin() as connection:
+        await connection.execute(update(users).where(is_theirs).values(summary_enabled=False))
 
 
 def _welcome(lines: SignUpLines, edit: str, help_word: str) -> str:
@@ -222,6 +230,7 @@ async def test_an_expense_typed_mid_setup_is_recorded_as_usual(databases: Databa
     lid = new_lid()
     async with talk(databases.app) as chat:
         user_id = await _joined(chat, lid)
+        await _without_summaries(databases, user_id)
         [card] = await chat.say(lid, "kopi 35rb")
         [saved] = await chat.say(lid, "ya")
     assert "Rp35.000" in card

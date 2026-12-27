@@ -98,7 +98,7 @@ flowchart LR
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
    summary switch do (`commands.py`).
    **The web** (D118). "web" asks Ava for the same one-time link and code as Telegram's
-   `/web` (`conversation.py: _signin_link` → `POST /v1/people/{id}/signin-links`) and sends
+   `/web` (`web_link.py: signin_link` → `POST /v1/people/{id}/signin-links`) and sends
    two messages: the link, then the code alone, so holding the second copies just the code.
    Spending the link queues the sign-in notice (`src/ava/api/signin.py: redeem_signin_link`).
    **The first setup** (D110). After "setuju" opens the account, `first_setup.start_setup`
@@ -131,7 +131,9 @@ flowchart LR
 5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
    yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
-   and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
+   and WhatsApp never repeats it. Someone who joined today gets none, and nobody gets one
+   while answering the first setup, its last answer included (`reply.py:
+   with_what_is_owed`, bug 155): it comes with the next message. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
    (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/api/whatsapp_notices.py`).
    So do the other notices Telegram people get at once, put in order by
@@ -160,10 +162,9 @@ flowchart LR
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
    message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
-   to the profile text in `docs/deploy.md` if people should find it there. Assets aren't on
-   WhatsApp yet: a holding with its amount ("tabungan bca 15jt", typed or as a photo's
-   caption) is read first with Telegram's `read_holding` and gets a fixed line saying to use
-   the web or Telegram, never a spending draft or Ask (`drafts.py: holding_reply`, bug 134).
+   to the profile text in `docs/deploy.md` if people should find it there. **Holdings**
+   ("tabungan bca 15jt", typed or as a photo's caption) and "aset" are read before entries:
+   see [assets on WhatsApp](assets-whatsapp.md) (`plain_message.py: answer_plain`, D119).
    An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
@@ -175,6 +176,8 @@ flowchart LR
    out only when Ava says neither happened (`GET /v1/chat/drafts/{draft_id}`, a read); if
    Ava doesn't answer within 2 seconds, the card goes without it. The same draft shown
    again (a picked amount, an edit, a retry) gets no line and asks Ava nothing.
+   A replaced holding's draft is dropped in Ava as well (`replaced_draft.py: _drop_in_ava`,
+   bug 148), since no "ya" or "batal" can reach it any more.
    "ubah" keeps the draft and asks what to change, in the card's order (D109,
    `draft_editing.py: answer_draft_word`): "1 mcdonalds" renames it, "35rb" changes the
    amount, "3 makan" or "3 2" the category, and "kopi latte 25rb makan" all three, split by
@@ -206,7 +209,13 @@ flowchart LR
    each chat's last answer for an hour; any other message forgets it, so a thumb never rates
    an older one. A thumb sent as a reply quoting a message rates nothing (`gateway.py:
    IncomingMessage.is_quoting`, bug 140): Yosan can't tell which answer was quoted. With
-   nothing to rate, it gets the fixed reply for a message with no words.
+   nothing to rate, it gets the fixed reply for a message with no words. An answer shown with
+   the ⚠️ warning is rated like any other (bug 150); one Ava no longer has for them gets
+   `rating_gone`, "Jawaban ini sudah tidak bisa dinilai.", and is forgotten.
+   **The day's first answer says so** (`rating_line.py: with_rating_line`, D128): "Jawabannya
+   membantu? Kirim 👍 atau 👎" is its last paragraph. `is_worth_rating` leaves it out under
+   small talk, a refusal and an answer sent before. The day is the
+   person's own, which Ava sends as `today` with every lookup of the chat's person.
 9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
    them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace: 1 a second in each chat (the bot's window,

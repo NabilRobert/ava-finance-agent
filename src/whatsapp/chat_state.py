@@ -1,7 +1,7 @@
 """What the WhatsApp service remembers between messages, in memory (D69).
 
-WhatsApp replies carry no button data, so "ya" means "the newest draft": one open draft per
-person, which a new entry replaces and names (D116). Drafts stay in Ava; a restart drops that link.
+WhatsApp replies carry no button data, so "ya" means "the newest draft", an entry's or a
+holding's (asset_state.py): a new one replaces and names it (D116). A restart drops the link.
 
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
 saves, and those whose code Ava still holds; the chats just shown the agreement, with its
@@ -11,8 +11,7 @@ being edited after "ubah" (D109); the first setup's open question after "setuju"
 chats shown the newcomer guide and when, so a stranger's next messages get a short reminder
 (D110); the message ids already answered, so WAHA sending a message twice gets one reply;
 and a lock per person, so one chat's messages are handled one at a time.
-Every dict is bounded (`keep_newest`), so a flood can't grow memory; the locks are kept
-only while a message holds or waits for one.
+Every dict is bounded (`keep_newest`); a lock is kept only while a message uses it.
 """
 
 import asyncio
@@ -29,7 +28,9 @@ from ava_client.reports import ReportKindName
 from bot.language import Language
 from bot.people import keep_newest
 from bot.waiting_photos import WaitingPhotos
+from whatsapp.asset_state import AssetMemory, OpenHolding
 from whatsapp.not_me_questions import NotMeQuestions
+from whatsapp.rating_line import RatingInvitations
 from whatsapp.recent_answers import RecentAnswers
 
 MAX_PEOPLE: Final = 2000
@@ -144,6 +145,7 @@ class ChatState:
     # People told of a password change or a web sign-in, whose "bukan saya" is still open.
     not_me: NotMeQuestions = field(default_factory=NotMeQuestions)
     answers: RecentAnswers = field(default_factory=RecentAnswers)  # what 👍 or 👎 rates
+    invitations: RatingInvitations = field(default_factory=RatingInvitations)  # the line (D128)
     reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
     editing: dict[str, DraftEditing] = field(default_factory=dict[str, DraftEditing])
     # A photo whose caption was only an amount, with its wait's draft id, until that amount
@@ -151,9 +153,19 @@ class ChatState:
     waiting_photos: WaitingPhotos[Photo] = field(default_factory=WaitingPhotos[Photo])
     # When Yosan last asked each person what a bare amount was for (D112, name_wait.py).
     names_asked: dict[str, float] = field(default_factory=dict[str, float])
+    assets: AssetMemory = field(default_factory=AssetMemory)  # holding drafts (D119)
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
+        self.assets.holdings.pop(user_id, None)
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
+
+    def keep_holding(self, user_id: str, holding: OpenHolding) -> None:
+        self.take_draft(user_id)
+        keep_newest(self.assets.holdings, user_id, holding, MAX_PEOPLE)
+
+    def newest_draft(self, user_id: str) -> OpenDraft | OpenHolding | None:
+        """The one draft "ya" saves: an entry's or a holding's; None with neither open."""
+        return self.drafts.get(user_id) or self.assets.holdings.get(user_id)
 
     def take_draft(self, user_id: str) -> OpenDraft | None:
         return self.drafts.pop(user_id, None)
@@ -272,9 +284,7 @@ class ChatState:
     def forget_setup(self, user_id: str) -> None:
         self.setting_up.pop(user_id, None)
 
-    # The newcomer guide: the chats shown it and when, so a stranger's next messages soon
-    # after get a short reminder rather than the whole summary again (newcomer_guide.py).
-    # Declared here, after the methods, to keep it in one block; every field has a default.
+    # The chats shown the newcomer guide, and when (newcomer_guide.py).
     guided: dict[str, float] = field(default_factory=dict[str, float])
 
     def mark_guided(self, whatsapp_id: str) -> None:

@@ -1,8 +1,8 @@
 shopping
 groceries
 grocery
-convenience store
-market
+@convenience store
+@market
 clothes
 clothing
 shirt
@@ -22,20 +22,15 @@ socks
 underwear
 shampoo
 soap
-car wash soap
 toothpaste
 toothbrush
 detergent
-laundry detergent
 toilet paper
-tissues
 diapers
 cosmetics
 perfume
 headphones
-earphones
 earbuds
-phone charger
 cable
 phone case
 electronics
@@ -65,3 +60,224 @@ notebook
 pens
 online order
 online shopping
+# Everyday words added after the first sealed score (D123).
+@mini market
+@hypermarket
+@grocery store
+milk powder
+formula milk
+baby formula
+butter
+cheese
+onions
+garlic
+potatoes
+tomatoes
+carrots
+ground beef
+minced meat
+chicken breast
+salt
+soy sauce
+spices
+seasoning
+cereal
+coffee beans
+ground coffee
+dishwashing liquid
+paper towels
+kitchen towel
+light bulb
+batteries
+extension cord
+hangers
+broom
+mop
+towel
+bed sheets
+bedsheet
+pillow
+blanket
+mattress
+curtains
+rug
+carpet
+lamp
+chair
+desk
+shelf
+bookshelf
+sofa
+couch
+storage box
+tupperware
+umbrella
+air freshener
+fabric softener
+bleach
+deodorant
+razor
+shaving cream
+lotion
+body wash
+conditioner
+face wash
+cleanser
+moisturizer
+moisturiser
+sunscreen
+make up
+lipstick
+mascara
+nail polish
+sanitary pads
+tampons
+cotton swabs
+hair dryer
+vacuum cleaner
+rice cooker
+kettle
+blender
+microwave
+fridge
+refrigerator
+washing machine
+tv
+television
+computer
+new phone
+smartphone
+power bank
+powerbank
+usb drive
+memory card
+sd card
+hard drive
+ink cartridge
+printer ink
+printer
+camera
+speaker
+smartwatch
+sunglasses
+hat
+cap
+belt
+scarf
+hoodie
+sweater
+coat
+shorts
+skirt
+blouse
+uniform
+pajamas
+pyjamas
+swimsuit
+bra
+boots
+slippers
+flip flops
+heels
+backpack
+handbag
+suitcase
+luggage
+earrings
+baby wipes
+wet wipes
+baby clothes
+stroller
+pet supplies
+fish food
+bird food
+dog treats
+@pet shop
+pencil
+eraser
+glue
+envelopes
+scissors
+school supplies
+@hardware store
+screws
+flower pot
+bag of rice
+rice 5kg
+instant coffee
+bottled water
+cleaning spray
+mouthwash
+dental floss
+hair gel
+wax strips
+wine glasses
+drinking glasses
+peanut butter
+chicken thighs
+ground pork
+minced pork
+pork mince
+beef mince
+tofu
+tempeh
+dog leash
+leash
+dog collar
+pet collar
+cat toy
+dog toy
+dog bed
+cat tree
+litter box
+fish tank
+frying pan
+saucepan
+kitchen knife
+cutting board
+chopsticks
+cutlery
+utensils
+spatula
+baking tray
+oven
+toaster
+air fryer
+coffee machine
+water filter
+dish rack
+mug
+cutter
+peeler
+grater
+whisk
+ladle
+chopping board
+water bottle
+bottle brush
+food container
+thermos
+can opener
+bottle opener
+ice tray
+frame
+poster
+holder
+maker
+gift box
+tissue box
+phone stand
+laptop stand
+computer monitor
+pc monitor
+gaming monitor
+baby monitor
+bowl set
+plate set
+dinner plates
+mixing bowl
+baking soda
+fan
+beer glasses
+shot glasses
+wine glass

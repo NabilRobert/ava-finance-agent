@@ -19,6 +19,8 @@ class HelpGroup(StrEnum):
     ASK = "ask"
     WEB = "web"
     SUMMARY = "summary"
+    ASSETS = "assets"  # left out until assets open (D51, D119)
+    SHEET = "sheet"  # the same (D120)
     SETTINGS = "settings"  # the setup's answers, changed later (D113)
     REPORT = "report"  # left out while reports are off (D98)
     DATA = "data"
@@ -41,6 +43,8 @@ ID: Final = HelpLines(
         HelpGroup.RECORD: "📝 Catat",
         HelpGroup.DRAFT: "🧾 Draf",
         HelpGroup.ASK: "❓ Tanya",
+        HelpGroup.ASSETS: "💰 Aset",
+        HelpGroup.SHEET: "📊 Google Sheet",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Ringkasan harian",
         HelpGroup.SETTINGS: "⚙️ Pengaturan",
@@ -51,6 +55,7 @@ ID: Final = HelpLines(
         HelpGroup.MORE: "➕ Lainnya",
     },
     examples={
+        HelpGroup.ASSETS: "Tulis yang kamu punya atau utang: *emas 10 gram*, *hutang 2jt*.",
         HelpGroup.RECORD: "Tulis seperti cerita ke teman (*kopi 35rb*), atau kirim foto struk "
         "dengan keterangan.",
         HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*\n"
@@ -64,6 +69,8 @@ ID: Final = HelpLines(
         Word.LEFT: "sisa bulan ini: pemasukan dikurangi pengeluaran yang dicatat",
         Word.BY_CATEGORY: "pengeluaran bulan ini per kategori",
         Word.NEW_TOPIC: "mulai topik baru, tanpa pertanyaan sebelumnya",
+        Word.ASSETS: "total asetmu, atau nyalakan aset",
+        Word.ASSETS_OFF: "matikan aset, atau hapus asetmu",
         Word.WEB: "tautan masuk ke aplikasi web",
         Word.SUMMARY_OFF: "matikan ringkasan harian",
         Word.SUMMARY_ON: "nyalakan lagi",
@@ -77,7 +84,9 @@ ID: Final = HelpLines(
         Word.SETTINGS: "ubah bahasa, mata uang utama, atau zona waktu",
         Word.SKIP: "di pengaturan: biarkan pilihan ini tetap",
         Word.HELP: "daftar ini",
-        Word.NOT_ON_WHATSAPP: "aset dan Google Sheet belum ada di WhatsApp",
+        Word.SHEET: "tautan dan pembaruan terakhir sheet kamu, atau cara menyambungkannya",
+        Word.SHEET_UPDATE: "perbarui sekarang",
+        Word.SHEET_OFF: "putuskan sheet",
     },
 )
 
@@ -87,6 +96,8 @@ EN: Final = HelpLines(
         HelpGroup.RECORD: "📝 Record",
         HelpGroup.DRAFT: "🧾 Drafts",
         HelpGroup.ASK: "❓ Ask",
+        HelpGroup.ASSETS: "💰 Assets",
+        HelpGroup.SHEET: "📊 Google Sheet",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Daily summary",
         HelpGroup.SETTINGS: "⚙️ Settings",
@@ -97,6 +108,7 @@ EN: Final = HelpLines(
         HelpGroup.MORE: "➕ More",
     },
     examples={
+        HelpGroup.ASSETS: "Write what you own or owe: *gold 10 gram*, *debt 2jt*.",
         HelpGroup.RECORD: "Write it as you'd tell a friend (*coffee 35k*), or send a receipt "
         "photo with a caption.",
         HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*\n"
@@ -110,6 +122,8 @@ EN: Final = HelpLines(
         Word.LEFT: "what's left this month: income noted minus spending noted",
         Word.BY_CATEGORY: "this month's spending by category",
         Word.NEW_TOPIC: "start a new topic, without the earlier questions",
+        Word.ASSETS: "your total, or switch assets on",
+        Word.ASSETS_OFF: "switch assets off, or delete your holdings",
         Word.WEB: "a sign-in link for the web app",
         Word.SUMMARY_OFF: "turn the daily summary off",
         Word.SUMMARY_ON: "turn it back on",
@@ -123,7 +137,9 @@ EN: Final = HelpLines(
         Word.SETTINGS: "change your language, home currency or time zone",
         Word.SKIP: "in the settings: keep this one as it is",
         Word.HELP: "this list",
-        Word.NOT_ON_WHATSAPP: "assets and the Google Sheet aren't on WhatsApp yet",
+        Word.SHEET: "your sheet's link and last update, or how to connect one",
+        Word.SHEET_UPDATE: "update it now",
+        Word.SHEET_OFF: "disconnect the sheet",
     },
 )
 
@@ -133,6 +149,8 @@ JA: Final = HelpLines(
         HelpGroup.RECORD: "📝 記録",
         HelpGroup.DRAFT: "🧾 下書き",
         HelpGroup.ASK: "❓ 質問",
+        HelpGroup.ASSETS: "💰 資産",
+        HelpGroup.SHEET: "📊 Googleスプレッドシート",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 毎日のまとめ",
         HelpGroup.SETTINGS: "⚙️ 設定",
@@ -143,6 +161,7 @@ JA: Final = HelpLines(
         HelpGroup.MORE: "➕ その他",
     },
     examples={
+        HelpGroup.ASSETS: "持っているものや借りているもの：*金 10グラム*、*借金 ¥500000*。",
         HelpGroup.RECORD: "友だちに話すように書くか（*コーヒー 500*）、説明つきでレシートの写真を"
         "送ってください。",
         HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*\n"
@@ -156,6 +175,8 @@ JA: Final = HelpLines(
         Word.LEFT: "今月の残り：記録した収入から記録した支出を引いた額",
         Word.BY_CATEGORY: "今月のカテゴリ別の支出",
         Word.NEW_TOPIC: "前の質問を使わずに新しい話題を始める",
+        Word.ASSETS: "合計を見る、または資産をオンにする",
+        Word.ASSETS_OFF: "資産をオフにする、または記録を削除する",
         Word.WEB: "Webアプリのサインインリンク",
         Word.SUMMARY_OFF: "毎日のまとめをオフ",
         Word.SUMMARY_ON: "またオンにする",
@@ -169,7 +190,9 @@ JA: Final = HelpLines(
         Word.SETTINGS: "言語、基本の通貨、タイムゾーンを変更",
         Word.SKIP: "設定の中で：この項目を変えない",
         Word.HELP: "この一覧",
-        Word.NOT_ON_WHATSAPP: "資産と Google スプレッドシートは、まだ WhatsApp にありません",
+        Word.SHEET: "シートのリンクと最終更新、またはつなぎ方",
+        Word.SHEET_UPDATE: "今すぐ更新",
+        Word.SHEET_OFF: "シートを切断",
     },
 )
 

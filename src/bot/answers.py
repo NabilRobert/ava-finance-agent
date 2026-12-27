@@ -38,6 +38,7 @@ Thumb = Literal["up", "down"]
 THUMBS: dict[Thumb, str] = {"up": "👍", "down": "👎"}
 CHOSEN_MARK = "✓ "  # before the thumb a person picked
 HTTP_OK = 200
+HTTP_NOT_FOUND = 404  # Ava has no answered question of theirs with that id
 CHANNEL = "telegram"  # where Yosan's Ask thread says these messages came from (D37)
 
 
@@ -146,6 +147,9 @@ async def on_rate(
     response = await context.client.call("POST", path, body=body)
     if is_frozen_response(response):  # an alert: too long to read in a passing toast
         await callback.answer(lines.frozen, show_alert=True)
+        return
+    if response.status_code == HTTP_NOT_FOUND:  # gone, or not theirs: no use trying again
+        await callback.answer(lines.rating_gone)
         return
     if response.status_code != HTTP_OK:
         await callback.answer(lines.rating_failed)

@@ -74,6 +74,7 @@ const pages: typeof pagesId = {
     rateDown: 'This answer didn’t help',
     rated: 'Thanks for the feedback',
     rateFailed: 'The feedback wasn’t saved. Try again.',
+    rateGone: 'This answer can’t be rated anymore.',
     title: 'Ask Yosan',
     onlyFromYours: 'Only from your entries',
     placeholder: 'Ask, or note: “kopi 35rb”',

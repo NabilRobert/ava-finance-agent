@@ -104,13 +104,15 @@ describe('what comes only on Telegram', () => {
   })
 
   it.each([
-    [ON_WHATSAPP, false],
-    [ON_TELEGRAM, true],
-  ])('the reminder before holdings are deleted is promised only with Telegram', async (me, isPromised) => {
+    ['on Telegram', ON_TELEGRAM, 'reminds you on Telegram'],
+    ['with a reply on WhatsApp', ON_WHATSAPP, 'write to Yosan on WhatsApp the day before'],
+    ['nowhere by email', BY_EMAIL, null],
+  ])('the reminder before holdings are deleted comes %s', async (_where, me, promise) => {
     assetsState.choice = { is_on: false } as typeof assetsState.choice
     deletionState.facts = DELETION
     const card = (await shown(AssetsAccountSection, me)).get('[data-test=assets-deletion-pending]')
-    expect(card.text().includes('reminds you on Telegram')).toBe(isPromised)
+    if (promise) expect(card.text()).toContain(promise)
+    else expect(card.text()).not.toContain('remind')
     expect(card.text()).toContain('you can undo it')
   })
 })

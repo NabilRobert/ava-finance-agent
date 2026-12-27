@@ -11,11 +11,13 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ava_client.whatsapp import WhatsApp
+from bot.asset_lines import EN
 
 from ..conftest import Databases
 from ..support import whatsapp_talk
 from ..support.category_client import FakeCategoriser
 from ..support.scripted_model import services_with
+from ..support.whatsapp_assets import drafted_holdings, someone_with_assets
 from ..support.whatsapp_fixtures import new_message_id, text_event
 from ..support.whatsapp_people import connected_person
 
@@ -86,3 +88,18 @@ async def test_an_entry_retried_after_a_late_failure_is_categorised_once(
     assert first.status_code == 500
     assert counted.categoriser.asked == ["zxqv"]
     assert heard  # the first draft's card
+
+
+@pytest.mark.usefixtures("summary_fails_once")
+async def test_a_holding_retried_after_a_late_failure_is_not_said_to_replace_itself(
+    databases: Databases,
+) -> None:
+    event_id = new_message_id()
+    async with whatsapp_talk.talk(databases.app) as chat:
+        user_id, lid = await someone_with_assets(databases, chat)
+        event = text_event(lid, "tabungan bca 15jt", message_id=event_id)
+        first = await chat.post(event)
+        heard = await chat.send(event)
+    assert first.status_code == 500
+    assert heard[-1].startswith(f"*{EN.save_question}*")
+    assert len(await drafted_holdings(databases, user_id)) == 1

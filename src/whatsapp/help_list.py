@@ -17,6 +17,8 @@ HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
     (HelpGroup.RECORD, ()),
     (HelpGroup.DRAFT, (Word.YES, Word.EDIT, Word.CANCEL)),
     (HelpGroup.ASK, (Word.THIS_MONTH, Word.LEFT, Word.BY_CATEGORY, Word.NEW_TOPIC)),
+    (HelpGroup.ASSETS, (Word.ASSETS, Word.ASSETS_OFF)),
+    (HelpGroup.SHEET, (Word.SHEET, Word.SHEET_UPDATE, Word.SHEET_OFF)),
     (HelpGroup.WEB, (Word.WEB,)),
     (HelpGroup.SUMMARY, (Word.SUMMARY_OFF, Word.SUMMARY_ON)),
     (HelpGroup.SETTINGS, (Word.SETTINGS,)),
@@ -24,18 +26,22 @@ HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
     (HelpGroup.DATA, (Word.DELETE, Word.UNDO)),
     (HelpGroup.CONNECT, (Word.CONNECT,)),
     (HelpGroup.ASKED, (Word.AGREE, Word.NOT_ME, Word.LATER, Word.SKIP)),
-    (HelpGroup.MORE, (Word.HELP, Word.NOT_ON_WHATSAPP)),
+    (HelpGroup.MORE, (Word.HELP,)),
 )
+ASSET_GROUPS: Final = (HelpGroup.ASSETS, HelpGroup.SHEET)  # shown once assets open
 SLASH: Final = "/"
 
 
-def help_text(voice: Voice, is_reports_on: bool) -> str:
+def help_text(voice: Voice, is_reports_on: bool, is_assets_open: bool) -> str:
     """The whole list in the person's language; the report group only while reports are on,
-    as "lapor" is read as help while they're off (D98)."""
+    as "lapor" is read as help while they're off (D98), and assets' and the Google Sheet's
+    only once assets open."""
     lines = HELP_LINES[voice.language]
     groups = [lines.heading]
     for group, words in HELP_GROUPS:
         if group is HelpGroup.REPORT and not is_reports_on:
+            continue
+        if group in ASSET_GROUPS and not is_assets_open:
             continue
         groups.append(_group(lines, group, words, voice))
     return "\n\n".join(groups)

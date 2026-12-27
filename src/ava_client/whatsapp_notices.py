@@ -41,6 +41,8 @@ class ToldNoticesJson(TypedDict):
     password_changed_at: str | None  # ISO time of the change told of; None when none was
     email_set_at: str | None  # ISO time of the email change told of; None when none was
     signed_in_at: str | None  # ISO time "since" told of; None when none was
+    holdings_delete_after: str | None  # ISO time of the deletion reminded of; None if none
+    lost_sheet_at: str | None  # ISO time of the lost sheet told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
 
 
@@ -55,6 +57,10 @@ class WhatsAppNoticesJson(TypedDict):
     email_set_at: str | None  # ISO time an email was added or changed (bug 138b); None if none
     # ISO time, on their own clock, of the first web sign-in since they were last told (D117).
     signed_in_at: str | None  # None if there was none
+    # ISO date their holdings are deleted, when that is a day away (D119); None otherwise.
+    holdings_deleted_on: str | None
+    lost_sheet_at: str | None  # ISO time their Google Sheet was lost (D120); None if none owed
+    lost_sheet_reason: str | None  # "not_found" or "forbidden"; None when none is owed
     report_replies: list[DueReplyJson]
     # The changed-terms message, whole and in their language (D106); None when none is owed.
     terms_notice: str | None

@@ -41,7 +41,7 @@ def test_no_phrase_is_listed_twice() -> None:
     seen: dict[str, Path] = {}
     for file in sorted(WORDS_FOLDER.glob("*/*.txt")):
         for line in file.read_text("utf-8").splitlines():
-            phrase = fold_name(line)
+            phrase = fold_name(line.strip().removeprefix(starter_words.PLACE_MARK))
             if not phrase or phrase.startswith("#"):
                 continue
             assert phrase not in seen, f"{phrase!r} is in {seen.get(phrase)} and {file}"
@@ -145,6 +145,36 @@ def test_the_thing_after_japanese_no_decides() -> None:
     assert starter_category("病院の駐車場") == "Transport"
 
 
+def test_an_english_name_says_the_thing_last() -> None:
+    assert starter_category("airport sandwich") == "Makan"
+    assert starter_category("coffee mug") == "Belanja"
+    assert starter_category("movie popcorn") == "Makan"
+
+
+def test_an_indonesian_name_says_the_thing_first() -> None:
+    assert starter_category("sabun mobil") == "Belanja"  # car soap, not the car
+
+
+def test_a_word_with_another_meaning_at_the_end_is_tied_to_a_phrase() -> None:
+    assert starter_category("beer glasses") == "Belanja"  # not spectacles
+    assert starter_category("bp monitor") == "Kesehatan"  # not a screen
+    assert starter_category("cable tv") == "Tagihan"
+
+
+def test_a_brand_first_is_still_the_thing() -> None:
+    assert starter_category("chatime brown sugar") == "Makan"
+
+
+def test_the_thing_before_a_time_word_decides() -> None:
+    assert starter_category("taxi home after drinks") == "Transport"
+    assert starter_category("gojek habis kondangan") == "Transport"
+
+
+def test_a_word_with_two_meanings_alone_is_left_to_the_model() -> None:
+    assert starter_category("sewa tenda") is None  # a rental, not the rent
+    assert starter_category("periksa mobil") == "Transport"  # a car check, not a doctor's
+
+
 def test_the_whole_name_decides_when_its_head_names_nothing() -> None:
     assert starter_category("gas for the scooter") == "Transport"
 
@@ -152,6 +182,38 @@ def test_the_whole_name_decides_when_its_head_names_nothing() -> None:
 def test_a_name_starting_with_a_place_word_has_no_head() -> None:
     assert head_of("di indomaret") is None
     assert head_of("のり弁") is None
+
+
+def test_japanese_no_after_hiragana_still_splits_off_the_thing() -> None:
+    assert head_of("映画館までのバス") == fold_name("バス")
+    assert starter_category("温泉行きの特急") == "Transport"
+
+
+def test_japanese_no_before_hiragana_keeps_the_name_whole() -> None:
+    assert head_of("犬のおやつ") is None
+    assert starter_category("犬のおやつ") == "Belanja"
+
+
+def test_a_line_starting_with_the_place_mark_lists_a_place() -> None:
+    assert "bioskop" in starter_words.STARTER_PLACES
+    assert STARTER_PHRASES["bioskop"] == "Hiburan"
+    assert "popcorn" not in starter_words.STARTER_PLACES
+
+
+def test_what_was_bought_wins_over_a_longer_place() -> None:
+    assert starter_category("popcorn bioskop") == "Makan"
+    assert starter_category("parkir rumah sakit") == "Transport"
+    assert starter_category("cinema nachos") == "Makan"
+
+
+def test_a_place_alone_names_its_category() -> None:
+    assert starter_category("bioskop") == "Hiburan"
+    assert starter_category("rumah sakit") == "Kesehatan"
+
+
+def test_a_word_inside_a_place_is_not_what_was_bought() -> None:
+    assert starter_category("train station udon") == "Makan"
+    assert starter_category("まいばすけっと") == "Belanja"  # not the バス inside it
 
 
 # Spending words before D123 too, so a person's own kind named like one was already hidden.

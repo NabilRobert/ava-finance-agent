@@ -1,7 +1,7 @@
 entertainment
 movie
 movie tickets
-cinema
+@cinema
 concert
 gig
 video game
@@ -15,9 +15,9 @@ trip
 resort
 sightseeing
 tour
-theme park
-amusement park
-zoo
+@theme park
+@amusement park
+@zoo
 museum ticket
 bowling
 billiards
@@ -27,3 +27,88 @@ music
 festival
 party
 hobby
+# Everyday words added after the first sealed score (D123).
+imax
+theatre
+theater
+musical
+show tickets
+comedy show
+stand-up
+nightclub
+live music
+ps5
+battle pass
+gacha
+board game
+puzzle
+lego
+comics
+manga
+magazine
+hostel
+airbnb
+diving
+snorkeling
+snorkelling
+surfing
+surf lesson
+skiing
+ski pass
+@water park
+@waterpark
+@aquarium
+safari
+botanical garden
+@art gallery
+@gallery
+exhibition
+escape room
+golf
+badminton court
+football match
+match ticket
+game ticket
+photography
+fishing
+guitar strings
+guitar
+musical instrument
+claw machine
+hotel room
+weekend getaway
+road trip
+streaming subscription
+music subscription
+vr
+kids playground
+indoor playground
+trampoline park
+go kart
+go-kart
+paintball
+ebook
+audiobook
+anime
+figurine
+nintendo switch
+ryokan
+onsen
+capsule hotel
+motel
+guesthouse
+art supplies
+craft supplies
+paint set
+yarn
+bouldering
+climbing gym
+rock climbing
+museum entry
+admission ticket
+admission fee
+entrance ticket
+entrance fee
+fan meeting
+fanmeet
+@internet cafe

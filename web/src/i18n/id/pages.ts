@@ -73,6 +73,7 @@ export default {
     rateDown: 'Jawaban ini kurang membantu',
     rated: 'Terima kasih atas masukanmu',
     rateFailed: 'Masukan belum tersimpan. Coba lagi.',
+    rateGone: 'Jawaban ini sudah tidak bisa dinilai.',
     title: 'Tanya Yosan',
     onlyFromYours: 'Hanya dari catatanmu',
     placeholder: 'Tanya, atau catat: “kopi 35rb”',

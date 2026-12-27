@@ -1,7 +1,8 @@
 """👍 and 👎 under the bot's answers (A7; bot/answers.py): a finished answer carries them, a
-tap keeps the thumb in Yosan and ticks it, and a draft or a refusal gets none. Under them,
-the quick questions (D125): a tap asks one in a new answer. A long answer is cut to fit one
-message, or Telegram refuses the last edit that brings the thumbs."""
+tap keeps the thumb in Yosan and ticks it, and a draft or a refusal gets none. An answer Yosan
+no longer has for them says so, not "try again" (bug 150). Under the thumbs, the quick
+questions (D125): a tap asks one in a new answer. A long answer is cut to fit one message,
+or Telegram refuses the last edit that brings the thumbs."""
 
 from collections.abc import AsyncGenerator
 from datetime import datetime
@@ -11,10 +12,10 @@ from zoneinfo import ZoneInfo
 import pytest
 from aiogram.methods import AnswerCallbackQuery, EditMessageReplyMarkup, SendMessage
 from aiogram.types import InlineKeyboardMarkup
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from ava.ask.plain_lines import LINES
-from ava.metadata.tables import feedback
+from ava.metadata.tables import feedback, requests
 from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.cell import sendable
 from bot.formatting import answer_text
@@ -103,6 +104,21 @@ async def test_a_tap_keeps_the_thumb_and_ticks_it(talk: Conversation) -> None:
         method.text for method in talk.session.sent if isinstance(method, AnswerCallbackQuery)
     ]
     assert toasts[-1] == EN.answer_rated
+
+
+async def test_a_tap_on_an_answer_that_is_gone_says_it_cannot_be_rated(
+    talk: Conversation,
+) -> None:
+    await _approved(talk)
+    await talk.person.say("berapa pengeluaran bulan ini?")
+    async with talk.databases.owner.begin() as connection:
+        await connection.execute(delete(requests))
+    await talk.person.tap(last_buttons(talk.session)[0])  # 👍
+    toasts = [
+        method.text for method in talk.session.sent if isinstance(method, AnswerCallbackQuery)
+    ]
+    assert toasts[-1] == EN.rating_gone
+    assert await _kept_ratings(talk) == []
 
 
 async def test_a_draft_gets_no_thumbs(talk: Conversation) -> None:

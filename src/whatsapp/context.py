@@ -32,6 +32,7 @@ class ChatContext:
     owners: OwnerNotice = field(default_factory=LoggedOwnerNotice)  # bug 138d
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94): web sign-ups may be connecting
     is_reports_on: bool = False  # REPORTS_ON (D98): "lapor" sends a report or an idea
+    is_assets_open: bool = False  # BOT_ASSETS_OPEN (D51): "aset" works, as /aset on Telegram
 
     @property
     def whatsapp(self) -> WhatsApp:

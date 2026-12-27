@@ -23,6 +23,7 @@ from enum import StrEnum
 from typing import Final
 
 from ava.parsing.typed_words import (
+    ASSETS_WORDS,
     BY_CATEGORY_WORDS,
     CANCEL_WORDS,
     HELP_WORDS,
@@ -50,7 +51,11 @@ class Word(StrEnum):
     REPORT = "report"  # report a problem or suggest an idea, as /lapor (D98)
     LATER = "later"  # the first setup's way out, as Telegram's "Later": defaults for the rest
     NEW_TOPIC = "new_topic"  # Ask answers without the earlier questions, as /new (D37)
-    NOT_ON_WHATSAPP = "not_on_whatsapp"  # Telegram's /aset and /sheet: not on WhatsApp yet
+    ASSETS = "assets"  # the total, or the notice that switches assets on, as /aset (D119)
+    ASSETS_OFF = "assets_off"  # switch assets off, keeping the holdings
+    SHEET = "sheet"  # the Google Sheet: its state, or the web page that connects it (D120)
+    SHEET_UPDATE = "sheet_update"  # update it now, or try a lost or paused one again
+    SHEET_OFF = "sheet_off"  # disconnect it, asked once
     SETTINGS = "settings"  # change the language, currency or time zone later (D113)
     SKIP = "skip"  # in the settings: keep this one as it is
     # The quick questions Telegram shows as buttons under an answer (D125).
@@ -105,16 +110,21 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
         "ja": ("設定", "/settings"),
     },
     Word.SKIP: {"id": ("lewati",), "en": ("skip",), "ja": ("スキップ",)},
-    Word.NOT_ON_WHATSAPP: {
-        "id": ("/aset", "/sheet"),
-        "en": ("/aset", "/sheet"),
-        "ja": ("/aset", "/sheet"),
+    Word.ASSETS: ASSETS_WORDS,  # shared with Telegram, which reads "aset" alone as /aset
+    Word.ASSETS_OFF: {"id": ("aset mati",), "en": ("assets off",), "ja": ("資産オフ",)},
+    Word.SHEET: {"id": ("sheet", "/sheet"), "en": ("sheet", "/sheet"), "ja": ("シート", "/sheet")},
+    Word.SHEET_UPDATE: {
+        "id": ("perbarui sheet",),
+        "en": ("update sheet",),
+        "ja": ("シート更新",),
     },
+    Word.SHEET_OFF: {"id": ("sheet mati",), "en": ("sheet off",), "ja": ("シートオフ",)},
     # Shared with Ava's bare-amount wait, which never takes them as a name (D125).
     Word.THIS_MONTH: THIS_MONTH_WORDS,
     Word.LEFT: LEFT_WORDS,
     Word.BY_CATEGORY: BY_CATEGORY_WORDS,
 }
+SHEET_WORDS: Final = frozenset({Word.SHEET, Word.SHEET_UPDATE, Word.SHEET_OFF})
 # Any message starting with "/" is a command: one no word names is read as help, so "/foo",
 # "/summary" alone, "/" or "/ new" never reach Ask (bug hunts 113, 115). Telegram's group
 # form names the bot after an "@" ("/new@yosan_bot"); that name is dropped before reading.
@@ -181,6 +191,15 @@ def read_word(text: str | None) -> Typed | None:
     if normal.startswith(COMMAND_START):
         return _command(normal)
     return None
+
+
+def read_open_word(text: str | None, is_assets_open: bool) -> Typed | None:
+    """`read_word`, but while assets are closed (BOT_ASSETS_OPEN) the sheet's words are no
+    words: "sheet" is read as any message, and only Telegram's "/sheet" is answered."""
+    typed = read_word(text)
+    if typed is None or is_assets_open or typed.word not in SHEET_WORDS:
+        return typed
+    return typed if normal_word(text or "").startswith(COMMAND_START) else None
 
 
 def _command(normal: str) -> Typed:

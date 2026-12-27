@@ -1,9 +1,9 @@
 """Every Ask route can be kept in `request_routes`, as the migrations leave its CHECK.
 
 The route is text with a CHECK listing its values, widened by a migration for each new
-route (0070, then 0076 for D125's plain_question). Two branches can widen it at once, and
-a migration that forgets the other's routes would refuse them. This fails in CI if any
-Route value is refused by the migrated table.
+route (0070; 0075 for D124's help routes; 0077 for D125's plain_question). Two branches can
+widen it at once, and a migration that forgets the other's routes would refuse them. This
+fails in CI if any Route value is refused by the migrated table.
 """
 
 import uuid

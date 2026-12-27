@@ -63,7 +63,8 @@ class Lines:
     provider_resting: str
     answer_cut: str  # under an answer's box cut to fit one Telegram message
     answer_rated: str  # the toast after 👍 or 👎 (A7)
-    rating_failed: str
+    rating_failed: str  # it didn't reach Yosan: trying again may work
+    rating_gone: str  # Yosan has no such answer of theirs any more: trying again can't (bug 150)
     delete_question: str  # bold, above delete_note
     delete_note: str
     delete_not_done: str

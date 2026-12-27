@@ -6,7 +6,7 @@
 // message sent on Telegram shows up here too.
 import { type Ref, reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
-import { ask, getJson, postJson } from './api'
+import { ApiError, ask, getJson, postJson } from './api'
 import { catchUpOnFreeze } from './session'
 import {
   type ChatMessage,
@@ -155,17 +155,20 @@ function discarded(turn: ChatTurn): void {
   turn.isDiscarded = true
 }
 
-// A thumb on an answer (A7): shown at once, and taken back if Yosan didn't keep it.
+const NOT_FOUND = 404 // Yosan has no answered question of theirs with that id
+
+// A thumb on an answer (A7): shown at once, and taken back if Yosan didn't keep it. A 404 means
+// Yosan has no such answer of theirs any more, so the page doesn't ask them to try again.
 async function rate(chat: Chat, turn: ChatTurn, rating: Rating): Promise<void> {
   if (!turn.requestId) return
   const before = turn.rating
   turn.rating = rating
-  turn.isRatingFailed = false
+  turn.ratingProblem = null
   try {
     await postJson(`/api/questions/${turn.requestId}/feedback`, { rating, business_id: chat.businessId() })
-  } catch {
+  } catch (error) {
     turn.rating = before
-    turn.isRatingFailed = true
+    turn.ratingProblem = error instanceof ApiError && error.status === NOT_FOUND ? 'gone' : 'unsaved'
   }
 }
 

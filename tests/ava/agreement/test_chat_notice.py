@@ -83,8 +83,8 @@ async def _due_ids(client: httpx.AsyncClient) -> set[str]:
     return {person["user_id"] for person in answer.json()["people"]}
 
 
-def test_v9_is_the_version_told_and_needs_no_acceptance() -> None:
-    assert TOLD_VERSION == CURRENT_VERSION == 9
+def test_v10_is_the_version_told_and_needs_no_acceptance() -> None:
+    assert TOLD_VERSION == CURRENT_VERSION == 10
     assert REQUIRED_VERSION < TOLD_VERSION  # an acceptance version would be asked, not told
 
 
@@ -95,8 +95,9 @@ def test_each_language_names_the_changes_and_links_the_terms(language: Language)
     assert "{" not in text  # every slot filled
     bullet = "・" if language == "ja" else "•"  # ja also uses ・ inside a line
     changes = [line for line in text.splitlines() if line.startswith(bullet)]
-    # v8's four, never sent (D106), then v9's backups and the assets notice (D121)
-    assert len(changes) == 6
+    # v8's four, never sent (D106), v9's backups and the assets notice (D121), then v10's
+    # asset drafts and kept guesses (D126): someone never told v9 hears it all here
+    assert len(changes) == 8
 
 
 # The words of the bullet v9 adds (D121): backups may keep a copy for up to 7 days.
@@ -120,6 +121,33 @@ ADMIN_PAGE_BULLET: dict[Language, str] = {
 }
 
 
+# v10's two bullets (D126): asset drafts now go after 7 days, older ones got 7 more from the
+# update's day (past tense, since the notice may arrive days later), and kept guesses are kept.
+V10_BULLETS: dict[Language, tuple[str, ...]] = {
+    "id": (
+        "Draf aset yang tidak kamu simpan atau batalkan sekarang dihapus setelah 7 hari.",
+        "diberi 7 hari lagi sejak hari itu",
+        "yang dipelajari Yosan dari namanya disimpan",
+    ),
+    "en": (
+        "Asset drafts you don't save or drop are now deleted after 7 days.",
+        "were given 7 more days from that day",
+        "what Yosan learns from its name is kept",
+    ),
+    "ja": (
+        "保存も取り消しもしなかった資産の下書きは、7日後に削除されるようになりました。",
+        "その日から7日間の猶予を設けました",
+        "その名前からYosanが学んだことを",
+    ),
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_language_tells_of_asset_drafts_and_kept_guesses(language: Language) -> None:
+    text = notice_text(language, DEFAULT_WEB_URL)
+    assert [bullet for bullet in V10_BULLETS[language] if bullet not in text] == []
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_each_language_tells_that_asset_questions_show_on_the_admin_page(
     language: Language,
@@ -127,7 +155,7 @@ def test_each_language_tells_that_asset_questions_show_on_the_admin_page(
     assert ADMIN_PAGE_BULLET[language] in notice_text(language, DEFAULT_WEB_URL)
 
 
-async def test_a_telegram_person_let_in_before_v9_is_owed_it_in_their_words(
+async def test_a_telegram_person_let_in_before_v10_is_owed_it_in_their_words(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     user_id = await _owed_person(databases.app, telegram_user_id=4242, language="ja")
@@ -161,27 +189,27 @@ async def test_marking_an_unknown_person_answers_404(client: httpx.AsyncClient) 
     assert told.status_code == 404
 
 
-async def test_whoever_accepted_v9_has_read_it(
+async def test_whoever_accepted_v10_has_read_it(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     await ready_person(databases.app, telegram_user_id=4242)  # accepted the newest
     assert await _due_ids(client) == set()
 
 
-async def test_someone_who_accepted_v8_is_owed_v9s_notice(
+async def test_someone_who_accepted_v9_is_owed_v10s_notice(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     user_id = await _owed_person(databases.app, telegram_user_id=4242)
     async with databases.app.begin() as connection:
-        await record_acceptance(connection, user_id, 8, AgreementChannel.WEB, datetime.now(UTC))
+        await record_acceptance(connection, user_id, 9, AgreementChannel.WEB, datetime.now(UTC))
     assert await _due_ids(client) == {str(user_id)}
 
 
-async def test_someone_told_v8_is_owed_v9s_notice(
+async def test_someone_told_v9_is_owed_v10s_notice(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
     user_id = await _owed_person(databases.app, telegram_user_id=4242)
-    await _change(databases.owner, user_id, {"terms_told_version": 8})
+    await _change(databases.owner, user_id, {"terms_told_version": 9})
     assert await _due_ids(client) == {str(user_id)}
 
 

@@ -51,6 +51,12 @@ BY_CATEGORY_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
     "en": ("by category",),
     "ja": ("カテゴリ別",),
 }
+# The assets word: the total on both chats, or the notice that switches assets on (D119).
+ASSETS_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
+    "id": ("aset", "/aset"),
+    "en": ("assets", "/aset"),
+    "ja": ("資産", "/aset"),
+}
 TRAILING_MARKS: Final = "!.。！"
 # A question with no question word, asking for a sum or a report: "total belanja minggu
 # ini", "laporan", "sisa uang". Read as the first word, as a question word is, so "isi
@@ -83,6 +89,9 @@ NEVER_A_NAME: Final[frozenset[str]] = frozenset(
         "lapor", "report", "報告", "nanti", "nanti saja", "later", "あとで", "後で",
         "topik baru", "new topic", "新しい話題",
         "pengaturan", "settings", "設定", "lewati", "skip", "スキップ",
+        "aset", "assets", "資産", "aset mati", "assets off", "資産オフ",
+        "sheet", "シート", "perbarui sheet", "update sheet", "シート更新",
+        "sheet mati", "sheet off", "シートオフ",
         *_spellings(CANCEL_WORDS),
         *_spellings(HELP_WORDS),
         *_spellings(THIS_MONTH_WORDS),
@@ -108,6 +117,10 @@ def is_cancel_word(text: str) -> bool:
 
 def is_help_word(text: str) -> bool:
     return _is_one_of(text, HELP_WORDS)
+
+
+def is_assets_word(text: str) -> bool:
+    return _is_one_of(text, ASSETS_WORDS)
 
 
 def is_never_a_name(text: str) -> bool:

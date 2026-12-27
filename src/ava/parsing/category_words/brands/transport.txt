@@ -17,3 +17,18 @@ suica
 pasmo
 icoca
 jr
+pertamina
+vivo revvo
+lionair
+super air jet
+pelita air
+sriwijaya air
+東京メトロ
+都営
+小田急
+京王
+京急
+阪急
+ロマンスカー
+スカイライナー
+成田エクスプレス

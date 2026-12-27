@@ -5,11 +5,11 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 Slice A2 puts assets on Telegram: switching them on under a notice, writing holdings
 as messages, `/aset`'s total, deleting them in five steps, and the export. `/aset`
 stays silent until the bot's `BOT_ASSETS_OPEN` is set (off by default); the web's Assets
-page is open.
+page is open. WhatsApp does the same with typed words ([its flow](assets-whatsapp.md)).
 
 ```mermaid
 flowchart LR
-    aset["/aset<br/>bot/assets.py: on_aset"] -->|off| notice["the notice and switch<br/>ava/api/assets.py"]
+    aset["/aset<br/>bot/assets_switch.py: on_aset"] -->|off| notice["the notice and switch<br/>ava/api/assets.py"]
     aset -->|on| worth["GET /v1/people/{id}/worth<br/>worth_store.py: worth_for"]
     text["emas 10 gram"] --> offer["bot/assets.py: offer_holding<br/>parsing/holdings.py: read_holding"]
     offer --> draft["POST /v1/holdings/drafts<br/>ava/holdings/drafts.py"]
@@ -23,16 +23,18 @@ flowchart LR
 
 1. **Switching on.** `/aset` with assets off shows the notice
    (`src/ava/notices/texts/assets/`) and a switch that carries its version
-   (`bot/asset_cards.py: switch_buttons`). `POST /v1/people/{id}/assets` refuses a
+   (`bot/asset_cards.py: switch_buttons`, sent by `bot/assets_switch.py: show_notice`). `POST /v1/people/{id}/assets` refuses a
    stale version (409) and records the choice in `feature_choices`
    (`src/ava/api/assets.py`).
 2. **A holding message.** `bot/handlers.py: on_text` asks `bot/assets.py:
    offer_holding` first. It reads the message by rules
    (`src/ava/parsing/holdings.py: read_holding`, words in `holding_words.py`), so
-   "emas 10 gram" is gold, 10 g. Only for someone with assets on does it become a draft
+   "emas 10 gram" is gold, 10 g. Only for someone with assets on does it become a draft at once
    (`POST /v1/holdings/drafts`, `src/ava/holdings/drafts.py: draft_holding`); anything
    else goes on as an entry or a question. "beli emas 2jt" asks first: spending, or
-   something you own?
+   something you own? So does "tabungan bca 15jt" with assets off; "own" shows the notice,
+   and switching on goes on with the message (`bot/assets.py: on_switch_for`, D119). A photo captioned with a holding is a holding too, and its photo
+   isn't kept; "aset" typed alone is `/aset` (D119).
 3. **The card.** The draft shows as a card (`bot/asset_cards.py: holding_card`) with
    ✅, 🏷️ for the kind, ❌, and ✏️ Keterangan for a description. ✏️ waits for the next
    message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes
@@ -58,8 +60,9 @@ flowchart LR
    asks: keep the holdings, or delete them? Keeping switches off at once. Deleting
    takes five steps (`src/bot/holding_deletion.py`): an explanation with the person's
    own numbers and the export to keep a copy, a warning with "Keep my holdings" first,
-   the typed word (HAPUS, DELETE or 削除), then the date with Undo. Asking switches
-   assets off and starts a 3-day grace (`POST /v1/people/{id}/holdings/deletion`,
+   the typed word (HAPUS, DELETE or 削除), then the date with Undo (`/undo`
+   works too). Asking switches assets off and starts a 3-day grace
+   (`POST /v1/people/{id}/holdings/deletion`,
    `src/ava/holdings/deletion.py: request_deletion`).
 6. **The reminder and the deletion.** A loop beside polling
    (`bot/holding_deletion.py: run_holding_reminders`) sends a reminder with Undo the day

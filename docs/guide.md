@@ -66,6 +66,7 @@ at each step.
 | [Prices and net worth](guide/assets-prices.md) | Assets' tables, the price fetch and the worth (slice A1) |
 | [Assets on Telegram](guide/assets-telegram.md) | From "emas 10 gram" to deleting holdings (slice A2) |
 | [Assets on the web](guide/assets-web.md) | The Add form and the drawer (slice A3) |
+| [Assets on WhatsApp](guide/assets-whatsapp.md) | From "aset" to a saved holding by typed words (D119) |
 | [A person's own asset kinds](guide/asset-kinds.md) | From "+ Jenis baru" to a moved holding (D61) |
 | [The Google Sheet](guide/google-sheet.md) | From a shared sheet to both tabs written (A6a, D62) |
 | [Liquid switches, bonds and percentages](guide/liquid-bonds-percents.md) | From the drawer's Liquid switch to the shares on Assets and Home (D103) |
@@ -75,10 +76,11 @@ at each step.
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
-| [Less AI](guide/less-ai.md) | Categories from about 1,280 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
+| [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
+| [Agreement v10](guide/agreement-v10.md) | Asset drafts go after 7 days and kept guesses teach; older drafts' 7 days, and who hears of it (D126) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
 | [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, and every page on a phone, against a real stack with a fake email sender |
@@ -216,7 +218,7 @@ them, it reports what it finds.
 | Connect from another device | Connect Telegram's link for a computer without the app (D104, bug 113): a QR code, Copy link, Telegram Web, and `/start connect_<token>` to send by hand, folded behind "No Telegram on this device?" so the way out stays on screen (bug 115) | `web/src/components/signin/ConnectElsewhere.vue`, `src/bot/handlers.py: on_start` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
-| Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
+| Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once (on Telegram at once, on WhatsApp with their next reply, D120), and waits for 🔁 Coba lagi or "perbarui sheet" | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
 | Catatan tabs | A connected sheet's Catatan (the person's entries, this year and last, newest first) and Per bulan (spending, income and the difference by month, as formulas over Catatan), switched on apart from the sheet under their own notice, at most 10 switches an hour per person | `src/ava/api/sheet_entries.py`, `src/ava/sheet/render/entries.py`, `src/ava/sheet/render/monthly.py` |
 | Entry source | Where an entry was written, `telegram`, `web` or `whatsapp`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
@@ -291,7 +293,7 @@ them, it reports what it finds.
 | Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/insights/MonthCard.vue` |
 | What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/ui/WhatsNew.vue` |
 | Taught word | A name, or a word of it, that the owner filed in a category: by changing a draft's category (a correction), or by keeping the model's guess (D123). It wins over the word lists and the model next time, for that owner only; corrections come before kept guesses | `src/ava/entries/taught_words.py`, `category_words` |
-| Starter lists | About 1,280 phrases in Indonesian, English, Japanese and brands that place a name in a category without the model; the longest phrase in the name wins (D123) | `src/ava/parsing/category_words/`, `src/ava/parsing/starter_words.py` |
+| Starter lists | About 3,650 phrases in Indonesian, English, Japanese and brands that place a name in a category without the model; the longest phrase in the name wins (in an all-English name, the last), and a place ("@bioskop") only when nothing else is found (D123) | `src/ava/parsing/category_words/`, `src/ava/parsing/starter_words.py` |
 | Fixed help answer | A how-to question (deleting your data, a receipt, currencies, a budget) answered by a fixed line for the context, channel and language, with no model (D124) | `src/ava/ask/help_routing.py`, `src/ava/ask/help_answers.py` |
 | Kept guess | A model's category the person saved unchanged; Yosan learns the whole name, and a single word once two names agree, never Lainnya (D123) | `src/ava/entries/taught_words.py: learn_kept_guess` |
 | Liquid | What is owned that is quick to turn into cash without losing much value (D95, D108): cash, savings, bonds, e-wallets, foreign currency, gold and silver, plus own kinds switched to liquid. A new own kind named for stocks or a money-market fund starts liquid. The Assets page shows liquid and non-liquid totals, each as a share of what is owned | `src/ava/holdings/worth.py: LIQUID_KINDS, is_liquid`, `web/src/lib/holdingLines.ts: liquidParts` |
@@ -327,7 +329,7 @@ them, it reports what it finds.
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/holdings/worth.py`, `src/ava/holdings/worth_store.py` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so whoever switches on reads the current one. People already on stay on and hear of a new version in What's new (D51; v2 in D121) | `src/ava/notices/assets.py` |
-| Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py` |
+| Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55). Not saved or dropped within 7 days, it's deleted (D127) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py`, `src/ava/deletion/retention.py` |
 | Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card, plate and certificate numbers like the name (`parsing/identifiers.py`, AS3), in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/request/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
 | Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holding_amounts.py`, `src/ava/parsing/holdings_corpus/` |
 | Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holdings/deletion.py`, `src/bot/holding_deletion.py` |
@@ -377,7 +379,7 @@ them, it reports what it finds.
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 5-minute link a chat sends on `/web` (Telegram) or "web" (WhatsApp, D118), with a 6-digit code; it signs that person in on the web app. On WhatsApp the code is a message of its own, so holding it copies only the code. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `src/whatsapp/conversation.py: _signin_link`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
+| Sign-in link | A one-time, 5-minute link a chat sends on `/web` (Telegram) or "web" (WhatsApp, D118), with a 6-digit code; it signs that person in on the web app. On WhatsApp the code is a message of its own, so holding it copies only the code. Opened while signed in, it still shows its code page and replaces that session (bug 118) | `src/ava/signin/web_signin.py`, `src/bot/handlers.py: on_web`, `src/whatsapp/web_link.py: signin_link`, `web/src/App.vue: takeSigninLinkIfSignedIn` |
 | Only way in (D118) | WhatsApp for someone with no Telegram and no email: Yosan refuses to disconnect it, and Account offers "Change number" instead | `src/ava/whatsapp/confirm.py: connection_of`, `web/src/components/account/WhatsAppRow.vue` |
 | WhatsApp notice on Telegram (bug 138d) | A WhatsApp connected or replaced on an account with Telegram, told there at once. Its "Not me" disconnects that WhatsApp (named by its connection moment, so an old button spares a newer one) and ends every session | `src/ava/whatsapp/owner_telegram.py`, `src/whatsapp/owner_notice.py`, `src/bot/signin.py` |
 | Email notice (bug 138b) | An email added or changed on the web, told like a password change: at once on Telegram, with the next reply on WhatsApp. Its "Not me" removes the email and its password and ends every session | `src/ava/signin/email_notices.py`, `src/web/signin_notice.py`, `src/whatsapp/not_me.py` |
@@ -456,7 +458,8 @@ them, it reports what it finds.
   and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
   `src/ava/sheet/queue.py`; the debounce is migration 0038's `mark_sheet_due`. The
   sheet's colours come from `web/scripts/make_themes.py` (`render/sheet_colours.json`).
-  The bot's sheet messages are `src/bot/sheet_lines.py`, and the connect walkthrough's
+  The bot's sheet messages are `src/bot/sheet_lines.py`, WhatsApp's own are
+  `src/whatsapp/sheet_lines.py`, and the connect walkthrough's
   words are `src/bot/sheet_walk_lines.py` on Telegram and `sheet.walk` in
   `web/src/i18n/*/sheet.ts` on the web (the sheet page's own lines are `sheet.page`;
   keep the two the same; which step fixes which
@@ -713,7 +716,8 @@ them, it reports what it finds.
   (`PER_PERSON`, and `ALL_NEWCOMERS`, half the total a second) in
   `src/bot/newcomer_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**
-  `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/deletion/retention.py`;
+  `DRAFT_RETENTION` (entry and asset drafts; the agreement states it, so change both) and
+  `IDEMPOTENCY_RETENTION` in `src/ava/deletion/retention.py`;
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion/owners.py`. Both jobs run with the
   owner's login (`src/ava/deletion/owner_jobs.py`): Yosan's own login can't delete people
   (migration 0019).
@@ -783,12 +787,16 @@ them, it reports what it finds.
 - **Change what WhatsApp says about a web sign-in, or how long "bukan saya" answers it:**
   `new_sign_in` and `signed_out_everywhere` in `src/whatsapp/lines.py`, one per language;
   `NOT_ME_QUESTION_SECONDS` in `src/whatsapp/not_me_questions.py` (D117).
+- **Let a chat's sign-in link open another web page:** add it to `WebPage` in
+  `src/bot/replies.py`. A link's page never comes from a message or an address (D120).
 - **Change what "web" says on WhatsApp:** `signin_link` in `src/whatsapp/lines.py`; how long
   the link lives is `SIGNIN_LIFETIME` in `src/ava/signin/web_signin.py`, and the lines name
   the 5 minutes too.
 - **Change which chat the web's pages name:** `web/src/lib/person.ts: mainChat`.
 - **Change how long a WhatsApp answer can be rated:** `RECENT_ANSWER_SECONDS` in
   `src/whatsapp/recent_answers.py` (D117).
+- **Change the line that says a WhatsApp answer can be rated, or which answers get it:**
+  `RATING_LINES` and `is_worth_rating` in `src/whatsapp/rating_line.py` (D128).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
   window in `src/ava/signin/email_codes.py`; the password's length and tries in
   `src/ava/signin/passwords.py` and `src/ava/signin/email_accounts.py` (and the same numbers in
@@ -798,8 +806,8 @@ them, it reports what it finds.
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
 - **Change the email clause:** its summary is `email.account.clause` in
-  `web/src/i18n/<language>/email.ts` and its full text is in agreement v9
-  (`src/ava/agreement/texts/v9.*.md`); when its meaning
+  `web/src/i18n/<language>/email.ts` and its full text is in agreement v10
+  (`src/ava/agreement/texts/v10.*.md`); when its meaning
   changes, raise `NOTICE_VERSION` in `src/ava/signin/email_terms.py`, and the page then asks
   anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email

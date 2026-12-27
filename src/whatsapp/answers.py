@@ -30,6 +30,7 @@ from bot.answers import refusal_line
 from bot.formatting import answer_text
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
+from whatsapp.rating_line import is_worth_rating
 from whatsapp.typing_sign import typing_in
 from whatsapp.words import Word
 
@@ -62,6 +63,7 @@ async def answer(context: ChatContext, user_id: str, question: Question, voice: 
 
 async def _written(context: ChatContext, user_id: str, question: Question, voice: Voice) -> str:
     pieces: list[str] = []
+    is_rateable = False
     key = question.request_key
     events = context.client.ask(user_id, question.text, channel=CHANNEL, idempotency_key=key)
     async for event in events:
@@ -69,13 +71,19 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
         if kind == "text":
             pieces.append(str(event["text"]))
         elif kind == "done":
-            if not pieces:  # a repeat: only the first answer's done event
+            is_repeat = not pieces  # only the first answer's done event
+            if is_repeat:
                 pieces.extend(repeated_answer(event, question.text, voice))
             _keep_for_rating(context, question, event)
+            is_rateable = is_worth_rating(question.text, event, is_repeat)
         else:
             return refusal_line(event.get("reason"), voice.bot)
     written = as_whatsapp(answer_text("".join(pieces), voice.bot))
-    return written or voice.bot.answer_failed
+    if not written:
+        return voice.bot.answer_failed
+    if is_rateable:
+        context.state.invitations.open(question.chat_id)
+    return written
 
 
 def _keep_for_rating(context: ChatContext, question: Question, done: Mapping[str, object]) -> None:

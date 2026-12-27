@@ -1,11 +1,11 @@
 """Assets on Telegram (D51, D55, D58): `/aset`, the switch, and holding drafts.
 
-- `/aset` with assets off shows the notice and the switch; with them on, the total and its
-  lines, worked out by Yosan.
+- `/aset` shows the notice and its switch, or the total (bot/assets_switch.py).
 - A message that reads as a holding (the same rules Yosan uses, src/ava/parsing/holdings.py)
   becomes a holding draft, for people with assets on: `offer_holding` is asked first by
   bot/handlers.py's on_text, and says False for everything else, which goes on as an entry
-  or a question as before. "beli emas 2jt" asks: spending, or a holding?
+  or a question as before. "beli emas 2jt" asks: spending, or a holding? So does "tabungan
+  bca 15jt" with assets off; "holding" then shows the notice, and goes on once they're on.
 - The card's buttons: ✅ saves, 🏷️ picks the kind (one of the person's own too, or a new
   one: bot/own_kinds.py, D61), ❌ drops it, and ✏️ sets its description
   (bot/holding_description.py); several holdings with the name ask which one.
@@ -18,7 +18,7 @@ from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message, User
 
-from ava.parsing.holdings import ASK_KIND, read_holding
+from ava.parsing.holdings import ASK_KIND
 from ava_client.holding_types import HoldingDraftReadResponse
 from ava_client.holdings import (
     ChangeAnswer,
@@ -26,7 +26,6 @@ from ava_client.holdings import (
     Holdings,
     is_assets_off,
 )
-from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
     DescribeHolding,
@@ -39,60 +38,36 @@ from bot.asset_button_data import (
     ShowKinds,
     SpendOrHold,
     SwitchAssets,
+    SwitchForHolding,
 )
 from bot.asset_cards import (
     card_buttons,
     holding_card,
-    notice_message,
     spend_or_hold_buttons,
-    switch_buttons,
     which_buttons,
-    worth_message,
 )
 from bot.asset_lines import AssetLines, asset_lines_for
+from bot.assets_switch import keep_waiting, on_aset, on_switch, show_notice, switch_on
 from bot.cell import sendable
-from bot.frozen import is_frozen
-from bot.holding_deletion import holding_deletion_router, switch_off_buttons
-from bot.holding_deletion_lines import deletion_lines_for
+from bot.holding_answers import (
+    not_drafted_line,
+    read_as_holding,
+    refusal_before_asking,
+    saved_text,
+    unchanged_line,
+    unsaved_line,
+)
+from bot.holding_deletion import holding_deletion_router
 from bot.holding_description import DescribingHolding, on_describe, on_description
 from bot.language import language_of
 from bot.own_kinds import (
     NamingKind,
-    kinds_for_reading,
     on_kind_name,
     on_new_kind,
     on_pick_own_kind,
     on_show_kinds,
 )
-from bot.people import BotContext, keep_newest
-
-MAX_WAITING = 200  # messages kept for "spending or holding?"; the oldest go first
-
-
-async def on_aset(message: Message, context: BotContext, user_id: str) -> None:
-    """Silent, like an unknown command, until assets open (BOT_ASSETS_OPEN)."""
-    if not context.assets_open:
-        return
-    holdings = Holdings(context.client)
-    lines = asset_lines_for(message.from_user)
-    if not await holdings.is_on(user_id):
-        notice = await holdings.notice(language_of(message.from_user))
-        buttons = switch_buttons(int(notice["version"]), lines)
-        await message.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
-        return
-    worth = worth_message(await holdings.worth(user_id), lines)
-    off = switch_off_buttons(deletion_lines_for(message.from_user))
-    await message.answer(reply_markup=off, **sendable(worth))
-
-
-async def on_switch(
-    callback: CallbackQuery, context: BotContext, callback_data: SwitchAssets, tapped: Tapped
-) -> None:
-    lines = asset_lines_for(callback.from_user)
-    if callback_data.is_on:
-        await Holdings(context.client).switch(tapped.user_id, True, callback_data.notice_version)
-    await tapped.shown.edit_text(lines.switched_on if callback_data.is_on else lines.not_now_reply)
-    await callback.answer()
+from bot.people import BotContext
 
 
 def _is_draft(answer: DraftAnswer) -> TypeGuard[HoldingDraftReadResponse]:
@@ -116,40 +91,35 @@ async def _show_draft(
 
 async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> bool:
     """Shows the draft, or says why there is none; False when it's no holding after all."""
-    lines = asset_lines_for(message.from_user)
-    status, reason = draft.get("status"), draft.get("reason")
     if _is_draft(draft):
+        lines = asset_lines_for(message.from_user)
         await _show_draft(message, context, draft, lines)
-    elif status == "sensitive_number":
-        await message.answer(replies.lines_for(message.from_user).sensitive)
-    elif reason == "too_many_holdings":
-        await message.answer(lines.too_many)
-    elif is_frozen(draft):  # paused at their request (D102)
-        await message.answer(replies.lines_for(message.from_user).frozen)
-    elif reason == "rate_limited":
-        await message.answer(replies.lines_for(message.from_user).slow_down)
-    else:
+        if message.photo:
+            await message.answer(lines.photo_not_kept)
+        return True
+    why = not_drafted_line(draft, language_of(message.from_user))
+    if why is None:
         return False  # not a holding, or assets off: an entry or a question, as before
+    await message.answer(why)
     return True
 
 
-def _keep_waiting(context: BotContext, text: str) -> str:
-    token = uuid.uuid4().hex[:12]
-    keep_newest(context.waiting_texts, token, text, MAX_WAITING)
-    return token
-
-
 async def offer_holding(message: Message, context: BotContext, user_id: str, text: str) -> bool:
-    """True when the message became a holding draft (or the spending-or-holding question).
-    A message with no holding word may still name one of the person's own kinds (D61)."""
-    read = read_holding(text)
-    if read is None:
-        read = read_holding(text, own_kinds=await kinds_for_reading(context, user_id))
-    if read is None or not await Holdings(context.client).is_on(user_id):
+    """True when the message became a holding draft (or the spending-or-holding question). A
+    photo of what could be spending ("beli emas 2jt", or savings while assets are off) is a
+    receipt, so it stays an entry without asking."""
+    read = await read_as_holding(
+        context.client, context.own_kinds, user_id, text, context.assets_open
+    )
+    if read is None or (read == ASK_KIND and message.photo):
         return False
     if read == ASK_KIND:
-        lines = asset_lines_for(message.from_user)
-        buttons = spend_or_hold_buttons(_keep_waiting(context, text), lines)
+        lines, language = asset_lines_for(message.from_user), language_of(message.from_user)
+        refused = await refusal_before_asking(Holdings(context.client), user_id, text, language)
+        if refused is not None:
+            await message.answer(refused)
+            return True
+        buttons = spend_or_hold_buttons(keep_waiting(context, text), lines)
         await message.answer(lines.spend_or_hold, reply_markup=buttons)
         return True
     return await _reply(message, context, await Holdings(context.client).draft(user_id, text))
@@ -170,29 +140,48 @@ async def on_spend_or_hold(
     # language from the sender, and must find the person who tapped.
     asked = tapped.shown.model_copy(update={"from_user": callback.from_user})
     if callback_data.is_holding:  # "aset" first: always a holding (D55)
-        draft = await Holdings(context.client).draft(tapped.user_id, f"aset {text}")
-        if is_assets_off(draft):  # switched off since the question was asked
-            await asked.answer(asset_lines_for(callback.from_user).assets_off)
-            return
-        await _reply(asked, context, draft)
+        await _hold(asked, context, tapped.user_id, text)
     else:
         await entry_from_text(asked, context, tapped.user_id, text)
 
 
-def _unchanged_line(draft: ChangeAnswer, who: User | None) -> str:
-    """Why a change left no card: assets off, the account frozen (D102), or "gone"."""
-    if is_assets_off(draft):
-        return asset_lines_for(who).assets_off
-    if is_frozen(draft):
-        return replies.lines_for(who).frozen
-    return asset_lines_for(who).gone
+async def _hold(asked: Message, context: BotContext, user_id: str, text: str) -> None:
+    """The text as a holding; with assets off, the notice first, and the text waits for it."""
+    draft = await Holdings(context.client).draft(user_id, f"aset {text}")
+    if not is_assets_off(draft):
+        await _reply(asked, context, draft)
+    elif context.assets_open:
+        await show_notice(asked, context, keep_waiting(context, text))
+    else:
+        await asked.answer(asset_lines_for(asked.from_user).assets_off)
+
+
+async def on_switch_for(
+    callback: CallbackQuery, context: BotContext, callback_data: SwitchForHolding, tapped: Tapped
+) -> None:
+    """The notice shown for a holding (D119): switched on, its card follows; not now says
+    nothing was saved."""
+    await callback.answer()
+    token = callback_data.token
+    if not callback_data.is_on:
+        context.waiting_texts.pop(token, None)
+        lines = asset_lines_for(callback.from_user)
+        await tapped.shown.edit_text(lines.nothing_saved.format(spending=lines.spending_button))
+        return
+    if not await switch_on(callback, context, callback_data.notice_version, tapped, token):
+        return
+    text = context.waiting_texts.pop(token, None)
+    if text is None:
+        return  # a second tap, or a restart since: assets are on, and nothing waits
+    asked = tapped.shown.model_copy(update={"from_user": callback.from_user})
+    await _hold(asked, context, tapped.user_id, text)
 
 
 async def _edit_card(tapped: Tapped, draft: ChangeAnswer, who: User | None) -> None:
     """The changed card, or why not: a change answers {"detail": ...} for a draft already
     saved or dropped from another card, and an old card keeps its buttons."""
     if "draft_id" not in draft:
-        await tapped.shown.edit_text(_unchanged_line(draft, who))
+        await tapped.shown.edit_text(unchanged_line(draft, language_of(who)))
         return
     lines = asset_lines_for(who)
     await tapped.shown.edit_text(
@@ -210,18 +199,11 @@ async def on_save(
         # so "gone" goes in a toast instead of overwriting "Saved."
         await callback.answer(lines.gone)
         return
+    language = language_of(callback.from_user)
     if saved.get("status") == "saved":
-        await tapped.shown.edit_text(f"{lines.saved}\n{tapped.shown.text or ''}")
-    elif saved.get("reason") == "too_many_holdings":
-        await tapped.shown.edit_text(lines.too_many)
-    elif saved.get("reason") == "unit_not_for_holding":
-        await tapped.shown.edit_text(lines.other_unit)
-    elif is_assets_off(saved):
-        await tapped.shown.edit_text(lines.assets_off)
-    elif is_frozen(saved):  # paused since the card was shown (D102)
-        await tapped.shown.edit_text(replies.lines_for(callback.from_user).frozen)
+        await tapped.shown.edit_text(saved_text(tapped.shown.text or "", language))
     else:
-        await tapped.shown.edit_text(lines.gone)
+        await tapped.shown.edit_text(unsaved_line(saved, language))
     await callback.answer()
 
 
@@ -273,6 +255,7 @@ def assets_router() -> Router:
     approved = approved_router("approved assets")
     approved.message(Command("aset"))(on_aset)
     approved.callback_query(SwitchAssets.filter())(on_switch)
+    approved.callback_query(SwitchForHolding.filter())(on_switch_for)
     approved.callback_query(SpendOrHold.filter())(on_spend_or_hold)
     approved.callback_query(SaveHolding.filter())(on_save)
     approved.callback_query(ShowKinds.filter())(on_show_kinds)

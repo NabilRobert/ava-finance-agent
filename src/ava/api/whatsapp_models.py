@@ -6,7 +6,7 @@ reads it. Times are ISO text as `datetime.isoformat()` writes it, as the routes 
 
 import uuid
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -121,6 +121,7 @@ class WhatsAppPersonResponse(BaseModel):
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: Currency  # shown by the chat's settings word (D113)
     time_zone: TimeZoneCode | None  # its setup code; None for a zone the setup doesn't offer
+    today: date  # the date where they are, as their entries are dated (D128)
 
 
 # What POST /v1/whatsapp/people answers, told apart by `user_id` and `status`.
@@ -170,6 +171,9 @@ class ToldNotices(BaseModel):
     password_changed_at: datetime | None  # the change told of; None when none was
     email_set_at: datetime | None  # the email change told of (bug 138b); None when none was
     signed_in_at: datetime | None  # the time "since" told of; None when none was
+    # The holdings deletion reminded of, by its time (D119); None when none was.
+    holdings_delete_after: datetime | None
+    lost_sheet_at: datetime | None  # the lost sheet told of (D120); None when none was
     terms_version: int | None  # the changed terms told of; None when none were
 
 
@@ -188,6 +192,11 @@ class WhatsAppNoticesResponse(BaseModel):
     password_changed_at: datetime | None
     # When an email was last added or changed (bug 138b); None when no change is owed.
     email_set_at: datetime | None
+    # The day their holdings are deleted, when that is a day away (D119); None otherwise.
+    holdings_deleted_on: date | None
+    # When Yosan lost their Google Sheet (D120); None when no loss is owed.
+    lost_sheet_at: datetime | None
+    lost_sheet_reason: str | None  # "not_found" or "forbidden"; None when none is owed
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.

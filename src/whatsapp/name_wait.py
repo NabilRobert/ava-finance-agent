@@ -70,6 +70,7 @@ def reply_to_wait(
         return None
     keep_newest(context.state.names_asked, user_id, context.state.clock(), MAX_PEOPLE)
     context.state.take_draft(user_id)
+    context.state.assets.holdings.pop(user_id, None)
     context.state.forget_edit(user_id)
     if sent.photo is None:
         context.state.waiting_photos.drop(user_id)  # an older wait was replaced
