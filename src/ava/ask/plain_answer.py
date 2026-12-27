@@ -69,7 +69,9 @@ async def _search(
 
 def _rows_listed(question: PlainQuestion) -> int:
     """How many entries the answer lists and cites. "Left" lists none: its two totals are
-    the answer, and rows fetched but never cited would read as an answer that should cite."""
+    the answer, and rows fetched but never cited would read as an answer that should cite.
+    Keep it at none: "kurang Rp38.000" carries its minus in words, and the tie check accepts
+    that only from an answer that pulled no entries (D122, bug 144)."""
     match question.shape:
         case "biggest":
             return question.count

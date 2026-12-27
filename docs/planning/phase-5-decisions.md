@@ -4836,5 +4836,28 @@ Japanese was exactly on the bar, with no margin.
   - "tinggal" (also "to live");
   - 今年度 (a fiscal year).
 - *The old sealed set:* its misses are known, so it is now a practice set.
-- *The fresh set:* the bug hunter writes a new sealed set of the same size and mix, and
-  scores it once, against the same bar, "left" included.
+- *The fresh set:* the bug hunter wrote a new sealed set of the same size and mix, none of
+  its questions in either earlier set, before reading the round-two code, and scored it
+  once, against the same bar, "left" included.
+
+**Scores, round two** (on fd2c1b74, "left" answered by code from D122's figure). It got
+none wrong in any language, and took none of the 90 questions meant for the agent.
+
+| | id | en | ja |
+|---|---|---|---|
+| Simple questions taken | 92% (46 of 50) | 90% (45 of 50) | 94% (47 of 50) |
+| "Left" taken | 6 of 6 | 6 of 6 | 5 of 6 |
+| Wrong, of those taken | 0 of 46 | 0 of 45 | 0 of 47 |
+
+The bar is met in every language, and Japanese is well past the 70% hoped for. The 12
+misses were all handed on:
+- a bare year as the period;
+- shopping named on its own (it stays ambiguous);
+- "transaksi" with a number;
+- a typo of "much";
+- "make" meaning earn;
+- "<category> costs" and "category totals";
+- a polite form of "how much is left";
+- 高い買い物 with a number.
+
+None of them was added after scoring, so the set stays sealed.

@@ -86,8 +86,9 @@ question it asks, in three languages.
 The bar is at most 2% wrong among the questions code takes, and at least 60% of simple
 questions taken in each language. In the first round, code got none of the sealed set's
 questions wrong, but took only 60% of the simple Japanese ones. The second round added
-whole families of everyday words, and the bug hunter scores it on a fresh sealed set. The
-scores of both rounds are in D125. The no-LLM study's held-out set is used only to check
+whole families of everyday words. On a fresh sealed set it took 92% of the simple
+Indonesian questions, 90% of the English ones and 94% of the Japanese ones, with none
+wrong. The scores of both rounds are in D125. The no-LLM study's held-out set is used only to check
 that nothing is read wrongly, never to tune.
 
 ## Where to change things
