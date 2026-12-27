@@ -2,7 +2,7 @@
 
 On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
 keeps what it would have said, and the person's next message brings it, in the bot's own
-words. Someone with Telegram was told there, so WhatsApp tells them nothing.
+words. Someone with Telegram was told there, so conversation.py asks for none.
 """
 
 from ava_client.whatsapp import WhatsAppNoticesJson
@@ -16,8 +16,6 @@ async def take_due_notices(context: ChatContext, user_id: str, voice: Voice) -> 
     """What Ava kept for this person, most urgent first: a pause, the admin's fixes and
     replies to reports, a password change, a web sign-in, then changed terms. Ava marks
     them told."""
-    if voice.has_web_link:
-        return []
     due = await context.whatsapp.notices(user_id)
     security = not_me.security_lines(context, user_id, due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.

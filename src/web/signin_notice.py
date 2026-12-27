@@ -18,8 +18,10 @@ import httpx
 from fastapi import Request
 from ua_parser import parse
 
+from ava_client.email import SignedInResponse
 from bot.signin import not_me_button, not_me_password_button
 from bot.signin_lines import SigninLines, signin_lines_in
+from web.sessions import start_session
 from web.state import web_state
 
 log = logging.getLogger(__name__)
@@ -43,6 +45,16 @@ def local_time(now: datetime, time_zone: str | None, lines: SigninLines) -> str:
     except ZoneInfoNotFoundError:
         zone = ZoneInfo("UTC")
     return now.astimezone(zone).strftime(lines.time_format)
+
+
+async def start_told_session(request: Request, person: SignedInResponse) -> str:
+    """A session for the person Ava just signed in, by a chat's link or by email, and the
+    bot's notice of it; the CSRF token. Without Telegram there's nobody for the bot to tell."""
+    user_id, telegram_user_id = person["user_id"], person["telegram_user_id"]
+    csrf_token = start_session(request, user_id, telegram_user_id, person["session_from"])
+    if telegram_user_id is not None:
+        await send_signin_notice(request, user_id)
+    return csrf_token
 
 
 async def send_signin_notice(request: Request, user_id: str) -> None:

@@ -1,10 +1,11 @@
 """The few lines only WhatsApp needs, in Indonesian, English and Japanese (D69).
 
-Everything both chats say (a draft's card, "Saved", the limits, the sign-in link, the daily
-summary) comes from the bot's own lines (src/bot/lines_*.py), so Telegram and WhatsApp say
-the same things. These cover what Telegram does with buttons or doesn't need: the typed
-words under a draft and connecting by a code. Signing up in the chat and the typed
-commands have their own (sign_up_lines.py).
+Everything both chats say (a draft's card, "Saved", the limits, the daily summary) comes from
+the bot's own lines (src/bot/lines_*.py), so Telegram and WhatsApp say the same things. These
+cover what Telegram does with buttons or doesn't need: the typed words under a draft,
+connecting by a code, and the sign-in link, whose code Telegram copies with a button and
+whose message it won't let anyone forward. Signing up in the chat and the typed commands have
+their own (sign_up_lines.py).
 `{yes}`, `{edit}` and `{cancel}` are filled with the person's typed words (words.py).
 """
 
@@ -38,21 +39,18 @@ class WhatsAppLines:
     connect_taken: str
     too_many_codes: str
     connected: str
-    web_needs_telegram: str
+    # The web's one-time link (D118): {link} {web}. Its code comes as the next message.
+    signin_link: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
-    photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     # A bare amount's photo this service lost to a restart before the name came: the named
     # draft is dropped, not shown, so "ya" can't save it without its receipt (D112).
     photo_lost: str
     # A new draft took the place of an unsaved one (D116): {draft} is "kopi · Rp35.000".
     draft_replaced: str
     draft_replaced_with_photo: str  # the older one had a receipt photo: send that again
-    summary_footer: str  # replaces the bot's, which names /summary
     not_on_whatsapp: str  # Telegram's /aset and /sheet: not on WhatsApp yet
     holding_not_on_whatsapp: str  # a typed holding: not drafted as spending (bug 134)
     not_read: str  # Ava refused the message with a 422 for a reason the service doesn't name
-    # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
-    web_by_email: str  # {url}
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
     sign_in_changed: str
@@ -83,21 +81,21 @@ ID: Final = WhatsAppLines(
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
-    web_needs_telegram=(
-        "Untuk saat ini tautan masuk dikirim lewat Telegram: kirim /web ke bot Yosan."
+    signin_link=(
+        "Ini tautan masuk ke Yosan di web. Buka tautannya, lalu isi kode di pesan berikutnya. "
+        "Keduanya berlaku sekali, selama 5 menit. Jangan bagikan ke siapa pun: dengan keduanya, "
+        "orang lain bisa masuk ke akunmu. Untuk perangkat lain, kirim *{web}* lagi.\n{link}"
     ),
     photo_not_attached=(
         "Catatannya tersimpan, tapi fotonya tidak. "
         "Kamu bisa menambahkannya ke catatan ini di web (kirim {web})."
     ),
-    photo_not_attached_no_web="Catatannya tersimpan, tapi fotonya tidak.",
     photo_lost="Fotonya hilang karena Yosan baru dimulai ulang, kirim lagi ya",
     draft_replaced="Draf sebelumnya ({draft}) belum disimpan. Kirim lagi kalau mau dicatat.",
     draft_replaced_with_photo=(
         "Draf sebelumnya ({draft}) belum disimpan. Kirim lagi fotonya dengan keterangannya "
         "kalau mau dicatat."
     ),
-    summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     not_on_whatsapp="Itu belum ada di WhatsApp. Untuk sekarang, pakai aplikasi web atau Telegram.",
     holding_not_on_whatsapp=(
         "Sepertinya itu aset, bukan pengeluaran, jadi tidak dicatat. Aset belum bisa dicatat "
@@ -106,7 +104,6 @@ ID: Final = WhatsAppLines(
     not_read=(
         "Pesan itu tidak bisa dibaca, jadi tidak disimpan. Coba tulis ulang, misalnya *kopi 35rb*."
     ),
-    web_by_email="Buka {url} dan masuk dengan email Anda: Yosan mengirim kodenya ke email itu.",
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
     new_sign_in=(
         "Ada yang masuk ke Yosan kamu di web sejak {time}. "
@@ -139,12 +136,15 @@ EN: Final = WhatsAppLines(
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
-    web_needs_telegram="Sign-in links come through Telegram for now: send /web to the Yosan bot.",
+    signin_link=(
+        "Here's your sign-in link for Yosan on the web. Open it, then type the code in the next "
+        "message. Both work once, for 5 minutes. Don't share them: with both, someone else can "
+        "sign in as you. For another device, send *{web}* again.\n{link}"
+    ),
     photo_not_attached=(
         "The entry is saved, but its photo wasn't kept. "
         "You can add it to this entry on the web (send {web})."
     ),
-    photo_not_attached_no_web="The entry is saved, but its photo wasn't kept.",
     photo_lost="The photo was lost because Yosan just restarted. Please send it again.",
     draft_replaced=(
         "The draft before this one ({draft}) wasn't saved. Send it again to record it."
@@ -153,7 +153,6 @@ EN: Final = WhatsAppLines(
         "The draft before this one ({draft}) wasn't saved. Send its photo again, with the "
         "caption, to record it."
     ),
-    summary_footer="Change or turn off this summary on the Account page.",
     not_on_whatsapp="That isn't on WhatsApp yet. For now, use the web app or Telegram.",
     holding_not_on_whatsapp=(
         "That looks like an asset, not spending, so it wasn't recorded. Assets can't be "
@@ -163,7 +162,6 @@ EN: Final = WhatsAppLines(
         "I couldn't read that message, so nothing was saved. "
         "Try writing it again, like *coffee 35k*."
     ),
-    web_by_email="Open {url} and sign in with your email: Yosan sends the code there.",
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
     new_sign_in=(
         "Your Yosan has been signed in to on the web since {time}. "
@@ -198,21 +196,22 @@ JA: Final = WhatsAppLines(
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
-    web_needs_telegram=(
-        "サインインのリンクは今のところTelegramで届きます。Yosanボットに /web を送ってください。"
+    signin_link=(
+        "Yosan ウェブ版のサインインリンクです。リンクを開いて、次のメッセージのコードを入力して"
+        "ください。どちらも1回だけ、5分間有効です。両方を知っている人はあなたとしてサインイン"
+        "できるので、誰にも教えないでください。別の端末では、もう一度 *{web}* と送ってください。"
+        "\n{link}"
     ),
     photo_not_attached=(
         "記録は保存しましたが、写真は保存できませんでした。"
         "ウェブ（{web} と送信）でこの記録に追加できます。"
     ),
-    photo_not_attached_no_web="記録は保存しましたが、写真は保存できませんでした。",
     photo_lost="Yosanが再起動したため、写真が消えてしまいました。もう一度送ってください。",
     draft_replaced="前の下書き（{draft}）は保存されていません。記録するには、もう一度送ってください。",
     draft_replaced_with_photo=(
         "前の下書き（{draft}）は保存されていません。記録するには、写真を説明つきで"
         "もう一度送ってください。"
     ),
-    summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     not_on_whatsapp=(
         "それはまだ WhatsApp にはありません。今は Web アプリか Telegram をお使いください。"
     ),
@@ -223,9 +222,6 @@ JA: Final = WhatsAppLines(
     not_read=(
         "そのメッセージは読み取れなかったので、保存していません。"
         "「コーヒー 500円」のように書き直してください。"
-    ),
-    web_by_email=(
-        "{url} を開いて、メールアドレスでサインインしてください。コードはそのメールに届きます。"
     ),
     sign_in_changed=(
         "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"

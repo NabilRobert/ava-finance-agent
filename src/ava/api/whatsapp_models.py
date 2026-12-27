@@ -89,8 +89,7 @@ class WhatsAppPersonResponse(BaseModel):
     needs_agreement: bool  # a newer agreement is owed: shown and accepted in the chat
     needs_terms: bool  # only WhatsApp's clauses are owed (D90)
     language: str | None  # the one they chose, else Telegram's; None when unknown
-    has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
-    has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
+    has_telegram: bool  # their notices go there at once, so none wait for WhatsApp (D118)
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: Currency  # shown by the chat's settings word (D113)
     time_zone: TimeZoneCode | None  # its setup code; None for a zone the setup doesn't offer

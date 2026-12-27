@@ -49,7 +49,7 @@ from web.sessions import (
     start_email_newcomer_session,
     start_session,
 )
-from web.signin_notice import send_password_changed_notice, send_signin_notice
+from web.signin_notice import send_password_changed_notice, start_told_session
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -171,10 +171,7 @@ def _visitor(request: Request) -> str | None:
 
 async def _signed_in(request: Request, person: SignedInResponse) -> SessionStartedResponse:
     """A session for the person Ava just signed in, and the bot's sign-in notice."""
-    user_id = person["user_id"]
-    csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
-    if person["telegram_user_id"] is not None:  # WhatsApp-only: Ava keeps their notice (D117)
-        await send_signin_notice(request, user_id)
+    csrf_token = await start_told_session(request, person)
     return SessionStartedResponse(status=person["status"], csrf_token=csrf_token)
 
 

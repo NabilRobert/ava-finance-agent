@@ -32,9 +32,7 @@ class HelpLines:
     heading: str
     titles: dict[HelpGroup, str]
     examples: dict[HelpGroup, str]  # a group's free-text line, before its words
-    describe: dict[Word, str]  # after the word; Word.WEB's for someone "web" gives a link
-    web_by_email: str  # Word.WEB's for someone who signs in to the web by email (D87)
-    web_needs_telegram: str  # the whole row for anyone else, with no word (D89)
+    describe: dict[Word, str]  # after the word
 
 
 ID: Final = HelpLines(
@@ -78,8 +76,6 @@ ID: Final = HelpLines(
         Word.HELP: "daftar ini",
         Word.NOT_ON_WHATSAPP: "aset dan Google Sheet belum ada di WhatsApp",
     },
-    web_by_email="cara masuk ke aplikasi web dengan emailmu",
-    web_needs_telegram="Aplikasi web Yosan untuk saat ini butuh Telegram.",
 )
 
 EN: Final = HelpLines(
@@ -123,8 +119,6 @@ EN: Final = HelpLines(
         Word.HELP: "this list",
         Word.NOT_ON_WHATSAPP: "assets and the Google Sheet aren't on WhatsApp yet",
     },
-    web_by_email="how to sign in to the web app with your email",
-    web_needs_telegram="Yosan's web app needs Telegram for now.",
 )
 
 JA: Final = HelpLines(
@@ -168,8 +162,6 @@ JA: Final = HelpLines(
         Word.HELP: "この一覧",
         Word.NOT_ON_WHATSAPP: "資産と Google スプレッドシートは、まだ WhatsApp にありません",
     },
-    web_by_email="メールでWebアプリにサインインする方法",
-    web_needs_telegram="Yosan の Web アプリは、今のところ Telegram が必要です。",
 )
 
 HELP_LINES: Final[dict[Language, HelpLines]] = {"id": ID, "en": EN, "ja": JA}

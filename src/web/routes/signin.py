@@ -1,4 +1,5 @@
-"""Signing in with the bot's /web link and code, and signing out everywhere (2.2).
+"""Signing in with the one-time link and code from a chat (Telegram's /web, WhatsApp's "web"),
+and signing out everywhere (2.2, D118).
 
 POST /api/login/link          the link's token and the chat's code → a session (D30)
 POST /api/login/link/preview  whose name a link shows, without spending it (D36)
@@ -6,15 +7,17 @@ POST /api/sessions/end        sign out everywhere: every browser, this one inclu
 
 The link alone signs nobody in: the page posts the token with the 6-digit code from the
 chat. A wrong code answers 401 with the tries left, and the fifth kills the link (410).
-Every new session sends the person the bot's sign-in notice (web/signin_notice.py).
+Every new session sends the person the bot's sign-in notice (web/signin_notice.py); for
+someone whose only chat is WhatsApp, Ava kept it as the link was spent (D117).
 """
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from web.sessions import Change, from_ava_page, start_session
-from web.signin_notice import send_signin_notice
+from ava_client.email import SignedInResponse
+from web.sessions import Change, from_ava_page
+from web.signin_notice import start_told_session
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -38,13 +41,9 @@ async def login_with_link(request: Request, body: SigninLinkBody) -> JSONRespons
     answer = await state.ava.call("POST", "/v1/signin-links/redeem", body=body.model_dump())
     if answer.status_code != OK:
         return forwarded(answer)
-    person = answer.json()
-    user_id = str(person["user_id"])
-    csrf_token = start_session(
-        request, user_id, person["telegram_user_id"], person.get("session_from")
-    )
-    await send_signin_notice(request, user_id)
-    return JSONResponse({"status": str(person["status"]), "csrf_token": csrf_token})
+    person: SignedInResponse = answer.json()
+    csrf_token = await start_told_session(request, person)
+    return JSONResponse({"status": person["status"], "csrf_token": csrf_token})
 
 
 @router.post("/api/login/link/preview", dependencies=[Depends(from_ava_page)])

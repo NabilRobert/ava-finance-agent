@@ -1,6 +1,6 @@
 """Signing in (D30, D73, D74, D92): web links, email codes, passwords and web sessions.
 
-- `web_signin.py`: the one-time sign-in links the bot sends on /web.
+- `web_signin.py`: the one-time sign-in links both chats send on "web".
 - `email_address.py`, `email_codes.py`, `email_accounts.py`: email sign-in and the email on
   an account; `email_terms.py`: the email clause.
 - `email_sender.py`, `resend_sender.py`, `email_words.py`: how a code reaches an inbox.
