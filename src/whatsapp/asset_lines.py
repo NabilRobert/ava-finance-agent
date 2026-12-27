@@ -17,6 +17,7 @@ class WhatsAppAssetLines:
     still_on: str  # after {cancel} while switching off
     go_on: str  # {yes} {cancel}: under what deleting means
     will_delete: str  # {date} {undo}
+    deletion_reminder: str  # {date} {undo}: with their next reply, the day before
     kinds: str  # the heading of the numbered kinds
     new_kind: str  # under them, after "ubah": how to name a new one
     change_ask: str  # {cancel}: after "ubah"; the kinds follow
@@ -36,6 +37,10 @@ ID: Final = WhatsAppAssetLines(
     go_on="Balas *{yes}* untuk lanjut, *{cancel}* kalau tidak jadi.",
     will_delete=(
         "Aset mati. Asetmu akan dihapus pada {date}. Berubah pikiran? Kirim *{undo}* sebelum itu."
+    ),
+    deletion_reminder=(
+        "Pada {date} Yosan menghapus asetmu, sesuai permintaanmu. "
+        "Kirim *{undo}* untuk menyimpannya."
     ),
     kinds="Jenis:",
     new_kind="➕ Jenis baru: *1* lalu namanya",
@@ -69,6 +74,9 @@ EN: Final = WhatsAppAssetLines(
         "Assets are off. Your holdings will be deleted on {date}. "
         "Changed your mind? Send *{undo}* before then."
     ),
+    deletion_reminder=(
+        "On {date}, Yosan deletes your holdings, as you asked. Send *{undo}* to keep them."
+    ),
     kinds="Kinds:",
     new_kind="➕ New kind: *1* and its name",
     change_ask=(
@@ -100,6 +108,9 @@ JA: Final = WhatsAppAssetLines(
     will_delete=(
         "資産をオフにしました。{date}に記録が削除されます。"
         "気が変わったら、それまでに *{undo}* と送ってください。"
+    ),
+    deletion_reminder=(
+        "{date}に、ご希望どおり資産の記録を削除します。残すには *{undo}* と送ってください。"
     ),
     kinds="種類：",
     new_kind="➕ 新しい種類：*1* と名前",

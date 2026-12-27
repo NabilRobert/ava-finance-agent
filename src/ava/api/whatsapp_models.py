@@ -6,7 +6,7 @@ reads it. Times are ISO text as `datetime.isoformat()` writes it, as the routes 
 
 import uuid
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -150,6 +150,8 @@ class ToldNotices(BaseModel):
     password_changed_at: datetime | None  # the change told of; None when none was
     email_set_at: datetime | None  # the email change told of (bug 138b); None when none was
     signed_in_at: datetime | None  # the time "since" told of; None when none was
+    # The holdings deletion reminded of, by its time (D119); None when none was.
+    holdings_delete_after: datetime | None
     terms_version: int | None  # the changed terms told of; None when none were
 
 
@@ -168,6 +170,8 @@ class WhatsAppNoticesResponse(BaseModel):
     password_changed_at: datetime | None
     # When an email was last added or changed (bug 138b); None when no change is owed.
     email_set_at: datetime | None
+    # The day their holdings are deleted, when that is a day away (D119); None otherwise.
+    holdings_deleted_on: date | None
     report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.

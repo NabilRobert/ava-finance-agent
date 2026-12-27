@@ -267,6 +267,7 @@ export default {
       scheduledTitle: 'Holdings deleted on {date}',
       scheduledNote: 'Your {n} holdings and their history are hidden now. Until {date} you can undo it.',
       scheduledReminder: 'The day before, Yosan reminds you on Telegram.',
+      scheduledReminderWhatsapp: 'If you write to Yosan on WhatsApp the day before, the reply reminds you.',
       undo: 'Undo the deletion',
       undone: 'Undone: your holdings stay. Assets is still off; switch it on any time.',
     },

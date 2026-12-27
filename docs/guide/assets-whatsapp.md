@@ -48,9 +48,10 @@ flowchart LR
    (`src/whatsapp/commands.py: leaving`). It first undoes a deletion of everything, if one
    waits. Telegram's `/undo` does the same (`src/bot/holding_deletion.py:
    undo_holdings_deletion`).
+9. **The reminder.** Yosan never writes first here, so someone with only WhatsApp is reminded
+   with their next reply in the last day (`src/ava/holdings/deletion.py:
+   owed_deletion_reminder`), like the other [notices](whatsapp.md). If they don't write that
+   day, they had the date when they asked. Someone with Telegram is reminded there.
 
 What the chat remembers is in memory (`src/whatsapp/asset_state.py: AssetMemory`): after a
 restart "ya" no longer knows the holding, and the person writes it again.
-
-**Not yet:** the reminder the day before the holdings are deleted. Someone who uses only
-WhatsApp gets the date when they ask, and no reminder.

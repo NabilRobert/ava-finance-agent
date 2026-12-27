@@ -264,6 +264,7 @@ export default {
       scheduledTitle: '{date}に資産を削除',
       scheduledNote: '{n}件の資産と履歴は非表示になりました。{date}までは取り消せます。',
       scheduledReminder: '前日に Yosan が Telegram でお知らせします。',
+      scheduledReminderWhatsapp: '前日に WhatsApp で Yosan にメッセージを送ると、返信でお知らせします。',
       undo: '削除を取り消す',
       undone: '取り消しました。記録は残ります。資産はオフのままです。いつでもオンにできます。',
     },

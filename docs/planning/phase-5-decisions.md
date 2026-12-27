@@ -4766,7 +4766,8 @@ uses Telegram's rules: the person's own numbers, a warning, the typed word, 3 da
   and switches off, because that is what its words promise.
 - *"urungkan" keeps the holdings too,* not only a whole account, and so does Telegram's
   `/undo`, which used to say there was nothing to undo.
-- *The reminder comes later,* with the notices that wait for the person's next message.
+- *The reminder waits for the person's next message* in the last day, as Yosan never writes
+  first on WhatsApp. It is marked told once sent, and the web says it works this way.
 
 **Alternatives considered.**
 - *A second reader or second cards for WhatsApp.* The two chats would drift apart.
