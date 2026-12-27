@@ -76,6 +76,7 @@ at each step.
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
+| [Agreement v9](guide/agreement-v9.md) | One corrected sentence about backups, and who hears of it (D121) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
 | [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, and every page on a phone, against a real stack with a fake email sender |
@@ -179,7 +180,7 @@ them, it reports what it finds.
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/password_notice.py`, `src/ava/signin/password_notices.py` |
 | Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
 | Password notice | The message after a password reset or change, with a "Not me" that ends every web session and removes the password. On Telegram at once; for a WhatsApp-only person kept as `users.password_notice_due_at` until their next reply (D92) | `src/ava/signin/password_notices.py`, `src/web/signin_notice.py`, `src/bot/signin.py` |
-| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7; its version 2, in v8, adds the welcome email and Cloudflare Turnstile (D100) | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v8.*.md`, `web/src/components/account/EmailChange.vue` |
+| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7; its version 2, in v8, adds the welcome email and Cloudflare Turnstile (D100) | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v9.*.md`, `web/src/components/account/EmailChange.vue` |
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
@@ -328,7 +329,7 @@ them, it reports what it finds.
 | Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent. WhatsApp sends one per message and request kind, so WAHA's retry is answered from the first result | `ava/api/shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `ava/deletion/owners.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/entries/file_store.py`, `AVA_FILES_DIR` |
-| Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `ava/deletion/owners.py` |
+| Crypto-shredding | Deleting an owner's data key, which makes every copy of their files left in Yosan unreadable. Not the backups' copies: a backup holds the wrapped key until it is removed within 7 days, so the agreement says only that backups are encrypted, gone within 7 days, and re-deleted on a restore (D121) | `src/ava/crypto.py`, `ava/deletion/owners.py` |
 | Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied beside them, so a restore can't undo a deletion | `src/ava/deletion/restore_list.py`, `ops/backup/export_deletions.sh` |
 | Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Backup pull | The Mac's daily copy of the server's backup folder, over an SSH key the server lets only read that folder. It only adds files, so a taken-over server can't destroy the off-server copy (D44) | `ops/backup/pull_backups.sh`, `docs/backups.md` |
@@ -767,8 +768,8 @@ them, it reports what it finds.
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
 - **Change the email clause:** its summary is `email.account.clause` in
-  `web/src/i18n/<language>/email.ts` and its full text is in agreement v8
-  (`src/ava/agreement/texts/v8.*.md`); when its meaning
+  `web/src/i18n/<language>/email.ts` and its full text is in agreement v9
+  (`src/ava/agreement/texts/v9.*.md`); when its meaning
   changes, raise `NOTICE_VERSION` in `src/ava/signin/email_terms.py`, and the page then asks
   anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email

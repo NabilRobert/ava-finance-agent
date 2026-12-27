@@ -60,6 +60,12 @@ VERSIONS = (
     # disputes in Jakarta. All of it is new only for someone who uses an email or sends a
     # report, and they accept it then, so nobody already in is asked again (D100).
     AgreementVersion(8, needs_acceptance=False),
+    # A correction (D121, bug 137): v1 to v8 said a deletion makes backup copies unreadable,
+    # since the key is destroyed. A backup holds the wrapped keys and the plain ledger columns
+    # until it expires, so v9 says what is true: encrypted backups may hold a copy for up to 7
+    # days, only the operator can open them, and a restore deletes the data again. No new data
+    # or recipient, so nobody is asked again.
+    AgreementVersion(9, needs_acceptance=False),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)

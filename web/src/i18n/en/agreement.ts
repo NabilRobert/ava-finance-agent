@@ -14,7 +14,8 @@ const agreement: typeof agreementId = {
     },
     version: 'Version {version}',
     // A short reading of the agreement (board Agreement), written for its version 8 (approved
-    // 2026-12-24): a display aid, not the agreement. The full text stays one tap away and is what's
+    // 2026-12-24) and still true of 9, which only corrects a backup sentence it doesn't
+    // repeat (D121): a display aid, not the agreement. The full text stays one tap away and is what's
     // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {

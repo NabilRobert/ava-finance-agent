@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-27': {
+        terms: {
+          title: 'Terms, version 9',
+          note: "One sentence about backups is corrected: after you delete your data, encrypted backups made before then may still hold a copy for up to 7 days, and only the operator can open them. If a backup is ever restored, your data is deleted again. There's nothing to accept again.",
+        },
+      },
       '2026-12-24': {
         terms: {
           title: 'Terms, version 8',

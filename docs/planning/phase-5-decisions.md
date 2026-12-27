@@ -4499,3 +4499,38 @@ live WAHA yet: check it on the next deploy.
   every exchange to learn one draft's outcome. *Asking with an empty change (`PATCH`)*
   writes to the draft and is refused while frozen, so it isn't a read.
 
+
+## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
+
+**Why.** Bug 137. v1 to v8 said that after a deletion "your encryption key is destroyed, so
+copies in backups can't be read". That isn't true until those backups expire: the nightly
+dump holds the whole database, `owner_keys` included (wrapped by the master key), and
+`ledger_entries` keeps names and amounts in plain columns. A backup made before a deletion
+keeps a readable copy, for the operator, until it is removed on its seventh day.
+
+**What changed.**
+
+- **Agreement v9** (`src/ava/agreement/texts/v9.*.md`): v8 with only the version line and
+  that sentence changed. It now says the data is deleted from Yosan, encrypted backups made
+  before then may still hold a copy for up to 7 days, only the operator can open them, and
+  a restore deletes the data again. v1 to v8 stay as they were.
+- **Nobody is asked again.** No new data, recipient, operator or country, so
+  `needs_acceptance=False` (D49): `CURRENT_VERSION` is 9, `REQUIRED_VERSION` stays 5.
+  Newcomers on every channel accept 9.
+- **Told once (D106).** `terms_changed/v9.*.md` repeats v8's four points, since v8's notice
+  was never sent, and adds the backup point. Someone told v8, or who accepted v8, is owed
+  v9's notice. Only the operator runs `ava-bot tell-terms`. The web's What's new gets a
+  "Terms, version 9" entry (release `2026-12-27`), and its summary card (`SUMMARY_VERSION`)
+  is v8's, which says nothing about backups.
+- **The same claim elsewhere,** corrected: the comments in `crypto.py`, `deletion/owners.py`,
+  `deletion/rows.py`, `content/tables.py`, `content/chat_tables.py` and `sheet/sealing.py`,
+  the guide's glossary, and Ask's help page `ask/help/personal.md` (the help index needs
+  `ava index-help` after deploying). Earlier decisions here (A8, D38) keep their words; this
+  entry is what corrects them.
+- **The gate** (`docs/real-data-gate.md`, line 6) now names v9 for the operator to read and
+  sign.
+
+**Rejected.** Making backups unreadable after a deletion (a key per owner kept outside the
+dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on
+this budget, and a restore would then lose live owners' keys. Asking everyone to accept v9:
+it corrects a promise, it doesn't add a use, and D49 keeps acceptance for big changes.
