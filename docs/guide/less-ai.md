@@ -48,7 +48,8 @@ flowchart LR
      "まいばすけっと" isn't a bus (`best_match`'s `outside`).
    - The longest phrase wins, then the one first in the name.
    - The head is searched first (`head_of`): what comes before "di", "ke", "at", "to"
-     or "for", or after a Japanese の with a word after it. So "taksi ke rumah sakit" is
+     or "for", or a time word ("after", "habis", "setelah"), or after a Japanese の with
+     a word after it. So "taksi ke rumah sakit" is
      Transport, and "映画館のポップコーン" and "映画館までのバス" find the thing after の.
      "犬のおやつ" stays whole, as hiragana follows its の.
 5. "ランチ" is in `category_words/ja/makan.txt`, so the draft is Makan and no model is
@@ -77,7 +78,8 @@ draft's category was the model's guess:
 
 ## The edges
 
-- A word that means two things is left out ("apple", a bare "gas"). A phrase that settles
+- A word that means two things is left out ("apple", a bare "gas", "sewa", "periksa",
+  "gigi"), and so is one the practice set marks unclear ("pijat"). A phrase that settles
   it is listed instead ("gas elpiji", "water bill").
 - A phrase may sit in one category only. Loading fails otherwise, naming both, and
   `tests/ava/parsing/test_starter_words.py` checks it.

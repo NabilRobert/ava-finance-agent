@@ -4959,6 +4959,11 @@ time, even after the person kept the guess.
   A fresh blind set, written by agents that never saw the lists and scored once: id
   93.8% placed and 1.8% wrong, en 93.0% and 1.7%, ja 95.7% and 3.4% (4 names, fixed
   after). The sealed set is scored again by the bug hunter.
+- **Indonesian, wrong before unplaced:** time words split off the thing like place words
+  ("taxi home after drinks", "gojek habis kondangan"), and single words with two
+  meanings are left to the model ("sewa", "periksa", "gigi", "jamu", "pijat"). Names
+  mixing two categories were measured too: 1 to 8 in 120 per set, mostly right, so they
+  are not sent to the model wholesale.
 - The words were written with that set in view, so the sealed set, scored by the bug
   hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
 
