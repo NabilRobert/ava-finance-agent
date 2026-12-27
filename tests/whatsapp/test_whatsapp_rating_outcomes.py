@@ -21,7 +21,7 @@ from ..conftest import Databases
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
 
-QUESTION = "berapa pengeluaranku bulan ini?"
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"  # code doesn't read "kopi" (D125)
 NOT_READ = SMALL_TALK_LINES["no_words"]["id"]  # what a lone 👍 gets with nothing to rate
 
 

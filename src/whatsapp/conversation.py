@@ -36,6 +36,7 @@ from whatsapp import (
     settings_change,
     signing_up,
 )
+from whatsapp.answers import Question, answer, quick_question
 from whatsapp.assets import AsSpending
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -203,6 +204,10 @@ def _too_long(message: IncomingMessage, voice: Voice) -> list[str] | None:
 async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
+    quick = None if typed is None else quick_question(typed.word, voice)
+    if quick is not None:  # "sisa", "bulan ini": a quick question (D125)
+        question = Question(quick, message.request_key("ask"), message.chat_id)
+        return [await answer(context, user_id, question, voice)]  # short: no length check
     if typed is not None:  # "lapor" gets here only while reports are off: it gets help
         return await _word(context, user_id, typed.word, voice, message.request_key("draft"))
     return await plain_message.answer_plain(context, user_id, message, voice)

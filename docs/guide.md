@@ -75,6 +75,7 @@ at each step.
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
+| [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
@@ -357,6 +358,8 @@ them, it reports what it finds.
 | Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice, questions and entry categorising together (`ensure_fair_share`; past it, questions get `daily_limit` and entries go to Lainnya) (D65) | `src/ava/limits/budget.py`, `src/ava/limits/budget_alerts.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
+| Plain question | A money question whose every word code knows (a total, what is left, one category, every category, the biggest N, for one period). Code answers it with no model or judge, and the route is `plain_question` (D125) | `src/ava/ask/plain_reader.py`, `src/ava/ask/plain_answer.py`, [Plain money questions](guide/plain-questions.md) |
+| Quick question | One of three plain questions offered under an answer (this month, what's left, by category): Telegram buttons, WhatsApp words, web chips (D125) | `src/ava/ask/quick_questions.py` |
 | Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, one of the three about-Yosan answers, or a small-talk line (D112); small-talk lines are never sampled by the judge and use no daily question; refusals count like any question | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
 | Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask/routes.py: holdings_rows`, `src/ava/ask/agent.py: build_rows_agent` |
 | Closed set | A holding a question names counts only if it is one of the person's own (its kind, its own kind's name, a word of its name); otherwise the agent answers | `src/ava/ask/routes.py: is_held` |
@@ -754,6 +757,8 @@ them, it reports what it finds.
   synthetic question to `evals/ask_router/` for the new phrasing. The fixed lines live
   in `ava/ask/prompts.py: REFUSAL_LINES, ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES`, which the
   model's rules quote too.
+- **Teach code a word for plain questions, or change their answers:** see
+  [Plain money questions](guide/plain-questions.md#where-to-change-things).
 - **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
   `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/ask/judge.py`.
 - **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`

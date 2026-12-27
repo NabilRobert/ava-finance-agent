@@ -75,10 +75,10 @@ async def test_the_admins_own_question_shows_its_answer(databases: Databases) ->
     admin = await add_person(databases.app)
     services = services_with(scripted_model(MARCH, lambda _results: "Belum ada catatan Maret."))
     async with ava_client(databases.app, services) as client:
-        body = {"user_id": str(admin), "question": "Maret habis berapa?", "channel": "web"}
+        body = {"user_id": str(admin), "question": "Maret kopi habis berapa?", "channel": "web"}
         await client.post("/v1/questions", json=body, headers=headers())
         [asked] = await _requests(client, admin)
-    assert asked["details"]["message"] == "Maret habis berapa?"
+    assert asked["details"]["message"] == "Maret kopi habis berapa?"
     assert asked["details"]["answer"].startswith("Belum ada catatan Maret.")
 
 

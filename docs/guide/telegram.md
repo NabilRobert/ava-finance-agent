@@ -120,7 +120,8 @@ for it. A question Yosan won't answer because of its language gets
    Telegram message (4,096 characters) loses the box's last lines to a note saying so
    (`src/bot/message_size.py: boxed_within_limit`), or Telegram would refuse the edit and
    the answer would stop half-shown, without its thumbs. The finished answer gets 👍
-   and 👎 under it (`answers.py: rating_buttons`); a tap (`on_rate`) sends the thumb to
+   and 👎 under it, with the quick questions below them (`answers.py: answer_buttons`, D125;
+   see [Plain money questions](plain-questions.md)); a tap on a thumb (`on_rate`) sends it to
    `POST /v1/questions/{id}/feedback` (`src/ava/api/feedback.py`), which keeps it only
    for the person's own answered question in that scope
    (`src/ava/ask/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. An

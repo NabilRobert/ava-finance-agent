@@ -35,6 +35,8 @@ class Route(StrEnum):
     GREETING = "greeting"  # D112: "halo", "selamat pagi", "こんにちは"
     THANKS = "thanks"  # D112: "makasih", "thank you", "ありがとう"
     NO_WORDS = "no_words"  # D112: no letter or digit at all: "?", "🙂", "..."
+    # D125: code knew every word of a common money question and answered it, no model.
+    PLAIN_QUESTION = "plain_question"
     # D124: a how-to question answered from the help page in code, with no model.
     HELP_DELETE = "help_delete"  # "how do I delete my data?"
     HELP_RECEIPT = "help_receipt"  # "cara lampirin struk?"
@@ -44,6 +46,9 @@ class Route(StrEnum):
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
 SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
+# Answers no judge grades: small talk answers nothing (D112), and a plain question's answer
+# is code's own sentence over code's own figures, with no model to check (D125).
+UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, Route.PLAIN_QUESTION})
 # D124: how-to questions with a fixed answer; still counted and judged like any question.
 HELP_ROUTES = frozenset(
     {Route.HELP_DELETE, Route.HELP_RECEIPT, Route.HELP_CURRENCY, Route.HELP_BUDGET}

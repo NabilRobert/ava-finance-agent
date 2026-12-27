@@ -21,8 +21,8 @@ from ..support.whatsapp_fixtures import new_message_id, text_event
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
 
-QUESTION = "berapa pengeluaranku bulan ini?"
-ANOTHER_QUESTION = "berapa pengeluaranku minggu lalu?"
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"  # code doesn't read "kopi" (D125)
+ANOTHER_QUESTION = "berapa pengeluaranku buat kopi minggu lalu?"
 ANSWER = "Pengeluaranmu bulan ini belum ada."
 LINE = RATING_LINES["id"]
 # 25 hours apart, so the date in one is never the date in the other.

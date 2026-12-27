@@ -16,7 +16,7 @@ from whatsapp.words import WORDS, Word
 HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
     (HelpGroup.RECORD, ()),
     (HelpGroup.DRAFT, (Word.YES, Word.EDIT, Word.CANCEL)),
-    (HelpGroup.ASK, (Word.NEW_TOPIC,)),
+    (HelpGroup.ASK, (Word.THIS_MONTH, Word.LEFT, Word.BY_CATEGORY, Word.NEW_TOPIC)),
     (HelpGroup.ASSETS, (Word.ASSETS, Word.ASSETS_OFF)),
     (HelpGroup.SHEET, (Word.SHEET, Word.SHEET_UPDATE, Word.SHEET_OFF)),
     (HelpGroup.WEB, (Word.WEB,)),

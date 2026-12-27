@@ -95,9 +95,16 @@ const pages: typeof pagesId = {
       groceries: 'belanja indomaret 87.500',
     },
     suggestions: {
-      biggest: 'Biggest category this month?',
+      thisMonth: 'This month',
+      left: "What's left",
+      byCategory: 'By category',
       compare: 'Compare with last month',
       note: '+ Note a spending',
+    },
+    quickQuestions: {
+      thisMonth: 'spending this month',
+      left: "what's left this month",
+      byCategory: 'spending by category this month',
     },
     sources: 'Answered from {n} of your entries',
     sourcesExamples: '{n} shown as an example | {n} shown as examples',

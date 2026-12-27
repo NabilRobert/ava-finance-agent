@@ -28,6 +28,7 @@ from bot.button_data import (
     PickAmount,
     PickCategory,
     PickOwnCategory,
+    QuickAsk,
     RateAnswer,
     RenameDraft,
     SaveDraft,
@@ -212,6 +213,7 @@ def buttons_router() -> Router:
     approved.callback_query(EditRupiahAmount.filter())(on_edit)
     approved.callback_query(RenameDraft.filter())(on_rename)
     approved.callback_query(RateAnswer.filter())(answers.on_rate)
+    approved.callback_query(QuickAsk.filter())(answers.on_quick)
     approved.callback_query(ConnectWhatsApp.filter())(on_connect_whatsapp)
     router.include_router(approved)
     return router

@@ -210,7 +210,11 @@ async def test_spending_on_a_category_is_its_whole_total(databases: Databases) -
     makan_args = {**DECEMBER_ARGS, "category": "Makan"}
 
     answered = await _answer(
-        databases, "How much did I spend on food this month?", makan_args, lambda _: "Makan"
+        # "Remind me" is a word code doesn't read (D125), so the agent answers.
+        databases,
+        "Remind me how much I spent on food this month?",
+        makan_args,
+        lambda _: "Makan",
     )
 
     assert "Makan: Rp668.000" in answered.text

@@ -1,6 +1,9 @@
 """ "Sisa bulan ini" (D122, bug 144): the entries tool works out what is left, the person is
 warned about any figure the tools didn't give, in the question's language, and a warned
-answer is never kept. The entries are made up."""
+answer is never kept. The entries are made up.
+
+These test the model's path, so each question holds one word code doesn't read
+("kira-kira", "roughly"): a plain "sisa bulan ini" is answered by code (D125)."""
 
 import json
 import uuid
@@ -99,7 +102,9 @@ async def test_the_tool_gives_what_is_left_per_currency_and_names_one_with_no_in
         seen.append(_left_over(results))
         return f"Rp{LEFT_IN_RUPIAH:,}".replace(",", ".")
 
-    await _ask(databases, user_id, services_with(scripted_model(MARCH, answer)), "sisa maret?")
+    await _ask(
+        databases, user_id, services_with(scripted_model(MARCH, answer)), "sisa maret kira-kira?"
+    )
     assert seen == [{"left_minor_units": {"IDR": LEFT_IN_RUPIAH}, "no_income_noted": ["JPY"]}]
 
 
@@ -113,7 +118,7 @@ async def test_a_search_narrowed_by_a_name_or_a_category_gives_no_left_over(
         seen.append(_left_over(results))
         return "Rp1.500.000"
 
-    narrowed = {"belanja maret?": "name_contains", "lainnya maret?": "category"}
+    narrowed = {"belanja maret kira-kira?": "name_contains", "lainnya maret kira-kira?": "category"}
     for question, kind in narrowed.items():
         word = "Belanja" if kind == "name_contains" else "Lainnya"
         services = services_with(scripted_model({**MARCH, kind: word}, answer))
@@ -126,7 +131,7 @@ async def test_quoting_the_left_over_with_no_citation_shows_no_warning(
 ) -> None:
     user_id = await _a_month(databases)
     quoted = scripted_model(MARCH, lambda _results: "Sisa uangmu bulan Maret Rp6.500.000.")
-    events = await _ask(databases, user_id, services_with(quoted), "Sisa bulan ini")
+    events = await _ask(databases, user_id, services_with(quoted), "Sisa bulan ini kira-kira")
     assert events[-1]["is_grounded"] is True
     assert "⚠️" not in _shown(events)
 
@@ -136,7 +141,7 @@ async def test_a_left_over_below_zero_is_quoted_with_a_minus(databases: Database
     await _add(databases, user_id, "Gaji", 1_000_000)
     await _add(databases, user_id, "Sewa", 1_500_000)
     quoted = scripted_model(MARCH, lambda _results: "Pengeluaranmu lebih besar: -Rp500.000.")
-    events = await _ask(databases, user_id, services_with(quoted), "Sisa bulan ini")
+    events = await _ask(databases, user_id, services_with(quoted), "Sisa bulan ini kira-kira")
     assert events[-1]["is_grounded"] is True
 
 
@@ -150,7 +155,7 @@ async def test_a_made_up_figure_citing_a_real_entry_is_warned_about_and_never_ke
 ) -> None:
     user_id = await _a_month(databases)
     services = services_with(scripted_model(MARCH, _made_up))
-    events = await _ask(databases, user_id, services, "Sisa bulan ini")
+    events = await _ask(databases, user_id, services, "Sisa bulan ini kira-kira")
     assert events[-1]["is_grounded"] is False
     assert UNGROUNDED_WARNINGS["id"] in _shown(events)
     async with databases.owner.connect() as connection:
@@ -164,9 +169,9 @@ async def test_the_warning_speaks_the_question_s_language_under_a_bare_figure(
     user_id = await _a_month(databases)
     bare = scripted_model(MARCH, lambda _results: "Rp42.000.000")
     for question, language in (
-        ("Berapa sisa bulan ini", "id"),
-        ("How much do I have left this month?", "en"),
-        ("今月の残りはいくら？", "ja"),
+        ("Berapa kira-kira sisa bulan ini", "id"),
+        ("Roughly how much do I have left this month?", "en"),
+        ("今月の残りはざっくりいくら？", "ja"),
     ):
         events = await _ask(databases, user_id, services_with(bare), question)
         assert events[-1]["language"] == language
@@ -178,7 +183,7 @@ async def test_a_remembered_figure_quoted_in_a_follow_up_is_warned_about(
 ) -> None:
     user_id = await _a_month(databases)
     first = scripted_model(MARCH, lambda _results: "Sisa uangmu Rp6.500.000.")
-    await _ask(databases, user_id, services_with(first), "Sisa maret?", "telegram")
+    await _ask(databases, user_id, services_with(first), "Sisa maret kira-kira?", "telegram")
 
     def from_memory(results: list[ToolReturnPart]) -> str:
         # This search found only the groceries: the earlier answer's figure isn't in it.

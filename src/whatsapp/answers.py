@@ -20,8 +20,10 @@ question's language as Ava would.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Final
 
 from ava.ask.grounding import ungrounded_warning
+from ava.ask.quick_questions import QUICK_QUESTIONS, QuickKind
 from ava.ask.router import is_small_talk
 from ava.languages import MESSAGE_LANGUAGE_CODES, detected_language
 from bot.answers import refusal_line
@@ -30,6 +32,14 @@ from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
 from whatsapp.rating_line import is_worth_rating
 from whatsapp.typing_sign import typing_in
+from whatsapp.words import Word
+
+# The typed words that ask Telegram's quick questions (D125, ask/quick_questions.py).
+QUICK_KINDS: Final[dict[Word, QuickKind]] = {
+    Word.THIS_MONTH: "this_month",
+    Word.LEFT: "left",
+    Word.BY_CATEGORY: "by_category",
+}
 
 
 @dataclass(frozen=True)
@@ -37,6 +47,12 @@ class Question:
     text: str
     request_key: str  # the message's key for its question (IncomingMessage.request_key)
     chat_id: str  # where the message came from, and where "typing…" shows
+
+
+def quick_question(word: Word, voice: Voice) -> str | None:
+    """The quick question a typed word asks, in the person's language; None for other words."""
+    kind = QUICK_KINDS.get(word)
+    return None if kind is None else QUICK_QUESTIONS[kind][voice.language].question
 
 
 async def answer(context: ChatContext, user_id: str, question: Question, voice: Voice) -> str:

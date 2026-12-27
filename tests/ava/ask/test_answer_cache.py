@@ -25,7 +25,7 @@ from ...support.ava_client import add_person, attach_form, ava_client, headers, 
 from ...support.scripted_model import found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
-QUESTION = "What did I pay in March?"
+QUESTION = "What did I pay for internet in March?"
 
 
 class CountingAnswers:
@@ -76,7 +76,7 @@ async def test_the_same_question_again_is_answered_from_the_cache(databases: Dat
     await _add_entry(databases, user_id)
     services, answers = _counting_services()
     first = await _ask(databases, user_id, services)
-    again = await _ask(databases, user_id, services, "what did i pay in  march")
+    again = await _ask(databases, user_id, services, "what did i pay for internet in  march")
     assert answers.calls == 1
     assert (first["is_cached"], again["is_cached"]) == (False, True)
     assert again["citations"] == first["citations"]

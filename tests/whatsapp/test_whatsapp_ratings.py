@@ -27,7 +27,7 @@ from ..support.whatsapp_fixtures import new_lid, new_message_id, text_event
 from ..support.whatsapp_people import connected_person, ready_person
 from ..support.whatsapp_talk import Talk, talk
 
-QUESTION = "berapa pengeluaranku bulan ini?"
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"  # code doesn't read "kopi" (D125)
 ANSWER = "Pengeluaranmu bulan ini belum ada."
 NOT_READ = SMALL_TALK_LINES["no_words"]["id"]  # what a lone 👍 gets with nothing to rate
 THANKS = BOT_ID.answer_rated

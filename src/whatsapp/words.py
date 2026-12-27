@@ -11,7 +11,7 @@ Telegram's commands are spellings too ("/web", "/help"), so habits from Telegram
 any other "/..." is read as help, never sent to Ask, as Telegram never sends one to the
 model (bug hunt 113). Each word is understood in Indonesian, English and Japanese whatever
 the person's language, since people mix them; Yosan shows the first word of their own
-language.
+language. "bulan ini", "sisa" and "per kategori" ask Telegram's quick questions (D125).
 A word must be the whole message, case and spacing aside, so "ya ampun mahal" is an entry,
 not a yes. The edit fillers ("jadi", "change it to") are the one exception: they are dropped
 from the edge of an edit, never read as a message on their own.
@@ -22,7 +22,15 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-from ava.parsing.typed_words import ASSETS_WORDS, CANCEL_WORDS, HELP_WORDS, normal_word
+from ava.parsing.typed_words import (
+    ASSETS_WORDS,
+    BY_CATEGORY_WORDS,
+    CANCEL_WORDS,
+    HELP_WORDS,
+    LEFT_WORDS,
+    THIS_MONTH_WORDS,
+    normal_word,
+)
 from ava.whatsapp.connect import CONNECT_WORD
 from bot.language import Language
 
@@ -50,6 +58,10 @@ class Word(StrEnum):
     SHEET_OFF = "sheet_off"  # disconnect it, asked once
     SETTINGS = "settings"  # change the language, currency or time zone later (D113)
     SKIP = "skip"  # in the settings: keep this one as it is
+    # The quick questions Telegram shows as buttons under an answer (D125).
+    THIS_MONTH = "this_month"  # this month's spending
+    LEFT = "left"  # what is left this month
+    BY_CATEGORY = "by_category"  # this month's spending by category
 
 
 # Per word, per language: the word shown first, then other spellings people type.
@@ -107,6 +119,10 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
         "ja": ("シート更新",),
     },
     Word.SHEET_OFF: {"id": ("sheet mati",), "en": ("sheet off",), "ja": ("シートオフ",)},
+    # Shared with Ava's bare-amount wait, which never takes them as a name (D125).
+    Word.THIS_MONTH: THIS_MONTH_WORDS,
+    Word.LEFT: LEFT_WORDS,
+    Word.BY_CATEGORY: BY_CATEGORY_WORDS,
 }
 SHEET_WORDS: Final = frozenset({Word.SHEET, Word.SHEET_UPDATE, Word.SHEET_OFF})
 # Any message starting with "/" is a command: one no word names is read as help, so "/foo",

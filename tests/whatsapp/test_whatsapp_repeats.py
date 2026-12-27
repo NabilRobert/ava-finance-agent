@@ -14,7 +14,7 @@ from ..support.whatsapp_fixtures import WEB_URL, FakeWaha, gateway_for
 from ..support.whatsapp_people import ready_person
 
 PHONE = "628120000021"
-QUESTION = "berapa pengeluaranku bulan ini?"  # goes to the model, not a fixed reply
+QUESTION = "berapa pengeluaranku buat kopi bulan ini?"  # goes to the model, not a fixed reply
 MESSAGE = IncomingMessage(
     f"false_{PHONE}@c.us_3EB0C0FFEE", f"{PHONE}@c.us", "berapa?", datetime.now(UTC)
 )

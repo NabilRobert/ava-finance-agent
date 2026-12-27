@@ -95,9 +95,16 @@ export default {
       groceries: 'belanja indomaret 87.500',
     },
     suggestions: {
-      biggest: 'Kategori terbesar bulan ini?',
+      thisMonth: 'Bulan ini',
+      left: 'Sisa',
+      byCategory: 'Per kategori',
       compare: 'Bandingkan dengan bulan lalu',
       note: '+ Catat pengeluaran',
+    },
+    quickQuestions: {
+      thisMonth: 'pengeluaran bulan ini',
+      left: 'sisa bulan ini',
+      byCategory: 'pengeluaran per kategori bulan ini',
     },
     sources: 'Dijawab dari {n} catatanmu',
     sourcesExamples: '{n} ditampilkan sebagai contoh',

@@ -5179,6 +5179,153 @@ here.
 - Dropping `help_chunks` now: after a rollback, the previous release's help tool would
   fail on every help question.
 
+## D125: Common money questions are answered by code that knows every word (changes B2 for them) (settled 2026-12-27)
+
+**Why.** Most questions people ask are a handful of totals: what went out this month, what
+came in, what is left, one category, every category, the biggest few. Each one costs an
+agent run and a judge sample, and fails when the provider is down or the spending cap is
+reached. Code can answer them from the same SQL totals the agent's tool uses, if it reads
+them safely. The no-LLM study (Part 5) found keyword rules misread 28% of held-out
+questions, mostly by taking a leftover word as a shop name.
+
+**Decision.** Code answers a question only when it recognises **every** word in it. One
+unknown word, and the question goes to the agent as today.
+- **What it answers**, personal and business, in Indonesian, English and Japanese: total
+  spending, total income, what is left (income noted minus spending noted, D122's figure),
+  one category's total (built-in or the person's own), all categories, the biggest N.
+- **Only for a clear period:** today, yesterday, this or last week, month or year, a named
+  month, a month and year. "Left" with no period means this month. Any other question
+  with no period, or with two, goes to the agent.
+- **The words are closed tables, kept as data** (`ask/plain_words.py`): measures, periods,
+  fillers, category names in three languages, and the person's own categories at runtime.
+  A word in two roles (a category that is also a spending word, as "belanja") is no
+  answer: it sends the question on. A bare "berapa bulan ini?" is spending in a first
+  question, and no answer in a follow-up. "The business" is read only in a business's
+  question.
+- **Code writes the sentence too**, from tables in each language, and the sentence says
+  how it read the question ("Pengeluaran 1–27 Desember 2026: …"), so a misreading shows.
+  Rupiah and yen apart. No model, no judge call: it works with the provider down or the
+  cap reached. It keeps the citations, the entry count, thread memory, 👍/👎, its own
+  route in the metadata (`plain_question`), and still counts towards the day's limit.
+- **Goes to the agent:** follow-ups that lean on earlier turns, comparisons, shop names,
+  averages, holdings, and anything with an unknown word.
+
+**Considered.**
+- *Today's agent for everything.* Right most often, but costs a run and a judge sample per
+  question and stops when the provider does.
+- *B2 as built: code picks the rows, the model writes the sentence.* Still one model call
+  and one judge sample, and still down with the provider. Code writing the sentence from
+  fixed lines is cheaper and can't misquote a figure.
+- *A small local intent model* (multilingual embeddings with a threshold). Reads more
+  wording, but needs a model download on the small server, gives no reason for a
+  misreading, and the study's verifier saw keyword-style errors move rather than vanish.
+- *Keyword rules (the study's router).* 28% misread on held-out questions: too many.
+- *This: every word known.* Picky by design. It takes fewer questions, but what it takes
+  it reads from closed sets, and the reply shows its reading. **Bar:** at most 2% wrong of
+  the questions it takes, and at least 60% of simple questions taken in each language,
+  scored by the bug hunter on a sealed set.
+
+**Scores, round one** (on 2d28b7a3, today 2026-12-27). Of the questions code took, none
+was wrong in any language, and it took none of the questions meant for the agent.
+
+| Simple questions taken | id | en | ja |
+|---|---|---|---|
+| Practice set (tuned on) | 96% | 100% | 90% |
+| Sealed set, "left" counted | 84% | 72% | 60% |
+| Sealed set, "left" handed on (before D122's figure) | 74% | 64% | 52% |
+
+Japanese was exactly on the bar, with no margin.
+
+**Round two.**
+- *What was added:* whole families of everyday words, not only the words the sealed set missed:
+  - every usual way to say yesterday, last month, this year so far, spending, income and
+    "how much";
+  - hiragana spellings, superlatives ("priciest", 最も高い), category phrasings (費目別,
+    "split by category"), "lain lain", "misc" and common misspellings;
+  - possessives ("today's", with either apostrophe).
+- *What stays out:* words with a second meaning, so they still send the question on:
+  - "balance" and 残高 (a bank balance);
+  - "how many" and いくつ (a count);
+  - "past week" (the last 7 days);
+  - "big" and 高い alone (yes-or-no questions);
+  - "jajan" (only part of Makan);
+  - "tinggal" (also "to live");
+  - 今年度 (a fiscal year).
+- *The old sealed set:* its misses are known, so it is now a practice set.
+- *The fresh set:* the bug hunter wrote a new sealed set of the same size and mix, none of
+  its questions in either earlier set, before reading the round-two code, and scored it
+  once, against the same bar, "left" included.
+
+**Scores, round two** (on fd2c1b74, "left" answered by code from D122's figure). It got
+none wrong in any language, and took none of the 90 questions meant for the agent.
+
+| | id | en | ja |
+|---|---|---|---|
+| Simple questions taken | 92% (46 of 50) | 90% (45 of 50) | 94% (47 of 50) |
+| "Left" taken | 6 of 6 | 6 of 6 | 5 of 6 |
+| Wrong, of those taken | 0 of 46 | 0 of 45 | 0 of 47 |
+
+The bar is met in every language, and Japanese is well past the 70% hoped for. The 12
+misses were all handed on:
+- a bare year as the period;
+- shopping named on its own (it stays ambiguous);
+- "transaksi" with a number;
+- a typo of "much";
+- "make" meaning earn;
+- "<category> costs" and "category totals";
+- a polite form of "how much is left";
+- 高い買い物 with a number.
+
+None of them was added after scoring, so the set stays sealed.
+
+**Traps.** This is the check bug 152 needed for D124's help answers. 42 questions, 14 per
+language, were written before reading the phrase lists. Each is plain but for one word that
+changes what is asked:
+- a person ("with Budi", "my husband");
+- an exception ("except rent", 以外);
+- a comparison or a condition ("compared to my wife", "on weekends only", "if I pay rent");
+- a share ("per day", "after tax", "cash");
+- a currency ("in dollars").
+
+Answering one would give a wrong number, so the bar is none taken. Code took none, before
+and after the final merge of less-ai, so no leftover-word rule was needed. They are a spec
+test, `tests/ava/ask/test_plain_traps.py`.
+
+**Bug 156: known words that change the question.** The traps all had an unknown word, so
+they could not catch a question whose every word is known but one changes what is asked.
+Examples: "how much can I spend" (a plan), "until last month" (a span), "was I paid"
+(income), "berapa uangku" (what is owned), "sisa bayar" (still to pay), "habis gajian"
+(after payday).
+- *The rule:* a word is a filler only if the question means the same without it, in every
+  sentence the other known words can make.
+- *What changed:*
+  - can, could, may, mau, have, has, been, was, were, until, up to, sampai, dari, まで,
+    masih, you, します and 円 are no longer fillers;
+  - their safe uses come back only as whole phrases ("can you tell me", "what were my",
+    "have i spent", "did i pay", "mau tau", "今日まで");
+  - "may" is a month only after in, for, of or during; "pay", "ada berapa",
+    "berapa banyak" and "jumlah kategori" are ambiguous;
+  - あと is read as "left".
+- *Three new rules in the reader:*
+  - "left" beside spending or income goes to the agent;
+  - a money word (uang, duit, money, お金) needs a measure or a category;
+  - a side must match the category's side (Gaji and own income categories take only
+    income words).
+- *The test:* 60 attempts, written before the fix, in `tests/ava/ask/test_plain_meaning_words.py`.
+  Every filler, how-much word and measure was tried in a sentence of known words.
+  - Before the fix, 56 were read wrongly (en 21, id 19, ja 16). After, none: two of the
+    first list were in fact read rightly and are kept as right readings.
+  - Simple questions taken were unchanged after the safe phrases came back: practice
+    en 100%, id 96%, ja 94%; dev en 21 of 23; none read wrongly in any set.
+
+**A list goes to the agent.** "Daftar tagihan januari", "list my expenses this month",
+"rincian pengeluaran minggu ini" or 今月の支出を見せて ask for the entries themselves. The
+agent lists them all, where code would give a total and the 3 biggest. So list, "show all",
+"show me my", daftar, rincian, "apa saja", "apa aja", 一覧, 明細 and 見せて send the question to
+the agent, unless it asks for the biggest N, per category or what is left, or names a total
+("show me my total spending", 合計). Spec tests: `tests/ava/ask/test_plain_list_words.py`.
+Simple questions taken were unchanged.
+
 ## D126: Agreement v10 says asset drafts go after 7 days and kept guesses teach (amends D121) (settled 2026-12-27)
 
 **Why.** Two of v9's sentences stop being true in 1.2. D127 purges asset drafts after 7

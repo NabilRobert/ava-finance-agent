@@ -95,9 +95,16 @@ const pages: typeof pagesId = {
       groceries: 'belanja indomaret 87.500',
     },
     suggestions: {
-      biggest: '今月いちばん多いカテゴリーは？',
+      thisMonth: '今月',
+      left: '残り',
+      byCategory: 'カテゴリ別',
       compare: '先月と比べる',
       note: '＋ 支出を記録',
+    },
+    quickQuestions: {
+      thisMonth: '今月の支出',
+      left: '今月の残り',
+      byCategory: '今月のカテゴリ別の支出',
     },
     sources: 'あなたの記録{n}件から回答しました',
     sourcesExamples: 'うち{n}件を例として表示',
