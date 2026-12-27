@@ -1,0 +1,108 @@
+# Plain money questions, answered by code (D125)
+
+Most questions are a handful of totals: what went out this month, what came in, one
+category, every category, the biggest few. Code answers those itself, from the same SQL
+the agent's entries tool runs, and writes the sentence too. It does so only when it knows
+**every word** of the question. One word it doesn't know, and the agent answers, as before.
+No model and no judge are called, so these answers still work when the provider is down
+or the month's spending cap is reached.
+
+## What the person sees
+
+- They ask **pengeluaran bulan ini** (or **spending this month**, or **今月の支出**).
+  The answer starts by saying how it read the question: "Pengeluaran 1–27 Desember 2026:
+  Rp1.250.000 dan ¥3,000, dari 42 catatan." Then come the three biggest entries, cited.
+- Rupiah and yen are never added together. Each currency has its own amount.
+- A month with nothing noted gets its own sentence: "Belum ada pengeluaran yang dicatat
+  untuk 1–30 November 2025."
+- They ask **pengeluaran kopi bulan ini**. "kopi" could be a shop, an item or a category,
+  so code doesn't guess. The agent answers.
+- Under every Telegram answer, beside 👍 and 👎, are three buttons: **Bulan ini**,
+  **Sisa** and **Per kategori**. On WhatsApp, the same three are typed words ("bulan ini",
+  "sisa", "per kategori"), listed in **bantuan**. On the web, they are the chips after an
+  answer.
+
+## The flow: "pengeluaran bulan ini"
+
+```mermaid
+flowchart LR
+    Q[Question] --> R{Every word known?}
+    R -- yes --> C[Code: search, write, cite]
+    R -- no --> A[Agent, as before]
+```
+
+1. **The router picks a path first.** `ava/ask/answer.py: _look_up_or_line_up` calls
+   `ava/ask/router.py: route_question`. Fixed lines (advice, small talk, about Yosan) and
+   holdings come first. The day's question limit is counted here, for plain questions too.
+2. **Code tries to read it.** When the router says "agent", `ava/ask/plain_answer.py:
+   answer_plainly` loads the person's own categories and calls `ava/ask/plain_reader.py:
+   read_plain`.
+3. **Every word must be known.** `ava/ask/plain_tokens.py: tokens_of` splits the question
+   into phrases from the tables in `ava/ask/plain_words.py`: measures ("pengeluaran"),
+   periods ("bulan ini"), month names, counts, category names in three languages, and
+   fillers ("berapa", "my", "の"). The longest phrase wins. Latin words must be whole
+   (with -ku, -mu or -nya allowed); Japanese matches anywhere. One unknown piece, and it
+   returns None.
+4. **The words must make one question.** `read_plain` sorts the words by role and picks
+   the question's shape: a total, what is left, one category, every category, or the
+   biggest N. It needs exactly one period (`ava/ask/plain_periods.py`). "Left" alone means
+   this month. Anything else, such as two periods, two categories, or "sisa makan", is no
+   answer, and the agent gets the question.
+5. **The entries tool's own search runs.** `plain_answer.py: _search` calls
+   `ava/entries/search.py: find_entries` for the period, the side and the category, with the
+   biggest entries first. `_note` keeps the rows and totals exactly as
+   `ava/ask/tools.py: find_my_entries` does. That way the citations, the entry count and
+   the answer's grading work as they do for the agent.
+6. **Code writes the sentence.** `ava/ask/plain_replies.py: write_answer` fills a line from
+   `ava/ask/plain_lines.py` in the question's language. It writes out the period's dates
+   and each currency's amount, then the entries table's marker. `TableFiller`
+   (`ava/ask/answer_tables.py`) puts real rows and citations in its place.
+7. **It is sent like a fixed line.** `_look_up_or_line_up` returns it as the prepared
+   answer, with the `plain_question` route (`ava/metadata/vocabulary.py: Route`, kept in
+   `request_routes` since migration 0076). That skips the cache, the spending cap and the
+   model's queue. `_answer_in_turn` checks its citations and skips the judge
+   (`UNJUDGED_ROUTES`).
+
+## The quick questions
+
+`ava/ask/quick_questions.py: QUICK_QUESTIONS` holds each quick question's label and the
+question it asks, in three languages.
+
+- **Telegram:** `bot/answers.py: answer_buttons` adds them under 👍 and 👎. A tap
+  (`on_quick`) asks the question in the person's language, as a new answer.
+- **WhatsApp:** each quick question is a `Word` (`whatsapp/words.py`), with its spellings
+  in `ava/parsing/typed_words.py`. `whatsapp/answers.py: quick_question` turns the word into
+  its question. Those spellings are in `NEVER_A_NAME`, so a bare amount's wait never takes
+  "sisa" as the amount's name.
+- **Web:** the chips in `web/src/pages/AskPage.vue` take their labels and questions from
+  `ask.suggestions` and `ask.quickQuestions` in `web/src/i18n/*/pages.ts`.
+  `tests/repo/test_quick_questions_match_web.py` keeps the web's questions equal to the
+  Python table.
+
+## How well it reads
+
+The bar is at most 2% wrong among the questions code takes, and at least 60% of simple
+questions taken in each language. On the bug hunter's practice set (240 questions, 80 per
+language), code took 100% of the simple English questions, 96% of the Indonesian ones and
+90% of the Japanese ones, with none wrong. The hunter scores the sealed set. The no-LLM
+study's held-out set is used only to check that nothing is read wrongly, never to tune.
+
+## Where to change things
+
+- **Teach it a word:** add it to the right table in `src/ava/ask/plain_words.py`. Add a
+  word only if it can't change what is asked. A word that could ("transaksi": "berapa
+  transaksi" asks how many) stays out. A word with two meanings goes in `AMBIGUOUS`.
+- **Change an answer's wording:** `src/ava/ask/plain_lines.py`, in all three languages.
+- **Change a quick question:** `src/ava/ask/quick_questions.py`, the spellings in
+  `src/ava/parsing/typed_words.py`, and the web's copy in `web/src/i18n/*/pages.ts`.
+- **Change what a period covers:** `src/ava/ask/plain_periods.py`.
+
+## Traps
+
+- "What is left" waits for D122's left-over figure. Until it is merged, `answer_plainly`
+  sends "sisa" questions to the agent, so the quick question "Sisa" is answered by the
+  agent for now.
+- "The biggest 2" with rupiah and yen shows each currency's biggest in turn, as the entries
+  tool does: amounts in different currencies can't be ranked against each other.
+- Tests that need *any* model question must not use a plain one. "What did I pay in
+  March?" is plain now; such tests ask about internet or coffee instead.
