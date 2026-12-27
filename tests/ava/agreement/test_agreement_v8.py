@@ -1,12 +1,12 @@
 """Agreement v8 (D100): email on the web, Cloudflare Turnstile, code reports, the protections,
-more rights and disputes in Jakarta. Only new people accept it; nobody already in is asked
-again, and adding an email asks for the email clause's new version."""
+more rights and disputes in Jakarta. Nobody already in was asked to accept it again, and
+adding an email asks for the email clause's new version."""
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, TEXTS_DIR, Language
+from ava.agreement import TEXTS_DIR, VERSIONS, AgreementVersion, Language
 from ava.agreement.acceptance import record_acceptance
 from ava.metadata.vocabulary import AgreementChannel
 from ava.signin.email_terms import NOTICE_VERSION
@@ -16,7 +16,6 @@ from ...support.ava_client import ava_client, headers
 from ...support.whatsapp_people import TELEGRAM_ID, ready_person
 
 PUBLISHED = 8
-REQUIRED_SINCE_V5 = 5  # v6, v7 and v8 each asked nobody already in to accept again
 EMAIL_CLAUSE_VERSION = 2  # v8's email clause: the welcome email and Cloudflare Turnstile
 # Words each language's v8 must carry: its date, the welcome email and the 7-day clean-up,
 # Cloudflare, the code report's link, SumoPod's company, the consumer law, where the data
@@ -110,8 +109,8 @@ def _text(language: Language) -> str:
     return (TEXTS_DIR / f"v{PUBLISHED}.{language}.md").read_text()
 
 
-def test_the_published_version_is_8_and_asks_nobody_again() -> None:
-    assert (CURRENT_VERSION, REQUIRED_VERSION) == (PUBLISHED, REQUIRED_SINCE_V5)
+def test_v8_asked_nobody_again() -> None:
+    assert AgreementVersion(PUBLISHED, needs_acceptance=False) in VERSIONS
 
 
 def test_adding_an_email_asks_for_v8s_email_clause() -> None:

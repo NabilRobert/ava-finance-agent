@@ -7,10 +7,12 @@ from collections.abc import Mapping
 
 import httpx
 
+from ava.notices.assets import NOTICE_VERSION
+
 from ..conftest import Databases
 from .ava_client import add_person, headers
 
-SWITCH_ON = {"is_on": True, "notice_version": 1, "channel": "web"}
+SWITCH_ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "web"}
 GOLD = {"side": "owned", "kind": "gold", "name": "emas", "unit": "XAU", "amount_minor": 10_000}
 LAND = {"side": "owned", "kind": "property", "name": "tanah", "unit": "IDR", "amount_minor": 300}
 

@@ -10,13 +10,14 @@ from ava.content.asset_tables import custom_holding_kinds, holdings
 from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.notices.assets import NOTICE_VERSION
 from ava_client.holding_types import HoldingDraftResponse, HoldingSavedResponse
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
 from ...support.holding_fixtures import NOW, add_stocks
 
-ASSETS_ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
+ASSETS_ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "bot"}
 
 
 async def _person_with_assets(databases: Databases, client: httpx.AsyncClient) -> uuid.UUID:
