@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The sign-in form, in one of its two ways (boards SignIn, DesktopSignIn, SignInPassword).
 // Sign in: the email form leads (D74, with the password way), Telegram follows as the quiet
-// way, and the bot's /web steps fold behind "Already use the bot?", so the page fits the
+// way, and the chat's /web steps fold behind "Already chat with Yosan?", so the page fits the
 // screen with no scroll; with email off, Telegram is the only way in and the steps stay open.
 // Create an account (`isSignUp`, D94): the email form asks only for a code (there's no
 // password yet), and Telegram's login, which takes a new person to the agreement already.
@@ -11,7 +11,7 @@
 // owns what outlives a way: the Telegram script, the code step and the way itself.
 // Without a choice, Sign in is the first screen, so it also offers "Chat on WhatsApp" for
 // someone new while Yosan has a WhatsApp number (with the choice, SignInChoice offers it).
-import { ArrowLeft, ChevronDown, Send } from 'lucide-vue-next'
+import { ArrowLeft, ChevronDown, MessageCircle, Send } from 'lucide-vue-next'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { handle } from '@/lib/person'
@@ -32,6 +32,7 @@ const props = defineProps<{
   startEmail: string // the address back from the code page, to fix a typo
   problem: string // why Telegram's sign-in failed, or '' while it hasn't
   whatsappGreeting: string | null // the "Chat on WhatsApp" link; null: Yosan has no number
+  whatsappSignIn: string | null // the same chat, asking for a sign-in link (D118)
 }>()
 const emit = defineEmits<{
   'code-sent': [email: string, sent: CodeSent, isReset: boolean]
@@ -41,7 +42,7 @@ const emit = defineEmits<{
   back: []
 }>()
 const { t } = useI18n()
-const isBotHelpOpen = ref(false) // "Already use the bot?" unfolded, with email on
+const isBotHelpOpen = ref(false) // "Already chat with Yosan?" unfolded, with email on
 const isBotHelpShown = computed(() => !props.emailSiteKey || isBotHelpOpen.value)
 // Shown and hidden, never removed, so the toggle's aria-controls always names it.
 const botHelpId = useId()
@@ -127,6 +128,17 @@ const otherWay = computed(() =>
             rel="noopener"
           >
             {{ $t('signin.openBot', { bot }) }}
+          </a>
+          <!-- without the choice, "Chat on WhatsApp" below already says to send "web" -->
+          <a
+            v-if="whatsappSignIn && hasChoice"
+            :href="whatsappSignIn"
+            class="btn btn-quiet no-underline"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-test="sign-in-whatsapp"
+          >
+            <MessageCircle class="size-5" aria-hidden="true" />{{ $t('whatsapp.chat.getLink') }}
           </a>
           <!-- with the choice on, the row below already asks "New to Yosan?" -->
           <span v-if="!hasChoice" class="text-sm leading-normal text-pretty text-muted">{{

@@ -14,12 +14,11 @@ from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.confirm import confirm_connect
 from ava.whatsapp.connect import WhatsAppChat, claim_connect_code, create_connect_code
 from ava.whatsapp.notices import is_whatsapp_only
-from whatsapp.help_lines import ID as HELP_ID
 from whatsapp.lines import ID
 
 from ..conftest import Databases
 from ..support.ava_client import headers
-from ..support.whatsapp_fixtures import WEB_URL, new_lid
+from ..support.whatsapp_fixtures import new_lid
 from ..support.whatsapp_people import add_email, ready_person, set_status
 from ..support.whatsapp_talk import talk
 
@@ -133,20 +132,6 @@ async def test_a_blocked_account_gets_no_code_with_the_switch_on(databases: Data
     async with talk(databases.app, is_web_signup_on=True) as chat:
         response = await chat.ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
     assert response.json()["status"] == "refused"
-
-
-async def test_web_points_a_whatsapp_first_person_to_email_sign_in(databases: Databases) -> None:
-    """They signed up on the web by email: "web" isn't "the web needs Telegram" for them."""
-    user_id, lid = await _waiting_web_sign_up(databases), new_lid()
-    async with talk(databases.app, is_web_signup_on=True) as chat:
-        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
-        await chat.say(lid, "ya")
-        await chat.say(lid, "halo")  # yesterday's summary comes first
-        web = await chat.say(lid, "web")
-        helped = await chat.say(lid, "bantuan")
-    assert web == [ID.web_by_email.format(url=WEB_URL)]
-    assert f"• *web* · */web*: {HELP_ID.web_by_email}" in helped[0]
-    assert HELP_ID.web_needs_telegram not in helped[0]
 
 
 async def test_with_the_switch_on_a_wrong_code_points_to_the_connect_page(

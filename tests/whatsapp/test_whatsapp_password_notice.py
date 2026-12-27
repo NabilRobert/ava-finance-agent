@@ -10,13 +10,15 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from bot.signin_lines import signin_lines_in
-from whatsapp.chat_state import NOT_ME_QUESTION_SECONDS, ChatState
 from whatsapp.lines import ID
+from whatsapp.not_me_questions import NOT_ME_QUESTION_SECONDS, NotMeQuestions
 from whatsapp.words import Word, shown
 
 from ..conftest import Databases
 from ..support.whatsapp_people import connected_person, set_status
 from ..support.whatsapp_talk import talk
+
+NOTHING_WAITING = ID.not_me_unasked.format(web="web")
 
 TOLD = ID.sign_in_changed.format(not_me=shown(Word.NOT_ME, "id"))
 # Stands in for a stored hash: only whether it's still there is checked.
@@ -79,7 +81,7 @@ async def test_bukan_saya_before_seeing_the_notice_changes_nothing(
         kept = await _password_hash(databases, user_id)
         again = await chat.say(lid, "bukan saya")
     assert answer[-1] == TOLD  # after yesterday's summary
-    assert ID.not_me_unasked not in answer  # under the notice it would deny it (bug 81)
+    assert NOTHING_WAITING not in answer  # under the notice it would deny it (bug 81)
     assert kept == KEPT_HASH
     assert again == [signin_lines_in("id").reset_undone]
 
@@ -104,12 +106,12 @@ async def test_bukan_saya_with_no_notice_owed_says_there_is_nothing_to_answer(
     async with talk(databases.app) as chat:
         await chat.say(lid, "halo")  # yesterday's summary comes first
         answer = await chat.say(lid, "bukan saya")
-    assert answer == [ID.not_me_unasked]
+    assert answer == [NOTHING_WAITING]
 
 
 def test_a_notices_question_closes_after_a_day() -> None:
     now = [0.0]
-    state = ChatState(clock=lambda: now[0])
-    state.ask_not_me("person")
+    questions = NotMeQuestions(clock=lambda: now[0])
+    questions.ask("person", "password")
     now[0] = NOT_ME_QUESTION_SECONDS + 1
-    assert state.take_not_me_question("person") is False
+    assert questions.open_kind("person") is None

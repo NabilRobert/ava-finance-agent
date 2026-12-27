@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Chat on WhatsApp" for someone new, on the sign-in page's first screen and the public About:
-// it opens Yosan's chat with a greeting typed in (lib/whatsapp.ts: useWhatsAppGreeting), where
+// it opens Yosan's chat with a greeting typed in (lib/whatsapp.ts: useWhatsAppLinks), where
 // they can sign up in the chat itself (D89), with no number to save. The parent shows it only
 // while Yosan has a WhatsApp number. It only opens a chat the person starts: Yosan still never
 // writes first (W1). A plain https link in a new tab, no window.open or intent:// tricks, so

@@ -1,6 +1,6 @@
 """Ava's routes for web sign-in links (D30), both behind the caller key.
 
-POST /v1/people/{user_id}/signin-links   a link token for a person (the bot, on /web)
+POST /v1/people/{user_id}/signin-links   a link token for a person (either chat, on "web")
 POST /v1/signin-links/redeem             who a token and its code sign in; once (the web)
 POST /v1/signin-links/preview            whose name a token shows, without using it (D36)
 POST /v1/people/{user_id}/sessions/end   sign out everywhere (src/ava/signin/web_sessions.py)
@@ -13,18 +13,18 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import exists, select
 
 from ava.api.email import SignedInResponse, signed_in_response
 from ava.api.shared import state_of
-from ava.content.tables import users
-from ava.metadata.vocabulary import OwnerKind
 from ava.people.setup import reach_of
-from ava.request.gates import not_pending
+from ava.request.gates import is_pending_deletion
+from ava.signin.email_accounts import has_chat
+from ava.signin.signin_notices import queue_signin_notice
 from ava.signin.web_sessions import end_sessions
 from ava.signin.web_signin import (
     SIGNIN_CODE_DIGITS,
     SIGNIN_LIFETIME,
+    SignedInPerson,
     WrongCode,
     create_signin_token,
     preview_signin_token,
@@ -32,7 +32,7 @@ from ava.signin.web_signin import (
 )
 
 router = APIRouter()
-LINK_GONE = "this sign-in link is used or expired: send /web to the bot for a new one"
+LINK_GONE = "this sign-in link is used or expired: send /web in your chat for a new one"
 WRONG_CODE = "that code is wrong: copy the code under the link in your chat"
 # A token is 32 characters of URL-safe base64 (24 bytes); anything far longer is not one.
 MAX_TOKEN_LENGTH = 64
@@ -56,26 +56,27 @@ class ReachResponse(BaseModel):
 
 @router.post("/v1/people/{user_id}/signin-links")
 async def new_signin_link(request: Request, user_id: uuid.UUID) -> dict[str, str]:
-    """The link's token and the code the chat shows under it; the page needs both."""
+    """The link's token and the code the chat shows under it; the page needs both. Only for
+    someone with a chat, Telegram or WhatsApp (D118), since the link goes nowhere else."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        has_telegram = await connection.scalar(
-            select(
-                exists().where(users.c.user_id == user_id, users.c.telegram_user_id.is_not(None))
-            ).where(not_pending(OwnerKind.USER, user_id))
-        )
-        if not has_telegram:
-            raise HTTPException(status_code=404, detail="no Ava user with a Telegram account")
+        may_have_link = await has_chat(connection, user_id)
+        if not may_have_link or await is_pending_deletion(connection, user_id):
+            raise HTTPException(status_code=404, detail="no Ava user with a chat")
         link = await create_signin_token(connection, user_id, datetime.now(UTC))
     return {"token": link.token, "code": link.code}
 
 
 @router.post("/v1/signin-links/redeem", response_model=SignedInResponse)
 async def redeem_signin_link(request: Request, body: RedeemBody) -> SignedInResponse | JSONResponse:
-    """A wrong code answers 401 with the tries left; the fifth kills the link (410)."""
+    """A wrong code answers 401 with the tries left; the fifth kills the link (410). A
+    WhatsApp-only person's notice is queued in the same transaction (D117)."""
     state = state_of(request)
+    now = datetime.now(UTC)
     async with state.engine.begin() as connection:
-        person = await redeem_signin_token(connection, body.token, body.code, datetime.now(UTC))
+        person = await redeem_signin_token(connection, body.token, body.code, now)
+        if isinstance(person, SignedInPerson):
+            await queue_signin_notice(connection, person.user_id, now)
     if person is None:
         raise HTTPException(status_code=410, detail=LINK_GONE)
     if isinstance(person, WrongCode):

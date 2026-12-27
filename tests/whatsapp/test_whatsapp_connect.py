@@ -22,8 +22,14 @@ from ava.whatsapp.connect import (
 )
 
 from ..conftest import Databases
-from ..support.ava_client import ava_client, headers
-from ..support.whatsapp_people import connect_directly, ready_person, set_status, whatsapp_id_of
+from ..support.ava_client import OPERATOR_CONTACT, ava_client, headers
+from ..support.whatsapp_people import (
+    TELEGRAM_ID,
+    connect_directly,
+    ready_person,
+    set_status,
+    whatsapp_id_of,
+)
 
 # Any 32 bytes: these tests make and claim codes themselves, past the API.
 MASTER_KEY = b"w" * 32
@@ -87,7 +93,10 @@ async def test_no_code_while_whatsapp_is_off(databases: Databases) -> None:
         response = await ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
         state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
     assert response.status_code == 404
-    assert state == {"is_on": False, "chat_link": None, "connected_at": None}
+    nothing = {"chat_link": None, "connected_at": None, "is_only_way_in": False}
+    nothing |= {"is_only_chat": False, "is_move_waiting": False}
+    nothing |= {"operator_contact": OPERATOR_CONTACT}
+    assert state == {"is_on": False, **nothing}
 
 
 async def test_someone_not_let_in_gets_no_code(
@@ -128,11 +137,15 @@ async def test_ya_connects_the_chat_and_the_page_sees_it(
     await _claim(ava, await _code(ava, user_id))
     confirmed = await _confirm(ava)
     state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
-    assert confirmed.json() == {
+    answer = confirmed.json()
+    told = answer.pop("owner_telegram")  # Telegram is told of it at once (bug 138d)
+    assert answer == {
         "status": "connected",
         "user_id": str(user_id),
         "is_newcomer": False,  # already in: only a waiting web sign-up is a newcomer (D87)
+        "operator_contact": None,  # only a held move names whom to ask (bug 138)
     }
+    assert (told["telegram_user_id"], told["language"]) == (TELEGRAM_ID, "id")
     assert await _owner(ava) == str(user_id)
     assert state["connected_at"] is not None
 

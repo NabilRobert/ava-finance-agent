@@ -12,6 +12,7 @@ import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
 import { LANG_NAMES, LANGS, type Lang } from '@/lib/preferences'
+import { mainChat } from '@/lib/person'
 import { session } from '@/lib/session'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
@@ -32,6 +33,8 @@ const currency = ref<Currency>(session.me?.home_currency ?? DEFAULT_CURRENCY)
 const summary = ref<SummaryState>('on')
 const at = ref('00:01')
 const zone = ref<Zone>('WIB')
+// On WhatsApp the summary comes with the day's first message, so there is no time to ask (D118).
+const hasSummaryTime = computed(() => summary.value === 'on' && mainChat(session.me) !== 'whatsapp')
 const problem = ref('')
 const isSaving = ref(false)
 const isSaved = ref(false)
@@ -53,7 +56,7 @@ const answersShown = computed<SetupAnswer[]>(() => [
 
 function summaryShown(): string {
   const state = t(`setup.summaryStates.${summary.value}`)
-  return summary.value === 'on' && at.value ? t('setup.summaryAt', { state, time: at.value }) : state
+  return hasSummaryTime.value && at.value ? t('setup.summaryAt', { state, time: at.value }) : state
 }
 
 // True once Ava has the answers.
@@ -77,7 +80,7 @@ async function save(): Promise<void> {
     language: language.value,
     home_currency: currency.value,
     is_summary_enabled: isOn,
-    ...(isOn && at.value ? { summary_at: at.value } : {}),
+    ...(hasSummaryTime.value && at.value ? { summary_at: at.value } : {}),
     time_zone: zone.value,
   })
 }
@@ -114,7 +117,7 @@ async function skip(): Promise<void> {
              A desktop keeps one row, the box taking what's left. -->
         <div class="flex items-center gap-2.5 max-md:flex-wrap">
           <SegmentedControl v-model="summary" :options="summaryStates" :label="$t('setup.summary')" />
-          <template v-if="summary === 'on'">
+          <template v-if="hasSummaryTime">
             <label for="setup-time" class="text-[13px] font-semibold text-muted">{{ $t('setup.summaryTime') }}</label>
             <input
               id="setup-time"

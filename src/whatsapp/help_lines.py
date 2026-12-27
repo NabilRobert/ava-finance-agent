@@ -32,9 +32,7 @@ class HelpLines:
     heading: str
     titles: dict[HelpGroup, str]
     examples: dict[HelpGroup, str]  # a group's free-text line, before its words
-    describe: dict[Word, str]  # after the word; Word.WEB's for someone "web" gives a link
-    web_by_email: str  # Word.WEB's for someone who signs in to the web by email (D87)
-    web_needs_telegram: str  # the whole row for anyone else, with no word (D89)
+    describe: dict[Word, str]  # after the word
 
 
 ID: Final = HelpLines(
@@ -55,7 +53,8 @@ ID: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "Tulis seperti cerita ke teman (*kopi 35rb*), atau kirim foto struk "
         "dengan keterangan.",
-        HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*",
+        HelpGroup.ASK: "Tanya soal uangmu: *berapa belanja makan bulan ini?*\n"
+        "Kirim 👍 atau 👎 tepat setelah jawaban untuk menilainya.",
     },
     describe={
         Word.YES: "simpan draf terbaru",
@@ -70,15 +69,13 @@ ID: Final = HelpLines(
         Word.UNDO: "batalkan penghapusan dalam 3 hari itu",
         Word.CONNECT: "+ kode 6 angka dari halaman Akun di web: sambungkan akun itu ke sini",
         Word.AGREE: "setujui perjanjian saat diminta",
-        Word.NOT_ME: "jawab pemberitahuan kata sandi yang bukan dari kamu",
+        Word.NOT_ME: "jawab pemberitahuan kata sandi atau login web yang bukan dari kamu",
         Word.LATER: "lewati pertanyaan pengaturan awal",
         Word.SETTINGS: "ubah bahasa, mata uang utama, atau zona waktu",
         Word.SKIP: "di pengaturan: biarkan pilihan ini tetap",
         Word.HELP: "daftar ini",
         Word.NOT_ON_WHATSAPP: "aset dan Google Sheet belum ada di WhatsApp",
     },
-    web_by_email="cara masuk ke aplikasi web dengan emailmu",
-    web_needs_telegram="Aplikasi web Yosan untuk saat ini butuh Telegram.",
 )
 
 EN: Final = HelpLines(
@@ -99,7 +96,8 @@ EN: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "Write it as you'd tell a friend (*coffee 35k*), or send a receipt "
         "photo with a caption.",
-        HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*",
+        HelpGroup.ASK: "Ask about your money: *how much did I spend on food this month?*\n"
+        "Send 👍 or 👎 right after an answer to rate it.",
     },
     describe={
         Word.YES: "save the newest draft",
@@ -114,15 +112,13 @@ EN: Final = HelpLines(
         Word.UNDO: "stop the deletion within those 3 days",
         Word.CONNECT: "+ the 6-digit code from the web's Account page: link that account here",
         Word.AGREE: "accept the agreement when asked",
-        Word.NOT_ME: "answer a password notice that wasn't you",
+        Word.NOT_ME: "answer a password or web sign-in notice that wasn't you",
         Word.LATER: "skip the first setup's questions",
         Word.SETTINGS: "change your language, home currency or time zone",
         Word.SKIP: "in the settings: keep this one as it is",
         Word.HELP: "this list",
         Word.NOT_ON_WHATSAPP: "assets and the Google Sheet aren't on WhatsApp yet",
     },
-    web_by_email="how to sign in to the web app with your email",
-    web_needs_telegram="Yosan's web app needs Telegram for now.",
 )
 
 JA: Final = HelpLines(
@@ -143,7 +139,8 @@ JA: Final = HelpLines(
     examples={
         HelpGroup.RECORD: "友だちに話すように書くか（*コーヒー 500*）、説明つきでレシートの写真を"
         "送ってください。",
-        HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*",
+        HelpGroup.ASK: "お金について質問：*今月の食費はいくら？*\n"
+        "回答のすぐ後に 👍 か 👎 を送ると、その回答を評価できます。",
     },
     describe={
         Word.YES: "最新の下書きを保存",
@@ -158,15 +155,13 @@ JA: Final = HelpLines(
         Word.UNDO: "その3日間のうちに削除をやめる",
         Word.CONNECT: "＋ Webのアカウントページの6桁のコード：そのアカウントをここにつなぐ",
         Word.AGREE: "求められたときに規約に同意",
-        Word.NOT_ME: "身に覚えのないパスワードの通知に答える",
+        Word.NOT_ME: "身に覚えのないパスワードやログインの通知に答える",
         Word.LATER: "最初の設定の質問を飛ばす",
         Word.SETTINGS: "言語、基本の通貨、タイムゾーンを変更",
         Word.SKIP: "設定の中で：この項目を変えない",
         Word.HELP: "この一覧",
         Word.NOT_ON_WHATSAPP: "資産と Google スプレッドシートは、まだ WhatsApp にありません",
     },
-    web_by_email="メールでWebアプリにサインインする方法",
-    web_needs_telegram="Yosan の Web アプリは、今のところ Telegram が必要です。",
 )
 
 HELP_LINES: Final[dict[Language, HelpLines]] = {"id": ID, "en": EN, "ja": JA}

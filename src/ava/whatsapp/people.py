@@ -15,7 +15,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
-from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.entries.daily_summary import DaySummary, summary_of
 from ava.metadata.vocabulary import ApprovalStatus
@@ -33,10 +32,7 @@ class WhatsAppPerson:
     # WhatsApp's clauses (D90) owed alone: their own notice, not "the agreement changed"
     needs_terms: bool
     language: str | None  # the one they chose, else Telegram's; English when unknown
-    # Whether "web" can give them a sign-in link: Ava makes links only for people with
-    # Telegram until email sign-in (api/signin.py), so advice to use the web is left out.
-    has_web_link: bool
-    has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
+    has_telegram: bool  # their notices go there at once, so none wait for WhatsApp (D118)
     is_deleting: bool  # their deletion waits out its 3 days; "undo" still keeps everything
     # Shown as "now: ..." when the chat's settings word changes them (D113).
     home_currency: Currency
@@ -63,7 +59,6 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         not await has_current_terms(connection, user_id),
         row.language,
         row.telegram_user_id is not None,
-        await _has_email(connection, user_id),
         await is_pending_deletion(connection, user_id),
         Currency(row.home_currency),
         _zone_code(row.time_zone),
@@ -76,13 +71,6 @@ def _zone_code(zone: str) -> TimeZoneCode | None:
         if kept == zone and is_zone_code(code):
             return code
     return None
-
-
-async def _has_email(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    found = await connection.scalar(
-        select(account_emails.c.user_id).where(account_emails.c.user_id == user_id)
-    )
-    return found is not None
 
 
 async def first_message_summary(

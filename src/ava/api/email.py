@@ -246,7 +246,7 @@ async def redeem_email_code(
         if refused is not None:
             return refused
         address = typed_address(body.email)
-        person = await sign_in_by_email(connection, address)
+        person = await sign_in_by_email(connection, address, datetime.now(UTC))
     if person is None and state.is_web_signup_on:
         return NewcomerByEmailResponse(email=address)
     if person is None:

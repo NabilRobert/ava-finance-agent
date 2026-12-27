@@ -1,0 +1,88 @@
+"""The notices a WhatsApp-only person gets with their next reply (D89, D92, D98, D106, D117).
+
+On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
+keeps what it would have said, and the person's next message brings it, in the bot's own
+words. Someone with Telegram was told there, so conversation.py asks for none.
+
+Reading them marks nothing. Once every message of the reply was sent, the webhook calls
+`mark_told`, which opens their "bukan saya" and tells Ava (bug 139). A reply that can't be
+sent leaves them owed for the next message, and a crash in between tells them twice.
+"""
+
+import logging
+from dataclasses import dataclass
+from typing import Final
+
+import httpx
+
+from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
+from bot.fix_notice import fix_notice
+from bot.report_lines import reply_notice, report_lines_in
+from whatsapp import not_me
+from whatsapp.context import ChatContext, Voice
+from whatsapp.not_me_questions import NotMeKind
+
+log: Final = logging.getLogger("whatsapp.due_notices")
+
+
+@dataclass(frozen=True)
+class OwedNotices:
+    """What one reply tells, in its words, and what to mark once it was sent."""
+
+    user_id: str
+    lines: list[str]
+    told: ToldNoticesJson  # Ava's receipt, sent back as it came
+    opens: list[NotMeKind]  # the "bukan saya" questions the lines open
+
+
+async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> OwedNotices | None:
+    """What Ava kept for this person, most urgent first: a pause, the admin's fixes and
+    replies to reports, a password change, a web sign-in, then changed terms. None when
+    nothing is owed."""
+    due = await context.whatsapp.notices(user_id)
+    security = not_me.security_notices(due, voice)
+    # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
+    terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
+    lines = _freeze_lines(due, voice) + _from_the_admin(due, voice) + security.lines + terms
+    if not lines:
+        return None
+    return OwedNotices(user_id, lines, due["told"], security.opens)
+
+
+async def mark_told(context: ChatContext, owed: OwedNotices) -> None:
+    """The reply went: its questions open, and Ava marks the notices told. If Ava can't be
+    told, they come again with the next reply; nothing is raised, since a retry of the
+    whole message would repeat what was saved."""
+    for kind in owed.opens:
+        context.state.not_me.ask(owed.user_id, kind)
+    try:
+        await context.whatsapp.notices_told(owed.user_id, owed.told)
+    except httpx.HTTPError as error:
+        log.error("whatsapp_notices_not_marked error_type=%s", type(error).__name__)
+
+
+def _freeze_lines(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
+    """Paused or unpaused (D102), as Telegram says it; never the admin's reason."""
+    if due["freeze_state"] is None:
+        return []
+    return [voice.bot.frozen if due["freeze_state"] == "frozen" else voice.bot.unfrozen]
+
+
+def _from_the_admin(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
+    """The admin's fixes to entries (D89), then the fixed replies to reports (D98)."""
+    fixes = [
+        fix_notice(voice.bot, fix["transaction_name"], dict(fix["changes"]), fix["currency"])
+        for fix in due["fixes"]
+    ]
+    report_lines = report_lines_in(voice.language)
+    replies = [
+        reply_notice(report_lines, each["reference"], each["kind"], each["reply"], each["reason"])
+        for each in due["report_replies"]
+    ]
+    return fixes + replies
+
+
+def without_repeats(notices: list[str], answered: list[str]) -> list[str]:
+    """The notices the reply doesn't already say: a paused person's question is answered
+    with the paused line itself, so the notice would only repeat it."""
+    return [notice for notice in notices if notice not in answered]

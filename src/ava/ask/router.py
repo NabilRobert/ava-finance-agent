@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 from ava.ask import router_phrases as phrases
 from ava.ask.other_accounts import names_another_account
-from ava.metadata.vocabulary import HoldingKind, Route
+from ava.metadata.vocabulary import SMALL_TALK_ROUTES, HoldingKind, Route
 from ava.parsing.holding_words import HOLDING_KINDS
 
 LATIN = "0-9A-Za-zÀ-ɏ"
@@ -243,3 +243,9 @@ def has_fixed_reply(text: str) -> bool:
     never takes such a message as the amount's name. Holdings questions don't count: a
     name such as "servis motor" names a holding word too."""
     return route_question(text, False, ()).route in FIXED_ROUTES
+
+
+def is_small_talk(text: str) -> bool:
+    """Whether the router answers this message, read as a first one, with a small-talk line
+    ("halo", "makasih", "👍"): nothing was asked, so there is no answer to rate."""
+    return route_question(text, False, ()).route in SMALL_TALK_ROUTES

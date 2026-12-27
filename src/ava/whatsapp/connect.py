@@ -65,6 +65,7 @@ class ClaimStatus(StrEnum):
     TAKEN = "taken"  # this WhatsApp is already another account's
     BLOCKED = "blocked"  # it belonged to a blocked person (D91): no answer
     NO_LID = "no_lid"  # WAHA knows no LID for this chat yet: wait and send again
+    MOVED = "moved"  # this chat was the account's WhatsApp: the move it held is done (move.py)
 
 
 @dataclass(frozen=True)
@@ -135,7 +136,13 @@ async def create_connect_code(
     code = await _unused_code(connection, master_key, user_id)
     expires_at = now + CONNECT_CODE_LIFETIME
     code_hash = code_hash_of(master_key, code)
-    values = {"code_hash": code_hash, "expires_at": expires_at, "claimed_by": None}
+    # A new code drops a claim and any move it held (move.py).
+    values = {
+        "code_hash": code_hash,
+        "expires_at": expires_at,
+        "claimed_by": None,
+        "move_held_at": None,
+    }
     statement = insert(whatsapp_connect_codes).values(user_id=user_id, **values)
     await connection.execute(
         statement.on_conflict_do_update(index_elements=["user_id"], set_=values)

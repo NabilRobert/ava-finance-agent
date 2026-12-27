@@ -10,11 +10,15 @@ import { createAvaRouter } from '@/router'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
   previewLink: vi.fn(),
   loginWithLink: vi.fn(),
 }))
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(api.getJson).mockResolvedValue({ is_on: false, chat_link: null }) // no WhatsApp number
+})
 
 const LINK = '/#signin=abcDEF123_-abcDEF123_-abcDEF12'
 const RINA = { display_name: 'Rina Wulandari', username: 'rinawu', tries_left: 5, code_digits: 6, minutes: 5 }
@@ -33,7 +37,7 @@ async function typeCode(page: ReturnType<typeof mount>, code: string): Promise<v
   await flushPromises()
 }
 
-describe('a sign-in link from the bot', () => {
+describe('a sign-in link from a chat', () => {
   it('says whose it is, asks for the code, and takes the token off the address bar', async () => {
     vi.mocked(api.previewLink).mockResolvedValue(RINA)
     const { page, router } = await openLink()
@@ -81,6 +85,21 @@ describe('a sign-in link from the bot', () => {
     const { page } = await openLink()
     expect(page.find('[data-test=link-gone]').exists()).toBe(true)
     expect(page.find('[role=group]').exists()).toBe(false)
+  })
+
+  it('a dead link names no one chat, and asks for a new link on WhatsApp too', async () => {
+    vi.mocked(api.previewLink).mockRejectedValue(new ApiError(410, 'gone'))
+    vi.mocked(api.getJson).mockResolvedValue({ is_on: true, chat_link: 'https://wa.me/628000000001' })
+    const { page } = await openLink()
+    expect(page.text()).toContain('in the chat this link came from')
+    const link = page.get('[data-test=link-again-whatsapp]')
+    expect(link.attributes('href')).toBe('https://wa.me/628000000001?text=web')
+  })
+
+  it('a dead link offers no WhatsApp while Yosan has no number', async () => {
+    vi.mocked(api.previewLink).mockRejectedValue(new ApiError(410, 'gone'))
+    const { page } = await openLink()
+    expect(page.find('[data-test=link-again-whatsapp]').exists()).toBe(false)
   })
 
   it('shows the way to a new link when the last try runs out', async () => {

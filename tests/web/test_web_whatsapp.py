@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from ..conftest import Databases
-from ..support.ava_client import headers
+from ..support.ava_client import OPERATOR_CONTACT, headers
 from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
 
 PERSON_ID = 4646
@@ -39,7 +39,15 @@ async def _sent_from_whatsapp(web: Web, code: str) -> None:
 
 async def test_the_card_shows_whatsapp_on_and_not_yet_connected(web: Web) -> None:
     found = (await web.browser.get("/api/whatsapp")).json()
-    assert found == {"is_on": True, "chat_link": f"https://wa.me/{NUMBER}", "connected_at": None}
+    assert found == {
+        "is_on": True,
+        "chat_link": f"https://wa.me/{NUMBER}",
+        "connected_at": None,
+        "is_only_way_in": False,
+        "is_only_chat": False,
+        "is_move_waiting": False,
+        "operator_contact": OPERATOR_CONTACT,
+    }
 
 
 async def test_a_code_from_the_web_comes_with_its_link(web: Web) -> None:

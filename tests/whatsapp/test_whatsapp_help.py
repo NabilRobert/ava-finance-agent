@@ -109,7 +109,7 @@ async def test_bantuan_slash_help_start_and_a_question_mark_bring_the_whole_list
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         heard = await chat.say(lid, text)
-    assert heard == [help_text(Voice("id", has_web_link=True), is_reports_on=False)]
+    assert heard == [help_text(Voice("id"), is_reports_on=False)]
     assert await _thread_rows(databases) == 0  # never Ask
 
 

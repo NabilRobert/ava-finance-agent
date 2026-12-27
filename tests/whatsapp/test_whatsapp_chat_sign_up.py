@@ -28,6 +28,7 @@ from whatsapp.lines import ID as OWN_ID
 from whatsapp.setup_lines import EN as SETUP_EN
 from whatsapp.setup_lines import ID as SETUP_ID
 from whatsapp.sign_up_lines import EN, ID
+from whatsapp.words import Word
 
 from ..conftest import Databases
 from ..support.ava_client import admin_headers, headers
@@ -201,14 +202,13 @@ async def test_the_summary_switches_off_and_on_in_the_chat(databases: Databases)
     assert (await _person(databases, user_id)).summary_enabled is True
 
 
-async def test_help_says_the_web_needs_telegram_and_how_to_leave(databases: Databases) -> None:
+async def test_help_offers_the_web_link_and_how_to_leave(databases: Databases) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         await _signed_up(chat, lid)
         [help_text] = await chat.say(lid, "bantuan")
-    assert HELP_ID.web_needs_telegram in help_text
+    assert HELP_ID.describe[Word.WEB] in help_text
     assert "*hapus data*" in help_text
-    assert "*web*" not in help_text  # no sign-in link to offer (has_web_link stays Telegram's)
 
 
 async def _admin_fixes_an_entry(chat: Talk, user_id: str) -> None:

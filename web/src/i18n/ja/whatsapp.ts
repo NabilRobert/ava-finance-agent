@@ -12,7 +12,19 @@ export default {
     },
     title: 'WhatsApp',
     note: 'WhatsApp からも記録や質問ができます。Yosan は返信するだけで、自分から送ることはありません。',
-    connectedNote: 'Yosan は Telegram と同じように WhatsApp のメッセージに答えます。',
+    connectedNote: 'Yosan が WhatsApp のメッセージに答えます。',
+    onlyWayIn:
+      'Yosan に入る唯一の方法なので、切断できません。番号が変わったときは、このアカウントを新しい番号に移せます。移動は、今つながっている WhatsApp が確認します。',
+    onlyChat:
+      'Yosan との唯一のチャットで、ログインがあるたびにここで知らせるため、切断できません。番号が変わったときは、このアカウントを新しい番号に移せます。移動は、今つながっている WhatsApp が確認します。',
+    // 新しい番号が「番号を変更」に YA と返信したあと（bug 138）
+    move: {
+      waiting:
+        'あと少しです。コードの期限内に、今つながっている WhatsApp から同じメッセージを送ってください。そのあとで、新しい番号に移ります。',
+      lost: '前の番号がもう使えない場合は、Yosan の運営者に相談してください。',
+      lostAsk: '前の番号がもう使えない場合は、Yosan の運営者に相談してください：{contact}',
+    },
+    changeNumber: '番号を変更',
     connect: 'つなぐ',
     open: 'WhatsApp を開く',
     byHand: 'または {number} に {message} と送ってください。コードは{minutes}分間、1回だけ使えます。',
@@ -28,7 +40,8 @@ export default {
     // "Chat on WhatsApp" for someone new: the sign-in page and the public About
     chat: {
       button: 'WhatsApp でチャット',
-      note: 'Yosan は初めてですか？WhatsApp であいさつして、チャットで登録できます。番号の保存は不要です。',
+      note: 'Yosan は初めてですか？WhatsApp であいさつすると、チャットで登録できます。登録済みなら「web」と送るとサインインのリンクが届きます。',
+      getLink: 'WhatsApp でリンクを受け取る',
       greeting: 'こんにちは Yosan',
     },
     connected: 'つながっています',
