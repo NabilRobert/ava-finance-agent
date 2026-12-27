@@ -8,7 +8,11 @@ this notice, never the agreement, and a person's choice records the version they
 from ava.agreement import Language
 from ava.notices import read_notice
 
-NOTICE_VERSION = 1  # a new version is a new set of text files and this number
+# A new version is a new set of text files and this number. People already on assets stay on:
+# the switch reads the newest choice, not its version, and only switching on again needs the
+# current one. v2 (D121, bug 142) says an Ask exchange about assets shows on the admin page,
+# and names the note.
+NOTICE_VERSION = 2
 
 
 def notice_text(language: Language) -> str:

@@ -4499,3 +4499,71 @@ live WAHA yet: check it on the next deploy.
   every exchange to learn one draft's outcome. *Asking with an empty change (`PATCH`)*
   writes to the draft and is refused while frozen, so it isn't a read.
 
+
+## D121: Agreement v9 corrects what deletion does to backups (corrects D38's and A8's wording) (settled 2026-12-27)
+
+**Why.** Bug 137. v1 to v8 said that after a deletion "your encryption key is destroyed, so
+copies in backups can't be read". That isn't true until those backups expire: the nightly
+dump holds the whole database, `owner_keys` included (wrapped by the master key), and
+`ledger_entries` keeps names and amounts in plain columns. A backup made before a deletion
+keeps a readable copy, for the operator, until it is removed on its seventh day.
+
+**What changed.**
+
+- **Agreement v9** (`src/ava/agreement/texts/v9.*.md`): v8 with the version line and that
+  sentence changed. It now says the data is deleted from Yosan, encrypted backups made
+  before then may still hold a copy for up to 7 days, only the operator can open them, and
+  a restore deletes the data again. v1 to v8 stay as they were.
+- **Three more corrections, checked against the code before writing:**
+  - *Drafts.* v8 said drafts are kept until saved or dropped. Entry drafts, a bare amount
+    waiting for its name included, are purged after 7 days (`deletion/retention.py`);
+    asset drafts (`holding_drafts`) have no purge. v9 says both. Purging asset drafts too is
+    a follow-up, not part of this change.
+  - *The id kept after a deletion.* The metadata `deletions` row (its id, the owner's kind
+    and random id, the time, and bookkeeping columns) and the deletion list stay. They keep
+    the person deleted after a restore, in the pipeline's warehouse and lake (re-applied on
+    every ingest and checked by the nightly audit), and the daily deletion cap counts them.
+    v9 says the random id and the time stay, with no name or content, so the data stays
+    deleted from every copy.
+  - *Assets.* v8 didn't list them. v9 names what `holdings` keeps when assets are on: name,
+    kind (own kinds included), amounts and history, the person's note, and purchase price,
+    date and yearly growth if filled in. The assets notice v1 leaves out the note;
+    v2, below, names it. v9 doesn't repeat the notice's "the operator
+    never sees" line, which bug 142 found untrue for Ask exchanges about assets.
+- **Nobody is asked again.** No new data, recipient, operator or country, so
+  `needs_acceptance=False` (D49): `CURRENT_VERSION` is 9, `REQUIRED_VERSION` stays 5.
+  Newcomers on every channel accept 9.
+- **Told once (D106).** `terms_changed/v9.*.md` repeats v8's four points, since v8's notice
+  was never sent, and adds two: backups, and that asset questions show on the admin page
+  (someone on assets who only uses Telegram never sees What's new). It calls them the main
+  changes, not all of them. Someone told v8, or who accepted v8, is owed v9's notice. Only the operator runs `ava-bot tell-terms`. The web's What's new gets a
+  "Terms, version 9" entry (release `2026-12-27`), and its summary card (`SUMMARY_VERSION`)
+  is v8's, which says nothing about backups.
+- **The same claim elsewhere,** corrected: the comments in `crypto.py`, `deletion/owners.py`,
+  `deletion/rows.py`, `content/tables.py`, `content/chat_tables.py` and `sheet/sealing.py`,
+  the guide's glossary, and Ask's help page `ask/help/personal.md` (the help index needs
+  `ava index-help` after deploying). Earlier decisions here (A8, D38) keep their words; this
+  entry is what corrects them.
+- **The gate** (`docs/real-data-gate.md`, line 6) now names v9 for the operator to read and
+  sign.
+- **Assets notice v2 (bug 142).** v1 said the operator sees only whether assets are on,
+  never their names or values. But an Ask question about assets, and up to 600 characters
+  of its answer, is kept in the thread and shown on the admin page (`activity/details.py`).
+  The admin page stays as it is, since it is for fixing problems; the notice changes.
+  v2 (`notices/texts/assets/v2.*.md`, `NOTICE_VERSION` 2) differs from v1 in two lines:
+  - who sees it: only the person can open their asset list; the operator sees the switch
+    and a record of when Yosan handled an asset message (its kind and time, never its
+    contents, as the admin's request list shows it); and an Ask exchange about assets shows
+    on the admin page, used only to find and fix problems;
+  - what is kept: the note, which v1 left out.
+  Checked for other routes to an asset's name or value: model spans carry no content
+  (`telemetry.py`), logs name error types only, holding drafts never reach the thread, and
+  the admin's request details read entry tables only. People already on stay on, unasked:
+  the switch reads the newest choice, not its version; only switching on again needs v2.
+  They hear of it in What's new (release `2026-12-27`) and the chat notice. The web's Assets page said "Only you
+  see your holdings"; it now says only you can open them.
+
+**Rejected.** Making backups unreadable after a deletion (a key per owner kept outside the
+dump, or a backup that skips `owner_keys`): more machinery than a 7-day window is worth on
+this budget, and a restore would then lose live owners' keys. Asking everyone to accept v9:
+it corrects a promise, it doesn't add a use, and D49 keeps acceptance for big changes.

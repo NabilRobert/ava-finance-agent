@@ -25,12 +25,13 @@ from ava.holdings.deletion import delete_holdings_now
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
+from ava.notices.assets import NOTICE_VERSION
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
 from ...support.holding_fixtures import add_gold, deletion_due_in, owner_settings
 
-ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
+ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "bot"}
 
 
 class CollectedAlerts:

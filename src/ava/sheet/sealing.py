@@ -1,7 +1,8 @@
 """The sheet's id, sealed with the person's data key (design, section 4): the operator can't
-open anyone's sheet, and deleting the person's key makes the id unreadable, backups
-included. The same envelope as receipts (src/ava/crypto.py), bound to the person, so a
-sealed id can't be moved onto someone else's row.
+open anyone's sheet, and deleting the person's key makes the id unreadable in Ava (a
+backup keeps the key until it expires within 7 days, D121). The same envelope as receipts
+(src/ava/crypto.py), bound to the person, so a sealed id can't be moved onto someone else's
+row.
 """
 
 import uuid
