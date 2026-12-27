@@ -74,6 +74,7 @@ at each step.
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
+| [Less AI](guide/less-ai.md) | Categories from about 1,280 words in three languages, and learning the guesses people keep (D123) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
@@ -288,7 +289,9 @@ them, it reports what it finds.
 | Home period | This month, last month or three months on Home, each in whole calendar months on the device's clock, so an entry dated later this month counts in it, as Catatan shows it | `web/src/lib/month.ts: periodRange` |
 | Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/insights/MonthCard.vue` |
 | What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/ui/WhatsNew.vue` |
-| Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/entries/categories.py`, `category_words` |
+| Taught word | A name, or a word of it, that the owner filed in a category: by changing a draft's category (a correction), or by keeping the model's guess (D123). It wins over the word lists and the model next time, for that owner only; corrections come before kept guesses | `src/ava/entries/taught_words.py`, `category_words` |
+| Starter lists | About 1,280 phrases in Indonesian, English, Japanese and brands that place a name in a category without the model; the longest phrase in the name wins (D123) | `src/ava/parsing/category_words/`, `src/ava/parsing/starter_words.py` |
+| Kept guess | A model's category the person saved unchanged; Yosan learns the whole name, and a single word once two names agree, never Lainnya (D123) | `src/ava/entries/taught_words.py: learn_kept_guess` |
 | Liquid | What is owned that is quick to turn into cash without losing much value (D95, D108): cash, savings, bonds, e-wallets, foreign currency, gold and silver, plus own kinds switched to liquid. A new own kind named for stocks or a money-market fund starts liquid. The Assets page shows liquid and non-liquid totals, each as a share of what is owned | `src/ava/holdings/worth.py: LIQUID_KINDS, is_liquid`, `web/src/lib/holdingLines.ts: liquidParts` |
 | Own asset kind | A holding kind a person made beside the fixed 12 (D61): up to 20, each for owned or owed, with a colour and an icon; its holdings are kind `other` with `custom_kind_id`, and deleting it moves them | `src/ava/holdings/custom_holding_kinds.py`, `src/ava/holdings/kind_choice.py`, `src/ava/api/holding_kinds.py`, `src/bot/own_kinds.py` |
 | Own category | A category a person or business made beside the built-ins (D60): up to 20, capitalised, each for spending or income with a colour family and an icon; renaming or deleting one moves what was filed under it | `src/ava/entries/custom_categories.py`, `src/ava/api/categories.py`, `web/src/lib/customCategories.ts`, `src/bot/own_categories.py` |
@@ -598,9 +601,11 @@ them, it reports what it finds.
   `src/ava/ask/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
   `src/ava/ask/chat.py`; how often the web asks for new ones: `POLL_INTERVAL_MS`
   in `web/src/lib/chat.ts`.
-- **Add a category or a keyword:** the word lists in `src/ava/parsing/keywords.py`
-  (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
-  web and the model all offer that list). The model's instructions and its
+- **Add a category or a keyword:** a category is `SPENDING_CATEGORIES` in
+  `src/ava/parsing/keywords.py` (the bot, the web and the model all offer that list),
+  with a word file per language in `src/ava/parsing/category_words/`; a word goes in
+  the file of its language and category (D123,
+  [Less AI](guide/less-ai.md#where-to-change-things)). The model's instructions and its
   time limit are in `src/ava/entries/categoriser.py`. How many people must agree before a
   word is shared: `MIN_PEOPLE` in `src/ava/entries/shared_words.py` (D81).
 - **Change the page size or the lookback:** `PAGE_SIZE` and `LOOKBACK` in

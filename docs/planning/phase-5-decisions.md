@@ -4890,3 +4890,72 @@ never as what is left". That wording change came after the run, so it is not yet
 left-over question often names a period, a currency or a follow-up the router can't read,
 and the tool's figure gives the model the same exact number. Keeping an answer the warning
 fires on, if it was cited: it would be served again for an hour without its warning.
+
+## D123: categories from about 1,280 words in three languages, and learning kept guesses (amends D31 and D81) (settled 2026-12-27)
+
+**Why.** Most entries paid a model call for their category. The starter list had 97 words,
+all Indonesian, read only a to z: on 40 names per language it placed 19 Indonesian, 4
+English and no Japanese without the model. A name the model placed was guessed again next
+time, even after the person kept the guess.
+
+**What changed.**
+- **The lists are data.** About 1,280 phrases (id ~440, en ~310, ja ~380, brands ~160),
+  one file per language and category in `src/ava/parsing/category_words/`, read by
+  `parsing/starter_words.py`. A phrase may be in one category only: loading fails
+  otherwise. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names
+  skip the model too. Words that mean two things are left out ("apple", a bare "gas")
+  unless a phrase settles them ("gas elpiji", "water bill").
+- **Matching** (`parsing/name_matching.py`).
+  - Both sides are folded: widths, case, and hiragana as katakana.
+  - Latin phrases match whole words, with a plural "s" or "es". Japanese phrases match
+    inside the text, with no tokenizer.
+  - The longest phrase wins, then the first in the name.
+  - One refinement: the head is searched first, meaning the words before "di", "ke",
+    "at", "to" or "for", or after Japanese の between two words. "taksi ke rumah sakit"
+    is Transport, not Kesehatan.
+  - Two-letter words such as "rs" now count. The old reader dropped words under 3
+    letters.
+- **The order** (`entries/categories.py`):
+  1. taught words, corrections before kept guesses;
+  2. the owner's own category names inside the entry's name (D60);
+  3. the lists (income keeps its salary words);
+  4. shared words (D81);
+  5. the model;
+  6. Lainnya.
+  Recategorising a flipped draft uses steps 1 to 3, still with no model.
+- **Learning a kept guess** (`entries/taught_words.py`), for that owner only.
+  - A draft stores `is_category_guessed`. Saving it unchanged learns the whole name, as
+    `category_words.taught_by = 'guess'`.
+  - A single word of a longer name is learned only once a different kept name agrees in
+    the same category, so "kado mama" never teaches "mama".
+  - Lainnya and Pemasukan Lain are never learned from a guess.
+  - A correction always replaces a guess; a guess never replaces a correction.
+  - Corrections now also store the whole name, so "Ingat untuk “kopi kenangan”" teaches
+    the name it names.
+  - Japanese names are learned too: a run of Japanese letters is one word.
+- **Shared words (amends D81)** count corrections only. Three people keeping one wrong
+  guess would otherwise share the model's mistake.
+- **Migration 0075** adds `category_words.taught_by` (existing rows are corrections) and
+  `entry_drafts.is_category_guessed`. Deleting a person or business deletes all their
+  taught words, as before.
+- **Kept as they were:** income words, command words and NOT_A_TRANSACTION.
+  - The holdings reader's own-kind check now uses the new lists; its holdout stays 50 of
+    50.
+  - WhatsApp's "3 <word>" edit understands the new words too.
+  - The dev corpus label for "tiket masuk museum" moves from Lainnya to Hiburan.
+
+**Measured.**
+- Practice set, 115 scored names per language: placed without the model id 100%, en
+  98.3%, ja 98.3%; wrong 0 in each.
+- The words were written with that set in view, so the sealed set, scored by the bug
+  hunter, is the real number. The bar is 85% placed and at most 2% wrong per language.
+
+**Considered and rejected.**
+- A Japanese tokenizer (SudachiPy, fugashi with a dictionary): about 50 to 100 MB on the
+  small server. Matching inside the text with the longest phrase first handled every
+  practice name.
+- Fuzzy matching for typos ("cofee", "lunh"): it would also move right words to wrong
+  categories. Typos go to the model as before.
+- Learning every word of a kept guess at once: one entry named after a person would file
+  that person under a category.
+- Counting kept guesses toward the shared words: see above.
