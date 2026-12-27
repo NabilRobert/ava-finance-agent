@@ -4425,7 +4425,7 @@ told to retry something that couldn't work until the account was topped up.
 - *A 400 with a credit code counted as "other".* LiteLLM, which proxies like SumoPod are
   built on, answers a spent budget with 400 `budget_exceeded`, so the code decides.
 
-## D116: WhatsApp shows "typing…" while Ask answers, and says when a new draft replaces an unsaved one (settled 2026-12-27)
+## D116: WhatsApp shows the typing sign while Ask answers, and says when a new draft replaces an unsaved one (settled 2026-12-27)
 
 **Why.** Two gaps between WhatsApp and Telegram (gaps 2 and 8 of the parity review). A
 question went quiet for up to a minute while Ask wrote, where Telegram shows the answer
@@ -4484,8 +4484,12 @@ supports them. Typing needs no "online" call. WAHA already marks the session onl
 seconds whenever it talks to WhatsApp (its default auto-online setting), so every reply did
 that already; the sign only starts it a little earlier in the same exchange. The docs give
 the sign no lifetime and say nothing about renewing it. WhatsApp's apps drop an unrenewed
-"typing" after about 25 seconds, so it is renewed every 10. None of this has been tried on a
-live WAHA yet: check it on the next deploy.
+"typing" after about 25 seconds, so it is renewed every 10.
+
+**On the real WAHA** (2026-12-27, 072326e2): the sign showed while Ask worked and cleared
+with the answer, and no typing call failed. In the chat it is WhatsApp's three moving dots,
+not the word "typing…", which is accepted as it is. Not seen there yet: an answer longer
+than 10 seconds, so the renewal is tested only against the fake WAHA.
 
 **Alternatives considered.**
 - *A "…" message first, as Telegram's placeholder.* WhatsApp can't edit it, so it would
