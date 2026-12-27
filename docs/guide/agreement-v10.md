@@ -26,9 +26,9 @@ languages (Indonesian binding, `src/ava/agreement/texts/v10.*.md`):
   person's own categories teaches nothing, and neither does Lainnya. The rows belong to that
   person or business and go when the account is deleted (`src/ava/deletion/rows.py`).
 
-**The date is provisional.** v10 and What's new say 4 January 2027 (`2027-01-04`), until
-1.2's release day is fixed. On deploy day, check it's the day v10 goes live; if not, change
-the three version lines and the release id in one commit. A test checks they agree.
+**The date is 1.2's release day.** v10 and What's new say 28 December 2026 (`2026-12-28`).
+On deploy day, check it's still the day v10 goes live; if not, change the three version
+lines and the release id in one commit. A test checks they agree.
 
 Neither is a new kind of data or a new recipient, so v10 has `needs_acceptance=False`:
 `CURRENT_VERSION` is 10 and `REQUIRED_VERSION` stays 5.

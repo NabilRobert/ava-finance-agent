@@ -5354,10 +5354,10 @@ model's category, saved unchanged), where v9 only named "words you teach".
   past tense keeps it true for someone who reads it days later; it names no date. Then the
   learning. What's new gets "Terms, version 10" with the same lines. The web summary
   mentions neither, so `SUMMARY_VERSION` moves to 10 unchanged.
-- **The date is provisional: check it on deploy day.** v10 says it is in effect from 4
-  January 2027, and What's new's release id is `2027-01-04`. 1.2 ships after the v1 gate
-  (target 3 January), and v10 must not claim a day before the code that keeps its promise
-  is live. Whoever deploys checks that the date is the deploy day; if not, one small commit
+- **The date is the release day: check it on deploy day.** v10 says it is in effect from 28
+  December 2026, and What's new's release id is `2026-12-28`. It was first set to 4 January
+  2027, then moved when 1.2 was brought forward. 1.2 ships after the v1 gate, and v10 must
+  not claim a day before the code that keeps its promise is live. Whoever deploys checks that the date is the deploy day; if not, one small commit
   changes the three `v10.*.md` version lines and the release id together
   (`test_v10s_date_is_the_same_in_every_language_and_in_whats_new` checks they agree). A
   release id in the future breaks nothing: What's new's order is the list's own and its

@@ -7,7 +7,7 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
-      '2027-01-04': {
+      '2026-12-28': {
         terms: {
           title: 'Terms, version 10',
           note: "Asset drafts you don't save or drop are now deleted after 7 days, as entry drafts already were. Ones you already had on the day of this update were given 7 more days from that day. The terms also say that when you save an entry with the category Yosan guessed, what Yosan learns from its name is kept for you, like the words you teach it. There's nothing to accept again.",
