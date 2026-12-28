@@ -38,6 +38,18 @@ def test_a_username_breaking_a_rule_says_which(typed: str, problem: str) -> None
     assert username_problem(typed_username(typed)) == problem
 
 
+@pytest.mark.parametrize(
+    "typed", ["yosan.admin", "yosan1", "my_yosan", "admin_01", "admin.citra", "sup.port", "help2"]
+)
+def test_a_name_passing_for_yosan_or_its_admin_is_refused_however_dressed(typed: str) -> None:
+    assert username_problem(typed) == "refused"
+
+
+@pytest.mark.parametrize("typed", ["badminton", "ava.citra", "citra_admin", "helpful"])
+def test_a_name_only_containing_a_refused_word_elsewhere_is_fine(typed: str) -> None:
+    assert username_problem(typed) is None
+
+
 def test_what_is_typed_is_trimmed_without_its_at_and_in_lower_case() -> None:
     assert typed_username("  @Citra.W ") == "citra.w"
 
