@@ -6,7 +6,9 @@ let in, done with the setup, accepted v11, no username, not asked in the last 7 
 each in their kept language and tells Yosan they were asked. As the plan reminders do:
 - Telegram can't reach the person for good: marked asked too, so they aren't tried every
   round;
-- Telegram is busy or says to slow down: the round stops there, and the rest stay owed;
+- a network or server failure: that one person stays owed, and the round goes on;
+- Telegram says to slow down or refuses the bot (ENDS_ROUND): the round stops there, and
+  the rest stay owed;
 - SECONDS_BETWEEN_SENDS between messages, since the first round after v11 asks everyone.
 """
 
@@ -19,7 +21,7 @@ from aiogram import Bot
 
 from ava_client import AvaClient
 from ava_client.username_notices import UsernameNotices
-from bot.delivery import Delivery, deliver
+from bot.delivery import ENDS_ROUND, Delivery, deliver
 from bot.ending_lines import kept_language
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
 from bot.username_chat import question_text
@@ -32,7 +34,7 @@ log: Final = logging.getLogger(__name__)
 async def send_username_notices(
     bot: Bot, client: AvaClient, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
 ) -> int:
-    """The question for each person owed it, until Telegram says to wait; how many reached it."""
+    """The question for each person owed it, until a round-ending answer; how many reached it."""
     notices = UsernameNotices(client)
     delivered = 0
     for number, owed in enumerate(await notices.due_on_telegram()):
@@ -46,8 +48,10 @@ async def send_username_notices(
             reply_markup=use_button(owed["suggestion"], language),
         )
         outcome = await deliver(sending, "a username question")
-        if outcome == Delivery.LATER:
+        if outcome in ENDS_ROUND:
             break
+        if outcome == Delivery.LATER:
+            continue
         if outcome == Delivery.SENT:
             delivered += 1
         await notices.asked(owed["user_id"])

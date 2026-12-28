@@ -14,7 +14,12 @@ from bot.button_data import UseUsername
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
 from bot.username_lines import USERNAME_LINES
 
-from ..support.telegram_errors import chat_not_found, too_many_requests
+from ..support.telegram_errors import (
+    chat_not_found,
+    network_drop,
+    token_revoked,
+    too_many_requests,
+)
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
 
@@ -108,11 +113,22 @@ async def test_a_chat_gone_for_good_is_marked_asked_and_the_next_still_hears() -
     assert len(ASKED) == 2
 
 
-async def test_telegram_saying_slow_down_stops_the_round_and_leaves_the_rest_owed() -> None:
-    telegram = Telegram(too_many_requests(FIRST_CHAT))
+@pytest.mark.parametrize("error", [too_many_requests(FIRST_CHAT), token_revoked(FIRST_CHAT)])
+async def test_slow_down_or_a_refused_bot_ends_the_round_and_leaves_all_owed(
+    error: Exception,
+) -> None:
+    telegram = Telegram(error)
     # As above: fakes for the Bot and the client.
     await username_notices.send_username_notices(telegram, object(), _no_wait)  # type: ignore[arg-type]
     assert (telegram.sent, ASKED) == ([], [])
+
+
+async def test_a_network_drop_leaves_that_one_owed_and_the_next_still_hears() -> None:
+    telegram = Telegram(network_drop(FIRST_CHAT))
+    # As above: fakes for the Bot and the client.
+    await username_notices.send_username_notices(telegram, object(), _no_wait)  # type: ignore[arg-type]
+    assert [chat for chat, _, _ in telegram.sent] == [SECOND_CHAT]
+    assert ASKED == [FakeYosan.owed[1]["user_id"]]
 
 
 async def test_a_bulk_round_waits_between_sends() -> None:
