@@ -8,7 +8,8 @@ from sqlalchemy import update
 
 from ava.content.tables import users
 from ava.payments.activation import activate
-from ava.payments.admin_list import PaymentQuery, list_payments
+from ava.payments.admin_filters import PaymentQuery
+from ava.payments.admin_list import list_payments
 from ava.payments.decisions import approve, undo
 from ava.payments.periods import last_day_after
 from ava.payments.requests import PlanRequest

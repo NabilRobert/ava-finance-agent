@@ -5,5 +5,6 @@ admin approves it, and a code, or its day coming, switches the plan on.
 - `proofs.py`, `proof_files.py`: the photo or PDF of the transfer, sealed, and its removal.
 - `decisions.py`: the admin's Setujui, Tolak, Batalkan and Dikembalikan.
 - `activation.py`, `periods.py`: the code, the automatic start, and the paid days.
-- `admin_list.py`: the admin's lists. `bank.py`: the account people pay to.
+- `admin_list.py`: the admin's list; `admin_filters.py`: what narrows it.
+- `bank.py`: the account people pay to.
 """

@@ -102,6 +102,31 @@ answers that hold them are never cached.
 Every app service reads the same `.env`, so `compose.prod.yaml` blanks the three names
 (`x-no-bank-details`) for all of them but `ava`. A test fails when a new service forgets.
 
+## The admin's list
+
+`GET /v1/admin/payments` lists requests, newest first, 50 to a page. `view=waiting` is who
+waits for Setujui. `view=all` is everyone, and takes `status` and `when` too. `channel` and
+`q` work in both. What is chosen must all hold, and it is all in one query
+(`payments/admin_filters.py: conditions`), so pages follow on.
+
+| `status` | Who |
+|---|---|
+| `active` | on, and today is one of its paid days |
+| `inactive` | cancelled, undone, or over with no later paid days |
+| `waiting_payment`, `proof_sent`, `rejected`, `approved` | in that state |
+
+| `when` | Who |
+|---|---|
+| `begun` | the first paid day is today or in the 6 days before |
+| `ends_week` | the last paid day is today or in the next 7 days |
+| `ends_month` | the last paid day is in this calendar month, past days too |
+
+- Both `ends_` choices leave out anyone who has renewed.
+- A renewal bought early is on, but its days are still to come. It is neither active nor
+  inactive, and shows when no status is chosen.
+- Each item's `standing` says it: `active`, `upcoming` or `ended`; null unless it is on.
+- Today, the week and the month are Jakarta's.
+
 ## Where to change things
 
 - The price or the months sold: `plans/catalog.py`, and `MAX_MONTHS` in
@@ -112,6 +137,7 @@ Every app service reads the same `.env`, so `compose.prod.yaml` blanks the three
 - How many sign-ups a person has in 24 hours, cancelled ones included: `SIGN_UPS_PER_DAY`,
   there too. Cancelling has no limit.
 - How long proofs are kept: `proof_files.py: PROOF_RETENTION`.
-- What the admin's lists hold: `payments/admin_list.py`.
+- What the admin's list shows: `payments/admin_list.py`. What narrows it, and each choice's
+  meaning: `payments/admin_filters.py`.
 - A new reason for a refusal: `payments/vocabulary.py: RequestProblem`, then its words on
   the web and in the chats.

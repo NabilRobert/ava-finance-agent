@@ -11,7 +11,8 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.payments import admin_list
 from ava.payments.activation import activate
-from ava.payments.admin_list import PaymentItem, PaymentQuery, PaymentView, list_payments
+from ava.payments.admin_filters import PaymentQuery, PaymentView
+from ava.payments.admin_list import PaymentItem, list_payments
 from ava.payments.decisions import approve
 from ava.payments.setup import PaymentsSetup
 

@@ -2,13 +2,21 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from ava.content.payment_tables import MAX_MONTHS, MAX_REJECT_REASON_CHARS
 from ava.payments.activation import ActivationStatus
-from ava.payments.admin_list import PaymentChannel, PaymentItem
+from ava.payments.admin_filters import (
+    PaymentChannel,
+    PaymentQuery,
+    PaymentStanding,
+    PaymentStatus,
+    PaymentView,
+    PaymentWhen,
+)
+from ava.payments.admin_list import PaymentItem
 from ava.payments.bank import PayToResponse
 from ava.payments.requests import MAX_PROOFS_PER_TRY, PlanRequest
 from ava.payments.vocabulary import RequestState
@@ -18,7 +26,28 @@ RejectReason = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REJECT_REASON_CHARS),
 ]
+MAX_SEARCH_CHARS = 100  # longer than any name kept
 MAX_TYPED_CODE_CHARS = 20  # "PAKET 12345" and some spaces; longer is no code
+
+
+class PaymentFilters(BaseModel):
+    """What narrows the admin's list (payments/admin_filters.py says what each choice means)."""
+
+    view: PaymentView = "waiting"
+    status: PaymentStatus | None = None  # None: every status
+    when: PaymentWhen | None = None  # None: any time
+    channel: PaymentChannel | None = None  # None: every channel
+    q: str = Field(default="", max_length=MAX_SEARCH_CHARS)
+    before: uuid.UUID | None = None  # the last request already seen; None: from the newest
+
+    @model_validator(mode="after")
+    def _status_and_when_need_all(self) -> Self:
+        if self.view != "all" and (self.status is not None or self.when is not None):
+            raise ValueError("status and when narrow view=all only: send view=all with them")
+        return self
+
+    def query(self) -> PaymentQuery:
+        return PaymentQuery(self.view, self.q, self.before, self.status, self.when, self.channel)
 
 
 class SignUpBody(BaseModel):
@@ -83,6 +112,8 @@ class PaymentItemResponse(BaseModel):
     display_name: str | None  # None when the agreement they accepted hides it, or they have none
     username: str | None  # None when hidden, or their Telegram has no @name
     channel: PaymentChannel
+    # Whether its paid days cover today, are still to come, or are over; None unless active.
+    standing: PaymentStanding | None
     plan_now: PlanName | None  # None while plans are off
     proofs: list[ProofResponse]
     ends_on_if_approved: date | None  # its last day if approved now; None once it can't be
@@ -132,6 +163,7 @@ def item_response(item: PaymentItem) -> PaymentItemResponse:
         display_name=item.display_name,
         username=item.username,
         channel=item.channel,
+        standing=item.standing,
         plan_now=item.plan_now,
         proofs=[
             ProofResponse(proof_id=proof.proof_id, media_type=proof.media_type)
