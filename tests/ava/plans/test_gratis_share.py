@@ -113,3 +113,24 @@ async def test_joining_on_the_start_day_in_ones_own_zone_is_gratis_spend(
         plan = await plan_on(connection, tokyo, in_free_month, STARTS_ON)
         assert plan is not None and plan.reason == "gratis"
         assert await gratis_spent_today(connection, in_free_month, STARTS_ON) == 1_000
+
+
+HIGHEST_ANSWER_MICROUSD = 5_600  # the dearest answer measured: $0.0056 (D122's runs)
+
+
+async def test_thirty_of_the_dearest_answers_fit_in_pribadi_s_half_of_a_normal_day(
+    databases: Databases,
+) -> None:
+    """1 June: a 30-day month with nothing spent yet, so today's slice is $10 / 30. After 29
+    answers at the dearest cost seen, the 30th is still let through (D130)."""
+    first_of_june = datetime(2027, 6, 1, 5, tzinfo=UTC)
+    paying = await person_who_joined(databases, JOINED_AFTER)
+    await add_paid_period(databases, paying, date(2027, 6, 1), date(2027, 6, 30))
+    for minute in range(29):
+        at = datetime(2027, 6, 1, 1, minute, tzinfo=UTC)
+        await spent_on_a_question(databases, paying, at, HIGHEST_ANSWER_MICROUSD)
+    async with databases.app.connect() as connection:
+        plan = await plan_on(connection, paying, first_of_june, STARTS_ON)
+        assert plan is not None and plan.plan == "pribadi"
+        check = ShareCheck(paying, BUDGET_USD, first_of_june, STARTS_ON)
+        await ensure_shares(connection, check, plan)
