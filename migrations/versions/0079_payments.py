@@ -2,9 +2,10 @@
 
 `payment_requests` holds one row per sign-up, with its state, its price as it was then, and
 the code an approval gives. A partial unique index keeps one open request per person, and
-the code's unique constraint keeps any code from being given out twice. `payment_proofs`
-holds a row per photo or PDF; the sealed files are on the server's disk, never here. Both go
-with their person (the foreign keys cascade). They name a person but hold no entry, like
+the code's unique constraint keeps any code from being given out twice. `proof_sent_at` is
+the first proof's time: it stays when `ava purge` removes the proofs. `payment_proofs` holds
+a row per photo or PDF; the sealed files are on the server's disk, never here. Both go with
+their person (the foreign keys cascade). They name a person but hold no entry, like
 `paid_periods`, so they have no row security.
 
 Ava's login may now also move and remove a paid period: a code sent early starts the plan
@@ -59,6 +60,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("proof_sent_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("decided_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("reject_reason", sa.String(200), nullable=True),
         sa.Column("code", sa.String(5), nullable=True, unique=True),

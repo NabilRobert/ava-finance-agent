@@ -99,7 +99,7 @@ def standing_on(today: date) -> ColumnElement[str | None]:
 
 def conditions(query: PaymentQuery, now: datetime) -> list[ColumnElement[bool]]:
     today = admins_day(now)
-    chosen = [*_in_view(query.view, today), *_matching(query.search), *_older_than(query.before)]
+    chosen = [*_in_view(query.view, today), *_matching(query.search), *older_than(query.before)]
     if query.status is not None:
         chosen.append(_with_status(query.status, today))
     if query.when is not None:  # on: approved days begin on the person's day, not the admin's
@@ -172,7 +172,8 @@ def _matching(search: str) -> list[ColumnElement[bool]]:
     ]
 
 
-def _older_than(before: uuid.UUID | None) -> list[ColumnElement[bool]]:
+def older_than(before: uuid.UUID | None) -> list[ColumnElement[bool]]:
+    """Newest first, what comes after `before`; None: everything."""
     if before is None:
         return []
     seen = payment_requests.alias("seen_request")

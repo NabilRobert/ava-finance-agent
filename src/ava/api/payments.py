@@ -69,14 +69,21 @@ def proof_keeper(state: AvaState) -> ProofKeeper:
     return ProofKeeper(proof_store(state.files), state.keys.master_key)
 
 
+async def require_plans_on(
+    request: Request, connection: AsyncConnection, user_id: uuid.UUID
+) -> None:
+    """A 404 while plans are off on the person's day: paying doesn't exist yet."""
+    starts_on = state_of(request).payments.starts_on
+    if not plans_are_on(starts_on, await owner_today(connection, user_id)):
+        raise HTTPException(status_code=NOT_FOUND)
+
+
 async def _refusal(
     request: Request, connection: AsyncConnection, admission: Admission, use: Use
 ) -> JSONResponse | None:
     """A 404 while plans are off on the person's day; then the gates every route has. Name
     `use=` at each call: the Freeze sweep reads it there."""
-    starts_on = state_of(request).payments.starts_on
-    if not plans_are_on(starts_on, await owner_today(connection, admission.user_id)):
-        raise HTTPException(status_code=NOT_FOUND)
+    await require_plans_on(request, connection, admission.user_id)
     return await refusal_of(connection, admission, use)
 
 

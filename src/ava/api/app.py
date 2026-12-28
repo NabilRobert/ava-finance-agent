@@ -50,6 +50,7 @@ from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
 from ava.api.holding_kinds import router as holding_kinds_router
 from ava.api.holdings import router as holdings_router
+from ava.api.own_payments import router as own_payments_router
 from ava.api.payments import router as payments_router
 from ava.api.payments_admin import router as payments_admin_router
 from ava.api.people import admin_router
@@ -196,6 +197,7 @@ ROUTERS = (
     reports_router,
     report_inbox_router,
     payments_router,
+    own_payments_router,
     payments_admin_router,
 )
 

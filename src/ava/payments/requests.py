@@ -52,6 +52,7 @@ class PlanRequest:
     currency: str
     state: RequestState
     created_at: datetime
+    proof_sent_at: datetime | None  # the first proof, removed or not; None: none was sent
     decided_at: datetime | None  # None: never approved, rejected or closed
     reject_reason: str | None  # None: not rejected
     code: str | None  # None: never approved
@@ -95,6 +96,7 @@ def request_from(row: Row[tuple[object, ...]]) -> PlanRequest:
         currency=row.currency,
         state=RequestState(row.state),
         created_at=row.created_at,
+        proof_sent_at=row.proof_sent_at,
         decided_at=row.decided_at,
         reject_reason=row.reject_reason,
         code=row.code,

@@ -92,9 +92,25 @@ admin's list, which can still be searched by one.
 - The file is written just before its row commits. If the commit fails, the file is
   removed. If the server stops in between, a sealed file no route can reach is left, and
   the next `ava purge` removes it (`payments/proof_files.py: purge_proofs`).
-- `ava purge` also deletes proofs a year after the decision. The request stays.
+- `ava purge` also deletes proofs a year after the decision. The request stays, and so does
+  the time of its first proof (`proof_sent_at`).
 - Deleting a person deletes their requests, proofs and files, and a restore's second
   deletion does the same, because it runs the normal one.
+
+## Someone's own payments
+
+`GET /v1/people/{user_id}/plan-payments` gives a person their payments, newest first, 20 to a
+page (`payments/own_payments.py`). Each says when it was made, paid and decided, its days, its
+code and its proofs.
+
+- A sign-up cancelled before any proof was sent isn't listed: nothing was paid.
+- `standing` means the same as in the admin's list, but by the person's own day.
+- `proof_sent_at` null: approved without a proof. `proofs_removed`: one was sent, and its
+  year is over.
+- `…/{request_id}/proofs/{proof_id}` opens one. The query checks the person, the request and
+  the proof together, so someone else's is a 404. The admin's route gives the same answer
+  (`api/proof_answer.py`).
+- It never holds the bank details.
 
 ## The bank details
 

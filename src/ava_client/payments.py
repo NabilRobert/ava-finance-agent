@@ -72,6 +72,39 @@ class ProofJson(TypedDict):
     media_type: str
 
 
+class OwnProofJson(TypedDict):
+    proof_id: str
+    media_type: str
+    sent_at: str
+
+
+class OwnPaymentJson(TypedDict):
+    """One sign-up of the person's own (`ava/api/own_payments.py`)."""
+
+    request_id: str
+    plan: PlanNameText
+    months: int
+    amount_minor: int  # whole rupiah (D39)
+    currency: str
+    state: RequestStateName
+    standing: PaymentStandingName | None  # None unless its state is active
+    created_at: str
+    proof_sent_at: str | None  # the first proof; None: none was sent
+    decided_at: str | None  # approved, rejected, cancelled or undone; None: not yet
+    reject_reason: str | None  # None unless rejected
+    returned_at: str | None  # None: nothing was sent back
+    first_day: str | None  # the paid days; None before approval and after an undo
+    last_day: str | None
+    code: str | None  # None unless approved or active
+    proofs: list[OwnProofJson]  # oldest first
+    proofs_removed: bool  # True: some were sent, and are gone since their year is over
+
+
+class OwnPaymentsJson(TypedDict):
+    items: list[OwnPaymentJson]
+    next: str | None  # send it as `before` for older ones; None at the end
+
+
 class PaymentItemJson(TypedDict):
     """One request in the admin's list."""
 

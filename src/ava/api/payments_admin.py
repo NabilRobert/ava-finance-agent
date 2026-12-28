@@ -15,9 +15,9 @@ request's id, never with a name, a code or a reason.
 import logging
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated, Final
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from ava.api.payments import NO_STORE, proof_keeper
 from ava.api.payments_models import (
@@ -29,9 +29,8 @@ from ava.api.payments_models import (
     request_response,
 )
 from ava.api.people import admin_only
-from ava.api.receipts import SAFE_FILE_HEADERS
+from ava.api.proof_answer import proof_answer
 from ava.api.shared import state_of
-from ava.entries.receipts import EXTENSIONS, DamagedFileError
 from ava.payments.admin_list import list_payments
 from ava.payments.decisions import (
     Decision,
@@ -40,15 +39,9 @@ from ava.payments.decisions import (
     reject,
     undo,
 )
-from ava.payments.proofs import open_proof
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/payments", dependencies=[Depends(admin_only)])
-NOT_FOUND: Final = 404
-GONE: Final = 410
-NO_SUCH_PROOF: Final = "no such proof on this request"
-MISSING: Final = "the proof's file is missing: ask the person to send it again"
-DAMAGED: Final = "the proof's file is damaged: ask the person to send it again"
 
 
 @router.get("", response_model=PaymentListResponse)
@@ -68,21 +61,9 @@ async def payments(
 
 @router.get("/{request_id}/proofs/{proof_id}", response_model=None)
 async def proof(request: Request, request_id: uuid.UUID, proof_id: uuid.UUID) -> Response:
-    """Sent as a receipt is: an image opens in the page, a PDF only downloads."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        try:
-            opened = await open_proof(connection, request_id, proof_id, proof_keeper(state))
-        except FileNotFoundError:
-            raise HTTPException(status_code=NOT_FOUND, detail=MISSING) from None
-        except DamagedFileError:
-            raise HTTPException(status_code=GONE, detail=DAMAGED) from None
-    if opened is None:
-        raise HTTPException(status_code=NOT_FOUND, detail=NO_SUCH_PROOF)
-    disposition = "inline" if opened.media_type.startswith("image/") else "attachment"
-    name = f"bukti-{proof_id}.{EXTENSIONS.get(opened.media_type, 'bin')}"
-    headers = {**SAFE_FILE_HEADERS, "Content-Disposition": f'{disposition}; filename="{name}"'}
-    return Response(opened.content, media_type=opened.media_type, headers=headers)
+        return await proof_answer(connection, (request_id, proof_id), proof_keeper(state), None)
 
 
 @router.post("/{request_id}/approve", response_model=DecisionResponse)

@@ -68,6 +68,8 @@ payment_requests = Table(
         nullable=False,
     ),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # The first proof. It outlives the proofs, which go after a year; None: none was sent.
+    Column("proof_sent_at", DateTime(timezone=True), nullable=True),
     # The last approval, rejection, cancel or undo; None before any. Proofs are kept for a
     # while from here, and a new try's proofs are counted from here.
     Column("decided_at", DateTime(timezone=True), nullable=True),

@@ -128,7 +128,12 @@ async def _keep(
     await connection.execute(
         update(payment_requests)
         .where(payment_requests.c.request_id == request.request_id)
-        .values(state=RequestState.PROOF_SENT, reject_reason=None, whatsapp_notice_due_at=None)
+        .values(
+            state=RequestState.PROOF_SENT,
+            proof_sent_at=func.coalesce(payment_requests.c.proof_sent_at, now),
+            reject_reason=None,
+            whatsapp_notice_due_at=None,
+        )
     )
     await asyncio.to_thread(keeper.files.write, proof_id, sealed)
 
@@ -160,10 +165,11 @@ async def _checked_and_shrunk(sent: bytes) -> CheckedFile:
 
 @dataclass(frozen=True)
 class ProofShown:
-    """A proof as the admin's list names it."""
+    """A proof as the lists name it."""
 
     proof_id: uuid.UUID
     media_type: str
+    sent_at: datetime
 
 
 async def proofs_of(
@@ -171,20 +177,32 @@ async def proofs_of(
 ) -> dict[uuid.UUID, list[ProofShown]]:
     """Each request's proofs, oldest first; a request with none isn't a key."""
     rows = await connection.execute(
-        select(payment_proofs.c.request_id, payment_proofs.c.proof_id, payment_proofs.c.media_type)
+        select(
+            payment_proofs.c.request_id,
+            payment_proofs.c.proof_id,
+            payment_proofs.c.media_type,
+            payment_proofs.c.created_at,
+        )
         .where(payment_proofs.c.request_id.in_(request_ids))
         .order_by(payment_proofs.c.created_at, payment_proofs.c.proof_id)
     )
     found: dict[uuid.UUID, list[ProofShown]] = {}
     for row in rows:
-        found.setdefault(row.request_id, []).append(ProofShown(row.proof_id, row.media_type))
+        found.setdefault(row.request_id, []).append(
+            ProofShown(row.proof_id, row.media_type, row.created_at)
+        )
     return found
 
 
 async def open_proof(
-    connection: AsyncConnection, request_id: uuid.UUID, proof_id: uuid.UUID, keeper: ProofKeeper
+    connection: AsyncConnection,
+    request_id: uuid.UUID,
+    proof_id: uuid.UUID,
+    keeper: ProofKeeper,
+    user_id: uuid.UUID | None,
 ) -> OpenedProof | None:
-    """The proof, opened with its person's data key; None when the request has no such one.
+    """The proof, opened with its person's data key; None when the request has no such one,
+    or it isn't `user_id`'s. The admin passes None: they may open anyone's.
 
     Raises FileNotFoundError when its file is gone, DamagedFileError when it can't open."""
     found = (
@@ -195,6 +213,7 @@ async def open_proof(
                 payment_proofs.c.proof_id == proof_id,
                 payment_proofs.c.request_id == request_id,
                 not_pending(OwnerKind.USER, payment_requests.c.user_id),
+                *([] if user_id is None else [payment_requests.c.user_id == user_id]),
             )
         )
     ).first()

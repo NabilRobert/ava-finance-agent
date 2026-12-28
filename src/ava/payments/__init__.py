@@ -6,5 +6,6 @@ admin approves it, and a code, or its day coming, switches the plan on.
 - `decisions.py`: the admin's Setujui, Tolak, Batalkan and Dikembalikan.
 - `activation.py`, `periods.py`: the code, the automatic start, and the paid days.
 - `admin_list.py`: the admin's list; `admin_filters.py`: what narrows it.
+- `choices.py`: the lengths sold. `own_payments.py`: what a person paid for before.
 - `bank.py`: the account people pay to.
 """
