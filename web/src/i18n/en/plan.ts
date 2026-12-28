@@ -44,6 +44,7 @@ export default {
       aiPerDay: '{n} a day',
       aiPerMonth: '{n} a month',
       aiDailyCap: 'at most {n} a day',
+      aiAfter: 'then {n} a day until the 1st',
       receipts: 'Receipt photos',
       receiptsPerMonth: '{n} a month',
       extras: 'Charts, assets, Google Sheet',

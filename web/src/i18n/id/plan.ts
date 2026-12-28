@@ -43,6 +43,7 @@ export default {
       aiPerDay: '{n} sehari',
       aiPerMonth: '{n} sebulan',
       aiDailyCap: 'paling banyak {n} sehari',
+      aiAfter: 'lalu {n} sehari sampai tanggal 1',
       receipts: 'Foto struk',
       receiptsPerMonth: '{n} sebulan',
       extras: 'Grafik, aset, Google Sheet',

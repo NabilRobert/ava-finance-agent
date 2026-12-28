@@ -41,6 +41,7 @@ export default {
       aiPerDay: '1日 {n} 件',
       aiPerMonth: '1か月 {n} 件',
       aiDailyCap: '1日最大 {n} 件',
+      aiAfter: '使い切った後は1日まで1日 {n} 件',
       receipts: 'レシート写真',
       receiptsPerMonth: '1か月 {n} 枚',
       extras: 'グラフ、資産、Google スプレッドシート',

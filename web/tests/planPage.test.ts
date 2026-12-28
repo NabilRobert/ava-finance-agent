@@ -70,8 +70,21 @@ describe('the Paket page', () => {
   it('shows Gratis beside Pribadi with every limit, the daily cap included', async () => {
     const page = await pageWith(GRATIS, viewWith(null))
     expect(page.get('[data-test=compare-gratis]').text()).toContain('3 a day')
-    expect(page.get('[data-test=compare-pribadi]').text()).toContain('300 a month, at most 30 a day')
+    expect(page.get('[data-test=compare-pribadi]').text()).toContain(
+      '300 a month, at most 30 a day, then 3 a day until the 1st',
+    )
     expect(page.text()).not.toContain('Usaha')
+  })
+
+  it("measures today's questions by what Ava leaves, so 3 a day after the 300 reads right", async () => {
+    const afterTheMonth = {
+      ...summaryWith(planToday('paid', '2027-03-03')),
+      questions: { used: 300, left: 0, back_on: '2027-02-01' },
+      questions_today: { used: 1, left: 2, back_on: '2027-01-11' },
+    }
+    const page = await pageWith(afterTheMonth, viewWith(null))
+    expect(page.get('[data-test=usage-ai-today]').text()).toContain('1 of 3 · 2 left')
+    expect(page.get('[data-test=usage-ai]').text()).toContain('300 of 300')
   })
 
   it('shows the reason with a rejected proof, and a way to send a new one', async () => {

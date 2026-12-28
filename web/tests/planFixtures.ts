@@ -14,13 +14,25 @@ export const CATALOGUE: PlanOffer[] = [
     name: 'gratis',
     price_minor: 0,
     currency: 'IDR',
-    limits: { ai_questions: 3, question_window: 'day', ai_questions_per_day: 3, receipts_per_month: 10 },
+    limits: {
+      ai_questions: 3,
+      question_window: 'day',
+      ai_questions_per_day: 3,
+      ai_questions_a_day_after: 0,
+      receipts_per_month: 10,
+    },
   },
   {
     name: 'pribadi',
     price_minor: 40000,
     currency: 'IDR',
-    limits: { ai_questions: 300, question_window: 'month', ai_questions_per_day: 30, receipts_per_month: 100 },
+    limits: {
+      ai_questions: 300,
+      question_window: 'month',
+      ai_questions_per_day: 30,
+      ai_questions_a_day_after: 3,
+      receipts_per_month: 100,
+    },
   },
 ]
 

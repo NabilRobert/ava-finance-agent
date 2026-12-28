@@ -14,6 +14,7 @@ export interface PlanLimits {
   ai_questions: number // in each question_window
   question_window: QuestionWindow
   ai_questions_per_day: number // the daily ceiling; on Gratis the same as ai_questions
+  ai_questions_a_day_after: number // a day once the window's are used, until it restarts; 0: none
   receipts_per_month: number
 }
 

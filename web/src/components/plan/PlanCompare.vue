@@ -21,7 +21,9 @@ const { t } = useI18n()
 function questions(limits: PlanOffer['limits']): string {
   if (limits.question_window === 'day') return t('plan.compare.aiPerDay', { n: limits.ai_questions })
   const allowance = t('plan.compare.aiPerMonth', { n: limits.ai_questions })
-  return `${allowance}, ${t('plan.compare.aiDailyCap', { n: limits.ai_questions_per_day })}`
+  const daily = t('plan.compare.aiDailyCap', { n: limits.ai_questions_per_day })
+  if (limits.ai_questions_a_day_after === 0) return `${allowance}, ${daily}`
+  return `${allowance}, ${daily}, ${t('plan.compare.aiAfter', { n: limits.ai_questions_a_day_after })}`
 }
 
 function linesOf(plan: PlanOffer): CompareLine[] {

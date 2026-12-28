@@ -11,11 +11,14 @@ import type { Lang } from '@/lib/preferences'
 
 const PERCENT = 100
 
+// What a count allows today is what it used plus what is left: Ava works that out (after
+// Pribadi's 300 a month it is 3 a day, D129), so the page never redoes the rules.
+const limitOf = (use: Use): number => use.used + use.left
+
 interface UsageRow {
   key: string
   label: string
   use: Use
-  limit: number
 }
 
 // `limits` are the person's own plan's, from the same answer's catalogue.
@@ -29,31 +32,28 @@ const rows = computed<UsageRow[]>(() => {
     key: 'ai',
     label: isMonthly ? t('plan.usage.aiMonth') : t('plan.usage.aiDay'),
     use: summary.questions,
-    limit: limits.ai_questions,
   }
   const today = {
     key: 'ai-today',
     label: t('plan.usage.aiDay'),
     use: summary.questions_today,
-    limit: limits.ai_questions_per_day,
   }
   const receipts = {
     key: 'receipts',
     label: t('plan.usage.receipts'),
     use: summary.receipts,
-    limit: limits.receipts_per_month,
   }
   // On Gratis the window is the day itself, so its daily ceiling would say the same twice.
   return isMonthly ? [questions, today, receipts] : [questions, receipts]
 })
 
 function shareUsed(row: UsageRow): string {
-  const share = row.limit > 0 ? Math.min(1, row.use.used / row.limit) : 1
+  const share = limitOf(row.use) > 0 ? Math.min(1, row.use.used / limitOf(row.use)) : 1
   return `${Math.round(share * PERCENT)}%`
 }
 
 function detail(row: UsageRow): string {
-  const count = t('plan.usage.count', { used: row.use.used, limit: row.limit })
+  const count = t('plan.usage.count', { used: row.use.used, limit: limitOf(row.use) })
   const left = t('plan.usage.left', { n: row.use.left })
   const resets = t('plan.usage.resets', { date: dayWithYear(row.use.back_on, locale.value as Lang) })
   return `${count} · ${left} · ${resets}`
@@ -71,7 +71,7 @@ function detail(row: UsageRow): string {
         :aria-label="row.label"
         :aria-valuenow="row.use.used"
         aria-valuemin="0"
-        :aria-valuemax="row.limit"
+        :aria-valuemax="limitOf(row.use)"
       >
         <span
           class="block h-full rounded-full"
