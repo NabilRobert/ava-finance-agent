@@ -189,6 +189,14 @@ class ToldNotices(BaseModel):
     plan_due_at: datetime | None = None  # the plan notice told of (D134); None when none was
     plan_reminder: PlanReminderJson | None = None  # the plan reminder told of (D138); None if none
     announcement_ids: list[uuid.UUID] = Field(default_factory=list[uuid.UUID])  # D142
+    is_username_asked: bool = False  # the username question went (D144)
+
+
+class UsernameQuestionResponse(BaseModel):
+    """Choose a Yosan username (D144)."""
+
+    suggestion: str  # a free one to offer, worked out now and never saved
+    is_reminder: bool  # asked before: the weekly reminder's words, not the first notice's
 
 
 class WhatsAppNoticesResponse(BaseModel):
@@ -223,4 +231,5 @@ class WhatsAppNoticesResponse(BaseModel):
     announcements: list[ChatAnnouncementResponse] = Field(
         default_factory=list[ChatAnnouncementResponse]
     )
+    username: UsernameQuestionResponse | None = None  # None when not asked (D144)
     told: ToldNotices

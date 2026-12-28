@@ -34,6 +34,13 @@ class DueReplyJson(TypedDict):
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
+class UsernameQuestionJson(TypedDict):
+    """Choose a Yosan username (D144)."""
+
+    suggestion: str  # a free one to offer, worked out now and never saved
+    is_reminder: bool  # asked before: the weekly reminder's words, not the first notice's
+
+
 class PlanNoticeJson(TypedDict):
     """The admin's decision on a plan's payment, or the plan's start (PlanNoticeResponse)."""
 
@@ -59,6 +66,7 @@ class ToldNoticesJson(TypedDict):
     plan_due_at: str | None  # ISO time of the plan notice told of; None when none was
     plan_reminder: PlanReminderJson | None  # the plan reminder told of (D138); None if none
     announcement_ids: list[str]  # the admin's announcements told of (D142)
+    is_username_asked: bool  # the username question went (D144)
 
 
 class WhatsAppNoticesJson(TypedDict):
@@ -83,4 +91,5 @@ class WhatsAppNoticesJson(TypedDict):
     plan: PlanNoticeJson | None  # None when nothing about a plan is owed (D134)
     plan_reminder: PlanReminderJson | None  # their plan is ending (D138); None when none is owed
     announcements: list[ChatAnnouncementJson]  # the admin's, oldest first (D142)
+    username: UsernameQuestionJson | None  # None when they're not asked (D144)
     told: ToldNoticesJson

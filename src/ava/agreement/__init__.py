@@ -89,6 +89,8 @@ PLAN_EMAILS_FROM_VERSION = 11
 # From 11 the operator sees the person's Yosan username too (D144); their Telegram name and
 # @username stay from NAMES_SHOWN_FROM_VERSION.
 USERNAMES_SHOWN_FROM_VERSION = 11
+# From 11 a Yosan username is required, so the chats ask for one only after it (D144).
+USERNAMES_ASKED_FROM_VERSION = 11
 
 
 class OperatorNotSetError(RuntimeError):

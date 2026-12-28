@@ -85,6 +85,7 @@ from ava.api.sheet_manage import router as sheet_manage_router
 from ava.api.signin import router as signin_router
 from ava.api.summaries import router as summaries_router
 from ava.api.terms_notice import router as terms_notice_router
+from ava.api.username_notices import router as username_notices_router
 from ava.api.usernames import router as usernames_router
 from ava.api.whatsapp import router as whatsapp_router
 from ava.api.whatsapp_not_me import router as whatsapp_not_me_router
@@ -173,6 +174,7 @@ ROUTERS = (
     plan_router,
     plan_reminders_router,
     usernames_router,
+    username_notices_router,
     people_list_router,
     admin_router,
     activity_router,

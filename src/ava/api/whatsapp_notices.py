@@ -22,6 +22,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Request, Response
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.chat_notice import mark_whatsapp_notice_told, owed_whatsapp_notice
 from ava.api.announcement_chats import chat_shown
@@ -32,12 +33,14 @@ from ava.api.whatsapp_models import (
     DueReplyResponse,
     PlanNoticeResponse,
     ToldNotices,
+    UsernameQuestionResponse,
     WhatsAppNoticesResponse,
 )
 from ava.bell.deliveries import mark_told_on_whatsapp, whatsapp_owed
 from ava.holdings.deletion import mark_deletion_told, owed_deletion_reminder
 from ava.payments.notices import PlanNotice, mark_plan_notice_told, owed_plan_notice
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
+from ava.people.username_notices import UsernameQuestion, mark_asked, owed_on_whatsapp
 from ava.plans.reminder_reads import mark_told_in_chat, owed_whatsapp_reminder
 from ava.reports.notices import mark_replies_told, owed_replies
 from ava.sheet.notices import mark_told as mark_lost_sheet_told
@@ -69,6 +72,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         lost_sheet = await owed_lost_sheet(connection, user_id)
         ending = await owed_whatsapp_reminder(connection, user_id, datetime.now(UTC))
         announcements = await whatsapp_owed(connection, user_id, datetime.now(UTC))
+        username = await owed_on_whatsapp(connection, user_id, datetime.now(UTC))
     told = ToldNotices(
         freeze_state=freeze_state,
         fix_ids=fixes.fix_ids,
@@ -82,6 +86,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         plan_due_at=None if plan is None else plan.due_at,
         plan_reminder=None if ending is None else PlanReminderJson.of(ending),
         announcement_ids=[each.announcement_id for each in announcements],
+        is_username_asked=username is not None,
     )
     return WhatsAppNoticesResponse(
         freeze_state=freeze_state,
@@ -102,6 +107,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         plan=_plan_response(plan),
         plan_reminder=told.plan_reminder,
         announcements=[chat_shown(each) for each in announcements],
+        username=_username_response(username),
         told=told,
     )
 
@@ -148,10 +154,28 @@ async def notices_told(request: Request, user_id: uuid.UUID, body: ToldNotices) 
             await mark_whatsapp_notice_told(connection, user_id, body.terms_version)
         if body.lost_sheet_at is not None:
             await mark_lost_sheet_told(connection, user_id, body.lost_sheet_at)
-        if body.plan_due_at is not None:
-            await mark_plan_notice_told(connection, user_id, body.plan_due_at)
-        if body.plan_reminder is not None:
-            reminder = body.plan_reminder.reminder_of(user_id)
-            await mark_told_in_chat(connection, reminder, datetime.now(UTC))
-        await mark_told_on_whatsapp(connection, user_id, body.announcement_ids, datetime.now(UTC))
+        await _mark_plan_and_later_notices(connection, user_id, body)
     return Response(status_code=NO_CONTENT)
+
+
+async def _mark_plan_and_later_notices(
+    connection: AsyncConnection, user_id: uuid.UUID, body: ToldNotices
+) -> None:
+    """The plan's notice and reminder, announcements and the username question: split
+    from notices_told to keep each function's branches few."""
+    now = datetime.now(UTC)
+    if body.plan_due_at is not None:
+        await mark_plan_notice_told(connection, user_id, body.plan_due_at)
+    if body.plan_reminder is not None:
+        await mark_told_in_chat(connection, body.plan_reminder.reminder_of(user_id), now)
+    await mark_told_on_whatsapp(connection, user_id, body.announcement_ids, now)
+    if body.is_username_asked:
+        await mark_asked(connection, user_id, now)
+
+
+def _username_response(question: UsernameQuestion | None) -> UsernameQuestionResponse | None:
+    if question is None:
+        return None
+    return UsernameQuestionResponse(
+        suggestion=question.suggestion, is_reminder=question.is_reminder
+    )
