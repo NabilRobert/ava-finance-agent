@@ -16,6 +16,7 @@ import {
   Inbox,
   List,
   MessageSquare,
+  Package,
   Plus,
   Sheet,
   ShieldCheck,
@@ -50,6 +51,7 @@ export const PAGES: Page[] = [
   page('assets', '/assets', Gem, () => import('@/pages/AssetsPage.vue')),
   page('sheet', '/sheet', Sheet, () => import('@/pages/SheetPage.vue')),
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
+  page('plan', '/plan', Package, () => import('@/pages/PlanPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
   // Opened from Proses Yosan's header, not listed in the navigation (D101).
@@ -70,6 +72,7 @@ export const SIDEBAR = [
   'assets',
   'sheet',
   'businesses',
+  'plan',
   'admin',
   'activity',
   'reports',
@@ -84,13 +87,14 @@ export const PAGE_ACTIONS = 'page-actions'
 // What More lists on a phone: adding first, as the bottom bar's middle button is Ask now.
 // The Google Sheet has its own item (a decision of 2026-12-17), listed even while assets are
 // off: its page then says assets come first.
-export const MORE = ['add', 'assets', 'sheet', 'businesses', 'admin', 'activity', 'reports', 'account', 'about']
+export const MORE = ['add', 'assets', 'sheet', 'businesses', 'plan', 'admin', 'activity', 'reports', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean
   isAdmin: boolean
   hasAssets?: boolean // switched on (D51): the Assets item shows in the navigation
   hasReports?: boolean // REPORTS_ON (D98): the admin's Reports item shows
+  hasPlans?: boolean // PLANS_START_ON has come (D135): Paket shows, and only then opens
   isFrozen?: boolean // paused at their request (D102): Add and Ask close
 }
 
@@ -105,8 +109,14 @@ export function isPathOpen(path: string, isFrozen: boolean): boolean {
   return !(isFrozen && page !== undefined && CLOSED_WHILE_FROZEN.includes(page.name))
 }
 
+// Pages that don't open at all until their switch is on: Paket before plans start goes to
+// Home, as there is nothing to show or pay for yet (D135).
+const PAGES_NEEDING_SWITCH: Partial<Record<string, keyof Viewer>> = { plan: 'hasPlans' }
+
 export function mayOpen(target: Page, viewer: Viewer): boolean {
   if (target.audience === 'admin') return viewer.isAdmin
+  const neededSwitch = PAGES_NEEDING_SWITCH[target.name]
+  if (neededSwitch !== undefined && viewer[neededSwitch] !== true) return false
   return viewer.isApproved && !(viewer.isFrozen === true && CLOSED_WHILE_FROZEN.includes(target.name))
 }
 
@@ -119,7 +129,11 @@ export function pagesFor(viewer: Viewer, names: string[]): Page[] {
 // Pages the navigation lists only once their feature is on: assets, which a person opts into
 // (D58; the address still opens before that, and offers to switch them on), and reports,
 // which wait for REPORTS_ON (D98).
-const SWITCHED_PAGES: Partial<Record<string, keyof Viewer>> = { assets: 'hasAssets', reports: 'hasReports' }
+const SWITCHED_PAGES: Partial<Record<string, keyof Viewer>> = {
+  assets: 'hasAssets',
+  reports: 'hasReports',
+  plan: 'hasPlans',
+}
 
 export function listedFor(viewer: Viewer, names: string[]): Page[] {
   return pagesFor(viewer, names).filter((found) => {

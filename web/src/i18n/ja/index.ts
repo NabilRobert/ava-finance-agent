@@ -11,6 +11,7 @@ import email from './email'
 import highlights from './highlights'
 import home from './home'
 import pages from './pages'
+import plan from './plan'
 import range from './range'
 import records from './records'
 import report from './report'
@@ -37,6 +38,7 @@ export default {
   ...assets,
   ...assetKinds,
   ...sheet,
+  ...plan,
   ...whatsapp,
   ...adminPeople,
   ...report,

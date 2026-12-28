@@ -1,0 +1,76 @@
+# The Paket page on the web (D135)
+
+The Paket page is where someone sees their plan and pays for Pribadi. It appears in the
+side menu, and under Lainnya on a phone, only once plans have started. Ava does all the
+work: which plan someone is on, what they have used, the request and its states, and the
+account to pay to. The page only shows Ava's answers and words them in id, en and ja.
+
+## The flow: from "Daftar Pribadi" to Pribadi switched on
+
+```mermaid
+flowchart LR
+    A[Sign up] --> B[Transfer and send a proof]
+    B --> C[Admin approves]
+    C --> D[Code or Aktifkan]
+```
+
+1. **The menu item.** `/api/me` says `"plans": true` from the day `PLANS_START_ON` names
+   (WIB): `src/web/routes/account.py: me`. The page list shows Paket and lets it open only
+   then: `web/src/lib/pages.ts: mayOpen` (`hasPlans`). A visit to /plan before that goes
+   home.
+2. **Reading the page.** `web/src/lib/planPage.ts: usePlanPage` asks for two things at
+   once. `GET /api/plan` gives the plan today, what it has used and the catalogue (S1).
+   `GET /api/plan/request` gives the newest request, whether the account has an email,
+   whether paying is possible, and where to pay. Both pass straight through to Ava:
+   `src/web/routes/plan.py`. If Ava answers 404, plans are off, and the page goes home.
+3. **Which step shows.** `web/src/lib/plan.ts: planStep` picks one step from Ava's answer:
+   frozen first, then the open request's state, then no email, then paying not
+   available, else the sign-up. `PlanRequestStep.vue` shows that step and its one next
+   action.
+4. **Signing up.** `PlanSignUp.vue` picks 1 to 12 months and shows the total from the
+   catalogue's price. `POST /api/plan/request` opens the request; Ava fixes the amount.
+5. **Paying.** The waiting step lists the four steps and shows where to pay
+   (`PayToCard.vue`): the amount in large text, the bank, the account number and the
+   account name, with copy buttons. `ProofUpload.vue` sends a photo or PDF to
+   `POST /api/plan/request/proofs`; the web passes the file on with
+   `src/ava_client/__init__.py: AvaClient.send_file`.
+6. **Approved.** `PlanCodeCard.vue` shows "PAKET 12345" with Salin, which copies the whole
+   message. It also has WhatsApp with the message typed in (`WhatsAppCodeCard.vue`, given
+   its own steps), Telegram, and Aktifkan (`POST /api/plan/request/activation`, always
+   with a null code). Without any of these, the plan starts by itself on `starts_by`.
+
+## Every state, and its way on
+
+| State | What the page shows | The way on |
+|---|---|---|
+| No email | why a paid plan needs one | add it right here (`PlanNeedsEmail.vue` uses Account's `EmailChange`), or home while email sign-in is off |
+| Paying not available | that it isn't yet | home, or ask in the chat |
+| Sign-up | months and the total; with Pribadi on, when the new months start | Daftar Pribadi |
+| Waiting for payment | the steps, where to pay | send a proof, or cancel |
+| Proof sent | "1-2 hari kerja" | another proof, or cancel |
+| Rejected | the admin's reason | a new proof, or cancel |
+| Approved | the code | either chat, or Aktifkan |
+| Frozen | that they can look and cancel only | cancel, or home |
+| A failed upload | what went wrong | "Kirim lagi" sends the same file again; the request is still on Ava's side |
+
+The plan card on top (`PlanStanding.vue`) says how the plan stands: Gratis, the free
+month (until when, and that paying now adds after it), active, ending within the week, or
+in its days of grace. Under the request, `PlanCompare.vue` shows Gratis beside Pribadi
+with every limit, then the refund line.
+
+## Keeping the bank details safe
+
+- Ava sends them only with an open, unpaid request, marked `no-store`. The web passes that
+  header on (`src/web/routes/plan.py: PASSED_HEADERS`), so no browser or proxy keeps them.
+- The page never puts them in a URL, a console line or saved state. The web's own settings
+  have no bank values at all.
+- Tests use part P's made-up sample (`tests/support/payments.py`). `ava_http` keeps
+  payments off unless a test passes them, so a developer's .env can't reach a test.
+
+## Where to change things
+
+- The words: `web/src/i18n/{id,en,ja}/plan.ts`.
+- Which step shows: `web/src/lib/plan.ts: planStep`.
+- What "ending soon" means: `ENDING_SOON_DAYS` in `web/src/lib/plan.ts`.
+- A refusal's words: `PLAN_REFUSALS` in `web/src/lib/planPage.ts`, and `plan.refusals` in the
+  i18n files.

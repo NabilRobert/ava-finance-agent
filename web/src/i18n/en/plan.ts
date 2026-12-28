@@ -1,0 +1,147 @@
+// English, the Paket page (D135): the plan today and what it has used, Gratis beside Pribadi,
+// signing up, the steps for each state of a request, and Ava's refusals keyed by their names
+// (src/ava/api/payments*.py). Every number and price is a parameter from Ava's answer. The
+// refund line follows the plan note's Indonesian, which never says "no refunds".
+// A count with two forms ("1 month | {n} months") is picked by the number given.
+export default {
+  plan: {
+    title: 'Plan',
+    loadFailed: 'Your plan couldn’t be loaded.',
+    loadFailedNote: 'Nothing has changed. Try again in a moment.',
+    standing: {
+      gratis: 'Gratis',
+      free_month: 'Free month of Pribadi',
+      active: 'Pribadi',
+      ending_soon: 'Pribadi ends soon',
+      grace: 'Pribadi has ended',
+    },
+    standingNote: {
+      gratis: 'You’re on the Gratis plan. All your entries stay saved.',
+      free_month:
+        'Your free month of Pribadi runs until {date}. If you sign up now, the months you pay for start after it, so you never pay for the same day twice.',
+      active: 'Active until {date}.',
+      ending_soon:
+        'Ends {date}, in {n} day. Sign up again so you don’t go back to Gratis. | Ends {date}, in {n} days. Sign up again so you don’t go back to Gratis.',
+      grace:
+        'Ended {date}. For a few days you still have Pribadi’s limits; sign up again before you go back to Gratis.',
+    },
+    usage: {
+      title: 'What you’ve used',
+      aiDay: 'AI questions today',
+      aiMonth: 'AI questions this month',
+      receipts: 'Receipt photos this month',
+      count: '{used} of {limit}',
+      left: '{n} left',
+      resets: 'starts again {date}',
+    },
+    compare: {
+      title: 'Plans',
+      perMonth: 'a month',
+      yours: 'Your plan',
+      entries: 'Recording & quick questions',
+      noLimit: 'No limit',
+      ai: 'AI questions',
+      aiPerDay: '{n} a day',
+      aiPerMonth: '{n} a month',
+      aiDailyCap: 'at most {n} a day',
+      receipts: 'Receipt photos',
+      receiptsPerMonth: '{n} a month',
+      members: 'Members',
+      membersCount: '{n} person | {n} people',
+      extras: 'Charts, assets, Google Sheet',
+      included: 'Included',
+    },
+    choose: {
+      title: 'Sign up for Pribadi',
+      months: 'How many months?',
+      monthsOption: '{n} month | {n} months',
+      total: 'Total',
+      signUp: 'Sign up for Pribadi',
+      signingUp: 'Signing up…',
+      afterFreeMonth: 'The months you pay for start after your free month ends ({date}).',
+      afterPaid: 'The months you pay for are added after {date}.',
+    },
+    steps: {
+      transfer: 'Transfer {amount} to the account below.',
+      proof: 'Send Yosan a photo of the receipt on WhatsApp or Telegram, or upload it here.',
+      check: 'Yosan checks your payment within 1-2 working days.',
+      code: 'You get a code here and in the chat. Send it to Yosan to start Pribadi.',
+    },
+    payTo: {
+      title: 'Transfer to',
+      amount: 'Amount',
+      exactAmount: 'Transfer exactly this amount, so it’s easy to match.',
+      number: 'Account number',
+      name: 'Account name',
+      provider: 'Bank',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyLabel: 'Copy {what}',
+    },
+    proof: {
+      upload: 'Upload the receipt (photo or PDF)',
+      addMore: 'Add a receipt',
+      uploading: 'Uploading…',
+      sent: 'Receipt sent.',
+      failed: 'The receipt wasn’t sent. Your sign-up is still there.',
+      retry: 'Send again',
+    },
+    waiting: {
+      title: 'Waiting for payment',
+      note: 'Your {n}-month Pribadi sign-up is open. After you transfer, send the receipt.',
+    },
+    proofSent: {
+      title: 'Receipt sent',
+      note: 'Yosan checks your payment within 1-2 working days. You’ll hear here and in the chat.',
+    },
+    rejected: {
+      title: 'The receipt wasn’t accepted',
+      reason: 'The reason: {reason}',
+      note: 'Check it again, then send a new receipt.',
+    },
+    approved: {
+      title: 'Payment approved',
+      copyThis: 'Copy this message, then send it to Yosan on WhatsApp or Telegram:',
+      copy: 'Copy the message',
+      copied: 'Copied',
+      byHand: 'Or send {message} to {number} on WhatsApp.',
+      openWhatsApp: 'Open WhatsApp',
+      openTelegram: 'Open Telegram',
+      or: 'Or start it right here:',
+      activate: 'Start now',
+      activating: 'Starting…',
+      startsBy: 'If you don’t send it, Pribadi starts by itself on {date}.',
+    },
+    activated: 'Pribadi is on until {date}.',
+    cancel: {
+      button: 'Cancel the sign-up',
+      confirm: 'Cancel your Pribadi sign-up? If you’ve already transferred, don’t cancel: just send the receipt.',
+      yes: 'Yes, cancel',
+      done: 'Sign-up cancelled.',
+    },
+    needsEmail: {
+      title: 'Add an email first',
+      note: 'A paid plan needs an email on your account, for payment news and reminders. Add it here, then sign up.',
+      add: 'Add an email',
+      notYet: 'Emails can’t be added on Yosan yet. Try again later.',
+    },
+    cannotPay: {
+      title: 'Paying isn’t available yet',
+      note: 'Pribadi sign-ups can’t open yet. Try again later, or ask Yosan in the chat.',
+    },
+    frozen:
+      'Your account is paused. You can look at your plan and cancel a sign-up, but you can’t sign up or send a receipt yet.',
+    refund:
+      'Your plan is active until its end date. If you stop early, you can still use the remaining days, and they aren’t paid out. If you pay twice by mistake, the extra is sent back.',
+    home: 'Back to Home',
+    refusals: {
+      needs_email: 'Add an email first, then sign up again.',
+      already_open: 'You already have a sign-up open. This page has been updated.',
+      payment_unavailable: 'Paying isn’t available yet. Try again later.',
+      no_open_request: 'That sign-up is no longer open. This page has been updated.',
+      already_approved: 'Your payment is already approved, so no more receipts are needed.',
+      too_many_files: 'This sign-up has all the receipts it can take. Wait to hear from Yosan.',
+      rate_limited: 'Too many tries. Try again later.',
+    },
+  },
+}

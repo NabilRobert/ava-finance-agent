@@ -41,6 +41,7 @@ const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
   hasReports: session.me?.reports === true,
+  hasPlans: session.me?.plans === true,
   isFrozen: session.me?.is_frozen === true,
 }))
 const hasPages = computed(() => viewer.value.isApproved || viewer.value.isAdmin)

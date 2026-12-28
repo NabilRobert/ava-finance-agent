@@ -1,0 +1,147 @@
+// The Paket page's calls and shapes (D135): the person's plan and what it has used (GET
+// /api/plan, Ava's S1 part) and their request for a paid plan (/api/plan/request, Ava's
+// payments, part P). Every number and price comes from these answers; the page only words
+// them. Which step the page shows is worked out here, so it can be tested without a page.
+import { deleteJson, getJson, postForm, postJson } from './api'
+
+export type PlanName = 'gratis' | 'pribadi'
+export type QuestionWindow = 'day' | 'month'
+// Why the person is on their plan today (src/ava/plans/plan_on.py: PlanToday.reason).
+export type PlanReason = 'paid' | 'free_month' | 'grace' | 'gratis'
+
+export interface CatalogPlan {
+  name: PlanName
+  price_minor: number // a month's price
+  currency: string
+  ai_questions: number // in each question_window
+  question_window: QuestionWindow
+  ai_questions_a_day: number | null // a daily cap inside a monthly allowance; null: none
+  receipts_per_month: number
+  members: number
+}
+
+export interface Allowance {
+  used: number
+  limit: number
+  resets_on: string // the day it starts again (YYYY-MM-DD)
+}
+
+export interface PlanToday {
+  name: PlanName
+  reason: PlanReason
+  ends_on: string | null // the last day of the paid period or free month; null on Gratis
+  today: string // the person's own day, so "ends in 3 days" counts as Ava does
+}
+
+export interface PlanSummary {
+  plan: PlanToday | null // null: plans are not on for this person yet
+  used: {
+    ai_questions: Allowance & { window: QuestionWindow }
+    ai_questions_today: Allowance | null // the daily cap of a monthly allowance; null: none
+    receipts: Allowance
+  } | null // null with plan
+  catalogue: CatalogPlan[]
+}
+
+export type RequestState =
+  'waiting_payment' | 'proof_sent' | 'rejected' | 'approved' | 'active' | 'cancelled' | 'undone'
+
+export interface PlanRequest {
+  request_id: string
+  plan: PlanName
+  months: number
+  amount_minor: number // price x months, fixed when the request was made
+  currency: string
+  state: RequestState
+  created_at: string
+  reject_reason: string | null // Arthur's short reason, only while rejected
+  code: string | null // the 5 digits, only while approved
+  starts_by: string | null // the plan starts by itself on this day, once approved
+  active_until: string | null // the paid period's last day, once active
+  returned_at: string | null // an extra payment sent back; null: nothing was
+  proofs_left: number // files this try can still take (Tolak starts again)
+}
+
+// Where to pay: all three or none (null). Never kept, logged or put in a URL.
+export interface PayTo {
+  number: string
+  name: string
+  provider: string
+  qr_url: string | null // null until a merchant QRIS exists: shows nothing
+}
+
+export interface PlanRequestView {
+  request: PlanRequest | null // the open request; null when there is none
+  has_email: boolean
+  can_pay: boolean // false: bank details missing on the server, so no sign-up yet
+  pay_to: PayTo | null // only with an open, unpaid request
+}
+
+export type ActivationStatus = 'active' | 'wrong_code' | 'no_code' | 'already_active'
+
+export const MAX_MONTHS = 12 // the longest sign-up (the contract: months 1 to 12)
+export const ENDING_SOON_DAYS = 7 // as the admin's "Berakhir minggu ini"
+// The word the chats take before the code, in every language (part C reads "PAKET 12345").
+export const CODE_WORD = 'PAKET'
+const OPEN_STATES: readonly RequestState[] = ['waiting_payment', 'proof_sent', 'rejected', 'approved']
+
+export const readPlan = (): Promise<PlanSummary> => getJson<PlanSummary>('/api/plan')
+export const readPlanRequest = (): Promise<PlanRequestView> => getJson<PlanRequestView>('/api/plan/request')
+export const startRequest = (plan: PlanName, months: number): Promise<PlanRequest> =>
+  postJson<PlanRequest>('/api/plan/request', { plan, months })
+export const cancelRequest = (): Promise<PlanRequest> => deleteJson<PlanRequest>('/api/plan/request')
+export interface Activation {
+  status: ActivationStatus
+  active_until: string | null
+}
+
+// The web's Aktifkan: no digits, as the signed-in page already shows whose code it is.
+export const activateNow = (): Promise<Activation> =>
+  postJson<Activation>('/api/plan/request/activation', { code: null })
+
+export function sendProof(file: File): Promise<PlanRequest> {
+  const form = new FormData()
+  form.append('file', file)
+  return postForm<PlanRequest>('/api/plan/request/proofs', form)
+}
+
+// What the person sends in a chat to start the plan: "PAKET 12345".
+export function codeMessage(code: string): string {
+  return `${CODE_WORD} ${code}`
+}
+
+// The step the page shows. Frozen people may look and cancel only (an approved plan still
+// starts by itself), so they never get a way to sign up, send a proof or press Aktifkan; a
+// closed request (active, cancelled, undone) is no step at all.
+export type OpenState = 'waiting_payment' | 'proof_sent' | 'rejected' | 'approved'
+export type PlanStep = 'needs_email' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
+
+function isOpen(state: RequestState): state is OpenState {
+  return OPEN_STATES.includes(state)
+}
+
+export function planStep(view: PlanRequestView, isFrozen: boolean): PlanStep {
+  if (isFrozen) return 'frozen'
+  if (view.request && isOpen(view.request.state)) return view.request.state
+  if (!view.has_email) return 'needs_email'
+  return view.can_pay ? 'choose' : 'cannot_pay'
+}
+
+function daysBetween(fromDay: string, toDay: string): number {
+  const MS_PER_DAY = 24 * 60 * 60 * 1000
+  return Math.round((Date.parse(toDay) - Date.parse(fromDay)) / MS_PER_DAY)
+}
+
+// How the plan stands today, for the card at the top: paid and ending within the week reads
+// as "ending soon", so the person can sign up again before it lapses.
+export type PlanStanding = 'gratis' | 'free_month' | 'active' | 'ending_soon' | 'grace'
+
+export function planStanding(plan: PlanToday): PlanStanding {
+  if (plan.reason !== 'paid') return plan.reason
+  const isEndingSoon = plan.ends_on !== null && daysBetween(plan.today, plan.ends_on) < ENDING_SOON_DAYS
+  return isEndingSoon ? 'ending_soon' : 'active'
+}
+
+export function daysLeft(plan: PlanToday): number | null {
+  return plan.ends_on === null ? null : daysBetween(plan.today, plan.ends_on)
+}

@@ -1,0 +1,73 @@
+// Made-up answers for the Paket page's tests (D135): Ava's plan summary and request view, as
+// lib/plan.ts types them. The account to pay to is an obviously fake sample.
+import type { PayTo, PlanRequest, PlanRequestView, PlanSummary, PlanToday } from '@/lib/plan'
+
+export const FAKE_PAY_TO: PayTo = {
+  number: '0012003400',
+  name: 'Contoh Pemilik',
+  provider: 'Bank Contoh',
+  qr_url: null,
+}
+
+export const CATALOGUE: PlanSummary['catalogue'] = [
+  {
+    name: 'gratis',
+    price_minor: 0,
+    currency: 'IDR',
+    ai_questions: 3,
+    question_window: 'day',
+    ai_questions_a_day: null,
+    receipts_per_month: 10,
+    members: 1,
+  },
+  {
+    name: 'pribadi',
+    price_minor: 40000,
+    currency: 'IDR',
+    ai_questions: 300,
+    question_window: 'month',
+    ai_questions_a_day: 30,
+    receipts_per_month: 100,
+    members: 1,
+  },
+]
+
+export function planToday(reason: PlanToday['reason'], endsOn: string | null, today = '2027-01-10'): PlanToday {
+  return { name: reason === 'gratis' ? 'gratis' : 'pribadi', reason, ends_on: endsOn, today }
+}
+
+export function summaryWith(plan: PlanToday): PlanSummary {
+  return {
+    plan,
+    used: {
+      ai_questions: { used: 2, limit: 3, window: 'day', resets_on: '2027-01-11' },
+      ai_questions_today: null,
+      receipts: { used: 4, limit: 10, resets_on: '2027-02-01' },
+    },
+    catalogue: CATALOGUE,
+  }
+}
+
+export function requestIn(state: PlanRequest['state'], changes: Partial<PlanRequest> = {}): PlanRequest {
+  return {
+    request_id: 'request-1',
+    plan: 'pribadi',
+    months: 3,
+    amount_minor: 120000,
+    currency: 'IDR',
+    state,
+    created_at: '2027-01-09T08:00:00Z',
+    reject_reason: null,
+    code: null,
+    starts_by: null,
+    active_until: null,
+    returned_at: null,
+    proofs_left: 3,
+    ...changes,
+  }
+}
+
+export function viewWith(request: PlanRequest | null, changes: Partial<PlanRequestView> = {}): PlanRequestView {
+  const isUnpaid = request !== null && ['waiting_payment', 'rejected'].includes(request.state)
+  return { request, has_email: true, can_pay: true, pay_to: isUnpaid ? FAKE_PAY_TO : null, ...changes }
+}

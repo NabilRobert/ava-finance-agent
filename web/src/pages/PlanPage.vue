@@ -1,0 +1,97 @@
+<script setup lang="ts">
+// Paket (D135): the person's plan and what it has used, their request for Pribadi one step at
+// a time, Gratis beside Pribadi, and the refund line. It is in the menu only while plans are on
+// (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
+// comes from Ava (lib/planPage.ts), and each action reads it again.
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { emailSiteKeyOf } from '@/lib/emailSignin'
+import { dayWithYear } from '@/lib/month'
+import { planStep } from '@/lib/plan'
+import { usePlanPage } from '@/lib/planPage'
+import type { Lang } from '@/lib/preferences'
+import { usePhoneScreen } from '@/lib/screen'
+import { session } from '@/lib/session'
+import { readWhatsAppChat } from '@/lib/whatsapp'
+import PlanCompare from '@/components/plan/PlanCompare.vue'
+import PlanRequestStep from '@/components/plan/PlanRequestStep.vue'
+import PlanStanding from '@/components/plan/PlanStanding.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
+import NoteBox from '@/components/ui/NoteBox.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
+
+const { t, locale } = useI18n()
+const router = useRouter()
+const isPhone = usePhoneScreen()
+const page = usePlanPage()
+const { summary, view, hasFailed, isOff, isBusy, done, unsentProof } = page
+const whatsAppChat = ref<string | null>(null)
+
+const step = computed(() => (view.value ? planStep(view.value, session.me?.is_frozen === true) : null))
+const today = computed(() => summary.value?.plan ?? null)
+const pribadi = computed(() => summary.value?.catalogue.find((plan) => plan.name === 'pribadi') ?? null)
+const problems = computed(() => ({
+  signUp: page.problemFor('sign-up'),
+  proof: page.problemFor('proof'),
+  activate: page.problemFor('activate'),
+  cancel: page.problemFor('cancel'),
+}))
+const doneText = computed(() => {
+  if (done.value === 'proof') return t('plan.proof.sent')
+  if (done.value === 'cancelled') return t('plan.cancel.done')
+  const endsOn = today.value?.ends_on
+  if (done.value === 'activated' && endsOn)
+    return t('plan.activated', { date: dayWithYear(endsOn, locale.value as Lang) })
+  return ''
+})
+
+watch(isOff, (off) => {
+  if (off) void router.replace('/')
+})
+
+onMounted(async () => {
+  void page.load()
+  try {
+    whatsAppChat.value = (await readWhatsAppChat()).chat_link
+  } catch {
+    whatsAppChat.value = null // the code card offers Telegram and Aktifkan without it
+  }
+})
+</script>
+
+<template>
+  <ErrorState v-if="hasFailed" :title="$t('plan.loadFailed')" :note="$t('plan.loadFailedNote')" @retry="page.load" />
+  <LoadingBlock v-else-if="!summary || !view || !step" kind="card" />
+  <div v-else class="grid grid-cols-1 items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="flex flex-col gap-[18px] md:gap-7">
+      <PlanStanding v-if="today" :plan="today" :used="summary.used" />
+      <StatusToast v-if="doneText" :text="doneText" />
+      <PlanRequestStep
+        :step="step"
+        :request="view.request"
+        :pay-to="view.pay_to"
+        :pribadi="pribadi"
+        :today="today"
+        :busy="isBusy"
+        :problems="problems"
+        :can-retry-proof="unsentProof !== null"
+        :whats-app-chat="whatsAppChat"
+        :bot-username="session.me?.bot_username ?? null"
+        :site-key="emailSiteKeyOf(session.me)"
+        :is-phone="isPhone"
+        @sign-up="page.signUp"
+        @send="page.send"
+        @retry="page.retryProof"
+        @activate="page.activate"
+        @cancel="page.cancel"
+        @email-saved="page.load"
+      />
+    </div>
+    <div class="flex flex-col gap-[18px] md:gap-7">
+      <PlanCompare :catalogue="summary.catalogue" :current="today?.name ?? null" />
+      <NoteBox kind="info" :text="$t('plan.refund')" />
+    </div>
+  </div>
+</template>

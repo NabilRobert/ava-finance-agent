@@ -1,0 +1,147 @@
+// Indonesian, the Paket page (D135): the plan today and what it has used, Gratis beside Pribadi,
+// signing up, the steps for each state of a request, and Ava's refusals keyed by their names
+// (src/ava/api/payments*.py). Every number and price is a parameter from Ava's answer. The
+// refund line is the plan note's own (it avoids "tidak ada refund", UU 8/1999 Pasal 18(1)(c)).
+// The chats say the code part in src/bot/plan_lines.py and src/whatsapp/plan_*.
+export default {
+  plan: {
+    title: 'Paket',
+    loadFailed: 'Paketmu belum bisa dimuat.',
+    loadFailedNote: 'Tidak ada yang berubah. Coba lagi sebentar lagi.',
+    standing: {
+      gratis: 'Gratis',
+      free_month: 'Bulan gratis Pribadi',
+      active: 'Pribadi',
+      ending_soon: 'Pribadi segera berakhir',
+      grace: 'Pribadi sudah berakhir',
+    },
+    standingNote: {
+      gratis: 'Kamu memakai paket Gratis. Semua catatanmu tetap tersimpan.',
+      free_month:
+        'Bulan gratis Pribadi berlaku sampai {date}. Kalau daftar sekarang, bulan yang kamu bayar dimulai setelahnya, jadi tidak ada hari yang dibayar dua kali.',
+      active: 'Aktif sampai {date}.',
+      ending_soon: 'Berakhir {date}, {n} hari lagi. Daftar lagi supaya tidak kembali ke Gratis.',
+      grace:
+        'Berakhir {date}. Selama beberapa hari kamu masih memakai batas Pribadi; daftar lagi sebelum kembali ke Gratis.',
+    },
+    usage: {
+      title: 'Pemakaian',
+      aiDay: 'Pertanyaan AI hari ini',
+      aiMonth: 'Pertanyaan AI bulan ini',
+      receipts: 'Foto struk bulan ini',
+      count: '{used} dari {limit}',
+      left: 'sisa {n}',
+      resets: 'mulai lagi {date}',
+    },
+    compare: {
+      title: 'Pilihan paket',
+      perMonth: 'sebulan',
+      yours: 'Paketmu',
+      entries: 'Mencatat & pertanyaan cepat',
+      noLimit: 'Tanpa batas',
+      ai: 'Pertanyaan AI',
+      aiPerDay: '{n} sehari',
+      aiPerMonth: '{n} sebulan',
+      aiDailyCap: 'paling banyak {n} sehari',
+      receipts: 'Foto struk',
+      receiptsPerMonth: '{n} sebulan',
+      members: 'Anggota',
+      membersCount: '{n} orang',
+      extras: 'Grafik, aset, Google Sheet',
+      included: 'Termasuk',
+    },
+    choose: {
+      title: 'Daftar Pribadi',
+      months: 'Berapa bulan?',
+      monthsOption: '{n} bulan',
+      total: 'Total',
+      signUp: 'Daftar Pribadi',
+      signingUp: 'Mendaftar…',
+      afterFreeMonth: 'Bulan yang kamu bayar dimulai setelah bulan gratismu berakhir ({date}).',
+      afterPaid: 'Bulan yang kamu bayar ditambahkan setelah {date}.',
+    },
+    steps: {
+      transfer: 'Transfer {amount} ke rekening di bawah.',
+      proof: 'Kirim foto bukti bayar ke Yosan di WhatsApp atau Telegram, atau unggah di sini.',
+      check: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja.',
+      code: 'Kamu dapat kode di sini dan di chat. Kirim ke Yosan untuk mengaktifkan Pribadi.',
+    },
+    payTo: {
+      title: 'Transfer ke',
+      amount: 'Jumlah',
+      exactAmount: 'Transfer tepat sejumlah ini, supaya mudah dicocokkan.',
+      number: 'Nomor rekening',
+      name: 'Atas nama',
+      provider: 'Bank',
+      copy: 'Salin',
+      copied: 'Tersalin',
+      copyLabel: 'Salin {what}',
+    },
+    proof: {
+      upload: 'Unggah bukti (foto atau PDF)',
+      addMore: 'Tambah bukti',
+      uploading: 'Mengunggah…',
+      sent: 'Bukti terkirim.',
+      failed: 'Bukti belum terkirim. Pendaftaranmu tetap ada.',
+      retry: 'Kirim lagi',
+    },
+    waiting: {
+      title: 'Menunggu pembayaran',
+      note: 'Pendaftaran Pribadi {n} bulan sudah dibuat. Setelah transfer, kirim buktinya.',
+    },
+    proofSent: {
+      title: 'Bukti terkirim',
+      note: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja. Kabarnya muncul di sini dan di chat.',
+    },
+    rejected: {
+      title: 'Bukti belum bisa diterima',
+      reason: 'Alasannya: {reason}',
+      note: 'Periksa lagi, lalu kirim bukti yang baru.',
+    },
+    approved: {
+      title: 'Pembayaran disetujui',
+      copyThis: 'Salin pesan ini, lalu kirim ke Yosan di WhatsApp atau Telegram:',
+      copy: 'Salin pesan',
+      copied: 'Tersalin',
+      byHand: 'Atau kirim {message} ke {number} di WhatsApp.',
+      openWhatsApp: 'Buka WhatsApp',
+      openTelegram: 'Buka Telegram',
+      or: 'Atau aktifkan langsung di sini:',
+      activate: 'Aktifkan sekarang',
+      activating: 'Mengaktifkan…',
+      startsBy: 'Kalau tidak dikirim, Pribadi aktif sendiri pada {date}.',
+    },
+    activated: 'Pribadi aktif sampai {date}.',
+    cancel: {
+      button: 'Batalkan pendaftaran',
+      confirm: 'Batalkan pendaftaran Pribadi? Kalau kamu sudah transfer, jangan dibatalkan: kirim buktinya saja.',
+      yes: 'Ya, batalkan',
+      done: 'Pendaftaran dibatalkan.',
+    },
+    needsEmail: {
+      title: 'Tambahkan email dulu',
+      note: 'Paket berbayar butuh email di akunmu, untuk kabar pembayaran dan pengingat. Tambahkan di sini, lalu daftar.',
+      add: 'Tambah email',
+      notYet: 'Email belum bisa ditambahkan di Yosan. Coba lagi nanti.',
+    },
+    cannotPay: {
+      title: 'Pembayaran belum tersedia',
+      note: 'Pendaftaran Pribadi belum bisa dibuka. Coba lagi nanti, atau tanya Yosan di chat.',
+    },
+    frozen:
+      'Akunmu sedang dihentikan sementara. Kamu bisa melihat paketmu dan membatalkan pendaftaran, tapi belum bisa mendaftar atau mengirim bukti.',
+    refund:
+      'Paketmu aktif sampai tanggal berakhir. Kalau berhenti lebih awal, sisa harinya tetap bisa dipakai dan tidak diuangkan. Kalau kamu tidak sengaja membayar dua kali, kelebihannya dikembalikan.',
+    home: 'Kembali ke Beranda',
+    // Ava's refusals by name; any other gets the usual "Yosan menolak".
+    refusals: {
+      needs_email: 'Tambahkan email dulu, lalu daftar lagi.',
+      already_open: 'Kamu sudah punya pendaftaran yang berjalan. Halaman ini sudah diperbarui.',
+      payment_unavailable: 'Pembayaran belum tersedia. Coba lagi nanti.',
+      no_open_request: 'Pendaftaran ini sudah tidak berjalan. Halaman ini sudah diperbarui.',
+      already_approved: 'Pembayaranmu sudah disetujui, jadi tidak perlu bukti lagi.',
+      too_many_files: 'Bukti untuk pendaftaran ini sudah cukup. Tunggu kabar dari Yosan.',
+      rate_limited: 'Terlalu banyak percobaan. Coba lagi nanti.',
+    },
+  },
+}

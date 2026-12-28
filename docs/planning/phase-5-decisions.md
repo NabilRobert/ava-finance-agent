@@ -5560,3 +5560,37 @@ person transfers to one account and sends a photo of it, and the admin approves 
 **Considered and rejected.**
 - A daily job that starts plans: a missed run would leave someone who paid on Gratis.
 - Starting on approval: the days would run before the person knows of them.
+
+## D135: the Paket page shows Ava's plan and request, one step at a time (part W of the subscription) (settled 2026-12-28)
+
+**What.** A Paket page on the web (`/plan`, in the side menu and under Lainnya) where someone
+sees their plan and pays for Pribadi. Ava decides everything (D129-D134); the page only words
+Ava's answers. The flow and each state are in `docs/guide/paket-web.md`.
+
+**Decided.**
+- **Only while plans are on.** The web reads the same `PLANS_START_ON` as Ava, and `/api/me`
+  says `"plans": true` from that day in WIB. Before it there is no menu item, and /plan goes
+  home. Ava's own 404 (its check is per person's day) also sends the page home.
+- **One step at a time, each with one next action and a way back.** Frozen comes first: a
+  frozen person may look and cancel, never sign up, send a proof or press Aktifkan (D102).
+  Then the open request's state, then no email (added right on the page with Account's own
+  form), then paying not available. A closed request (active, cancelled, undone) shows the
+  sign-up again.
+- **The free month says until when it runs**, and that months paid now start after it, so
+  nobody thinks they pay twice. The refund line is the plan note's, never "tidak ada refund".
+- **Aktifkan always sends a null code.** Typed digits are the chats' way. So no guess passes
+  through the web, and the web needs no code limit of its own.
+- **The bank details** pass through with Ava's `no-store`. They are never kept, logged or
+  put in a URL, and the web's settings hold none. The proof upload is refused on its stated
+  length before the web reads the body, as receipts are. The file goes on with
+  `AvaClient.send_file`, which the chats can use too.
+- **Reuse.** WhatsAppCodeCard takes the code message with its own steps (two new props).
+  StepList, NoteBox, ConfirmBox, EmailChange and FilePick are used as they are. A shared
+  `copyText` and CopyButton serve the copy buttons.
+- **Left out:** "Catat pembayaran" and "Simpan dulu" (THE FLOW replaces them), and Usaha.
+
+**Considered and rejected.**
+- Asking Ava on every `/api/me` whether plans are on: one call for every page load, and the
+  setting already says it.
+- Counting proofs on the page: Ava's `proofs_left` already says how many a try can still take.
+- A field for typing the code on the web: the person is already signed in, so a button does it.

@@ -9,6 +9,7 @@ const app: typeof appId = {
     ask: '質問',
     insights: '分析',
     assets: '資産',
+    plan: 'プラン',
     sheet: 'Googleスプレッドシート',
     businesses: '事業',
     admin: '管理',

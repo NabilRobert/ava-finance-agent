@@ -1,0 +1,181 @@
+// The Paket page in each state (D135): every one has a clear next step and a way on, the free
+// month says until when and that paying adds after it, the bank sample shows only with an open
+// unpaid request, a frozen person only looks, a failed upload keeps its file, and Ava's 404
+// (plans off) sends the page home.
+import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import type { PlanRequestView, PlanSummary } from '@/lib/plan'
+import { session } from '@/lib/session'
+import PlanPage from '@/pages/PlanPage.vue'
+import { FAKE_PAY_TO, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+
+const NOT_FOUND = 404
+const routerReplace = vi.fn()
+vi.mock('vue-router', async (original) => ({
+  ...(await original<typeof import('vue-router')>()),
+  useRouter: () => ({ replace: routerReplace }),
+}))
+
+const STUBS = { stubs: { teleport: true, RouterLink: RouterLinkStub } }
+const ME = { signed_in: true, status: 'approved' as const, bot_username: 'yosan_demo_bot', bot_id: '1000' }
+
+function answering(summary: PlanSummary | Error, view: PlanRequestView): void {
+  vi.spyOn(api, 'getJson').mockImplementation(async (path: string) => {
+    if (path === '/api/whatsapp/chat') return { is_on: true, chat_link: 'https://wa.me/620000000000' }
+    if (summary instanceof Error) throw summary
+    return structuredClone(path === '/api/plan' ? summary : view)
+  })
+}
+
+async function pageWith(summary: PlanSummary | Error, view: PlanRequestView) {
+  answering(summary, view)
+  const page = mount(PlanPage, { global: STUBS })
+  await flushPromises()
+  return page
+}
+
+const GRATIS = summaryWith(planToday('gratis', null))
+
+beforeEach(() => {
+  session.me = { ...ME }
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  routerReplace.mockReset()
+  session.me = null
+})
+
+describe('the Paket page', () => {
+  it('says until when the free month runs and that paying now adds after it', async () => {
+    const page = await pageWith(summaryWith(planToday('free_month', '2027-02-03')), viewWith(null))
+    expect(page.get('[data-test=plan-note]').text()).toContain('runs until 3 Feb 2027')
+    expect(page.get('[data-test=plan-note]').text()).toContain('never pay for the same day twice')
+    expect(page.get('[data-test=plan-starts-after]').text()).toContain('after your free month ends')
+  })
+
+  it('signs up for the chosen months and then shows where to pay', async () => {
+    const page = await pageWith(GRATIS, viewWith(null))
+    const signUp = vi.spyOn(api, 'postJson').mockResolvedValue(requestIn('waiting_payment'))
+    await page.get('[data-test=plan-months]').setValue('3')
+    answering(GRATIS, viewWith(requestIn('waiting_payment')))
+    await page.get('[data-test=plan-sign-up]').trigger('submit')
+    await flushPromises()
+    expect(signUp).toHaveBeenCalledWith('/api/plan/request', { plan: 'pribadi', months: 3 })
+    expect(page.get('[data-test=pay-number]').text()).toBe(FAKE_PAY_TO.number)
+    expect(page.get('[data-test=pay-amount]').text()).toBe('Rp120.000')
+  })
+
+  it('shows Gratis beside Pribadi with every limit, the daily cap included', async () => {
+    const page = await pageWith(GRATIS, viewWith(null))
+    expect(page.get('[data-test=compare-gratis]').text()).toContain('3 a day')
+    expect(page.get('[data-test=compare-pribadi]').text()).toContain('300 a month, at most 30 a day')
+    expect(page.text()).not.toContain('Usaha')
+  })
+
+  it('shows the reason with a rejected proof, and a way to send a new one', async () => {
+    const rejected = requestIn('rejected', { reject_reason: 'Jumlahnya tidak cocok' })
+    const page = await pageWith(GRATIS, viewWith(rejected))
+    expect(page.text()).toContain('The reason: Jumlahnya tidak cocok')
+    expect(page.find('[data-test=proof-pick]').exists()).toBe(true)
+  })
+
+  it('says 1-2 working days once a proof is sent, and still lets them cancel', async () => {
+    const page = await pageWith(GRATIS, viewWith(requestIn('proof_sent')))
+    expect(page.text()).toContain('within 1-2 working days')
+    expect(page.find('[data-test=plan-cancel]').exists()).toBe(true)
+    expect(page.find('[data-test=pay-to]').exists()).toBe(false)
+  })
+
+  it('stops offering proofs once the try has all it can take', async () => {
+    const page = await pageWith(GRATIS, viewWith(requestIn('proof_sent', { proofs_left: 0 })))
+    expect(page.find('[data-test=proof-upload]').exists()).toBe(false)
+  })
+})
+
+describe('the approved step', () => {
+  const APPROVED = viewWith(requestIn('approved', { code: '12345', starts_by: '2027-01-13' }))
+
+  it('copies the whole message, not only the digits', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    const page = await pageWith(GRATIS, APPROVED)
+    await page.get('[data-test=plan-code] [data-test=copy]').trigger('click')
+    expect(writeText).toHaveBeenCalledWith('PAKET 12345')
+  })
+
+  it('links both chats, the WhatsApp one with the message typed in', async () => {
+    const page = await pageWith(GRATIS, APPROVED)
+    expect(page.get('[data-test=whatsapp-link]').attributes('href')).toBe(
+      'https://wa.me/620000000000?text=PAKET%2012345',
+    )
+    expect(page.get('[data-test=plan-open-telegram]').attributes('href')).toBe('https://t.me/yosan_demo_bot')
+  })
+
+  it('starts the plan with Aktifkan, and says it starts by itself otherwise', async () => {
+    const page = await pageWith(GRATIS, APPROVED)
+    const activation = vi.spyOn(api, 'postJson').mockResolvedValue({ status: 'active', active_until: '2027-04-10' })
+    expect(page.get('[data-test=plan-starts-by]').text()).toContain('starts by itself on 13 Jan 2027')
+    await page.get('[data-test=plan-activate]').trigger('click')
+    expect(activation).toHaveBeenCalledWith('/api/plan/request/activation', { code: null })
+    expect(page.find('[data-test=plan-cancel]').exists()).toBe(false)
+  })
+})
+
+describe('the Paket page off its happy path', () => {
+  it('keeps a proof whose upload failed, and sends it again with Send again', async () => {
+    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment')))
+    const upload = vi.spyOn(api, 'postForm').mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const file = new File(['proof'], 'bukti.jpg', { type: 'image/jpeg' })
+    const input = page.get('[data-test=proof-pick] input').element as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [file] })
+    await page.get('[data-test=proof-pick] input').trigger('change')
+    await flushPromises()
+    upload.mockResolvedValueOnce(requestIn('proof_sent'))
+    await page.get('[data-test=proof-retry]').trigger('click')
+    await flushPromises()
+    expect(upload).toHaveBeenCalledTimes(2)
+    expect((upload.mock.calls[1]![1] as FormData).get('file')).toBe(file)
+  })
+
+  it('adds an email first, without leaving the page', async () => {
+    session.me = { ...ME, email_signin: true, turnstile_site_key: '1x00000000000000000000AA' }
+    const page = await pageWith(GRATIS, viewWith(null, { has_email: false }))
+    expect(page.find('[data-test=plan-add-email]').exists()).toBe(true)
+    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
+  })
+
+  it('leads home when an email cannot be added yet', async () => {
+    const page = await pageWith(GRATIS, viewWith(null, { has_email: false }))
+    expect(page.text()).toContain('can’t be added on Yosan yet')
+    expect(page.getComponent(RouterLinkStub).props('to')).toBe('/')
+  })
+
+  it('says paying is not available yet, with no sign-up and a way home', async () => {
+    const page = await pageWith(GRATIS, viewWith(null, { can_pay: false }))
+    expect(page.text()).toContain('Paying isn’t available yet')
+    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
+    expect(page.getComponent(RouterLinkStub).props('to')).toBe('/')
+  })
+
+  it('lets a frozen person look and cancel, never sign up or send a proof', async () => {
+    session.me = { ...ME, is_frozen: true }
+    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment')))
+    expect(page.text()).toContain('Your account is paused')
+    expect(page.find('[data-test=proof-upload]').exists()).toBe(false)
+    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
+    expect(page.find('[data-test=plan-cancel]').exists()).toBe(true)
+  })
+
+  it('goes home when Ava says plans are off', async () => {
+    await pageWith(new api.ApiError(NOT_FOUND, 'Not Found'), viewWith(null))
+    expect(routerReplace).toHaveBeenCalledWith('/')
+  })
+
+  it('offers to try again when the plan cannot be read', async () => {
+    const page = await pageWith(new TypeError('Failed to fetch'), viewWith(null))
+    expect(page.text()).toContain('Your plan couldn’t be loaded')
+    expect(routerReplace).not.toHaveBeenCalled()
+  })
+})

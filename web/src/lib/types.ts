@@ -28,6 +28,7 @@ export interface Me {
   email_signin?: boolean // the page offers email only once a sending domain exists (D82)
   web_signup?: boolean // and an email on no account may open one (D94)
   reports?: boolean // REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
+  plans?: boolean // PLANS_START_ON has come: the menu offers Paket (D135)
 }
 
 // Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the
