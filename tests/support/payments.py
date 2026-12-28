@@ -4,14 +4,16 @@ to pay to, and a request in any state. Nothing here is real."""
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
+from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy import select, update
 
+from ava.api.shared import AvaState
 from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.payment_tables import payment_requests
@@ -46,6 +48,14 @@ class Payer:
     @property
     def path(self) -> str:
         return f"/v1/people/{self.user_id}/plan-request"
+
+
+def switch_plans(ava: FastAPI, is_on: bool) -> None:
+    """Plans on, with the made-up account, or off, whatever a developer's .env says."""
+    state: AvaState = ava.state.ava
+    services = replace(state.services, plans_start_on=STARTS_ON if is_on else None)
+    payments = PLANS_ON if is_on else PaymentsSetup()
+    ava.state.ava = replace(state, services=services, payments=payments)
 
 
 @asynccontextmanager

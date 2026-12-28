@@ -1,7 +1,13 @@
-"""Ava's plan payment answers (D132 to D134), as the web, the bot and WhatsApp read them:
-`ava/api/payments_models.py`, field for field. Dates and times are ISO text."""
+"""Ava's plan payments (D132 to D134), as the web, the bot and WhatsApp read them:
+`ava/api/payments_models.py`, field for field, and the calls the two chats make
+(`PlanPayments`). Dates and times are ISO text."""
 
+from dataclasses import dataclass
 from typing import Literal, TypedDict
+
+import httpx
+
+from ava_client import AvaClient, Upload, json_object
 
 type RequestStateName = Literal[
     "waiting_payment", "proof_sent", "rejected", "approved", "active", "cancelled", "undone"
@@ -78,3 +84,66 @@ class DecisionJson(TypedDict):
     request: PlanRequestJson
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+
+
+class PlanUseJson(TypedDict):
+    """Questions or receipts used in their window (`ava/api/plan.py`: UseJson)."""
+
+    used: int
+    left: int
+    back_on: str
+
+
+class PlanJson(TypedDict):
+    """The parts of GET /v1/plan the chats read."""
+
+    plan: PlanNameText
+    reason: Literal["paid", "free_month", "grace", "gratis"]
+    ends_on: str | None  # None on Gratis
+    questions: PlanUseJson  # today on Gratis, this month on Pribadi
+    questions_today: PlanUseJson
+    receipts: PlanUseJson  # this month
+
+
+@dataclass(frozen=True)
+class Refused:
+    """Why Ava didn't do it."""
+
+    status_code: int
+    reason: str  # "" when the answer names none
+
+
+def _refused(response: httpx.Response) -> Refused:
+    try:
+        reason = json_object(response.json()).get("reason")
+    except (ValueError, TypeError):  # not JSON, or not an object
+        reason = None
+    return Refused(response.status_code, reason if isinstance(reason, str) else "")
+
+
+class PlanPayments:
+    """The calls behind "paket", a code and a proof in a chat."""
+
+    def __init__(self, client: AvaClient) -> None:
+        self._client = client
+
+    async def plan(self, user_id: str) -> PlanJson | None:
+        """None while plans are off for this person."""
+        response = await self._client.call("GET", "/v1/plan", params={"user_id": user_id})
+        return response.json() if response.is_success else None
+
+    async def mine(self, user_id: str) -> MyPlanRequestJson | None:
+        """None while plans are off for this person."""
+        response = await self._client.call("GET", f"/v1/people/{user_id}/plan-request")
+        return response.json() if response.is_success else None
+
+    async def send_proof(self, user_id: str, upload: Upload) -> Refused | None:
+        """None once it is kept."""
+        path = f"/v1/people/{user_id}/plan-request/proofs"
+        response = await self._client.send_file(path, upload)
+        return None if response.is_success else _refused(response)
+
+    async def activate(self, user_id: str, code: str) -> ActivationJson | Refused:
+        path = f"/v1/people/{user_id}/plan-request/activation"
+        response = await self._client.call("POST", path, body={"code": code})
+        return response.json() if response.is_success else _refused(response)

@@ -17,6 +17,7 @@ from aiogram.methods.base import TelegramType
 from aiogram.types import (
     CallbackQuery,
     Chat,
+    Document,
     File,
     InlineKeyboardMarkup,
     Message,
@@ -42,6 +43,7 @@ class FakeSession(BaseSession):
         super().__init__()
         # Each method's result type differs, so they are kept as the pydantic models they are.
         self.sent: list[BaseModel] = []
+        self.files: dict[str, bytes] = {}  # by file id; any other is the same white photo
         self._next_message_id = 100
 
     async def make_request(
@@ -60,7 +62,8 @@ class FakeSession(BaseSession):
                 text=method.text,
             ).as_(bot)  # bound, as the real session binds what Telegram returns
         elif isinstance(method, GetFile):
-            answer = File(file_id=method.file_id, file_unique_id="u", file_path="photos/1.jpg")
+            path = f"photos/{method.file_id}"
+            answer = File(file_id=method.file_id, file_unique_id="u", file_path=path)
         # aiogram types the answer by the method sent (TelegramType); pyright cannot tie the
         # answer built here for one method to that method's type.
         return cast(TelegramType, answer)
@@ -73,7 +76,7 @@ class FakeSession(BaseSession):
         chunk_size: int = 65536,
         raise_for_status: bool = True,
     ) -> AsyncGenerator[bytes]:
-        yield jpeg_bytes()
+        yield self.files.get(url.rsplit("/", 1)[-1]) or jpeg_bytes()
 
     async def close(self) -> None:
         return None
@@ -93,6 +96,8 @@ class Person:
         text: str | None = None,
         photo: list[PhotoSize] | None = None,
         caption: str | None = None,
+        album: str | None = None,
+        document: Document | None = None,
     ) -> Message:
         self._update_id += 1
         return Message(
@@ -103,6 +108,8 @@ class Person:
             text=text,
             photo=photo,
             caption=caption,
+            media_group_id=album,
+            document=document,
         )
 
     async def _feed(
@@ -115,9 +122,20 @@ class Person:
     async def say(self, text: str) -> None:
         await self._feed(message=self._message(text=text))
 
-    async def send_photo(self, caption: str | None) -> None:
-        photo = [PhotoSize(file_id="photo-1", file_unique_id="p1", width=800, height=600)]
-        await self._feed(message=self._message(photo=photo, caption=caption))
+    async def send_photo(
+        self, caption: str | None, file_id: str = "photo-1", album: str | None = None
+    ) -> None:
+        """`album`: the photos sent together share one, and come as a message each."""
+        photo = [PhotoSize(file_id=file_id, file_unique_id="p1", width=800, height=600)]
+        await self._feed(message=self._message(photo=photo, caption=caption, album=album))
+
+    async def send_file(
+        self, mime_type: str, caption: str | None = None, file_size: int = 1000
+    ) -> None:
+        document = Document(
+            file_id="file-1", file_unique_id="f1", mime_type=mime_type, file_size=file_size
+        )
+        await self._feed(message=self._message(caption=caption, document=document))
 
     async def tap(self, data: str) -> None:
         shown = Message(

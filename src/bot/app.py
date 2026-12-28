@@ -26,6 +26,7 @@ from bot.holding_deletion import run_holding_reminders
 from bot.language import Language
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
+from bot.plan_messages import plan_router
 from bot.reply_limit import ReplyLimit
 from bot.report_lines import REPORT_LINES
 from bot.reports import COMMAND, reports_router
@@ -76,6 +77,7 @@ def build_dispatcher(context: BotContext, is_reports_on: bool = False) -> Dispat
     dispatcher.message.filter(F.chat.type == ChatType.PRIVATE)
     dispatcher.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
     dispatcher.include_routers(
+        plan_router(),  # a plan's code (D134) before a wait for a name or an amount takes it
         buttons.buttons_router(),
         signin.signin_router(),
         decisions.decisions_router(),
