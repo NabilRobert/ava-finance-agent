@@ -50,7 +50,6 @@ export default {
     },
     standing: { active: 'Aktif', upcoming: 'Mulai {date}', upcomingSoon: 'Belum mulai', ended: 'Berakhir' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
-    months: '{n} bulan',
     signedUp: 'Daftar {date}',
     activeUntil: 'Pribadi sampai {date}',
     startsBy: 'Mulai sendiri paling lambat {date}',

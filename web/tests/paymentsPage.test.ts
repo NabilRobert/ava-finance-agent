@@ -84,6 +84,15 @@ describe('the Pembayaran page', () => {
     expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 9 May 2027.')
   })
 
+  it('reads a 12-month request as 1 year, on the card and in the check', async () => {
+    const yearly = itemWith(requestIn('proof_sent', { months: 12, amount_minor: 480_000 }))
+    const { page } = await pageWith(listOf([yearly]))
+    expect(page.text()).toContain('Pribadi · 1 year')
+    await page.get('[data-test=payment-approve]').trigger('click')
+    expect(page.get('[data-test=approve-who]').text()).toContain('Rp480.000')
+    expect(page.get('[data-test=approve-who]').text()).toContain(', 1 year.')
+  })
+
   it('names the plan as people read it, capital first', async () => {
     const { page } = await pageWith(listOf([itemWith(requestIn('proof_sent'))]))
     expect(page.text()).toContain('Plan now: Gratis')

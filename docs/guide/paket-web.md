@@ -27,8 +27,14 @@ flowchart LR
    frozen first, then the open request's state, then no email, then paying not
    available, else the sign-up. `PlanRequestStep.vue` shows that step and its one next
    action.
-4. **Signing up.** `PlanSignUp.vue` picks 1 to 12 months and shows the total from the
-   catalogue's price. `POST /api/plan/request` opens the request; Ava fixes the amount.
+4. **Signing up.** `LengthPicker.vue` offers Ava's `choices` from the request view (1 bulan,
+   3 bulan, 6 bulan, 1 tahun) to tap, each with its price; 1 bulan is chosen first. The web
+   keeps no list, price or date sum of its own, and `web/src/lib/plan.ts: lengthText` writes
+   12 months as "1 tahun" everywhere, the admin's card included. Someone whose plan still
+   runs (paid, or the free month) extends: `PlanSignUp.vue` says Perpanjang and asks first
+   (ConfirmBox), with until when the plan runs and the days the new length would give. Gratis
+   and the grace sign up with no question. `POST /api/plan/request` opens the request only
+   after that; Ava fixes the amount.
 5. **Paying.** The waiting step lists the four steps and shows where to pay
    (`PayToCard.vue`): the amount in large text, the bank, the account number and the
    account name, with copy buttons. `ProofUpload.vue` takes a photo or PDF, but never sends
@@ -53,7 +59,7 @@ flowchart LR
 |---|---|---|
 | No email | why a paid plan needs one | add it right here (`PlanNeedsEmail.vue` uses Account's `EmailChange`), or home while email sign-in is off |
 | Paying not available | that it isn't yet | home, or ask in the chat |
-| Sign-up | months and the total; with Pribadi on, when the new months start | Daftar Pribadi |
+| Sign-up | the four lengths and the total; with Pribadi on, when the new months start | Daftar Pribadi, or Perpanjang after a check |
 | Waiting for payment | the steps, where to pay | send a proof, or cancel |
 | Proof sent | "1-2 hari kerja" | another proof, or cancel |
 | Rejected | the admin's reason | a new proof, or cancel |

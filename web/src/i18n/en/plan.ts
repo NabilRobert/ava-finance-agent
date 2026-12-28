@@ -51,14 +51,20 @@ export default {
       included: 'Included',
     },
     choose: {
-      title: 'Sign up for Pribadi',
-      months: 'How many months?',
+      length: 'How long?',
       monthsOption: '{n} month | {n} months',
+      year: '1 year',
       total: 'Total',
-      signUp: 'Sign up for Pribadi',
-      signingUp: 'Signing up…',
+      signUp: { title: 'Sign up for Pribadi', button: 'Sign up for Pribadi', busy: 'Signing up…' },
+      extend: { title: 'Extend Pribadi', button: 'Extend', busy: 'Extending…' },
       afterFreeMonth: 'The months you pay for start after your free month ends ({date}).',
       afterPaid: 'The months you pay for are added after {date}.',
+    },
+    extend: {
+      paid: 'Your plan is still active until {day}. Are you sure you want to extend it?',
+      freeMonth: 'Your free month still runs until {day}. Are you sure you want to extend it?',
+      days: 'The extra {length} start {from} and run until {until}.',
+      yes: 'Yes, extend',
     },
     steps: {
       transfer: 'Transfer {amount} to the account below.',
@@ -97,7 +103,7 @@ export default {
     },
     waiting: {
       title: 'Waiting for payment',
-      note: 'Your {n}-month Pribadi sign-up is open. After you transfer, send the receipt.',
+      note: 'Your Pribadi sign-up for {length} is open. After you transfer, send the receipt.',
     },
     proofSent: {
       title: 'Receipt sent',

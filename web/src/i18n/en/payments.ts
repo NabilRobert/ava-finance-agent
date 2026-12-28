@@ -51,7 +51,6 @@ export default {
     },
     standing: { active: 'Active', upcoming: 'Starts {date}', upcomingSoon: 'Not started yet', ended: 'Ended' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
-    months: '1 month | {n} months',
     signedUp: 'Signed up {date}',
     activeUntil: 'Pribadi until {date}',
     startsBy: 'Starts by itself by {date}',

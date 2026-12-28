@@ -1,6 +1,6 @@
 // Made-up answers for the Paket page's tests (D135): Ava's plan summary and request view, as
 // lib/plan.ts types them. The account to pay to is an obviously fake sample.
-import type { PayTo, PlanOffer, PlanRequest, PlanRequestView, PlanSummary, PlanToday } from '@/lib/plan'
+import type { LengthChoice, PayTo, PlanOffer, PlanRequest, PlanRequestView, PlanSummary, PlanToday } from '@/lib/plan'
 
 export const FAKE_PAY_TO: PayTo = {
   number: '0012003400',
@@ -8,6 +8,17 @@ export const FAKE_PAY_TO: PayTo = {
   provider: 'Bank Contoh',
   qr_url: null,
 }
+
+const PRIBADI_MONTH_MINOR = 40_000 // the approved price (Rp40.000 a month)
+
+// Ava's lengths as a Gratis person gets them: no dates, as they depend on the day of approval.
+export const CHOICES: LengthChoice[] = [1, 3, 6, 12].map((months) => ({
+  months,
+  amount_minor: PRIBADI_MONTH_MINOR * months,
+  currency: 'IDR',
+  first_day: null,
+  ends_on: null,
+}))
 
 export const CATALOGUE: PlanOffer[] = [
   {
@@ -71,5 +82,12 @@ export function requestIn(state: PlanRequest['state'], changes: Partial<PlanRequ
 
 export function viewWith(request: PlanRequest | null, changes: Partial<PlanRequestView> = {}): PlanRequestView {
   const isUnpaid = request !== null && ['waiting_payment', 'rejected'].includes(request.state)
-  return { request, has_email: true, can_pay: true, pay_to: isUnpaid ? FAKE_PAY_TO : null, ...changes }
+  return {
+    request,
+    has_email: true,
+    can_pay: true,
+    pay_to: isUnpaid ? FAKE_PAY_TO : null,
+    choices: CHOICES,
+    ...changes,
+  }
 }

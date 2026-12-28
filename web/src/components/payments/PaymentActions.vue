@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
 import { MAX_REJECT_REASON_CHARS, actionsFor, whoIs, type PaymentAction, type PaymentItem } from '@/lib/payments'
+import { lengthText } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import ConfirmBox from '../ui/ConfirmBox.vue'
 import NoteBox from '../ui/NoteBox.vue'
@@ -24,7 +25,7 @@ const who = computed(() => {
   return t('payments.confirm.approveWho', {
     amount: formatMoney(request.amount_minor, request.currency),
     who: whoIs(props.item),
-    months: t('payments.months', { n: request.months }, request.months),
+    months: lengthText(request.months),
   })
 })
 const endsOn = computed(() => {

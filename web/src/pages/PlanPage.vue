@@ -31,7 +31,6 @@ const whatsAppChat = ref<string | null>(null)
 
 const step = computed(() => (view.value ? planStep(view.value, session.me?.is_frozen === true) : null))
 const offerOf = (name: string) => summary.value?.plans.find((plan) => plan.name === name) ?? null
-const pribadi = computed(() => offerOf('pribadi'))
 const ownLimits = computed(() => offerOf(summary.value?.plan ?? '')?.limits ?? null)
 const problems = computed(() => ({
   signUp: page.problemFor('sign-up'),
@@ -73,7 +72,7 @@ onMounted(async () => {
         :step="step"
         :request="view.request"
         :pay-to="view.pay_to"
-        :pribadi="pribadi"
+        :choices="view.choices"
         :today="summary"
         :busy="isBusy"
         :problems="problems"

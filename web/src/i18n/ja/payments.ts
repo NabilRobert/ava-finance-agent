@@ -50,7 +50,6 @@ export default {
     },
     standing: { active: '有効', upcoming: '{date} 開始', upcomingSoon: 'まだ開始前', ended: '終了' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
-    months: '{n}か月',
     signedUp: '{date} に申し込み',
     activeUntil: 'Pribadi は {date} まで',
     startsBy: '遅くとも {date} に自動で開始',

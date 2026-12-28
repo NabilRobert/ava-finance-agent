@@ -2,6 +2,7 @@
 // /api/plan, Ava's S1 part) and their request for a paid plan (/api/plan/request, Ava's
 // payments, part P). Every number and price comes from these answers; the page only words
 // them. Which step the page shows is worked out here, so it can be tested without a page.
+import { i18n } from '@/i18n'
 import { deleteJson, getJson, postForm, postJson } from './api'
 
 export type PlanName = 'gratis' | 'pribadi'
@@ -74,11 +75,22 @@ export interface PayTo {
   qr_url: string | null // null until a merchant QRIS exists: shows nothing
 }
 
+// One length a sign-up can be (the catalogue's SIGN_UP_MONTHS: 1, 3, 6 or 12), with what it
+// costs and, for someone whose plan still runs, the days approving it today would give.
+export interface LengthChoice {
+  months: number
+  amount_minor: number
+  currency: string
+  first_day: string | null // null for Gratis and the grace: it depends on the day of approval
+  ends_on: string | null // as first_day
+}
+
 export interface PlanRequestView {
   request: PlanRequest | null // the open request; null when there is none
   has_email: boolean
   can_pay: boolean // false: bank details missing on the server, so no sign-up yet
   pay_to: PayTo | null // only with an open, unpaid request
+  choices: LengthChoice[] // Ava's lengths, in order; the web keeps no list of its own
 }
 
 export type ActivationStatus = 'active' | 'wrong_code' | 'no_code' | 'already_active'
@@ -87,8 +99,15 @@ export type ActivationStatus = 'active' | 'wrong_code' | 'no_code' | 'already_ac
 // case, as its key, and the names are the same in every language.
 export const planTitle = (name: PlanName): string => name.charAt(0).toUpperCase() + name.slice(1)
 
-export const MAX_MONTHS = 12 // the longest sign-up (the contract: months 1 to 12)
-export const ENDING_SOON_DAYS = 7 // as the admin's "Berakhir minggu ini"
+const MONTHS_IN_A_YEAR = 12
+
+// A length as people read it: "3 bulan", but 12 months is "1 tahun", so it's easy to check.
+export function lengthText(months: number): string {
+  if (months === MONTHS_IN_A_YEAR) return i18n.global.t('plan.choose.year')
+  return i18n.global.t('plan.choose.monthsOption', { n: months }, months)
+}
+
+export const ENDING_SOON_DAYS = 7 // a paid plan within a week of its end reads "ending soon"
 // The word the chats take before the code, in every language (part C reads "PAKET 12345").
 export const CODE_WORD = 'PAKET'
 const OPEN_STATES: readonly RequestState[] = ['waiting_payment', 'proof_sent', 'rejected', 'approved']

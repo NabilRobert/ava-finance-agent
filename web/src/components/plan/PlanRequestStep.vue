@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import type { PayTo, PlanOffer, PlanRequest, PlanStep, PlanToday } from '@/lib/plan'
+import { lengthText, type LengthChoice, type PayTo, type PlanRequest, type PlanStep, type PlanToday } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import NoteBox from '../ui/NoteBox.vue'
 import StepList from '../ui/StepList.vue'
@@ -31,7 +31,7 @@ const props = defineProps<{
   step: PlanStep
   request: PlanRequest | null
   payTo: PayTo | null
-  pribadi: PlanOffer | null
+  choices: LengthChoice[] // Ava's lengths for a sign-up
   today: PlanToday
   busy: boolean
   problems: StepProblems
@@ -85,8 +85,7 @@ const carriesOn = computed(() => {
 })
 const proofFor = computed(() => {
   const months = props.request?.months ?? 0
-  const length = t('plan.choose.monthsOption', { n: months }, months)
-  return t('plan.proof.check.forWhat', { amount: amount.value, length })
+  return t('plan.proof.check.forWhat', { amount: amount.value, length: lengthText(months) })
 })
 const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.proof.upload') : t('plan.proof.addMore')))
 </script>
@@ -94,8 +93,8 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
 <template>
   <PlanNeedsEmail v-if="step === 'needs_email'" :site-key="siteKey" @saved="$emit('email-saved')" />
   <PlanSignUp
-    v-else-if="step === 'choose' && pribadi"
-    :plan="pribadi"
+    v-else-if="step === 'choose' && choices.length"
+    :choices="choices"
     :today="today"
     :busy="busy"
     :problem="problems.signUp"
@@ -106,7 +105,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
     <NoteBox v-if="step === 'frozen'" kind="lock" :text="$t('plan.frozen')" />
     <p v-else-if="step === 'cannot_pay'" class="m-0 text-[15px]">{{ $t('plan.cannotPay.note') }}</p>
     <template v-if="step === 'waiting_payment' && request">
-      <p class="m-0 text-[15px]">{{ $t('plan.waiting.note', { n: request.months }) }}</p>
+      <p class="m-0 text-[15px]">{{ $t('plan.waiting.note', { length: lengthText(request.months) }) }}</p>
       <StepList :steps="paySteps" plain />
       <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>

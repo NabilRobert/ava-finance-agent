@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
 import { isPhotoProof, proofUrl, whoIs, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
-import { planTitle, type RequestState } from '@/lib/plan'
+import { lengthText, planTitle, type RequestState } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import PaymentActions from './PaymentActions.vue'
 
@@ -87,10 +87,7 @@ const proofs = computed(() =>
       <span class="plain-figure text-xl" data-test="payment-amount">{{
         formatMoney(item.request.amount_minor, item.request.currency)
       }}</span>
-      <span class="text-sm text-muted"
-        >{{ planTitle(item.request.plan) }} ·
-        {{ $t('payments.months', { n: item.request.months }, item.request.months) }}</span
-      >
+      <span class="text-sm text-muted">{{ planTitle(item.request.plan) }} · {{ lengthText(item.request.months) }}</span>
     </p>
     <ul class="m-0 flex list-none flex-col gap-1 p-0 text-sm text-muted">
       <li v-for="line in details" :key="line" class="break-words">{{ line }}</li>

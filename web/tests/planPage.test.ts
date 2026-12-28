@@ -67,13 +67,21 @@ describe('the Paket page', () => {
   it('signs up for the chosen months and then shows where to pay', async () => {
     const page = await pageWith(GRATIS, viewWith(null))
     const signUp = vi.spyOn(api, 'postJson').mockResolvedValue(requestIn('waiting_payment'))
-    await page.get('[data-test=plan-months]').setValue('3')
+    await page.get('[data-test=plan-length-3] input').setValue(true)
     answering(GRATIS, viewWith(requestIn('waiting_payment')))
     await page.get('[data-test=plan-sign-up]').trigger('submit')
     await flushPromises()
     expect(signUp).toHaveBeenCalledWith('/api/plan/request', { plan: 'pribadi', months: 3 })
     expect(page.get('[data-test=pay-number]').text()).toBe(FAKE_PAY_TO.number)
     expect(page.get('[data-test=pay-amount]').text()).toBe('Rp120.000')
+  })
+
+  it('offers 1 bulan, 3 bulan, 6 bulan and 1 tahun with Ava’s prices, 1 bulan first', async () => {
+    const page = await pageWith(GRATIS, viewWith(null))
+    const lengths = page.findAll('[data-test=plan-lengths] label').map((label) => label.text())
+    expect(lengths).toEqual(['1 monthRp40.000', '3 monthsRp120.000', '6 monthsRp240.000', '1 yearRp480.000'])
+    expect((page.get('[data-test=plan-length-1] input').element as HTMLInputElement).checked).toBe(true)
+    expect(page.get('[data-test=plan-total]').text()).toBe('Rp40.000')
   })
 
   it('shows Gratis beside Pribadi with every limit, the daily cap included', async () => {
@@ -240,5 +248,54 @@ describe('the Paket page off its happy path', () => {
     const page = await pageWith(new TypeError('Failed to fetch'), viewWith(null))
     expect(page.text()).toContain('Your plan couldn’t be loaded')
     expect(routerReplace).not.toHaveBeenCalled()
+  })
+})
+
+describe('extending a plan that still runs', () => {
+  const EXTENDING = viewWith(null, {
+    choices: [{ months: 3, amount_minor: 120_000, currency: 'IDR', first_day: '2027-02-04', ends_on: '2027-05-03' }],
+  })
+  const PAID = summaryWith(planToday('paid', '2027-02-03'))
+
+  async function pressExtend(summary: PlanSummary) {
+    const page = await pageWith(summary, EXTENDING)
+    const signUp = vi.spyOn(api, 'postJson').mockResolvedValue(requestIn('waiting_payment'))
+    await page.get('[data-test=plan-sign-up]').trigger('submit')
+    return { page, signUp }
+  }
+
+  it('says Perpanjang and asks first, with until when it runs and the new days', async () => {
+    const { page, signUp } = await pressExtend(PAID)
+    expect(page.get('[data-test=plan-sign-up] h2').text()).toBe('Extend Pribadi')
+    expect(page.text()).toContain('Your plan is still active until 3 Feb 2027. Are you sure you want to extend it?')
+    expect(page.get('[data-test=plan-extend-days]').text()).toBe(
+      'The extra 3 months start 4 Feb 2027 and run until 3 May 2027.',
+    )
+    expect(signUp).not.toHaveBeenCalled()
+    await page.get('[data-test=confirm]').trigger('click')
+    expect(signUp).toHaveBeenCalledWith('/api/plan/request', { plan: 'pribadi', months: 3 })
+  })
+
+  it('asks the free month in its own words', async () => {
+    const { page } = await pressExtend(summaryWith(planToday('free_month', '2027-02-03')))
+    expect(page.text()).toContain('Your free month still runs until 3 Feb 2027.')
+  })
+
+  it('opens nothing on Batal', async () => {
+    const { page, signUp } = await pressExtend(PAID)
+    const cancel = page.findAll('[data-test=confirm-box] button').find((button) => button.text() === 'Cancel')
+    await cancel?.trigger('click')
+    expect(page.find('[data-test=confirm-box]').exists()).toBe(false)
+    expect(signUp).not.toHaveBeenCalled()
+  })
+
+  it('asks nobody on Gratis or in the grace', async () => {
+    for (const summary of [GRATIS, summaryWith(planToday('grace', '2027-01-08'))]) {
+      const { page, signUp } = await pressExtend(summary)
+      await flushPromises()
+      expect(page.find('[data-test=confirm-box]').exists()).toBe(false)
+      expect(signUp).toHaveBeenCalledTimes(1)
+      vi.restoreAllMocks()
+    }
   })
 })

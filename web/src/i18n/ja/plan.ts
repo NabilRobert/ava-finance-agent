@@ -48,14 +48,20 @@ export default {
       included: '含まれます',
     },
     choose: {
-      title: 'Pribadi に申し込む',
-      months: '何か月にしますか？',
+      length: '期間は？',
       monthsOption: '{n} か月',
+      year: '1 年',
       total: '合計',
-      signUp: 'Pribadi に申し込む',
-      signingUp: '申し込み中…',
+      signUp: { title: 'Pribadi に申し込む', button: 'Pribadi に申し込む', busy: '申し込み中…' },
+      extend: { title: 'Pribadi を延長する', button: '延長する', busy: '延長中…' },
       afterFreeMonth: '支払う月は、無料月が終わった後（{date}）から始まります。',
       afterPaid: '支払う月は {date} の後に追加されます。',
+    },
+    extend: {
+      paid: 'プランは {day} まで有効です。本当に延長しますか？',
+      freeMonth: '無料月は {day} まで続きます。本当に延長しますか？',
+      days: '追加の {length} は {from} から {until} まで有効です。',
+      yes: 'はい、延長する',
     },
     steps: {
       transfer: '下の口座に {amount} を振り込んでください。',
@@ -94,7 +100,7 @@ export default {
     },
     waiting: {
       title: '支払い待ち',
-      note: 'Pribadi {n} か月の申し込みができました。振り込んだら控えを送ってください。',
+      note: 'Pribadi {length}の申し込みができました。振り込んだら控えを送ってください。',
     },
     proofSent: {
       title: '控えを送りました',

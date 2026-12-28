@@ -50,14 +50,20 @@ export default {
       included: 'Termasuk',
     },
     choose: {
-      title: 'Daftar Pribadi',
-      months: 'Berapa bulan?',
+      length: 'Berapa lama?',
       monthsOption: '{n} bulan',
+      year: '1 tahun',
       total: 'Total',
-      signUp: 'Daftar Pribadi',
-      signingUp: 'Mendaftar…',
+      signUp: { title: 'Daftar Pribadi', button: 'Daftar Pribadi', busy: 'Mendaftar…' },
+      extend: { title: 'Perpanjang Pribadi', button: 'Perpanjang', busy: 'Memperpanjang…' },
       afterFreeMonth: 'Bulan yang kamu bayar dimulai setelah bulan gratismu berakhir ({date}).',
       afterPaid: 'Bulan yang kamu bayar ditambahkan setelah {date}.',
+    },
+    extend: {
+      paid: 'Paketmu masih aktif sampai {day}. Yakin mau memperpanjang?',
+      freeMonth: 'Bulan gratismu masih berlaku sampai {day}. Yakin mau memperpanjang?',
+      days: '{length} tambahan mulai {from} dan berlaku sampai {until}.',
+      yes: 'Ya, perpanjang',
     },
     steps: {
       transfer: 'Transfer {amount} ke rekening di bawah.',
@@ -96,7 +102,7 @@ export default {
     },
     waiting: {
       title: 'Menunggu pembayaran',
-      note: 'Pendaftaran Pribadi {n} bulan sudah dibuat. Setelah transfer, kirim buktinya.',
+      note: 'Pendaftaran Pribadi {length} sudah dibuat. Setelah transfer, kirim buktinya.',
     },
     proofSent: {
       title: 'Bukti terkirim',
