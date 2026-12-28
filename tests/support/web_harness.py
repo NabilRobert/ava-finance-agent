@@ -13,6 +13,7 @@ import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -155,7 +156,11 @@ async def ava_http(
 
 
 def web_settings(
-    *, is_email_signin_on: bool = False, is_web_signup_on: bool = False, is_reports_on: bool = False
+    *,
+    is_email_signin_on: bool = False,
+    is_web_signup_on: bool = False,
+    is_reports_on: bool = False,
+    plans_start_on: date | None = None,
 ) -> WebSettings:
     return WebSettings.model_validate(
         {
@@ -171,6 +176,8 @@ def web_settings(
             "EMAIL_SIGNIN_ON": is_email_signin_on,
             "WEB_SIGNUP_ON": is_web_signup_on,
             "REPORTS_ON": is_reports_on,
+            # Set here, None included, so a developer's .env can't switch plans on (D135).
+            "PLANS_START_ON": plans_start_on,
         }
     )
 
@@ -187,6 +194,7 @@ async def web_for(
     is_email_signin_on: bool = False,
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
+    plans_start_on: date | None = None,
 ) -> AsyncGenerator[Web]:
     """Turnstile passes unless the test hands in its own check; the email routes answer
     only with `is_email_signin_on`, as on a server with EMAIL_SIGNIN_ON set, and an email
@@ -195,6 +203,7 @@ async def web_for(
         is_email_signin_on=is_email_signin_on,
         is_web_signup_on=is_web_signup_on,
         is_reports_on=is_reports_on,
+        plans_start_on=plans_start_on,
     )
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []

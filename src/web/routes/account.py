@@ -21,6 +21,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava.limits.budget import spend_day
+from ava.plans.plan_on import plans_are_on
 from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
 from bot.replies import LINES
@@ -104,6 +106,7 @@ class MeResponse(BotSettingsResponse):
     has_telegram: bool
     has_only_whatsapp: bool  # their one chat, so the page names WhatsApp, not Telegram (D118)
     reports: bool  # REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
+    plans: bool  # PLANS_START_ON has come (WIB): the menu offers Paket (D135)
     csrf_token: str
 
 
@@ -223,6 +226,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         has_telegram=telegram_user_id is not None,
         has_only_whatsapp=telegram_user_id is None and person.get("has_chat", False),
         reports=settings.reports_on,
+        plans=plans_are_on(settings.plans_start_on, spend_day(datetime.now(UTC))),
         csrf_token=request.session["csrf_token"],
         **bot.model_dump(),
     )
