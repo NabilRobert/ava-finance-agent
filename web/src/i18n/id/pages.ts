@@ -248,6 +248,17 @@ export default {
     confirmButton: 'Hapus dataku',
     cancel: 'Batal',
     scheduledTitle: 'Penghapusan dijadwalkan',
+    username: {
+      label: 'Username',
+      notSet: 'Belum dipilih',
+      change: 'Ganti',
+      choose: 'Pilih',
+      save: 'Simpan',
+      // Bahasa Indonesia has no plural: the first form is for 0, the others the same.
+      changesLeft:
+        'Jatah ganti dalam {days} hari sudah habis | Bisa diganti {n} kali lagi dalam {days} hari | Bisa diganti {n} kali lagi dalam {days} hari',
+      backOn: 'Bisa diganti lagi mulai {day}.',
+    },
     deviceShort: 'Perangkat',
     language: 'Bahasa',
     languageNote: 'Untuk tampilan aplikasi. Catatan tetap ditulis bebas.',

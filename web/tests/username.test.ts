@@ -141,6 +141,16 @@ describe('the username screen', () => {
     expect(app.get('[data-test=username-use-suggestion]').text()).toBe('Use citra3')
   })
 
+  it('typing again clears the refused save and shows the new check', async () => {
+    saving(async () => ({ ...SET, outcome: 'taken', username: null, suggestion: 'citra3' }))
+    const app = await openApp()
+    await app.get('[data-test=username]').trigger('submit')
+    await flushPromises()
+    await typed(app, 'citra9')
+    expect(app.find('[data-test=username-use-suggestion]').exists()).toBe(false)
+    expect(app.get('[data-test=username-field]').text()).toContain('Available')
+  })
+
   it('opens Yosan anyway when the suggestion cannot load', async () => {
     vi.mocked(api.getJson).mockImplementation(async (path: string) => {
       if (path === '/api/username') throw new api.ApiError(502, 'unreachable')

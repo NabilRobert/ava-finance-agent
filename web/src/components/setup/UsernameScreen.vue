@@ -5,10 +5,10 @@
 // Ava doesn't answer the save, `unavailable` lets them in for this page load, and they're
 // asked again next visit. Too many tries isn't that: the box says so and keeps the name.
 import { ArrowRight } from 'lucide-vue-next'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref } from 'vue'
 import { signOut } from '@/lib/session'
 import { useUsernameCheck } from '@/lib/useUsernameCheck'
-import { loadUsername, refusalOf, saveUsername, type CheckedName } from '@/lib/usernames'
+import { loadUsername, saveUsername } from '@/lib/usernames'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import UsernameField from '@/components/ui/UsernameField.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
@@ -18,11 +18,7 @@ const emit = defineEmits<{ done: []; unavailable: [] }>()
 const name = ref('')
 const isLoaded = ref(false)
 const isSaving = ref(false)
-const { checked, isChecking } = useUsernameCheck(name)
-// What the save said, shown in the field until the box changes: it wins over an older
-// check, as a name can be taken between the check and the save.
-const refused = ref<CheckedName | null>(null)
-watch(name, () => (refused.value = null))
+const { checked, isChecking, showRefusal } = useUsernameCheck(name)
 
 onMounted(async () => {
   try {
@@ -38,8 +34,7 @@ async function save(): Promise<void> {
   isSaving.value = true
   try {
     const saved = await saveUsername(name.value)
-    refused.value = refusalOf(saved)
-    if (!refused.value) emit('done')
+    if (!showRefusal(saved)) emit('done')
   } catch {
     emit('unavailable')
   } finally {
@@ -58,12 +53,7 @@ async function leave(): Promise<void> {
     <template #steps><SetupSteps at="username" /></template>
     <p class="m-0 text-sm leading-normal text-muted">{{ $t('username.intro') }}</p>
     <form class="flex flex-col gap-4" data-test="username" @submit.prevent="save">
-      <UsernameField
-        v-model="name"
-        :checked="refused ?? checked"
-        :is-checking="isChecking"
-        :disabled="!isLoaded || isSaving"
-      />
+      <UsernameField v-model="name" :checked="checked" :is-checking="isChecking" :disabled="!isLoaded || isSaving" />
       <div class="flex flex-col gap-2">
         <button
           type="submit"

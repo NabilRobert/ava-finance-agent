@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The person's settings (boards Account, DesktopAccount): who they are on a brand card, then
-// one card of settings rows: language, light or dark, and the theme for this browser, their
-// home currency (D39), the daily summary (D42), WhatsApp (D71) and the export; signing out, and deleting
-// everything Yosan keeps about them (with 3 days to undo). Assets, an opt-in (D51), sit under
-// the person on a phone and beside the settings on a wide screen (AssetsAccountSection). The
-// Google Sheet's card is on the Aset page, beside the holdings it shows.
+// one card of settings rows: their Yosan username (D144), language, light or dark, and the
+// theme for this browser, their home currency (D39), the daily summary (D42), WhatsApp (D71)
+// and the export; signing out, and deleting everything Yosan keeps about them (with 3 days to
+// undo). Assets, an opt-in (D51), sit under the person on a phone and beside the settings on a
+// wide screen (AssetsAccountSection). The Google Sheet's card is on the Aset page, beside the
+// holdings it shows.
 import type { Option } from '@/lib/options'
 import { Download, Flag, LogOut } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
@@ -25,6 +26,7 @@ import CategoryManager from '@/components/categories/CategoryManager.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import DeletionPending from '@/components/account/DeletionPending.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
+import UsernameRow from '@/components/account/UsernameRow.vue'
 import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
 import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
@@ -60,6 +62,11 @@ async function pickCurrency(value: Currency): Promise<void> {
   } catch (error) {
     currencyProblem.value = failureMessage(error)
   }
+}
+
+// The app's chain reads the name from the session, so a change here is seen there too.
+function keepUsername(username: string): void {
+  if (session.me) session.me.yosan_username = username
 }
 
 function pickTheme(value: Theme): void {
@@ -105,6 +112,7 @@ onMounted(() => {
       <DeletionPending v-if="session.me?.delete_after" class="md:hidden" />
       <AssetsAccountSection v-if="!session.me?.delete_after" class="lg:hidden" />
       <div class="card rounded-3xl px-4 py-1 md:px-6">
+        <UsernameRow @saved="keepUsername" />
         <SettingRow :label="$t('account.language')" :note="$t('account.languageNote')" data-test="language-row">
           <SegmentedControl v-model="lang" :options="langs" :label="$t('account.language')" dense />
         </SettingRow>

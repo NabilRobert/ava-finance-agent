@@ -240,6 +240,17 @@ const pages: typeof pagesId = {
     confirmButton: 'データを削除',
     cancel: 'キャンセル',
     scheduledTitle: '削除を予定しました',
+    username: {
+      label: 'ユーザー名',
+      notSet: 'まだ決まっていません',
+      change: '変更',
+      choose: '決める',
+      save: '保存',
+      // Japanese has no plural: the first form is for 0, the others the same.
+      changesLeft:
+        '{days}日間に変更できる回数を使い切りました | あと{n}回変更できます（{days}日間） | あと{n}回変更できます（{days}日間）',
+      backOn: '{day} からまた変更できます。',
+    },
     deviceShort: '端末',
     language: '言語',
     languageNote: 'アプリ自体の表示言語です。記録は自由な言葉で書けます。',
