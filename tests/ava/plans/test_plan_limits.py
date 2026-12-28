@@ -110,7 +110,8 @@ async def test_pribadi_counts_300_over_the_calendar_month(databases: Databases) 
     assert await _question_refusal(databases, user_id) is None
     await asked_a_model(databases, user_id, EARLIER_TODAY)
     refusal = await _question_refusal(databases, user_id)
-    assert refusal is not None and refusal.back_on == date(2027, 4, 1)
+    # Crossing 300 today gives no extra; 3 a day from tomorrow until the 1st (bug 164).
+    assert refusal is not None and refusal.back_on == date(2027, 3, 11)
 
 
 async def test_a_business_made_before_plans_started_has_no_plan_limit(

@@ -15,7 +15,7 @@ All in `src/ava/plans/catalog.py`, the one place the API, the pages and the chat
 | | Gratis | Pribadi |
 |---|---|---|
 | Price a month | 0 | Rp40.000 |
-| Questions a model answers | 3 a day | 300 a month, at most 30 a day |
+| Questions a model answers | 3 a day | 300 a month, at most 30 a day; then 3 a day until the 1st |
 | Receipt photos | 10 a month | 100 a month |
 | One person's share of today's AI budget | a quarter | half |
 
@@ -39,8 +39,11 @@ flowchart LR
    count and never stop.
 3. **The plan check.** Just before a model runs, `ask/answer.py: _admit_to_model` calls
    `plan_gate.py: admit_model_answer`. It reads the plan (`plans/plan_on.py: plan_on`),
-   takes the person's lock, counts (`plans/usage.py: ai_questions_used`) and refuses past
-   the plan's number with `question_limit` and the day they come back. It then writes a
+   takes the person's lock, counts (`plans/usage.py: ai_questions_used`), and asks
+   `plans/allowance.py: allowance_today` how many are left today. Past them it refuses with
+   `question_limit` (or `daily_limit` for Pribadi's 30) and the day they come back. Once
+   Pribadi's 300 are used it gives 3 a day, as Gratis has, but none more on the day that
+   crossed 300. A question left mid-answer still counts; one Ava failed doesn't. It then writes a
    `model_questions` row, the count's marker.
 4. **The budget.** `ensure_budget`, then `plans/gratis_share.py: ensure_shares`: the
    person's share, and on Gratis the Gratis half.
@@ -75,6 +78,7 @@ while Usaha is hidden (`invites_off`, D131). Deleting a business gives none of i
 - A price or a limit: `src/ava/plans/catalog.py`, and nothing else.
 - The words of a refusal: `src/bot/lines_*.py` (`question_limit`, `photo_limit`) and the web's
   `i18n/*/pages.ts` (`ask.refusals.question_limit`) and `records.ts` (`receipt.monthUsed`).
+- How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
 - The Gratis half: `GRATIS_SHARE` in `src/ava/plans/gratis_share.py`.
 

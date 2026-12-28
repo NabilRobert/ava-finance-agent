@@ -27,6 +27,9 @@ class Plan:
     ai_questions: int  # questions a model answers, per question_window
     question_window: QuestionWindow
     ai_questions_per_day: int  # within those, at most this many a day
+    # Once the window's are used, this many a day until it starts again (bug 164); only a
+    # month's window has a "after", so Gratis's is never read.
+    ai_questions_a_day_after: int
     receipts_per_month: int  # receipt photos and files, per calendar month
     members: int  # people who share the plan; 1 for both today
     # Of today's budget slice, what one person's model calls may spend (limits/budget.py).
@@ -42,6 +45,7 @@ PLANS: Final[dict[PlanName, Plan]] = {
         ai_questions=3,
         question_window="day",
         ai_questions_per_day=3,
+        ai_questions_a_day_after=0,
         receipts_per_month=10,
         members=1,
         fair_share=0.25,  # the quarter everyone had before plans (D65)
@@ -53,6 +57,7 @@ PLANS: Final[dict[PlanName, Plan]] = {
         ai_questions=300,
         question_window="month",
         ai_questions_per_day=30,  # the old daily 30, now on model answers only
+        ai_questions_a_day_after=3,  # as Gratis has, so paying never gives less
         receipts_per_month=100,
         members=1,
         fair_share=0.5,

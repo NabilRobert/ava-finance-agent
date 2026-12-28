@@ -15,13 +15,9 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.limits.rate_limits import local_midnight
-from ava.metadata.vocabulary import RefusalReason
 from ava.plans.admission import admit_ai_question, is_older_business
-from ava.plans.catalog import PLANS
 from ava.plans.plan_on import PlanToday, plan_on, plans_are_on
-from ava.plans.usage import ai_questions_used, note_model_question
-from ava.request.gates import RefusedError
+from ava.plans.usage import note_model_question
 
 
 @dataclass(frozen=True)
@@ -54,17 +50,5 @@ async def admit_model_answer(connection: AsyncConnection, ask: PlanAsk) -> PlanT
     if plan is None:
         return None
     await admit_ai_question(connection, ask.user_id, plan, ask.starts_on)
-    await _admit_daily_ceiling(connection, ask, plan, now)
     await note_model_question(connection, ask.request_id, ask.user_id, ask.business_id, now)
     return plan
-
-
-async def _admit_daily_ceiling(
-    connection: AsyncConnection, ask: PlanAsk, plan: PlanToday, now: datetime
-) -> None:
-    """A month's questions come at most so many a day (Pribadi's 30), model answers only."""
-    per_day = PLANS[plan.plan].ai_questions_per_day
-    assert ask.starts_on is not None
-    since = await local_midnight(connection, ask.user_id, now)
-    if await ai_questions_used(connection, ask.user_id, since, ask.starts_on) >= per_day:
-        raise RefusedError(RefusalReason.DAILY_LIMIT)

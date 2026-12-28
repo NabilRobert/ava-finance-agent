@@ -5462,7 +5462,10 @@ table, `src/ava/plans/catalog.py`, which the API, the pages and the chats read.
 - **The free month** is for everyone who joined before the start: a month from it, read from
   `users.created_at`, with no rows written. It gets the same 3 days' grace as a paid stretch.
 - **Only model answers count:** 3 a day on Gratis, 300 a month on Pribadi with at most 30 a
-  day. A `model_questions` row is written when a question gets its place in the model's line,
+  day. Once Pribadi's 300 are used, 3 a day until the 1st, so paying never gives less than
+  Gratis; the day that crosses 300 gives none more. A question the person left mid-answer
+  counts; one that failed on Ava's or the provider's side doesn't. No count reaches back
+  before the start. A `model_questions` row is written when a question gets its place in the model's line,
   in the request's transaction under the person's lock, so two at once can't both take the
   last one. Fixed lines, plain answers, small talk and cached answers are free.
 - **Receipts:** 10 or 100 a month, counted from attach requests that succeeded, so deleting

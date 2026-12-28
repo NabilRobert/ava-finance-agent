@@ -8,7 +8,7 @@ across their businesses made since the start, as the limits count them.
 """
 
 import uuid
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -17,10 +17,11 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.shared import CallerKey, refusal_of, state_of
-from ava.plans.admission import next_month, questions_back_on
+from ava.plans.admission import next_month, question_counts, questions_back_on
+from ava.plans.allowance import allowance_today
 from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow
 from ava.plans.plan_on import PlanReason, PlanToday, plan_on
-from ava.plans.usage import ai_questions_used, month_start, receipts_used, window_start
+from ava.plans.usage import month_start, receipts_used
 from ava.request.gates import Admission
 
 router = APIRouter()
@@ -54,7 +55,8 @@ class PlanResponse(BaseModel):
     ends_on: date | None  # the last day of Pribadi (or of its grace); None on Gratis
     today: date  # the person's own day
     questions: UseJson  # over the plan's window: today on Gratis, this month on Pribadi
-    questions_today: UseJson  # within the daily ceiling
+    # Today's: within the day's ceiling, or Pribadi's 3 a day once its 300 are used.
+    questions_today: UseJson
     receipts: UseJson  # this month
     plans: list[PlanOfferJson]
 
@@ -79,18 +81,18 @@ async def _plan_response(
     connection: AsyncConnection, user_id: uuid.UUID, today: PlanToday, starts_on: date
 ) -> PlanResponse:
     plan = PLANS[today.plan]
-    in_window = await ai_questions_used(connection, user_id, window_start(plan, today), starts_on)
-    midnight = datetime.combine(today.today, time(0), today.zone)
-    on_this_day = await ai_questions_used(connection, user_id, midnight, starts_on)
+    counts = await question_counts(connection, user_id, today, starts_on)
+    allowed = allowance_today(plan, counts, today.today)
     receipts = await receipts_used(connection, user_id, month_start(today), starts_on)
-    tomorrow = today.today + timedelta(days=1)
     return PlanResponse(
         plan=today.plan,
         reason=today.reason,
         ends_on=today.ends_on,
         today=today.today,
-        questions=_use(in_window, plan.ai_questions, questions_back_on(plan, today.today)),
-        questions_today=_use(on_this_day, plan.ai_questions_per_day, tomorrow),
+        questions=_use(counts.in_window, plan.ai_questions, questions_back_on(plan, today.today)),
+        questions_today=UseJson(
+            used=counts.today, left=allowed.left_today, back_on=allowed.back_on
+        ),
         receipts=_use(receipts, plan.receipts_per_month, next_month(today.today)),
         plans=[_offer(each) for each in PLANS.values()],
     )

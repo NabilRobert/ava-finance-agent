@@ -8,13 +8,14 @@ receipts come back, so the reply can say when.
 """
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import businesses
 from ava.metadata.vocabulary import RefusalReason
+from ava.plans.allowance import QuestionCounts, allowance_today
 from ava.plans.catalog import PLANS, Plan
 from ava.plans.plan_on import PlanToday, plan_on
 from ava.plans.usage import (
@@ -74,16 +75,27 @@ async def plan_that_applies(
     return await plan_on(connection, user_id, now, starts_on)
 
 
+async def question_counts(
+    connection: AsyncConnection, user_id: uuid.UUID, today: PlanToday, starts_on: date
+) -> QuestionCounts:
+    plan = PLANS[today.plan]
+    in_window = await ai_questions_used(connection, user_id, window_start(plan, today), starts_on)
+    midnight = datetime.combine(today.today, time(0), today.zone)
+    return QuestionCounts(
+        in_window, await ai_questions_used(connection, user_id, midnight, starts_on)
+    )
+
+
 async def admit_ai_question(
     connection: AsyncConnection, user_id: uuid.UUID, today: PlanToday, starts_on: date
 ) -> None:
-    """Refuses a question a model would answer once the plan's questions are used."""
-    plan = PLANS[today.plan]
+    """Refuses a question a model would answer once today's allowance is used
+    (plans/allowance.py), with the day more come back."""
     await take_turn(connection, user_id)
-    used = await ai_questions_used(connection, user_id, window_start(plan, today), starts_on)
-    if used >= plan.ai_questions:
-        back_on = questions_back_on(plan, today.today)
-        raise RefusedError(RefusalReason.QUESTION_LIMIT, back_on)
+    counts = await question_counts(connection, user_id, today, starts_on)
+    allowed = allowance_today(PLANS[today.plan], counts, today.today)
+    if allowed.left_today <= 0:
+        raise RefusedError(allowed.refusal, allowed.back_on)
 
 
 async def admit_receipt(
