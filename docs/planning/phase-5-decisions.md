@@ -5652,3 +5652,25 @@ people see. Ava keeps and checks everything (D132-D134). The flow is in
   later paid period and the 3 days. Ava is asked to send it instead.
 - Showing a proof inside the page: a new tab with Ava's headers is as safe and needs no viewer.
 - Search on the page: Ava searches every request, not just the page shown.
+
+## D140: Telegram takes no payment for a plan (settled 2026-12-28)
+
+**What.** The Telegram bot keeps no proof and takes no code, and names no price, amount, code
+or bank detail. Both go through the web's Paket page or WhatsApp. "paket" still shows the plan
+and what is left. The flow is in `docs/guide/plan-chats.md`.
+
+**Why.** Telegram's bot terms (6.2) allow only its own Stars for a digital service.
+
+**Decided.**
+- **One answer** to a code or to "sudah transfer", in words or under a photo. It names WhatsApp
+  only when this account has one connected, as a new WhatsApp chat would be another account.
+- **After a code the answer also says how to write a spending,** as a parcel's price can look
+  like a code.
+- **The admin's reason isn't in Telegram's message.** It is free text and may name an amount;
+  the Paket page shows it.
+- **Nobody is asked "is this the proof?" there,** so the buttons, the album memory and the
+  bank's PDF went too.
+
+**Considered and rejected.**
+- Taking the proof but not the code: it is still part of a payment.
+- Telegram Stars: Telegram keeps a share, and the price would differ from the web's.

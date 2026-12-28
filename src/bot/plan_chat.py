@@ -1,8 +1,10 @@
-"""What a message about a plan is answered with, for both chats (D129, D132 to D134).
+"""What a message about a plan is answered with (D129, D132 to D134).
 
-Telegram (plan_messages.py) and WhatsApp (whatsapp/plan_messages.py) only bring the message
-and send the lines. Everything here answers None when the message isn't about a plan after
-all, or while plans are off, and the caller then treats it as on any other day.
+WhatsApp (whatsapp/plan_messages.py) takes the code and the proof with it. Telegram takes no
+payment (D140), so plan_messages.py uses only the plan's status and the look at an open
+request, with a next step of its own. Everything here answers None when the message isn't
+about a plan after all, or while plans are off, and the caller then treats it as on any
+other day.
 
 1. A code ("PAKET 48213") is tried before anything else reads the message, so it can't
    become an entry or the answer to an older question.
@@ -10,6 +12,7 @@ all, or while plans are off, and the caller then treats it as on any other day.
    question for the model. So an amount waiting for its name can still be named "paket".
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
@@ -58,7 +61,7 @@ class PlanChat:
 
 async def reply_to_code(chat: PlanChat, text: str) -> list[str] | None:
     """The answer to a code; None when the message holds none, or plans are off."""
-    code = read_plan_code(text) or await _own_bare_code(chat, text)
+    code = read_plan_code(text) or await own_bare_code(chat, text)
     if code is None:
         return None
     try:
@@ -76,7 +79,7 @@ async def reply_to_code(chat: PlanChat, text: str) -> list[str] | None:
     return [line.format(day=chat.day(done["active_until"]))]
 
 
-async def _own_bare_code(chat: PlanChat, text: str) -> str | None:
+async def own_bare_code(chat: PlanChat, text: str) -> str | None:
     """Digits alone count only when they are the person's own waiting code; any other
     number is an amount, as always."""
     code = read_bare_code(text)
@@ -130,7 +133,26 @@ async def is_plans_on(chat: PlanChat) -> bool:
         return False
 
 
-async def plan_status(chat: PlanChat) -> list[str] | None:
+type NextStep = Callable[[PlanChat, PlanRequestJson], list[str]]
+
+
+def next_step(chat: PlanChat, request: PlanRequestJson) -> list[str]:
+    """What an open request waits for. An approval's lines are the same as its notice, so a
+    WhatsApp reply that carries both says them once (due_notices.without_repeats)."""
+    lines = chat.lines
+    if request["state"] == "proof_sent":
+        return [lines.checking]
+    if request["state"] == "rejected":
+        return [rejected_text(chat.language, request["reject_reason"] or "")]
+    if request["state"] == "approved" and request["code"] is not None:
+        return approved_lines(
+            chat.language, request["code"], request["starts_by"], request["active_until"]
+        )
+    amount = money(request["amount_minor"], request["currency"])
+    return [lines.to_pay.format(months=request["months"], amount=amount, web=chat.web_word)]
+
+
+async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] | None:
     """The plan, its end, what is left and what to do next; None while plans are off."""
     plan = await chat.payments.plan(chat.user_id)
     mine = await chat.payments.mine(chat.user_id)
@@ -140,7 +162,7 @@ async def plan_status(chat: PlanChat) -> list[str] | None:
     request = mine["request"]
     if request is None or request["state"] not in OPEN_STATES:
         return [f"{first}\n\n{_way_to_pribadi(chat, plan, mine)}"]
-    return [first, *_next_step(chat, request)]
+    return [first, *step(chat, request)]
 
 
 def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
@@ -171,22 +193,6 @@ def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> 
         return chat.lines.needs_email.format(web=chat.web_word)
     line = chat.lines.to_sign_up if plan["plan"] == "gratis" else chat.lines.to_renew
     return line.format(web=chat.web_word)
-
-
-def _next_step(chat: PlanChat, request: PlanRequestJson) -> list[str]:
-    """What an open request waits for. An approval's lines are the same as its notice, so a
-    WhatsApp reply that carries both says them once (due_notices.without_repeats)."""
-    lines = chat.lines
-    if request["state"] == "proof_sent":
-        return [lines.checking]
-    if request["state"] == "rejected":
-        return [rejected_text(chat.language, request["reject_reason"] or "")]
-    if request["state"] == "approved" and request["code"] is not None:
-        return approved_lines(
-            chat.language, request["code"], request["starts_by"], request["active_until"]
-        )
-    amount = money(request["amount_minor"], request["currency"])
-    return [lines.to_pay.format(months=request["months"], amount=amount, web=chat.web_word)]
 
 
 def plan_notice(notice: PlanNoticeJson, language: Language) -> list[str]:

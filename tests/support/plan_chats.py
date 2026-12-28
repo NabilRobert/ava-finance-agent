@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from ava.content.chat_tables import chat_messages
 from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.tables import entry_drafts
+from ava.payments.activation import activate
 from ava.payments.decisions import approve, reject
 from ava.payments.requests import PlanRequest
 
@@ -38,6 +39,12 @@ class PayingPerson:
         code = (await approved(self.databases, self.payer, datetime.now(UTC))).code
         assert code is not None
         return code
+
+    async def is_on(self) -> None:
+        """Paid, approved and switched on with the web's button."""
+        await self.is_approved()
+        async with self.databases.app.begin() as connection:
+            await activate(connection, self.payer.user_id, None, datetime.now(UTC), STARTS_ON)
 
     async def is_rejected(self) -> None:
         await self.has_email()

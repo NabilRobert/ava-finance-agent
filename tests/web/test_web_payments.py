@@ -2,7 +2,7 @@
 the admin lists and decides payments; the list keeps Ava's no-store, as it holds the bank
 details; a proof opens with a receipt's safe headers; and the list works while plans are
 off, so the bank details can be checked before launch. The account is part P's made-up
-sample. After Setujui or Tolak the payer hears it on Telegram once, in the chats' words."""
+sample. After Setujui or Tolak the payer hears it on Telegram once, with no code or reason."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ava.payments.setup import PaymentsSetup
 from ava_client.payments import DecisionJson, PlanRequestJson
-from bot.plan_lines import approved_text, rejected_text
+from bot.telegram_plan_lines import approved_text, rejected_text
 from web.routes.payments import told_text
 
 from ..conftest import Databases
@@ -166,7 +166,7 @@ async def test_the_admin_checks_the_bank_details_while_plans_are_off(
     assert (listed.json()["items"], listed.json()["pay_to"]["number"]) == ([], FAKE_NUMBER)
 
 
-async def test_setujui_tells_the_payer_on_telegram_with_the_code_once(
+async def test_setujui_tells_the_payer_on_telegram_once_and_never_the_code(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with desk(databases, tmp_path) as payments:
@@ -179,17 +179,18 @@ async def test_setujui_tells_the_payer_on_telegram_with_the_code_once(
     [(told_to, text)] = payments.console.told
     assert told_to == TELEGRAM_ID
     days = (str(approved["starts_by"]), str(approved["active_until"]))
-    assert text == approved_text("id", str(code), *days)
+    assert text == approved_text("id", *days)
+    assert str(code) not in text
     assert again.status_code == 200  # Ava answers it again, naming nobody to tell
 
 
-async def test_tolak_tells_the_payer_the_admins_reason_on_telegram(
+async def test_tolak_tells_the_payer_on_telegram_to_see_why_on_the_web(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with desk(databases, tmp_path) as payments:
         await payments.send_proof()
         await payments.decide("reject", {"reason": "Jumlahnya kurang"})
-    assert payments.console.told == [(TELEGRAM_ID, rejected_text("id", "Jumlahnya kurang"))]
+    assert payments.console.told == [(TELEGRAM_ID, rejected_text("id"))]
 
 
 async def test_batalkan_and_dikembalikan_tell_nobody_on_telegram(

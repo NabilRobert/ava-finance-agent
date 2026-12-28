@@ -45,8 +45,8 @@ flowchart LR
    - **Batalkan** (approved or active): takes the approval back;
    - **Dikembalikan** (once): only a note that money was sent back.
 5. **Telling the person.** After Setujui or Tolak, `src/web/routes/payments.py: _decided`
-   sends a Telegram person the chats' own words (`bot/plan_lines.py`: the code's message, or
-   the reason) in their language. Ava names nobody when there's nothing new, so a second
+   tells a Telegram person in their language what happened and to open the Paket page
+   (`bot/telegram_plan_lines.py`), never the code or the reason (D140). Ava names nobody when there's nothing new, so a second
    Setujui tells no one twice. Someone on WhatsApp hears it with their next reply. The
    answer the page gets has the code blanked (`without_code`, bug 176): only the person sees
    it.

@@ -1,9 +1,12 @@
-"""What both chats say about a plan (D129, D132 to D134), in Indonesian, English and Japanese.
+"""What the chats say about a plan (D129, D132 to D134), in Indonesian, English and Japanese.
 
-Plain text on purpose: the web back end sends the approval on Telegram as it is, and
-WhatsApp sends the same words. The bank details are never in a message; they are on the
-web's Paket page only. `{web}` is the word that brings the sign-in link: "/web" on
-Telegram, "web" on WhatsApp. `{day}` is a date written out.
+The code's and the proof's answers are WhatsApp's alone: Telegram takes no payment, and its
+own words for one are in bot/telegram_plan_lines.py (D140). The plan, what is left and the way
+to sign up are both chats'.
+
+Plain text on purpose, so the words are the same in both. The bank details are never in a
+message; they are on the web's Paket page only. `{web}` is the word that brings the sign-in
+link: "/web" on Telegram, "web" on WhatsApp. `{day}` is a date written out.
 """
 
 from dataclasses import dataclass
@@ -30,9 +33,7 @@ class PlanLines:
     # A proof
     proof_kept: str
     proof_question: str
-    proof_yes: str  # Telegram's two buttons
-    proof_no: str
-    proof_answer: str  # WhatsApp's words for them, after the question
+    proof_answer: str  # after the question
     question_gone: str
     send_photo: str
     too_many_proofs: str
@@ -78,8 +79,6 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         proof_kept="Bukti pembayaranmu sudah diterima dan akan dicek, biasanya 1-2 hari kerja. "
         "Kirim “paket” kapan saja untuk melihat statusnya.",
         proof_question="Ini bukti pembayaran paketmu?",
-        proof_yes="Ya, ini buktinya",
-        proof_no="Bukan",
         proof_answer="Balas *ya* atau *bukan*.",
         question_gone="Pertanyaan ini sudah lewat. Kirim fotonya sekali lagi, ya.",
         send_photo="Terima kasih! Sekarang kirim foto bukti transfernya ke sini.",
@@ -124,14 +123,12 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         no_code="No code is waiting on this account. A code only works on the account that "
         "signed up for the plan; send “plan” to see where yours is. If you meant a spending, "
         "write for example “beli paket 48.500”.",
-        too_many_codes="Too many codes tried. Try again in an hour, or press Activate on the "
+        too_many_codes="Too many codes tried. Try again in an hour, or press Start now on the "
         "web's Plan page ({web}).",
         code_failed="The code couldn't be checked. Send it again in a moment.",
         proof_kept="Your proof of payment has arrived and will be checked, usually within 1-2 "
         "working days. Send “plan” any time to see where it is.",
         proof_question="Is this the proof of payment for your plan?",
-        proof_yes="Yes, it is",
-        proof_no="No",
         proof_answer="Reply *yes* or *no*.",
         question_gone="This question has passed. Please send the photo once more.",
         send_photo="Thank you! Now send a photo of the transfer's proof here.",
@@ -185,8 +182,6 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         proof_kept="お支払いの証明を受け取りました。通常1〜2営業日で確認します。"
         "「プラン」と送ると、いつでも状況を確認できます。",
         proof_question="これはプランのお支払いの証明ですか？",
-        proof_yes="はい、そうです",
-        proof_no="いいえ",
         proof_answer="*はい* か *いいえ* で答えてください。",
         question_gone="この質問は期限切れです。写真をもう一度送ってください。",
         send_photo="ありがとうございます！振込の証明の写真をここに送ってください。",
@@ -228,20 +223,12 @@ def code_message(code: str) -> str:
     return CODE_MESSAGE.format(code=code)
 
 
-def approved_text(
-    language: Language, code: str, starts_by: str | None, active_until: str | None
-) -> str:
-    """What the web back end sends on Telegram when the admin approves: the request's code
-    and its two ISO days."""
-    return "\n\n".join(approved_lines(language, code, starts_by, active_until))
-
-
 def approved_lines(
     language: Language, code: str, starts_by: str | None, active_until: str | None
 ) -> list[str]:
-    """As WhatsApp sends them: a message each, so the code's copies alone. The last says the
-    plan needs no code to go on, so nobody fears losing what they paid for. An approved
-    request always has both days; a None leaves that line out."""
+    """The approval, a message each, so the code's copies alone. The last says the plan needs
+    no code to go on, so nobody fears losing what they paid for. An approved request always
+    has both ISO days; a None leaves that line out."""
     lines = PLAN_LINES[language]
     texts = [lines.approved, code_message(code)]
     if starts_by is not None and active_until is not None:
@@ -259,5 +246,4 @@ def written_day(iso_day: str | None, language: Language) -> str:
 
 
 def rejected_text(language: Language, reason: str) -> str:
-    """What the web back end sends on Telegram when the admin turns a proof down."""
     return PLAN_LINES[language].rejected.format(reason=reason)

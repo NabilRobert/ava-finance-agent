@@ -18,7 +18,6 @@ from bot.agreement import AgreementPrompt, show_agreement
 from bot.known_kinds import KnownKinds
 from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
-from bot.proof_memory import ProofMemory
 from bot.setup import offer_setup
 from bot.waiting_photos import WaitingPhotos
 
@@ -39,8 +38,6 @@ class BotContext:
     # Assets (bot/assets.py): a message waiting for "spending or holding?", by a short token,
     # and the holdings a draft may update when several share its name, by draft id.
     waiting_texts: dict[str, str] = field(default_factory=dict[str, str])
-    # Photos asked about ("is this the proof?") and albums known to be one (D133).
-    proofs: ProofMemory = field(default_factory=ProofMemory)
     assets_open: bool = False  # /aset switches assets on only once they open (BOT_ASSETS_OPEN)
     holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # A draft's own categories as its 🏷️ buttons list them, by draft id (D60).

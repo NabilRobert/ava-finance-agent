@@ -1,4 +1,5 @@
-""" "paket" on Telegram (D134): the plan, what is left, and the next step for every state."""
+""" "paket" on Telegram (D134): the plan, what is left, and how to sign up or renew. The
+steps of a payment are in test_plan_payments.py."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -7,12 +8,11 @@ import pytest
 
 from ava_client.payments import PlanJson
 from bot.plan_chat import what_is_left
-from bot.plan_lines import PLAN_LINES, approved_text
+from bot.plan_lines import PLAN_LINES
 
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
-from ..support.payments import FAKE_NAME, FAKE_NUMBER
-from ..support.plan_chats import REASON, PayingPerson
+from ..support.plan_chats import PayingPerson
 
 EN = PLAN_LINES["en"]
 
@@ -44,7 +44,7 @@ async def test_it_names_the_plan_and_what_is_left(talk: Conversation) -> None:
 async def test_once_paid_it_says_until_when_and_how_to_renew(
     talk: Conversation, person: PayingPerson
 ) -> None:
-    await talk.person.say(f"PAKET {await person.is_approved()}")
+    await person.is_on()
     said = await _asks(talk)
     assert said.startswith(EN.on_paid.partition("{day}")[0])
     assert "300 AI questions and" in said
@@ -53,35 +53,6 @@ async def test_once_paid_it_says_until_when_and_how_to_renew(
 
 async def test_without_an_email_it_says_to_add_one_first(talk: Conversation) -> None:
     assert EN.needs_email.format(web="/web") in await _asks(talk)
-
-
-async def test_a_waiting_payment_says_where_the_account_is_and_never_the_account(
-    talk: Conversation, person: PayingPerson
-) -> None:
-    await person.signs_up()
-    said = await _asks(talk)
-    assert "Rp40.000" in said and "“/web”" in said
-    assert FAKE_NUMBER not in said and FAKE_NAME not in said
-
-
-async def test_a_rejection_gives_the_reason(talk: Conversation, person: PayingPerson) -> None:
-    await person.is_rejected()
-    assert REASON in await _asks(talk)
-
-
-async def test_an_approval_gives_the_code_on_its_own(
-    talk: Conversation, person: PayingPerson
-) -> None:
-    code = await person.is_approved()
-    await _asks(talk)
-    assert f"PAKET {code}" in talk.seen()
-
-
-async def test_saying_it_was_paid_asks_for_the_photo(
-    talk: Conversation, person: PayingPerson
-) -> None:
-    await person.signs_up()
-    assert await _asks(talk, "sudah transfer") == EN.send_photo
 
 
 async def test_saying_a_bill_was_paid_stays_an_entry(
@@ -115,11 +86,3 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
     }
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)
-
-
-def test_an_approval_says_the_plan_runs_without_the_code_and_until_when() -> None:
-    text = approved_text("en", "48213", "2027-04-10", "2027-05-09")
-    assert text.split("\n\n")[1:] == [
-        "PAKET 48213",
-        "Even without it, your plan runs by itself from 10 April 2027 to 9 May 2027.",
-    ]

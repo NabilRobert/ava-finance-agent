@@ -41,7 +41,7 @@ from bot.holding_deletion import undo_holdings_deletion
 from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
-from bot.plan_messages import plan_help, reply_about_plan, take_as_proof
+from bot.plan_messages import is_about_a_payment, plan_help, reply_about_plan
 from bot.report_lines import question_too_long, report_lines_for
 from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.typed_waits import end_typed_wait
@@ -168,7 +168,7 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     if not message.photo:
         return
     file_id = message.photo[-1].file_id  # the largest size
-    if await take_as_proof(message, context, user_id, file_id):  # a plan's payment (D133)
+    if await is_about_a_payment(message, context, user_id):  # not paid for here (D140)
         return
     if not message.caption:
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)

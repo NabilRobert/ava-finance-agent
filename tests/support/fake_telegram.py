@@ -96,7 +96,6 @@ class Person:
         text: str | None = None,
         photo: list[PhotoSize] | None = None,
         caption: str | None = None,
-        album: str | None = None,
         document: Document | None = None,
     ) -> Message:
         self._update_id += 1
@@ -108,7 +107,6 @@ class Person:
             text=text,
             photo=photo,
             caption=caption,
-            media_group_id=album,
             document=document,
         )
 
@@ -122,19 +120,12 @@ class Person:
     async def say(self, text: str) -> None:
         await self._feed(message=self._message(text=text))
 
-    async def send_photo(
-        self, caption: str | None, file_id: str = "photo-1", album: str | None = None
-    ) -> None:
-        """`album`: the photos sent together share one, and come as a message each."""
+    async def send_photo(self, caption: str | None, file_id: str = "photo-1") -> None:
         photo = [PhotoSize(file_id=file_id, file_unique_id="p1", width=800, height=600)]
-        await self._feed(message=self._message(photo=photo, caption=caption, album=album))
+        await self._feed(message=self._message(photo=photo, caption=caption))
 
-    async def send_file(
-        self, mime_type: str, caption: str | None = None, file_size: int = 1000
-    ) -> None:
-        document = Document(
-            file_id="file-1", file_unique_id="f1", mime_type=mime_type, file_size=file_size
-        )
+    async def send_file(self, mime_type: str, caption: str | None = None) -> None:
+        document = Document(file_id="file-1", file_unique_id="f1", mime_type=mime_type)
         await self._feed(message=self._message(caption=caption, document=document))
 
     async def tap(self, data: str) -> None:

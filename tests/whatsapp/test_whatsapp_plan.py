@@ -1,8 +1,7 @@
-"""A plan on WhatsApp (D133, D134): the code, "paket", and the photo of a proof, by the same
-rules as Telegram (tests/bot/test_plan_*.py), with typed answers for its buttons."""
+"""A plan on WhatsApp (D133, D134): the code, "paket", and the photo of a proof, with typed
+answers to "is this the proof?". Telegram takes no payment (D140)."""
 
 from collections.abc import AsyncGenerator
-from dataclasses import dataclass
 
 import pytest
 
@@ -11,35 +10,14 @@ from bot.plan_lines import PLAN_LINES
 from whatsapp import plan_state
 
 from ..conftest import Databases
-from ..support.ava_client import jpeg
 from ..support.plan_chats import PayingPerson, another_code
-from ..support.whatsapp_fixtures import WahaEvent, photo_event
 from ..support.whatsapp_people import connected_person
-from ..support.whatsapp_talk import Talk, talk
+from ..support.whatsapp_plan import PAID, PlanTalk
+from ..support.whatsapp_talk import talk
 
 ID = PLAN_LINES["id"]
 ACTIVE = ID.active.partition("{day}")[0]
-PAID = "sudah transfer"
 QUESTION = f"{ID.proof_question}\n{ID.proof_answer}"
-
-
-@dataclass
-class PlanTalk:
-    chat: Talk
-    lid: str
-    person: PayingPerson
-
-    async def say(self, text: str) -> list[str]:
-        return await self.chat.say(self.lid, text)
-
-    async def photo(self, caption: str = "", later: int = 0) -> list[str]:
-        """A photo unlike the last one, sent `later` seconds after now."""
-        self.chat.waha.photo = jpeg(400 + len(self.chat.waha.requests), 300)
-        event: WahaEvent = photo_event(self.lid, caption, "image/jpeg")
-        sent_at = event["payload"]["timestamp"]
-        assert isinstance(sent_at, int)
-        event["payload"]["timestamp"] = sent_at + later
-        return await self.chat.send(event)
 
 
 @pytest.fixture

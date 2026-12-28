@@ -8,11 +8,11 @@ POST /api/admin/payments/{request_id}/undo                Batalkan
 POST /api/admin/payments/{request_id}/returned            Dikembalikan: only a note
 
 Ava does the work and the checks (src/ava/api/payments_admin.py). After Setujui or Tolak the
-web tells a Telegram person at once, in their language, with the chats' own words
-(bot/plan_lines.py), as Freeze does; Ava names nobody when there is nothing new to tell, so a
-second Setujui tells no one twice. Someone on WhatsApp hears it with their next reply. The
-code is the person's own (bugs 170, 176): the web reads it for that message, then blanks it
-in the answer the admin's browser gets.
+web tells a Telegram person at once, in their language, to open the Paket page
+(bot/telegram_plan_lines.py), as Freeze does. Ava names nobody when there is nothing new to
+tell, so a second Setujui tells no one twice. Someone on WhatsApp hears it with their next
+reply. The code is the person's own (bugs 170, 176) and never goes to Telegram (D140): the
+web blanks it in the answer the admin's browser gets.
 
 These routes work while plans are off, so the admin can check the bank details people will
 see before anyone can pay. The list holds them, so Ava's no-store reaches the browser; the
@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 from ava.agreement.chat_notice import language_of
 from ava.api.payments_models import PaymentFilters
 from ava_client.payments import DecisionJson
-from bot.plan_lines import approved_text, rejected_text
+from bot.telegram_plan_lines import approved_text, rejected_text
 from web.routes.business import admin_headers
 from web.routes.plan import with_ava_cache_control
 from web.routes.receipts import PASSED_HEADERS as FILE_HEADERS
@@ -56,13 +56,9 @@ def told_text(action: Action, decided: DecisionJson) -> str | None:
     """What the person reads after this action; None when it tells them nothing. Only
     Setujui and Tolak tell, whoever Ava names: a second guard, as Ava names nobody else."""
     request, language = decided["request"], language_of(decided["language"])
-    if action == "approve" and request["code"] is not None:
-        return approved_text(
-            language, request["code"], request["starts_by"], request["active_until"]
-        )
-    if action == "reject" and request["reject_reason"] is not None:
-        return rejected_text(language, request["reject_reason"])
-    return None
+    if action == "approve":
+        return approved_text(language, request["starts_by"], request["active_until"])
+    return rejected_text(language) if action == "reject" else None
 
 
 def without_code(decided: DecisionJson) -> DecisionJson:
