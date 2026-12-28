@@ -1,6 +1,7 @@
 """Turning plans off and on again on the server (docs/deploy.md, "Plans"): emptying
 AVA_PLANS_START_ON switches every limit off, and putting the same day back leaves the free
-month, the paid days and what was counted exactly as they were (bug 173's rule)."""
+month, the paid days and what was counted before exactly as they were (bug 173's rule).
+Receipts sent while it was empty would count once it is back (bug 175, accepted)."""
 
 import uuid
 from dataclasses import dataclass

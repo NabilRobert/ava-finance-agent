@@ -11,7 +11,10 @@ start-up (`src/ava/plans/start_date.py`).
 
 Once the day has passed, it never changes. To turn plans off, empty it; to turn them on
 again, put the same day back. A later day would give everyone a new free month on top of
-days already paid (bug 173), so any paid days that fell in the gap are given back by hand.
+days already paid (bug 173), so any paid days that fell in the gap are given back by hand. Receipts
+sent while the day was empty still count toward that month once it is back, since they are
+counted from stored receipts; questions asked then don't, since only questions asked under a
+plan are marked (bug 175, left as it is).
 
 Someone who buys Pribadi mid-month keeps the AI questions they asked on Gratis earlier that
 month: they count toward the 300. That's at most 3 a day, so it's left as it is.

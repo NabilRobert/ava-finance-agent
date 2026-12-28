@@ -530,7 +530,9 @@ on the admin page's Pembayaran section.
 
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that
-swallows days already paid, so paid days that fell in the gap are given back by hand.
+swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while
+the day was empty still count toward that month once it is back; questions asked then
+don't (bug 175, left as it is: the off switch is for emergencies).
 Restart both after a change: `docker compose -f compose.prod.yaml up -d --no-deps ava web`.
 
 ## When something is wrong

@@ -5457,6 +5457,10 @@ table, `src/ava/plans/catalog.py`, which the API, the pages and the chats read.
 
 - **One start day.** `AVA_PLANS_START_ON`, unset by default. Unset, or a day to come, the
   old limits apply and the plan routes answer 404, so this ships before launch unseen.
+  Blank counts as unset; a mistyped date stops start-up. Once the day has passed it never
+  changes (bug 173): empty it to turn plans off, put the same day back to turn them on, and
+  give back by hand paid days that fell in the gap. Receipts sent in the gap still count
+  for that month and questions don't (bug 175, accepted: the off switch is for emergencies).
 - **Worked out, never switched.** `plan_on` reads `paid_periods`, the free month and the
   grace for the person's own day. Nothing runs at midnight to change a plan.
 - **The free month** is for everyone who joined before the start: a month from it, read from
