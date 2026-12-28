@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
+from ava.bell.retention import forget_old_notices
 from ava.database.engines import make_engine
 from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.owners import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
@@ -109,6 +110,7 @@ class PurgeRun:
 
     rows: PurgeResult
     proof_files: int  # payment proofs past their year, and files no row claims (D133)
+    bell_notices: int  # the bell's old notices (D142, bell/retention.py)
 
 
 async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> PurgeRun:
@@ -121,11 +123,12 @@ async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> Purg
         rows = await purge_expired(engine, now)
         proof_files = await purge_proofs(engine, FileStore(settings.files_dir), now)
         async with engine.begin() as connection:
+            bell_notices = await forget_old_notices(connection, now)
             await rebuild_shared_words(connection, now)
         async with engine.connect() as connection:
             for text in await budget_alerts(connection, settings.monthly_budget_usd, now):
                 sender.send(text)
-        return PurgeRun(rows, proof_files)
+        return PurgeRun(rows, proof_files, bell_notices)
     finally:
         await engine.dispose()
 

@@ -6,6 +6,9 @@ finished sentence, so the web can say it in Indonesian, English or Japanese, wha
 person's language is when they read it. It names a person but holds no entry, like
 `payment_requests`, so it has no row security; it goes with its person (the foreign key
 cascades).
+
+`bell_marks`: how far each person has seen the bell, one row per person, made the first
+time they open it. No row: they never opened it, and their bell starts when they joined.
 """
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, String, Table, Uuid, text
@@ -40,4 +43,12 @@ person_notices = Table(
         unique=True,
         postgresql_where=text("once_key IS NOT NULL"),
     ),
+)
+
+bell_marks = Table(
+    "bell_marks",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
+    # The newest item the panel showed them; announcements up to it count as read.
+    Column("seen_through", DateTime(timezone=True), nullable=False),
 )

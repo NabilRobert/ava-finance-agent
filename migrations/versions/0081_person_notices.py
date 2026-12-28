@@ -4,7 +4,8 @@
 with, never a finished sentence, so the web says it in the reader's language. A partial
 unique index keeps a caller's `once_key` once per person, so a retried job or a restart adds
 nothing twice. Rows go with their person (the foreign key cascades). They name a person but
-hold no entry, like `payment_requests`, so they have no row security.
+hold no entry, like `payment_requests`, so they have no row security. `bell_marks` keeps how
+far each person has seen the bell, one row per person, also gone with them.
 
 Yosan's announcements join this migration in a later commit, before it is released.
 
@@ -54,8 +55,19 @@ def upgrade() -> None:
         unique=True,
         postgresql_where=sa.text("once_key IS NOT NULL"),
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE ON person_notices TO ava_app")
+    op.create_table(
+        "bell_marks",
+        sa.Column(
+            "user_id",
+            sa.Uuid(),
+            sa.ForeignKey("users.user_id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column("seen_through", sa.DateTime(timezone=True), nullable=False),
+    )
+    op.execute("GRANT SELECT, INSERT, UPDATE ON person_notices, bell_marks TO ava_app")
 
 
 def downgrade() -> None:
+    op.drop_table("bell_marks")
     op.drop_table("person_notices")
