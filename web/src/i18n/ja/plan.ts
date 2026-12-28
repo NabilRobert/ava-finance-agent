@@ -65,7 +65,7 @@ export default {
     },
     steps: {
       transfer: '下の口座に {amount} を振り込んでください。',
-      proof: '振込の控えの写真を WhatsApp か Telegram で Yosan に送るか、ここでアップロードしてください。',
+      proof: '振込の控えの写真をここでアップロードするか、WhatsApp で Yosan に送ってください。',
       check: 'Yosan が 1〜2 営業日以内に支払いを確認します。',
       code: 'コードがこことチャットに届きます。Yosan に送ると Pribadi が始まります。',
     },
@@ -113,13 +113,11 @@ export default {
     },
     approved: {
       title: '支払いが承認されました',
-      copyThis: 'このメッセージをコピーして、WhatsApp か Telegram で Yosan に送ってください：',
+      copyThis: 'または、このメッセージを WhatsApp で Yosan に送ってください：',
       copy: 'メッセージをコピー',
       copied: 'コピーしました',
       byHand: 'または WhatsApp で {number} に {message} を送ってください。',
       openWhatsApp: 'WhatsApp を開く',
-      openTelegram: 'Telegram を開く',
-      or: 'または、ここですぐに始められます：',
       activate: '今すぐ始める',
       activating: '開始中…',
       startsBy: '送らなくても、Pribadi は {date} に自動で始まります。',

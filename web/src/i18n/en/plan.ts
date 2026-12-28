@@ -68,7 +68,7 @@ export default {
     },
     steps: {
       transfer: 'Transfer {amount} to the account below.',
-      proof: 'Send Yosan a photo of the receipt on WhatsApp or Telegram, or upload it here.',
+      proof: 'Upload a photo of the receipt here, or send it to Yosan on WhatsApp.',
       check: 'Yosan checks your payment within 1-2 working days.',
       code: 'You get a code here and in the chat. Send it to Yosan to start Pribadi.',
     },
@@ -116,13 +116,11 @@ export default {
     },
     approved: {
       title: 'Payment approved',
-      copyThis: 'Copy this message, then send it to Yosan on WhatsApp or Telegram:',
+      copyThis: 'Or send Yosan this message on WhatsApp:',
       copy: 'Copy the message',
       copied: 'Copied',
       byHand: 'Or send {message} to {number} on WhatsApp.',
       openWhatsApp: 'Open WhatsApp',
-      openTelegram: 'Open Telegram',
-      or: 'Or start it right here:',
       activate: 'Start now',
       activating: 'Starting…',
       startsBy: 'If you don’t send it, Pribadi starts by itself on {date}.',

@@ -67,7 +67,7 @@ export default {
     },
     steps: {
       transfer: 'Transfer {amount} ke rekening di bawah.',
-      proof: 'Kirim foto bukti bayar ke Yosan di WhatsApp atau Telegram, atau unggah di sini.',
+      proof: 'Unggah foto bukti bayar di sini, atau kirim ke Yosan di WhatsApp.',
       check: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja.',
       code: 'Kamu dapat kode di sini dan di chat. Kirim ke Yosan untuk mengaktifkan Pribadi.',
     },
@@ -115,13 +115,11 @@ export default {
     },
     approved: {
       title: 'Pembayaran disetujui',
-      copyThis: 'Salin pesan ini, lalu kirim ke Yosan di WhatsApp atau Telegram:',
+      copyThis: 'Atau kirim pesan ini ke Yosan di WhatsApp:',
       copy: 'Salin pesan',
       copied: 'Tersalin',
       byHand: 'Atau kirim {message} ke {number} di WhatsApp.',
       openWhatsApp: 'Buka WhatsApp',
-      openTelegram: 'Buka Telegram',
-      or: 'Atau aktifkan langsung di sini:',
       activate: 'Aktifkan sekarang',
       activating: 'Mengaktifkan…',
       startsBy: 'Kalau tidak dikirim, Pribadi aktif sendiri pada {date}.',

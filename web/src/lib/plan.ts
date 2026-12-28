@@ -59,7 +59,7 @@ export interface PlanRequest {
   currency: string
   state: RequestState
   created_at: string
-  reject_reason: string | null // Arthur's short reason, only while rejected
+  reject_reason: string | null // the admin's short reason, only while rejected
   code: string | null // the 5 digits, only while approved
   starts_by: string | null // the plan starts by itself on this day, once approved
   first_day: string | null // the first paid day; null before approval and after an undo

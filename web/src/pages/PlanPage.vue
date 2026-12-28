@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Paket (D135): the person's plan and what it has used, their request for Pribadi one step at
 // a time, Gratis beside Pribadi with Pribadi's lengths and Daftar (or Perpanjang) right under
-// them, the refund line, and their own payments (Riwayat pembayaran), read again with the rest. It is in the menu only while plans are on
-// (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
+// them, the refund line, and their own payments (Riwayat pembayaran), read again with the
+// rest. It is in the menu only while plans are on (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
 // comes from Ava (lib/planPage.ts), and each action reads it again.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -15,7 +15,7 @@ import { usePlanPage } from '@/lib/planPage'
 import type { Lang } from '@/lib/preferences'
 import { usePhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
-import { readWhatsAppChat } from '@/lib/whatsapp'
+import { readWhatsApp } from '@/lib/whatsapp'
 import PaymentHistory from '@/components/plan/PaymentHistory.vue'
 import PlanCompare from '@/components/plan/PlanCompare.vue'
 import PlanRequestStep from '@/components/plan/PlanRequestStep.vue'
@@ -63,10 +63,13 @@ watch(isOff, (off) => {
 
 onMounted(async () => {
   void page.load()
+  // The code goes in on WhatsApp only (D140: Telegram takes no payment), so the chat is
+  // offered only to someone whose WhatsApp is connected; anyone else has Aktifkan.
   try {
-    whatsAppChat.value = (await readWhatsAppChat()).chat_link
+    const whatsApp = await readWhatsApp()
+    whatsAppChat.value = whatsApp.connected_at ? whatsApp.chat_link : null
   } catch {
-    whatsAppChat.value = null // the code card offers Telegram and Aktifkan without it
+    whatsAppChat.value = null
   }
 })
 </script>
@@ -87,7 +90,6 @@ onMounted(async () => {
         :problems="problems"
         :can-retry-proof="unsentProof !== null"
         :whats-app-chat="whatsAppChat"
-        :bot-username="session.me?.bot_username ?? null"
         :site-key="emailSiteKeyOf(session.me)"
         :is-phone="isPhone"
         @send="page.send"

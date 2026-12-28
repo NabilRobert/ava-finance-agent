@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The approved step's code (D135): "Salin pesan ini, lalu kirim ke Yosan di WhatsApp atau
-// Telegram:" over "PAKET 12345", and Salin copies the whole message, not only the digits.
-// WhatsApp opens with the message typed in (WhatsAppCodeCard, with a QR on a computer);
-// Telegram opens Yosan's chat, where it is pasted. Aktifkan starts the plan right here, and
-// without either the plan starts by itself on `startsBy`. Either chat link is left out while
-// Yosan has no number or bot for it.
+// The approved step (D135): Aktifkan starts the plan right here, and without it the plan
+// starts by itself on `startsBy`. For someone whose WhatsApp is connected, the code comes
+// next as a message to send: "PAKET 12345", where Salin copies the whole message, and
+// WhatsApp opens with it typed in (WhatsAppCodeCard, with a QR on a computer). Telegram takes
+// no payment (D140), so it has no button here. Telegram's own messages name "Aktifkan
+// sekarang": the WhatsApp session is told before that label changes.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
@@ -19,8 +19,7 @@ import ProblemNote from '../ui/ProblemNote.vue'
 const props = defineProps<{
   code: string
   startsBy: string | null // the day the plan starts by itself; null: Ava didn't say
-  whatsAppChat: string | null // Yosan's plain wa.me link; null: no WhatsApp number
-  botUsername: string | null // null: no Telegram bot here
+  whatsAppChat: string | null // Yosan's plain wa.me link; null: their WhatsApp isn't connected
   isPhone: boolean
   busy: boolean
   problem: string
@@ -45,28 +44,11 @@ const startsBy = computed(() =>
 
 <template>
   <div class="flex flex-col gap-3.5" data-test="plan-code">
-    <p class="m-0 text-[15px]">{{ $t('plan.approved.copyThis') }}</p>
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sunk p-3.5">
-      <span class="plain-figure text-[26px] select-all" data-test="plan-code-message">{{ message }}</span>
-      <CopyButton :text="message" :label="$t('plan.approved.copy')" :copied-label="$t('plan.approved.copied')" />
-    </div>
-    <WhatsAppCodeCard v-if="whatsApp" :code="whatsApp" :is-phone="isPhone" :steps="whatsAppSteps" :by-hand="byHand" />
-    <a
-      v-if="botUsername"
-      :href="`https://t.me/${botUsername}`"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="btn btn-quiet no-underline"
-      :class="isPhone ? 'w-full' : 'w-fit'"
-      data-test="plan-open-telegram"
-      >{{ $t('plan.approved.openTelegram') }}</a
-    >
-    <div class="flex flex-col gap-2 border-t border-line pt-3.5">
-      <span class="text-sm text-muted">{{ $t('plan.approved.or') }}</span>
+    <div class="flex flex-col gap-2">
       <ProblemNote v-if="problem" :text="problem" />
       <button
         type="button"
-        class="btn btn-quiet"
+        class="btn btn-primary"
         :class="isPhone ? 'w-full' : 'w-fit'"
         :disabled="busy"
         data-test="plan-activate"
@@ -75,6 +57,14 @@ const startsBy = computed(() =>
         <BusyLabel :busy="busy" :label="$t('plan.approved.activate')" :busy-label="$t('plan.approved.activating')" />
       </button>
       <span v-if="startsBy" class="text-[13px] text-muted" data-test="plan-starts-by">{{ startsBy }}</span>
+    </div>
+    <div v-if="whatsApp" class="flex flex-col gap-3.5 border-t border-line pt-3.5" data-test="plan-code-whatsapp">
+      <p class="m-0 text-[15px]">{{ $t('plan.approved.copyThis') }}</p>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sunk p-3.5">
+        <span class="plain-figure text-[26px] select-all" data-test="plan-code-message">{{ message }}</span>
+        <CopyButton :text="message" :label="$t('plan.approved.copy')" :copied-label="$t('plan.approved.copied')" />
+      </div>
+      <WhatsAppCodeCard :code="whatsApp" :is-phone="isPhone" :steps="whatsAppSteps" :by-hand="byHand" />
     </div>
   </div>
 </template>

@@ -46,10 +46,13 @@ flowchart LR
    Batal. Only Ya, kirim sends it to `POST /api/plan/request/proofs`; the web passes the file
    on with `src/ava_client/__init__.py: AvaClient.send_file`. The preview's object URL lives
    in `web/src/lib/filePreview.ts: useFilePreview`, freed on change, send and leaving.
-6. **Approved.** `PlanCodeCard.vue` shows "PAKET 12345" with Salin, which copies the whole
-   message. It also has WhatsApp with the message typed in (`WhatsAppCodeCard.vue`, given
-   its own steps), Telegram, and Aktifkan (`POST /api/plan/request/activation`, always
-   with a null code). Without any of these, the plan starts by itself on `starts_by`.
+6. **Approved.** `PlanCodeCard.vue` puts Aktifkan first (`POST /api/plan/request/activation`,
+   always with a null code). For someone whose WhatsApp is connected (`GET /api/whatsapp`'s
+   `connected_at`), it then shows "PAKET 12345" with Salin, which copies the whole message,
+   and WhatsApp with the message typed in (`WhatsAppCodeCard.vue`, given its own steps).
+   Telegram takes no payment (D140), so there is no Telegram button. Without any of these,
+   the plan starts by itself on `starts_by`. Telegram's messages name the "Aktifkan sekarang"
+   button, so renaming it means telling the WhatsApp session.
    Only someone on Gratis waits for the code (bug 172). Someone who already has Pribadi
    (paid, the free month or the grace) reads that it carries on by itself to the new
    `active_until`, without the code (`PlanRequestStep.vue: carriesOn`).
@@ -80,7 +83,7 @@ flowchart LR
 | Waiting for payment | the steps, where to pay | send a proof, or cancel |
 | Proof sent | "1-2 hari kerja" | another proof, or cancel |
 | Rejected | the admin's reason | a new proof, or cancel |
-| Approved | the code | either chat, or Aktifkan |
+| Approved | Aktifkan, and the code for WhatsApp if it is connected | Aktifkan, or send the code on WhatsApp |
 | Frozen | that they can look and cancel only | cancel, or home |
 | A failed upload | what went wrong | "Kirim lagi" sends the same file again; the request is still on Ava's side |
 

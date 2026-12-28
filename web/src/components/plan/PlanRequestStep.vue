@@ -35,7 +35,6 @@ const props = defineProps<{
   problems: StepProblems
   canRetryProof: boolean
   whatsAppChat: string | null
-  botUsername: string | null
   siteKey: string | null
   isPhone: boolean
 }>()
@@ -114,7 +113,6 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
       :code="request.code"
       :starts-by="carriesOn ? null : request.starts_by"
       :whats-app-chat="whatsAppChat"
-      :bot-username="botUsername"
       :is-phone="isPhone"
       :busy="busy"
       :problem="problems.activate"

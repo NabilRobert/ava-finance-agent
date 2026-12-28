@@ -10,7 +10,7 @@ import type { PlanSummary } from '@/lib/plan'
 import { planFailureMessage } from '@/lib/planPage'
 import { session } from '@/lib/session'
 import { FAKE_PAY_TO, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
-import { ME, NO_PAYMENTS, answering, pageWith } from './planPageMount'
+import { ME, NO_PAYMENTS, answering, mountOptions, pageWith } from './planPageMount'
 
 const NOT_FOUND = 404
 const routerReplace = vi.fn()
@@ -26,6 +26,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  mountOptions.isWhatsAppConnected = true
   vi.restoreAllMocks()
   routerReplace.mockReset()
   session.me = null
@@ -117,12 +118,22 @@ describe('the approved step', () => {
     expect(writeText).toHaveBeenCalledWith('PAKET 12345')
   })
 
-  it('links both chats, the WhatsApp one with the message typed in', async () => {
+  it('offers Aktifkan first, then WhatsApp with the message typed in, and no Telegram', async () => {
     const page = await pageWith(GRATIS, APPROVED)
+    const code = page.get('[data-test=plan-code]').html()
+    expect(code.indexOf('plan-activate')).toBeLessThan(code.indexOf('plan-code-whatsapp'))
     expect(page.get('[data-test=whatsapp-link]').attributes('href')).toBe(
       'https://wa.me/620000000000?text=PAKET%2012345',
     )
-    expect(page.get('[data-test=plan-open-telegram]').attributes('href')).toBe('https://t.me/yosan_demo_bot')
+    expect(page.get('[data-test=plan-code]').text()).not.toContain('Telegram')
+    expect(page.find('a[href^="https://t.me/"]').exists()).toBe(false)
+  })
+
+  it('offers only Aktifkan to someone whose WhatsApp is not connected', async () => {
+    mountOptions.isWhatsAppConnected = false
+    const page = await pageWith(GRATIS, APPROVED)
+    expect(page.find('[data-test=plan-activate]').exists()).toBe(true)
+    expect(page.find('[data-test=plan-code-whatsapp]').exists()).toBe(false)
   })
 
   it('starts the plan with Aktifkan, and says it starts by itself otherwise', async () => {
