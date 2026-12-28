@@ -20,7 +20,7 @@ from ava.payments.admin_list import PaymentItem
 from ava.payments.bank import PayToResponse
 from ava.payments.choices import Choice
 from ava.payments.requests import MAX_PROOFS_PER_TRY, PlanRequest
-from ava.payments.vocabulary import RequestState
+from ava.payments.vocabulary import RequestState, is_code_live
 from ava.plans.catalog import SIGN_UP_MONTHS, PlanName
 
 RejectReason = Annotated[
@@ -158,7 +158,7 @@ class DecisionResponse(BaseModel):
 
 
 def request_response(request: PlanRequest) -> PlanRequestResponse:
-    is_approved = request.state == RequestState.APPROVED
+    is_approved = is_code_live(request.state)
     is_rejected = request.state == RequestState.REJECTED
     used = 0 if is_rejected else request.proofs_in_try  # a new try begins after a rejection
     return PlanRequestResponse(

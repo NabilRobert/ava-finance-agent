@@ -32,6 +32,12 @@ UNPAID_STATES: Final = (
 PAID_STATES: Final = (RequestState.APPROVED, RequestState.ACTIVE)
 
 
+def is_code_live(state: RequestState) -> bool:
+    """Whether the request's code still switches its plan on: approved, not yet active. Only
+    the person may see a live code (bugs 170, 176, 183); a used one is a payment's number."""
+    return state == RequestState.APPROVED
+
+
 class RequestProblem(StrEnum):
     """Why Ava didn't do what was asked. Each has its own way on in the web and the chats."""
 

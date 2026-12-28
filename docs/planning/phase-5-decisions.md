@@ -5754,6 +5754,10 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **A returned payment leaves the sum of the month it was approved in,** also when it is sent
   back later. The CSV keeps its line with the day it went back.
 - **No chat command,** and nothing of it in a log.
+- **A code that still works stays out of the CSV** (bug 183): its cell is empty while the
+  payment is approved and not yet switched on, as the code is the person's own (bugs 170, 176).
+  Once the plan is on, or the account is deleted, the code no longer works and is the line's
+  number (D145).
 
 **Considered and rejected.**
 - Subtracting a return in the month it happened: two months would then be off for one mistake.

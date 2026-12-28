@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
 from ava.payments.requests import request_from, requests_with_days, settle_started
-from ava.payments.vocabulary import RequestState
+from ava.payments.vocabulary import RequestState, is_code_live
 
 type ToldState = Literal["approved", "rejected", "undone", "active"]
 TOLD_STATES: Final = (
@@ -58,7 +58,7 @@ async def owed_plan_notice(
     if row is None:
         return None
     request = request_from(row)
-    is_approved = request.state == RequestState.APPROVED
+    is_approved = is_code_live(request.state)
     return PlanNotice(
         state=cast("ToldState", request.state.value),  # one of TOLD_STATES, by the query
         code=request.code if is_approved else None,

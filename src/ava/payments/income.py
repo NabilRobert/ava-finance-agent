@@ -5,7 +5,9 @@ days were taken back, so it is in neither. One marked as returned stays in the C
 day it was sent back, and leaves the sum of the month it was approved in.
 
 Both answers are made from the same lines, so they can't disagree. The bank details are in
-neither, and nothing here is ever logged.
+neither, and nothing here is ever logged. A code that still works is the person's own, so its
+cell stays empty until the plan is switched on (bug 183); a deleted person's record keeps its
+code, which no longer works.
 """
 
 import csv
@@ -22,7 +24,7 @@ from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.payments.admin_filters import NEWEST_VERSION, admins_day
 from ava.payments.payer_names import shown_payer
-from ava.payments.vocabulary import PAID_STATES
+from ava.payments.vocabulary import PAID_STATES, RequestState, is_code_live
 from ava.plans.catalog import PlanName
 from ava.spreadsheet_text import safe_for_spreadsheets
 
@@ -47,7 +49,7 @@ class IncomeLine:
     """One approved payment."""
 
     approved_at: datetime
-    code: str
+    code: str | None  # None while it still works: it is the person's own (bug 183)
     tag: str | None  # None: the account is deleted
     username: str | None  # None: none, or the agreement they accepted hides it
     display_name: str | None  # None: as for the username
@@ -72,7 +74,7 @@ class MonthIncome:
 async def income_lines(connection: AsyncConnection) -> list[IncomeLine]:
     """Every approved payment, oldest first, also of accounts deleted since (D145)."""
     lines = await _lines_of_people(connection) + await _lines_of_deleted(connection)
-    return sorted(lines, key=lambda line: (line.approved_at, line.code))
+    return sorted(lines, key=lambda line: (line.approved_at, line.code or ""))
 
 
 async def _lines_of_people(connection: AsyncConnection) -> list[IncomeLine]:
@@ -92,7 +94,7 @@ async def _lines_of_people(connection: AsyncConnection) -> list[IncomeLine]:
         lines.append(
             IncomeLine(
                 approved_at=row.decided_at,  # the approval: switching on doesn't change it
-                code=row.code,
+                code=None if is_code_live(RequestState(row.state)) else row.code,
                 tag=payer.tag,
                 username=payer.username,
                 display_name=payer.display_name,
@@ -155,7 +157,7 @@ def income_csv(lines: list[IncomeLine]) -> str:
 def _cells(line: IncomeLine) -> tuple[object, ...]:
     return (
         admins_day(line.approved_at),
-        line.code,
+        line.code or "",
         line.tag or "",
         safe_for_spreadsheets(line.username or ""),
         safe_for_spreadsheets(line.display_name or ""),
