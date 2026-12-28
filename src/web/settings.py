@@ -1,11 +1,12 @@
 """The web back end's settings, from the environment or .env. Secrets never have defaults."""
 
-from datetime import date
 from pathlib import Path
 from typing import Self
 
 from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from ava.plans.start_date import PlansStartOn
 
 # Cloudflare's published Turnstile test secrets (developers.cloudflare.com/turnstile, "Testing"):
 # always pass, always fail, and "token already spent". Fine on a laptop; on the server the
@@ -72,7 +73,7 @@ class WebSettings(BaseSettings):
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
     # The day plans start (D129, D135): from then the menu offers Paket. Ava reads the same
     # setting and decides each person's own day; this side only shows or hides the page.
-    plans_start_on: date | None = Field(
+    plans_start_on: PlansStartOn = Field(
         default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
     )
 

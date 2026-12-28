@@ -6,13 +6,14 @@ The model settings also answer to the shorter names Arthur's .env uses
 
 import base64
 import hashlib
-from datetime import date
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from ava.plans.start_date import PlansStartOn
 
 MASTER_KEY_BYTES = 32
 DEFAULT_WEB_URL = "http://127.0.0.1:8080"  # the web back end on this machine
@@ -65,7 +66,7 @@ class AvaSettings(BaseSettings):
     monthly_budget_usd: float = 10.0
     # The day plans start (D129). Unset, or a day still to come: no plan and no plan limit
     # for anyone, exactly as before plans. So the code can be deployed before launch.
-    plans_start_on: date | None = Field(
+    plans_start_on: PlansStartOn = Field(
         default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
     )
     # The account people pay to (D133), typed on the server by hand: ava/payments/bank.py
