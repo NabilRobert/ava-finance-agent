@@ -60,3 +60,15 @@ describe("a receipt past the month's photos", () => {
     expect(receiptFailureMessage(new ApiError(429, 'receipt_limit'))).not.toContain('{day}')
   })
 })
+
+describe("a refusal for today's budget, which may be Gratis's half (D130)", () => {
+  it('never says the person used up their own questions', async () => {
+    const said = await Promise.all(
+      (['en', 'id', 'ja'] as const).map(
+        async (lang) => (await import(`@/i18n/${lang}/pages.ts`)).default.ask.refusals.daily_limit as string,
+      ),
+    )
+    expect(said.every((words) => words.length > 0)).toBe(true)
+    expect(said.join('\n')).not.toMatch(/your questions|pertanyaanmu|質問の上限/)
+  })
+})

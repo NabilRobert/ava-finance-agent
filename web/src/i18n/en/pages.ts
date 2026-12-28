@@ -134,7 +134,9 @@ const pages: typeof pagesId = {
     refusals: {
       // Yosan's reasons for not answering (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: "that's all the questions for today. Ask again tomorrow; your entries still save.",
-      daily_limit: "that's your questions for today. Ask again tomorrow; your entries still save.",
+      // A person's day, their share, or Gratis's half of today's budget: so it never says
+      // the person used up their own questions (D130).
+      daily_limit: "that's all the questions I can answer for you today. Ask again tomorrow; your entries still save.",
       // The plan's AI questions are used (D129); {day} they come back.
       question_limit:
         "that's all the questions for now: they're back on {day}. Your entries still save, and totals like “this month” still get an answer.",
