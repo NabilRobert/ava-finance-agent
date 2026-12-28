@@ -113,7 +113,10 @@ async def sign_up_for_plan(
         if refusal is not None:
             return refusal
         choice = (body.plan, body.months)
-        opened = await sign_up(connection, user_id, choice, datetime.now(UTC), can_pay)
+        try:
+            opened = await sign_up(connection, user_id, choice, datetime.now(UTC), can_pay)
+        except RefusedError as refused:  # too many sign-ups today
+            return refused_read(refused)
     return request_response(opened)
 
 

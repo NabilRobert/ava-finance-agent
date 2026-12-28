@@ -109,6 +109,8 @@ Every app service reads the same `.env`, so `compose.prod.yaml` blanks the three
 - When an approved plan starts by itself: `periods.py: WAIT_FOR_THE_CODE`.
 - How many proofs fit in one try: `requests.py: MAX_PROOFS_PER_TRY`. How much in a day:
   `PROOF_BYTES_PER_DAY`, beside it.
+- How many sign-ups a person has in 24 hours, cancelled ones included: `SIGN_UPS_PER_DAY`,
+  there too. Cancelling has no limit.
 - How long proofs are kept: `proof_files.py: PROOF_RETENTION`.
 - What the admin's lists hold: `payments/admin_list.py`.
 - A new reason for a refusal: `payments/vocabulary.py: RequestProblem`, then its words on

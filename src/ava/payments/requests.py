@@ -18,7 +18,8 @@ from ava.content.account_tables import account_emails
 from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
-from ava.entries.receipt_room import BYTES_PER_MB
+from ava.entries.receipt_room import BYTES_PER_MB, QUOTA_WINDOW
+from ava.metadata.vocabulary import RefusalReason
 from ava.payments.vocabulary import (
     OPEN_STATES,
     UNPAID_STATES,
@@ -28,11 +29,15 @@ from ava.payments.vocabulary import (
 )
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PLANS, PlanName
+from ava.request.gates import RefusedError
 
 MAX_PROOFS_PER_TRY: Final = 3  # one transfer's photos; counted again after a rejection
 # Ten of the largest PDFs, so more than three full tries. A cancel or a rejection starts a
 # new try, so the limit per try alone would let one person fill the server's disk.
 PROOF_BYTES_PER_DAY: Final = 20 * BYTES_PER_MB
+# More than anyone changing their mind needs. Each sign-up stays as a row in the admin's
+# history, so without a limit signing up and cancelling in a loop would bury the others.
+SIGN_UPS_PER_DAY: Final = 5
 
 
 @dataclass(frozen=True)
@@ -183,6 +188,7 @@ async def sign_up(
     await settle_started(connection, now, user_id)
     if await newest_request(connection, user_id, OPEN_STATES) is not None:
         raise PlanRequestError(RequestProblem.ALREADY_OPEN)
+    await _check_sign_ups(connection, user_id, now)
     name, months = choice
     plan, request_id = PLANS[name], uuid.uuid4()
     await connection.execute(
@@ -201,6 +207,20 @@ async def sign_up(
     if opened is None:
         raise LookupError("a plan request vanished while it was being made")
     return opened
+
+
+async def _check_sign_ups(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> None:
+    """Refuses a sign-up past the person's limit for the last 24 hours, cancelled ones too."""
+    opened = await connection.scalar(
+        select(func.count())
+        .select_from(payment_requests)
+        .where(
+            payment_requests.c.user_id == user_id,
+            payment_requests.c.created_at >= now - QUOTA_WINDOW,
+        )
+    )
+    if (opened or 0) >= SIGN_UPS_PER_DAY:
+        raise RefusedError(RefusalReason.RATE_LIMITED)
 
 
 async def cancel(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> PlanRequest:

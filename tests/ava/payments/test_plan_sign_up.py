@@ -2,11 +2,14 @@
 details, which only someone with something to pay may see."""
 
 import asyncio
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from ava.metadata.vocabulary import RefusalReason
+from ava.payments.requests import SIGN_UPS_PER_DAY, cancel
 from ava.payments.setup import PaymentsSetup
+from ava.request.gates import RefusedError
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, headers
@@ -24,10 +27,12 @@ from ...support.payments import (
     post_sign_up,
     request_states,
     send_proof,
+    signed_up,
 )
 
 PAY_TO = {"number": FAKE_NUMBER, "name": FAKE_NAME, "provider": FAKE_PROVIDER, "qr_url": None}
 PLANS_OFF = [None, date(2999, 1, 1)]
+NOON = datetime(2027, 3, 10, 5, tzinfo=UTC)  # in Jakarta
 
 
 async def test_signing_up_opens_a_request_at_the_catalogues_price(databases: Databases) -> None:
@@ -168,3 +173,38 @@ async def test_a_plan_or_a_length_nobody_sells_is_refused(
     async with paying_ava(databases, PLANS_ON) as client:
         response = await client.post(payer.path, json=body, headers=headers())
     assert response.status_code == 422
+
+
+async def _signs_up_and_cancels_all_day(databases: Databases, payer: Payer, at: datetime) -> None:
+    """As many sign-ups at that moment as a day allows, each one cancelled."""
+    for _ in range(SIGN_UPS_PER_DAY):
+        await signed_up(databases, payer, at)
+        async with databases.app.begin() as connection:
+            await cancel(connection, payer.user_id, at)
+
+
+async def test_a_sixth_sign_up_in_a_day_is_refused(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        for _ in range(5):
+            assert (await post_sign_up(client, payer)).status_code == 201
+            assert (await client.delete(payer.path, headers=headers())).status_code == 200
+        sixth = await post_sign_up(client, payer)
+    assert (sixth.status_code, sixth.json()["reason"]) == (429, "rate_limited")
+    assert await request_states(databases, payer) == ["cancelled"] * 5
+
+
+async def test_sign_ups_count_for_24_hours(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await _signs_up_and_cancels_all_day(databases, payer, NOON)
+    with pytest.raises(RefusedError) as refused:
+        await signed_up(databases, payer, NOON + timedelta(hours=24))
+    assert refused.value.reason == RefusalReason.RATE_LIMITED
+    a_moment_later = await signed_up(databases, payer, NOON + timedelta(hours=24, seconds=1))
+    assert a_moment_later.state == "waiting_payment"
+
+
+async def test_someone_elses_sign_ups_dont_count(databases: Databases) -> None:
+    payer, other = await add_payer(databases), await add_payer(databases)
+    await _signs_up_and_cancels_all_day(databases, other, NOON)
+    assert (await signed_up(databases, payer, NOON)).state == "waiting_payment"
