@@ -1,16 +1,19 @@
 <script setup lang="ts">
 // The sign-in form, in one of its two ways (boards SignIn, DesktopSignIn, SignInPassword).
-// Sign in: the email form leads (D74, with the password way), Telegram follows as the quiet
-// way, and the chat's /web steps fold behind "Already chat with Yosan?", so the page fits the
-// screen with no scroll; with email off, Telegram is the only way in and the steps stay open.
+// Sign in: the email form leads (D74, with the password way), then the quiet ways: "Chat on
+// WhatsApp" while Yosan has a number, then Telegram, with the chat's /web steps folded behind
+// "Already chat with Yosan?" right under it, so the page fits the screen with no scroll. With
+// email off, Telegram is the only way in and the steps stay open.
+// WhatsApp comes before Telegram because most people new to Yosan come from WhatsApp; with no
+// number the screen is as it was. Only Sign in as the first screen offers it: with the choice
+// on, the choice (SignInChoice) does.
 // Create an account (`isSignUp`, D94): the email form asks only for a code (there's no
 // password yet), and Telegram's login, which takes a new person to the agreement already.
-// It has no /web steps, which are for an account the bot already knows.
+// It has no /web steps, which are for an account the bot already knows. It has no WhatsApp
+// either: at 375x667 in ja, with Telegram's error showing, it would no longer fit.
 // With the choice on (`hasChoice`), a quiet row at the foot of the card switches to the other
-// way or goes back to the choice (SignInChoice); one row, not two, to keep the fit. SignIn
-// owns what outlives a way: the Telegram script, the code step and the way itself.
-// Without a choice, Sign in is the first screen, so it also offers "Chat on WhatsApp" for
-// someone new while Yosan has a WhatsApp number (with the choice, SignInChoice offers it).
+// way or goes back to the choice; one row, not two, to keep the fit. SignIn owns what outlives
+// a way: the Telegram script, the code step and the way itself.
 import { ArrowLeft, ChevronDown, MessageCircle, Send } from 'lucide-vue-next'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -88,6 +91,9 @@ const otherWay = computed(() =>
           <span class="h-px flex-1 bg-line" />{{ $t('email.start.or') }}<span class="h-px flex-1 bg-line" />
         </div>
       </template>
+      <!-- WhatsApp comes first: most people new to Yosan come from it. Both stay quiet beside
+           the email form, so the order does the work; its note sits right under its own button. -->
+      <ChatOnWhatsApp v-if="whatsappGreeting && !hasChoice && !isSignUp" :link="whatsappGreeting" />
       <button
         class="btn"
         :class="emailSiteKey ? 'btn-quiet' : 'btn-primary'"
@@ -129,7 +135,7 @@ const otherWay = computed(() =>
           >
             {{ $t('signin.openBot', { bot }) }}
           </a>
-          <!-- without the choice, "Chat on WhatsApp" below already says to send "web" -->
+          <!-- without the choice, "Chat on WhatsApp" above already says to send "web" -->
           <a
             v-if="whatsappSignIn && hasChoice"
             :href="whatsappSignIn"
@@ -146,7 +152,6 @@ const otherWay = computed(() =>
           }}</span>
         </div>
       </template>
-      <ChatOnWhatsApp v-if="whatsappGreeting && !hasChoice && !isSignUp" :link="whatsappGreeting" />
       <GateNote v-if="problem" kind="link" :text="problem" />
       <div
         v-if="hasChoice"
