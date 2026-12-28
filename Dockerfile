@@ -29,14 +29,17 @@ WORKDIR /app
 RUN useradd --uid 1000 --create-home app \
     && mkdir -p /app/data/files /app/data/deletion-list \
     && chown -R app:app /app/data
-COPY pyproject.toml uv.lock README.md ./
+# Only the two files that decide the libraries: anything else copied here would rebuild
+# this layer, the largest one, whenever it changed.
+COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 # DuckDB needs its ICU extension to pin the warehouse to UTC. Installed now, so a run
 # never downloads code (the Linux build fetches it on first use otherwise).
 USER app
 RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
 USER root
-COPY alembic.ini ./
+# pyproject.toml names README.md as the package's description, so Yosan's own install needs it.
+COPY README.md alembic.ini ./
 COPY migrations ./migrations
 COPY src ./src
 COPY transform ./transform
