@@ -3,7 +3,7 @@
 // (D144), then Atur Yosan, the steps done checked in gold and joined by gold lines. The current
 // step (`at`) is numbered in the light ink with a soft ring; once setup is saved (isDone) it
 // pops in teal and its check is drawn. A step still to come is numbered, faint. On the brand
-// header on a phone; above the card on a desktop.
+// header on a phone, where a done step shows only its check; above the card on a desktop.
 import { Check } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -31,7 +31,8 @@ const current = computed(() => STEPS.indexOf(props.at))
         <span class="grid size-[22px] place-items-center rounded-full bg-gold text-on-gold">
           <Check class="size-3.5" aria-hidden="true" />
         </span>
-        {{ $t(`setup.steps.${step}`) }}
+        <!-- four labels don't fit a 360px phone: a done step keeps its check, and its name is read out -->
+        <span class="max-md:sr-only">{{ $t(`setup.steps.${step}`) }}</span>
       </li>
       <li v-else-if="index > current" class="flex items-center gap-1.5 opacity-70" data-test="setup-step-later">
         <span class="grid size-[22px] place-items-center rounded-full border border-current">{{ index + 1 }}</span>

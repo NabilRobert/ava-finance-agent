@@ -71,17 +71,17 @@ async function leave(): Promise<void> {
         :is-checking="isChecking"
         :disabled="!isLoaded || isSaving"
       />
-      <div class="button-row">
+      <div class="flex flex-col gap-2">
         <button
           type="submit"
-          class="btn btn-primary flex-[1.5]"
+          class="btn btn-primary w-full"
           :disabled="!isLoaded || isSaving || name === ''"
           data-test="username-save"
         >
           <BusyLabel :busy="isSaving" :label="$t('username.save')" :busy-label="$t('username.saving')" />
           <ArrowRight v-if="!isSaving" class="size-[18px]" aria-hidden="true" />
         </button>
-        <button type="button" class="btn btn-quiet" data-test="username-sign-out" @click="leave">
+        <button type="button" class="btn btn-quiet w-full" data-test="username-sign-out" @click="leave">
           {{ $t('username.signOut') }}
         </button>
       </div>

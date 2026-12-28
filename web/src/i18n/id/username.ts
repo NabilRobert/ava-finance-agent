@@ -2,7 +2,7 @@
 export default {
   username: {
     kicker: 'Kamu sudah masuk',
-    head: 'Pilih Username Yosan-mu',
+    head: 'Pilih Username Yosan\u2011mu', // a non-breaking hyphen: never "Yosan-" over "mu"
     intro:
       'Kamu sendiri yang memilihnya. Username ini terlihat olehmu dan oleh admin Yosan, misalnya saat memeriksa pembayaranmu. Bisa diganti nanti di Akun.',
     label: 'Username Yosan',
