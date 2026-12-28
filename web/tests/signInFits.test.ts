@@ -2,7 +2,7 @@
 // "Already use the bot?" while email leads, and every screen's foot credits who made Yosan.
 // The fit itself is checked in a real browser at 375x667, 375x812, 390x844, 800x600, 1280x690,
 // 1280x720, 1440x790, 1470x830, 1512x860 and 1440x900, in id, en and ja and every theme (jsdom
-// has no layout);
+// has no layout; e2e/specs/signInFit.spec.ts measures Sign in as the first screen, as live);
 // these pin the pieces that make it fit.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'

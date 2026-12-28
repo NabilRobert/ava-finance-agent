@@ -43,7 +43,18 @@ import WelcomeFooter from './WelcomeFooter.vue'
 // text there is no room for that floor, and a card free to shrink to nothing spilled its
 // buttons over the foot (360x640, 130% text). The page scrolls then, as it does elsewhere.
 // `hidesAboutLink`: the public About itself, whose foot has no link to it.
-defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boolean; hidesAboutLink?: boolean }>()
+// `needsRoom`: the card holds one more way (Sign in with "Chat on WhatsApp"), which scrolled
+// that screen by up to 153px (bug 162). So a phone's header leaves out its demo, a short
+// phone's header its headline too (the card names the step, as on a short desktop), and a
+// short desktop's card is a little tighter.
+defineProps<{
+  kicker?: string
+  head?: string
+  compact?: boolean
+  scrolls?: boolean
+  hidesAboutLink?: boolean
+  needsRoom?: boolean
+}>()
 </script>
 
 <template>
@@ -67,13 +78,17 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
             keypath="signin.headline"
             tag="h1"
             class="m-0 text-[27px] leading-[1.14] short:text-[22px]"
+            :class="{ 'short:sr-only': needsRoom }"
+            data-test="phone-headline"
             scope="global"
           >
             <template #chat
               ><span class="text-gold">{{ $t('signin.headlineChat') }}</span></template
             >
           </i18n-t>
-          <div class="h-[150px] mid:h-[96px] short:hidden"><DemoChat /></div>
+          <div v-if="!needsRoom" class="h-[150px] mid:h-[96px] short:hidden" data-test="phone-demo">
+            <DemoChat />
+          </div>
         </template>
       </header>
       <section
@@ -108,8 +123,8 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boole
         </div>
         <div v-if="$slots.steps" class="max-md:hidden" data-test="welcome-steps"><slot name="steps" /></div>
         <div
-          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:gap-3.5 mid:md:p-6 short:md:p-5"
-          :class="{ 'max-md:flex-1 md:min-h-0': scrolls }"
+          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:gap-3.5 mid:md:p-6"
+          :class="[needsRoom ? 'short:md:p-4' : 'short:md:p-5', { 'max-md:flex-1 md:min-h-0': scrolls }]"
           data-test="welcome-card"
         >
           <div v-if="(kicker || head) && !compact" class="flex flex-col gap-0.5 md:gap-1">

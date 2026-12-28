@@ -33,7 +33,8 @@ flowchart LR
    `GET /api/whatsapp/chat` (`src/web/routes/whatsapp.py: read_chat`, cached 5 minutes).
    `web/src/lib/whatsapp.ts: useWhatsAppLinks` reads it and adds the page's greeting
    (`withTypedText`) for `components/signin/ChatOnWhatsApp.vue`, on the sign-in page's
-   first screen and the public About. Account's row shows Open chat once connected; the
+   first screen (above Telegram, as most people new to Yosan come from WhatsApp; how to
+   start folds open under the button, `whatsapp.chat.steps`) and the public About. Account's row shows Open chat once connected; the
    bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
    greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
    **Disconnecting and changing number** (D118). Account's row disconnects it
@@ -88,7 +89,12 @@ flowchart LR
    is, "not saved" when the message looked like an entry (`newcomer_guide.py:
    looks_like_an_entry`), the two ways in, then the summary. Within 10 minutes, while that
    summary still waits in the same language (`is_reminder_due`), the next replies are a
-   short reminder instead. Words: `newcomer_lines.py`. "setuju" (or "ya") opens an account,
+   short reminder instead. Words: `newcomer_lines.py`. The guide's language
+   (`newcomer_guide.py: stranger_language`) is that of a word they typed, else of the web's
+   "Chat on WhatsApp" greeting ("Hi Yosan", "こんにちは Yosan": `WEB_GREETINGS`, the web's
+   `whatsapp.chat.greeting`, kept the same by `tests/repo/test_whatsapp_greetings_match_web.py`;
+   bug 169), else of the summary shown, else Indonesian. The account and its first setup
+   take the language of the summary "setuju" accepts. "setuju" (or "ya") opens an account,
    or a connect code links one. "setuju"
    sends the version it showed to `POST /v1/whatsapp/sign-ups`
    (`src/ava/whatsapp/signup.py: sign_up_chat`). One transaction makes the person (approved
