@@ -29,3 +29,8 @@ def test_before_v5_only_the_tag_shows() -> None:
 
 def test_someone_with_no_username_yet_shows_their_telegram_names() -> None:
     assert _line(USERNAMES_SHOWN_FROM_VERSION, None) == "Telegram: Citra @citra_tg · #a1b2c3"
+
+
+def test_a_line_break_in_a_telegram_name_never_makes_a_line_of_its_own() -> None:
+    shown = shown_name(PERSON, None, "Citra\nAdmin:  approved", None, USERNAMES_SHOWN_FROM_VERSION)
+    assert shown_name_line(shown) == "Telegram: Citra Admin: approved · #a1b2c3"

@@ -53,7 +53,8 @@ def shown_name(
 
 
 def shown_name_line(shown: ShownName) -> str:
-    """One line for a message: "Yosan: citra2 · Telegram: Citra @citra_tg · #a1b2c3"."""
+    """One line for a message: "Yosan: citra2 · Telegram: Citra @citra_tg · #a1b2c3", whatever
+    the names hold."""
     parts: list[str] = []
     if shown.yosan_username is not None:
         parts.append(f"{YOSAN_LABEL}: {shown.yosan_username}")
@@ -63,7 +64,9 @@ def shown_name_line(shown: ShownName) -> str:
     if telegram:
         parts.append(f"{TELEGRAM_LABEL}: {' '.join(telegram)}")
     parts.append(f"#{shown.tag}")
-    return SEPARATOR.join(parts)
+    # A Telegram name can hold a line break or a run of spaces: collapsed, so a name never
+    # adds a line of its own to a message.
+    return " ".join(SEPARATOR.join(parts).split())
 
 
 def _at(telegram_username: str | None) -> str | None:
