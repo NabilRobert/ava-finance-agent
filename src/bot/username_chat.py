@@ -8,6 +8,7 @@ it: the caller's own paused line is said instead.
 """
 
 from dataclasses import dataclass
+from typing import Final
 
 from ava.people.username_service import CHANGE_WINDOW, CHANGES_ALLOWED
 from ava.people.usernames import MAX_LENGTH, MIN_LENGTH, typed_username
@@ -22,6 +23,11 @@ from bot.frozen import is_frozen_response
 from bot.language import Language
 from bot.plan_lines import written_day
 from bot.username_lines import USERNAME_LINES, UsernameLines
+
+# What a chat sends of a typed name: still too long once a leading @ goes, so Ava answers
+# with the length rule, and far under the 200 characters Ava takes (TYPED_MAX_LENGTH),
+# which a longer name would break with a 422 and no reply at all (bug 187).
+LONGEST_SENT: Final = MAX_LENGTH + 2
 
 
 @dataclass(frozen=True)
@@ -47,7 +53,7 @@ async def username_reply(chat: UsernameChat, typed: str) -> UsernameAnswer:
         response = await read_username(chat.client, chat.user_id)
         response.raise_for_status()
         return _current(response.json(), chat.language)
-    return await _saved(chat, typed, only_if_unset=False)
+    return await _saved(chat, typed[:LONGEST_SENT], only_if_unset=False)
 
 
 async def button_reply(chat: UsernameChat, suggestion: str) -> UsernameAnswer:

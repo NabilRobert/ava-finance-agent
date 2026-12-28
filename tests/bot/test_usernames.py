@@ -49,6 +49,15 @@ async def test_username_with_a_name_sets_it(chat: Conversation) -> None:
     assert await _username(chat) == name
 
 
+@pytest.mark.parametrize("typed", ["a" * 250, "@" + "b" * 250])
+async def test_a_very_long_name_gets_the_length_rule_and_sets_nothing(
+    chat: Conversation, typed: str
+) -> None:
+    await chat.person.say(f"username {typed}")
+    assert chat.seen()[-1].startswith("A username has 3 to 20 characters")
+    assert await _username(chat) is None
+
+
 async def test_the_command_sets_it_too(chat: Conversation) -> None:
     name = _fresh()
     await chat.person.say(f"/username {name}")

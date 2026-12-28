@@ -60,6 +60,14 @@ async def test_username_with_a_name_sets_it(databases: Databases) -> None:
     assert await _username(databases, user_id) == name
 
 
+async def test_a_very_long_name_gets_the_length_rule(databases: Databases) -> None:
+    user_id, lid = await _without_username(databases, has_telegram=True)
+    async with talk(databases.app) as chat:
+        answered = await chat.say(lid, f"username {'a' * 250}")
+    assert answered[-1].startswith("Username harus 3")
+    assert await _username(databases, user_id) is None
+
+
 async def test_the_setups_question_stays_open_while_a_username_is_set(
     databases: Databases,
 ) -> None:
