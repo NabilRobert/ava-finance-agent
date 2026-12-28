@@ -87,7 +87,6 @@ export default {
     income: {
       title: 'Pemasukan',
       count: 'Tidak ada pembayaran | 1 pembayaran | {count} pembayaran',
-      returned: 'Dikembalikan {amount} ({count})',
       download: 'Unduh CSV',
       loadFailed: 'Pemasukan belum bisa dimuat.',
     },

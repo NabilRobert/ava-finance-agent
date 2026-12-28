@@ -1,8 +1,9 @@
 """What the plans brought in (D143): the approved payments, summed per month and as a CSV.
 
-A month is the admin's (WIB), by the day of the approval. An undone payment isn't income: its
-days were taken back, so it is in neither. One marked as returned stays in the CSV with the
-day it was sent back, and leaves the sum of the month it was approved in.
+A month is the admin's (WIB), by the day of the approval. A payment is income while it is
+approved and not undone (D146). Only the admin's undo takes it out, as its days are taken back.
+One marked as returned still counts, since what goes back is often the second transfer of a
+payment made twice; the CSV gives the day it was sent back.
 
 Both answers are made from the same lines, so they can't disagree. The bank details are in
 neither, and nothing here is ever logged. A code that still works is the person's own, so its
@@ -67,10 +68,8 @@ class IncomeLine:
 class MonthIncome:
     first_day: date  # of the month
     currency: str
-    payments: int  # approved and not returned
+    payments: int  # approved and not undone
     amount_minor: int
-    returned_payments: int  # approved in this month too, and sent back at any time since
-    returned_minor: int
 
 
 async def income_lines(connection: AsyncConnection) -> list[IncomeLine]:
@@ -152,9 +151,7 @@ def income_by_month(lines: list[IncomeLine]) -> list[MonthIncome]:
 
 def _month_of(key: tuple[date, str], lines: list[IncomeLine]) -> MonthIncome:
     first_day, currency = key
-    stayed = [line.amount_minor for line in lines if line.returned_at is None]
-    returned = [line.amount_minor for line in lines if line.returned_at is not None]
-    return MonthIncome(first_day, currency, len(stayed), sum(stayed), len(returned), sum(returned))
+    return MonthIncome(first_day, currency, len(lines), sum(line.amount_minor for line in lines))
 
 
 def income_csv(lines: list[IncomeLine]) -> str:

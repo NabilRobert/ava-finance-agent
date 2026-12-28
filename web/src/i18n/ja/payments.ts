@@ -87,7 +87,6 @@ export default {
     income: {
       title: '収入',
       count: '支払いなし | 1 件の支払い | {count} 件の支払い',
-      returned: '返金 {amount}（{count} 件）',
       download: 'CSV をダウンロード',
       loadFailed: '収入を読み込めませんでした。',
     },
