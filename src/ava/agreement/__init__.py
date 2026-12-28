@@ -78,6 +78,9 @@ NAMES_SHOWN_FROM_VERSION = 5  # from here a person's name may show to the admin 
 # Version 10 keeps the address for sign-in codes and one welcome; from 11 it also gets plan
 # reminders and payment news (D139). Emails before then would break its promise.
 PLAN_EMAILS_FROM_VERSION = 11
+# From 11 the operator sees the person's Yosan username too (D144); their Telegram name and
+# @username stay from NAMES_SHOWN_FROM_VERSION.
+USERNAMES_SHOWN_FROM_VERSION = 11
 
 
 class OperatorNotSetError(RuntimeError):
