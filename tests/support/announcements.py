@@ -7,6 +7,7 @@ from typing import Literal, TypedDict
 import httpx
 from sqlalchemy import select, update
 
+from ava.agreement import CURRENT_VERSION
 from ava.content.bell_tables import announcement_deliveries
 from ava.content.tables import users
 
@@ -52,7 +53,11 @@ def written(
 
 
 async def owed_person(
-    databases: Databases, chat: Chat = "telegram", *, version: int = 5, language: str = "id"
+    databases: Databases,
+    chat: Chat = "telegram",
+    *,
+    version: int = CURRENT_VERSION,
+    language: str = "id",
 ) -> uuid.UUID:
     """Someone owed announcements: let in, accepted agreement `version`, on `chat`."""
     person = (await add_payer(databases)).user_id

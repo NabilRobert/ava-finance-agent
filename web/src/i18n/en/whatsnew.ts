@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2027-01-01': {
+        terms: {
+          title: 'Terms, version 11',
+          note: 'Yosan now has a free plan and paid plans, and recording stays free. The terms explain how to pay, when money is returned, the username you choose, and what is kept about your payment and for how long. Accept the new version to continue.',
+        },
+      },
       '2026-12-28': {
         terms: {
           title: 'Terms, version 10',

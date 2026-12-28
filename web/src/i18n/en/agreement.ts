@@ -9,18 +9,18 @@ const agreement: typeof agreementId = {
     renewed: 'The terms have changed. Accept the new version to keep using Yosan.',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
+      v11: 'New in version 11: Yosan has a free plan and paid plans, and recording stays free. Yosan now keeps the username you choose and, if you pay for a plan, the payment and its proof of transfer. Your email, if you have one, is also used for payment news and plan reminders.',
       v5: "New in version 5: the operator sees your Telegram name and {'@'}username. From now on, Yosan asks you to accept again only for big changes, and a new feature that uses data in a new way (such as reading receipts) stays off until you switch it on.",
       v4: "New in version 4: if Yosan read an entry wrong, the operator may fix it (never delete it), and you'll be told on Telegram.",
     },
     version: 'Version {version}',
-    // A short reading of the agreement (board Agreement), written for its version 8 (approved
-    // 2026-12-24) and still true of 9 and 10, whose changes it doesn't repeat (D121, D126):
-    // drafts and learned names aren't in it. A display aid, not the agreement. The full text
+    // A short reading of the agreement (board Agreement), written for its version 11 (D139).
+    // Drafts and learned names (D121, D126) aren't in it. A display aid, not the agreement. The full text
     // stays one tap away and is what's agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'What Yosan is',
-        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. A free trial, open to anyone, with daily limits.',
+        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. Open to anyone, with a free plan and paid plans; their limits are on the Plan page. A paid plan is paid by bank transfer and doesn’t renew by itself.',
       },
       notAdvice: {
         title: 'What Yosan is not',
@@ -32,15 +32,15 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'What Yosan keeps',
-        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator never sees the number); your time zone, transactions, encrypted receipt photos and your chat with Yosan for 90 days; a record of what Yosan did with each message, never what you wrote. An email if you sign up with one or add one, used only for sign-in codes and one welcome email; a web sign-up that connects no chat within 7 days is deleted. Reports you send, until 90 days after they’re dealt with. A password only as a hash. Never sold or used for ads.',
+        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator never sees the number); the username you choose, your time zone, transactions, encrypted receipt photos and your chat with Yosan for 90 days; a record of what Yosan did with each message, never what you wrote. An email if you sign up with one or add one, used for sign-in codes, one welcome email, payment news and plan reminders; a web sign-up that connects no chat within 7 days is deleted. If you pay for a plan: the payment and its proof of transfer, which the operator sees and which is deleted one year after it’s decided. Reports you send, until 90 days after they’re dealt with. A password only as a hash. Never sold or used for ads.',
       },
       others: {
         title: 'Who else handles it',
-        note: 'Your questions, and the names of transactions whose category isn’t known yet, go to the AI model provider. Telegram and WhatsApp (run by Meta, reached through an unofficial gateway that WhatsApp may stop) carry your messages. Resend sends your email codes and the welcome email. Cloudflare Turnstile checks, with your IP address, that a person is asking for an email code. Photos and files aren’t sent unless you turn on receipt reading.',
+        note: 'Your questions, and the names of transactions whose category isn’t known yet, go to the AI model provider. Telegram and WhatsApp (run by Meta, reached through an unofficial gateway that WhatsApp may stop) carry your messages. Resend sends your email codes, the welcome email, payment news and plan reminders. Cloudflare Turnstile checks, with your IP address, that a person is asking for an email code. Photos and files aren’t sent unless you turn on receipt reading.',
       },
       howLong: {
         title: 'How long, and how to delete it',
-        note: 'Until you delete it: /delete, "Delete my data", or HAPUS DATA on WhatsApp, with 3 days to /undo. A blocked account is deleted after 7 days; a fingerprint of its Telegram, WhatsApp, phone and email stays so it can’t sign up again.',
+        note: 'Until you delete it: /delete, "Delete my data", or HAPUS DATA on WhatsApp, with 3 days to /undo. A blocked account is deleted after 7 days; a fingerprint of its Telegram, WhatsApp, phone and email stays so it can’t sign up again. The record of an approved payment, with your username and name, is kept for 10 years, also after the account is deleted.',
       },
     },
     readFull: 'Read the full text',

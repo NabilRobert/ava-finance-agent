@@ -1,0 +1,57 @@
+# Agreement v11 (D139)
+
+[Back to the guide](../guide.md)
+
+v11 is the agreement for paid plans. It is the first version since v5 that everyone accepts
+again: a username, payments and proofs of transfer are new kinds of data, and v5's own rule
+(D49) asks again for those.
+
+## What changed, and why
+
+The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
+
+- **No longer a free trial.** Yosan has a free plan and paid plans; what each has is on the
+  Paket page, so a changed limit needs no new agreement.
+- **Paid plans, a new section.** Paid by bank transfer, checked by the operator, never through
+  Telegram (D140), never renewed by itself. Money goes back for a double or refused payment,
+  and for full months left if Yosan stops for good.
+- **What is kept.** The username (D144), the payment and its sealed proof (D133), and the
+  bell's notices (D142), each with how long.
+- **Two promises that stopped being true.** The admin page never showed a photo or file: it
+  now shows proofs of transfer. An email was only for codes and the welcome: it now also
+  carries payment news and the plan's reminders.
+- **After an account is deleted.** The record of each approved payment stays 10 years, with
+  the username and name, for the bookkeeping (D145). The proof goes.
+
+## The flow: Sari, on v10, comes back after the release
+
+1. She writes "kopi 20rb" to the bot. `src/ava/agreement/acceptance.py` finds no acceptance
+   of `REQUIRED_VERSION` (11), so nothing is recorded yet.
+   `src/ava/request/gates.py: check_people` refuses anyone who hasn't accepted it, also
+   people without Telegram, whose web page may have been open since before the release.
+2. The bot shows what changed, then the summary with its two buttons (`CHANGES[11]` and
+   `SUMMARY` in `src/bot/agreement.py`). WhatsApp does the same with "setuju"
+   (`src/whatsapp/signing_up.py`), and the web with its card
+   (`web/src/components/agreement/AgreementScreen.vue`).
+3. She accepts, once for all her channels, and goes on as before.
+
+```mermaid
+flowchart LR
+    A[Message or visit] --> B{Accepted v11?}
+    B -->|no| C[Shown what changed]
+    C -->|accepts| D[Yosan goes on]
+    B -->|yes| D
+```
+
+Someone who declines keeps their data, and can still read v11 or delete the account.
+
+**Nobody is told by `ava-bot tell-terms`.** That is for versions nobody has to accept: the
+version it tells of is the newest such one (`told_version` in `src/ava/agreement/__init__.py`),
+still v10, and only someone who has accepted `REQUIRED_VERSION` can be owed it.
+
+**The email clause is version 3** (`src/ava/signin/email_terms.py`), as its uses grew. Whoever
+adds an email accepts it on the page; someone who already has one accepts it inside v11.
+
+**The date is the release day.** v11 and What's new say 1 January 2027 for now. On deploy day,
+change the three version lines and the release id in one commit if it's another day.
+`test_v11s_date_is_the_same_in_every_language_and_in_whats_new` checks they agree.

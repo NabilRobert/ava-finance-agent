@@ -1,7 +1,7 @@
 """`ava-bot tell-terms`: telling people once in chat that the terms changed (D106).
 
-Agreement v8 to v10 need no fresh acceptance, so nobody is stopped to read them; each person
-hears once, in their language, what changed and where to read it. Run by hand on the server
+For a version that needs no fresh acceptance (v8 to v10), nobody is stopped to read it; each
+person hears once, in their language, what changed and where to read it. Run by hand on the server
 after a deploy (app.py wires the command). A run:
 1. asks Yosan to keep the notice for every WhatsApp-only person's next reply, since Yosan
    never writes first on WhatsApp (D89);

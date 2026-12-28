@@ -9,18 +9,18 @@ const agreement: typeof agreementId = {
     renewed: '利用規約が変わりました。Yosan を使い続けるには、新しいバージョンに同意してください。',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
+      v11: 'バージョン11の新しい点：Yosan に無料プランと有料プランができました。記録は無料のままです。あなたが選ぶユーザー名と、プランの料金を支払った場合はお支払いと振込の控えを保管します。メールアドレスがある場合は、お支払いとプランのお知らせにも使います。',
       v5: "バージョン5の新しい点：運営者にあなたの Telegram の名前と {'@'}ユーザー名が表示されます。今後、もう一度同意をお願いするのは大きな変更のときだけで、データを新しい方法で使う新機能（レシートの読み取りなど）は、オンにするまでオフのままです。",
       v4: 'バージョン4の新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。修正は Telegram でお知らせします。',
     },
     version: 'バージョン{version}',
-    // A short reading of the agreement (board Agreement), written for its version 8 (approved
-    // 2026-12-24) and still true of 9 and 10, whose changes it doesn't repeat (D121, D126):
-    // drafts and learned names aren't in it. A display aid, not the agreement. The full text
+    // A short reading of the agreement (board Agreement), written for its version 11 (D139).
+    // Drafts and learned names (D121, D126) aren't in it. A display aid, not the agreement. The full text
     // stays one tap away and is what's agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'Yosanとは',
-        note: 'Telegram、WhatsApp、ウェブで送られた取引を記録し、それについての質問に答えます。回答はAIモデルが書きます。誰でも使える無料試用版で、1日の上限があります。',
+        note: 'Telegram、WhatsApp、ウェブで送られた取引を記録し、それについての質問に答えます。回答はAIモデルが書きます。誰でも使えます。無料プランと有料プランがあり、上限はプランのページにあります。有料プランは銀行振込で支払い、自動では更新されません。',
       },
       notAdvice: {
         title: 'Yosanでないもの',
@@ -32,15 +32,15 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'Yosanが保存するもの',
-        note: 'TelegramのIDと名前、またはWhatsAppのIDと電話番号（運営者に番号は見えません）、タイムゾーン、取引、暗号化したレシート写真、90日間のYosanとのチャット、メッセージごとにYosanが何をしたかの記録（書いた内容は含みません）。メールは登録に使うか追加した場合に保存し、サインインコードと歓迎メール1通にだけ使います。ウェブで登録して7日以内にチャットをつながないアカウントは削除されます。送った報告は、対応から90日後まで保存します。パスワードはハッシュだけを保存します。データを売ったり広告に使ったりはしません。',
+        note: 'TelegramのIDと名前、またはWhatsAppのIDと電話番号（運営者に番号は見えません）、あなたが選ぶユーザー名、タイムゾーン、取引、暗号化したレシート写真、90日間のYosanとのチャット、メッセージごとにYosanが何をしたかの記録（書いた内容は含みません）。メールは登録に使うか追加した場合に保存し、サインインコード、歓迎メール1通、お支払いとプランのお知らせに使います。ウェブで登録して7日以内にチャットをつながないアカウントは削除されます。プランの料金を支払った場合は、お支払いと振込の控えを保存します。控えは運営者も見ることができ、可否が決まってから1年後に削除されます。送った報告は、対応から90日後まで保存します。パスワードはハッシュだけを保存します。データを売ったり広告に使ったりはしません。',
       },
       others: {
         title: 'ほかに扱う人',
-        note: '質問と、カテゴリーがまだ分からない取引の名前は、AIモデルの提供者に送られます。メッセージはTelegramとWhatsApp（Meta運営。非公式の経路のため、WhatsAppが止めることがあります）が運びます。メールのコードと歓迎メールはResendが送ります。Cloudflare Turnstileは、IPアドレスを使って、メールのコードを求めているのが人であることを確認します。写真やファイルは、レシート読み取りをオンにしない限り送られません。',
+        note: '質問と、カテゴリーがまだ分からない取引の名前は、AIモデルの提供者に送られます。メッセージはTelegramとWhatsApp（Meta運営。非公式の経路のため、WhatsAppが止めることがあります）が運びます。メールのコード、歓迎メール、お支払いとプランのお知らせはResendが送ります。Cloudflare Turnstileは、IPアドレスを使って、メールのコードを求めているのが人であることを確認します。写真やファイルは、レシート読み取りをオンにしない限り送られません。',
       },
       howLong: {
         title: '保存期間と削除の方法',
-        note: '削除するまで保存します。/delete、「データを削除」、またはWhatsAppでHAPUS DATA。3日以内なら/undoで取り消せます。ブロックされたアカウントは7日後に削除され、再登録を防ぐためTelegram・WhatsApp・電話番号・メールの指紋だけが残ります。',
+        note: '削除するまで保存します。/delete、「データを削除」、またはWhatsAppでHAPUS DATA。3日以内なら/undoで取り消せます。ブロックされたアカウントは7日後に削除され、再登録を防ぐためTelegram・WhatsApp・電話番号・メールの指紋だけが残ります。承認されたお支払いの記録は、ユーザー名と名前とともに、アカウントを削除したあとも含めて10年間保存します。',
       },
     },
     readFull: '全文を読む',

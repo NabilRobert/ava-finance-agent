@@ -1,0 +1,224 @@
+"""Agreement v11 (D139): paid plans. Yosan is no longer a free trial, and it keeps new kinds of
+data: a username, payments and proofs of transfer, and a payment's record after the account is
+deleted. So everyone accepts again, unlike v6 to v10."""
+
+import re
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from sqlalchemy import select
+
+from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, TEXTS_DIR, Language
+from ava.agreement.acceptance import record_acceptance
+from ava.content.agreement_tables import agreement_acceptances
+from ava.metadata.vocabulary import AgreementChannel
+from ava.signin.email_terms import NOTICE_VERSION
+from bot.tell_terms import counts_lines
+from whatsapp.sign_up_lines import ID
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.whatsapp_fixtures import new_lid
+from ...support.whatsapp_people import TELEGRAM_ID, ready_person
+from ...support.whatsapp_talk import talk
+
+PUBLISHED = 11
+EMAIL_CLAUSE_VERSION = 3  # v11's email clause: payment news and the plan's reminders
+LANGUAGES: list[Language] = ["id", "en", "ja"]
+# What v10 said that paid plans make untrue: the free trial, the email's only uses, and that the
+# admin page never shows a photo or file.
+NO_LONGER_TRUE: dict[Language, tuple[str, ...]] = {
+    "id": (
+        "uji coba gratis",
+        "dipakai hanya untuk mengirim kode masuk",
+        "tidak pernah menampilkan foto atau berkas Anda",
+    ),
+    "en": ("free test version", "used only to send you", "It never shows your photos or files."),
+    "ja": ("無料のテスト版", "送るためだけに使い", "。写真とファイルが表示されることはありません"),
+}
+# What v11 must say in each language, in the order of the approved text.
+NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
+    "id": (
+        "Yosan punya paket Gratis dan paket berbayar.",
+        "### Paket berbayar",
+        "Pembayaran tidak diterima lewat Telegram.",
+        "tidak diperpanjang otomatis",
+        "bulan penuh yang belum terpakai dikembalikan",
+        "**Username Yosan Anda**",
+        "dihapus satu tahun setelah pembayarannya diputuskan",
+        "kabar tentang pembayaran Anda, dan pengingat sebelum dan saat paket Anda berakhir",
+        "Satu-satunya pengecualian adalah bukti transfer",
+        "username dan nama Anda, tanggal, jumlah, lama paket, kode",
+        "dihapus setelah 10 tahun",
+    ),
+    "en": (
+        "Yosan has a free plan (Gratis) and paid plans.",
+        "### Paid plans",
+        "Payment isn't accepted through Telegram.",
+        "doesn't renew by itself",
+        "the full months you haven't used are returned",
+        "**Your Yosan username**",
+        "deleted one year after the payment is decided",
+        "news about your payment, and reminders before and when your plan ends",
+        "The only exception is the proof of transfer",
+        "your username and name, the date, the amount, the plan's length, the code",
+        "deleted after 10 years",
+    ),
+    "ja": (
+        "Yosan には無料プラン（Gratis）と有料プランがあります。",
+        "### 有料プラン",
+        "Telegram ではお支払いを受け付けません。",
+        "自動では更新されません",
+        "まだ使っていない丸1か月単位の分を返金します",
+        "**Yosan のユーザー名**",
+        "お支払いの可否が決まってから1年後に削除されます",
+        "お支払いについてのお知らせ、プランが終わる前と終わるときのお知らせ",
+        "唯一の例外は、プランの支払いのために送った振込の控えです",
+        "あなたのユーザー名と名前、日付、金額、プランの期間、コード",
+        "10年後に削除されます",
+    ),
+}
+# v11's effective date in each language's version line; provisional until the release day is
+# fixed (D139), and then it changes in all three and in What's new together.
+EFFECTIVE_DATE: dict[Language, re.Pattern[str]] = {
+    "id": re.compile(r"berlaku sejak (\d+) (\w+) (\d{4})\."),
+    "en": re.compile(r"in effect from (\d+) (\w+) (\d{4})\."),
+    "ja": re.compile(r"(\d{4})年(\d+)月(\d+)日から有効"),
+}
+MONTHS: dict[Language, tuple[str, ...]] = {
+    "id": (
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+    ),
+    "en": (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ),
+}
+WHATS_NEW = Path(__file__).parents[3] / "web" / "src" / "lib" / "whatsNew.ts"
+FIRST_RELEASE_ID = re.compile(r"RELEASES: Release\[\] = \[\s*\{\s*id: '(\d{4}-\d{2}-\d{2})")
+
+
+def _text(version: int, language: Language) -> str:
+    return (TEXTS_DIR / f"v{version}.{language}.md").read_text()
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())  # a phrase may wrap across lines
+
+
+def _effective_date(language: Language) -> date:
+    found = EFFECTIVE_DATE[language].search(_text(PUBLISHED, language))
+    assert found is not None, f"v11.{language}.md has no effective date in its version line"
+    if language == "ja":
+        year, month, day = (int(part) for part in found.groups())
+        return date(year, month, day)
+    day, month_name, year = found.groups()
+    return date(int(year), MONTHS[language].index(month_name) + 1, int(day))
+
+
+def test_v11s_date_is_the_same_in_every_language_and_in_whats_new() -> None:
+    """The date is provisional (D139): changing it in one place only would show a reader one
+    day in the terms and another in What's new."""
+    release = FIRST_RELEASE_ID.search(WHATS_NEW.read_text())
+    assert release is not None, "web/src/lib/whatsNew.ts: no newest release id found"
+    dates = {language: _effective_date(language) for language in LANGUAGES}
+    assert dates == dict.fromkeys(LANGUAGES, date.fromisoformat(release.group(1)))
+
+
+def test_the_published_version_is_11_and_asks_everyone_again() -> None:
+    assert (CURRENT_VERSION, REQUIRED_VERSION) == (PUBLISHED, PUBLISHED)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_v11_drops_what_paid_plans_make_untrue(language: Language) -> None:
+    before, now = _flat(_text(10, language)), _flat(_text(PUBLISHED, language))
+    assert [phrase for phrase in NO_LONGER_TRUE[language] if phrase not in before] == []
+    assert [phrase for phrase in NO_LONGER_TRUE[language] if phrase in now] == []
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_v11_says_how_plans_are_paid_and_what_is_kept(language: Language) -> None:
+    text = _flat(_text(PUBLISHED, language))
+    assert [passage for passage in NEW_PASSAGES[language] if passage not in text] == []
+
+
+def test_adding_an_email_asks_for_v11s_email_clause() -> None:
+    assert NOTICE_VERSION == EMAIL_CLAUSE_VERSION
+
+
+@pytest.mark.parametrize("version", range(5, PUBLISHED))
+async def test_someone_on_v5_to_v10_is_asked_again(databases: Databases, version: int) -> None:
+    """Telegram and the web both ask this route whether the agreement is owed."""
+    user_id = await ready_person(databases.app, has_accepted=False)
+    async with databases.app.begin() as connection:
+        before = datetime.now(UTC) - timedelta(days=1)
+        await record_acceptance(connection, user_id, version, AgreementChannel.BOT, before)
+    async with ava_client(databases.app) as client:
+        found = await client.get(f"/v1/people/telegram/{TELEGRAM_ID}", headers=headers())
+    assert found.json()["needs_agreement"] is True
+
+
+async def test_a_newcomer_on_telegram_or_the_web_is_shown_v11_and_must_accept_it(
+    databases: Databases,
+) -> None:
+    """The bot and the web both show /v1/agreement's version and send it back on Accept."""
+    person = {"telegram_user_id": 616161, "display_name": "New Person", "username": "new_person"}
+    async with ava_client(databases.app) as client:
+        shown = (await client.get("/v1/agreement", headers=headers())).json()
+        on_v10 = await client.post(
+            "/v1/people/telegram", json={**person, "accepted_version": 10}, headers=headers()
+        )
+        on_v11 = await client.post(
+            "/v1/people/telegram",
+            json={**person, "accepted_version": PUBLISHED, "channel": "web"},
+            headers=headers(),
+        )
+    assert (shown["version"], shown["text"].count("Versi 11,")) == (PUBLISHED, 1)
+    assert (on_v10.status_code, on_v11.json()["needs_agreement"]) == (409, False)
+
+
+async def test_a_whatsapp_starter_is_shown_v11_and_accepts_it(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        [summary] = await chat.say(lid, "halo")
+        await chat.say(lid, "setuju")
+    async with databases.owner.connect() as connection:
+        accepted = await connection.scalar(select(agreement_acceptances.c.version))
+    assert f"versi {PUBLISHED}" in summary and ID.whatsapp_terms in summary
+    assert accepted == PUBLISHED
+
+
+async def test_tell_terms_finds_nobody_since_v11_is_asked_not_told(databases: Databases) -> None:
+    """Someone on v9 was owed v10's notice; now they read v11 itself when asked to accept it."""
+    user_id = await ready_person(databases.app, has_accepted=False)
+    async with databases.app.begin() as connection:
+        await record_acceptance(connection, user_id, 9, AgreementChannel.BOT, datetime.now(UTC))
+    async with ava_client(databases.app) as client:
+        counts = (await client.get("/v1/terms-notice/counts", headers=headers())).json()
+    assert counts_lines(counts) == [
+        "agreement v10, owed the notice:",
+        "telegram: id 0, en 0, ja 0",
+        "whatsapp (with their next reply): id 0, en 0, ja 0",
+    ]

@@ -142,7 +142,7 @@ export default {
       removeEmailConfirm: 'Remove this email? Its password goes too, and every other device is signed out.',
       removeEmailYes: 'Remove email',
       clause:
-        'Sending the code accepts the email part of {terms}: your address is used only to sign in and for codes, and you can remove it here.',
+        'Sending the code accepts the email part of {terms}: your address is used to sign in, for codes, and for news about your payment and plan, and you can remove it here.',
       termsLink: "Yosan's terms",
       password: 'Password',
       passwordSet: 'Set',

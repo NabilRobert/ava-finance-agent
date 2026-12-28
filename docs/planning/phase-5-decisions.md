@@ -5701,6 +5701,31 @@ month. Nothing is owed before 08:00 there, so nobody is woken.
 - A second reminder on WhatsApp for Telegram people: it would say the same thing twice.
 - Retrying an email Resend may have sent: a small quota, and a person told twice.
 
+## D139: Agreement v11 is for paid plans, and everyone accepts again (settled 2026-12-28)
+
+**Decided.**
+- **Asked, not told.** A username, payments, proofs of transfer and a payment record that
+  outlives the account are new kinds of data, which D49 says needs acceptance. So
+  `REQUIRED_VERSION` goes from 5 to 11. `tell-terms` keeps telling of the newest version that
+  needs no acceptance (v10) and finds nobody, since whoever hasn't accepted v11 is asked.
+- **Checked in the core for everyone.** `request/gates.py: check_people` used to skip people
+  without Telegram; a page left open would have let them record past v11.
+- **Money goes back** for a double payment, a payment that isn't approved, and the full unused
+  months if Yosan stops for good. Stopping early pays nothing out; the days stay usable.
+- **Limits and prices aren't in the text.** It points to the Paket page and promises to tell
+  people first, so a new limit needs no new agreement. A change never touches paid months.
+- **An approved payment's record stays 10 years**, with the username and name, after the account
+  is deleted (D145). The proof goes with the account, or a year after the decision.
+- **Emails about a payment or a plan go only to someone who has accepted v11,** because v10
+  said the address was only for codes and the welcome.
+- **Two sentences follow from the approved ones:** Resend's item names the new emails, and the
+  operator's item says they look at your data to check your payment.
+
+**Considered and rejected.**
+- Telling instead of asking: v10 promises to ask when a new kind of data is kept.
+- A clause of its own, as WhatsApp and email have: everyone needs a username, and the free
+  trial ends for everyone.
+
 ## D140: Telegram takes no payment for a plan (settled 2026-12-28)
 
 **What.** The Telegram bot keeps no proof and takes no code, and names no price, amount, code

@@ -148,7 +148,7 @@ async def test_an_untold_admin_never_costs_the_upload_or_logs_the_name(
 ) -> None:
     caplog.set_level(logging.DEBUG)
     payer = await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN_FROM_VERSION)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
     async with _telling(databases, alerts) as client:
         await post_sign_up(client, payer)
         kept = await send_proof(client, payer)

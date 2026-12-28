@@ -25,7 +25,7 @@ from typing import Literal
 from sqlalchemy import ColumnElement, and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, Language
+from ava.agreement import REQUIRED_VERSION, VERSIONS, Language, told_version
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
@@ -34,7 +34,9 @@ from ava.notices import read_notice
 from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 
-TOLD_VERSION = CURRENT_VERSION  # the version a run tells people about
+# The version a run tells people about. While a later one needs acceptance (v11), a run finds
+# nobody: whoever hasn't accepted it reads the new text when asked.
+TOLD_VERSION = told_version(VERSIONS)
 NOTICE = "terms_changed"  # its texts: notices/texts/terms_changed/v<version>.<language>.md
 TERMS_URL_SLOT = "{terms_url}"
 TERMS_PATH = "/terms"

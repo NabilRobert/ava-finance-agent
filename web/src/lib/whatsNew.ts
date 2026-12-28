@@ -28,6 +28,10 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2027-01-01',
+    changes: [{ key: 'terms', icon: ScrollText }],
+  },
+  {
     id: '2026-12-28',
     changes: [{ key: 'terms', icon: ScrollText }],
   },

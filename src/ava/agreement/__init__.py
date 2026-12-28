@@ -29,6 +29,11 @@ class AgreementVersion:
     needs_acceptance: bool  # False for a correction that changes no data use
 
 
+def told_version(versions: tuple[AgreementVersion, ...]) -> int:
+    """The newest version people already in are told about instead of asked to accept."""
+    return max(version.number for version in versions if not version.needs_acceptance)
+
+
 def required_version(versions: tuple[AgreementVersion, ...]) -> int:
     """The newest version a person must have accepted (or something later) to be let in."""
     needing_acceptance = [version.number for version in versions if version.needs_acceptance]
@@ -71,6 +76,9 @@ VERSIONS = (
     # what Yosan learns from a name saved with the model's category is kept, like taught
     # words (D123). Neither is a new kind of data or a new recipient, so nobody is asked again.
     AgreementVersion(10, needs_acceptance=False),
+    # Paid plans (D139): payments, proofs of transfer and a username are new kinds of data, a
+    # payment's record outlives the account, and the email address is used for payment news.
+    AgreementVersion(11, needs_acceptance=True),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)

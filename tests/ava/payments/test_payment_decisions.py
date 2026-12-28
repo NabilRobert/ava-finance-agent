@@ -9,6 +9,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
+from ava.agreement import CURRENT_VERSION
 from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.payments import decisions
@@ -33,7 +34,6 @@ from ...support.payments import (
 )
 
 REASON = "Fotonya buram"
-NAMES_SHOWN = 9  # an agreement version that lets the admin see names
 
 
 async def _with_a_proof(client: httpx.AsyncClient, payer: Payer) -> str:
@@ -62,7 +62,7 @@ async def test_approving_gives_a_five_digit_code_and_names_whom_to_tell(
     databases: Databases,
 ) -> None:
     payer = await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
     async with paying_ava(databases) as client:
         done = (await decide(client, await _with_a_proof(client, payer), "approve")).json()
         mine = (await client.get(payer.path, headers=headers())).json()["request"]
@@ -75,7 +75,7 @@ async def test_approving_gives_a_five_digit_code_and_names_whom_to_tell(
 
 async def test_approving_again_keeps_the_code_and_tells_nobody_twice(databases: Databases) -> None:
     payer = await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
     async with paying_ava(databases) as client:
         request_id = await _with_a_proof(client, payer)
         both = await asyncio.gather(*(decide(client, request_id, "approve") for _ in range(2)))
@@ -225,7 +225,7 @@ async def test_a_decision_is_told_on_every_channel_the_person_has(databases: Dat
     for payer in (only_whatsapp, has_both):
         await add_whatsapp(databases, payer.user_id)
     for payer in (only_telegram, has_both):
-        await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+        await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
     told: list[tuple[bool, bool]] = []
     async with paying_ava(databases) as client:
         for payer in (only_whatsapp, only_telegram, has_both):
@@ -238,7 +238,7 @@ async def test_a_decision_is_told_on_every_channel_the_person_has(databases: Dat
 async def test_an_undo_is_told_once_as_the_other_decisions_are(databases: Databases) -> None:
     payer = await add_payer(databases)
     await add_whatsapp(databases, payer.user_id)
-    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
     async with paying_ava(databases) as client:
         active = await bring_to(client, payer, RequestState.ACTIVE)
         assert not await _owes_whatsapp(databases, payer)  # their code answered the approval
@@ -294,7 +294,7 @@ async def test_no_log_line_holds_a_code_a_name_a_reason_or_the_bank_details(
 ) -> None:
     caplog.set_level(logging.DEBUG)
     payer = await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
     async with paying_ava(databases) as client:
         request_id = await _with_a_proof(client, payer)
         await decide(client, request_id, "reject", {"reason": REASON})

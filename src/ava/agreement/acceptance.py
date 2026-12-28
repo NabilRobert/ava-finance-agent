@@ -26,6 +26,11 @@ def accepted_required_version(user_id: object) -> ColumnElement[bool]:
     )
 
 
+def accepted_any_version(user_id: object) -> ColumnElement[bool]:
+    """True when this user ever accepted one: a real person, asked by some channel."""
+    return exists().where(agreement_acceptances.c.user_id == user_id)
+
+
 def agreed_names_shown(user_id: object) -> ColumnElement[bool]:
     """True when this user accepted a version whose privacy notice lets the operator see
     their Telegram name and @username (D48)."""
