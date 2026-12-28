@@ -74,6 +74,7 @@ at each step.
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
 | [The Paket page](guide/paket-web.md) | From "Daftar Pribadi" to Pribadi switched on, and every state on the way (D135) |
+| [Pembayaran](guide/payments-web.md) | The admin's list of payments, a proof, and Setujui, Tolak, Batalkan and Dikembalikan (D136) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |

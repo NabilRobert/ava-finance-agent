@@ -6,6 +6,7 @@
 import type { Component } from 'vue'
 import {
   Activity,
+  Banknote,
   BookOpen,
   BriefcaseBusiness,
   ChartColumn,
@@ -57,6 +58,7 @@ export const PAGES: Page[] = [
   // Opened from Proses Yosan's header, not listed in the navigation (D101).
   page('logs', '/admin/activity/logs', History, () => import('@/pages/LogsPage.vue'), 'admin'),
   page('reports', '/admin/reports', Inbox, () => import('@/pages/ReportsPage.vue'), 'admin'),
+  page('payments', '/admin/payments', Banknote, () => import('@/pages/PaymentsPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
   page(ABOUT, '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
   page('more', '/more', Ellipsis, () => import('@/pages/MorePage.vue')),
@@ -76,6 +78,7 @@ export const SIDEBAR = [
   'admin',
   'activity',
   'reports',
+  'payments',
   'account',
 ]
 // The phone's bottom bar. Ask is the big round button in the middle (BOTTOM_BAR_RAISED);
@@ -87,7 +90,19 @@ export const PAGE_ACTIONS = 'page-actions'
 // What More lists on a phone: adding first, as the bottom bar's middle button is Ask now.
 // The Google Sheet has its own item (a decision of 2026-12-17), listed even while assets are
 // off: its page then says assets come first.
-export const MORE = ['add', 'assets', 'sheet', 'businesses', 'plan', 'admin', 'activity', 'reports', 'account', 'about']
+export const MORE = [
+  'add',
+  'assets',
+  'sheet',
+  'businesses',
+  'plan',
+  'admin',
+  'activity',
+  'reports',
+  'payments',
+  'account',
+  'about',
+]
 
 export interface Viewer {
   isApproved: boolean

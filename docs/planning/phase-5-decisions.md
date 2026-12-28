@@ -5607,3 +5607,33 @@ Ava's answers. The flow and each state are in `docs/guide/paket-web.md`.
   setting already says it.
 - Counting proofs on the page: Ava's `proofs_left` already says how many a try can still take.
 - A field for typing the code on the web: the person is already signed in, so a button does it.
+
+## D136: the admin decides payments on the web, in Pembayaran (part W of the subscription) (settled 2026-12-28)
+
+**What.** An admin page, Pembayaran (`/admin/payments`), with three lists (Menunggu,
+Berakhir minggu ini, Riwayat), a search, each request's proofs, the actions, and the account
+people see. Ava keeps and checks everything (D132-D134). The flow is in
+`docs/guide/payments-web.md`.
+
+**Decided.**
+- **For the admin only, and on while plans are off,** so the bank details can be checked
+  before anyone can pay. The details pass through with Ava's no-store; the web keeps none.
+- **Only the actions a state allows,** each behind a check. Setujui asks "uangnya sudah masuk?"
+  with who, how much, the months and, once Ava sends it, the new last day, and warns when no
+  proof came. Tolak needs the reason the person reads. While one action is sending every
+  button waits, so nothing is sent twice; Ava does each once anyway.
+- **A request that changed meanwhile** (Ava's `wrong_state`) says so and reloads the list,
+  so the admin decides on what is true now.
+- **Proofs open as receipts do:** a photo in a new tab, a PDF as a download, with Ava's safe
+  headers, and links with no opener.
+- **Reuse.** ConfirmBox gets a calm `tone` and a slot for Setujui's lines. PayToCard shows the
+  account without an amount. SegmentedControl, SearchBox, StatusToast and NoteBox are used as
+  they are.
+- **Still to come:** telling a Telegram person after Setujui and Tolak, with part C's lines,
+  as Freeze does (D102). Until then they see it on the Paket page.
+
+**Considered and rejected.**
+- Working out the new last day on the page: it would repeat Ava's rules for the free month, a
+  later paid period and the 3 days. Ava is asked to send it instead.
+- Showing a proof inside the page: a new tab with Ava's headers is as safe and needs no viewer.
+- Search on the page: Ava searches every request, not just the page shown.

@@ -94,13 +94,13 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
     <template v-if="step === 'waiting_payment' && request">
       <p class="m-0 text-[15px]">{{ $t('plan.waiting.note', { n: request.months }) }}</p>
       <StepList :steps="paySteps" plain />
-      <PayToCard v-if="payTo" :pay-to="payTo" :amount-minor="request.amount_minor" :currency="request.currency" />
+      <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
     <NoteBox v-else-if="step === 'proof_sent'" kind="clock" :text="$t('plan.proofSent.note')" />
     <template v-else-if="step === 'rejected' && request">
       <NoteBox kind="alert" warn :text="$t('plan.rejected.reason', { reason: request.reject_reason ?? '' })" />
       <p class="m-0 text-[15px]">{{ $t('plan.rejected.note') }}</p>
-      <PayToCard v-if="payTo" :pay-to="payTo" :amount-minor="request.amount_minor" :currency="request.currency" />
+      <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
     <PlanCodeCard
       v-else-if="step === 'approved' && request?.code"

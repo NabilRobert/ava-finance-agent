@@ -1,0 +1,54 @@
+# The admin's Pembayaran on the web (D136)
+
+Pembayaran is where the admin decides each payment for a plan. It sits in the admin's menu
+beside Reports, and only the admin sees it. It shows while plans are off too, so the bank
+details people will see can be checked before anyone can pay. Ava keeps the requests and does
+every action (D132-D134); the page lists them and asks before each action.
+
+## The flow: from a proof to Pribadi switched on
+
+```mermaid
+flowchart LR
+    A[A proof waits] --> B[Admin opens it]
+    B --> C[Setujui, after a check]
+    C --> D[The person gets a code]
+```
+
+1. **The menu item.** `web/src/lib/pages.ts` lists `payments` for the admin only (`'admin'`
+   audience), in the side menu and under Lainnya.
+2. **The list.** `web/src/lib/paymentsPage.ts: usePaymentsPage` asks
+   `GET /api/admin/payments?view=&q=&before=` for one list: Menunggu (waiting), Berakhir minggu
+   ini (plans ending within 7 days) or Riwayat (everything else). The search runs on Ava's
+   side, by name, @username, tag or code. "Muat yang lebih lama" adds the next page under
+   the list. The web route (`src/web/routes/payments.py: payments`) checks the admin, adds the
+   admin key, and passes Ava's no-store on, because the answer holds the bank details.
+3. **One request.** `PaymentCard.vue` shows who (the name and @username only where their
+   agreement shows them, and always the tag), the chat they use, the amount and months, the
+   state, the dates, the reason or the code, and the proofs. A photo proof opens in a new
+   tab. A PDF downloads. Both come through `GET /api/admin/payments/{id}/proofs/{proof_id}`
+   with a receipt's safe headers, so neither can run anything.
+4. **The actions.** `web/src/lib/payments.ts: actionsFor` offers only what the state allows,
+   and `PaymentActions.vue` asks before each one (`ConfirmBox`):
+   - **Setujui** (waiting for the transfer, proof sent, or rejected): "Uangnya sudah masuk?"
+     with who, how much, the months and the new last day, and a warning when no proof was sent;
+   - **Tolak** (proof sent): with the reason the person reads, at most 200 characters;
+   - **Batalkan** (approved or active): takes the approval back;
+   - **Dikembalikan** (once): only a note that money was sent back.
+5. **After an action.** While one is sending, every button waits, so nothing is pressed twice;
+   Ava does each action once anyway. The list loads again, so a request that moved to another
+   list leaves this one. If the request changed meanwhile (Ava's `wrong_state`), the page says
+   so and loads the list again.
+
+## The account people see
+
+The side column shows the bank, number and name exactly as the Paket page shows them
+(`PayToCard.vue` with no amount). If the server has none, it says nobody can pay yet. The
+details are set only on the server; no page can change them.
+
+## Where to change things
+
+- The words: `web/src/i18n/{id,en,ja}/payments.ts`.
+- Which actions a state offers: `actionsFor` in `web/src/lib/payments.ts`. Ava checks again
+  in `src/ava/payments/decisions.py`.
+- The longest reason: `MAX_REJECT_REASON_CHARS`, in `web/src/lib/payments.ts` and
+  `src/web/routes/payments.py`, as Ava's own in `src/ava/content/payment_tables.py`.

@@ -14,6 +14,7 @@ export default {
     admin: 'Admin',
     activity: 'Proses Yosan',
     reports: 'Laporan',
+    payments: 'Pembayaran',
     logs: 'Log',
     account: 'Akun',
     businessEntries: 'Catatan usaha',
