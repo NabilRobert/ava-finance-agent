@@ -49,7 +49,7 @@ export default {
       cancelled: 'Cancelled by them',
       undone: 'Taken back by the admin',
     },
-    standing: { active: 'Active', upcoming: 'Starts {date}', upcomingSoon: 'Not started yet', ended: 'Ended' },
+    standing: { active: 'Active', upcoming: 'Starts {date}', ended: 'Ended' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
     signedUp: 'Signed up {date}',
     activeUntil: 'Pribadi until {date}',

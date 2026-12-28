@@ -48,7 +48,7 @@ export default {
       cancelled: '本人が取り消し',
       undone: '管理者が取り消し',
     },
-    standing: { active: '有効', upcoming: '{date} 開始', upcomingSoon: 'まだ開始前', ended: '終了' },
+    standing: { active: '有効', upcoming: '{date} 開始', ended: '終了' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
     signedUp: '{date} に申し込み',
     activeUntil: 'Pribadi は {date} まで',

@@ -62,6 +62,7 @@ export interface PlanRequest {
   reject_reason: string | null // Arthur's short reason, only while rejected
   code: string | null // the 5 digits, only while approved
   starts_by: string | null // the plan starts by itself on this day, once approved
+  first_day: string | null // the first paid day; null before approval and after an undo
   active_until: string | null // the paid period's last day, once active
   returned_at: string | null // an extra payment sent back; null: nothing was
   proofs_left: number // files this try can still take (Tolak starts again)

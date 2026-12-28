@@ -269,7 +269,7 @@ describe('an active request’s badge', () => {
     ['upcoming', 'Starts 12 Feb 2027'],
     ['ended', 'Ended'],
   ] as const)('says where its paid days stand: %s', async (standing, badge) => {
-    const active = itemWith(requestIn('active', { starts_by: '2027-02-12' }), { standing })
+    const active = itemWith(requestIn('active', { first_day: '2027-02-12' }), { standing })
     const { page } = await pageWith(listOf([active]))
     expect(page.get('[data-test=payment-badge]').text()).toBe(badge)
   })

@@ -48,7 +48,7 @@ export default {
       cancelled: 'Dibatalkan orangnya',
       undone: 'Dibatalkan admin',
     },
-    standing: { active: 'Aktif', upcoming: 'Mulai {date}', upcomingSoon: 'Belum mulai', ended: 'Berakhir' },
+    standing: { active: 'Aktif', upcoming: 'Mulai {date}', ended: 'Berakhir' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
     signedUp: 'Daftar {date}',
     activeUntil: 'Pribadi sampai {date}',

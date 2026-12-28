@@ -38,11 +38,11 @@ const { t, locale } = useI18n()
 
 const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value as Lang)
 
-// PlanRequest has no first paid day of its own, so "Mulai" reads starts_by; with none it says
-// only that the days haven't begun.
-function standingWords(standing: Standing, startsOn: string | null): string {
+// Ava gives every active request its first paid day; without one, "Mulai" would have no date,
+// so the badge says only that it is active.
+function standingWords(standing: Standing, firstDay: string | null): string {
   if (standing !== 'upcoming') return t(`payments.standing.${standing}`)
-  return startsOn ? t('payments.standing.upcoming', { date: day(startsOn) }) : t('payments.standing.upcomingSoon')
+  return firstDay ? t('payments.standing.upcoming', { date: day(firstDay) }) : t('payments.states.active')
 }
 
 const badge = computed(() => {
@@ -50,7 +50,7 @@ const badge = computed(() => {
   if (request.state !== 'active' || standing === null) {
     return { text: t(`payments.states.${request.state}`), colours: CHIP_COLOURS[request.state] }
   }
-  return { text: standingWords(standing, request.starts_by), colours: STANDING_COLOURS[standing] }
+  return { text: standingWords(standing, request.first_day), colours: STANDING_COLOURS[standing] }
 })
 
 const details = computed<string[]>(() => {

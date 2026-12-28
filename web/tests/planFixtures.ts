@@ -73,6 +73,7 @@ export function requestIn(state: PlanRequest['state'], changes: Partial<PlanRequ
     reject_reason: null,
     code: null,
     starts_by: null,
+    first_day: null,
     active_until: null,
     returned_at: null,
     proofs_left: 3,
