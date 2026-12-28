@@ -131,3 +131,19 @@ async def test_deliveries_go_a_year_after_their_announcement(databases: Database
         removed = await forget_old_deliveries(connection, datetime.now(UTC))
         kept = await connection.scalars(select(announcement_deliveries.c.announcement_id))
     assert (removed, list(kept)) == (1, [new_id])
+
+
+async def test_the_bots_routes_give_what_is_due_and_mark_it_told(databases: Databases) -> None:
+    admin = await owed_person(databases)
+    announcement_id = await _publish(databases, admin, written("big"))
+    async with paying_ava(databases) as ava:
+        due = (await ava.get("/v1/announcements/telegram", headers=headers())).json()
+        body = {
+            "announcement_id": str(announcement_id),
+            "user_ids": [str(admin)],
+            "outcome": "sent",
+        }
+        told = await ava.post("/v1/announcements/told", json=body, headers=headers())
+        due_after = (await ava.get("/v1/announcements/telegram", headers=headers())).json()
+    assert [(item["user_id"], item["title"]) for item in due] == [(str(admin), "Fitur baru")]
+    assert (told.json(), due_after) == ({"status": "told", "marked": 1}, [])
