@@ -65,6 +65,8 @@ class MonthIncome:
     currency: str
     payments: int  # approved and not returned
     amount_minor: int
+    returned_payments: int  # approved in this month too, and sent back at any time since
+    returned_minor: int
 
 
 async def income_lines(connection: AsyncConnection) -> list[IncomeLine]:
@@ -127,16 +129,19 @@ async def _lines_of_deleted(connection: AsyncConnection) -> list[IncomeLine]:
 
 
 def income_by_month(lines: list[IncomeLine]) -> list[MonthIncome]:
-    """Newest first; a month in which nothing was kept is left out."""
-    kept: defaultdict[tuple[date, str], list[int]] = defaultdict(list)
+    """Newest first; a month in which nothing was approved is left out."""
+    in_month: defaultdict[tuple[date, str], list[IncomeLine]] = defaultdict(list)
     for line in lines:
-        if line.returned_at is None:
-            month = admins_day(line.approved_at).replace(day=1)
-            kept[month, line.currency].append(line.amount_minor)
-    return [
-        MonthIncome(month, currency, len(amounts), sum(amounts))
-        for (month, currency), amounts in sorted(kept.items(), reverse=True)
-    ]
+        month = admins_day(line.approved_at).replace(day=1)
+        in_month[month, line.currency].append(line)
+    return [_month_of(key, in_month[key]) for key in sorted(in_month, reverse=True)]
+
+
+def _month_of(key: tuple[date, str], lines: list[IncomeLine]) -> MonthIncome:
+    first_day, currency = key
+    stayed = [line.amount_minor for line in lines if line.returned_at is None]
+    returned = [line.amount_minor for line in lines if line.returned_at is not None]
+    return MonthIncome(first_day, currency, len(stayed), sum(stayed), len(returned), sum(returned))
 
 
 def income_csv(lines: list[IncomeLine]) -> str:

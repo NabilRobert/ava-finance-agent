@@ -30,10 +30,12 @@ class MonthIncomeResponse(BaseModel):
     currency: str
     payments: int  # approved in that month, less the undone and the returned
     amount_minor: int  # whole rupiah
+    returned_payments: int  # approved in that month and sent back, in neither number above
+    returned_minor: int
 
 
 class IncomeResponse(BaseModel):
-    months: list[MonthIncomeResponse]  # newest first; a month with nothing is left out
+    months: list[MonthIncomeResponse]  # newest first; a month with no approval is left out
 
 
 @router.get("/income", response_model=IncomeResponse)

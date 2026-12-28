@@ -106,7 +106,8 @@ admin's list, which can still be searched by one.
 
 - A payment belongs to the month it was approved in, on the admin's calendar (WIB).
 - **Undone** isn't income: its days were taken back. It is in neither.
-- **Dikembalikan** leaves the month's sum and stays in the CSV with the day it was sent back.
+- **Dikembalikan** leaves the month's sum for the month's own returned line
+  (`returned_payments`, `returned_minor`), and stays in the CSV with the day it was sent back.
 - A name follows the list's rule (`payments/payer_names.py`).
 - A deleted account's payments still count (below). In the CSV they have no tag, and the day of
   the deletion in `deleted_on`.

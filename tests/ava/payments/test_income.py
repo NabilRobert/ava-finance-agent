@@ -49,8 +49,8 @@ async def test_each_month_sums_what_was_approved_in_it(databases: Databases) -> 
     await approved(databases, await add_payer(databases), MARCH, months=3)
     await approved(databases, await add_payer(databases), APRIL)
     assert await _months(databases) == [
-        MonthIncome(date(2027, 4, 1), "IDR", 1, 40_000),
-        MonthIncome(date(2027, 3, 1), "IDR", 2, 160_000),
+        MonthIncome(date(2027, 4, 1), "IDR", 1, 40_000, 0, 0),
+        MonthIncome(date(2027, 3, 1), "IDR", 2, 160_000, 0, 0),
     ]
 
 
@@ -68,7 +68,7 @@ async def test_only_money_that_stayed_counts(databases: Databases) -> None:
     async with databases.app.begin() as connection:
         await undo(connection, undone.request_id, MARCH, STARTS_ON)
         await mark_returned(connection, returned.request_id, APRIL)
-    assert await _months(databases) == []
+    assert await _months(databases) == [MonthIncome(date(2027, 3, 1), "IDR", 0, 0, 1, 40_000)]
     async with paying_ava(databases) as client:
         lines = await _file(client)
     assert [(line["code"], line["returned_on"]) for line in lines] == [
