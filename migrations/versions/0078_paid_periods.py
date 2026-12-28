@@ -1,4 +1,5 @@
-"""Plans (D129): the days a person's paid plan covers, and the refusals its limits give.
+"""Plans (D129): the days a person's paid plan covers, the questions a model answered, and
+the refusals the plans' limits give.
 
 `paid_periods` holds one row per paid stretch, first and last day included, in the
 person's own zone. Nothing is backfilled: no one has paid yet, and the people who joined
@@ -6,6 +7,9 @@ before plans start get their free month from `users.created_at`, with no row. A 
 with its person (the foreign key cascades). It names a person but holds no entry, like
 `agreement_acceptances`, so it has no row security. Ava's login only reads and adds rows
 for now; the admin's payments (S3) are what add them.
+
+`model_questions` holds a row per question given a place in the model's line, so the
+plans count only what a model answers. Nothing is backfilled: counts begin with plans.
 
 The refusal reasons `question_limit` and `receipt_limit`: the person's plan's AI questions
 or receipts for the day or month are used. The vocabulary is text with a CHECK listing its
@@ -66,6 +70,25 @@ def upgrade() -> None:
     )
     op.create_index("paid_periods_person", "paid_periods", ["user_id", "last_day"])
     op.execute("GRANT SELECT, INSERT ON paid_periods TO ava_app")
+    op.create_table(
+        "model_questions",
+        sa.Column("request_id", sa.Uuid(), primary_key=True),
+        sa.Column(
+            "user_id",
+            sa.Uuid(),
+            sa.ForeignKey("users.user_id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "business_id",
+            sa.Uuid(),
+            sa.ForeignKey("businesses.business_id", ondelete="CASCADE"),
+            nullable=True,
+        ),
+        sa.Column("asked_at", sa.DateTime(timezone=True), nullable=False),
+    )
+    op.create_index("model_questions_person", "model_questions", ["user_id", "asked_at"])
+    op.execute("GRANT SELECT, INSERT ON model_questions TO ava_app")
     _replace_check(REASONS_AFTER)
 
 
@@ -76,4 +99,5 @@ def downgrade() -> None:
         "WHERE refusal_reason IN ('question_limit', 'receipt_limit')"
     )
     _replace_check(REASONS_BEFORE)
+    op.drop_table("model_questions")
     op.drop_table("paid_periods")

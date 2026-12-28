@@ -10,7 +10,7 @@ import hmac
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from sqlalchemy import ColumnElement, exists, select
@@ -38,9 +38,12 @@ type Use = Literal["read", "correct", "record"]
 
 
 class RefusedError(Exception):
-    def __init__(self, reason: RefusalReason) -> None:
+    def __init__(self, reason: RefusalReason, back_on: date | None = None) -> None:
         super().__init__(reason.value)
         self.reason = reason
+        # The person's day it comes back, for a plan's limit (D129); None for the rest,
+        # whose replies already say when ("tomorrow", "in a few minutes").
+        self.back_on = back_on
 
 
 @dataclass(frozen=True)

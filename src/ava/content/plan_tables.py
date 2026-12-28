@@ -1,9 +1,18 @@
-"""Paid periods: the days a person's paid plan covers (D129, migration 0078).
+"""Paid periods, and the questions a model answered, for the plans' limits (D129,
+migration 0078).
 
+`paid_periods`: the days a person's paid plan covers.
 A row is one stretch, first and last day included, in the person's own zone. Paying early
 adds a row after the current end. The admin's payments (S3) write them; Ask and receipts
 only read them (ava/plans/plan_on.py). A row goes when its person does: the foreign key
 cascades, so a deletion, and a deletion re-applied after a restore, takes them too.
+
+`model_questions`: one row per question given a place in the model's line, written in the
+same transaction as its request's first row. A cached answer, a fixed line and a plain
+question (D125) write none, so only what a model answers counts. A question whose answer
+then fails still has its row; the count leaves it out by its request's status. Rows go
+with the person or the business.
+
 Kept apart from tables.py, which is already at its size limit.
 """
 
@@ -44,4 +53,20 @@ paid_periods = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     CheckConstraint("first_day <= last_day", name="paid_period_days"),
     Index("paid_periods_person", "user_id", "last_day"),
+)
+
+model_questions = Table(
+    "model_questions",
+    metadata,
+    Column("request_id", Uuid, primary_key=True),
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    # The business it was asked in; None for the person's own questions.
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=True,
+    ),
+    Column("asked_at", DateTime(timezone=True), nullable=False),
+    Index("model_questions_person", "user_id", "asked_at"),
 )
