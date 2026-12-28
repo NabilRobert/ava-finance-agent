@@ -24,8 +24,11 @@ flowchart LR
    (`src/ava/bell/reading.py: bell_of`), from when they joined, plus any maintenance still
    running; `web/src/components/bell/BellAnnouncement.vue` draws it.
 5. **Telegram.** Every minute `src/bot/announcements.py: send_announcements` takes the
-   waiting ones (`src/ava/bell/deliveries.py: telegram_due`), sends one a second, and marks
-   each told. Someone frozen or deleting since, or a taken-down one, is no longer waiting.
+   waiting ones (`src/ava/bell/deliveries.py: telegram_due`) and sends one a second. Each
+   person is claimed first (`src/ava/bell/telegram_claims.py: claim`), so Yosan failing
+   after a send can't make it go twice. A chat gone for good is marked gone; Telegram
+   saying it's busy gives the message back and ends the round. Someone frozen or deleting
+   since, or a taken-down one, can't be claimed.
 6. **WhatsApp.** Yosan never writes first there, so the person's next message brings it
    (`src/whatsapp/due_notices.py: _announcements`), and the reply's receipt marks it told.
 7. **Take down.** Turunkan (`src/ava/bell/publishing.py: take_down`) takes it out of the

@@ -1,10 +1,13 @@
 """An announcement's chat messages, for the bot (D142). People never call these.
 
-GET  /v1/announcements/telegram   the oldest Telegram messages waiting, at most a page
-POST /v1/announcements/told       these people were told one (sent), or can't be (gone)
+GET  /v1/announcements/telegram    the oldest Telegram messages waiting, at most a page
+POST /v1/announcements/claim       mark one person's message sent before sending it
+POST /v1/announcements/gone        a claimed one whose chat is gone for good
+POST /v1/announcements/give-back   a claimed one Telegram refused, waiting again
 
-WhatsApp's come with the next reply, through the WhatsApp notices (api/whatsapp_notices.py).
-Each person is marked as soon as their message went, so a restart sends nobody twice.
+Claiming first means Yosan failing after a send can't make the bot send it twice
+(bell/telegram_claims.py). WhatsApp's come with the next reply, through the WhatsApp
+notices (api/whatsapp_notices.py).
 """
 
 import uuid
@@ -12,14 +15,14 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from ava.api.shared import state_of
-from ava.bell.deliveries import ChatAnnouncement, mark_told, telegram_due
-from ava.bell.vocabulary import AnnouncementKind, DeliveryOutcome, TextLanguage
+from ava.bell.deliveries import ChatAnnouncement, telegram_due
+from ava.bell.telegram_claims import claim, give_back, mark_gone
+from ava.bell.vocabulary import AnnouncementKind, TextLanguage
 
 router = APIRouter(prefix="/v1/announcements")
-MAX_TOLD_AT_ONCE = 100  # a page of due messages, with room to spare
 
 
 class ChatAnnouncementResponse(BaseModel):
@@ -37,15 +40,20 @@ class TelegramAnnouncementResponse(ChatAnnouncementResponse):
     telegram_user_id: int
 
 
-class ToldBody(BaseModel):
+class ClaimBody(BaseModel):
+    """One person's message of one announcement."""
+
     announcement_id: uuid.UUID
-    user_ids: list[uuid.UUID] = Field(min_length=1, max_length=MAX_TOLD_AT_ONCE)
-    outcome: DeliveryOutcome
+    user_id: uuid.UUID
 
 
-class ToldResponse(BaseModel):
-    status: Literal["told"]
-    marked: int  # how many were still waiting
+class ClaimResponse(BaseModel):
+    is_claimed: bool  # False: no longer waiting or owed, so the bot doesn't send it
+
+
+class SettledResponse(BaseModel):
+    status: Literal["gone", "given_back"]
+    is_changed: bool  # False: it wasn't claimed, so nothing changed
 
 
 def chat_shown(item: ChatAnnouncement) -> ChatAnnouncementResponse:
@@ -76,10 +84,22 @@ async def telegram_announcements(request: Request) -> list[TelegramAnnouncementR
     return shown
 
 
-@router.post("/told")
-async def announcement_told(request: Request, body: ToldBody) -> ToldResponse:
+@router.post("/claim")
+async def announcement_claim(request: Request, body: ClaimBody) -> ClaimResponse:
     async with state_of(request).engine.begin() as connection:
-        marked = await mark_told(
-            connection, body.announcement_id, body.user_ids, body.outcome, datetime.now(UTC)
-        )
-    return ToldResponse(status="told", marked=marked)
+        is_claimed = await claim(connection, body.announcement_id, body.user_id, datetime.now(UTC))
+    return ClaimResponse(is_claimed=is_claimed)
+
+
+@router.post("/gone")
+async def announcement_gone(request: Request, body: ClaimBody) -> SettledResponse:
+    async with state_of(request).engine.begin() as connection:
+        is_changed = await mark_gone(connection, body.announcement_id, body.user_id)
+    return SettledResponse(status="gone", is_changed=is_changed)
+
+
+@router.post("/give-back")
+async def announcement_give_back(request: Request, body: ClaimBody) -> SettledResponse:
+    async with state_of(request).engine.begin() as connection:
+        is_changed = await give_back(connection, body.announcement_id, body.user_id)
+    return SettledResponse(status="given_back", is_changed=is_changed)

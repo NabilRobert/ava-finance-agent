@@ -1,22 +1,26 @@
 """Telegram's announcement messages (bot/announcements.py, D142): the admin's title in bold
-and their words; one a second; a chat gone for good is marked gone and the next person still
-hears; a busy Telegram leaves it for the next round. Yosan and Telegram are faked."""
+and their words; one a second; each person claimed before their message goes, so Yosan
+failing afterwards sends nobody a second copy; a chat gone for good is marked gone and the
+next person still hears; a busy Telegram gives the message back and ends the round; a send
+that may have gone keeps its claim. Yosan and Telegram are faked."""
 
 import uuid
+from typing import ClassVar
 
 import pytest
 from aiogram.enums import MessageEntityType
+from aiogram.exceptions import TelegramNetworkError
+from aiogram.methods import SendMessage
 from aiogram.types import MessageEntity
 
 import bot.announcements as announcements
-from ava_client.announcements import TelegramAnnouncementJson, ToldOutcome
+from ava_client.announcements import TelegramAnnouncementJson
 from bot.announcement_lines import announcement_message
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
 
 from ..support.telegram_errors import chat_not_found, too_many_requests
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
-TOLD: list[tuple[str, ToldOutcome]] = []  # whom the fake Yosan was told of, and how
 SLEPT: list[float] = []
 
 
@@ -33,16 +37,37 @@ def _due(telegram_user_id: int) -> TelegramAnnouncementJson:
 
 
 class FakeYosan:
-    due = (_due(FIRST_CHAT), _due(SECOND_CHAT))
+    """Yosan's claims, kept across rounds. With `is_failing_after_claim`, every call after a
+    claim fails, as if Yosan went away mid-round."""
+
+    waiting: ClassVar[list[TelegramAnnouncementJson]] = []
+    claimed: ClassVar[set[str]] = set()
+    marked_gone: ClassVar[set[str]] = set()
+    is_failing_after_claim: ClassVar[bool] = False
 
     def __init__(self, _client: object) -> None:
         pass
 
     async def due_on_telegram(self) -> list[TelegramAnnouncementJson]:
-        return list(self.due)
+        return [each for each in self.waiting if each["user_id"] not in self.claimed]
 
-    async def told(self, _announcement_id: str, user_id: str, outcome: ToldOutcome) -> None:
-        TOLD.append((user_id, outcome))
+    async def claim(self, _announcement_id: str, user_id: str) -> bool:
+        if user_id in self.claimed:
+            return False
+        self.claimed.add(user_id)
+        return True
+
+    async def gone(self, _announcement_id: str, user_id: str) -> None:
+        self._fail_if_asked()
+        self.marked_gone.add(user_id)
+
+    async def give_back(self, _announcement_id: str, user_id: str) -> None:
+        self._fail_if_asked()
+        self.claimed.discard(user_id)
+
+    def _fail_if_asked(self) -> None:
+        if self.is_failing_after_claim:
+            raise ConnectionError("Yosan can't be reached")
 
 
 class FailingFirstChat:
@@ -50,7 +75,7 @@ class FailingFirstChat:
 
     def __init__(self, error: Exception | None) -> None:
         self.error = error
-        self.sent: list[tuple[int, str]] = []
+        self.sent: list[int] = []
         self.entities: list[MessageEntity] = []
 
     async def send_message(
@@ -62,8 +87,8 @@ class FailingFirstChat:
     ) -> None:
         if chat_id == FIRST_CHAT and self.error is not None:
             raise self.error
-        assert parse_mode is None
-        self.sent.append((chat_id, text))
+        assert parse_mode is None and text
+        self.sent.append(chat_id)
         self.entities += entities or []
 
 
@@ -71,11 +96,22 @@ async def _sleep(seconds: float) -> None:
     SLEPT.append(seconds)
 
 
+async def _round(telegram: FailingFirstChat) -> int:
+    # The fakes stand in for aiogram's Bot and the AvaClient, which the loop only calls.
+    return await announcements.send_announcements(telegram, object(), _sleep)  # type: ignore[arg-type]
+
+
 @pytest.fixture(autouse=True)
 def fake_yosan(monkeypatch: pytest.MonkeyPatch) -> None:
-    TOLD.clear()
     SLEPT.clear()
+    FakeYosan.waiting = [_due(FIRST_CHAT), _due(SECOND_CHAT)]
+    FakeYosan.claimed, FakeYosan.marked_gone = set(), set()
+    FakeYosan.is_failing_after_claim = False
     monkeypatch.setattr(announcements, "Announcements", FakeYosan)
+
+
+def _user(index: int) -> str:
+    return FakeYosan.waiting[index]["user_id"]
 
 
 def test_the_message_is_the_title_in_bold_then_the_words() -> None:
@@ -86,26 +122,41 @@ def test_the_message_is_the_title_in_bold_then_the_words() -> None:
     ]
 
 
-async def test_each_person_is_sent_it_once_a_second_apart_and_marked_sent() -> None:
+async def test_each_person_is_claimed_then_sent_it_once_a_second_apart() -> None:
     telegram = FailingFirstChat(None)
-    # The fakes stand in for aiogram's Bot and the AvaClient, which the loop only calls.
-    delivered = await announcements.send_announcements(telegram, object(), _sleep)  # type: ignore[arg-type]
-    assert [chat for chat, _text in telegram.sent] == [FIRST_CHAT, SECOND_CHAT]
+    delivered = await _round(telegram)
+    assert telegram.sent == [FIRST_CHAT, SECOND_CHAT]
     assert [each.type for each in telegram.entities] == [MessageEntityType.BOLD] * 2
     assert (delivered, SLEPT) == (2, [SECONDS_BETWEEN_SENDS])
-    assert [outcome for _user, outcome in TOLD] == ["sent", "sent"]
+    assert FakeYosan.claimed == {_user(0), _user(1)}
+
+
+async def test_yosan_failing_after_the_send_never_sends_a_second_copy() -> None:
+    telegram = FailingFirstChat(None)
+    FakeYosan.is_failing_after_claim = True
+    for _ in range(3):
+        await _round(telegram)
+    assert telegram.sent == [FIRST_CHAT, SECOND_CHAT]
 
 
 async def test_a_chat_gone_for_good_is_marked_gone_and_the_next_person_still_hears() -> None:
     telegram = FailingFirstChat(chat_not_found(FIRST_CHAT))
-    # As above: fakes for the Bot and the client.
-    delivered = await announcements.send_announcements(telegram, object(), _sleep)  # type: ignore[arg-type]
-    assert (delivered, [chat for chat, _text in telegram.sent]) == (1, [SECOND_CHAT])
-    assert TOLD == [(FakeYosan.due[0]["user_id"], "gone"), (FakeYosan.due[1]["user_id"], "sent")]
+    delivered = await _round(telegram)
+    assert (delivered, telegram.sent) == (1, [SECOND_CHAT])
+    assert FakeYosan.marked_gone == {_user(0)}
 
 
-async def test_a_busy_telegram_leaves_the_message_for_the_next_round() -> None:
+async def test_a_busy_telegram_gives_the_message_back_and_ends_the_round() -> None:
     telegram = FailingFirstChat(too_many_requests(FIRST_CHAT))
-    # As above: fakes for the Bot and the client.
-    await announcements.send_announcements(telegram, object(), _sleep)  # type: ignore[arg-type]
-    assert TOLD == [(FakeYosan.due[1]["user_id"], "sent")]
+    delivered = await _round(telegram)
+    assert (delivered, telegram.sent, SLEPT) == (0, [], [])
+    assert FakeYosan.claimed == set()  # both wait for the next round
+
+
+async def test_a_send_that_may_have_gone_keeps_its_claim_and_ends_the_round() -> None:
+    dropped = TelegramNetworkError(SendMessage(chat_id=FIRST_CHAT, text=""), "timed out")
+    telegram = FailingFirstChat(dropped)
+    await _round(telegram)
+    assert (telegram.sent, FakeYosan.claimed) == ([], {_user(0)})
+    await _round(telegram)  # the next round goes on with the second person only
+    assert telegram.sent == [SECOND_CHAT]

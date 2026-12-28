@@ -1,5 +1,6 @@
-"""An announcement's chat messages (D142): sent once each, in the reader's language or its
-fallback, never to someone no longer owed or after a take-down; new people's bells start
+"""An announcement's chat messages (D142): claimed once each before sending, given back
+only when Telegram refused, in the reader's language or its fallback, never to someone no
+longer owed or after a take-down; new people's bells start
 when they joined, except for a maintenance still running; old deliveries are purged."""
 
 import uuid
@@ -7,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 
-from ava.bell.deliveries import mark_told, telegram_due, whatsapp_owed
+from ava.bell.deliveries import telegram_due, whatsapp_owed
 from ava.bell.retention import DELIVERY_RETENTION, forget_old_deliveries
-from ava.bell.vocabulary import DeliveryOutcome
+from ava.bell.telegram_claims import claim
 from ava.content.bell_tables import announcement_deliveries, announcements
 from ava.content.tables import users
 
@@ -25,17 +26,26 @@ async def _publish(databases: Databases, admin: uuid.UUID, body: dict[str, objec
     return uuid.UUID(shown["announcement_id"])
 
 
-async def test_telegram_gets_each_person_once_after_being_marked(databases: Databases) -> None:
+async def test_telegram_gets_each_person_once_after_being_claimed(databases: Databases) -> None:
     admin = await owed_person(databases)
     announcement_id = await _publish(databases, admin, written("big"))
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
         due = await telegram_due(connection, now)
-        first = await mark_told(connection, announcement_id, [admin], DeliveryOutcome.SENT, now)
-        second = await mark_told(connection, announcement_id, [admin], DeliveryOutcome.SENT, now)
+        first = await claim(connection, announcement_id, admin, now)
+        second = await claim(connection, announcement_id, admin, now)
         due_after = await telegram_due(connection, now)
     assert [item.user_id for item in due] == [admin]
-    assert (first, second, due_after) == (1, 0, [])
+    assert (first, second, due_after) == (True, False, [])
+
+
+async def test_someone_frozen_since_publishing_cant_be_claimed(databases: Databases) -> None:
+    admin = await owed_person(databases)
+    announcement_id = await _publish(databases, admin, written("big"))
+    await freeze(databases, admin)
+    async with databases.app.begin() as connection:
+        is_claimed = await claim(connection, announcement_id, admin, datetime.now(UTC))
+    assert is_claimed is False
 
 
 async def test_a_reader_gets_their_language_or_the_fallback(databases: Databases) -> None:
@@ -134,17 +144,54 @@ async def test_deliveries_go_a_year_after_their_announcement(databases: Database
     assert (removed, list(kept)) == (1, [new_id])
 
 
-async def test_the_bots_routes_give_what_is_due_and_mark_it_told(databases: Databases) -> None:
+async def _outcome(databases: Databases, announcement_id: uuid.UUID) -> str | None:
+    async with databases.app.connect() as connection:
+        return await connection.scalar(
+            select(announcement_deliveries.c.outcome).where(
+                announcement_deliveries.c.announcement_id == announcement_id
+            )
+        )
+
+
+async def test_the_bot_claims_what_is_due_and_it_is_due_no_more(databases: Databases) -> None:
     admin = await owed_person(databases)
     announcement_id = await _publish(databases, admin, written("big"))
+    body = {"announcement_id": str(announcement_id), "user_id": str(admin)}
     async with paying_ava(databases) as ava:
         due = (await ava.get("/v1/announcements/telegram", headers=headers())).json()
-        body = {
-            "announcement_id": str(announcement_id),
-            "user_ids": [str(admin)],
-            "outcome": "sent",
-        }
-        told = await ava.post("/v1/announcements/told", json=body, headers=headers())
+        first = await ava.post("/v1/announcements/claim", json=body, headers=headers())
+        second = await ava.post("/v1/announcements/claim", json=body, headers=headers())
         due_after = (await ava.get("/v1/announcements/telegram", headers=headers())).json()
     assert [(item["user_id"], item["title"]) for item in due] == [(str(admin), "Fitur baru")]
-    assert (told.json(), due_after) == ({"status": "told", "marked": 1}, [])
+    assert (first.json(), second.json(), due_after) == (
+        {"is_claimed": True},
+        {"is_claimed": False},
+        [],
+    )
+    assert await _outcome(databases, announcement_id) == "sent"
+
+
+async def test_a_refused_message_given_back_is_due_again(databases: Databases) -> None:
+    admin = await owed_person(databases)
+    announcement_id = await _publish(databases, admin, written("big"))
+    body = {"announcement_id": str(announcement_id), "user_id": str(admin)}
+    async with paying_ava(databases) as ava:
+        await ava.post("/v1/announcements/claim", json=body, headers=headers())
+        given = await ava.post("/v1/announcements/give-back", json=body, headers=headers())
+        due = (await ava.get("/v1/announcements/telegram", headers=headers())).json()
+    assert given.json() == {"status": "given_back", "is_changed": True}
+    assert [item["user_id"] for item in due] == [str(admin)]
+
+
+async def test_a_claimed_chat_gone_for_good_counts_as_gone(databases: Databases) -> None:
+    admin = await owed_person(databases)
+    announcement_id = await _publish(databases, admin, written("big"))
+    body = {"announcement_id": str(announcement_id), "user_id": str(admin)}
+    async with paying_ava(databases) as ava:
+        unclaimed = await ava.post("/v1/announcements/gone", json=body, headers=headers())
+        await ava.post("/v1/announcements/claim", json=body, headers=headers())
+        marked = await ava.post("/v1/announcements/gone", json=body, headers=headers())
+        due = (await ava.get("/v1/announcements/telegram", headers=headers())).json()
+    assert unclaimed.json() == {"status": "gone", "is_changed": False}
+    assert (marked.json(), due) == ({"status": "gone", "is_changed": True}, [])
+    assert await _outcome(databases, announcement_id) == "gone"

@@ -1,5 +1,5 @@
 """An announcement's chat messages (D142): what is waiting on Telegram and on WhatsApp, and
-marking each one told.
+marking WhatsApp's told. Telegram's are claimed before sending (telegram_claims.py).
 
 Each person's row is queued once, at publishing (publishing.py), and marked once it went or
 can never go, so a restart halfway, or the bot asking again every minute, sends nobody
@@ -116,29 +116,6 @@ async def whatsapp_owed(
     query = _waiting(ChatChannel.WHATSAPP, now).where(announcement_deliveries.c.user_id == user_id)
     rows = await connection.execute(query)
     return [_shown(row) for row in rows.all()]
-
-
-async def mark_told(
-    connection: AsyncConnection,
-    announcement_id: uuid.UUID,
-    user_ids: Sequence[uuid.UUID],
-    outcome: DeliveryOutcome,
-    now: datetime,
-) -> int:
-    """Marks these people's rows told; how many were still waiting. A second mark changes
-    nothing, so a repeated call can't make a sent message count twice."""
-    if not user_ids:
-        return 0
-    marked = await connection.execute(
-        update(announcement_deliveries)
-        .where(
-            announcement_deliveries.c.announcement_id == announcement_id,
-            announcement_deliveries.c.user_id.in_(user_ids),
-            announcement_deliveries.c.told_at.is_(None),
-        )
-        .values(told_at=now, outcome=outcome.value)
-    )
-    return marked.rowcount
 
 
 async def mark_told_on_whatsapp(
