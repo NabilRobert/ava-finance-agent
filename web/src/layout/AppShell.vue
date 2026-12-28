@@ -116,8 +116,8 @@ onMounted(() => {
 const isUnderMore = computed(() => MORE.includes(String(route.name)))
 // Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
 // Assets and the Sheet are a person's own holdings only (D51); Reports is everyone's (D98);
-// a plan is the person's own (D135), and Pembayaran everyone's (D136).
-const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet', 'reports', 'plan', 'payments']
+// a plan is the person's own (D135), and Pembayaran and Pengumuman everyone's (D136, D142).
+const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet', 'reports', 'plan', 'payments', 'announcements']
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const routeName = computed(() => String(route.name ?? ''))
 const kicker = computed(() => KICKER_KEYS[routeName.value])

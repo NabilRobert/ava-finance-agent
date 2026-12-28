@@ -15,6 +15,7 @@ export default {
     activity: 'Proses Yosan',
     reports: 'Laporan',
     payments: 'Pembayaran',
+    announcements: 'Pengumuman',
     logs: 'Log',
     account: 'Akun',
     businessEntries: 'Catatan usaha',

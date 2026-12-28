@@ -16,6 +16,7 @@ const app: typeof appId = {
     activity: 'Yosan の稼働状況',
     reports: '報告',
     payments: '支払い',
+    announcements: 'お知らせ配信',
     logs: 'ログ',
     account: 'アカウント',
     businessEntries: '事業の記録',

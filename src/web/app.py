@@ -44,6 +44,7 @@ from web.messengers import (
 from web.routes import (
     account,
     agreement,
+    announcements,
     assets,
     bell,
     business,
@@ -133,6 +134,7 @@ ROUTE_MODULES = (
     payments,
     plan,
     bell,
+    announcements,
 )
 
 

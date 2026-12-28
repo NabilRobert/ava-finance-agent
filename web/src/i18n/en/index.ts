@@ -3,6 +3,7 @@ import about from './about'
 import activity from './activity'
 import adminPeople from './adminPeople'
 import agreement from './agreement'
+import announcements from './announcements'
 import app from './app'
 import assetKinds from './assetKinds'
 import assets from './assets'
@@ -42,6 +43,7 @@ export default {
   ...sheet,
   ...plan,
   ...payments,
+  ...announcements,
   ...whatsapp,
   ...adminPeople,
   ...report,

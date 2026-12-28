@@ -16,6 +16,7 @@ import {
   House,
   Inbox,
   List,
+  Megaphone,
   MessageSquare,
   Package,
   Plus,
@@ -59,6 +60,7 @@ export const PAGES: Page[] = [
   page('logs', '/admin/activity/logs', History, () => import('@/pages/LogsPage.vue'), 'admin'),
   page('reports', '/admin/reports', Inbox, () => import('@/pages/ReportsPage.vue'), 'admin'),
   page('payments', '/admin/payments', Banknote, () => import('@/pages/PaymentsPage.vue'), 'admin'),
+  page('announcements', '/admin/announcements', Megaphone, () => import('@/pages/AnnouncementsPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
   page(ABOUT, '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
   page('more', '/more', Ellipsis, () => import('@/pages/MorePage.vue')),
@@ -79,6 +81,7 @@ export const SIDEBAR = [
   'activity',
   'reports',
   'payments',
+  'announcements',
   'account',
 ]
 // The phone's bottom bar. Ask is the big round button in the middle (BOTTOM_BAR_RAISED);
@@ -100,6 +103,7 @@ export const MORE = [
   'activity',
   'reports',
   'payments',
+  'announcements',
   'account',
   'about',
 ]

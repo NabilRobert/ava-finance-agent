@@ -160,9 +160,9 @@ describe('what a visitor sees', () => {
     expect(bar?.get('[data-test=raised-ask]').attributes('href')).toBe('/ask')
   })
 
-  it('the admin, even while waiting: the console, Yosan at work and Pembayaran, to approve themselves', async () => {
+  it('the admin, even while waiting: the console, Yosan at work, Pembayaran and Pengumuman', async () => {
     const { app, router } = await open({ signed_in: true, status: 'pending', is_admin: true })
-    expect(sidebarOf(app)).toEqual(['Admin', 'Yosan at work', 'Payments'])
+    expect(sidebarOf(app)).toEqual(['Admin', 'Yosan at work', 'Payments', 'Announcements'])
     expect(router.currentRoute.value.path).toBe('/admin')
   })
 
