@@ -28,9 +28,8 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
-from ava.plans.plan_on import GRACE
 from ava.plans.reminder_kinds import ReminderKind
-from ava.plans.reminders import WAITING_FOR_THE_ADMIN
+from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on
 from ava.request.gates import not_pending
 
 SHOWN_ON_THE_WEB_FOR: Final = timedelta(days=7)
@@ -121,10 +120,6 @@ async def mark_seen_on_web(
         )
         .values(seen_on_web_at=now)
     )
-
-
-def gratis_on(ends_on: date) -> date:
-    return ends_on + GRACE + timedelta(days=1)
 
 
 def owed_today(now: datetime) -> ColumnElement[bool]:

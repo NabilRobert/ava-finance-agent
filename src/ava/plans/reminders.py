@@ -117,10 +117,19 @@ async def _write(
     )
     if inserted is None:
         return False
-    values = {"plan": PlanName.PRIBADI.value, "ends_on": owed.ends_on.isoformat()}
+    values = {
+        "plan": PlanName.PRIBADI.value,
+        "ends_on": owed.ends_on.isoformat(),
+        "gratis_on": gratis_on(owed.ends_on).isoformat(),  # the web words it, never works it out
+    }
     once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}"
     await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
     return True
+
+
+def gratis_on(ends_on: date) -> date:
+    """The first day on Gratis after a plan's last day: the day after the grace."""
+    return ends_on + GRACE + timedelta(days=1)
 
 
 async def _owed_to(
