@@ -9,8 +9,10 @@ words are still true: a reminder on the day it was owed and not taken back by a 
 At most DAILY_PLAN_EMAILS in any 24 hours, approvals first, then the oldest reminders:
 sign-in codes share Resend's small daily quota, and must still get through. The rest wait
 for the next round. Each email is claimed before it is sent (its column set), so two of
-Ava's processes never send one twice; Resend refusing gives the claim back and ends the
-round. Nothing retries an email Resend may have sent.
+Ava's processes never send one twice; Resend refusing gives the claim back and goes on to
+the next, and REFUSALS_ENDING_A_ROUND in a row end the round. Nothing retries an email
+Resend may have sent. The give-up is the time limit: a reminder's own day, a day for an
+approval.
 """
 
 import logging
@@ -22,6 +24,7 @@ from typing import Final
 from sqlalchemy import ColumnElement, Select, Update, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.agreement import PLAN_EMAILS_FROM_VERSION
 from ava.agreement.chat_notice import language_of
 from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
@@ -38,7 +41,9 @@ from ava.signin.email_sender import EmailSender, PlanEmail, PlanEmailKind, Sendi
 
 log: Final = logging.getLogger("ava.plans.plan_emails")
 DAILY_PLAN_EMAILS: Final = 50  # of Resend's 100 a day; sign-in codes need the rest
-EMAILS_FROM_AGREEMENT: Final = 11  # D139
+# One address Resend refuses goes back and the round goes on; this many in a row looks like a
+# used-up quota or no connection, so the round ends there.
+REFUSALS_ENDING_A_ROUND: Final = 3
 ROOM_WINDOW: Final = timedelta(days=1)
 APPROVED_EMAIL_WITHIN: Final = timedelta(days=1)  # later than this, the page has said it
 STILL_APPROVED: Final = (RequestState.APPROVED, RequestState.ACTIVE)
@@ -74,17 +79,21 @@ async def send_plan_emails(engine: AsyncEngine, sender: EmailSender, now: dateti
         if room <= 0:
             return 0
         due = await _approvals_due(connection, now) + await _reminders_due(connection, now)
-    sent = 0
+    sent = refused_in_a_row = 0
     for each in due[:room]:
         if not await _is_claimed(engine, each.claim, now):
-            continue  # another process took it
+            continue  # another process took it, or a renewal took it back
         try:
             await sender.send_plan(each.email)
         except SendingRefused:
             await _give_back(engine, each.claim)
-            log.warning("plan_emails_refused sent=%d left=%d", sent, len(due) - sent)
-            break
+            refused_in_a_row += 1
+            if refused_in_a_row == REFUSALS_ENDING_A_ROUND:
+                log.warning("plan_emails_refused sent=%d left=%d", sent, len(due) - sent)
+                break
+            continue
         sent += 1
+        refused_in_a_row = 0
     return sent
 
 
@@ -99,7 +108,7 @@ def _may_email(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
     deleted. The one place the agreement rule lives (D139 decides if v11 asks again)."""
     agreed = exists().where(
         agreement_acceptances.c.user_id == user_id,
-        agreement_acceptances.c.version >= EMAILS_FROM_AGREEMENT,
+        agreement_acceptances.c.version >= PLAN_EMAILS_FROM_VERSION,
     )
     let_in = users.c.approval_status == ApprovalStatus.APPROVED  # users is in both queries
     return agreed & let_in & not_frozen(user_id) & not_pending(OwnerKind.USER, user_id)

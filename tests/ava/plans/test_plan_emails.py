@@ -3,11 +3,12 @@ are emailed once, only to someone who accepted agreement v11 or newer, only whil
 true, at most the day's room, approvals first; Resend refusing leaves them for later."""
 
 import uuid
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 import ava.plans.plan_emails as plan_emails
 from ava.content.account_tables import account_emails
@@ -19,7 +20,13 @@ from ava.metadata.vocabulary import ApprovalStatus
 from ava.payments.vocabulary import RequestState
 from ava.plans.plan_emails import send_plan_emails
 from ava.plans.reminder_kinds import ReminderKind
-from ava.signin.email_sender import FakeEmailSender, PlanEmail
+from ava.signin.email_sender import (
+    CodeEmail,
+    FakeEmailSender,
+    PlanEmail,
+    SendingRefused,
+    WelcomeEmail,
+)
 
 from ...conftest import Databases
 from ...support.plans import JAKARTA, ask_for_a_renewal, person_who_joined
@@ -82,10 +89,15 @@ async def test_a_reminder_owed_today_is_emailed_once(databases: Databases) -> No
     assert sent == [PlanEmail(address, "en", "last_day", TODAY + timedelta(days=4))]
 
 
-async def test_no_email_before_agreement_v11_is_accepted(databases: Databases) -> None:
+async def test_no_email_before_agreement_v11_and_none_marked_sent(databases: Databases) -> None:
     user_id, address = await _person(databases, version=10)
     await _owed(databases, user_id, ReminderKind.LAST_DAY)
     assert _to(await _send(databases, FakeEmailSender()), address) == []
+    async with databases.app.connect() as connection:
+        emailed = await connection.scalar(
+            select(plan_reminders.c.emailed_at).where(plan_reminders.c.user_id == user_id)
+        )
+    assert emailed is None
 
 
 async def test_no_reminder_email_once_a_renewal_waits(databases: Databases) -> None:
@@ -119,6 +131,67 @@ async def test_the_days_room_goes_to_approvals_first(
     await _room_for_one_more(databases, monkeypatch)
     sent = await _send(databases, FakeEmailSender())
     assert (len(_to(sent, approved_to)), len(_to(sent, reminded_to))) == (1, 0)
+
+
+@dataclass
+class RefusingSender:
+    """Resend refusing the addresses in `refused`, or every one when it is None."""
+
+    refused: set[str] | None
+    asked: list[str] = field(default_factory=list[str])
+    sent: list[str] = field(default_factory=list[str])
+
+    async def send_code(self, email: CodeEmail) -> None:
+        """Not used here: plan emails only."""
+
+    async def send_welcome(self, email: WelcomeEmail) -> None:
+        """Not used here: plan emails only."""
+
+    async def send_plan(self, email: PlanEmail) -> None:
+        self.asked.append(email.to)
+        if self.refused is None or email.to in self.refused:
+            raise SendingRefused
+        self.sent.append(email.to)
+
+
+async def test_one_refused_address_holds_back_nobody_behind_it(databases: Databases) -> None:
+    first_id, first_to = await _person(databases)
+    second_id, second_to = await _person(databases)
+    await _owed(databases, first_id, ReminderKind.LAST_DAY)
+    await _owed(databases, second_id, ReminderKind.LAST_DAY)
+    sender = RefusingSender({first_to})
+    await send_plan_emails(databases.app, sender, NOW)
+    assert (first_to in sender.sent, second_to in sender.sent) == (False, True)
+
+
+async def test_refusals_in_a_row_end_the_round(databases: Databases) -> None:
+    for _ in range(plan_emails.REFUSALS_ENDING_A_ROUND + 1):
+        user_id, _ = await _person(databases)
+        await _owed(databases, user_id, ReminderKind.LAST_DAY)
+    sender = RefusingSender(None)
+    await send_plan_emails(databases.app, sender, NOW)
+    assert len(sender.asked) == plan_emails.REFUSALS_ENDING_A_ROUND
+
+
+async def test_refusals_with_a_send_between_them_do_not_end_the_round(
+    databases: Databases,
+) -> None:
+    addresses: list[str] = []
+    for order in range(2 * plan_emails.REFUSALS_ENDING_A_ROUND):
+        user_id, address = await _person(databases)
+        addresses.append(address)
+        async with databases.app.begin() as connection:
+            await connection.execute(
+                plan_reminders.insert().values(
+                    user_id=user_id,
+                    kind=ReminderKind.LAST_DAY,
+                    ends_on=TODAY,
+                    owed_at=NOW + timedelta(microseconds=order + 1),  # one after another
+                )
+            )
+    sender = RefusingSender(set(addresses[::2]))  # every other one, starting with the first
+    await send_plan_emails(databases.app, sender, NOW)
+    assert addresses[-1] in sender.sent
 
 
 async def test_resend_refusing_leaves_the_email_for_the_next_round(databases: Databases) -> None:

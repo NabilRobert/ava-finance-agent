@@ -75,6 +75,9 @@ VERSIONS = (
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)
 NAMES_SHOWN_FROM_VERSION = 5  # from here a person's name may show to the admin (D48)
+# Version 10 keeps the address for sign-in codes and one welcome; from 11 it also gets plan
+# reminders and payment news (D139). Emails before then would break its promise.
+PLAN_EMAILS_FROM_VERSION = 11
 
 
 class OperatorNotSetError(RuntimeError):

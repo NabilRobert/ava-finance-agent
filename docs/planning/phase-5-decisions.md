@@ -5689,7 +5689,9 @@ month. Nothing is owed before 08:00 there, so nobody is woken.
   (`payment_requests.approved_emailed_at`). It names no day, since the code or Aktifkan can
   move the plan's days. At most 50 plan emails in any 24 hours, approvals first, as sign-in
   codes share Resend's 100 a day; the rest wait. Each is claimed before it is sent, so two
-  processes never send one twice.
+  processes never send one twice. An address Resend refuses goes back and holds nobody up;
+  three refusals in a row (a used-up quota, no connection) end the round. The time limit is
+  the give-up: a reminder's own day, a day for an approval.
 - Chats and emails say a reminder only on the day it was owed, while its words are true,
   and only to someone let in. An email checks again right before it goes, and says in one
   line why it came.
