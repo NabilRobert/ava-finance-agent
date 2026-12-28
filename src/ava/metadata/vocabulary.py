@@ -109,6 +109,8 @@ class RefusalReason(StrEnum):
     # The person's plan's AI questions or receipts for the day or month are used (D129).
     QUESTION_LIMIT = "question_limit"
     RECEIPT_LIMIT = "receipt_limit"
+    # A business made after plans started can't invite people while Usaha is hidden (D131).
+    INVITES_OFF = "invites_off"
 
 
 class StepKind(StrEnum):

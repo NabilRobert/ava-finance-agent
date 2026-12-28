@@ -12,8 +12,10 @@ for now; the admin's payments (S3) are what add them.
 plans count only what a model answers. Nothing is backfilled: counts begin with plans.
 
 The refusal reasons `question_limit` and `receipt_limit`: the person's plan's AI questions
-or receipts for the day or month are used. The vocabulary is text with a CHECK listing its
-values, so the new values replace that constraint, as 0071 did.
+or receipts for the day or month are used; and `invites_off`, for a business made after
+plans started (D131), listed so the vocabulary and the CHECK stay one list. The vocabulary
+is text with a CHECK listing its values, so the new values replace that constraint, as 0071
+did.
 
 Written by hand.
 
@@ -38,7 +40,7 @@ REASONS_BEFORE = (
     "unsupported_language", "entry_not_found", "assets_off", "too_many_holdings",
     "daily_limit", "frozen", "provider_limit",
 )  # fmt: skip
-REASONS_AFTER = (*REASONS_BEFORE, "question_limit", "receipt_limit")
+REASONS_AFTER = (*REASONS_BEFORE, "question_limit", "receipt_limit", "invites_off")
 
 
 def _replace_check(reasons: tuple[str, ...]) -> None:
@@ -96,7 +98,7 @@ def downgrade() -> None:
     # The nearest older reason: the person's own limit for the day, "back tomorrow".
     op.execute(
         "UPDATE requests SET refusal_reason = 'daily_limit' "
-        "WHERE refusal_reason IN ('question_limit', 'receipt_limit')"
+        "WHERE refusal_reason IN ('question_limit', 'receipt_limit', 'invites_off')"
     )
     _replace_check(REASONS_BEFORE)
     op.drop_table("model_questions")

@@ -192,6 +192,7 @@ export default {
     copy: 'Salin',
     copied: 'Tersalin',
     inviteNote: 'Siapa pun dengan tautan ini bisa minta bergabung. Kamu tetap menyetujui tiap anggota.',
+    invitesOff: 'Mengundang anggota belum dibuka untuk usaha ini. Catatannya tetap berjalan seperti biasa.',
     waitingAdmin: 'Menunggu persetujuan admin',
     waitingAdminShort: 'Menunggu admin',
     waitingOwner: 'Menunggu disetujui pemilik',

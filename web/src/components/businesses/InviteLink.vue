@@ -6,7 +6,7 @@
 import { Check, Copy, LoaderCircle } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { postJson } from '@/lib/api'
+import { ApiError, postJson } from '@/lib/api'
 import { shortDate } from '@/lib/month'
 
 const INVITE_DAYS = 7 // src/ava/people/businesses.py: INVITE_LIFETIME
@@ -24,12 +24,18 @@ const validUntil = computed(() =>
   shortDate(new Date(Date.now() + INVITE_DAYS * DAY_MS).toISOString().slice(0, 10), locale.value),
 )
 
+// A business made after plans started can't invite yet (D131); anything else is the network.
+function inviteProblem(error: unknown): string {
+  const isOff = error instanceof ApiError && error.reason === 'invites_off'
+  return t(isOff ? 'businesses.invitesOff' : 'common.unreachable')
+}
+
 async function makeLink(): Promise<void> {
   isMaking.value = true
   try {
     link.value = (await postJson<{ link: string }>(`/api/businesses/${props.businessId}/invites`)).link
-  } catch {
-    emit('problem', t('common.unreachable'))
+  } catch (error) {
+    emit('problem', inviteProblem(error))
   } finally {
     isMaking.value = false
   }

@@ -114,3 +114,14 @@ describe("an owner's invite link", () => {
     shown.unmount()
   })
 })
+
+describe('an invite in a business made after plans started (D131)', () => {
+  it('says inviting isn’t open yet, not that Yosan is unreachable', async () => {
+    vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(403, 'invites_off'))
+    const shown = mount(InviteLink, { props: { businessId: 'b1' } })
+    await shown.get('[data-test=invite-make]').trigger('click')
+    await flushPromises()
+    const [problem] = shown.emitted('problem')?.[0] ?? []
+    expect(problem).toContain('isn’t open for this business yet')
+  })
+})

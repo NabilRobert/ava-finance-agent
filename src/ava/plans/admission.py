@@ -48,6 +48,19 @@ async def is_older_business(
     return made is not None and made < made_since(starts_on)
 
 
+async def is_newer_business(
+    connection: AsyncConnection, business_id: uuid.UUID, starts_on: date | None
+) -> bool:
+    """A business made since plans started, which can't invite people while Usaha is hidden
+    (D131). Before plans start, none is."""
+    if starts_on is None:
+        return False
+    made = await connection.scalar(
+        select(businesses.c.created_at).where(businesses.c.business_id == business_id)
+    )
+    return made is not None and made >= made_since(starts_on)
+
+
 async def plan_that_applies(
     connection: AsyncConnection,
     user_id: uuid.UUID,

@@ -38,6 +38,7 @@ REFUSAL_STATUS = {
     RefusalReason.DAILY_LIMIT: 429,
     RefusalReason.QUESTION_LIMIT: 429,  # the plan's questions are used (D129)
     RefusalReason.RECEIPT_LIMIT: 429,  # the plan's receipts for the month (D129)
+    RefusalReason.INVITES_OFF: 403,  # a business made after plans started (D131)
     RefusalReason.AGREEMENT_NEEDED: 403,
     RefusalReason.UNSUPPORTED_LANGUAGE: 422,
     RefusalReason.ENTRY_NOT_FOUND: 404,

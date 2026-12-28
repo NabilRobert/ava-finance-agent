@@ -186,6 +186,7 @@ const pages: typeof pagesId = {
     copy: 'コピー',
     copied: 'コピーしました',
     inviteNote: 'このリンクを持っている人は誰でも参加を申し込めます。メンバーは一人ずつあなたが承認します。',
+    invitesOff: 'このビジネスではまだメンバーを招待できません。記録はいつもどおり使えます。',
     waitingAdmin: '管理者の承認待ち',
     waitingAdminShort: '管理者の承認待ち',
     waitingOwner: 'オーナーの承認待ち',

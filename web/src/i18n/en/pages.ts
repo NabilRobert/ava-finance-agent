@@ -191,6 +191,8 @@ const pages: typeof pagesId = {
     copy: 'Copy',
     copied: 'Copied',
     inviteNote: 'Anyone with this link can ask to join. You still approve each member.',
+    // A business made after plans started can't invite yet (D131). No word of paying.
+    invitesOff: 'Inviting members isn’t open for this business yet. Its entries work as usual.',
     waitingAdmin: 'Waiting for the admin’s approval',
     waitingAdminShort: 'Waiting for admin',
     waitingOwner: 'Waiting for the owner’s approval',

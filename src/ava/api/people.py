@@ -42,9 +42,16 @@ from ava.api.people_models import (
     PendingBusinessResponse,
     RemovedResponse,
 )
-from ava.api.shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
+from ava.api.shared import (
+    AdminKey,
+    CallerKey,
+    refusal_of,
+    refused_read,
+    require_admin,
+    state_of,
+)
 from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.metadata.vocabulary import ApprovalStatus, RefusalReason
 from ava.people.approvals import (
     count_newcomers,
     decide_business,
@@ -60,8 +67,9 @@ from ava.people.businesses import (
     join_requests_of,
     owns_approved_business,
 )
+from ava.plans.admission import is_newer_business
 from ava.request.fields import BusinessName, PersonName, Username
-from ava.request.gates import Admission
+from ava.request.gates import Admission, RefusedError
 
 
 def admin_only(request: Request, admin_key: AdminKey = None) -> None:
@@ -148,6 +156,8 @@ async def new_invite(
         )
         if refusal is not None:
             return refusal
+        if await is_newer_business(connection, business_id, state.services.plans_start_on):
+            return refused_read(RefusedError(RefusalReason.INVITES_OFF))
         token = await create_invite(connection, body.user_id, business_id, datetime.now(UTC))
     if token is None:
         raise HTTPException(
