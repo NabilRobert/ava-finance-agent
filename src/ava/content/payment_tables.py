@@ -3,10 +3,14 @@
 `payment_requests`: one row per sign-up. The price is copied from the catalogue as it is
 made, so a later price never changes what someone was asked to pay. `code` is unique for
 ever and stays on the row, so it is never given out twice; it works only on its own
-account, which is why it may be stored readable. Everything goes with the person.
+account, which is why it may be stored readable. Everything goes with the person, but
+for the record below.
 
 `payment_proofs`: one row per photo or PDF; the sealed file is on the server's disk
 (ava/payments/proof_files.py).
+
+`kept_payments`: what an approved payment of a deleted person leaves behind (D145, migration
+0083), with no link to a person (ava/payments/kept_payments.py).
 """
 
 from sqlalchemy import (
@@ -116,4 +120,34 @@ payment_proofs = Table(
     Column("sent_hash", String(KEYED_HASH_LENGTH), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Index("payment_proofs_request", "request_id"),
+)
+
+kept_payments = Table(
+    "kept_payments",
+    metadata,
+    # The deleted request's own id, so a deletion done twice keeps one record.
+    Column("request_id", Uuid, primary_key=True),
+    Column("approved_at", DateTime(timezone=True), nullable=False),
+    Column("code", String(CODE_DIGITS), nullable=False),
+    Column(
+        "plan",
+        Enum(
+            PlanName,
+            name="kept_payment_plan",
+            native_enum=False,
+            create_constraint=True,
+            length=20,
+            values_callable=stored_values,
+        ),
+        nullable=False,
+    ),
+    Column("months", SmallInteger, nullable=False),
+    Column("amount_minor", BigInteger, nullable=False),  # whole rupiah (D39)
+    Column("currency", String(3), nullable=False),
+    Column("returned_at", DateTime(timezone=True), nullable=True),  # None: nothing sent back
+    Column("first_day", Date, nullable=True),  # the paid days; None if they were gone already
+    Column("last_day", Date, nullable=True),
+    Column("username", String(64), nullable=True),  # None: none, or cleared by a Block
+    Column("display_name", String(200), nullable=True),  # None: as for the username
+    Column("deleted_on", Date, nullable=False),  # the admin's day (WIB)
 )

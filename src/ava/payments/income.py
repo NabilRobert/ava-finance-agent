@@ -18,16 +18,15 @@ from typing import Final
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.payment_tables import payment_requests
+from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.payments.admin_filters import NEWEST_VERSION, admins_day
 from ava.payments.payer_names import shown_payer
-from ava.payments.vocabulary import RequestState
+from ava.payments.vocabulary import PAID_STATES
 from ava.plans.catalog import PlanName
 from ava.spreadsheet_text import safe_for_spreadsheets
 
 INCOME_FILE: Final = "pemasukan-paket.csv"
-PAID_STATES: Final = (RequestState.APPROVED, RequestState.ACTIVE)
 HEADER: Final = (
     "approved_on",
     "code",
@@ -39,6 +38,7 @@ HEADER: Final = (
     "amount",
     "currency",
     "returned_on",
+    "deleted_on",
 )
 
 
@@ -48,7 +48,7 @@ class IncomeLine:
 
     approved_at: datetime
     code: str
-    tag: str
+    tag: str | None  # None: the account is deleted
     username: str | None  # None: none, or the agreement they accepted hides it
     display_name: str | None  # None: as for the username
     plan: PlanName
@@ -56,6 +56,7 @@ class IncomeLine:
     amount_minor: int  # whole rupiah (D39)
     currency: str
     returned_at: datetime | None  # None: nothing sent back
+    deleted_on: date | None  # when the account was deleted; None: it exists
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,12 @@ class MonthIncome:
 
 
 async def income_lines(connection: AsyncConnection) -> list[IncomeLine]:
-    """Every approved payment, oldest first; the caller keeps the few it needs in memory."""
+    """Every approved payment, oldest first, also of accounts deleted since (D145)."""
+    lines = await _lines_of_people(connection) + await _lines_of_deleted(connection)
+    return sorted(lines, key=lambda line: (line.approved_at, line.code))
+
+
+async def _lines_of_people(connection: AsyncConnection) -> list[IncomeLine]:
     rows = await connection.execute(
         select(
             payment_requests,
@@ -77,7 +83,6 @@ async def income_lines(connection: AsyncConnection) -> list[IncomeLine]:
         )
         .join(users, users.c.user_id == payment_requests.c.user_id)
         .where(payment_requests.c.state.in_(PAID_STATES))
-        .order_by(payment_requests.c.decided_at, payment_requests.c.request_id)
     )
     lines: list[IncomeLine] = []
     for row in rows:
@@ -94,9 +99,31 @@ async def income_lines(connection: AsyncConnection) -> list[IncomeLine]:
                 amount_minor=row.amount_minor,
                 currency=row.currency,
                 returned_at=row.returned_at,
+                deleted_on=None,
             )
         )
     return lines
+
+
+async def _lines_of_deleted(connection: AsyncConnection) -> list[IncomeLine]:
+    """Their records hold a name only when the agreement said it stays (kept_payments.py)."""
+    rows = await connection.execute(select(kept_payments))
+    return [
+        IncomeLine(
+            approved_at=row.approved_at,
+            code=row.code,
+            tag=None,
+            username=row.username,
+            display_name=row.display_name,
+            plan=PlanName(row.plan),
+            months=row.months,
+            amount_minor=row.amount_minor,
+            currency=row.currency,
+            returned_at=row.returned_at,
+            deleted_on=row.deleted_on,
+        )
+        for row in rows
+    ]
 
 
 def income_by_month(lines: list[IncomeLine]) -> list[MonthIncome]:
@@ -124,7 +151,7 @@ def _cells(line: IncomeLine) -> tuple[object, ...]:
     return (
         admins_day(line.approved_at),
         line.code,
-        line.tag,
+        line.tag or "",
         safe_for_spreadsheets(line.username or ""),
         safe_for_spreadsheets(line.display_name or ""),
         line.plan.value,
@@ -132,4 +159,5 @@ def _cells(line: IncomeLine) -> tuple[object, ...]:
         line.amount_minor,
         line.currency,
         "" if line.returned_at is None else admins_day(line.returned_at),
+        line.deleted_on or "",
     )

@@ -108,6 +108,25 @@ admin's list, which can still be searched by one.
 - **Undone** isn't income: its days were taken back. It is in neither.
 - **Dikembalikan** leaves the month's sum and stays in the CSV with the day it was sent back.
 - A name follows the list's rule (`payments/payer_names.py`).
+- A deleted account's payments still count (below). In the CSV they have no tag, and the day of
+  the deletion in `deleted_on`.
+
+## After the account is deleted
+
+An approved payment leaves a record in `kept_payments` when its person is really deleted
+(D145): the days, the code, the amount, and the username and name they had. The operator has
+to be able to show what came in. `payments/kept_payments.py: keep_payments_of` writes it in the
+same transaction that deletes the payment.
+
+- Nothing in it leads back to a person's row, so someone who signs up again isn't connected.
+- A payment never approved, or undone, leaves nothing. Neither does a deletion taken back in
+  its grace period. The proofs still go.
+- The name stays only for someone who accepted agreement v11 or newer
+  (`NAMES_KEPT_FROM_VERSION`). A blocked person has none left: Block clears it.
+- Deleting again after a restored backup adds nothing twice.
+- Only the admin's income reads it. `ava purge` removes a record ten years after the approval
+  (`RECORD_RETENTION`).
+- Its code is never given to anyone else.
 
 ## The admin hears of a proof
 
@@ -183,7 +202,8 @@ waits for Setujui. `view=all` is everyone, and takes `status` and `when` too. `c
   `PROOF_BYTES_PER_DAY`, beside it.
 - How many sign-ups a person has in 24 hours, cancelled ones included: `SIGN_UPS_PER_DAY`,
   there too. Cancelling has no limit.
-- How long proofs are kept: `proof_files.py: PROOF_RETENTION`.
+- How long proofs are kept: `proof_files.py: PROOF_RETENTION`. A deleted account's payment
+  records: `kept_payments.py: RECORD_RETENTION`.
 - What the admin's list shows: `payments/admin_list.py`. What narrows it, and each choice's
   meaning: `payments/admin_filters.py`.
 - A new reason for a refusal: `payments/vocabulary.py: RequestProblem`, then its words on

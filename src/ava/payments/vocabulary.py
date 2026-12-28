@@ -28,6 +28,9 @@ UNPAID_STATES: Final = (
     RequestState.REJECTED,
 )
 
+# Approved and not undone: the money that came in (D143).
+PAID_STATES: Final = (RequestState.APPROVED, RequestState.ACTIVE)
+
 
 class RequestProblem(StrEnum):
     """Why Ava didn't do what was asked. Each has its own way on in the web and the chats."""

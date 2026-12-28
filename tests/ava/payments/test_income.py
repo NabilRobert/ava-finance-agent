@@ -93,6 +93,7 @@ async def test_the_file_has_one_line_per_payment(databases: Databases) -> None:
                 "amount": "120000",
                 "currency": "IDR",
                 "returned_on": "",
+                "deleted_on": "",
             }
         ]
 

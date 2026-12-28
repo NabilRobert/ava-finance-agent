@@ -5756,3 +5756,22 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 **Considered and rejected.**
 - Subtracting a return in the month it happened: two months would then be off for one mistake.
 - Counting by the plan's days: the question is what came in, not what was used.
+
+## D145: payment records outlive the account (migration 0083; settled 2026-12-28)
+
+**Decided.**
+- **When an account is really deleted, each approved payment leaves a record:** the approval,
+  code, plan, length, amount, paid days, any return, the username and name, and the day of the
+  deletion. A payment never approved, or undone, leaves nothing. The proofs still go.
+- **A table of its own, with no link to a person.** It is written in the transaction that
+  deletes the payment, by the request's id, so a deletion done again adds nothing.
+- **Ten years from the approval,** then `ava purge` removes it.
+- **Only the admin's income reads it.** Never a log, the bell, a chat or an export.
+- **The name stays only under an agreement that says so (v11).** For anyone else the record
+  has no name.
+- **A kept code is never drawn again,** so one code is one payment in the income's CSV.
+
+**Considered and rejected.**
+- Keeping the payment rows and emptying the person's: every query on people would then have to
+  know about half-deleted ones.
+- Writing the record at the approval: an undo and a return would have to change two places.

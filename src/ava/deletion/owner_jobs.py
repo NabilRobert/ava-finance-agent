@@ -27,6 +27,7 @@ from ava.entries.shared_words import rebuild_shared_words
 from ava.holdings.deletion import purge_due_holdings
 from ava.limits.budget_alerts import budget_alerts
 from ava.metadata.records import Owner
+from ava.payments.kept_payments import forget_old_records
 from ava.payments.proof_files import purge_proofs
 from ava.settings import AvaSettings
 from pipeline.alerts import Alerts, alerts_from
@@ -111,6 +112,7 @@ class PurgeRun:
     rows: PurgeResult
     proof_files: int  # payment proofs past their year, and files no row claims (D133)
     bell_notices: int  # the bell's old notices (D142, bell/retention.py)
+    payment_records: int  # of deleted people, ten years after the approval (D145)
 
 
 async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> PurgeRun:
@@ -124,11 +126,12 @@ async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> Purg
         proof_files = await purge_proofs(engine, FileStore(settings.files_dir), now)
         async with engine.begin() as connection:
             bell_notices = await forget_old_notices(connection, now)
+            payment_records = await forget_old_records(connection, now)
             await rebuild_shared_words(connection, now)
         async with engine.connect() as connection:
             for text in await budget_alerts(connection, settings.monthly_budget_usd, now):
                 sender.send(text)
-        return PurgeRun(rows, proof_files, bell_notices)
+        return PurgeRun(rows, proof_files, bell_notices, payment_records)
     finally:
         await engine.dispose()
 

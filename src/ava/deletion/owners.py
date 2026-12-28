@@ -44,6 +44,7 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
+from ava.payments.kept_payments import keep_payments_of
 from ava.payments.proof_files import proof_ids_of, proof_store
 
 logger = logging.getLogger(__name__)
@@ -264,6 +265,7 @@ async def _delete_owner(
     proof_ids: list[uuid.UUID] = []
     if owner.kind == OwnerKind.USER:
         proof_ids = await proof_ids_of(connection, owner.owner_id)
+        await keep_payments_of(connection, owner.owner_id, now)
         await list_or_refuse(connection, blocked_key, owner.owner_id, now.date())
     attachment_ids = await delete_owner_rows(connection, owner)
     await delete_owner_metadata(connection, owner, now)

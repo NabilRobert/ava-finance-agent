@@ -15,13 +15,13 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Final
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.bell.kinds import NoticeKind, NoticeValue
 from ava.bell.person_notices import add_notice
-from ava.content.payment_tables import payment_requests
+from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.plan_words import CODE_DIGITS
@@ -166,21 +166,25 @@ async def _decide(
 async def _keep_unused_code(
     connection: AsyncConnection, request: PlanRequest, starts_by: date
 ) -> None:
-    """Draws codes until the unique constraint takes one: no code is given out twice, even
-    to two people approved at the same moment."""
+    """Draws codes until one is unused: the unique constraint stops two people approved at the
+    same moment, and a deleted person's record still holds theirs (D145)."""
     for _ in range(CODE_DRAWS):
         start, last = divmod(secrets.randbelow(CODES), 9)
         code = f"{LOWEST_START + start}{last + 1}"
         try:
             async with connection.begin_nested():
-                await connection.execute(
+                taken = await connection.execute(
                     update(payment_requests)
-                    .where(payment_requests.c.request_id == request.request_id)
+                    .where(
+                        payment_requests.c.request_id == request.request_id,
+                        ~exists().where(kept_payments.c.code == code),
+                    )
                     .values(code=code, starts_by=starts_by)
                 )
         except IntegrityError:
             continue
-        return
+        if taken.rowcount == 1:
+            return
     raise RuntimeError("no unused plan code after several draws: raise CODE_DIGITS")
 
 
