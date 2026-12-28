@@ -77,6 +77,7 @@ at each step.
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
+| [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131) |
 | [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
@@ -360,6 +361,10 @@ them, it reports what it finds.
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
 | Plain question | A money question whose every word code knows (a total, what is left, one category, every category, the biggest N, for one period). Code answers it with no model or judge, and the route is `plain_question` (D125) | `src/ava/ask/plain_reader.py`, `src/ava/ask/plain_answer.py`, [Plain money questions](guide/plain-questions.md) |
+| Plan | Gratis or Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the grace, never switched on (D129) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
+| Free month | Pribadi for a month from the start, for everyone who joined before plans started; worked out, not stored (D129) | `src/ava/plans/plan_on.py: plan_on` |
+| Model question | A question a model answers, the only kind a plan counts; marked by a `model_questions` row when it gets a place in the model's line (D129) | `src/ava/ask/plan_gate.py`, `src/ava/plans/usage.py` |
+| Gratis half | Everyone on Gratis together spends at most half of today's AI budget, so Pribadi keeps room (D130) | `src/ava/plans/gratis_share.py` |
 | Plan request | One sign-up for a paid plan, from choosing it to its paid days or its end; a person has one open at a time (D132) | `src/ava/payments/requests.py`, [Paying for a plan](guide/plan-payments.md) |
 | Proof (of payment) | The photo or PDF of a transfer, sealed like a receipt but never counted as one, deleted a year after the decision (D133) | `src/ava/payments/proofs.py`, `src/ava/payments/proof_files.py` |
 | Plan code | Five digits that switch an approved plan on at once, for its own person only; without it the plan starts by itself after three days (D134) | `src/ava/payments/activation.py` |

@@ -1,0 +1,85 @@
+# Plans and their limits (D129 to D131)
+
+Yosan has two plans: Gratis, free, and Pribadi, Rp40.000 a month. A plan sets how many
+questions a model answers for you and how many receipt photos you keep. Everything else is
+the same on both, and entries always save.
+
+Plans begin on one day, `AVA_PLANS_START_ON`. Unset, or a day still to come, nothing
+changes for anyone: the old limits apply, and the plan routes answer 404. The tests check
+both cases for each limit.
+
+## The numbers
+
+All in `src/ava/plans/catalog.py`, the one place the API, the pages and the chats read them.
+
+| | Gratis | Pribadi |
+|---|---|---|
+| Price a month | 0 | Rp40.000 |
+| Questions a model answers | 3 a day | 300 a month, at most 30 a day |
+| Receipt photos | 10 a month | 100 a month |
+| One person's share of today's AI budget | a quarter | half |
+
+Two limits stay as they were for everyone: 10 questions in 10 minutes, and 50 MB of
+receipts a day with the disk floor. Gratis people together spend at most half of today's
+AI budget, so Pribadi always has room.
+
+## The flow: a question once plans have started
+
+```mermaid
+flowchart LR
+    A[Question] --> B{Needs a model?}
+    B -- no --> C[Answered, free]
+    B -- yes --> D[Plan check, then the model]
+```
+
+1. **Which rule.** `ask/answer.py: _meet_daily_rule` calls `ask/plan_gate.py: plans_apply`.
+   Before the start, or in a business made before it, the old 30-a-day rule counts every
+   question, as before.
+2. **Free answers.** Fixed lines, plain answers (D125), small talk and cached answers never
+   count and never stop.
+3. **The plan check.** Just before a model runs, `ask/answer.py: _admit_to_model` calls
+   `plan_gate.py: admit_model_answer`. It reads the plan (`plans/plan_on.py: plan_on`),
+   takes the person's lock, counts (`plans/usage.py: ai_questions_used`) and refuses past
+   the plan's number with `question_limit` and the day they come back. It then writes a
+   `model_questions` row, the count's marker.
+4. **The budget.** `ensure_budget`, then `plans/gratis_share.py: ensure_shares`: the
+   person's share, and on Gratis the Gratis half.
+5. **The reply.** A refusal goes back with `back_on`. Telegram and WhatsApp say the day with
+   `bot/limit_lines.py`; the web with `ChatTurn.vue` and `lib/dates.ts: fullDate`.
+
+Receipts work the same way in `entries/attach.py: _check_plan`, before the file is stored.
+The entry is already saved, so a refusal costs only the photo. The categoriser's guesses
+meet the same shares (`entries/categories.py: _guess`); past them an entry goes in Lainnya.
+
+## Which plan, on which day
+
+`plans/plan_on.py: plan_on` works it out each time; nothing is switched on or off.
+
+- **Paid:** a `paid_periods` row covers today. The payments part writes them (D134).
+- **Free month:** someone who joined before the start has Pribadi for a month from it.
+  It is worked out from `users.created_at`, with no rows written.
+- **Grace:** 3 days of Pribadi after a paid stretch or the free month ends.
+- **Gratis:** otherwise.
+
+Days are the person's own, in their time zone. A month runs to the day before the same
+date next month, or to the end of a shorter month (31 January gives 28 February).
+
+## Businesses
+
+A business made before the start keeps its old limits, and use there counts toward
+nobody's plan. In one made later, the asker's own plan applies, and it can't invite people
+while Usaha is hidden (`invites_off`, D131). Deleting a business gives none of its use back.
+
+## Where to change things
+
+- A price or a limit: `src/ava/plans/catalog.py`, and nothing else.
+- The words of a refusal: `src/bot/lines_*.py` (`question_limit`, `photo_limit`) and the web's
+  `i18n/*/pages.ts` (`ask.refusals.question_limit`) and `records.ts` (`receipt.monthUsed`).
+- The grace: `GRACE` in `src/ava/plans/plan_on.py`.
+- The Gratis half: `GRATIS_SHARE` in `src/ava/plans/gratis_share.py`.
+
+## The read for the Paket page
+
+`GET /v1/plan?user_id=` (`api/plan.py: my_plan`) gives the plan today and until when, the
+questions (this window and today) and receipts used and left with the day each comes back,
+and every plan's numbers from the catalogue.

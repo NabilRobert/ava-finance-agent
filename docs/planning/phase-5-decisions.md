@@ -5450,6 +5450,56 @@ couldn't read the message. Settled 2026-12-27:
   bot's lines for Telegram and WhatsApp, `ask.rateGone` on the web. "Try again" stays for a
   thumb that didn't reach Yosan.
 
+## D129: two plans, worked out for each day, behind one start day (settled 2026-12-28)
+
+Yosan gets a paid plan, Pribadi, beside the free one, Gratis. Their numbers are in one
+table, `src/ava/plans/catalog.py`, which the API, the pages and the chats read.
+
+- **One start day.** `AVA_PLANS_START_ON`, unset by default. Unset, or a day to come, the
+  old limits apply and the plan routes answer 404, so this ships before launch unseen.
+- **Worked out, never switched.** `plan_on` reads `paid_periods`, the free month and the
+  grace for the person's own day. Nothing runs at midnight to change a plan.
+- **The free month** is for everyone who joined before the start: a month from it, read from
+  `users.created_at`, with no rows written. It gets the same 3 days' grace as a paid stretch.
+- **Only model answers count:** 3 a day on Gratis, 300 a month on Pribadi with at most 30 a
+  day. A `model_questions` row is written when a question gets its place in the model's line,
+  in the request's transaction under the person's lock, so two at once can't both take the
+  last one. Fixed lines, plain answers, small talk and cached answers are free.
+- **Receipts:** 10 or 100 a month, counted from attach requests that succeeded, so deleting
+  one gives nothing back. The check runs before the file is stored, after the entry is saved.
+- **Refusals** say what ran out, the day it comes back (`back_on`), and that entries still
+  save: `question_limit` and `receipt_limit`, 429. Nothing in them mentions paying.
+
+**Considered and rejected.**
+- A plan column on `users`, switched by a job: a missed run leaves the wrong plan, and
+  restoring a backup would bring back old plans.
+- Counting every question as before: plain answers cost nothing, and a limit on them would
+  only push people to the model.
+- Counting from the requests table alone: a cached answer looks like any other there.
+
+## D130: a share of today's budget for each plan, and half for Gratis together (settled 2026-12-28)
+
+- **One person** may spend a quarter of today's slice on Gratis, as everyone could before,
+  and half on Pribadi. Both are in the catalogue (`fair_share`).
+- **Gratis together** spends at most half of today's slice, so a crowd of free accounts
+  can't stop the paying ones. One query, only when a model is about to run for someone
+  on Gratis.
+- **The categoriser** meets the same shares; past them, the entry goes in Lainnya.
+
+**Considered and rejected.**
+- A separate budget for each plan: the month's money is one amount, and a split would leave
+  one side idle.
+
+## D131: no invites in a business made after the start (settled 2026-12-28)
+
+While Usaha is hidden, a business made since plans started can't invite people
+(`invites_off`, 403). One made before keeps its members, its invites and its old limits, and
+use there counts toward nobody's plan. In a newer business the asker's own plan applies.
+Deleting a business gives none of its use back.
+
+**Considered and rejected.**
+- Letting members share the owner's plan: that is Usaha's job, not built yet.
+
 ## D132: people pay by transfer, and the admin decides each payment (settled 2026-12-28)
 
 Yosan sells one plan to few people, and a payment company costs a fee and a contract. So a
