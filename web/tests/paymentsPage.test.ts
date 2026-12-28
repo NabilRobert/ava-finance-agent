@@ -19,7 +19,8 @@ function itemWith(request: PaymentItem['request'], changes: Partial<PaymentItem>
     request,
     tag: 'Y-7Q2',
     display_name: 'Contoh Orang',
-    username: 'contoh',
+    yosan_username: null,
+    telegram_username: 'contoh',
     channel: 'telegram',
     plan_now: 'gratis',
     proofs: [{ proof_id: 'proof-1', media_type: 'image/webp' }],
@@ -81,7 +82,9 @@ describe('the Pembayaran page', () => {
     const { page } = await pageWith(listOf([waiting]))
     await page.get('[data-test=payment-approve]').trigger('click')
     expect(page.text()).toContain('Has the money arrived?')
-    expect(page.get('[data-test=approve-who]').text()).toBe('Rp120.000 from Contoh Orang · @contoh · Y-7Q2, 3 months.')
+    expect(page.get('[data-test=approve-who]').text()).toBe(
+      'Rp120.000 from Telegram: Contoh Orang @contoh · #Y-7Q2, 3 months.',
+    )
     expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 12 Apr 2027 at the latest.')
     expect(page.text()).not.toContain('no transfer proof')
   })

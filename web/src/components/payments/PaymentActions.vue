@@ -4,11 +4,12 @@
 // masuk?" with who, how much, how many months and, when Ava sends it, the new last day, and
 // warns when no proof was sent. Tolak takes the reason the person reads. While one is
 // sending, every button waits, so nothing is pressed twice; Ava does each once anyway.
+import { shownNameLine } from '@/lib/shownNames'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { MAX_REJECT_REASON_CHARS, actionsFor, whoIs, type PaymentAction, type PaymentItem } from '@/lib/payments'
+import { MAX_REJECT_REASON_CHARS, actionsFor, type PaymentAction, type PaymentItem } from '@/lib/payments'
 import { lengthText } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import ConfirmBox from '../ui/ConfirmBox.vue'
@@ -24,7 +25,7 @@ const who = computed(() => {
   const { request } = props.item
   return t('payments.confirm.approveWho', {
     amount: formatMoney(request.amount_minor, request.currency),
-    who: whoIs(props.item),
+    who: shownNameLine(props.item),
     months: lengthText(request.months),
   })
 })

@@ -195,7 +195,7 @@ describe('the panel', () => {
   it("names the admin's payer by the Pembayaran rule", () => {
     const payer = { tag: '3f2a6c', yosan_username: null, display_name: 'Citra Contoh', telegram_username: 'citra' }
     panel([{ ...notice('proof_waiting', { months: 3 }), payer }])
-    expect(document.body.textContent).toContain('Citra Contoh · @citra · 3f2a6c sent a proof for 3 months')
+    expect(document.body.textContent).toContain('Telegram: Citra Contoh @citra · #3f2a6c sent a proof for 3 months')
   })
 
   it('says "Someone" for a payer whose account is gone', () => {

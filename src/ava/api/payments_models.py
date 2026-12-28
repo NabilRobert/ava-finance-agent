@@ -132,7 +132,6 @@ class PaymentItemResponse(BaseModel):
     yosan_username: str | None  # None when the agreement they accepted hides it, or not set yet
     display_name: str | None  # None when hidden, or they have none
     telegram_username: str | None  # None when hidden, or their Telegram has no @name
-    username: str | None  # the same, until the web reads telegram_username
     channel: PaymentChannel
     # Whether its paid days cover today, are still to come, or are over; None unless active.
     standing: PaymentStanding | None
@@ -200,7 +199,6 @@ def item_response(item: PaymentItem) -> PaymentItemResponse:
         yosan_username=item.payer.yosan_username,
         display_name=item.payer.display_name,
         telegram_username=item.payer.telegram_username,
-        username=item.payer.telegram_username,
         channel=item.channel,
         standing=item.standing,
         plan_now=item.plan_now,

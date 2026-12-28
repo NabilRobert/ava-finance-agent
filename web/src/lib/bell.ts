@@ -9,7 +9,7 @@ import { reactive } from 'vue'
 import { getJson, postJson } from './api'
 import type { AnnouncementKind, AnnouncementTexts } from './announcements'
 import { i18n } from '@/i18n'
-import { whoIs } from './payments'
+import { shownNameLine } from './shownNames'
 import { lengthText } from './plan'
 import { fullDate } from './dates'
 import { LOCALES, seenRelease, type Lang } from './preferences'
@@ -162,10 +162,9 @@ export function wordsValues(notice: BellNotice, lang: Lang): Record<string, stri
 }
 
 // "28 Des": when the notice came, on this device's clock.
-// Pembayaran's own rule (whoIs), which still takes the Telegram @name as `username`. The Yosan
-// username joins once the admin pages' new name rule takes all four names (D144).
+// The admin pages' one name rule (D144), as Pembayaran names the same person.
 function payerName(payer: BellPayer): string {
-  return whoIs({ tag: payer.tag, display_name: payer.display_name, username: payer.telegram_username })
+  return shownNameLine(payer)
 }
 
 export function shortWhen(lang: Lang, iso: string): string {

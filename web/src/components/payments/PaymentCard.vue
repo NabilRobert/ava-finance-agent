@@ -4,11 +4,12 @@
 // allows. An active request's badge says where its paid days stand (Aktif, Mulai {date},
 // Berakhir), so Semua's list reads at a glance. The proofs are ProofLinks, shared with the
 // person's own history.
+import { shownNameLine } from '@/lib/shownNames'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { adminProofsBase, whoIs, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
+import { adminProofsBase, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
 import { lengthText, planTitle, type RequestState } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import PaymentActions from './PaymentActions.vue'
@@ -69,7 +70,7 @@ const details = computed<string[]>(() => {
   <article class="card flex flex-col gap-3 p-4" :data-test="`payment-${item.request.state}`">
     <header class="flex flex-wrap items-start justify-between gap-2">
       <span class="flex min-w-0 flex-col">
-        <span class="font-semibold break-words" data-test="payment-who">{{ whoIs(item) }}</span>
+        <span class="font-semibold break-words" data-test="payment-who">{{ shownNameLine(item) }}</span>
         <span class="text-[13px] text-muted">{{ $t(`payments.channels.${item.channel}`) }}</span>
       </span>
       <span class="chip h-auto py-1 text-[13px]" :class="badge.colours" data-test="payment-badge">{{

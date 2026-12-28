@@ -4,6 +4,7 @@
 // without a page. Ava checks every action again and refuses one that no longer fits. The two
 // lists and Semua's filters are fixed sets here, so the page's menus and the params follow them.
 import { reactive } from 'vue'
+import type { ShownName } from './shownNames'
 import { getJson, postJson } from './api'
 import type { PayTo, PlanName, PlanRequest, RequestState } from './plan'
 
@@ -28,11 +29,10 @@ export interface Proof {
   media_type: string // a photo opens in the page; a PDF only downloads
 }
 
-export interface PaymentItem {
+// Who paid comes as ShownName's four names (lib/shownNames.ts), already hidden as their
+// agreement says.
+export interface PaymentItem extends ShownName {
   request: PlanRequest // its code is always null, here and after an action (bugs 170, 176)
-  tag: string // the short tag Proses Yosan shows
-  display_name: string | null // null: hidden by the agreement they accepted, or none
-  username: string | null // null: hidden, or their Telegram has no @name
   channel: PaymentChannel
   plan_now: PlanName | null // null while plans are off
   proofs: Proof[]
@@ -79,13 +79,6 @@ export function actionsFor(request: PlanRequest): PaymentAction[] {
   if (UNDOABLE.includes(request.state)) actions.push('undo')
   if (request.returned_at === null && request.state !== 'waiting_payment') actions.push('returned')
   return actions
-}
-
-// Who the admin is looking at: the name and @username when the agreement shows them, and
-// always the tag, which is all a hidden person has.
-export function whoIs(item: Pick<PaymentItem, 'display_name' | 'username' | 'tag'>): string {
-  const parts = [item.display_name, item.username ? `@${item.username}` : null, item.tag]
-  return parts.filter((part): part is string => part !== null && part !== '').join(' · ')
 }
 
 export const isPhotoProof = (proof: Proof): boolean => proof.media_type.startsWith('image/')
