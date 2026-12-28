@@ -76,7 +76,10 @@ const lines = computed(() => [...datesOf(props.payment), ...termsOf(props.paymen
 </script>
 
 <template>
-  <dl class="m-0 flex flex-col gap-2.5 rounded-2xl bg-sunk p-3.5 text-sm" data-test="own-payment-receipt">
+  <dl
+    class="m-0 flex w-full max-w-xl flex-col gap-2.5 rounded-2xl bg-sunk p-3.5 text-sm"
+    data-test="own-payment-receipt"
+  >
     <div v-for="line in lines" :key="line.key" class="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
       <dt class="text-muted">{{ line.label }}</dt>
       <dd class="m-0 text-right font-semibold break-words" :data-test="`receipt-${line.key}`">{{ line.value }}</dd>
