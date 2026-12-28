@@ -1,9 +1,10 @@
 """The web back end's settings, from the environment or .env. Secrets never have defaults."""
 
+from datetime import date
 from pathlib import Path
 from typing import Self
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Cloudflare's published Turnstile test secrets (developers.cloudflare.com/turnstile, "Testing"):
@@ -69,6 +70,11 @@ class WebSettings(BaseSettings):
     # Whether the page offers "Laporkan / Usulkan" and the admin's inbox (D98); Ava, the bot
     # and WhatsApp read the same REPORTS_ON. Off until agreement v8 is live.
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # The day plans start (D129, D135): from then the menu offers Paket. Ava reads the same
+    # setting and decides each person's own day; this side only shows or hides the page.
+    plans_start_on: date | None = Field(
+        default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
+    )
 
     @model_validator(mode="after")
     def refuse_test_turnstile_on_server(self) -> Self:
