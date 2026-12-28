@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// One table in Yosan's answer (Entry · Date · Amount, or a table Yosan wrote). The whole
-// table scrolls sideways inside the answer card, edge to edge, so a phone shows it at full
-// size instead of squeezing it, with a fade on the right while there is more (lib/sideScroll).
-// A name keeps a readable width and wraps past its limit; dates and amounts stay on one line.
+// One table in Yosan's answer (Entry · Date · Amount, or a table Yosan wrote). A table wider
+// than the answer card scrolls sideways inside it, edge to edge, with a fade on the right
+// while there is more (lib/sideScroll). A name keeps a readable width and wraps past its
+// limit; dates and amounts stay on one line. On a phone (under `sm`) the text is a size
+// smaller and a name may wrap narrower, so Entry · Date · Amount fits a 390px screen: at full
+// size it needed 332px of the card's 271, and the amounts were cut off under the fade.
 import type { AnswerBlock } from '@/lib/answer'
 import { useSideScroll } from '@/lib/sideScroll'
 
@@ -14,7 +16,7 @@ const EDGE_CELLS = 'first:pl-[18px] last:pr-[18px]'
 
 function cellClass(isAmount: boolean, column: number): string {
   if (isAmount) return 'text-right whitespace-nowrap tabular-nums'
-  return column > 0 ? 'whitespace-nowrap' : 'min-w-36 max-w-64 wraps-anywhere'
+  return column > 0 ? 'whitespace-nowrap' : 'min-w-20 max-w-64 wraps-anywhere sm:min-w-36'
 }
 </script>
 
@@ -29,7 +31,7 @@ function cellClass(isAmount: boolean, column: number): string {
       data-test="answer-table-scroller"
       @scroll="measure"
     >
-      <table class="w-full border-collapse" data-test="answer-table">
+      <table class="w-full border-collapse max-sm:text-[15px]" data-test="answer-table">
         <thead v-if="table.header">
           <tr class="border-b border-line text-left text-sm text-muted">
             <th
