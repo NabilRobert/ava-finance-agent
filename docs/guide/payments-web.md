@@ -65,6 +65,17 @@ The side column shows the bank, number and name exactly as the Paket page shows 
 (`PayToCard.vue` with no amount). If the server has none, it says nobody can pay yet. The
 details are set only on the server; no page can change them.
 
+## Income
+
+Above the bank details, Pemasukan (`IncomeCard.vue`, D143) shows this month's sum and how
+many payments made it, the earlier months under it, and "Unduh CSV". The months come from
+`GET /api/admin/payments/income` already summed by Ava: by the day of the approval in WIB,
+without undone or returned payments. `web/src/lib/income.ts: splitIncome` only picks this
+month out, as Rp0 when nothing came in yet. The CSV (`/api/admin/payments/income.csv`) has
+one line per payment, a returned one with the day it went back. Both are admin only and keep
+Ava's no-store, as the file holds names. Each decision reads the income again. A failed load
+says so in the card with a retry and leaves the list.
+
 ## Where to change things
 
 - The words: `web/src/i18n/{id,en,ja}/payments.ts`.

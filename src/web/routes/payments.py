@@ -2,6 +2,8 @@
 
 GET  /api/admin/payments?view=&status=&when=&channel=&q=&before=   waiting, or all with filters
 GET  /api/admin/payments/waiting-proofs                   how many proofs wait: the menu's count
+GET  /api/admin/payments/income                           each month's payments and their sum
+GET  /api/admin/payments/income.csv                       one line per payment, to download
 GET  /api/admin/payments/{request_id}/proofs/{proof_id}   one proof, opened as a receipt is
 POST /api/admin/payments/{request_id}/approve             Setujui
 POST /api/admin/payments/{request_id}/reject              Tolak, with the reason the person reads
@@ -106,6 +108,26 @@ async def waiting_proofs(request: Request, person: Person) -> JSONResponse:
         "GET", "/v1/admin/payments/waiting-proofs", extra_headers=admin_headers(state)
     )
     return forwarded(response)
+
+
+@router.get("/api/admin/payments/income")
+async def income(request: Request, person: Person) -> JSONResponse:
+    """Each month's income (D143), passed on with Ava's no-store."""
+    admin_only(person)
+    state = web_state(request)
+    response = await state.ava.call(
+        "GET", "/v1/admin/payments/income", extra_headers=admin_headers(state)
+    )
+    return with_ava_cache_control(forwarded(response), dict(response.headers))
+
+
+@router.get("/api/admin/payments/income.csv", response_model=None)
+async def income_file(request: Request, person: Person) -> Response:
+    """The file holds names, so it keeps Ava's no-store and downloads, never opens."""
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/payments/income.csv"
+    return passed_file(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
 
 
 @router.get("/api/admin/payments/{request_id}/proofs/{proof_id}", response_model=None)

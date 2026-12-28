@@ -80,10 +80,16 @@ export default {
       returnedYes: 'Note it',
     },
     done: {
-      approve: 'Approved. They get the code in their chat and on their Plan page.',
+      approve: 'Approved. They get the code on their Plan page, and on WhatsApp if it’s connected.',
       reject: 'Rejected. They can read the reason.',
       undo: 'The approval was taken back.',
       returned: 'Noted: the money was sent back.',
+    },
+    income: {
+      title: 'Income',
+      count: 'No payments | 1 payment | {count} payments',
+      download: 'Download CSV',
+      loadFailed: 'The income couldn’t be loaded.',
     },
     changed: 'This request has changed, so the list was loaded again. Check it, then try again.',
   },

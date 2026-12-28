@@ -4,11 +4,13 @@
 // with the account people see. For the admin only (pages.ts), and shown while plans are off
 // too, so the bank details can be checked before anyone can pay. The state and the actions
 // are in lib/paymentsPage.ts; the filters' values are lists in lib/payments.ts.
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Option } from '@/lib/options'
+import { useIncome } from '@/lib/income'
 import { PAYMENT_CHANNELS, PAYMENT_STATUSES, PAYMENT_TIMES, PAYMENT_VIEWS, type PaymentView } from '@/lib/payments'
 import { usePaymentsPage } from '@/lib/paymentsPage'
+import IncomeCard from '@/components/payments/IncomeCard.vue'
 import PaymentCard from '@/components/payments/PaymentCard.vue'
 import PaymentFilters from '@/components/payments/PaymentFilters.vue'
 import type { PickerOption } from '@/components/ui/PickerMenu.vue'
@@ -39,6 +41,11 @@ const {
   isSearching,
   act,
 } = usePaymentsPage()
+// Income moves with Setujui, Batalkan and Dikembalikan, so each decision reads it again.
+const income = useIncome()
+watch(done, (action) => {
+  if (action) void income.load()
+})
 const views = computed<Option<PaymentView>[]>(() =>
   PAYMENT_VIEWS.map((value) => ({ value, label: t(`payments.views.${value}`) })),
 )
@@ -68,7 +75,10 @@ const emptyTitle = computed(() => {
   return t(`payments.empty.${view.value}`)
 })
 
-onMounted(() => load())
+onMounted(() => {
+  void load()
+  void income.load()
+})
 </script>
 
 <template>
@@ -143,6 +153,12 @@ onMounted(() => load())
       </template>
     </div>
     <aside class="flex flex-col gap-3">
+      <IncomeCard
+        :months="income.months.value"
+        :is-loading="income.isLoading.value"
+        :has-failed="income.hasFailed.value"
+        @retry="income.load"
+      />
       <PayToCard v-if="list?.pay_to" :pay-to="list.pay_to" :amount="null" />
       <NoteBox v-if="list && !list.pay_to" kind="alert" warn :text="$t('payments.payTo.missing')" />
       <p v-else-if="list" class="m-0 text-[13px] text-muted">{{ $t('payments.payTo.note') }}</p>

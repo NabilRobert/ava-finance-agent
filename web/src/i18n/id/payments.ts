@@ -79,10 +79,16 @@ export default {
       returnedYes: 'Catat',
     },
     done: {
-      approve: 'Disetujui. Orangnya mendapat kodenya di chat dan di halaman Paket.',
+      approve: 'Disetujui. Orangnya mendapat kodenya di halaman Paket, dan di WhatsApp kalau terhubung.',
       reject: 'Ditolak. Orangnya membaca alasannya.',
       undo: 'Persetujuan dibatalkan.',
       returned: 'Dicatat: uangnya sudah dikembalikan.',
+    },
+    income: {
+      title: 'Pemasukan',
+      count: 'Tidak ada pembayaran | 1 pembayaran | {count} pembayaran',
+      download: 'Unduh CSV',
+      loadFailed: 'Pemasukan belum bisa dimuat.',
     },
     changed: 'Permintaan ini sudah berubah, jadi daftarnya dimuat ulang. Periksa lagi, lalu coba lagi.',
   },

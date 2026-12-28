@@ -126,6 +126,34 @@ async def test_the_menu_counts_the_proofs_that_wait_for_the_admin_only(
     assert asked_by_payer.status_code == FORBIDDEN
 
 
+async def test_the_admin_reads_each_months_income_never_cached_and_the_payer_cannot(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        await payments.send_proof()
+        approved = await payments.decide("approve")
+        read = await payments.console.browser.get("/api/admin/payments/income")
+        asked_by_payer = await payments.page.web.browser.get("/api/admin/payments/income")
+    [month] = read.json()["months"]
+    assert (month["payments"], month["amount_minor"]) == (1, approved["amount_minor"])
+    assert "no-store" in read.headers["cache-control"]
+    assert asked_by_payer.status_code == FORBIDDEN
+
+
+async def test_the_income_file_downloads_with_its_names_never_cached(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        await payments.send_proof()
+        await payments.decide("approve")
+        downloaded = await payments.console.browser.get("/api/admin/payments/income.csv")
+        asked_by_payer = await payments.page.web.browser.get("/api/admin/payments/income.csv")
+    assert downloaded.headers["content-disposition"].startswith("attachment")
+    assert "no-store" in downloaded.headers["cache-control"]
+    assert downloaded.content.decode("utf-8-sig").startswith("approved_on,code,tag")
+    assert asked_by_payer.status_code == FORBIDDEN
+
+
 async def test_setujui_gives_the_payer_a_code_and_the_admins_answer_holds_none(
     databases: Databases, tmp_path: Path
 ) -> None:

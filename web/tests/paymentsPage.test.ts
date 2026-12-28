@@ -34,9 +34,14 @@ function listOf(items: PaymentItem[], changes: Partial<PaymentList> = {}): Payme
 }
 
 async function pageWith(...lists: PaymentList[]) {
-  const read = vi.spyOn(api, 'getJson')
-  for (const list of lists) read.mockResolvedValueOnce(structuredClone(list))
-  read.mockResolvedValue(structuredClone(lists.at(-1)))
+  // Each list read takes the next list, the last one again after; the page's other reads (the
+  // income, the menu's count) answer by their path, so they take no list.
+  const queued = [...lists]
+  const read = vi.spyOn(api, 'getJson').mockImplementation(async (path: string) => {
+    if (path === '/api/admin/payments/income') return { months: [] }
+    if (path === '/api/admin/payments/waiting-proofs') return { waiting: 0 }
+    return structuredClone(queued.length > 1 ? queued.shift() : queued[0])
+  })
   const page = mount(PaymentsPage, { global: { stubs: { teleport: true } } })
   await flushPromises()
   return { page, read }

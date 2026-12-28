@@ -50,6 +50,7 @@ describe('the count beside Pembayaran', () => {
     paymentsState.waitingProofs = 1
     const read = vi.spyOn(api, 'getJson').mockImplementation(async (path: string) => {
       if (path === COUNT) return { waiting: 0 }
+      if (path === '/api/admin/payments/income') return { months: [] }
       return { items: [structuredClone(WAITING)], next: null, pay_to: FAKE_PAY_TO }
     })
     vi.spyOn(api, 'postJson').mockResolvedValue({ request: requestIn('approved') })
