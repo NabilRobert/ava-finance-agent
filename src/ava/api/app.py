@@ -54,6 +54,7 @@ from ava.api.holdings import router as holdings_router
 from ava.api.own_payments import router as own_payments_router
 from ava.api.payments import router as payments_router
 from ava.api.payments_admin import router as payments_admin_router
+from ava.api.payments_income import router as payments_income_router
 from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
@@ -203,6 +204,7 @@ ROUTERS = (
     payments_router,
     own_payments_router,
     payments_admin_router,
+    payments_income_router,
     bell_router,
 )
 

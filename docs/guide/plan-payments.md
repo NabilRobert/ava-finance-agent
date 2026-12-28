@@ -98,6 +98,17 @@ admin's list, which can still be searched by one.
 - Deleting a person deletes their requests, proofs and files, and a restore's second
   deletion does the same, because it runs the normal one.
 
+## Income
+
+`GET /v1/admin/payments/income` gives each month's payments and their sum, newest first.
+`…/income.csv` is the same payments one per line, with who paid. Both are made from the lines
+`payments/income.py: income_lines` reads, so they always agree.
+
+- A payment belongs to the month it was approved in, on the admin's calendar (WIB).
+- **Undone** isn't income: its days were taken back. It is in neither.
+- **Dikembalikan** leaves the month's sum and stays in the CSV with the day it was sent back.
+- A name follows the list's rule (`payments/payer_names.py`).
+
 ## The admin hears of a proof
 
 The first proof since the sign-up or a rejection tells the admin (`payments/proof_alert.py`).

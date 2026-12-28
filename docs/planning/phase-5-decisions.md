@@ -5741,3 +5741,18 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 **Considered and rejected.**
 - Every notice on every channel: the same sign-in or pause told twice helps nobody.
 - A message for every file: three photos of one transfer are one thing to check.
+
+## D143: income is on the admin page only (settled 2026-12-28)
+
+**Decided.**
+- **Per month: how many payments were approved and their sum,** by the day of the approval in
+  WIB, and a CSV with one line per payment.
+- **An undone payment isn't income.** Its days were taken back, so it is in neither. If the
+  money came anyway, the admin approves a new request for it.
+- **A returned payment leaves the sum of the month it was approved in,** also when it is sent
+  back later. The CSV keeps its line with the day it went back.
+- **No chat command,** and nothing of it in a log.
+
+**Considered and rejected.**
+- Subtracting a return in the month it happened: two months would then be off for one mistake.
+- Counting by the plan's days: the question is what came in, not what was used.
