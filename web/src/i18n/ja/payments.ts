@@ -58,6 +58,7 @@ export default {
     planNow: '現在のプラン：{plan}',
     proofs: '振込の証明',
     noProof: '証明はまだありません。',
+    proofsRemoved: '証明は1年後に削除されました。',
     proofPhoto: '写真 {n}',
     proofPdf: 'PDF {n}（ダウンロード）',
     actions: { approve: 'Setujui', reject: 'Tolak', undo: 'Batalkan', returned: 'Dikembalikan' },

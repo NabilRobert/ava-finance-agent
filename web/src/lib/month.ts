@@ -45,6 +45,11 @@ export function localIsoDate(moment: Date = new Date()): string {
   return `${moment.getFullYear()}-${month}-${String(moment.getDate()).padStart(2, '0')}`
 }
 
+// "9 Jan 2027": the day of a moment (a timestamp) on this device's clock, not UTC's.
+export function momentDay(iso: string, lang: Lang = 'en'): string {
+  return dayWithYear(localIsoDate(new Date(iso)), lang)
+}
+
 // "07:05": a moment's hours and minutes on this device's clock, as a time input takes them.
 export function localClock(moment: Date = new Date()): string {
   return `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`

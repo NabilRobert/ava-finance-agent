@@ -2,15 +2,15 @@
 // month says until when and that paying adds after it, the bank sample shows only with an open
 // unpaid request, a frozen person only looks, a failed upload keeps its file, and Ava's 404
 // (plans off) sends the page home.
-import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
+import { RouterLinkStub, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
-import type { PlanRequestView, PlanSummary } from '@/lib/plan'
+import type { PlanSummary } from '@/lib/plan'
 import { planFailureMessage } from '@/lib/planPage'
 import { session } from '@/lib/session'
-import PlanPage from '@/pages/PlanPage.vue'
 import { FAKE_PAY_TO, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+import { ME, NO_PAYMENTS, answering, pageWith } from './planPageMount'
 
 const NOT_FOUND = 404
 const routerReplace = vi.fn()
@@ -18,24 +18,6 @@ vi.mock('vue-router', async (original) => ({
   ...(await original<typeof import('vue-router')>()),
   useRouter: () => ({ replace: routerReplace }),
 }))
-
-const STUBS = { stubs: { teleport: true, RouterLink: RouterLinkStub } }
-const ME = { signed_in: true, status: 'approved' as const, bot_username: 'yosan_demo_bot', bot_id: '1000' }
-
-function answering(summary: PlanSummary | Error, view: PlanRequestView): void {
-  vi.spyOn(api, 'getJson').mockImplementation(async (path: string) => {
-    if (path === '/api/whatsapp/chat') return { is_on: true, chat_link: 'https://wa.me/620000000000' }
-    if (summary instanceof Error) throw summary
-    return structuredClone(path === '/api/plan' ? summary : view)
-  })
-}
-
-async function pageWith(summary: PlanSummary | Error, view: PlanRequestView) {
-  answering(summary, view)
-  const page = mount(PlanPage, { global: STUBS })
-  await flushPromises()
-  return page
-}
 
 const GRATIS = summaryWith(planToday('gratis', null))
 
@@ -68,7 +50,7 @@ describe('the Paket page', () => {
     const page = await pageWith(GRATIS, viewWith(null))
     const signUp = vi.spyOn(api, 'postJson').mockResolvedValue(requestIn('waiting_payment'))
     await page.get('[data-test=plan-length-3] input').setValue(true)
-    answering(GRATIS, viewWith(requestIn('waiting_payment')))
+    answering(GRATIS, viewWith(requestIn('waiting_payment')), NO_PAYMENTS)
     await page.get('[data-test=plan-sign-up]').trigger('submit')
     await flushPromises()
     expect(signUp).toHaveBeenCalledWith('/api/plan/request', { plan: 'pribadi', months: 3 })

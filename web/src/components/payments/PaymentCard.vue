@@ -2,17 +2,17 @@
 // One plan request in the admin's Pembayaran (D136): who, by which chat, the plan, months and
 // amount, its state and dates, the reason, the proofs, then the actions its state
 // allows. An active request's badge says where its paid days stand (Aktif, Mulai {date},
-// Berakhir), so Semua's list reads at a glance. A photo proof opens in a new tab and a PDF
-// downloads: Ava sends both with a receipt's safe headers, so neither can run anything in the
-// page.
+// Berakhir), so Semua's list reads at a glance. The proofs are ProofLinks, shared with the
+// person's own history.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { isPhotoProof, proofUrl, whoIs, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
+import { adminProofsBase, whoIs, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
 import { lengthText, planTitle, type RequestState } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import PaymentActions from './PaymentActions.vue'
+import ProofLinks from './ProofLinks.vue'
 
 // What needs the admin is gold; what is settled is quiet.
 const CHIP_COLOURS: Record<RequestState, string> = {
@@ -63,13 +63,6 @@ const details = computed<string[]>(() => {
   if (props.item.plan_now) lines.push(t('payments.planNow', { plan: planTitle(props.item.plan_now) }))
   return lines
 })
-const proofs = computed(() =>
-  props.item.proofs.map((proof, index) => ({
-    proof,
-    url: proofUrl(props.item.request.request_id, proof),
-    label: t(isPhotoProof(proof) ? 'payments.proofPhoto' : 'payments.proofPdf', { n: index + 1 }),
-  })),
-)
 </script>
 
 <template>
@@ -94,19 +87,7 @@ const proofs = computed(() =>
     </ul>
     <div class="flex flex-col gap-1.5">
       <span class="kicker">{{ $t('payments.proofs') }}</span>
-      <span v-if="proofs.length === 0" class="text-sm text-muted">{{ $t('payments.noProof') }}</span>
-      <div v-else class="flex flex-wrap gap-2">
-        <a
-          v-for="shown in proofs"
-          :key="shown.proof.proof_id"
-          :href="shown.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-quiet btn-sm"
-          data-test="payment-proof"
-          >{{ shown.label }}</a
-        >
-      </div>
+      <ProofLinks :proofs="item.proofs" :base="adminProofsBase(item.request.request_id)" />
     </div>
     <PaymentActions :item="item" :busy="busy" @act="(action, reason) => $emit('act', action, reason)" />
   </article>

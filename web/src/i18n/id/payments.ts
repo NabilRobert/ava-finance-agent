@@ -58,6 +58,7 @@ export default {
     planNow: 'Paket sekarang: {plan}',
     proofs: 'Bukti transfer',
     noProof: 'Belum ada bukti.',
+    proofsRemoved: 'Bukti sudah dihapus setelah satu tahun.',
     proofPhoto: 'Foto {n}',
     proofPdf: 'PDF {n} (diunduh)',
     actions: { approve: 'Setujui', reject: 'Tolak', undo: 'Batalkan', returned: 'Dikembalikan' },

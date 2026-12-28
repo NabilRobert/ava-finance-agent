@@ -2,7 +2,8 @@
 // where to pay (part P's made-up account), sends a proof after checking it's the right one,
 // and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
 // money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
-// The plan that now runs is extended after a check, and the admin's Semua filters find it.
+// Their payment history opens their proof; the plan that now runs is extended after a check,
+// and the admin's Semua filters find it.
 // Each page keeps a way back to More on a phone.
 import type { Page } from '@playwright/test'
 import { test, expect, type Yosan } from '../support/fixtures'
@@ -45,6 +46,18 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
   await card.getByTestId('confirm').click()
   await expect(page.getByText(say('payments.done.approve'))).toBeVisible()
   await signOutFromSidebar(page)
+}
+
+// The paid person's Riwayat pembayaran opens like a receipt, and their proof opens from it.
+async function openOwnProof(page: Page): Promise<void> {
+  const payment = page.getByTestId('own-payment')
+  await expect(payment.getByTestId('own-payment-badge')).toHaveText(say('plan.history.badges.active'))
+  await payment.getByTestId('own-payment-toggle').click()
+  await expect(payment.getByTestId('receipt-code')).toHaveText(/^\d{5}$/)
+  const proof = await payment.getByTestId('payment-proof').getAttribute('href')
+  const opened = await page.request.get(proof ?? '')
+  expect(opened.status()).toBe(200)
+  expect(opened.headers()['content-type']).toMatch(/^image\//)
 }
 
 // A plan that still runs is extended, not signed up for: Perpanjang asks first, and Batal
@@ -104,6 +117,7 @@ test('a person pays for Pribadi on the web and the admin approves it', async ({ 
   await page.getByTestId('plan-activate').click()
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
 
+  await openOwnProof(page)
   await extendByThreeMonths(page)
   await filterPembayaran(page, yosan, payer.name)
 })

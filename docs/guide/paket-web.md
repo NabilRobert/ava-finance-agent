@@ -55,6 +55,20 @@ flowchart LR
    `active_until`, without the code (`PlanRequestStep.vue: carriesOn`).
    The amount, the total and the code use `plain-figure` (`web/src/style.css`): the body
    face, bold, in every theme, since some display faces' 4 reads as another digit.
+7. **Looking back.** `web/src/lib/ownPayments.ts: useOwnPayments` reads
+   `GET /api/plan/payments` (newest first, 20 a page, "Muat yang lebih lama" for older) each
+   time the page reads Ava again. `PaymentHistory.vue` lists them as Riwayat pembayaran; with
+   none it isn't shown, and a failed load says so there with a retry, leaving the rest of the
+   page. Each line (`OwnPaymentLine.vue`) has a badge (`badgeOf`: Aktif, Mulai, Berakhir,
+   Menunggu dicek, Ditolak, Dikembalikan, Dibatalkan) and opens with FoldToggle into
+   `OwnPaymentReceipt.vue`: the days it was signed up, paid and decided, the paid days, the
+   plan, length and amount, the code, the reason, the day money was returned, and the proofs.
+   The proofs are `ProofLinks.vue`, shared with the admin's Pembayaran: a photo opens in a new
+   tab, a PDF downloads, and removed ones (after their year) say so. They come through
+   `GET /api/plan/payments/{id}/proofs/{proof_id}` with a receipt's safe headers
+   (`src/web/state.py: passed_file`); Ava checks each one is theirs. The plan card
+   (`PlanStanding.vue`) gives the payment that runs today: when it began and ends, and the
+   length, amount and day it was paid.
 
 ## Every state, and its way on
 
@@ -86,7 +100,9 @@ with every limit, then the refund line.
 
 ## Where to change things
 
-- The words: `web/src/i18n/{id,en,ja}/plan.ts`.
+- The words: `web/src/i18n/{id,en,ja}/plan.ts` (the history's are under `plan.history`).
+- A history badge: `badgeOf` in `web/src/lib/ownPayments.ts`, and its colour in
+  `OwnPaymentLine.vue`.
 - Which step shows: `web/src/lib/plan.ts: planStep`.
 - What "ending soon" means: `ENDING_SOON_DAYS` in `web/src/lib/plan.ts`.
 - A refusal's words: `PLAN_REFUSALS` in `web/src/lib/planPage.ts`, and `plan.refusals` in the

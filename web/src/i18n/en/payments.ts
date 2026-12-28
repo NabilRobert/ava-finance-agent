@@ -59,6 +59,7 @@ export default {
     planNow: 'Plan now: {plan}',
     proofs: 'Transfer proofs',
     noProof: 'No proof yet.',
+    proofsRemoved: 'The proofs were removed after a year.',
     proofPhoto: 'Photo {n}',
     proofPdf: 'PDF {n} (downloads)',
     actions: { approve: 'Setujui', reject: 'Tolak', undo: 'Batalkan', returned: 'Dikembalikan' },

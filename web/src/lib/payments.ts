@@ -89,8 +89,7 @@ export function whoIs(item: Pick<PaymentItem, 'display_name' | 'username' | 'tag
 
 export const isPhotoProof = (proof: Proof): boolean => proof.media_type.startsWith('image/')
 
-export const proofUrl = (requestId: string, proof: Proof): string =>
-  `/api/admin/payments/${requestId}/proofs/${proof.proof_id}`
+export const adminProofsBase = (requestId: string): string => `/api/admin/payments/${requestId}/proofs`
 
 type PaymentParams = Record<string, string | null>
 
