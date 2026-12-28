@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ava.payments.setup import PaymentsSetup
 from ava_client.payments import DecisionJson, PlanRequestJson
-from bot.plan_lines import code_message, rejected_text
+from bot.plan_lines import approved_text, rejected_text
 from web.routes.payments import told_text
 
 from ..conftest import Databases
@@ -152,7 +152,8 @@ async def test_setujui_tells_the_payer_on_telegram_with_the_code_once(
         )
     [(told_to, text)] = payments.console.told
     assert told_to == TELEGRAM_ID
-    assert text.endswith(code_message(str(approved["code"])))
+    days = (str(approved["starts_by"]), str(approved["active_until"]))
+    assert text == approved_text("id", str(approved["code"]), *days)
     assert again.status_code == 200  # Ava answers it again, naming nobody to tell
 
 

@@ -56,7 +56,9 @@ def told_text(action: Action, decided: DecisionJson) -> str | None:
     Setujui and Tolak tell, whoever Ava names: a second guard, as Ava names nobody else."""
     request, language = decided["request"], language_of(decided["language"])
     if action == "approve" and request["code"] is not None:
-        return approved_text(language, request["code"])
+        return approved_text(
+            language, request["code"], request["starts_by"], request["active_until"]
+        )
     if action == "reject" and request["reject_reason"] is not None:
         return rejected_text(language, request["reject_reason"])
     return None
