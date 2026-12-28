@@ -1,14 +1,17 @@
 <script setup lang="ts">
-// Admin → Pembayaran (D136): the plan requests waiting for a decision, the plans ending this
-// week and the history, found by name, @username, tag or code, with the account people see.
-// For the admin only (pages.ts), and shown while plans are off too, so the bank details can
-// be checked before anyone can pay. The state and the actions are in lib/paymentsPage.ts.
+// Admin → Pembayaran (D136): the plan requests waiting for a decision (Menunggu) and every
+// request (Semua, narrowed by status, time and chat), found by name, @username, tag or code,
+// with the account people see. For the admin only (pages.ts), and shown while plans are off
+// too, so the bank details can be checked before anyone can pay. The state and the actions
+// are in lib/paymentsPage.ts; the filters' values are lists in lib/payments.ts.
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Option } from '@/lib/options'
-import { PAYMENT_VIEWS, type PaymentView } from '@/lib/payments'
+import { PAYMENT_CHANNELS, PAYMENT_STATUSES, PAYMENT_TIMES, PAYMENT_VIEWS, type PaymentView } from '@/lib/payments'
 import { usePaymentsPage } from '@/lib/paymentsPage'
 import PaymentCard from '@/components/payments/PaymentCard.vue'
+import PaymentFilters from '@/components/payments/PaymentFilters.vue'
+import type { PickerOption } from '@/components/ui/PickerMenu.vue'
 import PayToCard from '@/components/plan/PayToCard.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -20,11 +23,50 @@ import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import StatusToast from '@/components/ui/StatusToast.vue'
 
 const { t } = useI18n()
-const { view, search, list, isLoading, hasFailed, load, isBusy, problem, done, isSearching, act } = usePaymentsPage()
+const {
+  view,
+  search,
+  filters,
+  isFiltered,
+  list,
+  isLoading,
+  hasFailed,
+  load,
+  resetFilters,
+  isBusy,
+  problem,
+  done,
+  isSearching,
+  act,
+} = usePaymentsPage()
 const views = computed<Option<PaymentView>[]>(() =>
   PAYMENT_VIEWS.map((value) => ({ value, label: t(`payments.views.${value}`) })),
 )
-const emptyTitle = computed(() => (isSearching.value ? t('payments.emptySearch') : t(`payments.empty.${view.value}`)))
+
+// A filter's menu: its "every" choice first, then each value in the words for it.
+function menuOf<V extends string>(
+  every: string,
+  values: readonly V[],
+  wordOf: (value: V) => string,
+): PickerOption<V | ''>[] {
+  const options: PickerOption<V | ''>[] = [{ value: '', label: every }]
+  return options.concat(values.map((value) => ({ value, label: wordOf(value) })))
+}
+const statuses = computed(() =>
+  menuOf(t('payments.filters.everyStatus'), PAYMENT_STATUSES, (value) => t(`payments.filters.statuses.${value}`)),
+)
+const times = computed(() =>
+  menuOf(t('payments.filters.anyTime'), PAYMENT_TIMES, (value) => t(`payments.filters.times.${value}`)),
+)
+const channels = computed(() =>
+  menuOf(t('payments.filters.everyChannel'), PAYMENT_CHANNELS, (value) => t(`payments.channels.${value}`)),
+)
+
+const emptyTitle = computed(() => {
+  if (isFiltered.value) return t('payments.noMatch')
+  if (isSearching.value) return t('payments.emptySearch')
+  return t(`payments.empty.${view.value}`)
+})
 
 onMounted(() => load())
 </script>
@@ -50,6 +92,19 @@ onMounted(() => load())
           :placeholder="$t('payments.search')"
           :clear-label="$t('payments.searchClear')"
         />
+        <!-- Menunggu takes no filters (lib/payments.ts sends none with it), so none shows. -->
+        <PaymentFilters
+          v-if="view === 'all'"
+          v-model:status="filters.status"
+          v-model:when="filters.when"
+          v-model:channel="filters.channel"
+          class="w-full"
+          :statuses="statuses"
+          :times="times"
+          :channels="channels"
+          :is-filtered="isFiltered"
+          @reset="resetFilters"
+        />
       </div>
       <StatusToast v-if="done" :text="$t(`payments.done.${done}`)" />
       <ProblemNote v-if="problem" :text="problem" />
@@ -60,7 +115,13 @@ onMounted(() => load())
         :note="$t('payments.loadFailedNote')"
         @retry="load()"
       />
-      <EmptyState v-else-if="list && list.items.length === 0" :title="emptyTitle" />
+      <EmptyState v-else-if="list && list.items.length === 0" :title="emptyTitle">
+        <template v-if="isFiltered" #action>
+          <button type="button" class="btn btn-plum" data-test="payments-reset-empty" @click="resetFilters">
+            {{ $t('insights.reset') }}
+          </button>
+        </template>
+      </EmptyState>
       <template v-else-if="list">
         <PaymentCard
           v-for="item in list.items"

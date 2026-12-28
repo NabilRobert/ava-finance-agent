@@ -1,10 +1,10 @@
-// English, the admin's Pembayaran (D136): the three lists, each request with its proofs, and
-// the checks before Setujui, Tolak, Batalkan and Dikembalikan. Amounts, names and dates are
-// parameters from Ava's answer.
+// English, the admin's Pembayaran (D136): the two lists and Semua's filters, each request with
+// its proofs, and the checks before Setujui, Tolak, Batalkan and Dikembalikan. Amounts, names
+// and dates are parameters from Ava's answer.
 // A count with two forms ("1 month | {n} months") is picked by the number given.
 export default {
   payments: {
-    views: { waiting: 'Waiting', ending: 'Ending this week', history: 'History' },
+    views: { waiting: 'Waiting', all: 'All' },
     viewLabel: 'List',
     search: "Search a name, {'@'}username, tag or code",
     searchClear: 'Clear the search',
@@ -14,12 +14,31 @@ export default {
     },
     loadFailed: 'Payments couldn’t be loaded.',
     loadFailedNote: 'Nothing has changed. Try again in a moment.',
+    filters: {
+      label: 'Filter the requests',
+      status: 'Status',
+      when: 'When',
+      channel: 'Via',
+      everyStatus: 'Every status',
+      statuses: {
+        active: 'Active',
+        inactive: 'Not active',
+        waiting_payment: 'Waiting for the transfer',
+        proof_sent: 'Proof sent',
+        rejected: 'Rejected',
+        approved: 'Approved',
+      },
+      anyTime: 'Any time',
+      times: { begun: 'Just started', ends_week: 'Ends this week', ends_month: 'Ends this month' },
+      everyChannel: 'All',
+      everyChannelShort: 'Via: all',
+    },
     empty: {
       waiting: 'Nobody is waiting.',
-      ending: 'No plan ends this week.',
-      history: 'No history yet.',
+      all: 'No requests yet.',
     },
     emptySearch: 'Nothing matches this search.',
+    noMatch: 'No request matches these filters.',
     more: 'Load older ones',
     states: {
       waiting_payment: 'Waiting for the transfer',
@@ -30,6 +49,7 @@ export default {
       cancelled: 'Cancelled by them',
       undone: 'Taken back by the admin',
     },
+    standing: { active: 'Active', upcoming: 'Starts {date}', upcomingSoon: 'Not started yet', ended: 'Ended' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
     months: '1 month | {n} months',
     signedUp: 'Signed up {date}',

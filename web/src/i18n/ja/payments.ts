@@ -1,9 +1,9 @@
-// 日本語, the admin's Pembayaran (D136): the three lists, each request with its proofs, and
-// the checks before Setujui, Tolak, Batalkan and Dikembalikan. Amounts, names and dates are
-// parameters from Ava's answer.
+// 日本語, the admin's Pembayaran (D136): the two lists and Semua's filters, each request with
+// its proofs, and the checks before Setujui, Tolak, Batalkan and Dikembalikan. Amounts, names
+// and dates are parameters from Ava's answer.
 export default {
   payments: {
-    views: { waiting: '確認待ち', ending: '今週終了', history: '履歴' },
+    views: { waiting: '確認待ち', all: 'すべて' },
     viewLabel: '一覧',
     search: "名前・{'@'}ユーザー名・タグ・コードで検索",
     searchClear: '検索を消す',
@@ -13,12 +13,31 @@ export default {
     },
     loadFailed: '支払いを読み込めませんでした。',
     loadFailedNote: '何も変わっていません。少ししてからもう一度お試しください。',
+    filters: {
+      label: '申し込みを絞り込む',
+      status: '状態',
+      when: '時期',
+      channel: '経路',
+      everyStatus: 'すべての状態',
+      statuses: {
+        active: '有効',
+        inactive: '無効',
+        waiting_payment: '振込待ち',
+        proof_sent: '証明送信済み',
+        rejected: '却下',
+        approved: '承認済み',
+      },
+      anyTime: 'いつでも',
+      times: { begun: '開始したばかり', ends_week: '今週終了', ends_month: '今月終了' },
+      everyChannel: 'すべて',
+      everyChannelShort: '経路：すべて',
+    },
     empty: {
       waiting: '確認待ちはありません。',
-      ending: '今週終わるプランはありません。',
-      history: '履歴はまだありません。',
+      all: '申し込みはまだありません。',
     },
     emptySearch: 'この検索に合うものはありません。',
+    noMatch: 'この絞り込みに合う申し込みはありません。',
     more: '古いものを読み込む',
     states: {
       waiting_payment: '振込待ち',
@@ -29,6 +48,7 @@ export default {
       cancelled: '本人が取り消し',
       undone: '管理者が取り消し',
     },
+    standing: { active: '有効', upcoming: '{date} 開始', upcomingSoon: 'まだ開始前', ended: '終了' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
     months: '{n}か月',
     signedUp: '{date} に申し込み',

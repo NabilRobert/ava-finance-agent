@@ -2,8 +2,9 @@
 // Setujui checks "has the money arrived?" with who, how much, the months and the new last day,
 // and warns when there is no proof; Tolak needs the reason the person reads; nothing is sent
 // twice; a request that changed meanwhile says so and reloads; the account people see shows
-// even with no request, and says so when the server has none.
-import { flushPromises, mount } from '@vue/test-utils'
+// even with no request, and says so when the server has none. Menunggu and Semua: Semua's
+// filters, their Reset, an active request's standing, and only the latest answer shown.
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { listedFor, mayOpen, MORE, PAGES, SIDEBAR, type Viewer } from '@/lib/pages'
@@ -23,6 +24,7 @@ function itemWith(request: PaymentItem['request'], changes: Partial<PaymentItem>
     plan_now: 'gratis',
     proofs: [{ proof_id: 'proof-1', media_type: 'image/webp' }],
     ends_on_if_approved: null,
+    standing: null,
     ...changes,
   }
 }
@@ -159,5 +161,107 @@ describe('the Pembayaran page', () => {
     await flushPromises()
     expect(read).toHaveBeenLastCalledWith('/api/admin/payments', { view: 'waiting', q: '', before: 'request-1' })
     expect(page.findAll('[data-test=payment-who]')).toHaveLength(2)
+  })
+})
+
+// Opens Semua (the second list).
+async function showAll(page: VueWrapper) {
+  await page.get('[role=radio]:nth-child(2)').trigger('click')
+  await flushPromises()
+}
+
+// Picks a filter by its menu's name and the option's words.
+async function pick(page: VueWrapper, menu: string, option: string) {
+  await page.get(`button[aria-label="${menu}"]`).trigger('click')
+  const choice = page.findAll('[role=option]').find((shown) => shown.text() === option)
+  if (!choice) throw new Error(`The ${menu} menu has no "${option}".`)
+  await choice.trigger('click')
+  await flushPromises()
+}
+
+const FILTERS_OFF = { view: 'all', q: '', before: null }
+
+describe('Menunggu, Semua and its filters', () => {
+  it('offers only Menunggu and Semua, Menunggu first', async () => {
+    const { page } = await pageWith(listOf([]))
+    expect(page.findAll('[role=radio]').map((option) => option.text())).toEqual(['Waiting', 'All'])
+    expect(page.get('[role=radio][aria-checked=true]').text()).toBe('Waiting')
+  })
+
+  it('hides the filters under Menunggu and keeps the search', async () => {
+    const { page } = await pageWith(listOf([]))
+    expect(page.find('[data-test=payment-filters]').exists()).toBe(false)
+    expect(page.find('[data-test=search]').exists()).toBe(true)
+    await showAll(page)
+    expect(page.find('[data-test=payment-filters]').exists()).toBe(true)
+  })
+
+  it.each([
+    ['Status', 'Not active', { status: 'inactive' }],
+    ['When', 'Ends this month', { when: 'ends_month' }],
+    ['Via', 'WhatsApp', { channel: 'whatsapp' }],
+  ])('sends the %s filter by its param name, with the search', async (menu, option, param) => {
+    const { page, read } = await pageWith(listOf([]))
+    await showAll(page)
+    await page.get('[data-test=search]').setValue('contoh')
+    await page.get('[data-test=search]').trigger('keydown', { key: 'Enter' })
+    await pick(page, menu, option)
+    expect(read).toHaveBeenLastCalledWith('/api/admin/payments', { ...FILTERS_OFF, q: 'contoh', ...param })
+  })
+
+  it('shows Reset only once a filter is set, and Reset clears every filter', async () => {
+    const { page, read } = await pageWith(listOf([itemWith(requestIn('active'))]))
+    await showAll(page)
+    expect(page.find('[data-test=payments-reset]').exists()).toBe(false)
+    await pick(page, 'Status', 'Active')
+    await pick(page, 'Via', 'Web')
+    await page.get('[data-test=payments-reset]').trigger('click')
+    await flushPromises()
+    expect(read).toHaveBeenLastCalledWith('/api/admin/payments', FILTERS_OFF)
+    expect(page.find('[data-test=payments-reset]').exists()).toBe(false)
+  })
+
+  it('says no request matches the filters, and offers Reset there too', async () => {
+    const { page, read } = await pageWith(listOf([]))
+    await showAll(page)
+    await pick(page, 'When', 'Just started')
+    expect(page.get('[data-test=empty-state]').text()).toContain('No request matches these filters.')
+    await page.get('[data-test=payments-reset-empty]').trigger('click')
+    await flushPromises()
+    expect(read).toHaveBeenLastCalledWith('/api/admin/payments', FILTERS_OFF)
+  })
+
+  it('starts again from the newest when a filter changes', async () => {
+    const { page, read } = await pageWith(listOf([itemWith(requestIn('active'))], { next: 'request-1' }))
+    await showAll(page)
+    await page.get('[data-test=payments-more]').trigger('click')
+    await flushPromises()
+    await pick(page, 'Status', 'Approved')
+    expect(read).toHaveBeenLastCalledWith('/api/admin/payments', { ...FILTERS_OFF, status: 'approved' })
+  })
+
+  it('never lets an older answer replace a newer one', async () => {
+    const { page, read } = await pageWith(listOf([]))
+    const answers: ((list: PaymentList) => void)[] = []
+    read.mockImplementation(() => new Promise((answer) => answers.push(answer as (list: PaymentList) => void)))
+    await showAll(page)
+    await pick(page, 'Status', 'Rejected')
+    answers[1]?.(listOf([itemWith(requestIn('rejected'), { display_name: 'Yang Baru' })]))
+    await flushPromises()
+    answers[0]?.(listOf([itemWith(requestIn('active'), { display_name: 'Yang Lama' })]))
+    await flushPromises()
+    expect(page.get('[data-test=payment-who]').text()).toContain('Yang Baru')
+  })
+})
+
+describe('an active request’s badge', () => {
+  it.each([
+    ['active', 'Active'],
+    ['upcoming', 'Starts 12 Feb 2027'],
+    ['ended', 'Ended'],
+  ] as const)('says where its paid days stand: %s', async (standing, badge) => {
+    const active = itemWith(requestIn('active', { starts_by: '2027-02-12' }), { standing })
+    const { page } = await pageWith(listOf([active]))
+    expect(page.get('[data-test=payment-badge]').text()).toBe(badge)
   })
 })

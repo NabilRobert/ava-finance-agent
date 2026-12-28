@@ -1,9 +1,9 @@
-// Bahasa Indonesia, the admin's Pembayaran (D136): the three lists, each request with its
-// proofs, and the checks before Setujui, Tolak, Batalkan and Dikembalikan. Amounts, names and
-// dates are parameters from Ava's answer.
+// Bahasa Indonesia, the admin's Pembayaran (D136): the two lists and Semua's filters, each
+// request with its proofs, and the checks before Setujui, Tolak, Batalkan and Dikembalikan.
+// Amounts, names and dates are parameters from Ava's answer.
 export default {
   payments: {
-    views: { waiting: 'Menunggu', ending: 'Berakhir minggu ini', history: 'Riwayat' },
+    views: { waiting: 'Menunggu', all: 'Semua' },
     viewLabel: 'Daftar',
     search: "Cari nama, {'@'}username, tag atau kode",
     searchClear: 'Hapus pencarian',
@@ -13,12 +13,31 @@ export default {
     },
     loadFailed: 'Pembayaran tidak bisa dimuat.',
     loadFailedNote: 'Tidak ada yang berubah. Coba lagi sebentar lagi.',
+    filters: {
+      label: 'Saring permintaan',
+      status: 'Status',
+      when: 'Waktu',
+      channel: 'Lewat',
+      everyStatus: 'Semua status',
+      statuses: {
+        active: 'Aktif',
+        inactive: 'Tidak aktif',
+        waiting_payment: 'Menunggu transfer',
+        proof_sent: 'Bukti terkirim',
+        rejected: 'Ditolak',
+        approved: 'Disetujui',
+      },
+      anyTime: 'Kapan saja',
+      times: { begun: 'Baru mulai', ends_week: 'Berakhir minggu ini', ends_month: 'Berakhir bulan ini' },
+      everyChannel: 'Semua',
+      everyChannelShort: 'Lewat: semua',
+    },
     empty: {
       waiting: 'Tidak ada yang menunggu.',
-      ending: 'Tidak ada paket yang berakhir minggu ini.',
-      history: 'Belum ada riwayat.',
+      all: 'Belum ada permintaan.',
     },
     emptySearch: 'Tidak ada yang cocok dengan pencarian ini.',
+    noMatch: 'Tidak ada permintaan yang cocok dengan filter ini.',
     more: 'Muat yang lebih lama',
     states: {
       waiting_payment: 'Menunggu transfer',
@@ -29,6 +48,7 @@ export default {
       cancelled: 'Dibatalkan orangnya',
       undone: 'Dibatalkan admin',
     },
+    standing: { active: 'Aktif', upcoming: 'Mulai {date}', upcomingSoon: 'Belum mulai', ended: 'Berakhir' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
     months: '{n} bulan',
     signedUp: 'Daftar {date}',

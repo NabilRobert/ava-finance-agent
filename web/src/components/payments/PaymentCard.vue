@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // One plan request in the admin's Pembayaran (D136): who, by which chat, the plan, months and
 // amount, its state and dates, the reason, the proofs, then the actions its state
-// allows. A photo proof opens in a new tab and a PDF downloads: Ava sends both with a
-// receipt's safe headers, so neither can run anything in the page.
+// allows. An active request's badge says where its paid days stand (Aktif, Mulai {date},
+// Berakhir), so Semua's list reads at a glance. A photo proof opens in a new tab and a PDF
+// downloads: Ava sends both with a receipt's safe headers, so neither can run anything in the
+// page.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { isPhotoProof, proofUrl, whoIs, type PaymentAction, type PaymentItem } from '@/lib/payments'
+import { isPhotoProof, proofUrl, whoIs, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
 import { planTitle, type RequestState } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import PaymentActions from './PaymentActions.vue'
@@ -23,11 +25,33 @@ const CHIP_COLOURS: Record<RequestState, string> = {
   undone: 'bg-sunk text-muted',
 }
 
+// Days paid for, running or to come, look like an active plan; days past are settled.
+const STANDING_COLOURS: Record<Standing, string> = {
+  active: CHIP_COLOURS.active,
+  upcoming: CHIP_COLOURS.active,
+  ended: 'bg-sunk text-muted',
+}
+
 const props = defineProps<{ item: PaymentItem; busy: boolean }>()
 defineEmits<{ act: [action: PaymentAction, reason: string] }>()
 const { t, locale } = useI18n()
 
 const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value as Lang)
+
+// PlanRequest has no first paid day of its own, so "Mulai" reads starts_by; with none it says
+// only that the days haven't begun.
+function standingWords(standing: Standing, startsOn: string | null): string {
+  if (standing !== 'upcoming') return t(`payments.standing.${standing}`)
+  return startsOn ? t('payments.standing.upcoming', { date: day(startsOn) }) : t('payments.standing.upcomingSoon')
+}
+
+const badge = computed(() => {
+  const { request, standing } = props.item
+  if (request.state !== 'active' || standing === null) {
+    return { text: t(`payments.states.${request.state}`), colours: CHIP_COLOURS[request.state] }
+  }
+  return { text: standingWords(standing, request.starts_by), colours: STANDING_COLOURS[standing] }
+})
 
 const details = computed<string[]>(() => {
   const { request } = props.item
@@ -55,8 +79,8 @@ const proofs = computed(() =>
         <span class="font-semibold break-words" data-test="payment-who">{{ whoIs(item) }}</span>
         <span class="text-[13px] text-muted">{{ $t(`payments.channels.${item.channel}`) }}</span>
       </span>
-      <span class="chip h-auto py-1 text-[13px]" :class="CHIP_COLOURS[item.request.state]">{{
-        $t(`payments.states.${item.request.state}`)
+      <span class="chip h-auto py-1 text-[13px]" :class="badge.colours" data-test="payment-badge">{{
+        badge.text
       }}</span>
     </header>
     <p class="m-0 flex flex-wrap items-baseline gap-x-2">
