@@ -156,17 +156,13 @@ export function wordsValues(notice: BellNotice, lang: Lang): Record<string, stri
   const months = notice.values.months
   if (typeof months === 'number') filled.length = lengthText(months)
   if (notice.kind === 'proof_waiting') {
-    filled.who = notice.payer ? payerName(notice.payer) : i18n.global.t('bell.someone')
+    // The admin pages' one name rule (D144), as Pembayaran names the same person.
+    filled.who = notice.payer ? shownNameLine(notice.payer) : i18n.global.t('bell.someone')
   }
   return filled
 }
 
 // "28 Des": when the notice came, on this device's clock.
-// The admin pages' one name rule (D144), as Pembayaran names the same person.
-function payerName(payer: BellPayer): string {
-  return shownNameLine(payer)
-}
-
 export function shortWhen(lang: Lang, iso: string): string {
   return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' }).format(new Date(iso))
 }
