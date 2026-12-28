@@ -61,7 +61,7 @@ async def _active(databases: Databases, at: datetime) -> Payer:
     return payer
 
 
-async def test_only_a_sent_proof_waits_and_everything_else_is_history(
+async def test_only_a_sent_proof_waits_and_all_lists_everyone(
     databases: Databases,
 ) -> None:
     no_proof, waiting, done = [await add_payer(databases) for _ in range(3)]
@@ -69,7 +69,8 @@ async def test_only_a_sent_proof_waits_and_everything_else_is_history(
     await with_a_proof(databases, waiting, NOW)
     await approved(databases, done, NOW)
     assert await _people(databases, "waiting") == {waiting.user_id}
-    assert await _people(databases, "history") == {no_proof.user_id, done.user_id}
+    everyone = {payer.user_id for payer in (no_proof, waiting, done)}
+    assert await _people(databases, "all") == everyone
 
 
 async def test_the_admins_list_never_holds_a_code(databases: Databases) -> None:
@@ -77,7 +78,7 @@ async def test_the_admins_list_never_holds_a_code(databases: Databases) -> None:
     code = (await approved(databases, payer, datetime.now(UTC))).code
     async with paying_ava(databases) as client:
         found = await client.get(
-            "/v1/admin/payments", params={"view": "history", "q": code}, headers=admin_headers()
+            "/v1/admin/payments", params={"view": "all", "q": code}, headers=admin_headers()
         )
     [item] = found.json()["items"]
     assert (item["request"]["state"], item["request"]["code"]) == ("approved", None)
@@ -110,26 +111,15 @@ async def test_the_list_says_when_the_plan_would_end_exactly_as_approving_does(
 
 async def test_a_closed_request_has_no_end_to_promise(databases: Databases) -> None:
     await _active(databases, NOW)
-    [item] = await _listed(databases, "history")
+    [item] = await _listed(databases, "all")
     assert item.ends_on_if_approved is None
-
-
-async def test_a_plan_shows_as_ending_in_its_last_week_until_it_is_renewed(
-    databases: Databases,
-) -> None:
-    ending, renewed = await _active(databases, NOW), await _active(databases, NOW)
-    last_week = datetime(2027, 4, 5, 5, tzinfo=UTC)  # both end on 9 April
-    await approved(databases, renewed, last_week)
-    assert await _people(databases, "ending") == set()
-    assert await _people(databases, "ending", last_week) == {ending.user_id}
-    assert await _people(databases, "ending", days_later(last_week, 7)) == set()
 
 
 async def test_the_list_shows_an_automatic_start_as_active(databases: Databases) -> None:
     payer = await add_payer(databases)
     await approved(databases, payer, NOW)
-    (before,) = await _listed(databases, "history")
-    (after,) = await _listed(databases, "history", days_later(NOW, 3))
+    (before,) = await _listed(databases, "all")
+    (after,) = await _listed(databases, "all", days_later(NOW, 3))
     assert (before.request.state, before.plan_now) == ("approved", "gratis")
     assert (after.request.state, after.plan_now) == ("active", "pribadi")
 
@@ -144,7 +134,7 @@ async def test_the_search_finds_a_name_a_username_a_tag_or_a_code(
     code = (await approved(databases, payer, NOW)).code or ""
     await approved(databases, other, NOW)
     typed = {"tag": payer.user_id.hex[:6].upper(), "code": code}.get(search, search)
-    assert await _people(databases, "history", search=typed) == {payer.user_id}
+    assert await _people(databases, "all", search=typed) == {payer.user_id}
 
 
 async def test_a_name_the_admin_may_not_see_is_neither_shown_nor_found(

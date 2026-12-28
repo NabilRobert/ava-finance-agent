@@ -39,8 +39,7 @@ from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.payments.vocabulary import RequestState
 from ava.people.approvals import DEFAULT_TIME_ZONE
 
-# Menunggu and Semua. "ending" and "history" go once the web has switched to the filters.
-type PaymentView = Literal["waiting", "all", "ending", "history"]
+type PaymentView = Literal["waiting", "all"]  # Menunggu and Semua
 type PaymentStatus = Literal[
     "active", "inactive", "waiting_payment", "proof_sent", "rejected", "approved"
 ]
@@ -99,7 +98,7 @@ def standing_on(today: date) -> ColumnElement[str | None]:
 
 def conditions(query: PaymentQuery, now: datetime) -> list[ColumnElement[bool]]:
     today = admins_day(now)
-    chosen = [*_in_view(query.view, today), *_matching(query.search), *older_than(query.before)]
+    chosen = [*_in_view(query.view), *_matching(query.search), *older_than(query.before)]
     if query.status is not None:
         chosen.append(_with_status(query.status, today))
     if query.when is not None:  # on: approved days begin on the person's day, not the admin's
@@ -109,16 +108,12 @@ def conditions(query: PaymentQuery, now: datetime) -> list[ColumnElement[bool]]:
     return chosen
 
 
-def _in_view(view: PaymentView, today: date) -> list[ColumnElement[bool]]:
+def _in_view(view: PaymentView) -> list[ColumnElement[bool]]:
     match view:
         case "all":
             return []
         case "waiting":
             return [payment_requests.c.state == RequestState.PROOF_SENT]
-        case "history":  # a sign-up with no proof too: its payer may write to the admin
-            return [payment_requests.c.state != RequestState.PROOF_SENT]
-        case "ending":
-            return [_IS_ON, *_at("ends_week", today)]
         case _:
             assert_never(view)
 
