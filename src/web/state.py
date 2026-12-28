@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import httpx
 from aiogram.types import InlineKeyboardMarkup
-from fastapi import Request
+from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
 from ava_client import AvaClient
@@ -85,6 +85,7 @@ def web_state(request: Request) -> WebState:
 
 
 BAD_GATEWAY = 502
+OK = 200
 # What the browser is told when Yosan answers with an error the web can't pass on as it is.
 YOSAN_FAILED = "Yosan answered with an error: try again in a moment"
 
@@ -97,3 +98,22 @@ def forwarded(response: httpx.Response) -> JSONResponse:
         # Not JSON: a crash page or a proxy's error. Say so, without passing it on.
         return JSONResponse({"detail": "Ava answered with an error page"}, status_code=BAD_GATEWAY)
     return JSONResponse(body, status_code=response.status_code)
+
+
+# What the browser needs from Ava's answer to show a file safely: whether it opens in the page
+# or downloads, that it isn't kept, and that it can't run anything (src/ava/api/receipts.py).
+FILE_HEADERS = (
+    "content-disposition",
+    "cache-control",
+    "x-content-type-options",
+    "content-security-policy",
+)
+
+
+def passed_file(response: httpx.Response) -> Response:
+    """A file Ava sent (a receipt, a proof) with its safe headers; a refusal as `forwarded`."""
+    if response.status_code != OK:
+        return forwarded(response)
+    headers = {name: response.headers[name] for name in FILE_HEADERS if name in response.headers}
+    media_type = response.headers.get("content-type", "application/octet-stream")
+    return Response(response.content, media_type=media_type, headers=headers)

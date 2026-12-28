@@ -32,12 +32,10 @@ from ava_client.payments import DecisionJson
 from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.business import admin_headers
 from web.routes.plan import with_ava_cache_control
-from web.routes.receipts import PASSED_HEADERS as FILE_HEADERS
 from web.sessions import Change, Person, admin_only
-from web.state import WebState, forwarded, web_state
+from web.state import WebState, forwarded, passed_file, web_state
 
 router = APIRouter()
-OK: Final = 200
 MAX_REJECT_REASON_CHARS: Final = 200  # as Ava's payment_tables, which checks again
 # The actions that need nothing but the request: Tolak has its own route, for its reason.
 PlainAction = Literal["approve", "undo", "returned"]
@@ -107,12 +105,7 @@ async def proof(
     admin_only(person)
     state = web_state(request)
     path = _admin_path(request_id, f"proofs/{proof_id}")
-    answer = await state.ava.call("GET", path, extra_headers=admin_headers(state))
-    if answer.status_code != OK:
-        return forwarded(answer)
-    headers = {name: answer.headers[name] for name in FILE_HEADERS if name in answer.headers}
-    media_type = answer.headers.get("content-type", "application/octet-stream")
-    return Response(answer.content, media_type=media_type, headers=headers)
+    return passed_file(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
 
 
 @router.post("/api/admin/payments/{request_id}/reject")
