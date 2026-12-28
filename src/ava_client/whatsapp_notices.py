@@ -5,6 +5,7 @@ Ava's side is ava/api/whatsapp_notices.py; the calls are on ava_client.whatsapp.
 
 from typing import Literal, TypedDict
 
+from ava_client.plan_reminders import PlanReminderJson
 from ava_client.reports import RepliedKindName, ReplyKeyName
 
 
@@ -55,6 +56,7 @@ class ToldNoticesJson(TypedDict):
     lost_sheet_at: str | None  # ISO time of the lost sheet told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
     plan_due_at: str | None  # ISO time of the plan notice told of; None when none was
+    plan_reminder: PlanReminderJson | None  # the plan reminder told of (D138); None if none
 
 
 class WhatsAppNoticesJson(TypedDict):
@@ -76,4 +78,5 @@ class WhatsAppNoticesJson(TypedDict):
     # The changed-terms message, whole and in their language (D106); None when none is owed.
     terms_notice: str | None
     plan: PlanNoticeJson | None  # None when nothing about a plan is owed (D134)
+    plan_reminder: PlanReminderJson | None  # their plan is ending (D138); None when none is owed
     told: ToldNoticesJson

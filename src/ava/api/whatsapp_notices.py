@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Request, Response
 
 from ava.agreement.chat_notice import mark_whatsapp_notice_told, owed_whatsapp_notice
+from ava.api.plan_reminders import PlanReminderJson
 from ava.api.shared import state_of
 from ava.api.whatsapp_models import (
     DueFixResponse,
@@ -32,6 +33,7 @@ from ava.api.whatsapp_models import (
 from ava.holdings.deletion import mark_deletion_told, owed_deletion_reminder
 from ava.payments.notices import mark_plan_notice_told, owed_plan_notice
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
+from ava.plans.reminder_reads import mark_told_in_chat, owed_whatsapp_reminder
 from ava.reports.notices import mark_replies_told, owed_replies
 from ava.sheet.notices import mark_told as mark_lost_sheet_told
 from ava.sheet.notices import owed_lost_sheet
@@ -58,6 +60,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         terms = await owed_whatsapp_notice(connection, user_id, state.web_url)
         lost_sheet = await owed_lost_sheet(connection, user_id)
         plan = await owed_plan_notice(connection, user_id, datetime.now(UTC))
+        ending = await owed_whatsapp_reminder(connection, user_id, datetime.now(UTC))
     told = ToldNotices(
         freeze_state=freeze_state,
         fix_ids=fixes.fix_ids,
@@ -69,6 +72,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         lost_sheet_at=None if lost_sheet is None else lost_sheet.lost_at,
         terms_version=None if terms is None else terms.version,
         plan_due_at=None if plan is None else plan.due_at,
+        plan_reminder=None if ending is None else PlanReminderJson.of(ending),
     )
     return WhatsAppNoticesResponse(
         freeze_state=freeze_state,
@@ -95,6 +99,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
             active_until=plan.active_until,
             starts_by=plan.starts_by,
         ),
+        plan_reminder=told.plan_reminder,
         told=told,
     )
 
@@ -124,4 +129,7 @@ async def notices_told(request: Request, user_id: uuid.UUID, body: ToldNotices) 
             await mark_lost_sheet_told(connection, user_id, body.lost_sheet_at)
         if body.plan_due_at is not None:
             await mark_plan_notice_told(connection, user_id, body.plan_due_at)
+        if body.plan_reminder is not None:
+            reminder = body.plan_reminder.reminder_of(user_id)
+            await mark_told_in_chat(connection, reminder, datetime.now(UTC))
     return Response(status_code=NO_CONTENT)

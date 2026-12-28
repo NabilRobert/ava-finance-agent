@@ -42,6 +42,9 @@ class PlanReminderJson(BaseModel):
     def of(cls, reminder: DueReminder) -> Self:
         return cls(kind=reminder.kind, ends_on=reminder.ends_on, gratis_on=reminder.gratis_on)
 
+    def reminder_of(self, user_id: uuid.UUID) -> DueReminder:
+        return DueReminder(user_id, self.kind, self.ends_on, self.gratis_on)
+
 
 class TelegramPlanReminderResponse(BaseModel):
     user_id: str

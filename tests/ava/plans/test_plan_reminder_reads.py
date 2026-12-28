@@ -17,8 +17,8 @@ from ava.plans.reminder_reads import (
     due_telegram_reminders,
     mark_seen_on_web,
     mark_told_in_chat,
-    owed_chat_reminder,
     owed_web_reminder,
+    owed_whatsapp_reminder,
 )
 
 from ...conftest import Databases
@@ -71,7 +71,7 @@ async def _telegram(databases: Databases) -> list[DueReminder]:
 
 async def _chat(databases: Databases, user_id: uuid.UUID) -> DueReminder | None:
     async with databases.app.connect() as connection:
-        return await owed_chat_reminder(connection, user_id, NOW)
+        return await owed_whatsapp_reminder(connection, user_id, NOW)
 
 
 async def _web(databases: Databases, user_id: uuid.UUID, now: datetime = NOW) -> DueReminder | None:
@@ -92,7 +92,7 @@ async def test_a_reminder_told_is_not_told_again(databases: Databases) -> None:
     await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
     async with databases.app.begin() as connection:
         await mark_told_in_chat(connection, _for(user_id), NOW)
-    assert (await _telegram(databases), await _chat(databases, user_id)) == ([], None)
+    assert await _telegram(databases) == []
 
 
 async def test_a_reminder_from_yesterday_is_not_told_in_chat(databases: Databases) -> None:
@@ -108,6 +108,14 @@ async def test_whatsapp_only_people_are_told_with_their_next_reply(databases: Da
     assert (await _telegram(databases), await _chat(databases, user_id)) == ([], _for(user_id))
 
 
+async def test_someone_on_telegram_gets_no_second_reminder_on_whatsapp(
+    databases: Databases,
+) -> None:
+    user_id = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
+    assert await _chat(databases, user_id) is None
+
+
 async def test_a_renewal_paid_since_takes_the_reminder_back(databases: Databases) -> None:
     user_id = await _person(databases)
     await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
@@ -119,7 +127,7 @@ async def test_a_proof_sent_since_takes_the_reminder_back(databases: Databases) 
     user_id = await _person(databases)
     await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
     await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, NOW)
-    assert (await _chat(databases, user_id), await _web(databases, user_id)) == (None, None)
+    assert (await _telegram(databases), await _web(databases, user_id)) == ([], None)
 
 
 async def test_the_web_shows_the_newest_until_it_is_closed(databases: Databases) -> None:

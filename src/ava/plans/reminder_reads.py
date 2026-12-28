@@ -4,7 +4,7 @@
 - the chats get only the newest one, and only on the person's day it was owed, so a bot
   that was down never says "today is the last day" on the wrong day. Telegram reads every
   such row at once (`due_telegram_reminders`); WhatsApp reads one person's with their next
-  reply (`owed_chat_reminder`), since Yosan never writes first there;
+  reply (`owed_whatsapp_reminder`), since Yosan never writes first there;
 - the web shows the newest one not closed yet for a week, since its words carry dates.
 
 Every read leaves out a reminder that stopped being true after it was written: a renewal
@@ -69,10 +69,14 @@ async def due_telegram_reminders(
     ]
 
 
-async def owed_chat_reminder(
+async def owed_whatsapp_reminder(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> DueReminder | None:
-    row = (await connection.execute(_chat_reminders(now).where(users.c.user_id == user_id))).first()
+    """None for someone with Telegram: the bot tells them, so a reminder comes once."""
+    query = _chat_reminders(now).where(
+        users.c.user_id == user_id, users.c.telegram_user_id.is_(None)
+    )
+    row = (await connection.execute(query)).first()
     return None if row is None else _due(row.user_id, row.kind, row.ends_on)
 
 

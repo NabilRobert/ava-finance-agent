@@ -16,6 +16,7 @@ from typing import Final
 import httpx
 
 from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
+from bot.ending_lines import ending_text
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
 from bot.plan_chat import plan_notice
@@ -42,9 +43,10 @@ class OwedNotices:
 
 
 async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> OwedNotices | None:
-    """What Ava kept for this person, most urgent first: a pause, their plan's payment,
-    their holdings' deletion a day away, a lost Google Sheet, the admin's fixes and replies
-    to reports, a password change, a web sign-in, then changed terms. None when nothing is owed."""
+    """What Ava kept for this person, most urgent first: a pause, their plan's payment and
+    its end, their holdings' deletion a day away, a lost Google Sheet, the admin's fixes and
+    replies to reports, a password change, a web sign-in, then changed terms. None when
+    nothing is owed."""
     due = await context.whatsapp.notices(user_id)
     if not context.is_assets_open:  # its words wouldn't work: it waits, still owed (D120)
         due["lost_sheet_at"] = due["told"]["lost_sheet_at"] = None
@@ -52,6 +54,7 @@ async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> Owed
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
     plan = [] if due["plan"] is None else plan_notice(due["plan"], voice.language)
+    plan += _ending(due, voice)
     urgent = _freeze_lines(due, voice) + plan + _deletion_reminder(due, voice)
     lines = urgent + _lost_sheet(due, voice) + _from_the_admin(due, voice) + security.lines + terms
     if not lines:
@@ -76,6 +79,15 @@ def _freeze_lines(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
     if due["freeze_state"] is None:
         return []
     return [voice.bot.frozen if due["freeze_state"] == "frozen" else voice.bot.unfrozen]
+
+
+def _ending(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
+    """Their plan ends in 3 days, today, or ended after the grace (D138), as Telegram says it."""
+    reminder = due["plan_reminder"]
+    if reminder is None:
+        return []
+    kind, ends_on, gratis_on = reminder["kind"], reminder["ends_on"], reminder["gratis_on"]
+    return [ending_text(kind, ends_on, gratis_on, voice.language, voice.word(Word.WEB))]
 
 
 def _deletion_reminder(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:

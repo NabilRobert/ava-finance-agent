@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from ava.api.ledger_models import FieldChangeResponse
+from ava.api.plan_reminders import PlanReminderJson
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.parsing.amount import Currency
 from ava.people.freeze_notices import FreezeState
@@ -186,6 +187,7 @@ class ToldNotices(BaseModel):
     lost_sheet_at: datetime | None  # the lost sheet told of (D120); None when none was
     terms_version: int | None  # the changed terms told of; None when none were
     plan_due_at: datetime | None  # the plan notice told of (D134); None when none was
+    plan_reminder: PlanReminderJson | None  # the plan reminder told of (D138); None if none
 
 
 class WhatsAppNoticesResponse(BaseModel):
@@ -213,4 +215,5 @@ class WhatsAppNoticesResponse(BaseModel):
     # when no changed-terms notice is owed.
     terms_notice: str | None
     plan: PlanNoticeResponse | None  # None when nothing about a plan is owed (D134)
+    plan_reminder: PlanReminderJson | None  # their plan is ending (D138); None when none is owed
     told: ToldNotices
