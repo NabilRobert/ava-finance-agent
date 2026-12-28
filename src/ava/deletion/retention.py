@@ -13,6 +13,9 @@ mattered for a while:
 - an email sign-up that never connected Telegram, 7 days on (`unconnected.py`, plan Q13);
 - a report or idea marked done, 90 days after it closed (D98, agreement v8).
 
+A payment's proofs go a year after the decision, with their files: that step needs the files
+folder, so `run_purge` calls it beside this one (ava/payments/proof_files.py, D133).
+
 It also closes, as failed, a request still `running` an hour after it started: a question
 whose caller left before its answer began, or whose stream broke on a database error,
 never wrote its final row.

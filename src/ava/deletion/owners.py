@@ -44,6 +44,7 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
+from ava.payments.proof_files import proof_ids_of, proof_store
 
 logger = logging.getLogger(__name__)
 MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava
@@ -146,6 +147,14 @@ async def cancel_deletion(
 
 
 @dataclass(frozen=True)
+class OwnerFiles:
+    """The sealed files a deleted owner leaves on disk, removed once their rows are gone."""
+
+    receipts: list[uuid.UUID]
+    proofs: list[uuid.UUID]  # of plan payments (D133); a business has none
+
+
+@dataclass(frozen=True)
 class DeletionRun:
     deleted: list[Owner]
     still_due: int  # owners past their grace period, left for the next day by the cap
@@ -229,8 +238,8 @@ async def delete_owner_now(
     A blocked person goes on the blocked list in the same transaction (D91), so they are
     never deleted without it. Without `blocked_key` that would be lost, so it stops."""
     async with owner_engine.begin() as connection:
-        attachment_ids = await _delete_owner(connection, owner, now, blocked_key)
-    await _remove_files(files, attachment_ids)
+        left = await _delete_owner(connection, owner, now, blocked_key)
+    await _remove_files(files, left)
 
 
 async def delete_owner_if_due(
@@ -244,26 +253,30 @@ async def delete_owner_if_due(
     async with owner_engine.begin() as connection:
         if not await _lock_if_still_due(connection, owner, now):
             return False
-        attachment_ids = await _delete_owner(connection, owner, now, blocked_key)
-    await _remove_files(files, attachment_ids)
+        left = await _delete_owner(connection, owner, now, blocked_key)
+    await _remove_files(files, left)
     return True
 
 
 async def _delete_owner(
     connection: AsyncConnection, owner: Owner, now: datetime, blocked_key: bytes | None
-) -> list[uuid.UUID]:
+) -> OwnerFiles:
+    proof_ids: list[uuid.UUID] = []
     if owner.kind == OwnerKind.USER:
+        proof_ids = await proof_ids_of(connection, owner.owner_id)
         await list_or_refuse(connection, blocked_key, owner.owner_id, now.date())
     attachment_ids = await delete_owner_rows(connection, owner)
     await delete_owner_metadata(connection, owner, now)
     await connection.execute(delete(pending_deletions).where(rows_of(pending_deletions, owner)))
-    return attachment_ids
+    return OwnerFiles(attachment_ids, proof_ids)
 
 
-async def _remove_files(files: FileStore, attachment_ids: list[uuid.UUID]) -> None:
-    for attachment_id in attachment_ids:
+async def _remove_files(files: FileStore, left: OwnerFiles) -> None:
+    proofs = proof_store(files)
+    removals = [(files, each) for each in left.receipts] + [(proofs, each) for each in left.proofs]
+    for store, file_id in removals:
         try:
-            await asyncio.to_thread(files.delete, attachment_id)
+            await asyncio.to_thread(store.delete, file_id)
         except OSError as error:
             # The rows are gone and the key with them, so what's left can't be read; a
             # failed removal mustn't stop the run before it lists and alerts this owner.
