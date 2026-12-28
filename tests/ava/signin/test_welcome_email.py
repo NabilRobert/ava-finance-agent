@@ -16,7 +16,13 @@ from sqlalchemy import func, select
 from ava.agreement import CURRENT_VERSION
 from ava.content.account_tables import account_emails
 from ava.content.sheet_tables import DEFAULT_THEME, SheetTheme
-from ava.signin.email_sender import CodeEmail, EmailSender, FakeEmailSender, WelcomeEmail
+from ava.signin.email_sender import (
+    CodeEmail,
+    EmailSender,
+    FakeEmailSender,
+    PlanEmail,
+    WelcomeEmail,
+)
 
 from ...conftest import Databases
 from ...support.ava_client import headers
@@ -150,6 +156,9 @@ class CommitProbe:
             query = select(func.count()).where(account_emails.c.email == email.to)
             self.found_committed.append(await connection.scalar(query) or 0)
 
+    async def send_plan(self, email: PlanEmail) -> None:
+        """Not used here: accepting sends no plan email."""
+
 
 async def test_the_welcome_goes_only_after_the_account_is_committed(
     databases: Databases, tmp_path: Path
@@ -170,6 +179,9 @@ class BrokenSender:
 
     async def send_welcome(self, email: WelcomeEmail) -> None:
         raise RuntimeError(f"unexpected reply for {email.to}")
+
+    async def send_plan(self, email: PlanEmail) -> None:
+        """Not used here: accepting sends no plan email."""
 
 
 async def test_a_welcome_that_fails_unexpectedly_leaves_the_account_open(
