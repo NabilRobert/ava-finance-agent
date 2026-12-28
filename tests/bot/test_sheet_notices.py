@@ -9,7 +9,12 @@ import pytest
 
 import bot.sheet_notices as sheet_notices
 
-from ..support.telegram_errors import chat_not_found, too_many_requests
+from ..support.telegram_errors import (
+    chat_not_found,
+    network_drop,
+    token_revoked,
+    too_many_requests,
+)
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
 
@@ -68,8 +73,17 @@ async def test_a_chat_gone_for_good_is_marked_told_and_the_next_person_still_hea
     assert TOLD == [str(loss["user_id"]) for loss in FakeYosan.losses]
 
 
-async def test_a_busy_telegram_leaves_the_loss_for_next_minute_and_goes_on() -> None:
-    telegram = FailingFirstChat(too_many_requests(FIRST_CHAT))
+async def test_a_network_drop_leaves_the_loss_for_next_minute_and_goes_on() -> None:
+    telegram = FailingFirstChat(network_drop(FIRST_CHAT))
     await sheet_notices.send_lost_notices(telegram, object())  # type: ignore[arg-type]
     assert telegram.sent == [SECOND_CHAT]
     assert TOLD == [str(FakeYosan.losses[1]["user_id"])]
+
+
+@pytest.mark.parametrize("error", [too_many_requests(FIRST_CHAT), token_revoked(FIRST_CHAT)])
+async def test_slow_down_or_a_revoked_token_ends_the_round_marking_nobody(
+    error: Exception,
+) -> None:
+    telegram = FailingFirstChat(error)
+    await sheet_notices.send_lost_notices(telegram, object())  # type: ignore[arg-type]
+    assert (telegram.sent, TOLD) == ([], [])

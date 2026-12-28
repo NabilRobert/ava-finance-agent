@@ -38,9 +38,17 @@ from ava_client.terms_notice import (
     terms_notice_counts,
     terms_told,
 )
-from bot.delivery import Delivery, deliver
+from bot.delivery import ENDS_ROUND, Delivery, deliver
 
 SECONDS_BETWEEN_SENDS = 1.0  # deliberately far under Telegram's ~30 a second
+# Why a run stopped before the end; nobody after it was marked, so a re-run tells the rest.
+STOPPED_LINES: dict[Delivery, str] = {
+    Delivery.SLOW_DOWN: "stopped early: Telegram asked the bot to slow down; run it again later",
+    Delivery.BOT_REFUSED: (
+        "stopped early: Telegram refused the bot (check TELEGRAM_BOT_TOKEN, and that no other "
+        "copy of the bot is running); nothing more was sent"
+    ),
+}
 
 
 @dataclass
@@ -53,14 +61,17 @@ class TellReport:
     later: int = 0  # Telegram busy for now; not marked, so the next run tries again
     still_owed: int = 0  # Telegram people owed it once the run ended: busy, or new since
     was_taken_over: bool = False  # stalled past its lease; another run sends the rest
+    stopped_by: Delivery | None = None  # SLOW_DOWN or BOT_REFUSED ended the run; None: it didn't
 
     def count(self, outcome: Delivery) -> None:
         if outcome == Delivery.SENT:
             self.sent += 1
         elif outcome == Delivery.GONE:
             self.unreachable += 1
-        else:
+        elif outcome == Delivery.LATER:
             self.later += 1
+        else:
+            self.stopped_by = outcome
 
 
 async def tell_terms(
@@ -105,6 +116,8 @@ async def _tell_telegram(
                 is_first = False
                 await renew_terms_run(client, run_id)
                 report.count(await _tell_one(bot, client, person))
+                if report.stopped_by is not None:
+                    return  # every send after this one would fail the same way
             after = page[-1]["user_id"]
     except AnotherRunInProgress:
         report.was_taken_over = True
@@ -119,7 +132,7 @@ async def _tell_one(bot: Bot, client: AvaClient, person: DueTermsNoticeJson) -> 
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
     outcome = await deliver(sending, "a terms notice")
-    if outcome != Delivery.LATER:
+    if outcome in (Delivery.SENT, Delivery.GONE):
         await terms_told(client, person["user_id"])
     return outcome
 
@@ -148,5 +161,6 @@ def report_lines(report: TellReport) -> list[str]:
         f"telegram unreachable for good (marked told): {report.unreachable}",
         f"telegram busy, left for the next run: {report.later}",
         *(["stopped early: another run took over"] if report.was_taken_over else []),
+        *([STOPPED_LINES[report.stopped_by]] if report.stopped_by in ENDS_ROUND else []),
         f"still owed: {report.still_owed}",
     ]

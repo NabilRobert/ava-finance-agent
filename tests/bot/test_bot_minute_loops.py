@@ -1,6 +1,7 @@
 """The daily summary and the holdings reminder when Telegram fails for one person: everyone
 after them is still reached, a chat gone for good is marked done so it isn't tried every
-minute, and a busy Telegram leaves that person for the next minute (src/bot/delivery.py).
+minute, a network drop leaves that person for the next minute, and Telegram saying to slow
+down or refusing the bot ends the round with nobody marked (src/bot/delivery.py).
 
 Yosan and Telegram are faked. The fake Yosan gives back what's due until it's marked done, as
 the real one does, so a loop that stops at the first failure reaches nobody, ever."""
@@ -14,7 +15,12 @@ import bot.holding_deletion as holding_deletion
 from ava_client import AvaClient
 from bot.daily_summary import send_due_summaries
 
-from ..support.telegram_errors import chat_not_found, too_many_requests
+from ..support.telegram_errors import (
+    chat_not_found,
+    network_drop,
+    token_revoked,
+    too_many_requests,
+)
 
 FAILING_CHAT, OTHER_CHATS = 13, (42, 43)
 ROUNDS = 3  # three minutes of the loop
@@ -95,11 +101,20 @@ async def test_a_chat_gone_for_good_doesnt_stop_the_summaries_for_the_people_aft
     assert yosan.done == [f"u{chat}" for chat in (FAILING_CHAT, *OTHER_CHATS)]
 
 
-async def test_a_busy_telegram_leaves_that_summary_for_later_and_reaches_the_rest() -> None:
-    telegram, yosan = FailingFirstChat(too_many_requests(FAILING_CHAT)), FakeYosan()
+async def test_a_network_drop_leaves_that_summary_for_later_and_reaches_the_rest() -> None:
+    telegram, yosan = FailingFirstChat(network_drop(FAILING_CHAT)), FakeYosan()
     await _run_summaries(telegram, yosan)
     assert telegram.reached == list(OTHER_CHATS)
     assert [item["user_id"] for item in yosan.waiting] == [f"u{FAILING_CHAT}"]
+
+
+@pytest.mark.parametrize("error", [too_many_requests(FAILING_CHAT), token_revoked(FAILING_CHAT)])
+async def test_slow_down_or_a_revoked_token_ends_the_summary_round_marking_nobody(
+    error: Exception,
+) -> None:
+    telegram, yosan = FailingFirstChat(error), FakeYosan()
+    await _run_summaries(telegram, yosan)
+    assert (telegram.reached, yosan.done) == ([], [])
 
 
 async def test_a_chat_gone_for_good_doesnt_stop_the_reminders_for_the_people_after_it(
@@ -111,10 +126,19 @@ async def test_a_chat_gone_for_good_doesnt_stop_the_reminders_for_the_people_aft
     assert yosan.done == [f"u{chat}" for chat in (FAILING_CHAT, *OTHER_CHATS)]
 
 
-async def test_a_busy_telegram_leaves_that_reminder_for_later_and_reaches_the_rest(
+async def test_a_network_drop_leaves_that_reminder_for_later_and_reaches_the_rest(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    telegram, yosan = FailingFirstChat(too_many_requests(FAILING_CHAT)), FakeYosan()
+    telegram, yosan = FailingFirstChat(network_drop(FAILING_CHAT)), FakeYosan()
     await _run_reminders(telegram, yosan, monkeypatch)
     assert telegram.reached == list(OTHER_CHATS)
     assert [item["user_id"] for item in yosan.waiting] == [f"u{FAILING_CHAT}"]
+
+
+@pytest.mark.parametrize("error", [too_many_requests(FAILING_CHAT), token_revoked(FAILING_CHAT)])
+async def test_slow_down_or_a_revoked_token_ends_the_reminder_round_marking_nobody(
+    error: Exception, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    telegram, yosan = FailingFirstChat(error), FakeYosan()
+    await _run_reminders(telegram, yosan, monkeypatch)
+    assert (telegram.reached, yosan.done) == ([], [])

@@ -29,7 +29,7 @@ from ava_client import AvaClient
 from ava_client.people import DaySummaryJson
 from bot import replies
 from bot.cell import box, sendable
-from bot.delivery import Delivery, deliver
+from bot.delivery import ENDS_ROUND, Delivery, deliver
 from bot.figures import laid_out
 from bot.layout import CARD_SEPARATOR, day_label
 from bot.lines import Lines
@@ -81,15 +81,18 @@ async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
             return delivered
         for summary in page:
             tried.add(_key(summary))
-            delivered += await _send_one(bot, client, summary)
+            outcome = await _send_one(bot, client, summary)
+            if outcome in ENDS_ROUND:
+                return delivered  # Telegram said to slow down, or refused the bot
+            delivered += 1 if outcome == Delivery.SENT else 0
 
 
 def _key(summary: DaySummaryJson) -> tuple[str, str]:
     return summary["user_id"], summary["day"]
 
 
-async def _send_one(bot: Bot, client: AvaClient, summary: DaySummaryJson) -> int:
-    """1 when it reached Telegram. Marked sent unless Telegram said to try later."""
+async def _send_one(bot: Bot, client: AvaClient, summary: DaySummaryJson) -> Delivery:
+    """How it went. Marked sent only when it reached Telegram or never can."""
     lines = replies.lines_in(summary["language"])
     content = sendable(summary_message(summary, lines))
     chat_id = summary["telegram_user_id"]
@@ -97,10 +100,9 @@ async def _send_one(bot: Bot, client: AvaClient, summary: DaySummaryJson) -> int
     assert chat_id is not None
     sending = bot.send_message(chat_id, **content)
     outcome = await deliver(sending, "a daily summary")
-    if outcome == Delivery.LATER:
-        return 0
-    await client.summary_sent(summary["user_id"], summary["day"])
-    return 1 if outcome == Delivery.SENT else 0
+    if outcome in (Delivery.SENT, Delivery.GONE):
+        await client.summary_sent(summary["user_id"], summary["day"])
+    return outcome
 
 
 async def run_daily_summaries(

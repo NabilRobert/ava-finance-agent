@@ -19,7 +19,7 @@ from aiogram import Bot
 
 from ava_client import AvaClient
 from ava_client.sheet import Sheet
-from bot.delivery import Delivery, deliver
+from bot.delivery import ENDS_ROUND, Delivery, deliver
 from bot.sheet_cards import lost_buttons, lost_text
 from bot.sheet_lines import sheet_lines_in
 
@@ -36,6 +36,8 @@ async def send_lost_notices(bot: Bot, client: AvaClient) -> int:
         text = lost_text(loss["lost_reason"], lines)
         sending = bot.send_message(loss["telegram_user_id"], text, reply_markup=lost_buttons(lines))
         outcome = await deliver(sending, "a lost-sheet message")
+        if outcome in ENDS_ROUND:
+            break  # Telegram said to slow down, or refused the bot: nobody is marked
         if outcome == Delivery.LATER:
             continue
         if outcome == Delivery.SENT:
