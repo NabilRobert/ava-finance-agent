@@ -34,7 +34,6 @@ export default {
     signedUp: '{date} に申し込み',
     activeUntil: 'Pribadi は {date} まで',
     startsBy: '遅くとも {date} に自動で開始',
-    code: 'コード {code}',
     reason: '理由：{reason}',
     returnedOn: '{date} に返金済み',
     planNow: '現在のプラン：{plan}',

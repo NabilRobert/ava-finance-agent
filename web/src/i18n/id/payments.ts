@@ -34,7 +34,6 @@ export default {
     signedUp: 'Daftar {date}',
     activeUntil: 'Pribadi sampai {date}',
     startsBy: 'Mulai sendiri paling lambat {date}',
-    code: 'Kode {code}',
     reason: 'Alasan: {reason}',
     returnedOn: 'Uangnya dikembalikan {date}',
     planNow: 'Paket sekarang: {plan}',

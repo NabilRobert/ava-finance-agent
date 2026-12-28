@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One plan request in the admin's Pembayaran (D136): who, by which chat, the plan, months and
-// amount, its state and dates, the reason or the code, the proofs, then the actions its state
+// amount, its state and dates, the reason, the proofs, then the actions its state
 // allows. A photo proof opens in a new tab and a PDF downloads: Ava sends both with a
 // receipt's safe headers, so neither can run anything in the page.
 import { computed } from 'vue'
@@ -33,7 +33,6 @@ const details = computed<string[]>(() => {
   const { request } = props.item
   const lines = [t('payments.signedUp', { date: day(request.created_at) })]
   if (request.active_until) lines.push(t('payments.activeUntil', { date: day(request.active_until) }))
-  if (request.code) lines.push(t('payments.code', { code: request.code }))
   if (request.starts_by) lines.push(t('payments.startsBy', { date: day(request.starts_by) }))
   if (request.reject_reason) lines.push(t('payments.reason', { reason: request.reject_reason }))
   if (request.returned_at) lines.push(t('payments.returnedOn', { date: day(request.returned_at) }))

@@ -35,7 +35,6 @@ export default {
     signedUp: 'Signed up {date}',
     activeUntil: 'Pribadi until {date}',
     startsBy: 'Starts by itself by {date}',
-    code: 'Code {code}',
     reason: 'The reason: {reason}',
     returnedOn: 'Money sent back {date}',
     planNow: 'Plan now: {plan}',

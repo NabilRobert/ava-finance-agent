@@ -24,7 +24,7 @@ flowchart LR
    admin key, and passes Ava's no-store on, because the answer holds the bank details.
 3. **One request.** `PaymentCard.vue` shows who (the name and @username only where their
    agreement shows them, and always the tag), the chat they use, the amount and months, the
-   state, the dates, the reason or the code, and the proofs. A photo proof opens in a new
+   state, the dates, the reason, and the proofs (never the code: it is the person's own). A photo proof opens in a new
    tab. A PDF downloads. Both come through `GET /api/admin/payments/{id}/proofs/{proof_id}`
    with a receipt's safe headers, so neither can run anything.
 4. **The actions.** `web/src/lib/payments.ts: actionsFor` offers only what the state allows,
