@@ -52,6 +52,7 @@ CORRECTIONS: set[Route] = {
     ("DELETE", "/v1/entries/{entry_id}"),
     ("DELETE", "/v1/attachments/{attachment_id}"),
     ("PATCH", "/v1/people/{user_id}/sheet"),  # the sheet's settings, its disconnect
+    ("DELETE", "/v1/people/{user_id}/plan-request"),  # cancelling an unpaid sign-up (D132)
     ("POST", "/v1/people/{user_id}/whatsapp/codes"),  # connecting a chat records nothing
 }
 # Switches whose "on" records and whose "off" withdraws a use, which a Freeze allows.

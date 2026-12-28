@@ -69,7 +69,8 @@ def proof_keeper(state: AvaState) -> ProofKeeper:
 async def _refusal(
     request: Request, connection: AsyncConnection, admission: Admission, use: Use
 ) -> JSONResponse | None:
-    """A 404 while plans are off on the person's day; then the gates every route has."""
+    """A 404 while plans are off on the person's day; then the gates every route has. Name
+    `use=` at each call: the Freeze sweep reads it there."""
     starts_on = state_of(request).payments.starts_on
     if not plans_are_on(starts_on, await owner_today(connection, admission.user_id)):
         raise HTTPException(status_code=NOT_FOUND)
@@ -84,7 +85,7 @@ async def my_request(
     account = state_of(request).payments.account
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), "read"
+            request, connection, Admission(caller_key, None, user_id, None), use="read"
         )
         if refusal is not None:
             return refusal
@@ -107,7 +108,7 @@ async def sign_up_for_plan(
     can_pay = state_of(request).payments.account is not None
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), "record"
+            request, connection, Admission(caller_key, None, user_id, None), use="record"
         )
         if refusal is not None:
             return refusal
@@ -122,7 +123,7 @@ async def cancel_request(
 ) -> PlanRequestResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), "correct"
+            request, connection, Admission(caller_key, None, user_id, None), use="correct"
         )
         if refusal is not None:
             return refusal
@@ -140,7 +141,7 @@ async def send_proof(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, None)
     async with state.engine.connect() as connection:
-        refusal = await _refusal(request, connection, admission, "record")
+        refusal = await _refusal(request, connection, admission, use="record")
     if refusal is not None:
         return refusal
     # One byte past the limit, so an oversized upload is refused without reading it all.
@@ -165,7 +166,7 @@ async def activate_plan(
     starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), "record"
+            request, connection, Admission(caller_key, None, user_id, None), use="record"
         )
         if refusal is not None:
             return refusal
