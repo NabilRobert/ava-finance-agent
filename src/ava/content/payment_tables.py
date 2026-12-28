@@ -73,7 +73,7 @@ payment_requests = Table(
     Column("decided_at", DateTime(timezone=True), nullable=True),
     Column("reject_reason", String(MAX_REJECT_REASON_CHARS), nullable=True),  # None: not rejected
     Column("code", String(CODE_DIGITS), nullable=True, unique=True),  # None: never approved
-    # The person's day the plan starts by itself; None: never approved.
+    # The first of its paid days, when the plan starts by itself; None: never approved.
     Column("starts_by", Date, nullable=True),
     # The paid days this request opened; None before approval and after an undo.
     Column(

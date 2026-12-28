@@ -27,6 +27,7 @@ class PlanNotice:
     code: str | None  # None unless approved
     reason: str | None  # None unless rejected
     active_until: date | None  # None once rejected
+    starts_by: date | None  # when it starts without the code; None unless approved
     due_at: datetime  # names the notice, so marking it told touches no newer one
 
 
@@ -51,9 +52,11 @@ async def owed_plan_notice(
     if row is None:
         return None
     request = request_from(row)
+    is_approved = request.state == RequestState.APPROVED
     return PlanNotice(
         state=cast("ToldState", request.state.value),  # one of TOLD_STATES, by the query
-        code=request.code if request.state == RequestState.APPROVED else None,
+        code=request.code if is_approved else None,
+        starts_by=request.starts_by if is_approved else None,
         reason=request.reject_reason,
         active_until=request.last_day,
         due_at=row.whatsapp_notice_due_at,

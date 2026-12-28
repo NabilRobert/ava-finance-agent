@@ -50,7 +50,7 @@ class PlanRequestResponse(BaseModel):
     created_at: datetime
     reject_reason: str | None  # None unless rejected
     code: str | None  # None unless approved and not yet active
-    starts_by: date | None  # the person's day it starts by itself; None as `code`
+    starts_by: date | None  # the first paid day, when it starts by itself; None as `code`
     active_until: date | None  # the last paid day; None before approval and after an undo
     returned_at: datetime | None  # None: nothing was sent back
     proofs_left: int  # files that can still be sent on this try
@@ -85,6 +85,7 @@ class PaymentItemResponse(BaseModel):
     channel: PaymentChannel
     plan_now: PlanName | None  # None while plans are off
     proofs: list[ProofResponse]
+    ends_on_if_approved: date | None  # its last day if approved now; None once it can't be
 
 
 class PaymentListResponse(BaseModel):
@@ -123,8 +124,9 @@ def request_response(request: PlanRequest) -> PlanRequestResponse:
 
 
 def item_response(item: PaymentItem) -> PaymentItemResponse:
+    request = request_response(item.request)
     return PaymentItemResponse(
-        request=request_response(item.request),
+        request=request,
         tag=item.tag,
         display_name=item.display_name,
         username=item.username,
@@ -134,4 +136,5 @@ def item_response(item: PaymentItem) -> PaymentItemResponse:
             ProofResponse(proof_id=proof.proof_id, media_type=proof.media_type)
             for proof in item.proofs
         ],
+        ends_on_if_approved=item.ends_on_if_approved,
     )

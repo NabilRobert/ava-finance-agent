@@ -89,7 +89,11 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         plan=None
         if plan is None
         else PlanNoticeResponse(
-            state=plan.state, code=plan.code, reason=plan.reason, active_until=plan.active_until
+            state=plan.state,
+            code=plan.code,
+            reason=plan.reason,
+            active_until=plan.active_until,
+            starts_by=plan.starts_by,
         ),
         told=told,
     )

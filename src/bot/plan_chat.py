@@ -11,12 +11,9 @@ all, or while plans are off, and the caller then treats it as on any other day.
 """
 
 from dataclasses import dataclass
-from datetime import date
 
 import httpx
 
-from ava.ask.plain_periods import Period
-from ava.ask.plain_replies import period_text
 from ava.parsing.payment_words import read_payment_text
 from ava.parsing.plan_words import is_plan_word, read_bare_code, read_plan_code
 from ava_client import AvaClient, Upload
@@ -29,7 +26,7 @@ from ava_client.payments import (
 )
 from ava_client.whatsapp_notices import PlanNoticeJson
 from bot.language import Language
-from bot.plan_lines import PLAN_LINES, PlanLines, code_message, rejected_text
+from bot.plan_lines import PLAN_LINES, PlanLines, approved_lines, rejected_text, written_day
 from bot.replies import LINES, money
 
 NOT_FOUND = 404
@@ -57,14 +54,6 @@ class PlanChat:
 
     def day(self, iso_day: str | None) -> str:
         return written_day(iso_day, self.language)
-
-
-def written_day(iso_day: str | None, language: Language) -> str:
-    """ "9 April 2027"; "" when Ava names no day, which a dated line never gets."""
-    if iso_day is None:
-        return ""
-    day = date.fromisoformat(iso_day)
-    return period_text(Period(day, day), language)
 
 
 async def reply_to_code(chat: PlanChat, text: str) -> list[str] | None:
@@ -193,8 +182,7 @@ def _next_step(chat: PlanChat, request: PlanRequestJson) -> list[str]:
     if request["state"] == "rejected":
         return [rejected_text(chat.language, request["reject_reason"] or "")]
     if request["state"] == "approved" and request["code"] is not None:
-        by_itself = lines.starts_by_itself.format(day=chat.day(request["starts_by"]))
-        return [lines.approved, code_message(request["code"]), by_itself]
+        return approved_lines(chat.language, request["code"], request["starts_by"])
     amount = money(request["amount_minor"], request["currency"])
     return [lines.to_pay.format(months=request["months"], amount=amount, web=chat.web_word)]
 
@@ -203,7 +191,7 @@ def plan_notice(notice: PlanNoticeJson, language: Language) -> list[str]:
     """What a WhatsApp-only person hears with their next reply, as Telegram says it at once."""
     lines = PLAN_LINES[language]
     if notice["state"] == "approved" and notice["code"] is not None:
-        return [lines.approved, code_message(notice["code"])]
+        return approved_lines(language, notice["code"], notice["starts_by"])
     if notice["state"] == "rejected":
         return [rejected_text(language, notice["reason"] or "")]
     return [lines.active.format(day=written_day(notice["active_until"], language))]

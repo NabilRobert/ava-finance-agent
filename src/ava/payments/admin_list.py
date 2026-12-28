@@ -23,13 +23,15 @@ from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import OwnerKind
+from ava.payments.periods import first_day_from, last_day_after
 from ava.payments.proofs import ProofShown, proofs_of
 from ava.payments.requests import PlanRequest, request_from, requests_with_days, settle_started
-from ava.payments.vocabulary import RequestState
+from ava.payments.vocabulary import UNPAID_STATES, RequestState
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
-from ava.plans.plan_on import plan_on
+from ava.plans.plan_on import PlanToday, plan_on
 from ava.request.gates import not_pending
+from ava.request.owners import person_zone
 
 # Menunggu, Berakhir minggu ini and Riwayat.
 type PaymentView = Literal["waiting", "ending", "history"]
@@ -59,6 +61,7 @@ class PaymentItem:
     channel: PaymentChannel
     plan_now: PlanName | None  # None while plans are off
     proofs: list[ProofShown]
+    ends_on_if_approved: date | None  # its last day if approved now; None once it can't be
 
 
 @dataclass(frozen=True)
@@ -107,18 +110,30 @@ async def list_payments(
     for row in shown:
         is_named = row.agreement_version >= NAMES_SHOWN_FROM_VERSION
         plan = await plan_on(connection, row.user_id, now, starts_on)
+        request = request_from(row)
         items.append(
             PaymentItem(
-                request=request_from(row),
+                request=request,
                 tag=row.user_id.hex[:TAG_LENGTH],
                 display_name=row.display_name if is_named else None,
                 username=row.username if is_named else None,
                 channel=_channel(row.has_telegram, row.has_whatsapp),
                 plan_now=None if plan is None else plan.plan,
                 proofs=proofs.get(row.request_id, []),
+                ends_on_if_approved=await _end_if_approved(connection, request, plan, now),
             )
         )
     return PaymentPage(items, items[-1].request.request_id if len(rows) > PAGE_SIZE else None)
+
+
+async def _end_if_approved(
+    connection: AsyncConnection, request: PlanRequest, plan: PlanToday | None, now: datetime
+) -> date | None:
+    """By the function the approval itself uses, so the confirm can't promise another day."""
+    if request.state not in UNPAID_STATES:
+        return None
+    today = now.astimezone(await person_zone(connection, request.user_id)).date()
+    return last_day_after(first_day_from(plan, today, today), request.months)
 
 
 def _channel(has_telegram: bool, has_whatsapp: bool) -> PaymentChannel:

@@ -39,6 +39,7 @@ class PlanNoticeJson(TypedDict):
     code: str | None  # None unless approved
     reason: str | None  # None unless rejected
     active_until: str | None  # ISO date of the last paid day; None once rejected
+    starts_by: str | None  # ISO date it starts without the code; None unless approved
 
 
 class ToldNoticesJson(TypedDict):

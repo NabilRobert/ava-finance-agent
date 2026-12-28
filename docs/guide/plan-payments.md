@@ -26,7 +26,7 @@ flowchart LR
 3. **Proof.** `payments/proofs.py: add_proof` checks and shrinks the file as a receipt's is,
    seals it with the person's own key, and moves the request to the admin's list.
 4. **Decision.** `payments/decisions.py: approve` draws a five-digit code and writes the
-   paid days, starting three days on. `reject` keeps the reason the person reads, and they
+   paid days (`payments/periods.py: first_day_from` picks the day they begin). `reject` keeps the reason the person reads, and they
    may send a new proof. Approving works without a proof too: the money in the bank is what
    counts.
 5. **On.** `payments/activation.py: activate` moves those days to today when the code
@@ -49,9 +49,19 @@ A person has at most one request in the first four states. The database holds th
 ## Which days a payment opens
 
 - They are counted in the person's time zone. One month from 10 March runs to 9 April, and
-  one from 31 January to 28 February (`payments/periods.py: last_day_after`).
-- They begin after the days the person already has, paid or free, so paying early loses
-  nothing. In the grace after a plan they begin today.
+  one from 31 January to 28 February. Each further month begins the day after, so two
+  months bought together are as long as one bought twice (`payments/periods.py:
+  last_day_after`).
+- When they begin without a code depends on the person's plan at the approval:
+
+| Plan then | First paid day |
+|---|---|
+| Gratis | three days on, or today once the code is sent |
+| Pribadi, paid or free | the day after it ends, so paying early loses nothing |
+| in the grace after it | today, so nobody who paid drops to Gratis |
+
+- The admin's list says the last day before Setujui is pressed (`ends_on_if_approved`). It
+  asks the same function, so the two can't differ.
 - **Starting by itself needs no job.** The days are in `paid_periods` from the approval on,
   and `plans/plan_on.py` reads them. `payments/requests.py: settle_started` only brings the
   request's state up to date, when somebody looks at it.
@@ -63,7 +73,8 @@ A person has at most one request in the first four states. The database holds th
 A code works for the person it was made for and nobody else. Someone else's code gets the
 same answer as a code that doesn't exist. No code ends in 0, so "paket 15000" is always a
 parcel's price and never a code. Ten typed codes an hour are allowed; the button
-needs no code and has no limit. Codes come from `secrets`, and are never in a log.
+needs no code and has no limit. Codes come from `secrets`, and are never in a log or in the
+admin's list, which can still be searched by one.
 
 ## Proof files
 
@@ -90,7 +101,7 @@ Every app service reads the same `.env`, so `compose.prod.yaml` blanks the three
 
 - The price or the months sold: `plans/catalog.py`, and `MAX_MONTHS` in
   `content/payment_tables.py`.
-- When an approved plan starts by itself: `decisions.py: STARTS_BY_ITSELF_AFTER`.
+- When an approved plan starts by itself: `periods.py: WAIT_FOR_THE_CODE`.
 - How many proofs fit in one try: `requests.py: MAX_PROOFS_PER_TRY`.
 - How long proofs are kept: `proof_files.py: PROOF_RETENTION`.
 - What the admin's lists hold: `payments/admin_list.py`.

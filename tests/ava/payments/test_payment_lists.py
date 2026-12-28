@@ -12,6 +12,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.payments import admin_list
 from ava.payments.activation import activate
 from ava.payments.admin_list import PaymentItem, PaymentQuery, PaymentView, list_payments
+from ava.payments.decisions import approve
 from ava.payments.setup import PaymentsSetup
 
 from ...conftest import Databases
@@ -66,6 +67,24 @@ async def test_only_a_sent_proof_waits_and_everything_else_is_history(
     await approved(databases, done, NOW)
     assert await _people(databases, "waiting") == {waiting.user_id}
     assert await _people(databases, "history") == {no_proof.user_id, done.user_id}
+
+
+async def test_the_list_says_when_the_plan_would_end_exactly_as_approving_does(
+    databases: Databases,
+) -> None:
+    newcomer, renewing = await add_payer(databases), await _active(databases, NOW)
+    for payer in (newcomer, renewing):
+        request = await with_a_proof(databases, payer, NOW, months=2)
+        [item] = await _listed(databases, "waiting")  # the one before it is approved by now
+        async with databases.app.begin() as connection:
+            done = await approve(connection, request.request_id, NOW, STARTS_ON)
+        assert item.ends_on_if_approved == done.request.last_day
+
+
+async def test_a_closed_request_has_no_end_to_promise(databases: Databases) -> None:
+    await _active(databases, NOW)
+    [item] = await _listed(databases, "history")
+    assert item.ends_on_if_approved is None
 
 
 async def test_a_plan_shows_as_ending_in_its_last_week_until_it_is_renewed(

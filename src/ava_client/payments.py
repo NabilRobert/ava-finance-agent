@@ -28,7 +28,7 @@ class PlanRequestJson(TypedDict):
     created_at: str
     reject_reason: str | None  # None unless rejected
     code: str | None  # None unless approved and not yet active
-    starts_by: str | None  # the person's day it starts by itself; None as `code`
+    starts_by: str | None  # the first paid day, when it starts by itself; None as `code`
     active_until: str | None  # the last paid day; None before approval and after an undo
     returned_at: str | None  # None: nothing was sent back
     proofs_left: int  # files that can still be sent on this try
@@ -63,13 +63,14 @@ class ProofJson(TypedDict):
 class PaymentItemJson(TypedDict):
     """One request in the admin's list."""
 
-    request: PlanRequestJson
+    request: PlanRequestJson  # its code is always None here
     tag: str
     display_name: str | None  # None when hidden, or they have none
     username: str | None  # None when hidden, or they have none
     channel: Literal["telegram", "whatsapp", "web"]
     plan_now: PlanNameText | None  # None while plans are off
     proofs: list[ProofJson]
+    ends_on_if_approved: str | None  # its last day if approved now; None once it can't be
 
 
 class PaymentListJson(TypedDict):

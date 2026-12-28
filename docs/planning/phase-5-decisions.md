@@ -5553,12 +5553,14 @@ person transfers to one account and sends a photo of it, and the admin approves 
 
 ## D134: an approved plan starts with its code, or by itself after three days (settled 2026-12-28)
 
-- **The days are written at approval,** to begin three days on. A code, or the web's button,
-  moves them to today. `plan_on` (D129) reads the days, so nothing has to run on the third
+- **The days are written at approval.** For someone on Gratis they begin three days on; a
+  code, or the web's button, moves them to today. `plan_on` (D129) reads the days, so nothing has to run on the third
   day, and the plan begins at the person's own midnight.
 - **After the days they have.** A payment made during a paid or a free month begins the day
-  after it ends. In the grace it begins at once.
-- **Months are calendar months,** in the person's time zone, as the free month is.
+  after it ends. In the grace it begins at once, with no wait, or a payer would drop to
+  Gratis for a few days.
+- **Months are calendar months,** in the person's time zone, as the free month is. They are
+  counted one after another, so two bought together are as long as one bought twice.
 - **The code** has five digits, is drawn at random and is unique for good. It never ends
   in 0, so a chat can tell "PAKET 48213" from an entry like "paket 15000". It works for its
   own person only, and another person's code gets the same answer as a wrong one. Ten typed

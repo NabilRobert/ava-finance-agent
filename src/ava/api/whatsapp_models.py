@@ -168,6 +168,7 @@ class PlanNoticeResponse(BaseModel):
     code: str | None  # None unless approved
     reason: str | None  # the admin's own words; None unless rejected
     active_until: date | None  # the last paid day; None once rejected
+    starts_by: date | None  # when it starts without the code; None unless approved
 
 
 class ToldNotices(BaseModel):

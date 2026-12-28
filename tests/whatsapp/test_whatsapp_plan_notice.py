@@ -34,6 +34,7 @@ async def test_an_approval_comes_once_with_the_code_alone(databases: Databases, 
     first, second = await chat.say(lid, HELP), await chat.say(lid, HELP)
     start = first.index(ID.approved)  # below yesterday's summary
     assert first[start + 1] == f"PAKET {code}"
+    assert first[start + 2].startswith(ID.starts_by_itself.partition("{day}")[0])
     assert ID.approved not in second
 
 
@@ -48,6 +49,7 @@ async def test_asking_first_says_it_only_once(databases: Databases, chat: Talk) 
     code = await person.is_approved()
     said = await chat.say(lid, "paket")
     assert said.count(f"PAKET {code}") == 1
+    assert len(said) == len(set(said))
 
 
 async def test_sending_the_code_first_leaves_nothing_owed(databases: Databases, chat: Talk) -> None:

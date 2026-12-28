@@ -8,7 +8,7 @@ import secrets
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Final
 
 from sqlalchemy import select, update
@@ -19,7 +19,7 @@ from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.plan_words import CODE_DIGITS
-from ava.payments.periods import place_period, take_back_period
+from ava.payments.periods import next_first_day, place_period, take_back_period
 from ava.payments.requests import (
     PlanRequest,
     request_by_id,
@@ -34,10 +34,8 @@ from ava.payments.vocabulary import (
     RequestState,
 )
 from ava.request.gates import not_pending
-from ava.request.owners import person_zone
 from ava.whatsapp.notices import is_whatsapp_only
 
-STARTS_BY_ITSELF_AFTER: Final = timedelta(days=3)  # a paid plan never waits for a code
 # No code starts with 0, so a typed one keeps its digits, or ends in 0, so it never looks
 # like a price: "paket 15000" is a parcel, never a code (ava/parsing/plan_words.py).
 LOWEST_START: Final = 10 ** (CODE_DIGITS - 2)  # a code without its last digit
@@ -68,11 +66,10 @@ async def approve(
     if request.state in (RequestState.APPROVED, RequestState.ACTIVE):
         return await _nothing_new(connection, request)
     _require(request, UNPAID_STATES)
-    today = now.astimezone(await person_zone(connection, request.user_id)).date()
-    starts_by = today + STARTS_BY_ITSELF_AFTER
+    starts_by = await next_first_day(connection, request.user_id, now, now, starts_on)
     await _keep_unused_code(connection, request, starts_by)
     await _decide(connection, request, RequestState.APPROVED, now)
-    await place_period(connection, request, starts_by, now, starts_on)
+    await place_period(connection, request, starts_by, now)
     return await _something_new(connection, request)
 
 

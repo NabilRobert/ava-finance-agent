@@ -1,7 +1,7 @@
 """Switching a paid plan on: the code from a chat, or the web's Aktifkan button (D134).
 
-The plan is already due to start by itself three days after approval (periods.py); this
-only brings it forward. A code works on the account it was made for and no other. What is
+The plan is already due to start by itself (periods.py: first_day_from); this only brings it
+forward. A code works on the account it was made for and no other. What is
 said about a wrong one never tells whether it is someone else's.
 """
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
 from ava.limits.rate_limits import HourlyLimit
-from ava.payments.periods import place_period
+from ava.payments.periods import next_first_day, place_period, remove_period
 from ava.payments.requests import (
     PlanRequest,
     newest_request,
@@ -64,7 +64,9 @@ async def activate(
 async def _switch_on(
     connection: AsyncConnection, request: PlanRequest, now: datetime, starts_on: date | None
 ) -> Activation:
-    await place_period(connection, request, None, now, starts_on)
+    await remove_period(connection, request)  # or its own days would count as their plan
+    first_day = await next_first_day(connection, request.user_id, None, now, starts_on)
+    await place_period(connection, request, first_day, now)
     await connection.execute(
         update(payment_requests)
         .where(payment_requests.c.request_id == request.request_id)
