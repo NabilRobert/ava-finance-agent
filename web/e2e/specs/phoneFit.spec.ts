@@ -30,11 +30,12 @@ const PERSON_PAGES = [
   '/assets',
   '/sheet',
   '/businesses',
+  '/plan',
   '/account',
   '/about',
   '/more',
 ]
-const ADMIN_PAGES = ['/admin', '/admin/activity', '/admin/activity/logs', '/admin/reports']
+const ADMIN_PAGES = ['/admin', '/admin/activity', '/admin/activity/logs', '/admin/reports', '/admin/payments']
 // A business's pages carry its name in the header's switch on a phone. Then More, and the
 // personal-only pages on it, reached while the business is chosen (Assets drops the choice
 // back to Personal, so it comes last).

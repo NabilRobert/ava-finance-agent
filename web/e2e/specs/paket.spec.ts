@@ -1,0 +1,70 @@
+// Paying for Pribadi on the web, end to end (D135, D136): a person signs up on Paket, sees
+// where to pay (part P's made-up account) and sends a proof, then signs out; the admin
+// signs in, finds it in Pembayaran and approves it after "has the money arrived?"; the
+// person's Paket then shows the code, and Aktifkan switches Pribadi on. Each page keeps a way
+// back to More on a phone.
+import type { Page } from '@playwright/test'
+import { test, expect, type Yosan } from '../support/fixtures'
+import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
+import { signOutFromSidebar } from '../support/steps'
+import { say } from '../support/words'
+
+const PHONE = { width: 390, height: 844 }
+const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
+// A 1×1 PNG: the smallest photo Ava takes as a proof.
+const PROOF_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+)
+
+async function signUpAndSendProof(page: Page): Promise<void> {
+  await page.goto('/plan')
+  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
+  await page.getByTestId('plan-sign-up-button').click()
+  await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
+  await page.getByTestId('proof-pick').locator('input[type=file]').setInputFiles({
+    name: 'bukti.png',
+    mimeType: 'image/png',
+    buffer: PROOF_PNG,
+  })
+  await expect(page.getByText(say('plan.proofSent.note'))).toBeVisible()
+}
+
+async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Promise<void> {
+  await signOutFromSidebar(page)
+  await signInAdmin(page, yosan)
+  await page.goto('/admin/payments')
+  const card = page.getByTestId('payment-proof_sent').filter({ hasText: payerName })
+  await expect(card.getByTestId('payment-proof')).toHaveCount(1)
+  await card.getByTestId('payment-approve').click()
+  await expect(card.getByText(say('payments.confirm.approve'))).toBeVisible()
+  await card.getByTestId('confirm').click()
+  await expect(page.getByText(say('payments.done.approve'))).toBeVisible()
+  await signOutFromSidebar(page)
+}
+
+test('a person pays for Pribadi on the web and the admin approves it', async ({ page, yosan }) => {
+  const payer = { ...yosan.newPerson(), name: 'Pembayar' }
+  await yosan.emailAccount(payer, PASSWORD)
+  await signInByPassword(page, payer.email)
+  await signUpAndSendProof(page)
+
+  await approveAsAdmin(page, yosan, payer.name)
+
+  await signInByPassword(page, payer.email)
+  await page.goto('/plan')
+  await expect(page.getByTestId('plan-code-message')).toContainText('PAKET ')
+  await page.getByTestId('plan-activate').click()
+  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
+})
+
+test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, yosan }) => {
+  await page.setViewportSize(PHONE)
+  await signInAdmin(page, yosan)
+  for (const path of ['/plan', '/admin/payments']) {
+    await page.goto(path)
+    await expect(page.getByTestId('pay-to').or(page.getByTestId('plan-compare')).first()).toBeVisible()
+    await page.getByTestId('back-to-more').click()
+    await expect(page).toHaveURL(/\/more$/)
+  }
+})
