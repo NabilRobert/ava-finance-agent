@@ -35,6 +35,16 @@ number. If `read_plain` (below) reads the message, with the person's own categor
 is no entry and goes on to Ask. A waiting bare amount still waits: the question doesn't
 name it (`name_wait.py: NextMessage.is_question`).
 
+One shape stays an entry: a category with only a bare year after it ("parkir 2000",
+"makan 2025"). Ask reads that as the category in that year, but Rp2.000 is an everyday
+parking fee and ¥2,025 an ordinary lunch, so the message is drafted, to be confirmed
+(`question_check.py: reads_as_question`). A month, a count, a measure or a question word
+beside the year makes it a question again: "tagihan desember 2025", "pengeluaran 2025",
+"berapa makan 2025". "pengeluaran 2000" is a question too: a measure is no entry's name,
+and a nameless amount is sent alone ("2000"), which asks for its name (D112). The answer
+says how it read the message, so a misreading shows. Typed in Ask itself, "makan 2025" is
+still the year's question.
+
 ## The flow: "pengeluaran bulan ini"
 
 ```mermaid
@@ -128,7 +138,8 @@ that nothing is read wrongly, never to tune.
   tool does: amounts in different currencies can't be ranked against each other.
 - A new word in `plain_words.py` can also take a message away from the entry reader, when
   the message holds a number. No entry in the parser's dev corpus (`ava/parsing/corpus/dev.jsonl`)
-  may read as a plain question; `tests/ava/entries/test_draft_plain_questions.py` keeps
+  may read as a plain question, even for a person whose own categories are named like the
+  entry's words; `tests/ava/entries/test_draft_plain_questions.py` keeps
   entries like "beli 3 kopi 25rb" drafted.
 - Tests that need *any* model question must not use a plain one. "What did I pay in
   March?" is plain now; such tests ask about internet or coffee instead.
