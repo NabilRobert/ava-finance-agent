@@ -5,7 +5,7 @@ never a model, so a proof costs nothing and reaches nobody but the admin:
 
 - "sudah transfer", "bukti bayar paket": only payment words. The photo is the proof.
 - "sudah bayar listrik 200rb": payment words and something more. It may be a receipt, so
-  Yosan asks.
+  Yosan asks. It asks about a photo captioned only "lunas" or "paid" too.
 - "kopi 35rb": no payment word. A receipt, as on any other day.
 """
 
@@ -43,6 +43,19 @@ JAPANESE_ONLY: Final = frozenset(
     }
 )  # fmt: skip
 JAPANESE_PIECES: Final = ("支払", "振込", "振り込", "送金", "入金")
+
+
+# Printed on ordinary receipts, so on a photo they don't say which payment it was for.
+STAMPED_ON_RECEIPTS: Final = frozenset({"lunas", "paid", "支払い済み", "支払済み"})
+
+
+def read_caption(caption: str) -> PaymentText:
+    """A photo's caption, read as any text but for the words receipts carry themselves: on
+    their own they are "mixed", so Yosan asks before a receipt could reach the admin."""
+    words = set(re.findall(r"\w+", normal_word(caption)))
+    if words and words <= STAMPED_ON_RECEIPTS:
+        return "mixed"
+    return read_payment_text(caption)
 
 
 def read_payment_text(text: str) -> PaymentText:

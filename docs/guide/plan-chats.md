@@ -35,7 +35,7 @@ Only while a request waits for payment or was rejected:
 | Caption | What happens |
 |---|---|
 | only payment words: "sudah transfer" | kept as the proof |
-| none, or payment words and more: "sudah bayar listrik 200rb" | Yosan asks; "no" goes on as a receipt |
+| none, payment words and more ("sudah bayar listrik 200rb"), or only "lunas" or "paid", which receipts carry too | Yosan asks; "no" goes on as a receipt |
 | anything else: "kopi 35rb" | a receipt, as always |
 
 - **Already sent one?** Only a caption of payment words adds another, up to three.

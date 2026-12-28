@@ -48,7 +48,7 @@ async def test_payment_words_alone_make_the_photo_the_proof(
     assert (await person.state(), await person.proofs()) == ("proof_sent", 1)
 
 
-@pytest.mark.parametrize("caption", [None, "sudah bayar listrik 200rb"])
+@pytest.mark.parametrize("caption", [None, "lunas", "sudah bayar listrik 200rb"])
 async def test_any_doubt_asks_and_yes_keeps_it(
     talk: Conversation, person: PayingPerson, caption: str | None
 ) -> None:

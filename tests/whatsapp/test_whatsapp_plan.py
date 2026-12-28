@@ -79,9 +79,10 @@ async def test_payment_words_alone_make_the_photo_the_proof(plan: PlanTalk) -> N
     assert await plan.person.state() == "proof_sent"
 
 
-async def test_any_doubt_asks_and_ya_keeps_it(plan: PlanTalk) -> None:
+@pytest.mark.parametrize("caption", ["", "paid", "sudah bayar listrik 200rb"])
+async def test_any_doubt_asks_and_ya_keeps_it(plan: PlanTalk, caption: str) -> None:
     await plan.person.signs_up()
-    assert await plan.photo("sudah bayar listrik 200rb") == [QUESTION]
+    assert await plan.photo(caption) == [QUESTION]
     assert await plan.say("ya") == [ID.proof_kept]
 
 

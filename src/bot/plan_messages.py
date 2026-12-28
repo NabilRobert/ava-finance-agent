@@ -26,7 +26,7 @@ from aiogram.types import (
     User,
 )
 
-from ava.parsing.payment_words import read_payment_text
+from ava.parsing.payment_words import read_caption
 from ava.parsing.plan_words import may_hold_a_code
 from ava_client import Upload
 from bot import plan_chat, replies
@@ -84,7 +84,7 @@ async def take_as_proof(message: Message, context: BotContext, user_id: str, fil
     """True when the photo was kept as a proof, or asked about; False leaves it as it is on
     any other day."""
     album, caption = message.media_group_id, message.caption
-    reading = None if caption is None else read_payment_text(caption)
+    reading = None if caption is None else read_caption(caption)
     if album is not None and reading == "only":
         context.proofs.mark_album(album)  # before any wait: its other photos come right after
     chat = _chat(context, user_id, message.from_user)

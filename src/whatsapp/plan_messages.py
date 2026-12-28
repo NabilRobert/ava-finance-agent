@@ -10,7 +10,7 @@ from typing import Final
 
 import httpx
 
-from ava.parsing.payment_words import read_payment_text
+from ava.parsing.payment_words import read_caption
 from ava.parsing.typed_words import normal_word
 from ava_client import Upload
 from bot import plan_chat
@@ -80,7 +80,7 @@ async def take_as_proof(
     if request is None:
         return None
     is_same_album = proofs.is_same_album(user_id, message)
-    reading = None if message.text is None else read_payment_text(message.text)
+    reading = None if message.text is None else read_caption(message.text)
     if is_same_album or (reading == "only" and request["state"] != "approved"):
         return await _keep_proofs(context, user_id, (message,), voice, is_quiet=is_same_album)
     if reading == "only":  # paid, checked and approved: the code is what is left to do

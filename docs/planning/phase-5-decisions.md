@@ -5541,7 +5541,8 @@ person transfers to one account and sends a photo of it, and the admin approves 
   service reads that file, so compose blanks the names for all but Ava's API.
 - **In a chat, code decides which photo is a proof,** and only while a request is open. A
   caption with nothing but payment words is one. No caption, or payment words and more,
-  asks. Any other caption is a receipt.
+  asks, and so does "lunas" or "paid" alone: receipts are stamped with them, and a private
+  one mustn't reach the admin. Any other caption is a receipt.
 
 **Considered and rejected.**
 - The receipts' table with a kind column: every receipt query would have to leave proofs
