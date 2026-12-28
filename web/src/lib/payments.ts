@@ -17,7 +17,7 @@ export interface Proof {
 }
 
 export interface PaymentItem {
-  request: PlanRequest // its code is always null here: the code is the person's own (bug 170)
+  request: PlanRequest // its code is always null, here and after an action (bugs 170, 176)
   tag: string // the short tag Proses Yosan shows
   display_name: string | null // null: hidden by the agreement they accepted, or none
   username: string | null // null: hidden, or their Telegram has no @name

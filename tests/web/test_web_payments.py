@@ -81,14 +81,14 @@ async def test_only_the_admin_lists_or_decides_payments(
     assert (listed.status_code, approved.status_code) == (FORBIDDEN, FORBIDDEN)
 
 
-async def test_setujui_on_the_web_gives_the_payer_a_code(
+async def test_setujui_gives_the_payer_a_code_and_the_admins_answer_holds_none(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with desk(databases, tmp_path) as payments:
         approved = await payments.decide("approve")
         shown = await payments.page.read()
-    assert approved["state"] == "approved"
-    assert shown.json()["request"]["code"] == approved["code"] is not None
+    assert (approved["state"], approved["code"]) == ("approved", None)  # bug 176
+    assert shown.json()["request"]["code"] is not None
 
 
 async def test_tolak_on_the_web_needs_a_reason_and_the_payer_reads_it(
@@ -150,10 +150,11 @@ async def test_setujui_tells_the_payer_on_telegram_with_the_code_once(
             f"/api/admin/payments/{payments.request_id}/approve",
             headers=payments.console.change_headers(),
         )
+        code = (await payments.page.read()).json()["request"]["code"]
     [(told_to, text)] = payments.console.told
     assert told_to == TELEGRAM_ID
     days = (str(approved["starts_by"]), str(approved["active_until"]))
-    assert text == approved_text("id", str(approved["code"]), *days)
+    assert text == approved_text("id", str(code), *days)
     assert again.status_code == 200  # Ava answers it again, naming nobody to tell
 
 

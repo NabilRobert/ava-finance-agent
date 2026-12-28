@@ -10,11 +10,13 @@ POST /api/admin/payments/{request_id}/returned            Dikembalikan: only a n
 Ava does the work and the checks (src/ava/api/payments_admin.py). After Setujui or Tolak the
 web tells a Telegram person at once, in their language, with the chats' own words
 (bot/plan_lines.py), as Freeze does; Ava names nobody when there is nothing new to tell, so a
-second Setujui tells no one twice. Someone on WhatsApp hears it with their next reply. These
-routes work while
-plans are off, so the admin can check the bank details people will see before anyone can
-pay. The list holds them, so Ava's no-store reaches the browser; the web never reads, keeps
-or logs them.
+second Setujui tells no one twice. Someone on WhatsApp hears it with their next reply. The
+code is the person's own (bugs 170, 176): the web reads it for that message, then blanks it
+in the answer the admin's browser gets.
+
+These routes work while plans are off, so the admin can check the bank details people will
+see before anyone can pay. The list holds them, so Ava's no-store reaches the browser; the
+web never reads, keeps or logs them.
 """
 
 import uuid
@@ -64,18 +66,24 @@ def told_text(action: Action, decided: DecisionJson) -> str | None:
     return None
 
 
+def without_code(decided: DecisionJson) -> DecisionJson:
+    """The decision as the admin's browser gets it: the person's code blanked (bug 176)."""
+    return {**decided, "request": {**decided["request"], "code": None}}
+
+
 async def _decided(
     state: WebState, request_id: uuid.UUID, action: Action, body: dict[str, object] | None
 ) -> JSONResponse:
     path = _admin_path(request_id, action)
     response = await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
-    if response.is_success:
-        decided: DecisionJson = response.json()
-        text = told_text(action, decided)
-        telegram_user_id = decided["telegram_user_id"]
-        if text is not None and telegram_user_id is not None:
-            await state.tell_person(telegram_user_id, text)
-    return forwarded(response)
+    if not response.is_success:
+        return forwarded(response)
+    decided: DecisionJson = response.json()
+    text = told_text(action, decided)
+    telegram_user_id = decided["telegram_user_id"]
+    if text is not None and telegram_user_id is not None:
+        await state.tell_person(telegram_user_id, text)
+    return JSONResponse(without_code(decided), status_code=response.status_code)
 
 
 @router.get("/api/admin/payments")
