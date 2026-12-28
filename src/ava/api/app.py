@@ -56,6 +56,7 @@ from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
 from ava.api.people_telegram import router as people_telegram_router
+from ava.api.plan import router as plan_router
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
 from ava.api.reports import admin_router as report_inbox_router
@@ -161,6 +162,7 @@ ROUTERS = (
     receipts_router,
     exports_router,
     people_router,
+    plan_router,
     people_list_router,
     admin_router,
     activity_router,
