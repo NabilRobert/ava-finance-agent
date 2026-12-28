@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MASTER_KEY_BYTES = 32
@@ -67,6 +67,17 @@ class AvaSettings(BaseSettings):
     # for anyone, exactly as before plans. So the code can be deployed before launch.
     plans_start_on: date | None = Field(
         default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
+    )
+    # The account people pay to (D133), typed on the server by hand: ava/payments/bank.py
+    # says when they count as set. Secrets, so no repr, error or log shows them.
+    bank_number: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("BANK_NUMBER", "bank_number")
+    )
+    bank_name: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("BANK_NAME", "bank_name")
+    )
+    bank_provider: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("BANK_PROVIDER", "bank_provider")
     )
     # The share of answers a model judges after they're sent (D33), under the same cap.
     judge_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0)

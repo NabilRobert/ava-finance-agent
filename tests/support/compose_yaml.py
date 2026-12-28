@@ -25,6 +25,7 @@ class ComposeService(TypedDict):
     image: str
     command: list[str]
     environment: dict[str, str]
+    env_file: str | list[str]  # one file, or several read in order
     depends_on: dict[str, dict[str, str]]  # by service: {"condition": "service_healthy"}
     healthcheck: dict[str, list[str]]  # "test": the command
     secrets: list[str]
