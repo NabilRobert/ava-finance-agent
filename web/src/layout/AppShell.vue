@@ -211,6 +211,7 @@ const title = computed(() => {
     <BellPanel
       v-if="bell.isOpen"
       :notices="bell.notices"
+      :announcements="bell.announcements"
       :release="LATEST"
       :is-release-unread="isReleaseNew"
       :has-failed="bell.hasFailed"

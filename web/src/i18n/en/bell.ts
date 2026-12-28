@@ -9,6 +9,7 @@ const bell: typeof bellId = {
     close: 'Close',
     empty: 'No notifications yet. News about your plan and payments will show up here.',
     loadFailed: "Notifications couldn't load. Try again in a moment.",
+    until: 'Until {date}', // when a maintenance announcement ends
     unread: 'Unread',
     open: 'Open',
     release: {

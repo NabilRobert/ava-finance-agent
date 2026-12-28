@@ -60,7 +60,6 @@ const announcements: typeof announcementsId = {
       readAs: '読者の言語で見る',
       bell: 'ベルでの表示',
       chat: 'Telegram と WhatsApp のメッセージ',
-      until: '{date}まで',
       where: '届く先',
       whereBell: 'ベル：Web を開く全員。',
       whereTelegram: 'Telegram：{n}人、すぐに。',

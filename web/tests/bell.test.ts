@@ -1,11 +1,21 @@
 // The bell (D142): the count adds the unseen release to Ava's unread notices and reads "9+"
 // past nine; a failed load leaves a bare bell, never an error; opening marks read only up to
 // the newest notice shown; the button says its count to a screen reader; the panel words each
-// kind in the reader's language, from its values, with the payer by the Pembayaran rule.
+// kind in the reader's language, from its values, with the payer by the Pembayaran rule; the
+// admin's announcements come first, in the reader's language or its fallback.
 import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { NOTICE_KINDS, bell, closeBell, loadBell, openBell, unreadCount, type BellNotice } from '@/lib/bell'
+import {
+  NOTICE_KINDS,
+  bell,
+  closeBell,
+  loadBell,
+  openBell,
+  unreadCount,
+  type BellAnnouncement,
+  type BellNotice,
+} from '@/lib/bell'
 import { saveSeenRelease } from '@/lib/preferences'
 import { LATEST } from '@/lib/whatsNew'
 import BellButton from '@/components/bell/BellButton.vue'
@@ -25,12 +35,32 @@ function notice(kind: BellNotice['kind'], values: BellNotice['values'] = {}, isR
   return { notice_id: kind, kind, values, created_at: '2026-12-28T09:00:00Z', is_read: isRead, payer: null }
 }
 
+function announcement(overrides: Partial<BellAnnouncement> = {}): BellAnnouncement {
+  return {
+    announcement_id: 'a1',
+    kind: 'big',
+    texts: { id: { title: 'Fitur baru', body: 'Coba di web.' }, en: null, ja: null },
+    published_at: '2026-12-28T11:00:00Z',
+    ends_at: null,
+    is_read: false,
+    ...overrides,
+  }
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage.clear()
   document.body.innerHTML = ''
   whatsNew.isOpen = false
-  Object.assign(bell, { isOn: true, notices: [], unread: 0, isLoaded: false, hasFailed: false, isOpen: false })
+  Object.assign(bell, {
+    isOn: true,
+    notices: [],
+    announcements: [],
+    unread: 0,
+    isLoaded: false,
+    hasFailed: false,
+    isOpen: false,
+  })
 })
 
 describe('the count', () => {
@@ -77,6 +107,21 @@ describe('opening the panel', () => {
     expect(bell.unread).toBe(0)
   })
 
+  it('marks read up to an announcement newer than every notice', () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'seen' })
+    bell.notices = [notice('plan_ended')]
+    bell.announcements = [announcement({ published_at: '2026-12-28T11:00:00Z' })]
+    bell.unread = 2
+    openBell()
+    expect(api.postJson).toHaveBeenCalledWith('/api/bell/seen', { up_to: '2026-12-28T11:00:00Z' })
+  })
+
+  it("clears the announcements' dots on closing too", () => {
+    bell.announcements = [announcement()]
+    closeBell()
+    expect(bell.announcements[0]?.is_read).toBe(true)
+  })
+
   it('sends nothing when nothing is unread', () => {
     bell.notices = [notice('plan_ended', {}, true)]
     openBell()
@@ -95,7 +140,7 @@ describe('opening the panel', () => {
 
   it('loads again if marking seen fails, so the count is right', async () => {
     vi.mocked(api.postJson).mockRejectedValue(new Error('offline'))
-    vi.mocked(api.getJson).mockResolvedValue({ notices: [notice('plan_ended')], unread: 1 })
+    vi.mocked(api.getJson).mockResolvedValue({ notices: [notice('plan_ended')], announcements: [], unread: 1 })
     bell.notices = [notice('plan_ended')]
     bell.unread = 1
     openBell()
@@ -105,9 +150,9 @@ describe('opening the panel', () => {
 })
 
 describe('the panel', () => {
-  function panel(notices: BellNotice[], hasFailed = false) {
+  function panel(notices: BellNotice[], hasFailed = false, announcements: BellAnnouncement[] = []) {
     return mount(BellPanel, {
-      props: { notices, release: LATEST, isReleaseUnread: true, hasFailed },
+      props: { notices, announcements, release: LATEST, isReleaseUnread: true, hasFailed },
       attachTo: document.body,
       global: STUBS,
     })
@@ -156,6 +201,26 @@ describe('the panel', () => {
     expect(document.querySelector('[data-test=bell-failed]')?.getAttribute('role')).toBe('status')
     expect(document.querySelector('[data-test=bell-release]')).not.toBeNull()
     expect(document.querySelector('[data-test=bell-empty]')).toBeNull()
+  })
+
+  it("shows the admin's announcements first, in the reader's language", () => {
+    const english = { title: 'New feature', body: 'Try it on the web.' }
+    const texts = { id: { title: 'Fitur baru', body: 'Coba di web.' }, en: english, ja: null }
+    panel([notice('plan_ended')], false, [announcement({ texts })])
+    const items = document.querySelectorAll('li')
+    expect(items[0]?.textContent).toContain('New feature')
+    expect(items[0]?.querySelector('[data-test=bell-unread]')).not.toBeNull()
+  })
+
+  it("falls back to Indonesian when the reader's language was not written", () => {
+    panel([], false, [announcement()])
+    expect(document.querySelector('[data-test=bell-announcement]')?.textContent).toContain('Fitur baru')
+    expect(document.querySelector('[data-test=bell-empty]')).toBeNull()
+  })
+
+  it('says when a maintenance one ends', () => {
+    panel([], false, [announcement({ kind: 'maintenance', ends_at: '2026-12-28T15:00:00Z' })])
+    expect(document.querySelector('[data-test=bell-announcement]')?.textContent).toContain('Until ')
   })
 
   it('closes with its button', () => {

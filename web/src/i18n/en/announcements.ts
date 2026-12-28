@@ -61,7 +61,6 @@ const announcements: typeof announcementsId = {
       readAs: 'See it as a reader of',
       bell: 'In the bell',
       chat: 'The Telegram and WhatsApp message',
-      until: 'Until {date}',
       where: 'Where it goes',
       whereBell: 'The bell: everyone who opens the web.',
       whereTelegram: 'Telegram: {n} person, straight away. | Telegram: {n} people, straight away.',

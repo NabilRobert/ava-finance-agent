@@ -1,20 +1,29 @@
 <script setup lang="ts">
 // The bell's panel (D142): a bottom sheet on a phone, a card in the middle of a desktop's
-// screen (OverlayPanel's dialog, like What's new). Newest first: the release, then the
-// person's own notices, each with its icon, its words and when it came, and a dot while
+// screen (OverlayPanel's dialog, like What's new). The admin's announcements first, newest
+// first, then the release, then the person's own notices, each with its icon, its words and when it came, and a dot while
 // unread. A notice opens the page it's about; the release opens What's new. Escape, the scrim
 // and Tutup close it, and focus goes back to the bell.
 import { CalendarClock, CalendarX2, CircleCheck, CircleX, Receipt, Sparkles, Undo2 } from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NOTICE_PAGES, shortWhen, wordsValues, type BellNotice, type NoticeKind } from '@/lib/bell'
+import {
+  NOTICE_PAGES,
+  shortWhen,
+  wordsValues,
+  type BellAnnouncement as Announcement,
+  type BellNotice,
+  type NoticeKind,
+} from '@/lib/bell'
 import { fullDate } from '@/lib/dates'
 import type { Lang } from '@/lib/preferences'
 import type { Release } from '@/lib/whatsNew'
 import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import BellAnnouncement from './BellAnnouncement.vue'
 
 const props = defineProps<{
   notices: BellNotice[]
+  announcements: Announcement[]
   release: Release
   isReleaseUnread: boolean
   hasFailed: boolean
@@ -34,7 +43,7 @@ const ICONS: Record<NoticeKind, Component> = {
 }
 const DATE_LENGTH = 10 // a release id starts with its day: "2026-12-08"
 const releaseDate = computed(() => fullDate(lang.value, props.release.id.slice(0, DATE_LENGTH)))
-const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0)
+const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0 && props.announcements.length === 0)
 </script>
 
 <template>
@@ -46,6 +55,15 @@ const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0)
       <span class="h-[5px] w-10 self-center rounded-sm bg-line md:hidden" aria-hidden="true" />
       <h2 class="m-0 text-2xl">{{ t('bell.title') }}</h2>
       <ul class="m-0 flex list-none flex-col gap-2.5 overflow-y-auto p-0">
+        <li v-for="item in announcements" :key="item.announcement_id">
+          <BellAnnouncement
+            :kind="item.kind"
+            :texts="item.texts"
+            :ends-at="item.ends_at"
+            :lang="lang"
+            :is-unread="!item.is_read"
+          />
+        </li>
         <li>
           <button
             type="button"

@@ -1,4 +1,5 @@
-// The bell (D142): a person's own notices from Ava, and the newest "What's new" release as one
+// The bell (D142): a person's own notices and the admin's live announcements from Ava, and the
+// newest "What's new" release as one
 // item, so the bell and What's new never ask about the same release twice. The release counts
 // as read once this browser has shown it (preferences' seenRelease), however it was opened.
 // A notice is a kind and its values: the words are in i18n/*/bell.ts, filled here. Shown only
@@ -6,6 +7,7 @@
 // page: on a failure the bell shows without a count, and the panel says so.
 import { reactive } from 'vue'
 import { getJson, postJson } from './api'
+import type { AnnouncementKind, AnnouncementTexts } from './announcements'
 import { whoIs } from './payments'
 import { fullDate } from './dates'
 import { LOCALES, seenRelease, type Lang } from './preferences'
@@ -40,9 +42,21 @@ export interface BellNotice {
   payer: BellPayer | null // proof_waiting only
 }
 
+// One of the admin's live announcements (BellAnnouncementResponse); the reader's text is
+// picked by lib/announcements.ts: textFor.
+export interface BellAnnouncement {
+  announcement_id: string
+  kind: AnnouncementKind
+  texts: AnnouncementTexts
+  published_at: string
+  ends_at: string | null // maintenance only
+  is_read: boolean
+}
+
 interface BellAnswer {
   notices: BellNotice[]
-  unread: number
+  announcements: BellAnnouncement[]
+  unread: number // of both, also older ones than the lists show
 }
 
 // The page each kind leads to, by route name (lib/pages.ts).
@@ -62,6 +76,7 @@ export const MOST_SHOWN_COUNT = 9 // more reads "9+", as a badge has room for tw
 export const bell = reactive({
   isOn: false, // plans are on and this person is let in: AppShell sets it
   notices: [] as BellNotice[],
+  announcements: [] as BellAnnouncement[],
   unread: 0,
   isLoaded: false,
   hasFailed: false, // the last load failed: no count, and the panel says so
@@ -87,6 +102,7 @@ export async function loadBell(): Promise<void> {
   try {
     const answer = await getJson<BellAnswer>('/api/bell')
     bell.notices = answer.notices
+    bell.announcements = answer.announcements
     bell.unread = answer.unread
     bell.hasFailed = false
   } catch {
@@ -96,19 +112,28 @@ export async function loadBell(): Promise<void> {
   }
 }
 
-// Opening marks read only what the panel shows: Ava gets the newest notice's time, so one
-// that arrived since the load stays unread for next time. The dots stay while it is open.
+// The newest time the panel shows, of the notices and the announcements; null when it shows none.
+function newestShown(): string | null {
+  const times = [bell.notices[0]?.created_at, bell.announcements[0]?.published_at]
+  const shown = times.filter((time): time is string => time !== undefined)
+  if (shown.length === 0) return null
+  return shown.reduce((newest, time) => (Date.parse(time) > Date.parse(newest) ? time : newest))
+}
+
+// Opening marks read only what the panel shows: Ava gets the newest item's time, so one that
+// arrived since the load stays unread for next time. The dots stay while it is open.
 export function openBell(): void {
   bell.isOpen = true
-  const newest = bell.notices[0]
-  if (!newest || bell.unread === 0) return
+  const newest = newestShown()
+  if (newest === null || bell.unread === 0) return
   bell.unread = 0
-  void postJson('/api/bell/seen', { up_to: newest.created_at }).catch(() => loadBell())
+  void postJson('/api/bell/seen', { up_to: newest }).catch(() => loadBell())
 }
 
 export function closeBell(): void {
   bell.isOpen = false
   bell.notices = bell.notices.map((notice) => ({ ...notice, is_read: true }))
+  bell.announcements = bell.announcements.map((item) => ({ ...item, is_read: true }))
 }
 
 // The values a kind's words are filled with: dates in full, the payer as the admin sees them.

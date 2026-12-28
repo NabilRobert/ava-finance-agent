@@ -9,6 +9,7 @@ const bell: typeof bellId = {
     close: '閉じる',
     empty: 'お知らせはまだありません。プランやお支払いのお知らせがここに表示されます。',
     loadFailed: 'お知らせを読み込めませんでした。しばらくしてからもう一度お試しください。',
+    until: '{date}まで', // when a maintenance announcement ends
     unread: '未読',
     open: '開く',
     release: {

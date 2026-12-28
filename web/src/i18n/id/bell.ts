@@ -9,6 +9,7 @@ export default {
     close: 'Tutup',
     empty: 'Belum ada pemberitahuan. Kabar soal paket dan pembayaranmu akan muncul di sini.',
     loadFailed: 'Pemberitahuan belum bisa dimuat. Coba lagi sebentar lagi.',
+    until: 'Sampai {date}', // when a maintenance announcement ends
     unread: 'Belum dibaca',
     open: 'Buka',
     release: {

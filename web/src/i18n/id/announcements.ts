@@ -61,7 +61,6 @@ export default {
       readAs: 'Lihat sebagai pembaca',
       bell: 'Di lonceng',
       chat: 'Pesan di Telegram dan WhatsApp',
-      until: 'Sampai {date}',
       where: 'Ke mana perginya',
       whereBell: 'Lonceng: semua orang yang membuka web.',
       whereTelegram: 'Telegram: {n} orang, saat itu juga.',
