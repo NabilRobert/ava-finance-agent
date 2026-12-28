@@ -91,6 +91,7 @@ async def test_someone_who_joined_later_doesnt_meet_old_announcements(
     async with paying_ava(databases) as ava:
         bell = (await ava.get(f"/v1/people/{newcomer}/bell", headers=headers())).json()
     assert [item["kind"] for item in bell["announcements"]] == ["maintenance"]
+    assert (bell["announcements"][0]["is_read"], bell["unread"]) == (False, 1)
 
 
 async def test_opening_the_bell_marks_announcements_read(databases: Databases) -> None:

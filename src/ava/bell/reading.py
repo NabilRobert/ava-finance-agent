@@ -87,8 +87,12 @@ def _payer(
     return payers.get(str(values.get("request_id")))
 
 
-async def _bell_start(connection: AsyncConnection, user_id: uuid.UUID) -> tuple[datetime, datetime]:
-    """When they joined, and how far they have seen (when they joined, if never opened)."""
+async def _bell_start(
+    connection: AsyncConnection, user_id: uuid.UUID
+) -> tuple[datetime, datetime | None]:
+    """When they joined, and how far they have seen (None: never opened). A newcomer's bell
+    starts when they joined, so the old announcements aren't theirs; a maintenance one still
+    running is, and stays unread until they open the bell."""
     row = (
         await connection.execute(
             select(users.c.created_at, bell_marks.c.seen_through)
@@ -96,7 +100,7 @@ async def _bell_start(connection: AsyncConnection, user_id: uuid.UUID) -> tuple[
             .where(users.c.user_id == user_id)
         )
     ).one()
-    return row.created_at, row.seen_through or row.created_at
+    return row.created_at, row.seen_through
 
 
 def _shown_to(joined: datetime, now: datetime) -> ColumnElement[bool]:
@@ -121,13 +125,13 @@ async def _announcements_of(
             texts=texts_from(row),
             published_at=row.published_at,
             ends_at=row.ends_at,
-            is_read=row.published_at <= seen_through,
+            is_read=seen_through is not None and row.published_at <= seen_through,
         )
         for row in rows.all()
     ]
-    unread_query = select(func.count()).where(
-        _shown_to(joined, now), announcements.c.published_at > seen_through
-    )
+    unread_query = select(func.count()).where(_shown_to(joined, now))
+    if seen_through is not None:
+        unread_query = unread_query.where(announcements.c.published_at > seen_through)
     return shown, await connection.scalar(unread_query) or 0
 
 
