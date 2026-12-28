@@ -1,11 +1,19 @@
 """Everyone on Gratis together may spend half of today's model budget (src/ava/plans/
-gratis_share.py, D129); Pribadi's spending is not part of that half."""
+gratis_share.py, D129); Pribadi's spending is not part of that half. One person keeps a
+quarter of today on Gratis, and may spend half on Pribadi."""
 
+import uuid
 from datetime import UTC, date, datetime
 
 from ava.limits.budget import budget_today
 from ava.metadata.vocabulary import RefusalReason
-from ava.plans.gratis_share import ensure_gratis_share, gratis_spent_today
+from ava.plans.gratis_share import (
+    ShareCheck,
+    ensure_gratis_share,
+    ensure_shares,
+    gratis_spent_today,
+)
+from ava.plans.plan_on import plan_on
 from ava.request.gates import RefusedError
 
 from ...conftest import Databases
@@ -62,3 +70,31 @@ async def test_yesterdays_gratis_spending_is_not_counted(databases: Databases) -
     yesterday = datetime(2027, 3, 9, 10, tzinfo=UTC)
     await spent_on_a_question(databases, person, yesterday, await _half_of_today(databases))
     assert await _refusal(databases) is None
+
+
+async def _shares_refusal(databases: Databases, user_id: uuid.UUID) -> RefusalReason | None:
+    try:
+        async with databases.app.connect() as connection:
+            plan = await plan_on(connection, user_id, NOW, STARTS_ON)
+            check = ShareCheck(user_id, BUDGET_USD, NOW, STARTS_ON)
+            await ensure_shares(connection, check, plan)
+    except RefusedError as refusal:
+        return refusal.reason
+    return None
+
+
+async def test_one_person_on_gratis_keeps_the_quarter_of_today(databases: Databases) -> None:
+    person = await person_who_joined(databases, JOINED_AFTER)
+    over_a_quarter = await _half_of_today(databases) * 3 // 5  # 30% of the slice
+    await spent_on_a_question(databases, person, EARLIER_TODAY, over_a_quarter)
+    assert await _shares_refusal(databases, person) == RefusalReason.DAILY_LIMIT
+
+
+async def test_one_person_on_pribadi_may_spend_half_of_today(databases: Databases) -> None:
+    paying = await person_who_joined(databases, JOINED_AFTER)
+    await add_paid_period(databases, paying, date(2027, 3, 1), date(2027, 3, 31))
+    over_a_quarter = await _half_of_today(databases) * 3 // 5
+    await spent_on_a_question(databases, paying, EARLIER_TODAY, over_a_quarter)
+    assert await _shares_refusal(databases, paying) is None
+    await spent_on_a_question(databases, paying, EARLIER_TODAY, over_a_quarter)  # now 60%
+    assert await _shares_refusal(databases, paying) == RefusalReason.DAILY_LIMIT

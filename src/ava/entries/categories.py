@@ -24,14 +24,14 @@ from ava.entries.categoriser import Categoriser
 from ava.entries.custom_categories import choices_for, custom_names
 from ava.entries.shared_words import shared_category
 from ava.entries.taught_words import keys_of, remembered_category
-from ava.limits.budget import add_spend, ensure_budget, ensure_fair_share
+from ava.limits.budget import add_spend, ensure_budget
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 from ava.parsing.message import Direction, read_category
 from ava.parsing.name_matching import fold_name, phrase_in_name
 from ava.parsing.starter_words import starter_category
-from ava.plans.gratis_share import ensure_gratis_share_for
+from ava.plans.gratis_share import ensure_shares_for
 from ava.request.gates import RefusedError
 from ava.request.recording import Recorder, StepFailedError
 
@@ -128,10 +128,9 @@ async def _guess(
     assert categorising.categoriser is not None  # checked by the caller
     now = datetime.now(UTC)
     try:
-        await ensure_budget(connection, categorising.monthly_budget_usd, now)
-        await ensure_fair_share(connection, categorising.monthly_budget_usd, recorder.user_id, now)
         budget_usd, starts_on = categorising.monthly_budget_usd, categorising.plans_start_on
-        await ensure_gratis_share_for(connection, recorder, budget_usd, starts_on)
+        await ensure_budget(connection, budget_usd, now)
+        await ensure_shares_for(connection, recorder, budget_usd, starts_on)
     except RefusedError:
         return None
     try:

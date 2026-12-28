@@ -10,11 +10,13 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
+import pytest
 from sqlalchemy import func, select
 
 from ava.ask.answer import AskServices
 from ava.content.plan_tables import model_questions
 from ava.limits.rate_limits import PersonLimits
+from ava.plans.catalog import PLANS, PlanName
 
 from ...conftest import Databases
 from ...support.ava_client import ava_client, headers
@@ -88,13 +90,16 @@ async def test_plain_questions_use_none_of_gratis_s_questions(databases: Databas
     assert answered == [200, 200, 200]
 
 
-async def test_pribadi_keeps_the_daily_ceiling_on_model_answers_only(
-    databases: Databases,
+async def test_pribadi_keeps_a_daily_ceiling_on_model_answers_only(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Joined before the start: the free month of Pribadi (D129)."""
+    """Joined before the start: the free month of Pribadi (D129). Two a day here, for speed;
+    the catalogue's is 30."""
+    two_a_day = replace(PLANS[PlanName.PRIBADI], ai_questions_per_day=2)
+    monkeypatch.setitem(PLANS, PlanName.PRIBADI, two_a_day)
     me = await person_who_joined(databases, datetime.now(UTC) - timedelta(days=90))
     soon = datetime.now(UTC).date() - timedelta(days=2)
-    async with ava_client(databases.app, _services(soon, per_day=2)) as client:
+    async with ava_client(databases.app, _services(soon)) as client:
         for _ in range(3):
             await _ask(client, me, "pengeluaran bulan ini")  # free: no model
         answered = [(await _ask(client, me, asked)).status_code for asked in MODEL_QUESTIONS[:2]]

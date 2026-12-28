@@ -64,11 +64,6 @@ class PersonLimits:
         self._exports = RateLimitItemPerMinute(exports, WINDOW_MINUTES)
         self._limiter = MovingWindowRateLimiter(MemoryStorage())
 
-    @property
-    def questions_per_day(self) -> int:
-        """The daily ceiling, which the plans keep for model answers (D129)."""
-        return self._questions_per_day
-
     async def admit_question(self, user_id: uuid.UUID) -> None:
         await self._admit(self._questions, user_id, "question")
 

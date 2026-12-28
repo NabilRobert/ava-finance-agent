@@ -26,12 +26,35 @@ class Plan:
     currency: str
     ai_questions: int  # questions a model answers, per question_window
     question_window: QuestionWindow
+    ai_questions_per_day: int  # within those, at most this many a day
     receipts_per_month: int  # receipt photos and files, per calendar month
     members: int  # people who share the plan; 1 for both today
+    # Of today's budget slice, what one person's model calls may spend (limits/budget.py).
+    fair_share: float
 
 
 PLAN_CURRENCY: Final = "IDR"
 PLANS: Final[dict[PlanName, Plan]] = {
-    PlanName.GRATIS: Plan(PlanName.GRATIS, 0, PLAN_CURRENCY, 3, "day", 10, 1),
-    PlanName.PRIBADI: Plan(PlanName.PRIBADI, 40_000, PLAN_CURRENCY, 300, "month", 100, 1),
+    PlanName.GRATIS: Plan(
+        name=PlanName.GRATIS,
+        price_minor=0,
+        currency=PLAN_CURRENCY,
+        ai_questions=3,
+        question_window="day",
+        ai_questions_per_day=3,
+        receipts_per_month=10,
+        members=1,
+        fair_share=0.25,  # the quarter everyone had before plans (D65)
+    ),
+    PlanName.PRIBADI: Plan(
+        name=PlanName.PRIBADI,
+        price_minor=40_000,
+        currency=PLAN_CURRENCY,
+        ai_questions=300,
+        question_window="month",
+        ai_questions_per_day=30,  # the old daily 30, now on model answers only
+        receipts_per_month=100,
+        members=1,
+        fair_share=0.5,
+    ),
 }

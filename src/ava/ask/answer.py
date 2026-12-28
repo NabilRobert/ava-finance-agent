@@ -50,7 +50,7 @@ from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
 from ava.entries.categoriser import Categoriser
 from ava.languages import is_answer_language
-from ava.limits.budget import ensure_budget, ensure_fair_share
+from ava.limits.budget import ensure_budget
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.vocabulary import (
     SMALL_TALK_ROUTES,
@@ -62,6 +62,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.metadata.writer import record_route
+from ava.plans.gratis_share import ShareCheck, ensure_shares
 from ava.request.channel import current_channel
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
@@ -224,12 +225,12 @@ async def _admit_to_model(
     connection: AsyncConnection, deps: AskDeps, services: AskServices, plan_ask: PlanAsk | None
 ) -> Ticket:
     """The plan's check (when plans apply), the budget's, then a place in the model's line."""
-    budget_usd = services.monthly_budget_usd
-    if plan_ask is not None:
-        await admit_model_answer(connection, plan_ask, services.limits, budget_usd)
-    now = datetime.now(UTC)
+    plan = None if plan_ask is None else await admit_model_answer(connection, plan_ask)
+    now, budget_usd = datetime.now(UTC), services.monthly_budget_usd
     await ensure_budget(connection, budget_usd, now)
-    await ensure_fair_share(connection, budget_usd, deps.recorder.user_id, now)
+    starts_on = None if plan_ask is None else plan_ask.starts_on
+    check = ShareCheck(deps.recorder.user_id, budget_usd, now, starts_on)
+    await ensure_shares(connection, check, plan)
     return services.shedder.admit()
 
 

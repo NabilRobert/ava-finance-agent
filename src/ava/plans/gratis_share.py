@@ -1,6 +1,7 @@
-"""Gratis people together spend at most half of today's model budget (D129): past it they
-are told questions are back tomorrow, while Pribadi goes on. The quarter any one person may
-spend (limits/budget.py: ensure_fair_share) stays for everyone.
+"""The budget's shares under the plans (D129). One person may spend their plan's share of
+today's slice (limits/budget.py: ensure_fair_share): the quarter everyone had, or half on
+Pribadi. Gratis people together spend at most half of today's slice: past it they are told
+questions are back tomorrow, while Pribadi goes on.
 
 One query, run only for a Gratis asker and only when a model is about to run: today's (WIB,
 the budget's day) step costs of requests by people on Gratis. "On Gratis" is the same rule
@@ -9,6 +10,8 @@ the plan of the day before or after for a few hours, a small blur on a shared to
 A business made before plans started is left out, as its limits are its own.
 """
 
+import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Final
 
@@ -17,12 +20,18 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.plan_tables import paid_periods
 from ava.content.tables import businesses, users
-from ava.limits.budget import BUDGET_ZONE, budget_today, spend_day
+from ava.limits.budget import (
+    BUDGET_ZONE,
+    FAIR_SHARE,
+    budget_today,
+    ensure_fair_share,
+    spend_day,
+)
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
 from ava.plans.admission import plan_that_applies
-from ava.plans.catalog import PlanName
-from ava.plans.plan_on import GRACE, last_day_of_month_from
+from ava.plans.catalog import PLANS, PlanName
+from ava.plans.plan_on import GRACE, PlanToday, last_day_of_month_from
 from ava.plans.usage import made_since
 from ava.request.gates import RefusedError
 from ava.request.recording import Recorder
@@ -64,18 +73,37 @@ async def gratis_spent_today(connection: AsyncConnection, now: datetime, starts_
     return int(total or 0)
 
 
-async def ensure_gratis_share_for(
+@dataclass(frozen=True)
+class ShareCheck:
+    """One model call, as the budget's shares see it."""
+
+    user_id: uuid.UUID
+    budget_usd: float
+    now: datetime
+    starts_on: date | None  # when plans start; None: never set
+
+
+async def ensure_shares(
+    connection: AsyncConnection, check: ShareCheck, plan: PlanToday | None
+) -> None:
+    """The person's share of today's slice: a quarter, or their plan's (half on Pribadi);
+    then, on Gratis, Gratis's half together. `plan`: None when no plan applies."""
+    share = FAIR_SHARE if plan is None else PLANS[plan.plan].fair_share
+    await ensure_fair_share(connection, check.budget_usd, check.user_id, check.now, share)
+    if plan is not None and plan.plan == PlanName.GRATIS and check.starts_on is not None:
+        await ensure_gratis_share(connection, check.budget_usd, check.now, check.starts_on)
+
+
+async def ensure_shares_for(
     connection: AsyncConnection, recorder: Recorder, budget_usd: float, starts_on: date | None
 ) -> None:
-    """The Gratis half for a model call outside Ask (the categoriser's guess): checked only
-    for someone on Gratis, in a request their plan applies to."""
+    """The shares for a model call outside Ask (the categoriser's guess), under the plan
+    that applies to the request, if any."""
     now = datetime.now(UTC)
     plan = await plan_that_applies(
         connection, recorder.user_id, recorder.business_id, now, starts_on
     )
-    if plan is None or plan.plan != PlanName.GRATIS or starts_on is None:
-        return
-    await ensure_gratis_share(connection, budget_usd, now, starts_on)
+    await ensure_shares(connection, ShareCheck(recorder.user_id, budget_usd, now, starts_on), plan)
 
 
 async def ensure_gratis_share(

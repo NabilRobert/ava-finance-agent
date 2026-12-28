@@ -119,12 +119,16 @@ async def person_spent_today(connection: AsyncConnection, user_id: uuid.UUID, no
 
 
 async def ensure_fair_share(
-    connection: AsyncConnection, budget_usd: float, user_id: uuid.UUID, now: datetime
+    connection: AsyncConnection,
+    budget_usd: float,
+    user_id: uuid.UUID,
+    now: datetime,
+    share: float = FAIR_SHARE,
 ) -> None:
     """Refuses a person who has spent their share of today's slice, so one account can't
-    pause Ask for everyone."""
+    pause Ask for everyone. `share`: a quarter, or the person's plan's (D129)."""
     today = await budget_today(connection, budget_usd, now)
-    if await person_spent_today(connection, user_id, now) >= today.slice * FAIR_SHARE:
+    if await person_spent_today(connection, user_id, now) >= today.slice * share:
         raise RefusedError(RefusalReason.DAILY_LIMIT)
 
 
