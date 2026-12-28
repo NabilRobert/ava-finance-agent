@@ -32,6 +32,15 @@ class DueReplyJson(TypedDict):
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
+class PlanNoticeJson(TypedDict):
+    """The admin's decision on a plan's payment, or the plan's start (PlanNoticeResponse)."""
+
+    state: Literal["approved", "rejected", "active"]
+    code: str | None  # None unless approved
+    reason: str | None  # None unless rejected
+    active_until: str | None  # ISO date of the last paid day; None once rejected
+
+
 class ToldNoticesJson(TypedDict):
     """What one reply told, as Ava read it (ToldNotices): sent back once the reply went."""
 
@@ -44,6 +53,7 @@ class ToldNoticesJson(TypedDict):
     holdings_delete_after: str | None  # ISO time of the deletion reminded of; None if none
     lost_sheet_at: str | None  # ISO time of the lost sheet told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
+    plan_due_at: str | None  # ISO time of the plan notice told of; None when none was
 
 
 class WhatsAppNoticesJson(TypedDict):
@@ -64,4 +74,5 @@ class WhatsAppNoticesJson(TypedDict):
     report_replies: list[DueReplyJson]
     # The changed-terms message, whole and in their language (D106); None when none is owed.
     terms_notice: str | None
+    plan: PlanNoticeJson | None  # None when nothing about a plan is owed (D134)
     told: ToldNoticesJson

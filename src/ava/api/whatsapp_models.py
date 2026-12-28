@@ -161,6 +161,15 @@ class DueReplyResponse(BaseModel):
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
+class PlanNoticeResponse(BaseModel):
+    """What the admin decided on their plan's payment, or that the plan began (D134)."""
+
+    state: Literal["approved", "rejected", "active"]
+    code: str | None  # None unless approved
+    reason: str | None  # the admin's own words; None unless rejected
+    active_until: date | None  # the last paid day; None once rejected
+
+
 class ToldNotices(BaseModel):
     """What one reply told, as it was read, so marking it touches nothing that came after
     (bug 139). Sent back by the service once every message of the reply went."""
@@ -175,6 +184,7 @@ class ToldNotices(BaseModel):
     holdings_delete_after: datetime | None
     lost_sheet_at: datetime | None  # the lost sheet told of (D120); None when none was
     terms_version: int | None  # the changed terms told of; None when none were
+    plan_due_at: datetime | None  # the plan notice told of (D134); None when none was
 
 
 class WhatsAppNoticesResponse(BaseModel):
@@ -201,4 +211,5 @@ class WhatsAppNoticesResponse(BaseModel):
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.
     terms_notice: str | None
+    plan: PlanNoticeResponse | None  # None when nothing about a plan is owed (D134)
     told: ToldNotices
