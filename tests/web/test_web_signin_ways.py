@@ -69,6 +69,12 @@ async def test_the_page_may_load_turnstile() -> None:
     assert TURNSTILE in rules["frame-src"]
 
 
+async def test_the_page_may_draw_a_file_it_made_itself_and_no_other_site_s() -> None:
+    _, csp = await _signed_out_page({})
+    rules = dict(rule.strip().split(" ", 1) for rule in csp.split(";"))
+    assert rules["img-src"].split() == ["'self'", "data:", "blob:"]
+
+
 async def test_the_account_shows_its_own_sign_in_ways(email_web: EmailWeb) -> None:
     await email_web.sign_in()
     before = (await email_web.web.browser.get("/api/account/sign-in-ways")).json()

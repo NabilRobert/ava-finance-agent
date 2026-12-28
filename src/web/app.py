@@ -84,13 +84,14 @@ NOT_FOUND = 404
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 # Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
 # Cloudflare Turnstile (D74) loads its script and draws its check in a frame, both from
-# challenges.cloudflare.com.
+# challenges.cloudflare.com. Images may be blob: for the proof a person checks before it is
+# sent (plan/ProofCheck.vue): only the page's own script can make a blob: address.
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self' https://telegram.org "
         "https://challenges.cloudflare.com; "
         "frame-src https://oauth.telegram.org https://challenges.cloudflare.com; "
-        "img-src 'self' data:; "
+        "img-src 'self' data: blob:; "
         "style-src 'self' 'unsafe-inline'; connect-src 'self' https://oauth.telegram.org; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
