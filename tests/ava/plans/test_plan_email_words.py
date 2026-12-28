@@ -1,6 +1,6 @@
 """A plan email's words (src/ava/plans/plan_email_words.py, D138): every kind in every
-language, its day written out, Gratis's numbers from the catalogue, and a link to the Paket
-page; the approved email names no day and no code."""
+language with a line on why it came, its day written out, Gratis's numbers from the
+catalogue, and a link to the Paket page; the approved email names no day and no code."""
 
 from datetime import date
 from typing import get_args
@@ -8,7 +8,7 @@ from typing import get_args
 import pytest
 
 from ava.agreement import Language
-from ava.plans.plan_email_words import PLAN_EMAILS, plan_email_parts
+from ava.plans.plan_email_words import PLAN_EMAILS, WHY_THIS_EMAIL, plan_email_parts
 from ava.signin.email_sender import PlanEmail, PlanEmailKind
 from ava.signin.resend_sender import resend_plan
 
@@ -22,6 +22,7 @@ def test_every_kind_has_its_words_in_every_language(language: Language) -> None:
     for kind, words in PLAN_EMAILS[language].items():
         parts = plan_email_parts(PlanEmail("a@example.com", language, kind, DAY), WEB_URL)
         assert words.highlight in parts.headline and "{" not in parts.text
+        assert WHY_THIS_EMAIL[language] in parts.text
 
 
 def test_the_end_s_day_is_written_out() -> None:

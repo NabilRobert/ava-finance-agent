@@ -25,7 +25,7 @@ from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
 from ava.plans.plan_on import GRACE
@@ -146,7 +146,7 @@ def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
 
 def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
     """Reminders whose person, kind and end are still true: no renewal paid or waiting for
-    the admin since, and a person neither paused nor waiting to be deleted."""
+    the admin since, and a person let in, neither paused nor waiting to be deleted."""
     renewed = exists().where(
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day > plan_reminders.c.ends_on,
@@ -161,6 +161,7 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
         .where(
             ~renewed,
             ~waiting,
+            users.c.approval_status == ApprovalStatus.APPROVED,
             not_pending(OwnerKind.USER, users.c.user_id),
             not_frozen(users.c.user_id),
         )

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import ColumnElement, Update, exists, func, select, update
+from sqlalchemy import ColumnElement, Select, Update, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.agreement.chat_notice import language_of
@@ -28,7 +28,7 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.payment_tables import payment_requests
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
 from ava.plans.reminder_kinds import ReminderKind
@@ -95,24 +95,30 @@ async def _sent_since(connection: AsyncConnection, since: datetime) -> int:
 
 
 def _may_email(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
-    """Agreed to plan emails (v11 or newer), and neither paused nor waiting to be deleted."""
+    """Let in, agreed to plan emails (v11 or newer), and neither paused nor waiting to be
+    deleted. The one place the agreement rule lives (D139 decides if v11 asks again)."""
     agreed = exists().where(
         agreement_acceptances.c.user_id == user_id,
         agreement_acceptances.c.version >= EMAILS_FROM_AGREEMENT,
     )
-    return agreed & not_frozen(user_id) & not_pending(OwnerKind.USER, user_id)
+    let_in = users.c.approval_status == ApprovalStatus.APPROVED  # users is in both queries
+    return agreed & let_in & not_frozen(user_id) & not_pending(OwnerKind.USER, user_id)
 
 
-async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
-    query = (
+def _reminders_query(now: datetime) -> Select[uuid.UUID, ReminderKind, date, str, str]:
+    """Each reminder to email: person, kind, end, address, language."""
+    return (
         still_true_reminders()
         .add_columns(account_emails.c.email, users.c.language)
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
         .where(plan_reminders.c.emailed_at.is_(None), owed_today(now), _may_email(users.c.user_id))
         .order_by(plan_reminders.c.owed_at)
     )
+
+
+async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
     due: list[DueEmail] = []
-    for row in await connection.execute(query):
+    for row in await connection.execute(_reminders_query(now)):
         kind: ReminderKind = row.kind
         day = _reminder_day(kind, row.ends_on)
         email = PlanEmail(row.email, language_of(row.language), EMAIL_KINDS[kind], day)
@@ -129,8 +135,9 @@ def _reminder_day(kind: ReminderKind, ends_on: date) -> date | None:
     return None
 
 
-async def _approvals_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
-    query = (
+def _approvals_query(now: datetime) -> Select[uuid.UUID, str, str]:
+    """Each approved request to email: request, address, language."""
+    return (
         select(payment_requests.c.request_id, account_emails.c.email, users.c.language)
         .join(users, users.c.user_id == payment_requests.c.user_id)
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
@@ -142,22 +149,42 @@ async def _approvals_due(connection: AsyncConnection, now: datetime) -> list[Due
         )
         .order_by(payment_requests.c.decided_at)
     )
+
+
+async def _approvals_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
     return [
         DueEmail(
             PlanEmail(row.email, language_of(row.language), "approved", None),
             ApprovalClaim(row.request_id),
         )
-        for row in await connection.execute(query)
+        for row in await connection.execute(_approvals_query(now))
     ]
 
 
 async def _is_claimed(
     engine: AsyncEngine, claim: ReminderClaim | ApprovalClaim, now: datetime
 ) -> bool:
-    """Marks it sent, if nobody has; True when this call did."""
+    """Marks it sent, if nobody has and its words are still true; True when this call did.
+    Checked again here, as a renewal may have come in since the round read it."""
     async with engine.begin() as connection:
+        if not await _is_still_due(connection, claim, now):
+            return False
         result = await connection.execute(_marking(claim, now))
     return result.rowcount == 1
+
+
+async def _is_still_due(
+    connection: AsyncConnection, claim: ReminderClaim | ApprovalClaim, now: datetime
+) -> bool:
+    if isinstance(claim, ApprovalClaim):
+        query = _approvals_query(now).where(payment_requests.c.request_id == claim.request_id)
+    else:
+        query = _reminders_query(now).where(
+            plan_reminders.c.user_id == claim.user_id,
+            plan_reminders.c.kind == claim.kind,
+            plan_reminders.c.ends_on == claim.ends_on,
+        )
+    return (await connection.execute(query.limit(1))).first() is not None
 
 
 async def _give_back(engine: AsyncEngine, claim: ReminderClaim | ApprovalClaim) -> None:

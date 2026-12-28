@@ -105,6 +105,15 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
         ),
     },
 }
+# One line on why the email came (D138): the account's address and the agreement's consent.
+WHY_THIS_EMAIL: Final[dict[Language, str]] = {
+    "id": "Kamu menerima email ini karena akun Yosan-mu memakai alamat ini dan kamu "
+    "menyetujui email tentang paketmu.",
+    "en": "You get this email because your Yosan account uses this address and you agreed "
+    "to emails about your plan.",
+    "ja": "Yosan のアカウントにこのアドレスが登録され、プランに関するメールに同意いただいたため、"
+    "このメールをお送りしています。",
+}
 OPEN_PLAN_PAGE: Final[dict[Language, str]] = {
     "id": "Buka halaman Paket",
     "en": "Open the Plan page",
@@ -121,6 +130,7 @@ def plan_email_parts(email: PlanEmail, web_url: str) -> WelcomeEmailParts:
     open_link = OPEN_PLAN_PAGE[email.language]
     about_page = about_url(web_url)
     never_asks = footer.never_asks
+    about = f"{WHY_THIS_EMAIL[email.language]} {footer.about}"
     text = "\n\n".join(
         [
             words.subject,
@@ -128,7 +138,7 @@ def plan_email_parts(email: PlanEmail, web_url: str) -> WelcomeEmailParts:
             f"{open_link}: {page_url}",
             SIGN_OFF,
             "--",
-            f"{footer.about} {footer.about_link} {about_page}\n{never_asks}",
+            f"{about} {footer.about_link} {about_page}\n{never_asks}",
         ]
     )
     return WelcomeEmailParts(
@@ -140,7 +150,7 @@ def plan_email_parts(email: PlanEmail, web_url: str) -> WelcomeEmailParts:
         step=step,
         open_link=open_link,
         web_url=page_url,
-        about=footer.about,
+        about=about,
         about_link=footer.about_link,
         about_url=about_page,
         never_asks=never_asks,

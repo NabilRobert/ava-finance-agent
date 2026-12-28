@@ -5677,7 +5677,9 @@ month. Nothing is owed before 08:00 there, so nobody is woken.
 ## D138: how each channel tells a reminder, and the approved email (settled 2026-12-28)
 
 - **Telegram** sends the newest one owed today at once (`bot/ending_reminders.py`), in the
-  person's language, then the way on: renew before the end, sign up again after.
+  person's language, then the way on: renew before the end, sign up again after. A
+  free month's end is a bulk send, so it waits a second between messages (tell-terms'
+  pace) and stops the round when Telegram says to slow down; the rest stay owed that day.
 - **WhatsApp** tells it with the next reply, the same day only, and only to someone without
   Telegram, so it comes once (Yosan never writes first there).
 - **The web** shows the newest not closed for a week as a pop-up (`reminder` on GET
@@ -5688,7 +5690,9 @@ month. Nothing is owed before 08:00 there, so nobody is woken.
   move the plan's days. At most 50 plan emails in any 24 hours, approvals first, as sign-in
   codes share Resend's 100 a day; the rest wait. Each is claimed before it is sent, so two
   processes never send one twice.
-- Chats and emails say a reminder only on the day it was owed, while its words are true.
+- Chats and emails say a reminder only on the day it was owed, while its words are true,
+  and only to someone let in. An email checks again right before it goes, and says in one
+  line why it came.
 - Never a code or bank details in any reminder or email: they are on the Paket page.
 
 **Considered and rejected.**

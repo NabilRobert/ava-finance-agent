@@ -10,6 +10,7 @@ from sqlalchemy import update
 
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.payments.vocabulary import RequestState
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_reads import (
@@ -127,6 +128,18 @@ async def test_a_proof_sent_since_takes_the_reminder_back(databases: Databases) 
     user_id = await _person(databases)
     await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
     await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, NOW)
+    assert (await _telegram(databases), await _web(databases, user_id)) == ([], None)
+
+
+async def test_someone_no_longer_let_in_is_told_nowhere(databases: Databases) -> None:
+    user_id = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users)
+            .where(users.c.user_id == user_id)
+            .values(approval_status=ApprovalStatus.DECLINED)
+        )
     assert (await _telegram(databases), await _web(databases, user_id)) == ([], None)
 
 

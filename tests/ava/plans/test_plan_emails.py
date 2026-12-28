@@ -14,6 +14,8 @@ from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.payment_tables import payment_requests
 from ava.content.reminder_tables import plan_reminders
+from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.payments.vocabulary import RequestState
 from ava.plans.plan_emails import send_plan_emails
 from ava.plans.reminder_kinds import ReminderKind
@@ -183,3 +185,23 @@ async def test_an_approval_already_emailed_takes_no_room(
     await _approved(databases, later_id, RequestState.APPROVED)
     await _room_for_one_more(databases, monkeypatch)
     assert len(_to(await _send(databases, FakeEmailSender()), later_to)) == 1
+
+
+async def test_a_renewal_since_the_round_read_stops_the_email(databases: Databases) -> None:
+    user_id, _ = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.ENDS_SOON)
+    await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, NOW)
+    claim = plan_emails.ReminderClaim(user_id, ReminderKind.ENDS_SOON, TODAY)
+    assert not await plan_emails._is_claimed(databases.app, claim, NOW)  # pyright: ignore[reportPrivateUsage] -- the check right before a send
+
+
+async def test_no_approval_email_to_someone_not_let_in(databases: Databases) -> None:
+    user_id, address = await _person(databases)
+    await _approved(databases, user_id, RequestState.APPROVED)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users)
+            .where(users.c.user_id == user_id)
+            .values(approval_status=ApprovalStatus.DECLINED)
+        )
+    assert _to(await _send(databases, FakeEmailSender()), address) == []
