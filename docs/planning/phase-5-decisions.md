@@ -5653,6 +5653,48 @@ people see. Ava keeps and checks everything (D132-D134). The flow is in
 - Showing a proof inside the page: a new tab with Ava's headers is as safe and needs no viewer.
 - Search on the page: Ava searches every request, not just the page shown.
 
+## D137: three reminders when a plan ends (settled 2026-12-28)
+
+Someone whose Pribadi is ending hears it three times, on their own clock: 3 days before the
+last day (`ends_soon`), on the last day (`last_day`), and the day after the 3 days' grace,
+when they are on Gratis (`on_gratis`). The same goes for a paid stretch and for the free
+month. Nothing is owed before 08:00 there, so nobody is woken.
+
+- **Written once.** Ava's loop (`plans/reminder_loop.py`, every 10 minutes while
+  `PLANS_START_ON` is set) writes each one into `plan_reminders` (migration 0080), keyed by
+  the person, the kind and the plan's last day. Every channel reads that row and stamps its
+  own column, so the rule is worked out in one place.
+- **None once it isn't needed.** Paid days that follow on move the end, so the old end owes
+  nothing. A renewal waiting for the admin (proof sent, or approved and not yet running)
+  stops them too: the person did what they could. One still waiting for the transfer doesn't.
+  A reminder written before a renewal is taken back from every channel that hasn't told it.
+- Paused people and people waiting to be deleted get none. Entries are kept on Gratis.
+
+**Considered and rejected.**
+- Working the reminders out separately in each channel: four copies of one rule.
+- A reminder at midnight: the day starts then, but nobody wants a message at 00:05.
+
+## D138: how each channel tells a reminder, and the approved email (settled 2026-12-28)
+
+- **Telegram** sends the newest one owed today at once (`bot/ending_reminders.py`), in the
+  person's language, then the way on: renew before the end, sign up again after.
+- **WhatsApp** tells it with the next reply, the same day only, and only to someone without
+  Telegram, so it comes once (Yosan never writes first there).
+- **The web** shows the newest not closed for a week as a pop-up (`reminder` on GET
+  /v1/plan). Closing it closes the older ones. The bell keeps its own copy (D142).
+- **Email**, once each, to the account's email, only after agreement v11 or newer (D139). The
+  same email goes once per approved request: "your payment was approved, open the Paket page"
+  (`payment_requests.approved_emailed_at`). It names no day, since the code or Aktifkan can
+  move the plan's days. At most 50 plan emails in any 24 hours, approvals first, as sign-in
+  codes share Resend's 100 a day; the rest wait. Each is claimed before it is sent, so two
+  processes never send one twice.
+- Chats and emails say a reminder only on the day it was owed, while its words are true.
+- Never a code or bank details in any reminder or email: they are on the Paket page.
+
+**Considered and rejected.**
+- A second reminder on WhatsApp for Telegram people: it would say the same thing twice.
+- Retrying an email Resend may have sent: a small quota, and a person told twice.
+
 ## D140: Telegram takes no payment for a plan (settled 2026-12-28)
 
 **What.** The Telegram bot keeps no proof and takes no code, and names no price, amount, code

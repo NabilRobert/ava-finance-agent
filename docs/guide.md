@@ -79,7 +79,7 @@ at each step.
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
-| [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131) |
+| [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
 | [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
 | [A plan in the chats](guide/plan-chats.md) | From a photo of the transfer to "PAKET 48213" on WhatsApp: which photo is the proof, which text is a code, and "paket"; and why Telegram takes no payment (D133, D134, D140) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
@@ -370,6 +370,7 @@ them, it reports what it finds.
 | Free month | Pribadi for a month from the start, for everyone who joined before plans started; worked out, not stored (D129) | `src/ava/plans/plan_on.py: plan_on` |
 | Model question | A question a model answers, the only kind a plan counts; marked by a `model_questions` row when it gets a place in the model's line (D129) | `src/ava/ask/plan_gate.py`, `src/ava/plans/usage.py` |
 | Gratis half | Everyone on Gratis together spends at most half of today's AI budget, so Pribadi keeps room (D130) | `src/ava/plans/gratis_share.py` |
+| Plan reminder | One of three notes that a plan is ending, written once in `plan_reminders` and told by each channel: 3 days before the end, on the last day, and on Gratis (D137, D138) | `src/ava/plans/reminders.py`, `src/ava/plans/reminder_reads.py`, [Plans](guide/plans.md) |
 | Plan request | One sign-up for a paid plan, from choosing it to its paid days or its end; a person has one open at a time (D132) | `src/ava/payments/requests.py`, [Paying for a plan](guide/plan-payments.md) |
 | Proof (of payment) | The photo or PDF of a transfer, sealed like a receipt but never counted as one, deleted a year after the decision (D133) | `src/ava/payments/proofs.py`, `src/ava/payments/proof_files.py` |
 | Plan code | Five digits that switch an approved plan on at once, for its own person only; without it the plan starts by itself after three days (D134) | `src/ava/payments/activation.py` |
