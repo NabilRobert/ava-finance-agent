@@ -101,15 +101,19 @@ async def test_the_business_list_says_a_newer_business_cannot_invite(
 
 
 async def _decide_a_request_made_while_plans_were_off(
-    databases: Databases, approve: bool
+    databases: Databases, approve: bool, made: datetime | None = None
 ) -> httpx.Response:
     """Someone asked to join before the start day was set; the owner decides after (bug 180)."""
     owner, joiner = await add_person(databases.app), await add_person(databases.app)
     plans_off = replace(services_with(failing_model()), plans_start_on=None)
     async with ava_client(databases.app, plans_off) as client:
         body = {"user_id": str(owner), "name": "Warung Test"}
-        made = await client.post("/v1/businesses", json=body, headers=admin_headers())
-        business_id = made.json()["business_id"]
+        made_now = await client.post("/v1/businesses", json=body, headers=admin_headers())
+        business_id = made_now.json()["business_id"]
+        if made is not None:
+            async with databases.owner.begin() as connection:
+                dated = update(businesses).where(businesses.c.business_id == business_id)
+                await connection.execute(dated.values(created_at=made))
         path = f"/v1/businesses/{business_id}/invites"
         link = await client.post(path, json={"user_id": str(owner)}, headers=headers())
         asked = {"user_id": str(joiner), "token": link.json()["token"], "display_name": "Sari"}
@@ -131,3 +135,11 @@ async def test_a_waiting_joiner_cannot_be_let_in_once_joining_is_closed(
 async def test_the_owner_can_still_turn_a_waiting_joiner_down(databases: Databases) -> None:
     declined = await _decide_a_request_made_while_plans_were_off(databases, approve=False)
     assert declined.status_code == 200
+
+
+async def test_a_business_made_before_plans_started_still_lets_a_joiner_in(
+    databases: Databases,
+) -> None:
+    before = datetime.now(UTC) - timedelta(days=60)
+    let_in = await _decide_a_request_made_while_plans_were_off(databases, True, before)
+    assert let_in.status_code == 200
