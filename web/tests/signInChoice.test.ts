@@ -87,6 +87,12 @@ const isChoice = (page: VueWrapper): boolean => page.find('[data-test=sign-in-ch
 const has = (page: VueWrapper, test: string): boolean => page.find(`[data-test=${test}]`).exists()
 
 describe('the choice before signing in', () => {
+  it('says Yosan starts free, which holds before and after plans start', async () => {
+    const page = await openSignIn()
+    expect(page.text()).toContain('Start free')
+    expect(page.text()).not.toContain('during the test')
+  })
+
   it('shows two equal buttons and nothing chosen', async () => {
     const page = await openSignIn()
     const signIn = page.get('[data-test=choose-sign-in]')

@@ -115,7 +115,7 @@ defineProps<{
             ><Lock class="size-4" aria-hidden="true" />{{ $t('signin.onlyYou') }}</span
           >
           <span class="flex items-center gap-2 rounded-[14px] bg-sunk px-3.5 py-2"
-            ><Ticket class="size-4" aria-hidden="true" />{{ $t('signin.freeTest') }}</span
+            ><Ticket class="size-4" aria-hidden="true" />{{ $t('signin.startFree') }}</span
           >
           <RouterLink to="/terms" class="rounded-[14px] border border-line px-3.5 py-2 text-ink no-underline">{{
             $t('agreement.termsLink')

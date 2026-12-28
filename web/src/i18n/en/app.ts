@@ -148,7 +148,7 @@ const app: typeof appId = {
     switchButton: 'Switch to this account',
     notYou: 'Not you? Sign in with another account',
     onlyYou: 'Only you read it',
-    freeTest: 'Free during the test',
+    startFree: 'Start free',
     kicker: 'Sign in',
     head: 'Open your notebook.',
     linkKicker: 'Link from your chat',

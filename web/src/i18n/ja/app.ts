@@ -149,7 +149,7 @@ const app: typeof appId = {
     switchButton: 'このアカウントに切り替える',
     notYou: '別のアカウントでサインインする',
     onlyYou: '読めるのはあなただけ',
-    freeTest: 'テスト期間中は無料',
+    startFree: '無料で始める',
     kicker: 'サインイン',
     head: 'ノートを開きましょう。',
     linkKicker: 'チャットからのリンク',

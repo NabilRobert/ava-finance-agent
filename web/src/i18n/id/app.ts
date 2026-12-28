@@ -146,7 +146,7 @@ export default {
     switchButton: 'Pindah ke akun ini',
     notYou: 'Bukan kamu? Masuk dengan akun lain',
     onlyYou: 'Hanya kamu yang membaca',
-    freeTest: 'Gratis selama uji coba',
+    startFree: 'Mulai gratis',
     kicker: 'Masuk',
     head: 'Buka bukumu.',
     linkKicker: 'Tautan dari chat',
