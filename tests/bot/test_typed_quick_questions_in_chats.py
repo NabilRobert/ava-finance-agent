@@ -1,6 +1,7 @@
 """Bug hunt 161 on the chats: a quick word typed on Telegram or in the web's Ask box is
-answered by code, as its button or chip is; a bare amount still waits for its name across
-it; and a message with more in it than the word is still an entry."""
+answered by code, as its button or chip is, also right after another quick question; a bare
+amount still waits for its name across it; and a message with more in it than the word is
+still an entry."""
 
 from pathlib import Path
 
@@ -32,6 +33,16 @@ async def test_a_quick_word_typed_on_telegram_is_answered_by_code(
         await chat.agree_and_set_up()
         await chat.person.say(typed)
     assert await _routes(databases) == ["plain_question"]
+
+
+async def test_quick_words_typed_one_after_another_on_telegram_are_answered_by_code(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with talk_to_bot(databases, tmp_path) as chat:
+        await chat.agree_and_set_up()
+        for typed in ("bulan ini", "per kategori", "sisa?"):
+            await chat.person.say(typed)
+    assert await _routes(databases) == ["plain_question"] * 3
 
 
 async def test_typed_on_telegram_reads_as_its_button_does(
@@ -92,6 +103,16 @@ async def test_a_quick_word_typed_in_the_webs_ask_box_is_answered_by_code(
         await web.sign_in(PERSON_ID)
         await _typed_in_web(web, typed)
     assert await _routes(databases) == ["plain_question"]
+
+
+async def test_quick_words_typed_one_after_another_in_the_webs_ask_box_are_answered_by_code(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with ava_http(databases, tmp_path) as ava, web_for(ava) as web:
+        await web.sign_in(PERSON_ID)
+        for typed in ("bulan ini", "per kategori", "sisa?"):
+            await _typed_in_web(web, typed)
+    assert await _routes(databases) == ["plain_question"] * 3
 
 
 async def test_a_bare_amount_on_the_web_still_waits_across_a_quick_word(

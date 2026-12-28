@@ -166,7 +166,7 @@ async def _look_up_or_line_up(
     today = await owner_today(connection, admission.user_id)
     deps.today = today
     earlier = await question.recall(connection) if question.recall else ()
-    asked = await asked_as_typed(connection, admission.user_id, question.text, bool(earlier))
+    asked = await asked_as_typed(connection, admission.user_id, question.text, earlier)
     deps.language = await question_language(connection, admission.user_id, asked)
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)

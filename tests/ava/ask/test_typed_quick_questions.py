@@ -1,6 +1,6 @@
 """Bug hunt 161: a typed quick word ("bulan ini", "per kategori?") gets the reply its button
-or chip gets, by code, on every chat; in a follow-up it still goes to the model, as it may
-lean on earlier turns ("berapa pengeluaran kopi?", then "bulan ini?")."""
+or chip gets, by code, on every chat. After a turn that wasn't a quick question it still goes
+to the model, as it may lean on that turn ("berapa pengeluaran kopi?", then "bulan ini?")."""
 
 import json
 import uuid
@@ -199,14 +199,60 @@ async def test_an_own_category_called_like_a_quick_word_reads_as_the_button_does
     ("earlier", "typed"),
     [("berapa pengeluaran kopi?", "bulan ini?"), ("pengeluaran november", "per kategori")],
 )
-async def test_a_quick_word_in_a_follow_up_goes_to_the_model_with_its_earlier_turns(
+async def test_a_quick_word_after_another_question_goes_to_the_model_with_it(
     databases: Databases, earlier: str, typed: str
 ) -> None:
+    """ "pengeluaran november" is a plain question too, but "per kategori" after it means
+    November, so only a quick question as the last turn lets code answer."""
     asker = Asker(await _person(databases), channel="telegram")
 
     _, follow_up = await _ask_all(databases, asker, earlier, typed)
 
     assert follow_up.model_calls == ["called"]
+
+
+async def test_quick_words_typed_one_after_another_are_all_answered_by_code(
+    databases: Databases,
+) -> None:
+    asker = Asker(await _person(databases), channel="telegram")
+
+    replies = await _ask_all(databases, asker, "bulan ini", "per kategori", "sisa?")
+
+    assert [reply.model_calls for reply in replies] == [[], [], []]
+
+
+@pytest.mark.parametrize(
+    "last_turn",
+    [
+        "pengeluaran bulan ini",
+        "Bulan ini?",
+        "spending this month",
+        "今月のカテゴリ別の支出",
+        "残り",
+    ],
+)
+async def test_a_quick_word_after_a_quick_question_in_any_language_is_answered_by_code(
+    databases: Databases, last_turn: str
+) -> None:
+    """The last turn may be the word typed, or the question a button, chip or WhatsApp word
+    asks, in any of the three languages."""
+    asker = Asker(await _person(databases), channel="web")
+
+    _, follow_up = await _ask_all(databases, asker, last_turn, "per kategori")
+
+    assert follow_up.model_calls == []
+
+
+async def test_only_the_last_turn_decides_whether_a_quick_word_stands_alone(
+    databases: Databases,
+) -> None:
+    asker = Asker(await _person(databases), channel="telegram")
+
+    *_, this_month = await _ask_all(
+        databases, asker, "berapa pengeluaran kopi?", "sisa", "bulan ini"
+    )
+
+    assert this_month.model_calls == []
 
 
 @pytest.mark.parametrize("text", ["bulan ini makan", "sisa uang", "per kategori makan?", "?"])

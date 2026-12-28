@@ -109,9 +109,13 @@ question it asks, in three languages.
   `answer.py: _look_up_or_line_up`; the spellings and `quick_word_of` are in
   `ava/parsing/typed_words.py`; bug 161). It is one spot for Telegram's text, the web's Ask
   box and WhatsApp. WhatsApp's own words still turn the word into the question before Ask
-  sees it, and they do so in a follow-up too, so they stay. In a follow-up (earlier turns
-  in play) Ask leaves the typed word as it is: after "berapa pengeluaran kopi?", "bulan
-  ini?" means coffee this month, so the model reads it with the earlier turns. A bare
+  sees it, and they do so in a follow-up too, so they stay. Only the last remembered turn
+  decides (`_stands_alone`). After a quick question, typed as the word or asked as a
+  button, chip or WhatsApp word asks it (`ASKED_BY_A_BUTTON`), in any language, code
+  answers: "bulan ini", then "per kategori", then "sisa?" need no model. After any other
+  turn Ask leaves the word as typed, so the model reads it with that turn: after "berapa
+  pengeluaran kopi?", "bulan ini?" means coffee this month. That holds after a plain
+  question too: after "pengeluaran november", "per kategori" means November. A bare
   amount's wait reads the word as itself too (`is_never_a_name`), so "25rb", then "bulan
   ini?", then "kopi" still names the 25rb.
 
