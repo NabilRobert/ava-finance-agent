@@ -14,7 +14,7 @@ could. One waiting for a transfer doesn't.
 Nothing is owed before 08:00 in the person's zone, so nobody is woken by one. Ava's loop
 (`plan_reminder_loop.py`) calls `write_owed_reminders` every few minutes; a row is written
 once (its key is the person, the kind and the plan's last day), and each channel then
-tells it in its own way (D138).
+tells it in its own way (D138); the bell gets its own copy as each is written (D142).
 """
 
 import uuid
@@ -26,6 +26,8 @@ from sqlalchemy import exists, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.bell.kinds import NoticeKind
+from ava.bell.person_notices import add_notice
 from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
@@ -33,6 +35,7 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
+from ava.plans.catalog import PlanName
 from ava.plans.plan_on import GRACE, PlanToday, last_day_of_month_from, plan_on
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.usage import made_since
@@ -40,6 +43,12 @@ from ava.request.gates import not_pending
 
 OWED_FROM: Final = time(8)  # in the person's own zone
 ENDS_SOON_DAYS: Final = 3
+# Every reminder ends Pribadi: a paid stretch, or the free month, which is Pribadi too.
+BELL_KINDS: Final = {
+    ReminderKind.ENDS_SOON: NoticeKind.PLAN_ENDS_SOON,
+    ReminderKind.LAST_DAY: NoticeKind.PLAN_ENDS_TODAY,
+    ReminderKind.ON_GRATIS: NoticeKind.PLAN_ENDED,
+}
 # A renewal in these is the admin's to decide, so the person isn't reminded meanwhile.
 WAITING_FOR_THE_ADMIN: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
 # Wide enough to hold every zone's today, and the grace's last day yesterday.
@@ -91,14 +100,27 @@ async def write_owed_reminders(connection: AsyncConnection, now: datetime, start
         owed = await _owed_to(connection, user_id, now, starts_on)
         if owed is None or await _is_waiting_for_the_admin(connection, user_id):
             continue
-        inserted = await connection.scalar(
-            insert(plan_reminders)
-            .values(user_id=user_id, kind=owed.kind, ends_on=owed.ends_on, owed_at=now)
-            .on_conflict_do_nothing()
-            .returning(plan_reminders.c.user_id)
-        )
-        written += inserted is not None
+        written += await _write(connection, user_id, owed, now)
     return written
+
+
+async def _write(
+    connection: AsyncConnection, user_id: uuid.UUID, owed: OwedReminder, now: datetime
+) -> bool:
+    """The reminder, and its copy in the bell (D142) in the same transaction; False when it
+    was written before. The bell's once_key keeps its copy once too."""
+    inserted = await connection.scalar(
+        insert(plan_reminders)
+        .values(user_id=user_id, kind=owed.kind, ends_on=owed.ends_on, owed_at=now)
+        .on_conflict_do_nothing()
+        .returning(plan_reminders.c.user_id)
+    )
+    if inserted is None:
+        return False
+    values = {"plan": PlanName.PRIBADI.value, "ends_on": owed.ends_on.isoformat()}
+    once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}"
+    await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
+    return True
 
 
 async def _owed_to(

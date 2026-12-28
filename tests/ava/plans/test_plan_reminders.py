@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, update
 
+from ava.content.bell_tables import person_notices
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
@@ -107,6 +108,20 @@ async def test_a_reminder_owed_is_written_once(databases: Databases) -> None:
     assert await _write(databases, _at(date(2027, 3, 17))) == 1
     assert await _write(databases, _at(date(2027, 3, 17), 15)) == 0
     assert await _written(databases, user_id) == [OwedReminder(ReminderKind.ENDS_SOON, PAID_ENDS)]
+
+
+async def test_the_bell_gets_one_copy_of_each_reminder(databases: Databases) -> None:
+    user_id = await _paying(databases)
+    for hour in (9, 15):
+        await _write(databases, _at(date(2027, 3, 17), hour))
+    async with databases.owner.connect() as connection:
+        rows = await connection.execute(
+            select(person_notices.c.kind, person_notices.c.notice_values).where(
+                person_notices.c.user_id == user_id
+            )
+        )
+        copies = [(row.kind, row.notice_values) for row in rows]
+    assert copies == [("plan_ends_soon", {"plan": "pribadi", "ends_on": "2027-03-20"})]
 
 
 async def test_the_morning_is_the_persons_own(databases: Databases) -> None:
