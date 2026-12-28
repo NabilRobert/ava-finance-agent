@@ -48,6 +48,7 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
     if (event.text) turn.answer += event.text
     if (event.status === 'refused') {
       turn.refusal = event.reason ?? ''
+      turn.backOn = event.back_on ?? ''
       catchUpOnFreeze(turn.refusal)
     }
     if (event.type === 'error') noteFailure(turn, event.reason)

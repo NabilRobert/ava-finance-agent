@@ -58,6 +58,7 @@ export default {
     tooBig: 'File yang melebihi batas tidak dilampirkan (foto {photo}, PDF {pdf}).',
     quotaReached: 'Sudah banyak struk yang disimpan dalam sehari terakhir. Tambahkan lagi besok.',
     storageFull: 'Struk belum bisa disimpan sekarang. Catatannya aman; coba lagi nanti.',
+    monthUsed: 'Jatah foto struk bulan ini sudah habis. Catatannya aman; foto bisa lagi mulai {day}.',
     ready: '{n} struk siap. Dilampirkan saat disimpan.',
     working: 'Mengirim…',
   },

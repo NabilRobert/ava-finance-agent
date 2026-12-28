@@ -210,6 +210,7 @@ export interface AnswerEvent {
   text?: string
   status?: string
   reason?: string
+  back_on?: string // on a plan's refusal (D129): the day the questions come back, YYYY-MM-DD
   request_id?: string // on the final event
   entry_count?: number // on the final event: how many entries the answer's totals cover
 }

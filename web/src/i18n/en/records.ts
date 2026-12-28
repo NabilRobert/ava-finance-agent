@@ -59,6 +59,7 @@ const records: typeof recordsId = {
     tooBig: 'Files over the limit weren’t attached (photos {photo}, PDFs {pdf}).',
     quotaReached: 'You’ve kept a lot of receipts in the last day. Add more tomorrow.',
     storageFull: 'Receipts can’t be kept right now. The entry is fine; try again later.',
+    monthUsed: 'This month’s receipt photos are used up. The entry is fine; photos are back on {day}.', // D129
     ready: '{n} receipts ready. They’re attached when you save.',
     working: 'Sending…',
   },
