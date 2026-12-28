@@ -180,5 +180,27 @@ async def decide(
     return await client.post(path, json=body, headers=admin_headers())
 
 
+async def bring_to(
+    client: httpx.AsyncClient, payer: Payer, state: RequestState, months: int = 1
+) -> dict[str, object]:
+    """Takes someone with no open request to `state` through Ava's own routes, as they and
+    the admin would, for a test or a local try-out. Returns their request."""
+    request_id = str((await post_sign_up(client, payer, months)).json()["request_id"])
+    if state == RequestState.CANCELLED:
+        await client.delete(payer.path, headers=headers())
+    elif state != RequestState.WAITING_PAYMENT:
+        await send_proof(client, payer)
+    if state == RequestState.REJECTED:
+        await decide(client, request_id, "reject", {"reason": "Nominalnya kurang"})
+    if state in (RequestState.APPROVED, RequestState.ACTIVE, RequestState.UNDONE):
+        await decide(client, request_id, "approve")
+    if state == RequestState.ACTIVE:
+        await send_code(client, payer, None)
+    if state == RequestState.UNDONE:
+        await decide(client, request_id, "undo")
+    mine = await client.get(payer.path, headers=headers())
+    return mine.json()["request"]
+
+
 def days_later(now: datetime, days: int) -> datetime:
     return now + timedelta(days=days)

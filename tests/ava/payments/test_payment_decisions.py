@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.payments import decisions
+from ava.payments.vocabulary import RequestState
 
 from ...conftest import Databases
 from ...support.ava_client import headers
@@ -22,6 +23,7 @@ from ...support.payments import (
     add_payer,
     add_telegram,
     add_whatsapp,
+    bring_to,
     decide,
     paying_ava,
     post_sign_up,
@@ -263,3 +265,12 @@ async def test_no_log_line_holds_a_code_a_name_a_reason_or_the_bank_details(
     assert request_id in ours  # the admin's actions are logged, by id
     for private in (code, "Contoh Orang", REASON, FAKE_NUMBER, FAKE_NAME):
         assert private not in ours
+
+
+@pytest.mark.parametrize("state", list(RequestState))
+async def test_every_state_is_reached_through_the_routes(
+    databases: Databases, state: RequestState
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        assert (await bring_to(client, payer, state))["state"] == state

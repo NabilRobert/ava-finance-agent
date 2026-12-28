@@ -4,7 +4,9 @@ and with no gap when an earlier payment is undone."""
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from sqlalchemy import update
 
+from ava.content.tables import users
 from ava.payments.activation import activate
 from ava.payments.decisions import undo
 from ava.payments.periods import last_day_after
@@ -127,13 +129,40 @@ async def test_a_renewal_approved_in_the_grace_leaves_no_day_on_gratis(
     assert (await _plan(databases, payer, days_later(last_grace_day, 1)))[0] == "pribadi"
 
 
-async def test_a_renewal_approved_while_paid_starts_by_itself_after_it(
-    databases: Databases,
+@pytest.mark.parametrize(
+    ("days_after_the_end", "first_day_after_the_end"),
+    # While covered: the day after. In the three days' grace: that day. Then three days on.
+    [(-5, 1), (0, 1), (1, 1), (2, 2), (3, 3), (4, 7)],
+)
+@pytest.mark.parametrize("is_free_month", [False, True])
+async def test_a_payment_starts_by_what_the_person_is_on_at_the_approval(
+    databases: Databases, is_free_month: bool, days_after_the_end: int, first_day_after_the_end: int
 ) -> None:
+    if is_free_month:
+        payer = await add_payer(databases, joined=datetime(2026, 11, 1, tzinfo=UTC))
+        end = date(2026, 12, 31)  # STARTS_ON is 1 December
+    else:
+        payer = await add_payer(databases)
+        end = (await _paid_through(databases, payer, NOON)).last_day or date.max
+    noon_at_the_end = datetime(end.year, end.month, end.day, 5, tzinfo=UTC)
+    renewal = await approved(databases, payer, days_later(noon_at_the_end, days_after_the_end))
+    expected = end + timedelta(days=first_day_after_the_end)
+    assert (renewal.starts_by, renewal.first_day) == (expected, expected)
+
+
+async def test_moving_to_another_time_zone_costs_no_paid_day(databases: Databases) -> None:
     payer = await add_payer(databases)
-    await _paid_through(databases, payer, NOON)  # ends 9 April
-    renewal = await approved(databases, payer, datetime(2027, 4, 9, 5, tzinfo=UTC))
-    assert (renewal.starts_by, renewal.first_day) == (date(2027, 4, 10), date(2027, 4, 10))
+    late = datetime(2027, 3, 10, 18, tzinfo=UTC)  # the 11th in Jakarta, the 10th in London
+    waiting = await approved(databases, payer, late)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == payer.user_id).values(time_zone="Europe/London")
+        )
+    kept = await stored(databases, waiting.request_id)
+    assert (kept.first_day, kept.last_day) == (date(2027, 3, 14), date(2027, 4, 13))
+    assert await _send_code(databases, payer, waiting, late) == "active"
+    started = await stored(databases, waiting.request_id)
+    assert (started.first_day, started.last_day) == (date(2027, 3, 10), date(2027, 4, 9))
 
 
 async def test_a_code_sent_after_the_automatic_start_changes_no_days(
