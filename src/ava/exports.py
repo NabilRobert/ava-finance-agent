@@ -32,6 +32,7 @@ from ava.holdings.export import holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.payments.export import PAYMENTS_FILE, payments_file
+from ava.people.account_export import ACCOUNT_FILE, account_file
 from ava.sheet.export import SHEET_FILE, sheet_file
 from ava.spreadsheet_text import safe_for_spreadsheets
 
@@ -149,6 +150,9 @@ async def build_export(
             payments = await payments_file(connection, owner.owner_id)
             if payments is not None:
                 archive.writestr(PAYMENTS_FILE, payments)
+            account = await account_file(connection, owner.owner_id)
+            if account is not None:
+                archive.writestr(ACCOUNT_FILE, account)
         await _add_receipts(connection, owner, archive, (master_key, files))
     spool.seek(0)
     return spool
