@@ -73,6 +73,7 @@ class NextMessage:
     text: str
     picked: EntryDirection | None  # the side the person picked (the web's toggle); None: not
     has_amount: bool  # the parser found an amount, or amounts to choose from
+    is_question: bool = False  # a plain question, its number no amount (bug hunt 158)
 
 
 class NameAsked(TypedDict):
@@ -195,7 +196,7 @@ async def reply_to_waiting(
     if is_cancel_word(message.text):
         await end_waits(connection, message.admission)
         return CANCELLED
-    if not message.has_amount and _is_said_as_itself(message.text):
+    if message.is_question or (not message.has_amount and _is_said_as_itself(message.text)):
         return None  # answered as itself (not_an_entry, then Ask); the amount still waits
     reading = None if message.has_amount else read_name(message.text)
     if reading is None:

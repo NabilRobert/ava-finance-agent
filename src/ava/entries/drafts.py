@@ -38,6 +38,7 @@ from ava.entries.draft_changes import (
     draft_as_shown,
 )
 from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting, wait_changes
+from ava.entries.question_check import is_plain_question
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
@@ -175,6 +176,17 @@ def _read_for_owner(
     return None if result is None else apply_home_currency(result, home)
 
 
+async def _entry_unless_question(
+    connection: AsyncConnection, request: DraftRequest, home: Currency
+) -> tuple[ParsedEntry | AmbiguousEntry | None, bool]:
+    """The parser's reading, and True with no reading when the number it found sits in a
+    plain question ("3 pengeluaran terbesar bulan ini", bug hunt 158): that is asked."""
+    parsed = _read_for_owner(request.admission, request.text, home)
+    if parsed is not None and await is_plain_question(connection, request.admission, request.text):
+        return None, True
+    return parsed, False
+
+
 async def _read_message(
     connection: AsyncConnection,
     recorder: Recorder,
@@ -185,9 +197,10 @@ async def _read_message(
         if looks_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
         home = await owner_home_currency(connection, request.admission)
-        parsed = _read_for_owner(request.admission, request.text, home)
+        parsed, is_question = await _entry_unless_question(connection, request, home)
+    has_amount = parsed is not None
     next_message = NextMessage(
-        request.admission, request.text, request.direction, has_amount=parsed is not None
+        request.admission, request.text, request.direction, has_amount, is_question
     )
     replied = await reply_to_waiting(connection, recorder, next_message, categorising)
     if replied is not None:

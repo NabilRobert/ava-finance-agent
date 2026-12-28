@@ -24,6 +24,17 @@ or the month's spending cap is reached.
   "sisa", "per kategori"), listed in **bantuan**. On the web, they are the chips after an
   answer.
 
+## Before Ask: a question with a number
+
+Every chat sends a message to the entry reader first, and asks only when it finds no
+entry. A number in a plain question ("**3** pengeluaran terbesar bulan ini",
+"pengeluaran desember **2025**") used to look like an amount: Yosan offered Rp3 or
+Rp3.000, or drafted Rp2.025 (bug 158). Now `ava/entries/drafts.py: _entry_unless_question`
+asks `ava/entries/question_check.py: is_plain_question` whenever the parser found a
+number. If `read_plain` (below) reads the message, with the person's own categories, it
+is no entry and goes on to Ask. A waiting bare amount still waits: the question doesn't
+name it (`name_wait.py: NextMessage.is_question`).
+
 ## The flow: "pengeluaran bulan ini"
 
 ```mermaid
@@ -115,5 +126,9 @@ that nothing is read wrongly, never to tune.
   (`ask/record.py: conclude`). Only fixed lines skip that check.
 - "The biggest 2" with rupiah and yen shows each currency's biggest in turn, as the entries
   tool does: amounts in different currencies can't be ranked against each other.
+- A new word in `plain_words.py` can also take a message away from the entry reader, when
+  the message holds a number. No entry in the parser's dev corpus (`ava/parsing/corpus/dev.jsonl`)
+  may read as a plain question; `tests/ava/entries/test_draft_plain_questions.py` keeps
+  entries like "beli 3 kopi 25rb" drafted.
 - Tests that need *any* model question must not use a plain one. "What did I pay in
   March?" is plain now; such tests ask about internet or coffee instead.
