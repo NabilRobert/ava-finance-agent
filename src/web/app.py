@@ -54,6 +54,7 @@ from web.routes import (
     entry_fixes,
     freezing,
     health,
+    payments,
     plan,
     receipts,
     reports,
@@ -127,6 +128,7 @@ ROUTE_MODULES = (
     sheet,
     whatsapp,
     reports,
+    payments,
     plan,
 )
 

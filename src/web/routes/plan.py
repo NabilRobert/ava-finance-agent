@@ -38,7 +38,8 @@ def _request_path(user_id: str, rest: str = "") -> str:
     return f"/v1/people/{user_id}/plan-request{rest}"
 
 
-def _passed_on(answer: JSONResponse, headers: dict[str, str]) -> JSONResponse:
+def with_ava_cache_control(answer: JSONResponse, headers: dict[str, str]) -> JSONResponse:
+    """Ava's answer with its own Cache-Control, which `forwarded` drops."""
     for name in PASSED_HEADERS:
         if name in headers:
             answer.headers[name] = headers[name]
@@ -49,7 +50,7 @@ async def _call(
     request: Request, method: str, path: str, body: dict[str, object] | None = None
 ) -> JSONResponse:
     response = await web_state(request).ava.call(method, path, body=body)
-    return _passed_on(forwarded(response), dict(response.headers))
+    return with_ava_cache_control(forwarded(response), dict(response.headers))
 
 
 @router.get("/api/plan")
