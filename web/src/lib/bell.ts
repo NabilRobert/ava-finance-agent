@@ -19,7 +19,6 @@ export const NOTICE_KINDS = [
   'plan_ends_soon',
   'plan_ends_today',
   'plan_ended',
-  'username_needed',
 ] as const // as Ava's NoticeKind (src/ava/bell/kinds.py)
 export type NoticeKind = (typeof NOTICE_KINDS)[number]
 export type NoticeValue = string | number | boolean | null
@@ -55,7 +54,6 @@ export const NOTICE_PAGES: Record<NoticeKind, string> = {
   plan_ends_soon: 'plan',
   plan_ends_today: 'plan',
   plan_ended: 'plan',
-  username_needed: 'account',
 }
 // Gratis starts the day after the 3 days' grace that follow the last paid day (D129).
 const DAYS_UNTIL_GRATIS = 4

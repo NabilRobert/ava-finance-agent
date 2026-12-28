@@ -44,10 +44,6 @@ const bell: typeof bellId = {
         title: 'Gratis になりました',
         note: '{gratis_on} から Gratis です。記録はすべて残ります。',
       },
-      username_needed: {
-        title: 'ユーザー名を選んでください',
-        note: 'Yosan にはユーザー名が必要です。アカウントで選んでください。',
-      },
     },
   },
 }

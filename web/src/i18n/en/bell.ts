@@ -44,10 +44,6 @@ const bell: typeof bellId = {
         title: "You're on Gratis now",
         note: "From {gratis_on} you're on Gratis. All your entries stay saved.",
       },
-      username_needed: {
-        title: 'Choose a username',
-        note: 'Yosan needs your username. Choose one in Account.',
-      },
     },
   },
 }

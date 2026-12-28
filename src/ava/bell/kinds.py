@@ -29,5 +29,3 @@ class NoticeKind(StrEnum):
     PLAN_ENDS_SOON = "plan_ends_soon"
     PLAN_ENDS_TODAY = "plan_ends_today"
     PLAN_ENDED = "plan_ended"
-    # D144, usernames (sign-up session): {} (the web shows its own screen).
-    USERNAME_NEEDED = "username_needed"

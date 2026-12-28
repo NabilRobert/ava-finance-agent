@@ -44,10 +44,6 @@ export default {
         title: 'Kamu sekarang memakai Gratis',
         note: 'Mulai {gratis_on} kamu memakai Gratis. Semua catatanmu tetap tersimpan.',
       },
-      username_needed: {
-        title: 'Pilih nama pengguna',
-        note: 'Yosan butuh nama penggunamu. Pilih di Akun.',
-      },
     },
   },
 }

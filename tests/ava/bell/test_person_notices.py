@@ -76,7 +76,7 @@ async def test_without_a_once_key_each_call_adds_a_notice(databases: Databases) 
     user_id = await add_person(databases.app)
     async with databases.app.begin() as connection:
         for _ in range(2):
-            await add_notice(connection, user_id, NoticeKind.USERNAME_NEEDED, {})
+            await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {})
     assert await _count(databases, user_id) == 2
 
 

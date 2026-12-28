@@ -4,7 +4,7 @@
 // person's own notices, each with its icon, its words and when it came, and a dot while
 // unread. A notice opens the page it's about; the release opens What's new. Escape, the scrim
 // and Tutup close it, and focus goes back to the bell.
-import { AtSign, CalendarClock, CalendarX2, CircleCheck, CircleX, Receipt, Sparkles, Undo2 } from 'lucide-vue-next'
+import { CalendarClock, CalendarX2, CircleCheck, CircleX, Receipt, Sparkles, Undo2 } from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NOTICE_PAGES, shortWhen, wordsValues, type BellNotice, type NoticeKind } from '@/lib/bell'
@@ -31,7 +31,6 @@ const ICONS: Record<NoticeKind, Component> = {
   plan_ends_soon: CalendarClock,
   plan_ends_today: CalendarClock,
   plan_ended: CalendarX2,
-  username_needed: AtSign,
 }
 const DATE_LENGTH = 10 // a release id starts with its day: "2026-12-08"
 const releaseDate = computed(() => fullDate(lang.value, props.release.id.slice(0, DATE_LENGTH)))

@@ -134,9 +134,9 @@ describe('the panel', () => {
   })
 
   it('leads each notice to its page', () => {
-    const shown = panel([notice('payment_approved', { months: 1 }), notice('username_needed')])
+    const shown = panel([notice('payment_approved', { months: 1 }), notice('proof_waiting', { months: 1 })])
     const links = shown.findAllComponents(RouterLinkStub).map((link) => link.props('to'))
-    expect(links).toEqual([{ name: 'plan' }, { name: 'account' }])
+    expect(links).toEqual([{ name: 'plan' }, { name: 'payments' }])
   })
 
   it('marks the unread ones for a screen reader too', () => {
