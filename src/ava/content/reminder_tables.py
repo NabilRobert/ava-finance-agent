@@ -1,5 +1,4 @@
-"""What Yosan has told people about their plan ending, and the approved emails (D137, D138,
-migration 0080).
+"""What Yosan has told people about their plan ending (D137, D138, migration 0080).
 
 `plan_reminders`: one row per reminder owed, written once by Ava's loop when it falls due
 (ava/plans/reminders.py), so however many channels read it, it is worked out once. Each
@@ -8,8 +7,7 @@ WhatsApp with the next reply), the email, and the web's pop-up once it was close
 goes with its person (the foreign key cascades). It holds no entry, so no row security,
 and it isn't exported: it says only that Yosan reminded them.
 
-`approval_emails`: one row per approved plan request whose "approved" email went, so a
-restart never sends it twice. It goes with its request.
+The "approved" email is marked on its request instead (`payment_requests.approved_emailed_at`).
 """
 
 from sqlalchemy import Column, Date, DateTime, Enum, ForeignKey, Table, Uuid
@@ -44,16 +42,4 @@ plan_reminders = Table(
     Column("told_in_chat_at", DateTime(timezone=True), nullable=True),
     Column("emailed_at", DateTime(timezone=True), nullable=True),
     Column("seen_on_web_at", DateTime(timezone=True), nullable=True),
-)
-
-approval_emails = Table(
-    "approval_emails",
-    metadata,
-    Column(
-        "request_id",
-        Uuid,
-        ForeignKey("payment_requests.request_id", ondelete="CASCADE"),
-        primary_key=True,
-    ),
-    Column("sent_at", DateTime(timezone=True), nullable=False),
 )

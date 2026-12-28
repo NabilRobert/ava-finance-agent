@@ -77,6 +77,8 @@ payment_requests = Table(
     Column("code", String(CODE_DIGITS), nullable=True, unique=True),  # None: never approved
     # The first of its paid days, when the plan starts by itself; None: never approved.
     Column("starts_by", Date, nullable=True),
+    # When its "approved" email went (D138, migration 0080); None: not sent, or no email.
+    Column("approved_emailed_at", DateTime(timezone=True), nullable=True),
     # The paid days this request opened; None before approval and after an undo.
     Column(
         "period_id", Uuid, ForeignKey("paid_periods.period_id", ondelete="SET NULL"), nullable=True

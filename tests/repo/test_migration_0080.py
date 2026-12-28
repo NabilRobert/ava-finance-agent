@@ -1,5 +1,6 @@
-"""Migration 0080 goes down and up again: the reminder tables go and come back, with Ava's
-login able to stamp a reminder told, and a reminder going with its person."""
+"""Migration 0080 goes down and up again: the reminder table and the approved email's column
+go and come back, with Ava's login able to stamp a reminder told, and a reminder going with
+its person."""
 
 import asyncio
 import uuid
@@ -12,8 +13,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from ..conftest import REPO_ROOT, database_url, run_as_admin
 
 PERSON = uuid.uuid4()
+# What 0080 adds: the table and the column, counted together.
 HAS_TABLES = (
-    "SELECT count(*) FROM pg_tables WHERE tablename IN ('plan_reminders', 'approval_emails')"
+    "SELECT (SELECT count(*) FROM pg_tables WHERE tablename = 'plan_reminders')"
+    " + (SELECT count(*) FROM information_schema.columns"
+    " WHERE table_name = 'payment_requests' AND column_name = 'approved_emailed_at')"
 )
 MAY_STAMP = "SELECT has_table_privilege('ava_app', 'plan_reminders', 'UPDATE')"
 ADD_PERSON = "INSERT INTO users (user_id, created_at) VALUES (:person, now())"
@@ -45,7 +49,7 @@ def test_0080_goes_down_and_up_and_its_reminders_go_with_the_person(
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     try:
-        command.downgrade(config, "0079")
+        command.downgrade(config, "0081")
         tables_down = asyncio.run(_run(name, HAS_TABLES))
         command.upgrade(config, "0080")
         tables_up = asyncio.run(_run(name, HAS_TABLES))
