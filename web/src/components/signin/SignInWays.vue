@@ -7,9 +7,9 @@
 // WhatsApp comes before Telegram because most people new to Yosan come from WhatsApp; with no
 // number the screen is as it was. Only Sign in as the first screen offers it: with the choice
 // on, the choice (SignInChoice) does. Offered, it makes room (WelcomeLayout's `needsRoom`), a
-// mid screen drops the "or" line, and its note is one line, with "Get a link on WhatsApp" in
-// the fold for someone who has an account: the screen scrolled by up to 153px on phones
-// otherwise (bug 162).
+// mid screen drops the "or" line, and how to start is one folded line, with "Get a link on
+// WhatsApp" in Telegram's fold for someone who has an account: the screen scrolled by up to
+// 153px on phones otherwise (bug 162).
 // Create an account (`isSignUp`, D94): the email form asks only for a code (there's no
 // password yet), and Telegram's login, which takes a new person to the agreement already.
 // It has no /web steps, which are for an account the bot already knows. It has no WhatsApp
@@ -17,11 +17,12 @@
 // With the choice on (`hasChoice`), a quiet row at the foot of the card switches to the other
 // way or goes back to the choice; one row, not two, to keep the fit. SignIn owns what outlives
 // a way: the Telegram script, the code step and the way itself.
-import { ArrowLeft, ChevronDown, MessageCircle, Send } from 'lucide-vue-next'
+import { ArrowLeft, MessageCircle, Send } from 'lucide-vue-next'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { handle } from '@/lib/person'
 import type { CodeSent } from '@/lib/emailSignin'
+import FoldToggle from '../ui/FoldToggle.vue'
 import StepList from '../ui/StepList.vue'
 import ChatOnWhatsApp from './ChatOnWhatsApp.vue'
 import EmailStart from './EmailStart.vue'
@@ -101,12 +102,8 @@ const otherWay = computed(() =>
         </div>
       </template>
       <!-- WhatsApp comes first: most people new to Yosan come from it. Both stay quiet beside
-           the email form, so the order does the work; its note sits right under its own button. -->
-      <ChatOnWhatsApp
-        v-if="isWhatsAppOffered && whatsappGreeting"
-        :link="whatsappGreeting"
-        :note="$t('whatsapp.chat.noteShort')"
-      />
+           the email form, so the order does the work; how to start folds under its own button. -->
+      <ChatOnWhatsApp v-if="isWhatsAppOffered && whatsappGreeting" :link="whatsappGreeting" has-steps />
       <button
         class="btn"
         :class="emailSiteKey ? 'btn-quiet' : 'btn-primary'"
@@ -118,22 +115,13 @@ const otherWay = computed(() =>
       </button>
       <p v-if="!botId" class="m-0 text-sm text-muted">{{ $t('signin.notSetUp') }}</p>
       <template v-if="!isSignUp">
-        <button
+        <FoldToggle
           v-if="emailSiteKey"
-          type="button"
-          class="flex w-fit items-center gap-1.5 text-[15px] font-bold"
-          :aria-expanded="isBotHelpOpen"
-          :aria-controls="botHelpId"
+          v-model="isBotHelpOpen"
+          :label="$t('email.start.alreadyBot')"
+          :controls="botHelpId"
           data-test="bot-help"
-          @click="isBotHelpOpen = !isBotHelpOpen"
-        >
-          {{ $t('email.start.alreadyBot') }}
-          <ChevronDown
-            class="size-4 transition-transform motion-reduce:transition-none"
-            :class="{ 'rotate-180': isBotHelpOpen }"
-            aria-hidden="true"
-          />
-        </button>
+        />
         <div v-else class="flex items-center gap-3 text-sm text-muted">
           <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
         </div>
@@ -148,8 +136,8 @@ const otherWay = computed(() =>
           >
             {{ $t('signin.openBot', { bot }) }}
           </a>
-          <!-- the chat's own "web", for someone who has an account: "Chat on WhatsApp"'s
-               one-line note above speaks to someone new -->
+          <!-- the chat's own "web", for someone who has an account: the steps under "Chat on
+               WhatsApp" are for someone new -->
           <a
             v-if="whatsappSignIn"
             :href="whatsappSignIn"

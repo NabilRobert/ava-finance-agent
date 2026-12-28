@@ -43,11 +43,31 @@ describe('Sign in with Chat on WhatsApp', () => {
     expect(page.get('[data-test=phone-headline]').classes()).toContain('short:sr-only')
   })
 
-  it('says in one line that someone new signs up in the chat, on a short phone too', async () => {
-    const note = (await firstScreen(CHAT_LINK)).get('[data-test=chat-on-whatsapp] span')
-    expect(note.text()).toBe('New to Yosan? Sign up right in the chat.')
-    expect(note.classes()).toContain('short:md:hidden')
-    expect(note.classes()).not.toContain('short:hidden')
+  it('folds how to start on WhatsApp under its button, one line until asked, on a short phone too', async () => {
+    const chat = (await firstScreen(CHAT_LINK)).get('[data-test=chat-on-whatsapp]')
+    const toggle = chat.get('[data-test=whatsapp-help]')
+    const steps = chat.get('[data-test=whatsapp-steps]')
+    expect(toggle.text()).toBe('New to Yosan? How to start')
+    expect(toggle.element.parentElement?.className).toContain('short:md:hidden')
+    expect(toggle.attributes('aria-controls')).toBe(steps.attributes('id'))
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(steps.isVisible()).toBe(false)
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(steps.isVisible()).toBe(true)
+    expect(steps.findAll('li').map((step) => step.text())).toEqual([
+      '1Tap Chat on WhatsApp. The message is already typed in.',
+      '2Press Send',
+      '3Read the summary, then reply AGREE',
+    ])
+  })
+
+  it("opens WhatsApp's steps and Telegram's steps apart from each other", async () => {
+    const page = await firstScreen(CHAT_LINK)
+    await page.get('[data-test=whatsapp-help]').trigger('click')
+    expect(page.get('[data-test=bot-steps]').isVisible()).toBe(false)
+    await page.get('[data-test=bot-help]').trigger('click')
+    expect(page.get('[data-test=whatsapp-steps]').isVisible()).toBe(true)
   })
 
   it('offers someone with an account a sign-in link on WhatsApp in the fold', async () => {
@@ -76,9 +96,10 @@ describe('Sign in while Yosan has no WhatsApp number', () => {
 })
 
 describe('Chat on WhatsApp elsewhere (the public About)', () => {
-  it('keeps the full note, which also says to send "web", and drops it on a short screen', () => {
+  it('keeps the full note instead of the steps, and drops it on a short screen', () => {
     const router = createAvaRouter(createMemoryHistory())
     const chat = mount(ChatOnWhatsApp, { props: { link: CHAT_LINK }, global: { plugins: [router] } })
+    expect(chat.find('[data-test=whatsapp-help]').exists()).toBe(false)
     const note = chat.get('span')
     expect(note.text()).toContain('“web”')
     expect(note.classes()).toContain('short:hidden')

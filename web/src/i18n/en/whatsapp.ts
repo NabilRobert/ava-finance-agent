@@ -41,8 +41,14 @@ export default {
     chat: {
       button: 'Chat on WhatsApp',
       note: 'New to Yosan? Say hi on WhatsApp and sign up in the chat. Already there? Send “web” for a sign-in link.',
-      // the sign-in page's one line, where the link to get a sign-in link sits in the fold
-      noteShort: 'New to Yosan? Sign up right in the chat.',
+      // the sign-in page folds these steps under the button instead of the note; the last one
+      // is the word the chat asks for (src/ava/parsing/typed_words.py)
+      howToStart: 'New to Yosan? How to start',
+      steps: {
+        open: 'Tap {button}. The message is already typed in.',
+        send: 'Press Send',
+        agree: 'Read the summary, then reply AGREE',
+      },
       getLink: 'Get a link on WhatsApp',
       greeting: 'Hi Yosan',
     },

@@ -41,8 +41,14 @@ export default {
     chat: {
       button: 'WhatsApp でチャット',
       note: 'Yosan は初めてですか？WhatsApp であいさつすると、チャットで登録できます。登録済みなら「web」と送るとサインインのリンクが届きます。',
-      // the sign-in page's one line, where the link to get a sign-in link sits in the fold
-      noteShort: '初めての方はチャットで登録できます。',
+      // the sign-in page folds these steps under the button instead of the note; the last one
+      // is the word the chat asks for (src/ava/parsing/typed_words.py)
+      howToStart: '初めての方：始め方',
+      steps: {
+        open: '「{button}」をタップ。メッセージは入力済みです。',
+        send: '送信を押す',
+        agree: '概要を読んで「同意」と返信',
+      },
       getLink: 'WhatsApp でリンクを受け取る',
       greeting: 'こんにちは Yosan',
     },
