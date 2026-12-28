@@ -78,7 +78,7 @@ class ProofResponse(BaseModel):
 class PaymentItemResponse(BaseModel):
     """One request in the admin's list."""
 
-    request: PlanRequestResponse
+    request: PlanRequestResponse  # its code is always None here: it is the person's own
     tag: str  # the short tag Proses Yosan shows
     display_name: str | None  # None when the agreement they accepted hides it, or they have none
     username: str | None  # None when hidden, or their Telegram has no @name
@@ -124,7 +124,8 @@ def request_response(request: PlanRequest) -> PlanRequestResponse:
 
 
 def item_response(item: PaymentItem) -> PaymentItemResponse:
-    request = request_response(item.request)
+    # The code goes to the person alone. A search by code needs none in its answer.
+    request = request_response(item.request).model_copy(update={"code": None})
     return PaymentItemResponse(
         request=request,
         tag=item.tag,

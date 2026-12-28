@@ -69,6 +69,17 @@ async def test_only_a_sent_proof_waits_and_everything_else_is_history(
     assert await _people(databases, "history") == {no_proof.user_id, done.user_id}
 
 
+async def test_the_admins_list_never_holds_a_code(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    code = (await approved(databases, payer, datetime.now(UTC))).code
+    async with paying_ava(databases) as client:
+        found = await client.get(
+            "/v1/admin/payments", params={"view": "history", "q": code}, headers=admin_headers()
+        )
+    [item] = found.json()["items"]
+    assert (item["request"]["state"], item["request"]["code"]) == ("approved", None)
+
+
 async def test_the_list_says_when_the_plan_would_end_exactly_as_approving_does(
     databases: Databases,
 ) -> None:
