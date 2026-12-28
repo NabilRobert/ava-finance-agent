@@ -31,6 +31,8 @@ class PlanLimitsJson(BaseModel):
     ai_questions: int  # per question_window
     question_window: QuestionWindow
     ai_questions_per_day: int
+    # Once the month's are used, this many a day until the 1st (Pribadi's 3); 0 on Gratis.
+    ai_questions_a_day_after: int
     receipts_per_month: int
 
 
@@ -66,6 +68,7 @@ def _offer(plan: Plan) -> PlanOfferJson:
         ai_questions=plan.ai_questions,
         question_window=plan.question_window,
         ai_questions_per_day=plan.ai_questions_per_day,
+        ai_questions_a_day_after=plan.ai_questions_a_day_after,
         receipts_per_month=plan.receipts_per_month,
     )
     return PlanOfferJson(

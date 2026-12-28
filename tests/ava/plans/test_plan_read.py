@@ -65,6 +65,7 @@ async def test_every_plan_s_numbers_come_from_the_catalogue(databases: Databases
         "ai_questions": 300,
         "question_window": "month",
         "ai_questions_per_day": 30,
+        "ai_questions_a_day_after": 3,
         "receipts_per_month": 100,
     }
 
