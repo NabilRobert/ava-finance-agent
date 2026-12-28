@@ -113,3 +113,9 @@ class SetupStep(CallbackData, prefix="setup"):
     """The first setup's answers so far (D43), as setup.py joins them: "ja|JPY|2100"."""
 
     answers: str
+
+
+class UseUsername(CallbackData, prefix="uname"):
+    """The suggested Yosan username under the question (D144): set only while they have none."""
+
+    name: str  # at most 20 characters (ava/people/usernames.py: MAX_LENGTH)
