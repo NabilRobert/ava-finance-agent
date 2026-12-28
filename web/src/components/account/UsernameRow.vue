@@ -5,6 +5,8 @@
 // so the rest of Account shows even if Ava is slow. Ava counts the limit; the row only says
 // what Ava answered. Too many tries (the web's 30 a minute) shows in the field and keeps the
 // typed name; only a thrown error means Ava is away, and then the box stays open to retry.
+// A long name shortens with an ellipsis, never the button: with larger text on a phone the
+// row's control takes its own line, and must stay inside it.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fullDate } from '@/lib/dates'
@@ -102,8 +104,8 @@ onMounted(async () => {
 
 <template>
   <SettingRow :label="$t('account.username.label')" :note="limitNote" phone-note data-test="username-row">
-    <span v-if="state && !isOpen" class="flex min-w-0 shrink-0 items-center gap-2.5">
-      <span class="truncate text-[15px] font-semibold" data-test="username-current">{{
+    <span v-if="state && !isOpen" class="flex min-w-0 max-w-full items-center gap-2.5">
+      <span class="min-w-0 truncate text-[15px] font-semibold" data-test="username-current">{{
         state.username ?? $t('account.username.notSet')
       }}</span>
       <button
