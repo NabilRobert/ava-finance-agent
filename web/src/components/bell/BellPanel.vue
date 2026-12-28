@@ -52,9 +52,10 @@ const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0 &&
       class="flex max-h-[80dvh] flex-col gap-4 px-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:max-h-[70dvh] md:p-8"
       data-test="bell-panel"
     >
-      <span class="h-[5px] w-10 self-center rounded-sm bg-line md:hidden" aria-hidden="true" />
-      <h2 class="m-0 text-2xl">{{ t('bell.title') }}</h2>
-      <ul class="m-0 flex list-none flex-col gap-2.5 overflow-y-auto p-0">
+      <span class="h-[5px] w-10 shrink-0 self-center rounded-sm bg-line md:hidden" aria-hidden="true" />
+      <h2 class="m-0 shrink-0 text-2xl">{{ t('bell.title') }}</h2>
+      <!-- Only the list scrolls: the title and Tutup keep their full height (min-h-0 lets it shrink). -->
+      <ul class="m-0 flex min-h-0 list-none flex-col gap-2.5 overflow-y-auto p-0">
         <li v-for="item in announcements" :key="item.announcement_id">
           <BellAnnouncement
             :kind="item.kind"
@@ -114,7 +115,12 @@ const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0 &&
         {{ t('bell.loadFailed') }}
       </p>
       <p v-else-if="isEmpty" class="m-0 text-sm text-muted" data-test="bell-empty">{{ t('bell.empty') }}</p>
-      <button type="button" class="btn btn-primary w-full" data-test="bell-close" @click="emit('close')">
+      <button
+        type="button"
+        class="btn btn-primary min-h-11 w-full shrink-0"
+        data-test="bell-close"
+        @click="emit('close')"
+      >
         {{ t('bell.close') }}
       </button>
     </div>
