@@ -3,6 +3,7 @@ request to Ava and back, with Ava's no-store kept so the bank details are never 
 answer 404 while plans are off; and Aktifkan never carries typed digits. The account to pay
 to is part P's made-up sample, set here, so a developer's .env can't reach it."""
 
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from ava.payments.setup import PaymentsSetup
 from ..conftest import Databases
 from ..support.ava_client import jpeg
 from ..support.payments import FAKE_NUMBER, approved
-from ..support.plan_web import SIGN_UP, plan_page
+from ..support.plan_web import SIGN_UP, PlanPage, plan_page
 
 OK = 200
 CREATED = 201
@@ -116,3 +117,54 @@ async def test_a_proof_that_says_it_is_too_big_is_refused_before_it_is_read(
         shown = await page.read()
     assert refused.status_code == PAYLOAD_TOO_LARGE
     assert shown.json()["request"]["state"] == "waiting_payment"
+
+
+async def _sent_a_proof(page: PlanPage) -> None:
+    await page.post("/api/plan/request", SIGN_UP)
+    files = {"file": ("bukti.jpg", jpeg(800, 600), "image/jpeg")}
+    await page.web.browser.post(
+        "/api/plan/request/proofs", files=files, headers=page.web.change_headers()
+    )
+
+
+async def test_a_person_sees_their_own_payments_never_cached_and_without_the_bank(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        await _sent_a_proof(page)
+        listed = await page.web.browser.get("/api/plan/payments")
+    [payment] = listed.json()["items"]
+    assert (payment["state"], payment["months"], len(payment["proofs"])) == ("proof_sent", 3, 1)
+    assert "no-store" in listed.headers["cache-control"]
+    assert FAKE_NUMBER not in listed.text
+
+
+async def test_older_payments_are_asked_for_after_the_last_one_shown(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        await _sent_a_proof(page)
+        newest = (await page.web.browser.get("/api/plan/payments")).json()["items"][0]
+        older = await page.web.browser.get(
+            "/api/plan/payments", params={"before": newest["request_id"]}
+        )
+    assert older.json() == {"items": [], "next": None}
+
+
+async def test_a_person_opens_their_own_photo_proof_in_the_page(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        await _sent_a_proof(page)
+        [payment] = (await page.web.browser.get("/api/plan/payments")).json()["items"]
+        [proof] = payment["proofs"]
+        path = f"/api/plan/payments/{payment['request_id']}/proofs/{proof['proof_id']}"
+        opened = await page.web.browser.get(path)
+        missing = await page.web.browser.get(
+            f"/api/plan/payments/{payment['request_id']}/proofs/{uuid.uuid4()}"
+        )
+    assert opened.status_code == OK
+    assert opened.headers["content-type"] == "image/webp"  # Ava keeps photos as WebP
+    assert opened.headers["content-disposition"].startswith("inline")
+    assert opened.headers["x-content-type-options"] == "nosniff"
+    assert missing.status_code == NOT_FOUND

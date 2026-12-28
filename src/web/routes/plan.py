@@ -6,22 +6,25 @@ POST   /api/plan/request                sign up: a plan and its months
 DELETE /api/plan/request                cancel, until it is approved
 POST   /api/plan/request/proofs         a proof of payment: one photo or PDF
 POST   /api/plan/request/activation     Aktifkan: start the approved plan now
+GET    /api/plan/payments?before=       their own payments, newest first, a page at a time
+GET    /api/plan/payments/{id}/proofs/{proof_id}   a proof they sent
 
 Ava does the work and the checks (src/ava/api/payments.py): while plans are off it answers
 404, and the page goes home. Answers that can hold the bank details are passed on with
 Ava's own no-store, and the web never reads, keeps or logs them.
 """
 
+import uuid
 from typing import Annotated, Final
 
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from ava.api.payments_models import SignUpBody
 from ava.entries.files import MAX_FILE_BYTES
 from ava_client import Upload
 from web.sessions import Change, Person
-from web.state import forwarded, web_state
+from web.state import forwarded, passed_file, web_state
 
 router = APIRouter()
 # Ava's no-store reaches the browser, so neither it nor a proxy keeps the bank details.
@@ -92,3 +95,27 @@ async def activate(request: Request, person: Change) -> JSONResponse:
     never passes here, and the page needs no code limit of its own."""
     path = _request_path(person.user_id, "/activation")
     return await _call(request, "POST", path, {"code": None})
+
+
+def _payments_path(user_id: str, rest: str = "") -> str:
+    return f"/v1/people/{user_id}/plan-payments{rest}"
+
+
+@router.get("/api/plan/payments")
+async def my_payments(
+    request: Request, person: Person, before: uuid.UUID | None = None
+) -> JSONResponse:
+    """Ava holds no bank details here, but passes no-store anyway: a payment is private."""
+    params = {} if before is None else {"before": str(before)}
+    path = _payments_path(person.user_id)
+    response = await web_state(request).ava.call("GET", path, params=params)
+    return with_ava_cache_control(forwarded(response), dict(response.headers))
+
+
+@router.get("/api/plan/payments/{request_id}/proofs/{proof_id}", response_model=None)
+async def my_proof(
+    request: Request, person: Person, request_id: uuid.UUID, proof_id: uuid.UUID
+) -> Response:
+    """Ava checks it is this person's own; a photo opens in the page and a PDF downloads."""
+    path = _payments_path(person.user_id, f"/{request_id}/proofs/{proof_id}")
+    return passed_file(await web_state(request).ava.call("GET", path))
