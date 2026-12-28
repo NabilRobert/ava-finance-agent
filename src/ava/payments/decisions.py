@@ -26,14 +26,21 @@ from ava.payments.requests import (
     settle_started,
     take_turn,
 )
-from ava.payments.vocabulary import PlanRequestError, RequestProblem, RequestState
+from ava.payments.vocabulary import (
+    UNPAID_STATES,
+    PlanRequestError,
+    RequestProblem,
+    RequestState,
+)
 from ava.request.gates import not_pending
 from ava.request.owners import person_zone
 from ava.whatsapp.notices import is_whatsapp_only
 
 STARTS_BY_ITSELF_AFTER: Final = timedelta(days=3)  # a paid plan never waits for a code
-LOWEST_CODE: Final = 10 ** (CODE_DIGITS - 1)  # no leading zero, so a typed one keeps its digits
-CODES: Final = 9 * LOWEST_CODE
+# No code starts with 0, so a typed one keeps its digits, or ends in 0, so it never looks
+# like a price: "paket 15000" is a parcel, never a code (ava/parsing/plan_words.py).
+LOWEST_START: Final = 10 ** (CODE_DIGITS - 2)  # a code without its last digit
+CODES: Final = 9 * LOWEST_START * 9
 # Draws before giving up: with half of all codes used, 20 misses in a row are one in a million.
 CODE_DRAWS: Final = 20
 
@@ -54,11 +61,12 @@ class Decision:
 async def approve(
     connection: AsyncConnection, request_id: uuid.UUID, now: datetime, starts_on: date | None
 ) -> Decision:
-    """Makes the code, and the paid days from the day the plan starts by itself."""
+    """Makes the code, and the paid days from the day the plan starts by itself. It works
+    with no proof, and after a rejection: the money in the bank is what counts."""
     request = await _locked(connection, request_id, now)
     if request.state in (RequestState.APPROVED, RequestState.ACTIVE):
         return await _nothing_new(connection, request)
-    _require(request, [RequestState.PROOF_SENT])
+    _require(request, UNPAID_STATES)
     today = now.astimezone(await person_zone(connection, request.user_id)).date()
     starts_by = today + STARTS_BY_ITSELF_AFTER
     await _keep_unused_code(connection, request, starts_by)
@@ -161,7 +169,8 @@ async def _keep_unused_code(
     """Draws codes until the unique constraint takes one: no code is given out twice, even
     to two people approved at the same moment."""
     for _ in range(CODE_DRAWS):
-        code = str(LOWEST_CODE + secrets.randbelow(CODES))
+        start, last = divmod(secrets.randbelow(CODES), 9)
+        code = f"{LOWEST_START + start}{last + 1}"
         try:
             async with connection.begin_nested():
                 await connection.execute(

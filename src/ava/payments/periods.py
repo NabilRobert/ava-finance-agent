@@ -40,14 +40,17 @@ def last_day_after(first_day: date, months: int) -> date:
 async def place_period(
     connection: AsyncConnection,
     request: PlanRequest,
-    earliest: date,
+    not_before: date | None,
     now: datetime,
     starts_on: date | None,
 ) -> None:
-    """Gives the request its paid days, from `earliest` or the day after the person's
-    current plan ends. Days it already had are replaced."""
+    """Gives the request its paid days: from today, or the day after the person's current
+    plan ends, and not before `not_before` (None: as soon as that). Days it already had are
+    replaced."""
     await _remove_period(connection, request)
-    first_day = max(earliest, await _next_free_day(connection, request.user_id, now, starts_on))
+    first_day = await _next_free_day(connection, request.user_id, now, starts_on)
+    if not_before is not None:
+        first_day = max(first_day, not_before)
     period_id = uuid.uuid4()
     await connection.execute(
         paid_periods.insert().values(
@@ -82,8 +85,8 @@ async def take_back_period(
     for each in later:  # all of them first, or one still to come would push the next one on
         await _remove_period(connection, each)
     for each in later:
-        waits_until = each.starts_by if each.state == RequestState.APPROVED else None
-        await place_period(connection, each, waits_until or today, now, starts_on)
+        not_before = each.starts_by if each.state == RequestState.APPROVED else None
+        await place_period(connection, each, not_before, now, starts_on)
 
 
 async def _remove_period(connection: AsyncConnection, request: PlanRequest) -> None:

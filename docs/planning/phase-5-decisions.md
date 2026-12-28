@@ -5501,7 +5501,8 @@ person transfers to one account and sends a photo of it, and the admin approves 
 - **After the days they have.** A payment made during a paid or a free month begins the day
   after it ends. In the grace it begins at once.
 - **Months are calendar months,** in the person's time zone, as the free month is.
-- **The code** has five digits, is drawn at random and is unique for good. It works for its
+- **The code** has five digits, is drawn at random and is unique for good. It never ends
+  in 0, so a chat can tell "PAKET 48213" from an entry like "paket 15000". It works for its
   own person only, and another person's code gets the same answer as a wrong one. Ten typed
   codes an hour are allowed.
 - **Batalkan** removes the days and moves later payments up, so no gap is left.

@@ -98,7 +98,22 @@ async def test_two_people_never_get_the_same_code(
         for payer in [await add_payer(databases) for _ in range(2)]:
             done = await decide(client, await _with_a_proof(client, payer), "approve")
             codes.append(done.json()["request"]["code"])
-    assert codes == ["10001", "10002"]
+    assert codes == ["10002", "10003"]
+
+
+@pytest.mark.parametrize(("drawn", "code"), [(0, "10001"), (8, "10009"), (80_999, "99999")])
+async def test_no_code_ends_in_a_zero_as_prices_do(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch, drawn: int, code: str
+) -> None:
+    def draw(limit: int) -> int:
+        assert drawn < limit == 81_000
+        return drawn
+
+    monkeypatch.setattr(decisions.secrets, "randbelow", draw)
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        done = await decide(client, await _with_a_proof(client, payer), "approve")
+    assert done.json()["request"]["code"] == code
 
 
 async def test_a_rejection_gives_the_reason_and_a_way_to_send_a_new_proof(
@@ -156,14 +171,43 @@ async def test_marking_a_payment_returned_leaves_the_plan_on(databases: Database
     assert (first["state"], await _periods(databases)) == ("approved", 1)
 
 
-@pytest.mark.parametrize("action", ["approve", "undo"])
-async def test_an_action_that_doesnt_fit_the_state_is_refused(
+async def test_a_payment_seen_in_the_bank_is_approved_without_a_proof(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = (await post_sign_up(client, payer)).json()["request_id"]
+        done = (await decide(client, request_id, "approve")).json()["request"]
+    assert (done["state"], len(done["code"])) == ("approved", 5)
+
+
+async def test_a_rejection_can_be_turned_into_an_approval(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        await decide(client, request_id, "reject", {"reason": REASON})
+        done = (await decide(client, request_id, "approve")).json()["request"]
+    assert (done["state"], done["reject_reason"]) == ("approved", None)
+
+
+@pytest.mark.parametrize("action", ["approve", "reject", "undo"])
+async def test_nothing_reopens_a_cancelled_request(databases: Databases, action: str) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = (await post_sign_up(client, payer)).json()["request_id"]
+        await client.delete(payer.path, headers=headers())
+        response = await decide(client, request_id, action, {"reason": REASON})
+    assert (response.status_code, response.json()["reason"]) == (409, "wrong_state")
+
+
+@pytest.mark.parametrize("action", ["reject", "undo"])
+async def test_an_action_with_nothing_to_act_on_is_refused(
     databases: Databases, action: str
 ) -> None:
     payer = await add_payer(databases)
     async with paying_ava(databases) as client:
         request_id = (await post_sign_up(client, payer)).json()["request_id"]
-        response = await decide(client, request_id, action)
+        response = await decide(client, request_id, action, {"reason": REASON})
     assert (response.status_code, response.json()["reason"]) == (409, "wrong_state")
 
 

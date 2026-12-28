@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 
 from ava.content.payment_tables import payment_proofs
 from ava.content.tables import attachments
+from ava.crypto import Sealed
 from ava.entries import receipt_room
 from ava.entries.file_store import FileStore
 from ava.metadata.tables import requests
@@ -193,6 +194,25 @@ async def test_a_disk_that_fails_leaves_no_row_and_no_file(
         response = await send_proof(client, payer)
     assert response.status_code == 503
     assert await request_states(databases, payer) == ["waiting_payment"]
+    assert (await _count(databases), _files(tmp_path)) == (0, [])
+
+
+async def test_a_failure_after_the_file_is_written_removes_the_file(
+    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write = FileStore.write
+
+    def write_then_fail(store: FileStore, file_id: uuid.UUID, sealed: Sealed) -> None:
+        write(store, file_id, sealed)
+        assert len(_files(tmp_path)) == 1
+        raise OSError("the disk went away")
+
+    payer = await add_payer(databases)
+    async with paying_ava(databases, files_dir=tmp_path) as client:
+        await post_sign_up(client, payer)
+        monkeypatch.setattr(FileStore, "write", write_then_fail)
+        response = await send_proof(client, payer)
+    assert response.status_code == 503
     assert (await _count(databases), _files(tmp_path)) == (0, [])
 
 

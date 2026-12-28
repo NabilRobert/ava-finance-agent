@@ -27,7 +27,8 @@ flowchart LR
    seals it with the person's own key, and moves the request to the admin's list.
 4. **Decision.** `payments/decisions.py: approve` draws a five-digit code and writes the
    paid days, starting three days on. `reject` keeps the reason the person reads, and they
-   may send a new proof.
+   may send a new proof. Approving works without a proof too: the money in the bank is what
+   counts.
 5. **On.** `payments/activation.py: activate` moves those days to today when the code
    arrives, or the web's button is pressed. If neither happens, the days simply begin.
 
@@ -35,9 +36,9 @@ flowchart LR
 
 | State | Means | Goes to |
 |---|---|---|
-| `waiting_payment` | signed up, no proof yet | `proof_sent`, `cancelled` |
+| `waiting_payment` | signed up, no proof yet | `proof_sent`, `approved`, `cancelled` |
 | `proof_sent` | waits for the admin | `approved`, `rejected`, `cancelled` |
-| `rejected` | the reason is shown; a new proof may come | `proof_sent`, `cancelled` |
+| `rejected` | the reason is shown; a new proof may come | `proof_sent`, `approved`, `cancelled` |
 | `approved` | has a code, starts by itself on `starts_by` | `active`, `undone` |
 | `active` | the paid days have begun, or follow the current plan | `undone` |
 | `cancelled`, `undone` | closed; signing up again opens a new request | |
@@ -60,7 +61,8 @@ A person has at most one request in the first four states. The database holds th
 ## Codes
 
 A code works for the person it was made for and nobody else. Someone else's code gets the
-same answer as a code that doesn't exist. Ten typed codes an hour are allowed; the button
+same answer as a code that doesn't exist. No code ends in 0, so "paket 15000" is always a
+parcel's price and never a code. Ten typed codes an hour are allowed; the button
 needs no code and has no limit. Codes come from `secrets`, and are never in a log.
 
 ## Proof files

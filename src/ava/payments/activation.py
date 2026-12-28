@@ -26,10 +26,9 @@ from ava.payments.requests import (
     take_turn,
 )
 from ava.payments.vocabulary import RequestState
-from ava.request.owners import person_zone
 
 # Codes a person may send in any hour. Theirs is on their page to copy, so a few tries are
-# plenty; there are 90,000 codes to guess from.
+# plenty; there are 81,000 codes to guess from.
 CODE_TRIES_PER_HOUR: Final = 10
 CODE_LIMIT: Final = HourlyLimit(CODE_TRIES_PER_HOUR, "plan code")
 
@@ -65,8 +64,7 @@ async def activate(
 async def _switch_on(
     connection: AsyncConnection, request: PlanRequest, now: datetime, starts_on: date | None
 ) -> Activation:
-    today = now.astimezone(await person_zone(connection, request.user_id)).date()
-    await place_period(connection, request, today, now, starts_on)
+    await place_period(connection, request, None, now, starts_on)
     await connection.execute(
         update(payment_requests)
         .where(payment_requests.c.request_id == request.request_id)

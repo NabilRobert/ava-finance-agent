@@ -29,7 +29,7 @@ async def _approved_code(client: httpx.AsyncClient, payer: Payer) -> str:
 
 
 def _other_than(code: str) -> str:
-    return "10000" if code != "10000" else "10001"
+    return "10001" if code != "10001" else "10002"
 
 
 @pytest.mark.parametrize("is_button", [True, False])
@@ -87,8 +87,9 @@ async def test_someone_elses_code_works_for_nobody_else_and_tells_nothing(
         from_stranger = (await send_code(client, stranger, code)).json()
         from_waiting = (await send_code(client, waiting, code)).json()
         from_owner = (await send_code(client, owner, code)).json()
+        once_used = (await send_code(client, stranger, code)).json()
     # The same words as for a code nobody has.
-    assert from_stranger == {"status": "no_code", "active_until": None}
+    assert from_stranger == once_used == {"status": "no_code", "active_until": None}
     assert from_waiting == {"status": "wrong_code", "active_until": None}
     assert from_owner["status"] == "active"
 
