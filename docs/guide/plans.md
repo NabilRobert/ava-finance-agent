@@ -6,7 +6,15 @@ the same on both, and entries always save.
 
 Plans begin on one day, `AVA_PLANS_START_ON`. Unset, or a day still to come, nothing
 changes for anyone: the old limits apply, and the plan routes answer 404. The tests check
-both cases for each limit.
+both cases for each limit. Blank, or only spaces, counts as unset; a mistyped date stops
+start-up (`src/ava/plans/start_date.py`).
+
+Once the day has passed, it never changes. To turn plans off, empty it; to turn them on
+again, put the same day back. A later day would give everyone a new free month on top of
+days already paid (bug 173), so any paid days that fell in the gap are given back by hand.
+
+Someone who buys Pribadi mid-month keeps the AI questions they asked on Gratis earlier that
+month: they count toward the 300. That's at most 3 a day, so it's left as it is.
 
 ## The numbers
 

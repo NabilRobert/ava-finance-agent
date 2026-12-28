@@ -521,6 +521,18 @@ The wording matches the web's "What is Yosan" block (`WhatYosanIs`) and `web/src
 Words it names: `ya`, `ubah`, `batal`, `topik baru`, `web`, `lapor`, `bantuan`,
 `hapus data`, `hubungkan`.
 
+## Plans
+
+Plans start on one day, `AVA_PLANS_START_ON=2027-01-15` in `.env`, read by Yosan's API and
+the web (docs/guide/plans.md). Empty, or missing, plans are off; a mistyped date stops both
+at start-up and says how to write it. Set it last, after the bank details were compared
+on the admin page's Pembayaran section.
+
+**Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
+again, put the same day back. A later day would hand everyone a new free month that
+swallows days already paid, so paid days that fell in the gap are given back by hand.
+Restart both after a change: `docker compose -f compose.prod.yaml up -d --no-deps ava web`.
+
 ## When something is wrong
 
 - **The web app says Yosan can't be reached:** `docker compose -f
