@@ -49,6 +49,7 @@ from bot.draft_edits import (
     saving_of,
 )
 from bot.people import DECLINED, BotContext, known_user
+from bot.plan_lines import photo_refused_line, refusal_of
 from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
@@ -61,21 +62,25 @@ async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     file_id = context.photos.pop(draft_id, None)
     if file_id is None:
         return layout.saved_card(entry, False, saving.lines)
-    if await _attach_photo(bot, context, user_id, entry, file_id):
+    attached = await _attach_photo(bot, context, user_id, entry, file_id)
+    if attached is not None and attached.is_success:
         return layout.saved_card(entry, True, saving.lines)
-    # Refused (the day's quota or the disk's floor, D68) or lost: the entry still counts.
-    return Text(layout.saved_card(entry, False, saving.lines), "\n\n", saving.lines.photo_not_kept)
+    # Refused (the day's quota or the disk's floor, D68; the plan's photos for the month,
+    # D129) or lost: the entry still counts.
+    refused = photo_refused_line(refusal_of(attached), saving.lines, saving.language)
+    said = refused or saving.lines.photo_not_kept
+    return Text(layout.saved_card(entry, False, saving.lines), "\n\n", said)
 
 
 async def _attach_photo(
     bot: Bot, context: BotContext, user_id: str, entry: JsonObject, file_id: str
-) -> bool:
-    """True once Yosan kept the photo."""
+) -> httpx.Response | None:
+    """Yosan's answer to the photo (refusals and failures come back as 4xx and 5xx), or
+    None when Telegram had no photo to download."""
     downloaded = await bot.download(file_id)
     if downloaded is None:
-        return False
-    response = await context.client.attach(user_id, entry, Upload(downloaded.read()))
-    return response.is_success  # refusals and failures come back as 4xx and 5xx
+        return None
+    return await context.client.attach(user_id, entry, Upload(downloaded.read()))
 
 
 async def on_save(

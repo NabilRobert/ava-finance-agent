@@ -78,7 +78,7 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
             _keep_for_rating(context, question, event)
             is_rateable = is_worth_rating(question.text, event, is_repeat)
         else:
-            return refusal_line(event.get("reason"), voice.bot)
+            return refusal_line(event, voice.bot, voice.language)
     written = as_whatsapp(answer_text("".join(pieces), voice.bot))
     if not written:
         return voice.bot.answer_failed

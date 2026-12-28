@@ -10,6 +10,7 @@ them sit the quick questions (D125): a tap asks one, answered in a new message.
 
 import time
 import uuid
+from collections.abc import Mapping
 from typing import Literal
 
 from aiogram.types import (
@@ -32,6 +33,7 @@ from bot.frozen import is_frozen_response
 from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.people import BotContext
+from bot.plan_lines import back_on_text
 
 EDIT_INTERVAL_SECONDS = 1.0
 Thumb = Literal["up", "down"]
@@ -88,8 +90,12 @@ def answer_buttons(
     return InlineKeyboardMarkup(inline_keyboard=[thumbs, quick])
 
 
-def refusal_line(reason: object, lines: Lines) -> str:
+def refusal_line(refusal: Mapping[str, object], lines: Lines, language: Language) -> str:
     """What the chat says when Ava refuses a question; WhatsApp says the same (D69)."""
+    reason = refusal.get("reason")
+    back_on = back_on_text(refusal, language)
+    if reason == "question_limit" and back_on is not None:
+        return lines.question_limit.format(day=back_on)
     refusals = {
         "awaiting_approval": lines.still_waiting,
         "frozen": lines.frozen,  # paused at their request (D102)
@@ -102,11 +108,13 @@ def refusal_line(reason: object, lines: Lines) -> str:
     return refusals.get(str(reason), lines.answer_failed)
 
 
-def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> Text:
+def _final_text(
+    streamed: _Streamed, event: dict[str, object], lines: Lines, language: Language
+) -> Text:
     if event.get("type") == "done":
         answer = answer_text("".join(streamed.pieces), lines)
         return answer if answer.as_kwargs()["text"] else Text(lines.answer_failed)
-    return Text(refusal_line(event.get("reason"), lines))
+    return Text(refusal_line(event, lines, language))
 
 
 async def stream_answer(
@@ -130,7 +138,7 @@ async def stream_answer(
             partial = answer_text("".join(streamed.pieces), lines, is_finished=False)
             await streamed.show(partial)
             continue
-        final = _final_text(streamed, event, lines)
+        final = _final_text(streamed, event, lines, language_of(who))
         if event.get("type") == "done" and event.get("request_id"):
             request_id = uuid.UUID(str(event["request_id"]))
             buttons = answer_buttons(request_id, language_of(who))

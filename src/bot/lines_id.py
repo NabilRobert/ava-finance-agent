@@ -98,6 +98,14 @@ ID = Lines(
         "Untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; "
         "catatanmu tetap tersimpan."
     ),
+    question_limit=(
+        "Pertanyaan yang bisa kujawab untukmu sudah habis untuk sekarang, bisa lagi mulai "
+        "{day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap kujawab."
+    ),
+    photo_limit=(
+        "Catatannya tersimpan, tapi jatah foto struk bulan ini sudah habis, jadi fotonya "
+        "tidak disimpan. Foto bisa lagi mulai {day}."
+    ),
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi nanti ya.",
     provider_resting="Yosan sedang istirahat sebentar dari pertanyaan. Coba lagi nanti ya.",
     answer_cut=(

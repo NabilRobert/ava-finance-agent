@@ -93,6 +93,14 @@ EN = Lines(
         "That's all the questions I can answer today. Ask me again tomorrow; "
         "your entries still save."
     ),
+    question_limit=(
+        "That's all the questions I can answer for you for now: they're back on {day}. "
+        "Your entries still save, and totals like “this month” still get an answer."
+    ),
+    photo_limit=(
+        "The entry is saved, but this month's receipt photos are used up, so its photo "
+        "wasn't kept. Photos are back on {day}."
+    ),
     answer_failed="Sorry, I couldn't answer that just now. Please try again later.",
     provider_resting="Yosan is taking a short break from questions. Please try again later.",
     answer_cut="…and more that doesn't fit in one message. Ask about a shorter time to see it all.",

@@ -121,4 +121,4 @@ def test_the_bot_says_questions_are_back_tomorrow() -> None:
     streamed = _Streamed.__new__(_Streamed)
     streamed.pieces = []
     refusal: dict[str, object] = {"type": "refused", "status": "refused", "reason": "daily_limit"}
-    assert _final_text(streamed, refusal, EN).as_kwargs()["text"] == EN.questions_tomorrow
+    assert _final_text(streamed, refusal, EN, "en").as_kwargs()["text"] == EN.questions_tomorrow
