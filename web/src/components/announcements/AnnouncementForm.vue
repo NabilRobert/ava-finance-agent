@@ -5,9 +5,7 @@
 // check fails: it shows every problem and opens the fold that has one. Batal leaves without
 // saving. The page sends what Save emits.
 import { computed, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import {
-  ANNOUNCEMENT_KINDS,
   bodyFrom,
   draftFrom,
   draftProblems,
@@ -15,13 +13,11 @@ import {
   isDraftValid,
   type Announcement,
   type AnnouncementBody,
-  type AnnouncementKind,
 } from '@/lib/announcements'
-import type { Option } from '@/lib/options'
 import FieldProblem from '../ui/FieldProblem.vue'
 import FoldToggle from '../ui/FoldToggle.vue'
-import SegmentedControl from '../ui/SegmentedControl.vue'
 import AnnouncementTextFields from './AnnouncementTextFields.vue'
+import KindPicker from './KindPicker.vue'
 
 // English and Japanese may be left out, so they fold; Indonesian is always open.
 const OPTIONAL_LANGS = ['en', 'ja'] as const
@@ -29,7 +25,6 @@ type OptionalLang = (typeof OPTIONAL_LANGS)[number]
 
 const props = defineProps<{ announcement: Announcement | null; busy: boolean }>() // null: a new one
 const emit = defineEmits<{ save: [body: AnnouncementBody]; cancel: [] }>()
-const { t } = useI18n()
 const foldIds: Record<OptionalLang, string> = { en: useId(), ja: useId() }
 
 const draft = ref(draftFrom(props.announcement))
@@ -44,9 +39,6 @@ function startFrom(announcement: Announcement | null): void {
 }
 watch(() => props.announcement, startFrom, { immediate: true })
 
-const kinds = computed<Option<AnnouncementKind>[]>(() =>
-  ANNOUNCEMENT_KINDS.map((value) => ({ value, label: t(`announcements.kinds.${value}`) })),
-)
 const problems = computed(() => draftProblems(draft.value))
 const isEndsAtProblemShown = computed(() => hasTriedSaving.value && problems.value.isEndsAtMissing)
 
@@ -64,16 +56,7 @@ function save(): void {
     <h2 class="m-0 text-xl">
       {{ $t(announcement ? 'announcements.form.headingEdit' : 'announcements.form.headingNew') }}
     </h2>
-    <div class="flex flex-col gap-2">
-      <SegmentedControl
-        v-model="draft.kind"
-        class="max-w-full"
-        :options="kinds"
-        :label="$t('announcements.form.kind')"
-        scrolls-on-phone
-      />
-      <p class="m-0 text-sm text-muted" data-test="kind-note">{{ $t(`announcements.kindNotes.${draft.kind}`) }}</p>
-    </div>
+    <KindPicker v-model="draft.kind" />
     <label v-if="draft.kind === 'maintenance'" class="flex flex-col gap-1.5 text-sm font-semibold">
       {{ $t('announcements.form.endsAt') }}
       <input

@@ -118,9 +118,17 @@ describe('the announcement form', () => {
     expect(form.get('[data-test=body-id-problem]').text()).toBe('At most 600 characters.')
   })
 
+  it('offers every kind at once, each saying where it goes', () => {
+    const form = mountForm()
+    const kinds = form.findAll('[data-test=kind-picker] label')
+    expect(kinds).toHaveLength(3)
+    expect(kinds[2]!.text()).toContain('Maintenance')
+    expect(kinds[1]!.text()).toContain('Telegram')
+  })
+
   it('asks for an end time before saving maintenance', async () => {
     const form = mountForm()
-    await form.findAll('[role=radio]')[2]!.trigger('click')
+    await form.get('[data-test=kind-maintenance] input').setValue(true)
     await form.get('[data-test=title-id]').setValue(ID_TEXT.title)
     await form.get('[data-test=body-id]').setValue(ID_TEXT.body)
     await form.get('form').trigger('submit')
