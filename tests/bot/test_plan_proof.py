@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from ava.content.tables import attachments
+from ava.payments import proofs
 from bot.lines_en import EN as BOT_EN
 from bot.plan_lines import PLAN_LINES
 
@@ -126,6 +127,15 @@ async def test_a_fourth_photo_is_said_not_to_be_kept(
         await talk.person.send_photo(PAID, f"p{number}")
     assert talk.seen()[-1] == EN.too_many_proofs
     assert await person.proofs() == 3
+
+
+async def test_past_the_days_room_a_proof_waits_for_tomorrow(
+    talk: Conversation, person: PayingPerson, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(proofs, "PROOF_BYTES_PER_DAY", 0)
+    await person.signs_up()
+    await talk.person.send_photo(PAID)
+    assert (talk.seen()[-1], await person.proofs()) == (EN.no_room_for_proofs, 0)
 
 
 async def test_a_new_proof_after_a_rejection_waits_to_be_checked(

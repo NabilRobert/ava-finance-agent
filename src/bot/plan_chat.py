@@ -216,6 +216,8 @@ async def send_proof(chat: PlanChat, upload: Upload) -> tuple[bool, list[str]]:
 def _proof_refused(chat: PlanChat, refused: Refused) -> str:
     if refused.reason == "too_many_files":
         return chat.lines.too_many_proofs
+    if refused.reason == "rate_limited":
+        return chat.lines.no_room_for_proofs
     if refused.reason == "frozen":
         return LINES[chat.language].frozen
     if refused.status_code == TOO_LARGE:

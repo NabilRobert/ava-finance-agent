@@ -18,6 +18,7 @@ from ava.content.account_tables import account_emails
 from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
+from ava.entries.receipt_room import BYTES_PER_MB
 from ava.payments.vocabulary import (
     OPEN_STATES,
     UNPAID_STATES,
@@ -29,6 +30,9 @@ from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PLANS, PlanName
 
 MAX_PROOFS_PER_TRY: Final = 3  # one transfer's photos; counted again after a rejection
+# Ten of the largest PDFs, so more than three full tries. A cancel or a rejection starts a
+# new try, so the limit per try alone would let one person fill the server's disk.
+PROOF_BYTES_PER_DAY: Final = 20 * BYTES_PER_MB
 
 
 @dataclass(frozen=True)

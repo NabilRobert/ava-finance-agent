@@ -80,6 +80,9 @@ admin's list, which can still be searched by one.
 
 ## Proof files
 
+- **Room:** three files per try, and 20 MB per person in any 24 hours over all their
+  requests. A cancel starts a new try, so without the second limit one person could fill
+  the disk. Past it the answer is `rate_limited`, and the chats say to try again tomorrow.
 - They live in `payment-proofs/` inside the files folder, so the nightly backup has them.
 - They aren't receipts: no receipt count, no export, no model.
 - The file is written just before its row commits. If the commit fails, the file is
@@ -104,7 +107,8 @@ Every app service reads the same `.env`, so `compose.prod.yaml` blanks the three
 - The price or the months sold: `plans/catalog.py`, and `MAX_MONTHS` in
   `content/payment_tables.py`.
 - When an approved plan starts by itself: `periods.py: WAIT_FOR_THE_CODE`.
-- How many proofs fit in one try: `requests.py: MAX_PROOFS_PER_TRY`.
+- How many proofs fit in one try: `requests.py: MAX_PROOFS_PER_TRY`. How much in a day:
+  `PROOF_BYTES_PER_DAY`, beside it.
 - How long proofs are kept: `proof_files.py: PROOF_RETENTION`.
 - What the admin's lists hold: `payments/admin_list.py`.
 - A new reason for a refusal: `payments/vocabulary.py: RequestProblem`, then its words on

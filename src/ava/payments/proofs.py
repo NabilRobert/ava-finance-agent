@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.payment_tables import payment_proofs, payment_requests
@@ -20,13 +20,19 @@ from ava.crypto import derived_key, owner_data_key, seal
 from ava.database.owner_scope import scope_to
 from ava.entries.file_store import FileStore
 from ava.entries.files import WEBP, CheckedFile, check_file, shrink_image
-from ava.entries.receipt_room import check_disk
+from ava.entries.receipt_room import QUOTA_WINDOW, check_disk
 from ava.entries.receipts import open_damaged_or_not
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import OwnerKind
-from ava.payments.requests import MAX_PROOFS_PER_TRY, PlanRequest, reread, unpaid_request
+from ava.metadata.vocabulary import OwnerKind, RefusalReason
+from ava.payments.requests import (
+    MAX_PROOFS_PER_TRY,
+    PROOF_BYTES_PER_DAY,
+    PlanRequest,
+    reread,
+    unpaid_request,
+)
 from ava.payments.vocabulary import PlanRequestError, RequestProblem, RequestState
-from ava.request.gates import Admission, check_people, not_pending
+from ava.request.gates import Admission, RefusedError, check_people, not_pending
 
 SENT_HASH_KEY: Final = b"ava payment proofs"
 
@@ -105,6 +111,7 @@ async def _keep(
     proof_id, sent, sent_hash = proof
     check_disk(keeper.files)
     checked = await _checked_and_shrunk(sent)
+    await _check_room(connection, request.user_id, len(checked.content), now)
     owner = Owner(kind=OwnerKind.USER, owner_id=request.user_id)
     data_key = await owner_data_key(connection, keeper.master_key, owner)
     sealed = seal(data_key, checked.content, proof_id.bytes)
@@ -124,6 +131,23 @@ async def _keep(
         .values(state=RequestState.PROOF_SENT, reject_reason=None, whatsapp_notice_due_at=None)
     )
     await asyncio.to_thread(keeper.files.write, proof_id, sealed)
+
+
+async def _check_room(
+    connection: AsyncConnection, user_id: uuid.UUID, incoming_bytes: int, now: datetime
+) -> None:
+    """Refuses a proof past the person's room for the last 24 hours, over all their requests,
+    cancelled ones too. Two at once can't both pass: `unpaid_request` took their turn."""
+    kept = await connection.scalar(
+        select(func.coalesce(func.sum(payment_proofs.c.size_bytes), 0))
+        .join(payment_requests, payment_requests.c.request_id == payment_proofs.c.request_id)
+        .where(
+            payment_requests.c.user_id == user_id,
+            payment_proofs.c.created_at >= now - QUOTA_WINDOW,
+        )
+    )
+    if (kept or 0) + incoming_bytes > PROOF_BYTES_PER_DAY:
+        raise RefusedError(RefusalReason.RATE_LIMITED)
 
 
 async def _checked_and_shrunk(sent: bytes) -> CheckedFile:

@@ -36,6 +36,7 @@ class PlanLines:
     question_gone: str
     send_photo: str
     too_many_proofs: str
+    no_room_for_proofs: str  # past the day's room for proofs
     proof_unusable: str  # {web}
     proof_too_large: str
     proof_failed: str  # {web}
@@ -84,6 +85,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         send_photo="Terima kasih! Sekarang kirim foto bukti transfernya ke sini.",
         too_many_proofs="Sudah ada 3 bukti untuk pembayaran ini, jadi yang ini tidak disimpan. "
         "Buktimu tetap akan dicek.",
+        no_room_for_proofs="Bukti yang kamu kirim hari ini sudah terlalu banyak, jadi yang ini "
+        "tidak disimpan. Coba lagi besok.",
         proof_unusable="Berkas ini tidak bisa dibaca. Kirim sebagai foto, atau unggah di "
         "halaman Paket di web ({web}).",
         proof_too_large="Berkas ini terlalu besar. Kirim tangkapan layarnya sebagai foto.",
@@ -134,6 +137,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         send_photo="Thank you! Now send a photo of the transfer's proof here.",
         too_many_proofs="There are already 3 proofs for this payment, so this one wasn't kept. "
         "Yours will still be checked.",
+        no_room_for_proofs="You've sent too many proofs today, so this one wasn't kept. "
+        "Try again tomorrow.",
         proof_unusable="This file can't be read. Send it as a photo, or upload it on the web's "
         "Plan page ({web}).",
         proof_too_large="This file is too large. Send a screenshot of it as a photo.",
@@ -187,6 +192,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         send_photo="ありがとうございます！振込の証明の写真をここに送ってください。",
         too_many_proofs="このお支払いの証明はすでに3枚あるため、これは保存しませんでした。"
         "送っていただいた証明は確認します。",
+        no_room_for_proofs="今日は送られた証明が多すぎるため、これは保存しませんでした。"
+        "明日もう一度お試しください。",
         proof_unusable="このファイルは読めません。写真として送るか、"
         "ウェブのプランのページからアップロードしてください（{web}）。",
         proof_too_large="このファイルは大きすぎます。スクリーンショットを写真として送ってください。",
