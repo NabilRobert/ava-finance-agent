@@ -55,6 +55,9 @@ EN = Lines(
         "To use it with this account, connect it first with the button below."
     ),
     already_member="You've already asked to join that business, or you're in it.",
+    invites_off=(
+        "That business can't take new people yet. Your own entries and questions work as usual."
+    ),
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."
     ),

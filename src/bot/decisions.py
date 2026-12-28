@@ -95,7 +95,11 @@ async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, 
     joined = await context.client.join(person.user_id, token, who.full_name, who.username)
     if joined.get("is_new"):
         await _tell_owner(bot, joined, who, person.user_id)
-    join_replies = {"requested": lines.join_requested, "already_member": lines.already_member}
+    join_replies = {
+        "requested": lines.join_requested,
+        "already_member": lines.already_member,
+        "invites_off": lines.invites_off,  # a business made since plans started (D131)
+    }
     return join_replies.get(str(joined.get("status")), lines.invite_invalid)
 
 

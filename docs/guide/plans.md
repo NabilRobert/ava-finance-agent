@@ -79,7 +79,10 @@ date next month, or to the end of a shorter month (31 January gives 28 February)
 
 A business made before the start keeps its old limits, and use there counts toward
 nobody's plan. In one made later, the asker's own plan applies, and it can't invite people
-while Usaha is hidden (`invites_off`, D131). Deleting a business gives none of its use back.
+while Usaha is hidden (`invites_off`, D131): no new link, and an older link can't be used
+to join (`src/ava/plans/invites.py`). The business list says `invites_open`, so the web
+hides the invite button; Telegram, where links are opened, says the business can't take
+new people yet. Deleting a business gives none of its use back.
 
 ## Where to change things
 

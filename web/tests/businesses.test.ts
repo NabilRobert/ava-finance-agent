@@ -16,6 +16,7 @@ const WARUNG: Business = {
   role: 'owner',
   business_status: 'approved',
   membership_status: 'approved',
+  invites_open: true,
 }
 const KEDAI: Business = { ...WARUNG, business_id: 'b2', name: 'Kedai Teh', business_status: 'pending' }
 
@@ -123,5 +124,15 @@ describe('an invite in a business made after plans started (D131)', () => {
     await flushPromises()
     const [problem] = shown.emitted('problem')?.[0] ?? []
     expect(problem).toContain('isn’t open for this business yet')
+  })
+
+  it('offers no invite button at all', async () => {
+    const page = await pageFor(false, [{ ...WARUNG, invites_open: false }])
+    expect(page.find('[data-test=invite-make]').exists()).toBe(false)
+  })
+
+  it('is offered while the business can still invite', async () => {
+    const page = await pageFor(false, [WARUNG])
+    expect(page.find('[data-test=invite-make]').exists()).toBe(true)
   })
 })

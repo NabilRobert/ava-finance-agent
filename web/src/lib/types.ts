@@ -191,6 +191,7 @@ export interface Business {
   role: 'owner' | 'member'
   business_status: ApprovalStatus
   membership_status: ApprovalStatus
+  invites_open: boolean // false in a business made since plans started (D131)
 }
 
 export interface WaitingBusiness {

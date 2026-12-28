@@ -53,3 +53,48 @@ async def test_with_plans_unset_a_new_business_invites(databases: Databases) -> 
 async def test_with_plans_starting_later_a_new_business_invites(databases: Databases) -> None:
     later = TODAY + timedelta(days=30)
     assert (await _invite_in_a_new_business(databases, later)).status_code == 200
+
+
+async def _join_with_a_link_made_while_plans_were_off(
+    databases: Databases, starts_on: date | None
+) -> httpx.Response:
+    """A link made before the start day was set (the deploy's own day), used once it is."""
+    made = await _invite_in_a_new_business(databases, None)
+    joiner = await add_person(databases.app)
+    services = replace(services_with(failing_model()), plans_start_on=starts_on)
+    body = {"user_id": str(joiner), "token": made.json()["token"], "display_name": "Sari"}
+    async with ava_client(databases.app, services) as client:
+        return await client.post("/v1/businesses/join", json=body, headers=headers())
+
+
+async def test_an_older_link_into_a_newer_business_lets_nobody_join(databases: Databases) -> None:
+    refused = await _join_with_a_link_made_while_plans_were_off(databases, STARTED)
+    assert (refused.status_code, refused.json()["status"]) == (403, "invites_off")
+
+
+async def test_with_plans_unset_the_same_link_still_lets_people_join(
+    databases: Databases,
+) -> None:
+    joined = await _join_with_a_link_made_while_plans_were_off(databases, None)
+    assert (joined.status_code, joined.json()["status"]) == (200, "requested")
+
+
+async def _invites_open(databases: Databases, starts_on: date | None) -> bool:
+    """What the business list says of a business made today."""
+    owner = await add_person(databases.app)
+    services = replace(services_with(failing_model()), plans_start_on=starts_on)
+    async with ava_client(databases.app, services) as client:
+        body = {"user_id": str(owner), "name": "Warung Test"}
+        await client.post("/v1/businesses", json=body, headers=admin_headers())
+        listed = await client.get(
+            "/v1/businesses", params={"user_id": str(owner)}, headers=headers()
+        )
+    [business] = listed.json()["businesses"]
+    return business["invites_open"]
+
+
+async def test_the_business_list_says_a_newer_business_cannot_invite(
+    databases: Databases,
+) -> None:
+    assert await _invites_open(databases, STARTED) is False
+    assert await _invites_open(databases, None) is True

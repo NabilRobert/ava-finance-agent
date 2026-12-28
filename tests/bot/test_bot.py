@@ -221,6 +221,18 @@ async def test_a_broken_invite_link_is_explained(talk: Conversation) -> None:
     assert talk.seen()[-1] == EN.invite_invalid
 
 
+async def test_an_invite_into_a_business_made_after_plans_started_says_it_is_not_open(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """The link was made before the start day was set (D131): joining is refused, in words
+    that name no price and no plan."""
+    async with talk_to_bot(databases, tmp_path, is_paying=True) as talk:
+        await _approved(talk)
+        token = await _invite_token(databases)
+        await talk.person.say(f"/start join_{token}")
+        assert talk.seen()[-1] == EN.invites_off
+
+
 def test_the_bot_holds_no_model_or_database_keys() -> None:
     assert set(BotSettings.model_fields) == {
         "telegram_bot_token",

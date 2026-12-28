@@ -50,7 +50,7 @@ class AgreementJson(TypedDict):
 class JoinJson(TypedDict):
     """What came of opening an invite link."""
 
-    status: Literal["requested", "already_member", "invalid_invite", "unknown_user"]
+    status: Literal["requested", "already_member", "invalid_invite", "unknown_user", "invites_off"]
     is_new: bool  # a request was made just now: the moment to tell the owner
     business_id: str | None  # set with a new request, for the owner's notice
     business_name: str | None

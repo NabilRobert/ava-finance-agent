@@ -60,6 +60,10 @@ ID = Lines(
     ),
     whatsapp_connect_first_web="Supaya memakai akun ini, hubungkan dulu dengan tombol di bawah.",
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
+    invites_off=(
+        "Usaha itu belum bisa menerima anggota baru. Catatan dan pertanyaanmu sendiri tetap "
+        "jalan seperti biasa."
+    ),
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",
     sensitive=(
         "Itu seperti nomor kartu atau rekening, jadi tidak ada yang kusimpan. "

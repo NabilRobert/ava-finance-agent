@@ -71,6 +71,8 @@ class BusinessResponse(ResponseModel):
     role: str  # owner or member
     business_status: str  # pending, approved or declined: the admin's decision
     membership_status: str  # pending, approved or declined: the owner's decision
+    # Whether the owner can invite people: false in a business made since plans started (D131).
+    invites_open: bool
 
 
 class BusinessesResponse(ResponseModel):
@@ -89,7 +91,7 @@ class JoinResponse(ResponseModel):
     """What came of opening an invite link; the HTTP status says it too (404 for the last
     two)."""
 
-    status: Literal["requested", "already_member", "invalid_invite", "unknown_user"]
+    status: Literal["requested", "already_member", "invalid_invite", "unknown_user", "invites_off"]
     is_new: bool  # a request was made just now: the moment to tell the owner
     business_id: str | None  # set with a new request, for the owner's notice
     business_name: str | None

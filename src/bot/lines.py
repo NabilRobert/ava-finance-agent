@@ -43,6 +43,7 @@ class Lines:
     whatsapp_connect_first_web: str  # not connected yet: the button under /web
     join_requested: str
     already_member: str
+    invites_off: str  # the link's business was made since plans started (D131)
     invite_invalid: str
     sensitive: str
     foreign_currency: str
