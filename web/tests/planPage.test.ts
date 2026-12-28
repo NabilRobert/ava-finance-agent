@@ -264,9 +264,15 @@ describe('extending a plan that still runs', () => {
     return { page, signUp }
   }
 
-  it('says Perpanjang and asks first, with until when it runs and the new days', async () => {
+  it('says Perpanjang under Pilihan paket, with no sign-up card in the other column', async () => {
+    const page = await pageWith(PAID, EXTENDING)
+    expect(page.get('[data-test=plan-compare] [data-test=plan-sign-up] h3').text()).toBe('Extend Pribadi')
+    expect(page.get('[data-test=plan-sign-up-button]').text()).toBe('Extend')
+    expect(page.find('[data-test=plan-step-choose]').exists()).toBe(false)
+  })
+
+  it('asks first, with until when it runs and the new days', async () => {
     const { page, signUp } = await pressExtend(PAID)
-    expect(page.get('[data-test=plan-sign-up] h2').text()).toBe('Extend Pribadi')
     expect(page.text()).toContain('Your plan is still active until 3 Feb 2027. Are you sure you want to extend it?')
     expect(page.get('[data-test=plan-extend-days]').text()).toBe(
       'The extra 3 months start 4 Feb 2027 and run until 3 May 2027.',

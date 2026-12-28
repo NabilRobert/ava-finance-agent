@@ -51,7 +51,8 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
 // opens nothing.
 async function extendByThreeMonths(page: Page): Promise<void> {
   await page.goto('/plan')
-  await expect(page.getByTestId('plan-sign-up').locator('h2')).toHaveText(say('plan.choose.extend.title'))
+  const signUp = page.getByTestId('plan-compare').getByTestId('plan-sign-up')
+  await expect(signUp.locator('h3')).toHaveText(say('plan.choose.extend.title'))
   await page.getByTestId('plan-length-3').click()
   await page.getByTestId('plan-sign-up-button').click()
   const question = page.getByTestId('confirm-box')

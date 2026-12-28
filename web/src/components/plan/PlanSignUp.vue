@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Signing up for Pribadi (D135): Ava's lengths (1 bulan, 3 bulan, 6 bulan, 1 tahun) to tap,
-// each with its price, the first chosen, and one button. Ava fixes the amount when the request
+// Signing up for Pribadi (D135), under Pilihan paket's two plans (PlanCompare's `offer`), not
+// in a column of its own: Ava's lengths (1 bulan, 3 bulan, 6 bulan, 1 tahun) to tap, each
+// with its price, the first chosen, and one button. Ava fixes the amount when the request
 // is made; the page shows Ava's figures and does no sums. Someone whose plan still runs (paid,
 // or the free month) extends instead: the title and button say Perpanjang, and pressing it
 // asks first, with until when the plan runs and the days the new length would give. Nothing
@@ -68,9 +69,9 @@ function confirmed(): void {
     data-test="plan-sign-up"
     @submit.prevent="submitted"
   >
-    <h2 class="m-0 text-xl">{{ $t(`plan.choose.${words}.title`) }}</h2>
+    <h3 class="m-0 text-xl">{{ $t(`plan.choose.${words}.title`) }}</h3>
     <LengthPicker v-model="months" :choices="choices" />
-    <p v-if="chosen" class="m-0 flex items-baseline justify-between gap-3">
+    <p v-if="chosen" class="m-0 flex flex-wrap items-baseline justify-between gap-x-3">
       <span class="text-sm text-muted">{{ $t('plan.choose.total') }}</span>
       <span class="plain-figure text-2xl" data-test="plan-total">{{
         formatMoney(chosen.amount_minor, chosen.currency)

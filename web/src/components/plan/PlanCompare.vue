@@ -3,7 +3,9 @@
 // questions in their window (and Pribadi's daily cap inside its month), and receipt photos.
 // Recording and quick questions have no limit on either, and charts, assets and the Google
 // Sheet come with both. The person's own plan is marked. On a phone the two sit side by side
-// too, as two narrow columns, so the difference reads at a glance.
+// too, as two narrow columns, so the difference reads at a glance. The `offer` slot sits right
+// under the two, full width: the page puts Pribadi's lengths and its button there, as a
+// column of a plan card is too narrow for them and the question before extending.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
@@ -73,5 +75,6 @@ const columns = computed(() =>
         </dl>
       </article>
     </div>
+    <slot name="offer" />
   </section>
 </template>

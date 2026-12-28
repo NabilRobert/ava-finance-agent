@@ -27,8 +27,11 @@ flowchart LR
    frozen first, then the open request's state, then no email, then paying not
    available, else the sign-up. `PlanRequestStep.vue` shows that step and its one next
    action.
-4. **Signing up.** `LengthPicker.vue` offers Ava's `choices` from the request view (1 bulan,
-   3 bulan, 6 bulan, 1 tahun) to tap, each with its price; 1 bulan is chosen first. The web
+4. **Signing up.** Right under Pilihan paket's two plans (`PlanCompare.vue`'s `offer` slot,
+   filled by `PlanPage.vue`), not in a card of its own beside them: a plan's column is too
+   narrow for the lengths and the question. `LengthPicker.vue` offers Ava's `choices` from the
+   request view (1 bulan, 3 bulan, 6 bulan, 1 tahun) to tap, each with its price; 1 bulan is
+   chosen first. The web
    keeps no list, price or date sum of its own, and `web/src/lib/plan.ts: lengthText` writes
    12 months as "1 tahun" everywhere, the admin's card included. Someone whose plan still
    runs (paid, or the free month) extends: `PlanSignUp.vue` says Perpanjang and asks first

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The Paket page's request card (D135): one step at a time, each with one clear next action and
 // a way back. No email: add one here (EmailChange), then sign up. Paying not available: say so.
-// Choose: months and Daftar. Waiting for payment: the steps, where to pay, the proof upload,
+// Choose: nothing here, as the lengths and Daftar sit under Pilihan paket (PlanSignUp, which
+// the page puts there). Waiting for payment: the steps, where to pay, the proof upload,
 // and cancel. Proof sent: "1-2 hari kerja", another proof, cancel. Rejected: the reason and a
 // new proof. Approved: the code (PlanCodeCard). Frozen: look and cancel only. The page reads
 // Ava again after each action and hands the step back down.
@@ -9,7 +10,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { lengthText, type LengthChoice, type PayTo, type PlanRequest, type PlanStep, type PlanToday } from '@/lib/plan'
+import { lengthText, type PayTo, type PlanRequest, type PlanStep, type PlanToday } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import NoteBox from '../ui/NoteBox.vue'
 import StepList from '../ui/StepList.vue'
@@ -17,11 +18,9 @@ import PayToCard from './PayToCard.vue'
 import PlanCancel from './PlanCancel.vue'
 import PlanCodeCard from './PlanCodeCard.vue'
 import PlanNeedsEmail from './PlanNeedsEmail.vue'
-import PlanSignUp from './PlanSignUp.vue'
 import ProofUpload from './ProofUpload.vue'
 
 export interface StepProblems {
-  signUp: string
   proof: string
   activate: string
   cancel: string
@@ -31,7 +30,6 @@ const props = defineProps<{
   step: PlanStep
   request: PlanRequest | null
   payTo: PayTo | null
-  choices: LengthChoice[] // Ava's lengths for a sign-up
   today: PlanToday
   busy: boolean
   problems: StepProblems
@@ -42,7 +40,6 @@ const props = defineProps<{
   isPhone: boolean
 }>()
 defineEmits<{
-  'sign-up': [months: number]
   send: [file: File]
   retry: []
   activate: []
@@ -92,15 +89,11 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
 
 <template>
   <PlanNeedsEmail v-if="step === 'needs_email'" :site-key="siteKey" @saved="$emit('email-saved')" />
-  <PlanSignUp
-    v-else-if="step === 'choose' && choices.length"
-    :choices="choices"
-    :today="today"
-    :busy="busy"
-    :problem="problems.signUp"
-    @sign-up="(months) => $emit('sign-up', months)"
-  />
-  <section v-else class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6" :data-test="`plan-step-${step}`">
+  <section
+    v-else-if="step !== 'choose'"
+    class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"
+    :data-test="`plan-step-${step}`"
+  >
     <h2 v-if="heading" class="m-0 text-xl">{{ heading }}</h2>
     <NoteBox v-if="step === 'frozen'" kind="lock" :text="$t('plan.frozen')" />
     <p v-else-if="step === 'cannot_pay'" class="m-0 text-[15px]">{{ $t('plan.cannotPay.note') }}</p>
