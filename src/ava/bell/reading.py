@@ -19,10 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.bell.announcement_rows import AnnouncementTexts, texts_from
 from ava.bell.deliveries import is_live
 from ava.bell.kinds import NoticeKind, NoticeValue
-from ava.bell.payers import Payer, payers_of
+from ava.bell.payers import payers_of
 from ava.bell.vocabulary import AnnouncementKind
 from ava.content.bell_tables import announcements, bell_marks, person_notices
 from ava.content.tables import users
+from ava.payments.payer_names import ShownPayer
 
 BELL_ITEMS: Final = 30  # a panel's worth; older ones stay until the purge (retention.py)
 
@@ -36,7 +37,7 @@ class BellNotice:
     values: dict[str, NoticeValue]
     created_at: datetime
     is_read: bool
-    payer: Payer | None  # who sent the proof, for PROOF_WAITING only; None otherwise or gone
+    payer: ShownPayer | None  # who sent the proof, for PROOF_WAITING only; None otherwise or gone
 
 
 @dataclass(frozen=True)
@@ -80,8 +81,8 @@ def values_from(stored: object) -> dict[str, NoticeValue]:
 
 
 def _payer(
-    kind: NoticeKind, values: dict[str, NoticeValue], payers: dict[str, Payer]
-) -> Payer | None:
+    kind: NoticeKind, values: dict[str, NoticeValue], payers: dict[str, ShownPayer]
+) -> ShownPayer | None:
     if kind != NoticeKind.PROOF_WAITING:
         return None
     return payers.get(str(values.get("request_id")))

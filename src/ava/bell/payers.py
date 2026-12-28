@@ -1,34 +1,24 @@
 """Who sent the proof an admin's notice is about, looked up when the bell is shown (D141).
 
 The notice stores only the request's id, never a name: the name follows the Pembayaran
-list's rule at the time it's read (payments/admin_list.py), so it shows only for someone
-whose accepted agreement lets the admin see it (D48), and nobody who asked to be deleted.
+list's rule at the time it's read (payments/payer_names.py: shown_payer), so it shows only
+for someone whose accepted agreement lets the admin see it (D48), and nobody who asked to be
+deleted.
 """
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.activity.overview import TAG_LENGTH
-from ava.agreement import NAMES_SHOWN_FROM_VERSION
 from ava.bell.kinds import NoticeValue
 from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
 from ava.payments.admin_filters import NEWEST_VERSION
+from ava.payments.payer_names import ShownPayer, shown_payer
 from ava.request.gates import not_pending
-
-
-@dataclass(frozen=True)
-class Payer:
-    """The person behind a request, as the admin may see them."""
-
-    tag: str  # the short tag Proses Yosan shows
-    display_name: str | None  # None when their agreement hides it, or they have none
-    username: str | None  # None when hidden, or their Telegram has no @name
 
 
 def _request_ids(values: Sequence[dict[str, NoticeValue]]) -> list[uuid.UUID]:
@@ -46,7 +36,7 @@ def _request_ids(values: Sequence[dict[str, NoticeValue]]) -> list[uuid.UUID]:
 
 async def payers_of(
     connection: AsyncConnection, values: Sequence[dict[str, NoticeValue]]
-) -> dict[str, Payer]:
+) -> dict[str, ShownPayer]:
     """The payer of each request named in `values`, by the request id as text. A request
     that's gone, or whose person is being deleted, is left out."""
     request_ids = _request_ids(values)
@@ -66,12 +56,8 @@ async def payers_of(
             not_pending(OwnerKind.USER, payment_requests.c.user_id),
         )
     )
-    payers: dict[str, Payer] = {}
+    payers: dict[str, ShownPayer] = {}
     for row in rows.all():
-        is_named = row.agreement_version >= NAMES_SHOWN_FROM_VERSION
-        payers[str(row.request_id)] = Payer(
-            tag=row.user_id.hex[:TAG_LENGTH],
-            display_name=row.display_name if is_named else None,
-            username=row.username if is_named else None,
-        )
+        shown = shown_payer(row.user_id, row.display_name, row.username, row.agreement_version)
+        payers[str(row.request_id)] = shown
     return payers

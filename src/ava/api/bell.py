@@ -20,9 +20,9 @@ from pydantic import AwareDatetime, BaseModel
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.bell.announcement_rows import AnnouncementText, AnnouncementTexts
 from ava.bell.kinds import NoticeKind, NoticeValue
-from ava.bell.payers import Payer
 from ava.bell.reading import BellAnnouncement, BellNotice, bell_of, mark_seen
 from ava.bell.vocabulary import AnnouncementKind
+from ava.payments.payer_names import ShownPayer
 from ava.request.gates import Admission
 
 router = APIRouter(prefix="/v1/people/{user_id}/bell")
@@ -83,7 +83,7 @@ class SeenBody(BaseModel):
     up_to: AwareDatetime
 
 
-def _payer_shown(payer: Payer | None) -> BellPayerResponse | None:
+def _payer_shown(payer: ShownPayer | None) -> BellPayerResponse | None:
     if payer is None:
         return None
     return BellPayerResponse(
