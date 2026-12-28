@@ -202,4 +202,14 @@ describe('a table wider than the answer card', () => {
     const page = mount(AnswerBody, { props: { answer: TABLE, isDone: true } })
     expect(page.find('[data-test=answer-table-fade]').exists()).toBe(false)
   })
+
+  // A 390px phone gives the table 271px; at full size Entry · Date · Amount needs 332, which
+  // hid the amounts under the fade. Measured in a browser: these two classes make it fit.
+  it('fits Entry, Date and Amount on a phone: smaller text, and a name that wraps narrower', () => {
+    const page = mount(AnswerBody, { props: { answer: TABLE, isDone: true } })
+    expect(page.get('[data-test=answer-table]').classes()).toContain('max-sm:text-[15px]')
+    const name = page.get('[data-test=answer-table] tbody td')
+    expect(name.classes()).toEqual(expect.arrayContaining(['min-w-20', 'sm:min-w-36']))
+    expect(name.classes()).not.toContain('min-w-36')
+  })
 })

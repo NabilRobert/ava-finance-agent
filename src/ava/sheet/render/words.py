@@ -70,7 +70,7 @@ WORDS: Final = {
         summary_title="Ringkasan Kekayaan Bersih",
         updated="Diperbarui oleh Yosan: {when}",
         stopped="Yosan berhenti memperbarui sheet ini pada {day} {month} {year}",
-        how_to_change="Ubah aset lewat Telegram atau web.",
+        how_to_change="Ubah aset lewat Telegram, WhatsApp atau web.",
         headers=(
             "JENIS",
             "NAMA",
@@ -125,7 +125,7 @@ WORDS: Final = {
         summary_title="Net Worth Summary",
         updated="Updated by Yosan: {when}",
         stopped="Yosan stopped updating this sheet on {day} {month} {year}",
-        how_to_change="Change your assets on Telegram or the web.",
+        how_to_change="Change your assets on Telegram, WhatsApp or the web.",
         headers=(
             "KIND",
             "NAME",
@@ -180,7 +180,7 @@ WORDS: Final = {
         summary_title="純資産の概要",
         updated="Yosanが更新: {when}",
         stopped="Yosanは{year}年{month}月{day}日にこのシートの更新を停止しました",
-        how_to_change="資産の変更はTelegramかウェブで。",
+        how_to_change="資産の変更はTelegram、WhatsApp、ウェブで。",
         headers=(
             "種類",
             "名前",

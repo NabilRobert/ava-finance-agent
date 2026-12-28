@@ -4,6 +4,7 @@ masks, a colour on every written cell, and a payload that stays small. All data 
 
 import json
 import re
+import unicodedata
 from collections.abc import Iterator
 from datetime import date
 
@@ -14,7 +15,9 @@ from ava.holdings.worth import Holding
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.google_json import JsonValue, Request
 from ava.sheet.render import TEMPLATE_ROWS, render_update
-from ava.sheet.render.holding_rows import FIRST_ROW
+from ava.sheet.render.holding_rows import FIRST_ROW, PIXELS_PER_CHARACTER
+from ava.sheet.render.page import TITLE_COLUMN
+from ava.sheet.render.summary import COLUMN_CHARACTERS
 
 from ...support.sheet_json import (
     CellValue,
@@ -229,3 +232,47 @@ def test_rows_past_the_templates_grid_grow_it_before_anything_is_written() -> No
 def test_rows_that_fit_still_set_the_templates_grid_so_a_shrunk_one_is_put_back() -> None:
     _, row_count = _row_count_change(_render())
     assert row_count == TEMPLATE_ROWS
+
+
+NOTE_ROW = 2  # row 3: the title, the update time, then how to change assets
+WEB_WORDS = {SheetLanguage.ID: "web", SheetLanguage.EN: "web", SheetLanguage.JA: "ウェブ"}
+
+
+def _summary_cells(language: SheetLanguage) -> dict[tuple[int, int], CellValue]:
+    return {
+        (row, column): value
+        for tab, row, column, value in _values(_render(language))
+        if tab == SUMMARY_TAB
+    }
+
+
+def _note(cells: dict[tuple[int, int], CellValue]) -> str:
+    note = cells[(NOTE_ROW, TITLE_COLUMN)].get("stringValue")
+    assert note is not None, "the note is written as text"
+    return note
+
+
+@pytest.mark.parametrize("language", list(SheetLanguage))
+def test_the_summary_says_assets_change_on_telegram_whatsapp_or_the_web(
+    language: SheetLanguage,
+) -> None:
+    """Bug 159: since 1.2 WhatsApp changes assets too, as the Catatan tab already says."""
+    note = _note(_summary_cells(language))
+    assert all(chat in note for chat in ("Telegram", "WhatsApp", WEB_WORDS[language]))
+
+
+def _width_in_characters(text: str) -> int:
+    """Arial 10's average characters; a full-width character (Japanese) counts as two."""
+    return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1 for c in text)
+
+
+@pytest.mark.parametrize("language", list(SheetLanguage))
+def test_the_summary_note_fits_the_empty_cells_to_its_right(language: SheetLanguage) -> None:
+    """The note doesn't wrap, so it runs on over the cells beside it while they're empty.
+    It's in 9-point type, narrower than the 10-point average the widths are measured in."""
+    cells = _summary_cells(language)
+    note = _note(cells)
+    beside = [column for row, column in cells if row <= NOTE_ROW and column > TITLE_COLUMN]
+    visible = COLUMN_CHARACTERS[TITLE_COLUMN:]
+    assert beside == []
+    assert _width_in_characters(note) * PIXELS_PER_CHARACTER <= sum(visible) * PIXELS_PER_CHARACTER

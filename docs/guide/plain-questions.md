@@ -24,6 +24,27 @@ or the month's spending cap is reached.
   "sisa", "per kategori"), listed in **bantuan**. On the web, they are the chips after an
   answer.
 
+## Before Ask: a question with a number
+
+Every chat sends a message to the entry reader first, and asks only when it finds no
+entry. A number in a plain question ("**3** pengeluaran terbesar bulan ini",
+"pengeluaran desember **2025**") used to look like an amount: Yosan offered Rp3 or
+Rp3.000, or drafted Rp2.025 (bug 158). Now `ava/entries/drafts.py: _entry_unless_question`
+asks `ava/entries/question_check.py: is_plain_question` whenever the parser found a
+number. If `read_plain` (below) reads the message, with the person's own categories, it
+is no entry and goes on to Ask. A waiting bare amount still waits: the question doesn't
+name it (`name_wait.py: NextMessage.is_question`).
+
+One shape stays an entry: a category with only a bare year after it ("parkir 2000",
+"makan 2025"). Ask reads that as the category in that year, but Rp2.000 is an everyday
+parking fee and ¥2,025 an ordinary lunch, so the message is drafted, to be confirmed
+(`question_check.py: reads_as_question`). A month, a count, a measure or a question word
+beside the year makes it a question again: "tagihan desember 2025", "pengeluaran 2025",
+"berapa makan 2025". "pengeluaran 2000" is a question too: a measure is no entry's name,
+and a nameless amount is sent alone ("2000"), which asks for its name (D112). The answer
+says how it read the message, so a misreading shows. Typed in Ask itself, "makan 2025" is
+still the year's question.
+
 ## The flow: "pengeluaran bulan ini"
 
 ```mermaid
@@ -115,5 +136,10 @@ that nothing is read wrongly, never to tune.
   (`ask/record.py: conclude`). Only fixed lines skip that check.
 - "The biggest 2" with rupiah and yen shows each currency's biggest in turn, as the entries
   tool does: amounts in different currencies can't be ranked against each other.
+- A new word in `plain_words.py` can also take a message away from the entry reader, when
+  the message holds a number. No entry in the parser's dev corpus (`ava/parsing/corpus/dev.jsonl`)
+  may read as a plain question, even for a person whose own categories are named like the
+  entry's words; `tests/ava/entries/test_draft_plain_questions.py` keeps
+  entries like "beli 3 kopi 25rb" drafted.
 - Tests that need *any* model question must not use a plain one. "What did I pay in
   March?" is plain now; such tests ask about internet or coffee instead.
