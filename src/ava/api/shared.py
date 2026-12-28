@@ -35,6 +35,8 @@ REFUSAL_STATUS = {
     RefusalReason.TOO_MANY_FILES: 409,
     RefusalReason.RATE_LIMITED: 429,
     RefusalReason.DAILY_LIMIT: 429,
+    RefusalReason.QUESTION_LIMIT: 429,  # the plan's questions are used (D129)
+    RefusalReason.RECEIPT_LIMIT: 429,  # the plan's receipts for the month (D129)
     RefusalReason.AGREEMENT_NEEDED: 403,
     RefusalReason.UNSUPPORTED_LANGUAGE: 422,
     RefusalReason.ENTRY_NOT_FOUND: 404,

@@ -143,7 +143,13 @@ async def attach_file(
         form.entry_id, form.transaction_name, form.amount_minor, form.currency
     )
     admission = Admission(caller_key, idempotency_key, form.user_id, form.business_id, transaction)
+    services = state.services
     attach_request = AttachRequest(
-        admission, form.document_type, form.occurred_on, content, state.services.limits
+        admission,
+        form.document_type,
+        form.occurred_on,
+        content,
+        services.limits,
+        services.plans_start_on,
     )
     return result_response(await attach(state.engine, attach_request, state.keys, state.files))

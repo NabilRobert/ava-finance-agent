@@ -34,6 +34,7 @@ from ava.metadata.vocabulary import (
     RequestStatus,
     StepKind,
 )
+from ava.plans.admission import admit_receipt, plan_that_applies
 from ava.request.gates import Admission, RefusedError, admit, first_result, remember_result
 from ava.request.owners import owner_of
 from ava.request.recorded import failed, refused
@@ -49,6 +50,7 @@ class AttachRequest:
     occurred_on: date
     file: bytes
     limits: PersonLimits | None = None  # the entry limit, for an attach that adds an entry
+    plans_start_on: date | None = None  # the plans' receipts limit (D129); None: no plans
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,22 @@ async def _store(
     return AttachedResponse(request_id=recorder.request_id, attachment_id=sealed_file.attachment_id)
 
 
+async def _check_plan(connection: AsyncConnection, request: AttachRequest) -> None:
+    """Refuses a receipt past the plan's for the month (D129). It runs in the transaction
+    that saves this attach's request row, under the person's lock, so two photos at once
+    can't both take the last one. The entry is already saved, so a refusal costs only the
+    photo."""
+    admission, starts_on = request.admission, request.plans_start_on
+    if starts_on is None:
+        return
+    now = datetime.now(UTC)
+    plan = await plan_that_applies(
+        connection, admission.user_id, admission.business_id, now, starts_on
+    )
+    if plan is not None:
+        await admit_receipt(connection, admission.user_id, plan, starts_on)
+
+
 async def attach(
     engine: AsyncEngine, request: AttachRequest, keys: AttachKeys, files: FileStore
 ) -> dict[str, object]:
@@ -200,6 +218,7 @@ async def attach(
                 return repeat
             check_disk(files)
             await _check_room(connection, request)
+            await _check_plan(connection, request)
             sealed_file = await _seal_file(connection, recorder, request, keys)
             await check_quota(
                 connection, sealed_file.owner, sealed_file.size_bytes, datetime.now(UTC)

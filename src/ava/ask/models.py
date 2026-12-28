@@ -66,6 +66,7 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         shedder=LoadShedder(slots=LoadSettings().model_slots),
         limits=_person_limits(LimitSettings()),
         provider_alert=ProviderLimitAlert(alerts_from(PipelineSettings())),
+        plans_start_on=settings.plans_start_on,
     )
 
 
