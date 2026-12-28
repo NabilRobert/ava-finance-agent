@@ -40,7 +40,7 @@ const bell: typeof bellId = {
       },
       plan_ends_today: {
         title: 'Last day of Pribadi',
-        note: 'Today is the last day of your Pribadi. All your entries stay saved.',
+        note: 'Your Pribadi runs until {ends_on}. All your entries stay saved.',
       },
       plan_ended: {
         title: "You're on Gratis now",

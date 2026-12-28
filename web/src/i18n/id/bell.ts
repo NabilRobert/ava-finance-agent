@@ -40,7 +40,7 @@ export default {
       },
       plan_ends_today: {
         title: 'Hari terakhir Pribadi',
-        note: 'Hari ini hari terakhir Pribadi-mu. Semua catatanmu tetap tersimpan.',
+        note: 'Pribadi-mu berlaku sampai {ends_on}. Semua catatanmu tetap tersimpan.',
       },
       plan_ended: {
         title: 'Kamu sekarang memakai Gratis',

@@ -16,7 +16,8 @@ import {
   type BellAnnouncement,
   type BellNotice,
 } from '@/lib/bell'
-import { saveSeenRelease } from '@/lib/preferences'
+import { i18n } from '@/i18n'
+import { LANGS, saveSeenRelease } from '@/lib/preferences'
 import { LATEST } from '@/lib/whatsNew'
 import BellButton from '@/components/bell/BellButton.vue'
 import BellPanel from '@/components/bell/BellPanel.vue'
@@ -164,6 +165,18 @@ describe('the panel', () => {
     expect(document.querySelectorAll('[data-test=bell-notice]')).toHaveLength(NOTICE_KINDS.length)
     expect(text).not.toContain('bell.kinds')
     expect(text).not.toMatch(/\{[a-z_]+\}/)
+  })
+
+  it('names no relative day in any kind, in any language, as a notice stays for weeks', () => {
+    const relativeDays = /hari ini|besok|kemarin|today|tomorrow|yesterday|今日|明日|昨日/i
+    for (const lang of LANGS) {
+      for (const kind of NOTICE_KINDS) {
+        for (const part of ['title', 'note'] as const) {
+          const words = i18n.global.t(`bell.kinds.${kind}.${part}`, {}, { locale: lang })
+          expect(words, `${lang} ${kind} ${part}`).not.toMatch(relativeDays)
+        }
+      }
+    }
   })
 
   it('fills a reminder with its date in full, and when Gratis starts as Ava says', () => {
