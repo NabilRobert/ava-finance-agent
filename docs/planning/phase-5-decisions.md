@@ -5788,6 +5788,35 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Subtracting a return in the month it happened: two months would then be off for one mistake.
 - Counting by the plan's days: the question is what came in, not what was used.
 
+## D144: a Yosan username for everyone on v11 (migration 0082; settled 2026-12-28)
+
+**Decided.**
+- **Each person chooses a Yosan username,** 3 to 20 characters of lower-case letters, digits,
+  dots and underscores, starting with a letter, unique whatever the case. Kept in
+  `users.yosan_username`; `users.username` stays Telegram's.
+- **Refused if, without dots, underscores and digits, it contains "yosan", starts with
+  "admin" or is a word on the list,** so "yosan.admin" and "admin_01" are refused and
+  "badminton" is fine. Suggestions pass the same check.
+- **Changed at most 3 times in 30 days,** counted in the transaction that saves, so two saves
+  at once can't pass it. The day a change comes back is on the person's own clock.
+- **The web asks before the app opens** (after the agreement), and lets them in if the screen
+  can't load. No bell notice: the bell can't be seen until it is set.
+- **The chats ask and never stop recording:** only `username citra` sets one, at any point,
+  leaving an open question open. Asked once, then weekly, on one channel (Telegram if they
+  have it), and only after v11, the first setup and while not frozen or leaving.
+- **Telegram's button sets a name only while none is set,** so an old button can't change one
+  or use up a change.
+- **The admin's line is "Yosan: citra2 · Telegram: Citra @citra · #tag",** labelled so the two
+  usernames can't be confused; the Yosan one only once v11 is accepted.
+- **A Block keeps the username** until the account goes, so it isn't free for someone else
+  while the person may be let back in (D145).
+- **The export's akun.csv holds the username only.**
+
+**Considered and rejected.**
+- Taking Telegram's @username: not everyone has one, and WhatsApp people have none.
+- A bell notice: it would sit unread and untrue once the web screen had asked.
+- Reading any message as the answer: "kopi 25rb" or a plan code would become a username.
+
 ## D145: payment records outlive the account (migration 0083; settled 2026-12-28)
 
 **Decided.**

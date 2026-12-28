@@ -87,6 +87,7 @@ at each step.
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
 | [Agreement v10](guide/agreement-v10.md) | Asset drafts go after 7 days and kept guesses teach; older drafts' 7 days, and who hears of it (D126) |
 | [Agreement v11](guide/agreement-v11.md) | Paid plans, the username and what is kept about a payment; everyone accepts again (D139) |
+| [A Yosan username](guide/usernames.md) | From the web screen or `username citra` in a chat to the admin's line; who the chats ask, and when (D144) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
 | [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, and every page on a phone, against a real stack with a fake email sender |
@@ -235,6 +236,8 @@ them, it reports what it finds.
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| Yosan username | The name a person chooses for Yosan (D144), such as `citra2`: 3 to 20 lower-case letters, digits, dots and underscores, starting with a letter, unique, changed at most 3 times in 30 days. Not Telegram's @username, which is `users.username` | `src/ava/people/usernames.py`, `src/ava/people/username_service.py`, `users.yosan_username` (migration 0082) |
+| Shown name | How the admin sees a person (D144): "Yosan: citra2 · Telegram: Citra @citra · #a1b2c3", the Yosan username only once v11 is accepted | `src/ava/people/shown_names.py: shown_name_line`, `web/src/lib/shownNames.ts` |
 | First setup | Four questions asked once after approval (language, currency, summary time, time zone), every answer a button; skippable, and the Account page changes any of it (D43) | `src/ava/people/setup.py`, `src/bot/setup.py`, `web/src/components/setup/SetupScreen.vue` |
 | Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/entries/daily_summary.py`, `src/bot/daily_summary.py` |
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/ask/answer_tables.py` |
@@ -440,6 +443,9 @@ them, it reports what it finds.
   run it on the server: `ava-bot tell-terms --dry-run` for the counts, then
   `ava-bot tell-terms`. One run goes at a time (`src/ava/agreement/notice_runs.py`); a
   second one says "another run is in progress" and sends nothing.
+- **Change the username rule or its chat words (D144, [the flow](guide/usernames.md)):** the
+  rule and refused words are in `src/ava/people/usernames.py`, the change limit in
+  `src/ava/people/username_service.py`, both chats' words in `src/bot/username_lines.py`.
 - **Change announcements (D142, Pengumuman, [the flow](guide/announcements.md)):** the limits and the language fallback are
   `src/ava/bell/vocabulary.py` (the page repeats them in `web/src/lib/announcements.ts`); who
   is owed a chat message, and on which chat, is `src/ava/bell/owed.py`; publishing and the
