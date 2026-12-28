@@ -74,6 +74,17 @@ def _first_day_by_plan(standing: Standing, approved_on: date | None) -> date:
     return max(standing.today, approved_on + WAIT_FOR_THE_CODE)
 
 
+async def standing_of(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
+) -> Standing:
+    zone = await person_zone(connection, user_id)
+    return Standing(
+        plan=await plan_on(connection, user_id, now, starts_on),
+        paid_until=await connection.scalar(select(last_paid_day(literal(user_id)))),
+        today=now.astimezone(zone).date(),
+    )
+
+
 async def next_first_day(
     connection: AsyncConnection,
     user_id: uuid.UUID,
@@ -82,14 +93,11 @@ async def next_first_day(
     starts_on: date | None,
 ) -> date:
     """`first_day_from` for the person as they are now. `approved_at` None: the code came."""
+    standing = await standing_of(connection, user_id, now, starts_on)
+    if approved_at is None:
+        return first_day_from(standing, None)
     zone = await person_zone(connection, user_id)
-    standing = Standing(
-        plan=await plan_on(connection, user_id, now, starts_on),
-        paid_until=await connection.scalar(select(last_paid_day(literal(user_id)))),
-        today=now.astimezone(zone).date(),
-    )
-    approved_on = None if approved_at is None else approved_at.astimezone(zone).date()
-    return first_day_from(standing, approved_on)
+    return first_day_from(standing, approved_at.astimezone(zone).date())
 
 
 async def place_period(

@@ -1,6 +1,7 @@
 """Paying for a plan, for the person (D132 to D134). The work is in ava/payments/.
 
-GET    /v1/people/{user_id}/plan-request             their newest request, and where to pay
+GET    /v1/people/{user_id}/plan-request             their newest request, where to pay, and
+                                                     the lengths they can sign up for
 POST   /v1/people/{user_id}/plan-request             sign up: a plan and its months
 DELETE /v1/people/{user_id}/plan-request             cancel, until it is approved
 POST   /v1/people/{user_id}/plan-request/proofs      the photo or PDF of the transfer
@@ -26,6 +27,7 @@ from ava.api.payments_models import (
     MyPlanRequestResponse,
     PlanRequestResponse,
     SignUpBody,
+    choice_response,
     request_response,
 )
 from ava.api.shared import (
@@ -39,6 +41,7 @@ from ava.api.shared import (
 from ava.entries.files import MAX_FILE_BYTES, FileRefusedError
 from ava.metadata.vocabulary import RefusalReason
 from ava.payments.activation import CODE_LIMIT, activate
+from ava.payments.choices import choices_for
 from ava.payments.proof_files import proof_store
 from ava.payments.proofs import ProofKeeper, add_proof
 from ava.payments.requests import (
@@ -82,22 +85,25 @@ async def my_request(
     request: Request, response: Response, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> MyPlanRequestResponse | JSONResponse:
     response.headers.update(NO_STORE)
-    account = state_of(request).payments.account
+    account, starts_on = state_of(request).payments.account, state_of(request).payments.starts_on
+    now = datetime.now(UTC)
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
             request, connection, Admission(caller_key, None, user_id, None), use="read"
         )
         if refusal is not None:
             return refusal
-        await settle_started(connection, datetime.now(UTC), user_id)
+        await settle_started(connection, now, user_id)
         newest = await newest_request(connection, user_id)
         is_email_set = await has_email(connection, user_id)
+        choices = await choices_for(connection, user_id, now, starts_on)
     is_to_be_paid = newest is not None and newest.state in TO_BE_PAID
     return MyPlanRequestResponse(
         request=None if newest is None else request_response(newest),
         has_email=is_email_set,
         can_pay=account is not None,
         pay_to=account.shown() if account is not None and is_to_be_paid else None,
+        choices=[choice_response(choice) for choice in choices],
     )
 
 

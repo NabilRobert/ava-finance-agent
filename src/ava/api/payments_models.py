@@ -4,9 +4,9 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
-from ava.content.payment_tables import MAX_MONTHS, MAX_REJECT_REASON_CHARS
+from ava.content.payment_tables import MAX_REJECT_REASON_CHARS
 from ava.payments.activation import ActivationStatus
 from ava.payments.admin_filters import (
     PaymentChannel,
@@ -18,9 +18,10 @@ from ava.payments.admin_filters import (
 )
 from ava.payments.admin_list import PaymentItem
 from ava.payments.bank import PayToResponse
+from ava.payments.choices import Choice
 from ava.payments.requests import MAX_PROOFS_PER_TRY, PlanRequest
 from ava.payments.vocabulary import RequestState
-from ava.plans.catalog import PlanName
+from ava.plans.catalog import SIGN_UP_MONTHS, PlanName
 
 RejectReason = Annotated[
     str,
@@ -54,7 +55,14 @@ class SignUpBody(BaseModel):
     """A sign-up for a paid plan; Gratis is nothing to pay for."""
 
     plan: Literal[PlanName.PRIBADI]
-    months: int = Field(ge=1, le=MAX_MONTHS)
+    months: int
+
+    @field_validator("months")
+    @classmethod
+    def _is_a_length_sold(cls, months: int) -> int:
+        if months not in SIGN_UP_MONTHS:
+            raise ValueError(f"months must be one of {SIGN_UP_MONTHS}")
+        return months
 
 
 class ActivationBody(BaseModel):
@@ -85,6 +93,16 @@ class PlanRequestResponse(BaseModel):
     proofs_left: int  # files that can still be sent on this try
 
 
+class ChoiceResponse(BaseModel):
+    """One length they can sign up for."""
+
+    months: int
+    amount_minor: int  # whole rupiah (D39)
+    currency: str
+    first_day: date | None  # if approved today; None on Gratis and in the grace after a plan
+    ends_on: date | None  # the last paid day; None as `first_day`
+
+
 class MyPlanRequestResponse(BaseModel):
     """The person's newest request, and what they need to go on."""
 
@@ -92,6 +110,7 @@ class MyPlanRequestResponse(BaseModel):
     has_email: bool
     can_pay: bool  # False: the server has no bank details yet
     pay_to: PayToResponse | None  # None unless a request of theirs waits for a payment
+    choices: list[ChoiceResponse]  # shortest first
 
 
 class ActivationResponse(BaseModel):
@@ -151,6 +170,16 @@ def request_response(request: PlanRequest) -> PlanRequestResponse:
         active_until=request.last_day,
         returned_at=request.returned_at,
         proofs_left=max(0, MAX_PROOFS_PER_TRY - used),
+    )
+
+
+def choice_response(choice: Choice) -> ChoiceResponse:
+    return ChoiceResponse(
+        months=choice.months,
+        amount_minor=choice.amount_minor,
+        currency=choice.currency,
+        first_day=choice.first_day,
+        ends_on=choice.ends_on,
     )
 
 

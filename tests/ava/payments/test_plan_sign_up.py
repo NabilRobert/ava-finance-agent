@@ -103,7 +103,7 @@ async def test_a_cancelled_request_makes_room_for_a_new_one(databases: Databases
     async with paying_ava(databases) as client:
         await post_sign_up(client, payer)
         cancelled = await client.delete(payer.path, headers=headers())
-        again = await post_sign_up(client, payer, months=2)
+        again = await post_sign_up(client, payer, months=6)
     assert (cancelled.status_code, cancelled.json()["state"]) == (200, "cancelled")
     assert again.status_code == 201
     assert await request_states(databases, payer) == ["cancelled", "waiting_payment"]
@@ -162,6 +162,7 @@ async def test_the_bank_details_show_only_while_there_is_something_to_pay(
         {"plan": "gratis", "months": 1},
         {"plan": "usaha", "months": 1},
         {"plan": "pribadi", "months": 0},
+        {"plan": "pribadi", "months": 2},
         {"plan": "pribadi", "months": 13},
         {"plan": "pribadi"},
     ],

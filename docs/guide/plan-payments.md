@@ -20,7 +20,11 @@ flowchart LR
 1. **Sign up.** `api/payments.py: sign_up_for_plan` calls `payments/requests.py: sign_up`.
    It takes the person's turn (a lock on their row), then opens one request at the price in
    `plans/catalog.py`. It refuses when they have no email, when the bank details aren't
-   set, and when a request is already open.
+   set, and when a request is already open. A sign-up is for 1, 3, 6 or 12 months.
+   `GET …/plan-request` lists those `choices` with their price. For someone on a paid plan or
+   the free month it adds the days each would run, from the functions the approval uses
+   (`payments/choices.py: choices_for`). On Gratis and in the grace the days are null: they
+   depend on the day of the approval.
 2. **Transfer.** `GET …/plan-request` gives the account to pay to, only while there is
    something to pay: before a proof, or after a rejection.
 3. **Proof.** `payments/proofs.py: add_proof` checks and shrinks the file as a receipt's is,
@@ -129,8 +133,8 @@ waits for Setujui. `view=all` is everyone, and takes `status` and `when` too. `c
 
 ## Where to change things
 
-- The price or the months sold: `plans/catalog.py`, and `MAX_MONTHS` in
-  `content/payment_tables.py`.
+- The price, or the lengths sold: `plans/catalog.py` (`SIGN_UP_MONTHS`). The database
+  takes 1 to 12 months (`MAX_MONTHS` in `content/payment_tables.py`).
 - When an approved plan starts by itself: `periods.py: WAIT_FOR_THE_CODE`.
 - How many proofs fit in one try: `requests.py: MAX_PROOFS_PER_TRY`. How much in a day:
   `PROOF_BYTES_PER_DAY`, beside it.

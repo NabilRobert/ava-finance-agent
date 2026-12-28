@@ -33,6 +33,8 @@ class Plan:
 
 
 PLAN_CURRENCY: Final = "IDR"
+# The lengths a paid plan is sold in, in months. Few, so a payment is easy to check.
+SIGN_UP_MONTHS: Final = (1, 3, 6, 12)
 PLANS: Final[dict[PlanName, Plan]] = {
     PlanName.GRATIS: Plan(
         name=PlanName.GRATIS,
@@ -55,6 +57,11 @@ PLANS: Final[dict[PlanName, Plan]] = {
         fair_share=0.5,
     ),
 }
+
+
+def price_of(plan: Plan, months: int) -> int:
+    """What `months` months cost, in the currency's smallest unit. Longer is no cheaper."""
+    return plan.price_minor * months
 
 
 def questions_a_day_after(plan: Plan) -> int:

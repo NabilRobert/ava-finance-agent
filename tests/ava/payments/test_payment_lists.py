@@ -86,7 +86,7 @@ async def test_the_list_says_when_the_plan_would_end_exactly_as_approving_does(
 ) -> None:
     newcomer, renewing = await add_payer(databases), await _active(databases, NOW)
     for payer in (newcomer, renewing):
-        request = await with_a_proof(databases, payer, NOW, months=2)
+        request = await with_a_proof(databases, payer, NOW, months=3)
         [item] = await _listed(databases, "waiting")  # the one before it is approved by now
         async with databases.app.begin() as connection:
             done = await approve(connection, request.request_id, NOW, STARTS_ON)

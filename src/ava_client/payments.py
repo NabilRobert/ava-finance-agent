@@ -13,6 +13,7 @@ type RequestStateName = Literal[
     "waiting_payment", "proof_sent", "rejected", "approved", "active", "cancelled", "undone"
 ]
 type ActivationStatusName = Literal["active", "wrong_code", "no_code", "already_active"]
+type PaymentStandingName = Literal["active", "upcoming", "ended"]
 type PlanNameText = Literal["gratis", "pribadi"]
 
 
@@ -43,11 +44,22 @@ class PayToJson(TypedDict):
     qr_url: str | None  # None until there is a merchant QR
 
 
+class PlanChoiceJson(TypedDict):
+    """One length they can sign up for."""
+
+    months: int
+    amount_minor: int  # whole rupiah (D39)
+    currency: str
+    first_day: str | None  # if approved today; None on Gratis and in the grace after a plan
+    ends_on: str | None  # the last paid day; None as `first_day`
+
+
 class MyPlanRequestJson(TypedDict):
     request: PlanRequestJson | None  # None: they never signed up
     has_email: bool
     can_pay: bool
     pay_to: PayToJson | None  # None unless a request of theirs waits for a payment
+    choices: list[PlanChoiceJson]  # shortest first
 
 
 class ActivationJson(TypedDict):
@@ -68,6 +80,7 @@ class PaymentItemJson(TypedDict):
     display_name: str | None  # None when hidden, or they have none
     username: str | None  # None when hidden, or they have none
     channel: Literal["telegram", "whatsapp", "web"]
+    standing: PaymentStandingName | None  # None unless the request's state is active
     plan_now: PlanNameText | None  # None while plans are off
     proofs: list[ProofJson]
     ends_on_if_approved: str | None  # its last day if approved now; None once it can't be

@@ -205,7 +205,7 @@ async def test_a_code_sent_after_the_automatic_start_changes_no_days(
 async def test_undoing_a_payment_moves_a_later_one_up(databases: Databases) -> None:
     payer = await add_payer(databases)
     first = await _paid_through(databases, payer, NOON)
-    second = await _paid_through(databases, payer, NOON, months=2)
+    second = await _paid_through(databases, payer, NOON, months=3)
     third = await _paid_through(databases, payer, NOON)
     later = days_later(NOON, 5)
     async with databases.app.begin() as connection:
@@ -214,8 +214,8 @@ async def test_undoing_a_payment_moves_a_later_one_up(databases: Databases) -> N
         await stored(databases, each.request_id) for each in (first, second, third)
     ]
     assert (undone.state, undone.first_day) == ("undone", None)
-    assert (moved.first_day, moved.last_day) == (date(2027, 3, 15), date(2027, 5, 14))
-    assert (last.first_day, last.last_day) == (date(2027, 5, 15), date(2027, 6, 14))
+    assert (moved.first_day, moved.last_day) == (date(2027, 3, 15), date(2027, 6, 14))
+    assert (last.first_day, last.last_day) == (date(2027, 6, 15), date(2027, 7, 14))
 
 
 async def test_undoing_moves_an_approved_payment_no_earlier_than_its_own_start(

@@ -28,7 +28,7 @@ from ava.payments.vocabulary import (
     RequestState,
 )
 from ava.people.approvals import DEFAULT_TIME_ZONE
-from ava.plans.catalog import PLANS, PlanName
+from ava.plans.catalog import PLANS, PlanName, price_of
 from ava.request.gates import RefusedError
 
 MAX_PROOFS_PER_TRY: Final = 3  # one transfer's photos; counted again after a rejection
@@ -197,7 +197,7 @@ async def sign_up(
             user_id=user_id,
             plan=name,
             months=months,
-            amount_minor=plan.price_minor * months,
+            amount_minor=price_of(plan, months),
             currency=plan.currency,
             state=RequestState.WAITING_PAYMENT,
             created_at=now,
