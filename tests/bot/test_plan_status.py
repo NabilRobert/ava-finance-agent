@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from ava_client.payments import PlanJson
+from bot.plan_chat import what_is_left
 from bot.plan_lines import PLAN_LINES
 
 from ..conftest import Databases
@@ -101,3 +103,15 @@ async def test_help_names_it_only_while_plans_are_on(
     async with talk_to_bot(databases, tmp_path, is_paying=is_paying) as conversation:
         await conversation.agree_and_set_up()
         assert (EN.help in await _asks(conversation, "/help")) is is_paying
+
+
+def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
+    used_up: PlanJson = {
+        "plan": "pribadi",
+        "reason": "paid",
+        "ends_on": "2027-01-31",
+        "questions": {"used": 300, "left": 0, "back_on": "2027-01-01"},
+        "questions_today": {"used": 1, "left": 2, "back_on": "2026-12-29"},
+        "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
+    }
+    assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)

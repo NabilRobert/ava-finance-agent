@@ -147,7 +147,7 @@ async def plan_status(chat: PlanChat) -> list[str] | None:
     mine = await chat.payments.mine(chat.user_id)
     if plan is None or mine is None:
         return None
-    first = "\n".join([_plan_line(chat, plan), *_what_is_left(chat, plan)])
+    first = "\n".join([_plan_line(chat, plan), *what_is_left(chat.lines, plan)])
     request = mine["request"]
     if request is None or request["state"] not in OPEN_STATES:
         return [f"{first}\n\n{_way_to_pribadi(chat, plan, mine)}"]
@@ -164,14 +164,13 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
     return line.format(day=chat.day(plan["ends_on"]))
 
 
-def _what_is_left(chat: PlanChat, plan: PlanJson) -> list[str]:
-    """Today's questions, never more than the month still has, then the month's."""
-    questions, receipts = plan["questions"]["left"], plan["receipts"]["left"]
-    today = min(questions, plan["questions_today"]["left"])
-    month = chat.lines.left_receipts if plan["plan"] == "gratis" else chat.lines.left_month
+def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
+    """Today's questions as Ava counts them (3 a day once Pribadi's month is used up), then
+    the month's."""
+    month = lines.left_receipts if plan["plan"] == "gratis" else lines.left_month
     return [
-        chat.lines.left_today.format(questions=today),
-        month.format(questions=questions, receipts=receipts),
+        lines.left_today.format(questions=plan["questions_today"]["left"]),
+        month.format(questions=plan["questions"]["left"], receipts=plan["receipts"]["left"]),
     ]
 
 

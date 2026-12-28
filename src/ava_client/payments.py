@@ -101,7 +101,7 @@ class PlanJson(TypedDict):
     reason: Literal["paid", "free_month", "grace", "gratis"]
     ends_on: str | None  # None on Gratis
     questions: PlanUseJson  # today on Gratis, this month on Pribadi
-    questions_today: PlanUseJson
+    questions_today: PlanUseJson  # Pribadi's 3 a day once its month is used, too
     receipts: PlanUseJson  # this month
 
 
