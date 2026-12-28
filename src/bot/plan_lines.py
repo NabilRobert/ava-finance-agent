@@ -24,6 +24,7 @@ class PlanLines:
     approved: str  # the code's message follows, on a line or in a message of its own
     rejected: str  # {reason}, the admin's own words
     undone: str
+    returned: str  # {months} {day}: money sent back, on both chats (D146)
     # A code's answer
     active: str  # {day}
     already_active: str  # {day}
@@ -69,6 +70,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "Kirim foto bukti yang baru ke sini. Untuk melihat statusnya, kirim “paket”.",
         undone="Persetujuan pembayaranmu dibatalkan, dan hari paket dari pembayaran itu diambil "
         "kembali. Kalau ini mengejutkanmu, kirim “lapor” untuk menulis ke kami.",
+        returned="Pengembalian uang untuk pembayaran Pribadimu ({months} bulan) sudah dikirim "
+        "pada {day}. Kadang perlu waktu sampai terlihat di rekeningmu.",
         active="Paket Pribadimu aktif sampai {day}. Terima kasih!",
         already_active="Paket Pribadimu sudah aktif sampai {day}. Kodenya tidak perlu dikirim "
         "lagi.",
@@ -123,6 +126,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "Send a new photo of the proof here. To see where things are, send “plan”.",
         undone="The approval of your payment was cancelled, and the plan days from that payment "
         "were taken back. If that's a surprise, send “report” to write to us.",
+        returned="Money for your Pribadi payment (months: {months}) was sent back on {day}. "
+        "It can take a while to show in your account.",
         active="Your Pribadi plan is on until {day}. Thank you!",
         already_active="Your Pribadi plan is already on until {day}. No need to send the code "
         "again.",
@@ -178,6 +183,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "新しい証明の写真をここに送ってください。状況は「プラン」と送ると確認できます。",
         undone="お支払いの承認が取り消され、そのお支払いの分のプランの日数がなくなりました。"
         "お心当たりがない場合は「報告」と送ってお知らせください。",
+        returned="Pribadi のお支払い（{months}か月）の返金を {day} に送りました。"
+        "口座に反映されるまで時間がかかることがあります。",
         active="Pribadi プランが {day} まで有効になりました。ありがとうございます！",
         already_active="Pribadi プランはすでに {day} まで有効です。"
         "コードをもう一度送る必要はありません。",
@@ -257,6 +264,12 @@ def written_day(iso_day: str | None, language: Language) -> str:
         return ""
     day = date.fromisoformat(iso_day)
     return period_text(Period(day, day), language)
+
+
+def returned_text(language: Language, months: int, returned_on: str) -> str:
+    """`returned_on` is an ISO date."""
+    day = written_day(returned_on, language)
+    return PLAN_LINES[language].returned.format(months=months, day=day)
 
 
 def rejected_text(language: Language, reason: str) -> str:

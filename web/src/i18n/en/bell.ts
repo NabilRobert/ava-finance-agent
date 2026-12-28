@@ -30,6 +30,10 @@ const bell: typeof bellId = {
         title: 'Payment undone',
         note: 'The admin undid your payment. Open Plan for the details.',
       },
+      payment_returned: {
+        title: 'Your money was sent back',
+        note: 'Money for Pribadi, {length}, was sent back on {returned_on}. It can take a while to show in your account.',
+      },
       proof_waiting: {
         title: 'A payment proof is waiting',
         note: '{who} sent a proof for {length}. Check it in Payments.',

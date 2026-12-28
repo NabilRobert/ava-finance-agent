@@ -4,6 +4,9 @@ when they have Telegram, where the same decision was told at once.
 `decisions.py` marks the request when the admin decides. Whatever the person does about it
 (the code, a new proof, a cancel) clears the mark, so nothing stale is told. A plan that
 began by itself before they wrote again is told as begun, not with a code to send.
+
+Money sent back (D146) is told beside the decision, with a mark of its own that nothing but
+telling it clears: whatever they do next, the money is still on its way to them.
 """
 
 import uuid
@@ -11,10 +14,11 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Final, Literal, cast
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
+from ava.payments.admin_filters import admins_day
 from ava.payments.requests import request_from, requests_with_days, settle_started
 from ava.payments.vocabulary import RequestState, is_code_live
 
@@ -35,6 +39,13 @@ class PlanNotice:
     active_until: date | None  # None once rejected or undone
     starts_by: date | None  # when it starts without the code; None unless approved
     due_at: datetime  # names the notice, so marking it told touches no newer one
+
+
+@dataclass(frozen=True)
+class ReturnNotice:
+    request_id: uuid.UUID  # a request is returned once, so it names the notice
+    months: int
+    returned_on: date  # on the admin's calendar, as the income's CSV has it
 
 
 async def owed_plan_notice(
@@ -80,4 +91,35 @@ async def mark_plan_notice_told(
             payment_requests.c.whatsapp_notice_due_at <= due_at,
         )
         .values(whatsapp_notice_due_at=None)
+    )
+
+
+async def owed_return_notices(
+    connection: AsyncConnection, user_id: uuid.UUID
+) -> list[ReturnNotice]:
+    """The money sent back that they haven't heard of, oldest first."""
+    rows = await connection.execute(
+        select(
+            payment_requests.c.request_id,
+            payment_requests.c.months,
+            payment_requests.c.returned_at,
+        )
+        .where(
+            payment_requests.c.user_id == user_id,
+            payment_requests.c.whatsapp_return_due_at.is_not(None),
+        )
+        .order_by(payment_requests.c.whatsapp_return_due_at)
+    )
+    return [ReturnNotice(row.request_id, row.months, admins_day(row.returned_at)) for row in rows]
+
+
+async def mark_returns_told(
+    connection: AsyncConnection, user_id: uuid.UUID, request_ids: list[uuid.UUID]
+) -> None:
+    await connection.execute(
+        update(payment_requests)
+        .where(
+            payment_requests.c.user_id == user_id, payment_requests.c.request_id.in_(request_ids)
+        )
+        .values(whatsapp_return_due_at=None)
     )

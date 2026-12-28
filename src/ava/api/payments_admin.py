@@ -6,7 +6,7 @@ GET  /v1/admin/payments/{request_id}/proofs/{proof_id}    one proof, opened
 POST /v1/admin/payments/{request_id}/approve              Setujui
 POST /v1/admin/payments/{request_id}/reject               Tolak, with a reason
 POST /v1/admin/payments/{request_id}/undo                 Batalkan
-POST /v1/admin/payments/{request_id}/returned             Dikembalikan: only a note
+POST /v1/admin/payments/{request_id}/returned             Dikembalikan, once
 
 Both keys, as on every admin route. They work while plans are off, so the bank details can
 be checked on the page before anyone can pay to them. Each action is logged by the

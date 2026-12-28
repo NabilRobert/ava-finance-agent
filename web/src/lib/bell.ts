@@ -19,6 +19,7 @@ export const NOTICE_KINDS = [
   'payment_approved',
   'payment_rejected',
   'payment_undone',
+  'payment_returned',
   'proof_waiting',
   'plan_ends_soon',
   'plan_ends_today',
@@ -68,6 +69,7 @@ export const NOTICE_PAGES: Record<NoticeKind, string> = {
   payment_approved: 'plan',
   payment_rejected: 'plan',
   payment_undone: 'plan',
+  payment_returned: 'plan',
   proof_waiting: 'payments',
   plan_ends_soon: 'plan',
   plan_ends_today: 'plan',
@@ -140,7 +142,7 @@ export function closeBell(): void {
 
 // The dates a notice may carry, each shown in full. Ava works out gratis_on (its grace rule,
 // D129), so the web never repeats it.
-const DATE_VALUES = ['ends_on', 'gratis_on'] as const
+const DATE_VALUES = ['ends_on', 'gratis_on', 'returned_on'] as const
 
 // The values a kind's words are filled with: dates in full, a length as Paket says it ("1 tahun"),
 // the payer as the admin sees them, or "Seseorang" once their account is gone.

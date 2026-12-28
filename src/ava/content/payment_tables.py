@@ -91,6 +91,9 @@ payment_requests = Table(
     # When an approval or rejection began to wait for the person's next WhatsApp message;
     # None when nothing is owed, or Telegram told them (D117's way).
     Column("whatsapp_notice_due_at", DateTime(timezone=True), nullable=True),
+    # When a return began to wait for that message (D146, migration 0084): a mark of its own,
+    # as a decision can be waiting beside it. None: nothing sent back, told, or no WhatsApp.
+    Column("whatsapp_return_due_at", DateTime(timezone=True), nullable=True),
     CheckConstraint(f"months BETWEEN 1 AND {MAX_MONTHS}", name="payment_months"),
     CheckConstraint("amount_minor > 0", name="payment_amount"),
     CheckConstraint("(code IS NULL) = (starts_by IS NULL)", name="payment_code_has_a_start"),

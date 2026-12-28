@@ -8,13 +8,13 @@ GET  /api/admin/payments/{request_id}/proofs/{proof_id}   one proof, opened as a
 POST /api/admin/payments/{request_id}/approve             Setujui
 POST /api/admin/payments/{request_id}/reject              Tolak, with the reason the person reads
 POST /api/admin/payments/{request_id}/undo                Batalkan
-POST /api/admin/payments/{request_id}/returned            Dikembalikan: only a note
+POST /api/admin/payments/{request_id}/returned            Dikembalikan, once
 
-Ava does the work and the checks (src/ava/api/payments_admin.py). After Setujui, Tolak or
-Batalkan the web tells a Telegram person at once, in their language, to open the Paket page
-(bot/telegram_plan_lines.py), as Freeze does. Ava names nobody when there is nothing new to
-tell, so a second Setujui tells no one twice. Someone on WhatsApp hears it with their next
-reply. The code is the person's own (bugs 170, 176) and never goes to Telegram (D140): the
+Ava does the work and the checks (src/ava/api/payments_admin.py). After each one the web tells
+a Telegram person at once, in their language, as Freeze does (bot/telegram_plan_lines.py; a
+return's words are both chats', in bot/plan_lines.py). Ava names nobody when there is nothing
+new to tell, so a second Setujui tells no one twice. Someone on WhatsApp hears it with their
+next reply. The code is the person's own (bugs 170, 176) and never goes to Telegram (D140): the
 web blanks it in the answer the admin's browser gets.
 
 These routes work while plans are off, so the admin can check the bank details people will
@@ -23,6 +23,7 @@ web never reads, keeps or logs them.
 """
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Final, Literal
 
 from fastapi import APIRouter, Query, Request, Response
@@ -31,7 +32,9 @@ from pydantic import BaseModel, Field
 
 from ava.agreement.chat_notice import language_of
 from ava.api.payments_models import PaymentFilters
+from ava.payments.admin_filters import admins_day
 from ava_client.payments import DecisionJson
+from bot.plan_lines import returned_text
 from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.business import admin_headers
 from web.routes.plan import with_ava_cache_control
@@ -54,14 +57,19 @@ def _admin_path(request_id: uuid.UUID, rest: str) -> str:
 
 
 def told_text(action: Action, decided: DecisionJson) -> str | None:
-    """What the person reads after this action; None for Dikembalikan, which is only a note:
-    a second guard, as Ava names nobody then."""
+    """What the person reads after this action; None for a return with no day, which Ava never
+    sends."""
     request, language = decided["request"], language_of(decided["language"])
     if action == "approve":
         return approved_text(language, request["starts_by"], request["active_until"])
     if action == "reject":
         return rejected_text(language)
-    return undone_text(language) if action == "undo" else None
+    if action == "undo":
+        return undone_text(language)
+    if request["returned_at"] is None:
+        return None
+    returned_on = admins_day(datetime.fromisoformat(request["returned_at"]))
+    return returned_text(language, request["months"], returned_on.isoformat())
 
 
 def without_code(decided: DecisionJson) -> DecisionJson:

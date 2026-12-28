@@ -1,6 +1,6 @@
 // Indonesian, the bell (D142): its button, its panel, and the words of each notice kind,
 // filled from the notice's values by lib/bell.ts (wordsValues): {length}, {ends_on},
-// {gratis_on}, {who}. Each kind's page is in lib/bell.ts: NOTICE_PAGES.
+// {gratis_on}, {returned_on}, {who}. Each kind's page is in lib/bell.ts: NOTICE_PAGES.
 export default {
   bell: {
     label: 'Pemberitahuan',
@@ -29,6 +29,10 @@ export default {
       payment_undone: {
         title: 'Pembayaran dibatalkan',
         note: 'Admin membatalkan pembayaranmu. Buka Paket untuk detailnya.',
+      },
+      payment_returned: {
+        title: 'Uangmu sudah dikembalikan',
+        note: 'Pengembalian uang untuk Pribadi {length} dikirim pada {returned_on}. Kadang perlu waktu sampai terlihat di rekeningmu.',
       },
       proof_waiting: {
         title: 'Bukti pembayaran menunggu',

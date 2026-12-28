@@ -30,6 +30,10 @@ const bell: typeof bellId = {
         title: 'お支払いが取り消されました',
         note: '管理者がお支払いを取り消しました。詳しくはプランで。',
       },
+      payment_returned: {
+        title: '返金を送りました',
+        note: 'Pribadi {length}の返金を {returned_on} に送りました。口座に反映されるまで時間がかかることがあります。',
+      },
       proof_waiting: {
         title: '支払い証明が届いています',
         note: '{who} から {length}分の証明が届きました。お支払いで確認してください。',
