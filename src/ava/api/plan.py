@@ -1,6 +1,7 @@
 """A person's plan, for the Paket page (D129).
 
-GET /v1/plan?user_id=   the plan today and until when, what is used and left, every plan
+GET /v1/plan?user_id=   the plan today and until when, what is used and left, every plan,
+                        and the plan reminder for the pop-up (api/plan_reminders.py)
 
 While plans are off for the person (PLANS_START_ON unset, or after their today) the answer
 is 404, as for the other plan routes: the page isn't shown then. Counts are the person's own,
@@ -16,11 +17,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.plan_reminders import PlanReminderJson
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
 from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow, questions_a_day_after
 from ava.plans.plan_on import PlanReason, PlanToday, plan_on
+from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.usage import month_start, receipts_used
 from ava.request.gates import Admission
 
@@ -61,6 +64,8 @@ class PlanResponse(BaseModel):
     questions_today: UseJson
     receipts: UseJson  # this month
     plans: list[PlanOfferJson]
+    # The newest plan reminder not closed yet (D138), for the pop-up; None when none is.
+    reminder: PlanReminderJson | None
 
 
 def _offer(plan: Plan) -> PlanOfferJson:
@@ -87,6 +92,7 @@ async def _plan_response(
     counts = await question_counts(connection, user_id, today, starts_on)
     allowed = allowance_today(plan, counts, today.today)
     receipts = await receipts_used(connection, user_id, month_start(today), starts_on)
+    reminder = await owed_web_reminder(connection, user_id, datetime.now(UTC))
     return PlanResponse(
         plan=today.plan,
         reason=today.reason,
@@ -98,6 +104,7 @@ async def _plan_response(
         ),
         receipts=_use(receipts, plan.receipts_per_month, next_month(today.today)),
         plans=[_offer(each) for each in PLANS.values()],
+        reminder=None if reminder is None else PlanReminderJson.of(reminder),
     )
 
 

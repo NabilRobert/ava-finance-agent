@@ -58,6 +58,7 @@ from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
 from ava.api.people_telegram import router as people_telegram_router
 from ava.api.plan import router as plan_router
+from ava.api.plan_reminders import router as plan_reminders_router
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
 from ava.api.reports import admin_router as report_inbox_router
@@ -95,6 +96,7 @@ from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
 from ava.payments.setup import payments_setup
+from ava.plans.reminder_loop import reminders_running
 from ava.request.channel import note_channel
 from ava.request.gates import Admission
 from ava.request.request_fields import QuestionFields
@@ -164,6 +166,7 @@ ROUTERS = (
     exports_router,
     people_router,
     plan_router,
+    plan_reminders_router,
     people_list_router,
     admin_router,
     activity_router,
@@ -222,8 +225,13 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py),
-        # and the Google Sheet's write queue when a key is set (D62).
-        async with heartbeat(database_check(database)), queue_running(database, sheet):
+        # the Google Sheet's write queue when a key is set (D62), and the plan reminders
+        # once plans have a start day (D137).
+        async with (
+            heartbeat(database_check(database)),
+            queue_running(database, sheet),
+            reminders_running(database, settings.plans_start_on),
+        ):
             yield
         await finish_judging()  # judgements still running need the database (D33)
         if own_engine:

@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, update
 
-from ava.content.payment_tables import payment_requests
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
@@ -18,7 +17,7 @@ from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminders import OwedReminder, reminder_owed, write_owed_reminders
 
 from ...conftest import Databases
-from ...support.plans import add_paid_period, person_who_joined
+from ...support.plans import add_paid_period, ask_for_a_renewal, person_who_joined
 
 STARTS_ON = date(2027, 2, 1)  # the free month runs to 28 February
 JOINED_BEFORE = datetime(2027, 1, 10, tzinfo=UTC)
@@ -31,6 +30,9 @@ MORNING = time(9)
 def _at(day: date, hour: int = 9) -> datetime:
     """That hour of that day in Jakarta, as Ava's clock gives it."""
     return datetime(day.year, day.month, day.day, hour, tzinfo=WIB).astimezone(UTC)
+
+
+ASKED_AT = _at(date(2027, 3, 18))  # the renewal, two days before the end
 
 
 def _plan(reason: PlanReason, today: date, ends_on: date | None) -> PlanToday:
@@ -123,14 +125,16 @@ async def test_a_paid_renewal_moves_the_end_and_its_reminders(databases: Databas
 
 async def test_a_renewal_waiting_for_the_admin_stops_the_reminders(databases: Databases) -> None:
     user_id = await _paying(databases)
-    await _ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT)
+    await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, ASKED_AT)
     await _write(databases, _at(PAID_ENDS))
     assert await _written(databases, user_id) == []
 
 
 async def test_a_renewal_still_waiting_for_the_transfer_does_not(databases: Databases) -> None:
     user_id = await _paying(databases)
-    await _ask_for_a_renewal(databases, user_id, RequestState.WAITING_PAYMENT)
+    await ask_for_a_renewal(
+        databases, user_id, RequestState.WAITING_PAYMENT, _at(date(2027, 3, 18))
+    )
     await _write(databases, _at(PAID_ENDS))
     assert await _written(databases, user_id) == [OwedReminder(ReminderKind.LAST_DAY, PAID_ENDS)]
 
@@ -157,19 +161,3 @@ async def test_someone_frozen_is_not_reminded(databases: Databases) -> None:
         )
     await _write(databases, _at(PAID_ENDS))
     assert await _written(databases, user_id) == []
-
-
-async def _ask_for_a_renewal(databases: Databases, user_id: uuid.UUID, state: RequestState) -> None:
-    async with databases.owner.begin() as connection:
-        await connection.execute(
-            payment_requests.insert().values(
-                request_id=uuid.uuid4(),
-                user_id=user_id,
-                plan=PlanName.PRIBADI,
-                months=1,
-                amount_minor=40_000,
-                currency="IDR",
-                state=state,
-                created_at=_at(date(2027, 3, 18)),
-            )
-        )

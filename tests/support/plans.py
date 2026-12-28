@@ -6,9 +6,11 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy import Insert, update
 
+from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import model_questions, paid_periods
 from ava.content.tables import businesses, memberships, users
 from ava.metadata.tables import requests, steps
+from ava.payments.vocabulary import RequestState
 from ava.plans.catalog import PlanName
 
 from ..conftest import Databases
@@ -115,3 +117,22 @@ async def spent_on_a_question(
                 estimated_cost_microusd=microusd, started_at=at, schema_version=1, updated_at=at,
             )
         )  # fmt: skip
+
+
+async def ask_for_a_renewal(
+    databases: Databases, user_id: uuid.UUID, state: RequestState, at: datetime
+) -> None:
+    """A Pribadi request for one month, already in `state`."""
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            payment_requests.insert().values(
+                request_id=uuid.uuid4(),
+                user_id=user_id,
+                plan=PlanName.PRIBADI,
+                months=1,
+                amount_minor=40_000,
+                currency="IDR",
+                state=state,
+                created_at=at,
+            )
+        )

@@ -1,0 +1,100 @@
+"""The plan reminders' routes (D137, D138). The bot and the web back end call them; people
+never do.
+
+GET  /v1/plan-reminders/telegram   the newest reminder owed today to each person on Telegram
+POST /v1/plan-reminders/told       the chat told it (Telegram's send went, or it was gone)
+POST /v1/plan/reminder-seen        the person closed the web's pop-up (GET /v1/plan shows it)
+
+WhatsApp gets its reminder with the next reply, through the WhatsApp notices
+(api/whatsapp_notices.py), and marks it told there.
+"""
+
+import uuid
+from datetime import UTC, date, datetime
+from typing import Literal, Self
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_reads import (
+    DueReminder,
+    due_telegram_reminders,
+    gratis_on,
+    mark_seen_on_web,
+    mark_told_in_chat,
+)
+from ava.request.gates import Admission
+
+router = APIRouter()
+
+
+class PlanReminderJson(BaseModel):
+    """What one reminder says; each channel writes it in its own words."""
+
+    kind: ReminderKind
+    ends_on: date  # the plan's last day, on the person's clock
+    gratis_on: date  # the first day on Gratis, after the 3 days' grace
+
+    @classmethod
+    def of(cls, reminder: DueReminder) -> Self:
+        return cls(kind=reminder.kind, ends_on=reminder.ends_on, gratis_on=reminder.gratis_on)
+
+
+class TelegramPlanReminderResponse(BaseModel):
+    user_id: str
+    telegram_user_id: int
+    language: str | None  # Telegram's language for them; None when it never said
+    reminder: PlanReminderJson
+
+
+class ReminderBody(BaseModel):
+    """Which reminder was told or closed, as it was read."""
+
+    user_id: uuid.UUID
+    kind: ReminderKind
+    ends_on: date
+
+    def reminder(self) -> DueReminder:
+        return DueReminder(self.user_id, self.kind, self.ends_on, gratis_on(self.ends_on))
+
+
+class ReminderMarkedResponse(BaseModel):
+    status: Literal["told", "seen"]
+
+
+@router.get("/v1/plan-reminders/telegram")
+async def telegram_reminders(request: Request) -> list[TelegramPlanReminderResponse]:
+    async with state_of(request).engine.connect() as connection:
+        due = await due_telegram_reminders(connection, datetime.now(UTC))
+    return [
+        TelegramPlanReminderResponse(
+            user_id=str(each.reminder.user_id),
+            telegram_user_id=each.telegram_user_id,
+            language=each.language,
+            reminder=PlanReminderJson.of(each.reminder),
+        )
+        for each in due
+    ]
+
+
+@router.post("/v1/plan-reminders/told")
+async def reminder_told(request: Request, body: ReminderBody) -> ReminderMarkedResponse:
+    async with state_of(request).engine.begin() as connection:
+        await mark_told_in_chat(connection, body.reminder(), datetime.now(UTC))
+    return ReminderMarkedResponse(status="told")
+
+
+@router.post("/v1/plan/reminder-seen", response_model=ReminderMarkedResponse)
+async def reminder_seen(
+    request: Request, body: ReminderBody, caller_key: CallerKey = None
+) -> ReminderMarkedResponse | JSONResponse:
+    async with state_of(request).engine.begin() as connection:
+        admission = Admission(caller_key, None, body.user_id, None)
+        refusal = await refusal_of(connection, admission, "record")
+        if refusal is not None:
+            return refusal
+        await mark_seen_on_web(connection, body.reminder(), datetime.now(UTC))
+    return ReminderMarkedResponse(status="seen")
