@@ -73,6 +73,15 @@ flowchart LR
    (`PlanStanding.vue`) gives the payment that runs today: when it began and ends, and the
    length, amount and day it was paid.
 
+8. **The reminder pop-up.** A plan's end brings three reminders (D137): 3 days before, on the
+   last day, and once on Gratis after the grace. `GET /api/plan` carries the newest one not
+   closed on the web yet (`reminder`). `AppShell.vue` reads it on the first page opened while
+   plans are on (`web/src/lib/planReminder.ts: loadPlanReminder`), after "Yang baru" if both
+   wait, and `PlanReminderDialog.vue` shows it: the dates, and once on Gratis Gratis's limits
+   from Ava's catalogue. "Perpanjang di Paket" and "Nanti saja" both close it and send
+   `POST /api/plan/reminder-seen`, so it doesn't come back on any device. If that send fails it
+   stays closed on the page and comes back next visit. A frozen person is never shown one.
+
 ## Every state, and its way on
 
 | State | What the page shows | The way on |
@@ -104,6 +113,7 @@ with every limit, then the refund line.
 ## Where to change things
 
 - The words: `web/src/i18n/{id,en,ja}/plan.ts` (the history's are under `plan.history`).
+- The reminder's words: `plan.reminder` in the i18n files, one block per kind.
 - A history badge: `badgeOf` in `web/src/lib/ownPayments.ts`, and its colour in
   `OwnPaymentLine.vue`.
 - Which step shows: `web/src/lib/plan.ts: planStep`.

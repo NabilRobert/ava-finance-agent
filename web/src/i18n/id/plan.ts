@@ -160,6 +160,27 @@ export default {
         'Bukti yang kamu kirim hari ini sudah terlalu banyak, jadi yang ini tidak disimpan. Coba lagi besok.',
       signUpsToday: 'Kamu sudah terlalu sering mendaftar hari ini. Coba lagi besok.',
     },
+    reminder: {
+      ends_soon: {
+        title: 'Pribadi-mu segera berakhir',
+        note: 'Pribadi berlaku sampai {date}. Perpanjang di halaman Paket supaya tetap berjalan.',
+        open: 'Perpanjang di Paket',
+        close: 'Nanti saja',
+      },
+      last_day: {
+        title: 'Hari ini hari terakhir Pribadi',
+        note: 'Setelah masa tenggang, paketmu menjadi Gratis pada {gratis}. Perpanjang di halaman Paket supaya tetap berjalan.',
+        open: 'Perpanjang di Paket',
+        close: 'Nanti saja',
+      },
+      on_gratis: {
+        title: 'Sekarang kamu di Gratis',
+        note: 'Gratis memberi {questions} pertanyaan AI sehari dan {receipts} foto struk sebulan. Semua catatanmu tetap tersimpan.',
+        noteWithoutLimits: 'Semua catatanmu tetap tersimpan, dan Pribadi bisa diaktifkan lagi kapan saja.',
+        open: 'Lihat paket',
+        close: 'Oke',
+      },
+    },
     history: {
       title: 'Riwayat pembayaran',
       line: '{date} · {length} · {amount}',

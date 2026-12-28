@@ -4,9 +4,11 @@ answer 404 while plans are off; and Aktifkan never carries typed digits. The acc
 to is part P's made-up sample, set here, so a developer's .env can't reach it."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from ava.content.reminder_tables import plan_reminders
 from ava.entries.files import MAX_FILE_BYTES
 from ava.payments.setup import PaymentsSetup
 
@@ -14,6 +16,7 @@ from ..conftest import Databases
 from ..support.ava_client import jpeg
 from ..support.payments import FAKE_NUMBER, approved
 from ..support.plan_web import SIGN_UP, PlanPage, plan_page
+from ..support.plans import JAKARTA, add_paid_period
 
 OK = 200
 CREATED = 201
@@ -168,3 +171,36 @@ async def test_a_person_opens_their_own_photo_proof_in_the_page(
     assert opened.headers["content-disposition"].startswith("inline")
     assert opened.headers["x-content-type-options"] == "nosniff"
     assert missing.status_code == NOT_FOUND
+
+
+async def test_the_pop_up_shows_the_reminder_owed_until_the_person_closes_it(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        now = datetime.now(UTC)
+        today = now.astimezone(ZoneInfo(JAKARTA)).date()
+        user_id = page.payer.user_id
+        await add_paid_period(databases, user_id, today - timedelta(days=30), today)
+        async with databases.owner.begin() as connection:
+            await connection.execute(
+                plan_reminders.insert().values(
+                    user_id=user_id, kind="last_day", ends_on=today, owed_at=now
+                )
+            )
+        shown = (await page.web.browser.get("/api/plan")).json()["reminder"]
+        closed = await page.post(
+            "/api/plan/reminder-seen", {"kind": "last_day", "ends_on": today.isoformat()}
+        )
+        after = (await page.web.browser.get("/api/plan")).json()["reminder"]
+    assert (shown["kind"], shown["ends_on"]) == ("last_day", today.isoformat())
+    assert (closed.status_code, after) == (200, None)
+
+
+async def test_closing_the_pop_up_takes_only_a_reminder_ava_knows(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        refused = await page.post(
+            "/api/plan/reminder-seen", {"kind": "next_week", "ends_on": "2027-01-31"}
+        )
+    assert refused.status_code == 422

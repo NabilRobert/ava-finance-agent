@@ -22,6 +22,7 @@ import { bell, closeBell, isReleaseUnread, loadBell } from '@/lib/bell'
 import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { loadWaitingProofs, paymentsState } from '@/lib/payments'
 import { firstName } from '@/lib/person'
+import { closePlanReminder, loadPlanReminder, planReminder } from '@/lib/planReminder'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
 import { session, usableBusinesses } from '@/lib/session'
@@ -33,6 +34,7 @@ import SideNav from './SideNav.vue'
 
 // Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
 const WhatsNew = defineAsyncComponent(() => import('@/components/ui/WhatsNew.vue'))
+const PlanReminderDialog = defineAsyncComponent(() => import('@/components/plan/PlanReminderDialog.vue'))
 const ReportDialog = defineAsyncComponent(() => import('@/components/reports/ReportDialog.vue'))
 const BellPanel = defineAsyncComponent(() => import('@/components/bell/BellPanel.vue'))
 
@@ -103,6 +105,9 @@ onMounted(() => {
   showIfNew()
   if (props.viewer.isApproved) void loadAssetsChoice()
   if (hasBell.value) void loadBell()
+  // A plan's reminder pops up once plans are on (D138), after "Yang baru" if both wait; a
+  // failed read shows none, and the bell and chats still tell it.
+  if (hasBell.value) void loadPlanReminder().catch(() => undefined)
   // The badge is a nicety: a failed count leaves it hidden, and Reports itself says why.
   if (props.viewer.isAdmin && props.viewer.hasReports) void loadNewCount().catch(() => undefined)
   countWaitingProofs()
@@ -197,6 +202,12 @@ const title = computed(() => {
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
+    <PlanReminderDialog
+      v-else-if="planReminder.shown"
+      :reminder="planReminder.shown"
+      :gratis-limits="planReminder.gratis"
+      @close="closePlanReminder"
+    />
     <BellPanel
       v-if="bell.isOpen"
       :notices="bell.notices"

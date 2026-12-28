@@ -41,11 +41,22 @@ export interface PlanToday {
   today: string // the person's own day, so "ends in 3 days" counts as Ava does
 }
 
+// The three reminders a plan's end brings (D137): 3 days before, on the last day, and once on
+// Gratis after the grace. Each channel words them itself.
+export type ReminderKind = 'ends_soon' | 'last_day' | 'on_gratis'
+
+export interface PlanReminder {
+  kind: ReminderKind
+  ends_on: string // the plan's last day, on the person's clock
+  gratis_on: string // the first day on Gratis, after the grace
+}
+
 export interface PlanSummary extends PlanToday {
   questions: Use // over the plan's window: today on Gratis, this month on Pribadi
   questions_today: Use // within the daily ceiling
   receipts: Use // this month
   plans: PlanOffer[]
+  reminder: PlanReminder | null // the newest one not closed on the web yet (D138); null: none
 }
 
 export type RequestState =

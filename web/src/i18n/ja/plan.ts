@@ -156,6 +156,27 @@ export default {
       proofsToday: '今日は送られた証明が多すぎるため、これは保存しませんでした。明日もう一度お試しください。',
       signUpsToday: '今日は申し込みが多すぎます。明日もう一度お試しください。',
     },
+    reminder: {
+      ends_soon: {
+        title: 'Pribadi がもうすぐ終わります',
+        note: 'Pribadi は {date} までです。続けるにはプランのページで更新してください。',
+        open: 'プランで更新する',
+        close: 'あとで',
+      },
+      last_day: {
+        title: '今日が Pribadi の最終日です',
+        note: '猶予期間のあと、{gratis} に Gratis になります。続けるにはプランのページで更新してください。',
+        open: 'プランで更新する',
+        close: 'あとで',
+      },
+      on_gratis: {
+        title: 'Gratis になりました',
+        note: 'Gratis では AI への質問が1日 {questions} 回、レシートの写真が月 {receipts} 枚までです。記録はすべて残ります。',
+        noteWithoutLimits: '記録はすべて残ります。Pribadi はいつでも始め直せます。',
+        open: 'プランを見る',
+        close: 'OK',
+      },
+    },
     history: {
       title: '支払い履歴',
       line: '{date} · {length} · {amount}',

@@ -1,6 +1,8 @@
 """The Paket page's routes (D135): Ava's, for the signed-in person.
 
-GET    /api/plan                        the plan today, what it has used, every plan (D129)
+GET    /api/plan                        the plan today, what it has used, every plan (D129),
+                                        and the reminder for the pop-up (D138)
+POST   /api/plan/reminder-seen          the pop-up was closed: Ava stops offering it
 GET    /api/plan/request                their newest request, and where to pay
 POST   /api/plan/request                sign up: a plan and its months
 DELETE /api/plan/request                cancel, until it is approved
@@ -15,13 +17,16 @@ Ava's own no-store, and the web never reads, keeps or logs them.
 """
 
 import uuid
+from datetime import date
 from typing import Annotated, Final
 
 from fastapi import APIRouter, File, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from ava.api.payments_models import SignUpBody
 from ava.entries.files import MAX_FILE_BYTES
+from ava.plans.reminder_kinds import ReminderKind
 from ava_client import Upload
 from web.sessions import Change, Person
 from web.state import forwarded, passed_file, web_state
@@ -56,6 +61,19 @@ async def my_plan(request: Request, person: Person) -> JSONResponse:
         "GET", "/v1/plan", params={"user_id": person.user_id}
     )
     return forwarded(response)
+
+
+class ReminderSeenBody(BaseModel):
+    """Which reminder the pop-up showed, as GET /api/plan gave it; the person is the session's."""
+
+    kind: ReminderKind
+    ends_on: date
+
+
+@router.post("/api/plan/reminder-seen")
+async def close_reminder(request: Request, person: Change, seen: ReminderSeenBody) -> JSONResponse:
+    body: dict[str, object] = {"user_id": person.user_id, **seen.model_dump(mode="json")}
+    return forwarded(await web_state(request).ava.call("POST", "/v1/plan/reminder-seen", body=body))
 
 
 @router.get("/api/plan/request")

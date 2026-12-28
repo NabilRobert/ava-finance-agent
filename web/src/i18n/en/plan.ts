@@ -159,6 +159,27 @@ export default {
       proofsToday: 'You’ve sent too many proofs today, so this one wasn’t kept. Try again tomorrow.',
       signUpsToday: 'You’ve signed up too many times today. Try again tomorrow.',
     },
+    reminder: {
+      ends_soon: {
+        title: 'Your Pribadi ends soon',
+        note: 'Pribadi runs until {date}. Renew it on the Plan page to keep it going.',
+        open: 'Renew on Plan',
+        close: 'Not now',
+      },
+      last_day: {
+        title: 'Today is Pribadi’s last day',
+        note: 'After the grace days, your plan becomes Gratis on {gratis}. Renew it on the Plan page to keep it going.',
+        open: 'Renew on Plan',
+        close: 'Not now',
+      },
+      on_gratis: {
+        title: 'You’re on Gratis now',
+        note: 'Gratis gives {questions} AI questions a day and {receipts} receipt photos a month. All your entries are kept.',
+        noteWithoutLimits: 'All your entries are kept, and you can start Pribadi again any time.',
+        open: 'See the plans',
+        close: 'OK',
+      },
+    },
     history: {
       title: 'Payment history',
       line: '{date} · {length} · {amount}',
