@@ -5539,12 +5539,17 @@ person transfers to one account and sends a photo of it, and the admin approves 
   length is to be confirmed before launch, and the agreement must say it.
 - **The bank details** are three secrets in the server's `.env`: all three or none. Every
   service reads that file, so compose blanks the names for all but Ava's API.
+- **In a chat, code decides which photo is a proof,** and only while a request is open. A
+  caption with nothing but payment words is one. No caption, or payment words and more,
+  asks. Any other caption is a receipt.
 
 **Considered and rejected.**
 - The receipts' table with a kind column: every receipt query would have to leave proofs
   out, and one that forgot would leak them.
 - An env file only `ava` reads: safer still, but one more file to keep on the server. The
   blanks give the same result, and a test holds it.
+- A model that looks at the photo: it costs money and would see someone's bank details.
+- Every photo is a proof while a request waits: a receipt sent that day would be lost.
 
 ## D134: an approved plan starts with its code, or by itself after three days (settled 2026-12-28)
 
@@ -5559,6 +5564,9 @@ person transfers to one account and sends a photo of it, and the admin approves 
   own person only, and another person's code gets the same answer as a wrong one. Ten typed
   codes an hour are allowed.
 - **Batalkan** removes the days and moves later payments up, so no gap is left.
+- **In a chat, a code is read before any open question,** so it can't become an entry's
+  name. Digits alone count only when they are the person's own code. "paket" alone is read
+  last, so an amount waiting for its name can still get that one.
 
 **Considered and rejected.**
 - A daily job that starts plans: a missed run would leave someone who paid on Gratis.
