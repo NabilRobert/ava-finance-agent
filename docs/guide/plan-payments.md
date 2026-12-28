@@ -1,0 +1,96 @@
+# Paying for a plan (D132 to D134)
+
+Someone pays for Pribadi by an ordinary transfer to one account. They send a photo of it,
+the admin checks it, and the plan goes on. No payment company is involved, so a person
+decides each payment.
+
+It exists only while plans are on (`AVA_PLANS_START_ON`, D129). Before that day every
+route of a person's answers 404. The admin's routes work, so the bank details can be
+checked first.
+
+## The flow: one month of Pribadi
+
+```mermaid
+flowchart LR
+    A[Sign up] --> B[Transfer and proof]
+    B --> C[Admin approves]
+    C --> D[Plan is on]
+```
+
+1. **Sign up.** `api/payments.py: sign_up_for_plan` calls `payments/requests.py: sign_up`.
+   It takes the person's turn (a lock on their row), then opens one request at the price in
+   `plans/catalog.py`. It refuses when they have no email, when the bank details aren't
+   set, and when a request is already open.
+2. **Transfer.** `GET …/plan-request` gives the account to pay to, only while there is
+   something to pay: before a proof, or after a rejection.
+3. **Proof.** `payments/proofs.py: add_proof` checks and shrinks the file as a receipt's is,
+   seals it with the person's own key, and moves the request to the admin's list.
+4. **Decision.** `payments/decisions.py: approve` draws a five-digit code and writes the
+   paid days, starting three days on. `reject` keeps the reason the person reads, and they
+   may send a new proof.
+5. **On.** `payments/activation.py: activate` moves those days to today when the code
+   arrives, or the web's button is pressed. If neither happens, the days simply begin.
+
+## The states
+
+| State | Means | Goes to |
+|---|---|---|
+| `waiting_payment` | signed up, no proof yet | `proof_sent`, `cancelled` |
+| `proof_sent` | waits for the admin | `approved`, `rejected`, `cancelled` |
+| `rejected` | the reason is shown; a new proof may come | `proof_sent`, `cancelled` |
+| `approved` | has a code, starts by itself on `starts_by` | `active`, `undone` |
+| `active` | the paid days have begun, or follow the current plan | `undone` |
+| `cancelled`, `undone` | closed; signing up again opens a new request | |
+
+A person has at most one request in the first four states. The database holds that rule
+(`payment_requests_one_open`), so two sign-ups at once still open one.
+
+## Which days a payment opens
+
+- They are counted in the person's time zone. One month from 10 March runs to 9 April, and
+  one from 31 January to 28 February (`payments/periods.py: last_day_after`).
+- They begin after the days the person already has, paid or free, so paying early loses
+  nothing. In the grace after a plan they begin today.
+- **Starting by itself needs no job.** The days are in `paid_periods` from the approval on,
+  and `plans/plan_on.py` reads them. `payments/requests.py: settle_started` only brings the
+  request's state up to date, when somebody looks at it.
+- **Batalkan** removes the days and moves later ones up, so a second payment isn't left
+  behind a gap.
+
+## Codes
+
+A code works for the person it was made for and nobody else. Someone else's code gets the
+same answer as a code that doesn't exist. Ten typed codes an hour are allowed; the button
+needs no code and has no limit. Codes come from `secrets`, and are never in a log.
+
+## Proof files
+
+- They live in `payment-proofs/` inside the files folder, so the nightly backup has them.
+- They aren't receipts: no receipt count, no export, no model.
+- The file is written just before its row commits. If the commit fails, the file is
+  removed. If the server stops in between, a sealed file no route can reach is left, and
+  the next `ava purge` removes it (`payments/proof_files.py: purge_proofs`).
+- `ava purge` also deletes proofs a year after the decision. The request stays.
+- Deleting a person deletes their requests, proofs and files, and a restore's second
+  deletion does the same, because it runs the normal one.
+
+## The bank details
+
+`BANK_NUMBER`, `BANK_NAME` and `BANK_PROVIDER` are in the server's `.env` and nowhere else.
+All three count, or none does; blank and `CHANGE_ME` mean not set. `payments/bank.py` is the
+only place that reads them. They are `SecretStr`, so printing the settings hides them, and
+answers that hold them are never cached.
+
+Every app service reads the same `.env`, so `compose.prod.yaml` blanks the three names
+(`x-no-bank-details`) for all of them but `ava`. A test fails when a new service forgets.
+
+## Where to change things
+
+- The price or the months sold: `plans/catalog.py`, and `MAX_MONTHS` in
+  `content/payment_tables.py`.
+- When an approved plan starts by itself: `decisions.py: STARTS_BY_ITSELF_AFTER`.
+- How many proofs fit in one try: `requests.py: MAX_PROOFS_PER_TRY`.
+- How long proofs are kept: `proof_files.py: PROOF_RETENTION`.
+- What the admin's lists hold: `payments/admin_list.py`.
+- A new reason for a refusal: `payments/vocabulary.py: RequestProblem`, then its words on
+  the web and in the chats.

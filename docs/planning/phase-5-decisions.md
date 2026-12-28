@@ -5449,3 +5449,63 @@ couldn't read the message. Settled 2026-12-27:
   now says so on each channel ("This answer can't be rated anymore."): `rating_gone` in the
   bot's lines for Telegram and WhatsApp, `ask.rateGone` on the web. "Try again" stays for a
   thumb that didn't reach Yosan.
+
+## D132: people pay by transfer, and the admin decides each payment (settled 2026-12-28)
+
+Yosan sells one plan to few people, and a payment company costs a fee and a contract. So a
+person transfers to one account and sends a photo of it, and the admin approves or rejects.
+
+- **One request at a time.** `payment_requests` holds a request from sign-up to its end, in
+  seven states (`src/ava/payments/vocabulary.py`). A partial unique index allows one that is
+  waiting, sent, rejected or approved. An active one doesn't block the next, so people can
+  pay early.
+- **Email first.** Signing up needs an email address, so there is a way to reach the person.
+- **Nothing happens twice.** Every change locks the person's row first. Pressing Setujui
+  again changes nothing and names nobody to tell.
+- **Refusals** are 409 with a reason, as `{"status": "refused", "reason": …}`, the shape the
+  other refusals have.
+- **The person hears of it** on Telegram through the web back end, or with their next
+  WhatsApp reply (`whatsapp_notice_due_at`) when WhatsApp is all they have.
+- **The export** has `paket.csv`: the person's payments, without codes or proofs.
+- **Frozen people** can look and cancel. The admin can still approve what they paid.
+
+**Considered and rejected.**
+- A payment gateway: a fee on every payment and a contract, for a few payments a month.
+- Reading the bank's messages: it would need access to the account itself.
+
+## D133: proofs are sealed files of their own, and the bank details reach one service (settled 2026-12-28)
+
+- **Proofs are not receipts.** They have their own table and folder, so they never count
+  as receipts, never go to a model, and aren't in the export. The checks, the shrinking
+  and the sealing are the receipts' code.
+- **Three a try.** One transfer rarely needs more, and it limits what one person can store.
+  A rejection starts a new try.
+- **A crash leaves nothing readable.** The file goes just before the row commits. A file
+  with no row can't be opened by any route, and `ava purge` removes it after an hour.
+- **Kept a year after the decision,** then deleted by `ava purge`; the request stays. The
+  length is to be confirmed before launch, and the agreement must say it.
+- **The bank details** are three secrets in the server's `.env`: all three or none. Every
+  service reads that file, so compose blanks the names for all but Ava's API.
+
+**Considered and rejected.**
+- The receipts' table with a kind column: every receipt query would have to leave proofs
+  out, and one that forgot would leak them.
+- An env file only `ava` reads: safer still, but one more file to keep on the server. The
+  blanks give the same result, and a test holds it.
+
+## D134: an approved plan starts with its code, or by itself after three days (settled 2026-12-28)
+
+- **The days are written at approval,** to begin three days on. A code, or the web's button,
+  moves them to today. `plan_on` (D129) reads the days, so nothing has to run on the third
+  day, and the plan begins at the person's own midnight.
+- **After the days they have.** A payment made during a paid or a free month begins the day
+  after it ends. In the grace it begins at once.
+- **Months are calendar months,** in the person's time zone, as the free month is.
+- **The code** has five digits, is drawn at random and is unique for good. It works for its
+  own person only, and another person's code gets the same answer as a wrong one. Ten typed
+  codes an hour are allowed.
+- **Batalkan** removes the days and moves later payments up, so no gap is left.
+
+**Considered and rejected.**
+- A daily job that starts plans: a missed run would leave someone who paid on Gratis.
+- Starting on approval: the days would run before the person knows of them.

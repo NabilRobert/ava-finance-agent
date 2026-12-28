@@ -97,8 +97,9 @@ Two cron jobs on the server, both in `ops/backup/` and set up as in
 - **`backup_ava.sh`, nightly:** the database and the files volume, encrypted
   with `age` into the backup folder, keeping 7 nights (D38, rule 10; D44), then `ava purge`,
   which drops drafts older than a week, idempotency keys older than a month,
-  expired sign-in links, invites and cached answers (rule 7), and Ask
-  messages older than 90 days (D37).
+  expired sign-in links, invites and cached answers (rule 7), Ask
+  messages older than 90 days (D37), and proofs of payment a year after their decision
+  (D133).
 - **`export_deletions.sh`, daily:** `ava purge-deletions` deletes the owners
   whose 3-day grace period is over, at most two a day, with one Telegram alert
   to the admin for each (rule 8); then the deletion list is merged into the backup folder, so
