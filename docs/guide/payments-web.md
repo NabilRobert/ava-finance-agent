@@ -68,7 +68,8 @@ details are set only on the server; no page can change them.
 ## Income
 
 Above the bank details, Pemasukan (`IncomeCard.vue`, D143) shows this month's sum and how
-many payments made it, the earlier months under it, and "Unduh CSV". The months come from
+many payments made it, what was sent back on its own line ("Dikembalikan", under the month
+it was approved in), the earlier months under it, and "Unduh CSV". The months come from
 `GET /api/admin/payments/income` already summed by Ava: by the day of the approval in WIB,
 without undone or returned payments. `web/src/lib/income.ts: splitIncome` only picks this
 month out, as Rp0 when nothing came in yet. The CSV (`/api/admin/payments/income.csv`) has

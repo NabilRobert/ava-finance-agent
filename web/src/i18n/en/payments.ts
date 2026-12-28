@@ -88,6 +88,7 @@ export default {
     income: {
       title: 'Income',
       count: 'No payments | 1 payment | {count} payments',
+      returned: 'Sent back {amount} ({count})',
       download: 'Download CSV',
       loadFailed: 'The income couldn’t be loaded.',
     },
