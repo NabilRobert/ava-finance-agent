@@ -2,7 +2,7 @@
 the admin lists and decides payments; the list keeps Ava's no-store, as it holds the bank
 details; a proof opens with a receipt's safe headers; and the list works while plans are
 off, so the bank details can be checked before launch. The account is part P's made-up
-sample."""
+sample. After Setujui or Tolak the payer hears it on Telegram once, in the chats' words."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -10,11 +10,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ava.payments.setup import PaymentsSetup
+from ava_client.payments import DecisionJson, PlanRequestJson
+from bot.plan_lines import code_message, rejected_text
+from web.routes.payments import told_text
 
 from ..conftest import Databases
 from ..support.ava_client import jpeg
 from ..support.payments import FAKE_ACCOUNT, FAKE_NUMBER
-from ..support.plan_web import SIGN_UP, PlanPage, plan_page
+from ..support.plan_web import SIGN_UP, TELEGRAM_ID, PlanPage, plan_page
 from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, web_for
 
 FORBIDDEN = 403
@@ -136,3 +139,60 @@ async def test_the_admin_checks_the_bank_details_while_plans_are_off(
         await console.sign_in(ADMIN_TELEGRAM_ID)
         listed = await console.browser.get("/api/admin/payments")
     assert (listed.json()["items"], listed.json()["pay_to"]["number"]) == ([], FAKE_NUMBER)
+
+
+async def test_setujui_tells_the_payer_on_telegram_with_the_code_once(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        approved = await payments.decide("approve")
+        again = await payments.console.browser.post(
+            f"/api/admin/payments/{payments.request_id}/approve",
+            headers=payments.console.change_headers(),
+        )
+    [(told_to, text)] = payments.console.told
+    assert told_to == TELEGRAM_ID
+    assert text.endswith(code_message(str(approved["code"])))
+    assert again.status_code == 200  # Ava answers it again, naming nobody to tell
+
+
+async def test_tolak_tells_the_payer_the_admins_reason_on_telegram(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        await payments.send_proof()
+        await payments.decide("reject", {"reason": "Jumlahnya kurang"})
+    assert payments.console.told == [(TELEGRAM_ID, rejected_text("id", "Jumlahnya kurang"))]
+
+
+async def test_batalkan_and_dikembalikan_tell_nobody_on_telegram(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        await payments.decide("approve")
+        payments.console.told.clear()
+        await payments.decide("undo")
+        await payments.decide("returned")
+    assert payments.console.told == []
+
+
+def test_only_setujui_and_tolak_have_words_for_the_payer_whoever_ava_names() -> None:
+    request: PlanRequestJson = {
+        "request_id": "request-1",
+        "plan": "pribadi",
+        "months": 1,
+        "amount_minor": 40000,
+        "currency": "IDR",
+        "state": "approved",
+        "created_at": "2027-01-09T08:00:00Z",
+        "reject_reason": "Jumlahnya kurang",
+        "code": "12345",
+        "starts_by": "2027-01-13",
+        "active_until": "2027-02-12",
+        "returned_at": None,
+        "proofs_left": 3,
+    }
+    decided: DecisionJson = {"request": request, "telegram_user_id": TELEGRAM_ID, "language": "id"}
+    assert told_text("undo", decided) is None
+    assert told_text("returned", decided) is None
+    assert told_text("approve", decided) is not None

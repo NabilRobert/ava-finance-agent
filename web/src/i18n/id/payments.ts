@@ -59,7 +59,7 @@ export default {
       returnedYes: 'Catat',
     },
     done: {
-      approve: 'Disetujui. Kodenya ada di halaman Paket orangnya.',
+      approve: 'Disetujui. Orangnya mendapat kodenya di chat dan di halaman Paket.',
       reject: 'Ditolak. Orangnya membaca alasannya.',
       undo: 'Persetujuan dibatalkan.',
       returned: 'Dicatat: uangnya sudah dikembalikan.',

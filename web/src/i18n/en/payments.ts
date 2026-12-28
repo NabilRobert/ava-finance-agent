@@ -60,7 +60,7 @@ export default {
       returnedYes: 'Note it',
     },
     done: {
-      approve: 'Approved. The code is on their Plan page.',
+      approve: 'Approved. They get the code in their chat and on their Plan page.',
       reject: 'Rejected. They can read the reason.',
       undo: 'The approval was taken back.',
       returned: 'Noted: the money was sent back.',

@@ -7,7 +7,11 @@ POST /api/admin/payments/{request_id}/reject              Tolak, with the reason
 POST /api/admin/payments/{request_id}/undo                Batalkan
 POST /api/admin/payments/{request_id}/returned            Dikembalikan: only a note
 
-Ava does the work and the checks (src/ava/api/payments_admin.py). These routes work while
+Ava does the work and the checks (src/ava/api/payments_admin.py). After Setujui or Tolak the
+web tells a Telegram person at once, in their language, with the chats' own words
+(bot/plan_lines.py), as Freeze does; Ava names nobody when there is nothing new to tell, so a
+second Setujui tells no one twice. Someone on WhatsApp hears it with their next reply. These
+routes work while
 plans are off, so the admin can check the bank details people will see before anyone can
 pay. The list holds them, so Ava's no-store reaches the browser; the web never reads, keeps
 or logs them.
@@ -20,6 +24,9 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava.agreement.chat_notice import language_of
+from ava_client.payments import DecisionJson
+from bot.plan_lines import approved_text, rejected_text
 from web.routes.business import admin_headers
 from web.routes.plan import with_ava_cache_control
 from web.routes.receipts import PASSED_HEADERS as FILE_HEADERS
@@ -33,6 +40,7 @@ MAX_REJECT_REASON_CHARS: Final = 200  # as Ava's payment_tables, which checks ag
 PaymentView = Literal["waiting", "ending", "history"]
 # The actions that need nothing but the request: Tolak has its own route, for its reason.
 PlainAction = Literal["approve", "undo", "returned"]
+Action = PlainAction | Literal["reject"]
 
 
 class RejectChoice(BaseModel):
@@ -43,8 +51,28 @@ def _admin_path(request_id: uuid.UUID, rest: str) -> str:
     return f"/v1/admin/payments/{request_id}/{rest}"
 
 
-async def _decided(state: WebState, path: str, body: dict[str, object] | None) -> JSONResponse:
+def told_text(action: Action, decided: DecisionJson) -> str | None:
+    """What the person reads after this action; None when it tells them nothing. Only
+    Setujui and Tolak tell, whoever Ava names: a second guard, as Ava names nobody else."""
+    request, language = decided["request"], language_of(decided["language"])
+    if action == "approve" and request["code"] is not None:
+        return approved_text(language, request["code"])
+    if action == "reject" and request["reject_reason"] is not None:
+        return rejected_text(language, request["reject_reason"])
+    return None
+
+
+async def _decided(
+    state: WebState, request_id: uuid.UUID, action: Action, body: dict[str, object] | None
+) -> JSONResponse:
+    path = _admin_path(request_id, action)
     response = await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
+    if response.is_success:
+        decided: DecisionJson = response.json()
+        text = told_text(action, decided)
+        telegram_user_id = decided["telegram_user_id"]
+        if text is not None and telegram_user_id is not None:
+            await state.tell_person(telegram_user_id, text)
     return forwarded(response)
 
 
@@ -90,7 +118,7 @@ async def reject(
 ) -> JSONResponse:
     admin_only(person)
     body: dict[str, object] = {"reason": choice.reason}
-    return await _decided(web_state(request), _admin_path(request_id, "reject"), body)
+    return await _decided(web_state(request), request_id, "reject", body)
 
 
 @router.post("/api/admin/payments/{request_id}/{action}")
@@ -98,4 +126,4 @@ async def decide(
     request: Request, person: Change, request_id: uuid.UUID, action: PlainAction
 ) -> JSONResponse:
     admin_only(person)
-    return await _decided(web_state(request), _admin_path(request_id, action), None)
+    return await _decided(web_state(request), request_id, action, None)

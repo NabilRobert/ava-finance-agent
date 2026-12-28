@@ -34,7 +34,11 @@ flowchart LR
    - **Tolak** (proof sent): with the reason the person reads, at most 200 characters;
    - **Batalkan** (approved or active): takes the approval back;
    - **Dikembalikan** (once): only a note that money was sent back.
-5. **After an action.** While one is sending, every button waits, so nothing is pressed twice;
+5. **Telling the person.** After Setujui or Tolak, `src/web/routes/payments.py: _decided`
+   sends a Telegram person the chats' own words (`bot/plan_lines.py`: the code's message, or
+   the reason) in their language. Ava names nobody when there's nothing new, so a second
+   Setujui tells no one twice. Someone on WhatsApp hears it with their next reply.
+6. **After an action.** While one is sending, every button waits, so nothing is pressed twice;
    Ava does each action once anyway. The list loads again, so a request that moved to another
    list leaves this one. If the request changed meanwhile (Ava's `wrong_state`), the page says
    so and loads the list again.

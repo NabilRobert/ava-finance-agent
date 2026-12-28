@@ -5629,8 +5629,10 @@ people see. Ava keeps and checks everything (D132-D134). The flow is in
 - **Reuse.** ConfirmBox gets a calm `tone` and a slot for Setujui's lines. PayToCard shows the
   account without an amount. SegmentedControl, SearchBox, StatusToast and NoteBox are used as
   they are.
-- **Still to come:** telling a Telegram person after Setujui and Tolak, with part C's lines,
-  as Freeze does (D102). Until then they see it on the Paket page.
+- **The person hears it in their chat.** After Setujui or Tolak the web tells a Telegram
+  person at once, in their language, with part C's words (`bot/plan_lines.py`), as Freeze
+  does (D102). Only those two tell, and only whom Ava names, so a second Setujui tells
+  nobody twice. Someone on WhatsApp hears it with their next reply (Ava keeps it).
 
 **Considered and rejected.**
 - Working out the new last day on the page: it would repeat Ava's rules for the free month, a
