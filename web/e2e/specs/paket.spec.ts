@@ -41,10 +41,16 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
   await page.goto('/admin/payments')
   const card = page.getByTestId('payment-proof_sent').filter({ hasText: payerName })
   await expect(card.getByTestId('payment-proof')).toHaveCount(1)
+  // The menu counts this proof among those that wait (others' may wait too), and one fewer after.
+  const badge = page.getByTestId('badge-payments')
+  const waiting = Number(await badge.textContent())
+  expect(waiting).toBeGreaterThanOrEqual(1)
   await card.getByTestId('payment-approve').click()
   await expect(card.getByText(say('payments.confirm.approve'))).toBeVisible()
   await card.getByTestId('confirm').click()
   await expect(page.getByText(say('payments.done.approve'))).toBeVisible()
+  await expect(badge).toHaveCount(waiting === 1 ? 0 : 1)
+  if (waiting > 1) await expect(badge).toHaveText(String(waiting - 1))
   await signOutFromSidebar(page)
 }
 
@@ -113,7 +119,9 @@ test('a person pays for Pribadi on the web and the admin approves it', async ({ 
 
   await signInByPassword(page, payer.email)
   await page.goto('/plan')
-  await expect(page.getByTestId('plan-code-message')).toContainText('PAKET ')
+  // An email payer has no WhatsApp connected, and Telegram takes no code (D140): only Aktifkan.
+  await expect(page.getByTestId('plan-step-approved')).toBeVisible()
+  await expect(page.getByTestId('plan-code-whatsapp')).toHaveCount(0)
   await page.getByTestId('plan-activate').click()
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
 

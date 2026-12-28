@@ -107,6 +107,25 @@ async def test_only_the_admin_lists_or_decides_payments(
     assert (listed.status_code, approved.status_code) == (FORBIDDEN, FORBIDDEN)
 
 
+async def test_the_menu_counts_the_proofs_that_wait_for_the_admin_only(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        counted = "/api/admin/payments/waiting-proofs"
+        before = await payments.console.browser.get(counted)
+        await payments.send_proof()
+        after = await payments.console.browser.get(counted)
+        await payments.decide("approve")
+        decided = await payments.console.browser.get(counted)
+        asked_by_payer = await payments.page.web.browser.get(counted)
+    assert [answer.json() for answer in (before, after, decided)] == [
+        {"waiting": 0},
+        {"waiting": 1},
+        {"waiting": 0},
+    ]
+    assert asked_by_payer.status_code == FORBIDDEN
+
+
 async def test_setujui_gives_the_payer_a_code_and_the_admins_answer_holds_none(
     databases: Databases, tmp_path: Path
 ) -> None:

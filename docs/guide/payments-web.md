@@ -15,7 +15,10 @@ flowchart LR
 ```
 
 1. **The menu item.** `web/src/lib/pages.ts` lists `payments` for the admin only (`'admin'`
-   audience), in the side menu and under Lainnya.
+   audience), in the side menu and under Lainnya. Beside it in the side menu is the count of
+   proofs that wait for Setujui or Tolak (`paymentsState.waitingProofs` in
+   `web/src/lib/payments.ts`, from `GET /api/admin/payments/waiting-proofs`, D141). AppShell
+   asks for it on each page change; none shows at 0, and a failed count keeps the last one.
 2. **The list.** `web/src/lib/paymentsPage.ts: usePaymentsPage` asks
    `GET /api/admin/payments?view=&status=&when=&channel=&q=&before=` for one list: Menunggu
    (what needs a decision, shown first) or Semua (every request). Under Semua,
@@ -53,7 +56,7 @@ flowchart LR
    it.
 6. **After an action.** While one is sending, every button waits, so nothing is pressed twice;
    Ava does each action once anyway. The list loads again, so a request that moved to another
-   list leaves this one. If the request changed meanwhile (Ava's `wrong_state`), the page says
+   list leaves this one, and the menu's count is asked for again. If the request changed meanwhile (Ava's `wrong_state`), the page says
    so and loads the list again.
 
 ## The account people see

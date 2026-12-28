@@ -1,6 +1,7 @@
 """The admin's Pembayaran section on the web (D136): Ava's admin payment routes, admin only.
 
 GET  /api/admin/payments?view=&status=&when=&channel=&q=&before=   waiting, or all with filters
+GET  /api/admin/payments/waiting-proofs                   how many proofs wait: the menu's count
 GET  /api/admin/payments/{request_id}/proofs/{proof_id}   one proof, opened as a receipt is
 POST /api/admin/payments/{request_id}/approve             Setujui
 POST /api/admin/payments/{request_id}/reject              Tolak, with the reason the person reads
@@ -94,6 +95,17 @@ async def payments(
         "GET", "/v1/admin/payments", params=params, extra_headers=admin_headers(state)
     )
     return with_ava_cache_control(forwarded(response), dict(response.headers))
+
+
+@router.get("/api/admin/payments/waiting-proofs")
+async def waiting_proofs(request: Request, person: Person) -> JSONResponse:
+    """The count beside Pembayaran in the menu, asked on every page: no list, no bank details."""
+    admin_only(person)
+    state = web_state(request)
+    response = await state.ava.call(
+        "GET", "/v1/admin/payments/waiting-proofs", extra_headers=admin_headers(state)
+    )
+    return forwarded(response)
 
 
 @router.get("/api/admin/payments/{request_id}/proofs/{proof_id}", response_model=None)

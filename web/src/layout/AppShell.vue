@@ -20,6 +20,7 @@ import { greetingKey, longDate } from '@/lib/dates'
 import { assetsState, loadAssetsChoice } from '@/lib/assets'
 import { bell, closeBell, isReleaseUnread, loadBell } from '@/lib/bell'
 import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
+import { loadWaitingProofs, paymentsState } from '@/lib/payments'
 import { firstName } from '@/lib/person'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
@@ -72,7 +73,11 @@ function greeting(): string {
 
 // Only someone let in may send one: Yosan refuses the others (D98).
 const canReport = computed(() => props.viewer.isApproved && props.viewer.hasReports === true)
-const badges = computed(() => ({ reports: reportsState.newCount }))
+const badges = computed(() => ({ reports: reportsState.newCount, payments: paymentsState.waitingProofs }))
+// The admin's count of proofs that wait (D141), a nicety too: a failed count keeps the last.
+function countWaitingProofs(): void {
+  if (props.viewer.isAdmin) void loadWaitingProofs().catch(() => undefined)
+}
 
 // Ava answers the bell only for someone let in, once plans are on (src/ava/api/bell.py).
 const hasBell = computed(() => props.viewer.isApproved && props.viewer.hasPlans === true)
@@ -85,6 +90,7 @@ watch(
   () => route.fullPath,
   () => {
     if (hasBell.value) void loadBell()
+    countWaitingProofs()
   },
 )
 
@@ -99,6 +105,7 @@ onMounted(() => {
   if (hasBell.value) void loadBell()
   // The badge is a nicety: a failed count leaves it hidden, and Reports itself says why.
   if (props.viewer.isAdmin && props.viewer.hasReports) void loadNewCount().catch(() => undefined)
+  countWaitingProofs()
 })
 
 const isUnderMore = computed(() => MORE.includes(String(route.name)))

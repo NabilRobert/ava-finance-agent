@@ -14,6 +14,7 @@ import {
   decidePayment,
   isFiltering,
   loadPayments,
+  loadWaitingProofs,
   NO_FILTERS,
   rejectPayment,
   type PaymentAction,
@@ -92,7 +93,10 @@ export function usePaymentsPage() {
       }
     })
     if (isDone) done.value = action
-    if (isDone || wasChanged) await listed.load()
+    if (isDone || wasChanged) {
+      await listed.load()
+      void loadWaitingProofs().catch(() => undefined) // the menu's count is a nicety
+    }
   }
 
   return { ...listed, isBusy, problem, done, isSearching, act }

@@ -44,6 +44,10 @@ async function pageWith(...lists: PaymentList[]) {
 
 afterEach(() => vi.restoreAllMocks())
 
+// The list's reads alone: a decision also asks for the menu's count of waiting proofs.
+const listReads = (read: { mock: { calls: unknown[][] } }): number =>
+  read.mock.calls.filter((call) => call[0] === '/api/admin/payments').length
+
 describe('which actions a request offers', () => {
   it('offers Setujui and Tolak on a proof, Batalkan once approved, and Dikembalikan once', () => {
     expect(actionsFor(requestIn('waiting_payment'))).toEqual(['approve'])
@@ -117,7 +121,7 @@ describe('the Pembayaran page', () => {
     await flushPromises()
     expect(decide).toHaveBeenCalledTimes(1)
     expect(decide).toHaveBeenCalledWith('/api/admin/payments/request-1/approve')
-    expect(read).toHaveBeenCalledTimes(2)
+    expect(listReads(read)).toBe(2)
     expect(page.text()).toContain('Approved.')
   })
 
@@ -139,7 +143,7 @@ describe('the Pembayaran page', () => {
     await page.get('[data-test=confirm]').trigger('click')
     await flushPromises()
     expect(page.text()).toContain('This request has changed')
-    expect(read).toHaveBeenCalledTimes(2)
+    expect(listReads(read)).toBe(2)
   })
 
   it('opens a photo in a new tab and offers a PDF as a download, with no opener', async () => {

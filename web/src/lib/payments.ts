@@ -3,6 +3,7 @@
 // reads (lib/plan.ts); which actions a request offers is worked out here, so it can be tested
 // without a page. Ava checks every action again and refuses one that no longer fits. The two
 // lists and Semua's filters are fixed sets here, so the page's menus and the params follow them.
+import { reactive } from 'vue'
 import { getJson, postJson } from './api'
 import type { PayTo, PlanName, PlanRequest, RequestState } from './plan'
 
@@ -118,3 +119,12 @@ export const decidePayment = (requestId: string, action: Exclude<PaymentAction, 
 
 export const rejectPayment = (requestId: string, reason: string): Promise<Decided> =>
   postJson<Decided>(`/api/admin/payments/${requestId}/reject`, { reason })
+
+// The count beside Pembayaran in the menu (D141): requests with a proof that wait for Setujui
+// or Tolak. Asked on each page change and after each decision; a failed count keeps the last.
+export const paymentsState = reactive({ waitingProofs: 0 })
+
+export async function loadWaitingProofs(): Promise<void> {
+  const answer = await getJson<{ waiting: number }>('/api/admin/payments/waiting-proofs')
+  paymentsState.waitingProofs = answer.waiting
+}
