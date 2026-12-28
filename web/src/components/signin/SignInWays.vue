@@ -6,7 +6,10 @@
 // email off, Telegram is the only way in and the steps stay open.
 // WhatsApp comes before Telegram because most people new to Yosan come from WhatsApp; with no
 // number the screen is as it was. Only Sign in as the first screen offers it: with the choice
-// on, the choice (SignInChoice) does.
+// on, the choice (SignInChoice) does. Offered, it makes room (WelcomeLayout's `needsRoom`), a
+// mid screen drops the "or" line, and its note is one line, with "Get a link on WhatsApp" in
+// the fold for someone who has an account: the screen scrolled by up to 153px on phones
+// otherwise (bug 162).
 // Create an account (`isSignUp`, D94): the email form asks only for a code (there's no
 // password yet), and Telegram's login, which takes a new person to the agreement already.
 // It has no /web steps, which are for an account the bot already knows. It has no WhatsApp
@@ -45,6 +48,7 @@ const emit = defineEmits<{
   back: []
 }>()
 const { t } = useI18n()
+const isWhatsAppOffered = computed(() => Boolean(props.whatsappGreeting) && !props.hasChoice && !props.isSignUp)
 const isBotHelpOpen = ref(false) // "Already chat with Yosan?" unfolded, with email on
 const isBotHelpShown = computed(() => !props.emailSiteKey || isBotHelpOpen.value)
 // Shown and hidden, never removed, so the toggle's aria-controls always names it.
@@ -76,7 +80,7 @@ const otherWay = computed(() =>
 <template>
   <!-- After the choice, which showed the headline and the demo, a way is compact like the code
        step: its name moves up, and the room pays for the switch row (measured, 360x640 to 1920x1080). -->
-  <WelcomeLayout :kicker="$t(words.kicker)" :head="$t(words.head)" :compact="hasChoice">
+  <WelcomeLayout :kicker="$t(words.kicker)" :head="$t(words.head)" :compact="hasChoice" :needs-room="isWhatsAppOffered">
     <div class="flex flex-col gap-[22px] mid:gap-3.5 short:gap-2.5">
       <template v-if="emailSiteKey">
         <EmailStart
@@ -86,14 +90,23 @@ const otherWay = computed(() =>
           @code-sent="(email, sent, isReset) => emit('code-sent', email, sent, isReset)"
           @signed-in="emit('signed-in')"
         />
-        <!-- a short screen drops the "or" line: Telegram's own button still follows the form -->
-        <div class="flex items-center gap-3 text-sm text-muted short:hidden" data-test="or-line">
+        <!-- a short screen drops the "or" line, and so does a mid one with WhatsApp offered (bug
+             162): the quiet buttons still follow the form -->
+        <div
+          class="flex items-center gap-3 text-sm text-muted short:hidden"
+          :class="{ 'mid:hidden': isWhatsAppOffered }"
+          data-test="or-line"
+        >
           <span class="h-px flex-1 bg-line" />{{ $t('email.start.or') }}<span class="h-px flex-1 bg-line" />
         </div>
       </template>
       <!-- WhatsApp comes first: most people new to Yosan come from it. Both stay quiet beside
            the email form, so the order does the work; its note sits right under its own button. -->
-      <ChatOnWhatsApp v-if="whatsappGreeting && !hasChoice && !isSignUp" :link="whatsappGreeting" />
+      <ChatOnWhatsApp
+        v-if="isWhatsAppOffered && whatsappGreeting"
+        :link="whatsappGreeting"
+        :note="$t('whatsapp.chat.noteShort')"
+      />
       <button
         class="btn"
         :class="emailSiteKey ? 'btn-quiet' : 'btn-primary'"
@@ -135,9 +148,10 @@ const otherWay = computed(() =>
           >
             {{ $t('signin.openBot', { bot }) }}
           </a>
-          <!-- without the choice, "Chat on WhatsApp" above already says to send "web" -->
+          <!-- the chat's own "web", for someone who has an account: "Chat on WhatsApp"'s
+               one-line note above speaks to someone new -->
           <a
-            v-if="whatsappSignIn && hasChoice"
+            v-if="whatsappSignIn"
             :href="whatsappSignIn"
             class="btn btn-quiet no-underline"
             target="_blank"
@@ -152,7 +166,7 @@ const otherWay = computed(() =>
           }}</span>
         </div>
       </template>
-      <GateNote v-if="problem" kind="link" :text="problem" />
+      <GateNote v-if="problem" kind="link" :text="problem" data-test="telegram-problem" />
       <div
         v-if="hasChoice"
         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px]"

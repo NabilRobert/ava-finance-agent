@@ -41,6 +41,8 @@ export default {
     chat: {
       button: 'WhatsApp でチャット',
       note: 'Yosan は初めてですか？WhatsApp であいさつすると、チャットで登録できます。登録済みなら「web」と送るとサインインのリンクが届きます。',
+      // the sign-in page's one line, where the link to get a sign-in link sits in the fold
+      noteShort: '初めての方はチャットで登録できます。',
       getLink: 'WhatsApp でリンクを受け取る',
       greeting: 'こんにちは Yosan',
     },

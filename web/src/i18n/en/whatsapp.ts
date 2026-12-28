@@ -41,6 +41,8 @@ export default {
     chat: {
       button: 'Chat on WhatsApp',
       note: 'New to Yosan? Say hi on WhatsApp and sign up in the chat. Already there? Send “web” for a sign-in link.',
+      // the sign-in page's one line, where the link to get a sign-in link sits in the fold
+      noteShort: 'New to Yosan? Sign up right in the chat.',
       getLink: 'Get a link on WhatsApp',
       greeting: 'Hi Yosan',
     },

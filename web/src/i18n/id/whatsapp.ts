@@ -41,6 +41,8 @@ export default {
     chat: {
       button: 'Chat di WhatsApp',
       note: 'Baru di Yosan? Sapa Yosan di WhatsApp dan daftar di chat. Sudah punya akun? Kirim “web” untuk tautan masuk.',
+      // the sign-in page's one line, where the link to get a sign-in link sits in the fold
+      noteShort: 'Baru di Yosan? Daftar langsung di chat.',
       getLink: 'Minta tautan di WhatsApp',
       greeting: 'Halo Yosan',
     },
