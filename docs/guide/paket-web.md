@@ -38,6 +38,11 @@ flowchart LR
    message. It also has WhatsApp with the message typed in (`WhatsAppCodeCard.vue`, given
    its own steps), Telegram, and Aktifkan (`POST /api/plan/request/activation`, always
    with a null code). Without any of these, the plan starts by itself on `starts_by`.
+   Only someone on Gratis waits for the code (bug 172). Someone who already has Pribadi
+   (paid, the free month or the grace) reads that it carries on by itself to the new
+   `active_until`, without the code (`PlanRequestStep.vue: carriesOn`).
+   The amount, the total and the code use `plain-figure` (`web/src/style.css`): the body
+   face, bold, in every theme, since some display faces' 4 reads as another digit.
 
 ## Every state, and its way on
 
@@ -73,4 +78,5 @@ with every limit, then the refund line.
 - Which step shows: `web/src/lib/plan.ts: planStep`.
 - What "ending soon" means: `ENDING_SOON_DAYS` in `web/src/lib/plan.ts`.
 - A refusal's words: `PLAN_REFUSALS` in `web/src/lib/planPage.ts`, and `plan.refusals` in the
-  i18n files.
+  i18n files. `rate_limited` is a daily limit for proofs and sign-ups (bugs 175, 179), so
+  those actions say "try again tomorrow" (`DAILY_LIMIT_WORDS`); anything else says "later".

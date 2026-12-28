@@ -18,7 +18,7 @@ export default {
     standingNote: {
       gratis: 'Kamu memakai paket Gratis. Semua catatanmu tetap tersimpan.',
       free_month:
-        'Bulan gratis Pribadi berlaku sampai {date}. Kalau daftar sekarang, bulan yang kamu bayar dimulai setelahnya, jadi tidak ada hari yang dibayar dua kali.',
+        'Bulan gratis Pribadi berlaku sampai {date}. Kalau daftar sekarang, bulan yang kamu bayar dimulai setelahnya, jadi tidak ada hari yang dibayar dua kali. Kalau tidak melakukan apa-apa, kamu pindah ke Gratis saat bulan gratisnya selesai, dan semua catatanmu tetap ada.',
       active: 'Aktif sampai {date}.',
       ending_soon: 'Berakhir {date}, {n} hari lagi. Daftar lagi supaya tidak kembali ke Gratis.',
       grace:
@@ -109,6 +109,7 @@ export default {
       activate: 'Aktifkan sekarang',
       activating: 'Mengaktifkan…',
       startsBy: 'Kalau tidak dikirim, Pribadi aktif sendiri pada {date}.',
+      carriesOn: 'Pribadi-mu berlanjut sendiri sampai {date}. Kodenya tidak perlu dikirim untuk tetap memakainya.',
     },
     activated: 'Pribadi aktif sampai {date}.',
     cancel: {
@@ -141,6 +142,9 @@ export default {
       already_approved: 'Pembayaranmu sudah disetujui, jadi tidak perlu bukti lagi.',
       too_many_files: 'Bukti untuk pendaftaran ini sudah cukup. Tunggu kabar dari Yosan.',
       rate_limited: 'Terlalu banyak percobaan. Coba lagi nanti.',
+      proofsToday:
+        'Bukti yang kamu kirim hari ini sudah terlalu banyak, jadi yang ini tidak disimpan. Coba lagi besok.',
+      signUpsToday: 'Kamu sudah terlalu sering mendaftar hari ini. Coba lagi besok.',
     },
   },
 }

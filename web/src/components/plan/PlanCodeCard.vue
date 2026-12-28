@@ -47,7 +47,7 @@ const startsBy = computed(() =>
   <div class="flex flex-col gap-3.5" data-test="plan-code">
     <p class="m-0 text-[15px]">{{ $t('plan.approved.copyThis') }}</p>
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sunk p-3.5">
-      <span class="font-display text-[26px] tracking-wide select-all" data-test="plan-code-message">{{ message }}</span>
+      <span class="plain-figure text-[26px] select-all" data-test="plan-code-message">{{ message }}</span>
       <CopyButton :text="message" :label="$t('plan.approved.copy')" :copied-label="$t('plan.approved.copied')" />
     </div>
     <WhatsAppCodeCard v-if="whatsApp" :code="whatsApp" :is-phone="isPhone" :steps="whatsAppSteps" :by-hand="byHand" />

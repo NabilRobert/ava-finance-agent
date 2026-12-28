@@ -38,9 +38,18 @@ function reasonOf(error: unknown): string {
   return error instanceof ApiError ? error.reason : ''
 }
 
+// rate_limited is a daily limit for proofs (bug 175) and sign-ups (bug 179), so those say
+// "tomorrow"; for typed codes it stays "later".
+const DAILY_LIMIT_WORDS: Partial<Record<PlanAction, string>> = {
+  proof: 'plan.refusals.proofsToday',
+  'sign-up': 'plan.refusals.signUpsToday',
+}
+
 // Ava's refusals by name; a proof's file refusals as receipts word them; anything else as usual.
 export function planFailureMessage(error: unknown, action: PlanAction): string {
   const reason = reasonOf(error)
+  const daily = DAILY_LIMIT_WORDS[action]
+  if (reason === 'rate_limited' && daily) return i18n.global.t(daily)
   if (PLAN_REFUSALS.includes(reason)) return i18n.global.t(`plan.refusals.${reason}`)
   return action === 'proof' ? failureMessage(error, 'attach.refusedNote') : failureMessage(error)
 }

@@ -59,7 +59,7 @@ const columns = computed(() =>
           <span v-if="column.plan.name === current" class="kicker text-brand-ink">{{ $t('plan.compare.yours') }}</span>
           <h3 class="m-0 text-lg capitalize md:text-xl">{{ column.plan.name }}</h3>
           <span class="flex flex-wrap items-baseline gap-x-1.5">
-            <span class="font-display text-lg md:text-xl" data-test="compare-price">{{ column.price }}</span>
+            <span class="plain-figure text-lg md:text-xl" data-test="compare-price">{{ column.price }}</span>
             <span class="text-[13px] text-muted">{{ $t('plan.compare.perMonth') }}</span>
           </span>
         </span>

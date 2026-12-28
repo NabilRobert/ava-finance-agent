@@ -47,7 +47,7 @@ const startsAfter = computed(() => {
     </label>
     <p class="m-0 flex items-baseline justify-between gap-3">
       <span class="text-sm text-muted">{{ $t('plan.choose.total') }}</span>
-      <span class="font-display text-2xl" data-test="plan-total">{{ total }}</span>
+      <span class="plain-figure text-2xl" data-test="plan-total">{{ total }}</span>
     </p>
     <p v-if="startsAfter" class="m-0 text-sm text-muted" data-test="plan-starts-after">{{ startsAfter }}</p>
     <ProblemNote v-if="problem" :text="problem" />

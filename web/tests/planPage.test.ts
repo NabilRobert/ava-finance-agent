@@ -5,7 +5,9 @@
 import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import type { PlanRequestView, PlanSummary } from '@/lib/plan'
+import { planFailureMessage } from '@/lib/planPage'
 import { session } from '@/lib/session'
 import PlanPage from '@/pages/PlanPage.vue'
 import { FAKE_PAY_TO, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
@@ -53,6 +55,13 @@ describe('the Paket page', () => {
     expect(page.get('[data-test=plan-note]').text()).toContain('runs until 3 Feb 2027')
     expect(page.get('[data-test=plan-note]').text()).toContain('never pay for the same day twice')
     expect(page.get('[data-test=plan-starts-after]').text()).toContain('after your free month ends')
+  })
+
+  it('says a free month left alone moves to Gratis and keeps every entry', async () => {
+    const page = await pageWith(summaryWith(planToday('free_month', '2027-02-03')), viewWith(null))
+    expect(page.get('[data-test=plan-note]').text()).toContain(
+      'If you do nothing, you move to Gratis when it ends, and all your entries stay.',
+    )
   })
 
   it('signs up for the chosen months and then shows where to pay', async () => {
@@ -133,6 +142,44 @@ describe('the approved step', () => {
     await page.get('[data-test=plan-activate]').trigger('click')
     expect(activation).toHaveBeenCalledWith('/api/plan/request/activation', { code: null })
     expect(page.find('[data-test=plan-cancel]').exists()).toBe(false)
+  })
+})
+
+describe('an approval for someone who already has Pribadi', () => {
+  const RENEWED = viewWith(
+    requestIn('approved', { code: '12345', starts_by: '2027-02-04', active_until: '2027-03-03' }),
+  )
+
+  it('says Pribadi carries on by itself to the new end, with no code needed', async () => {
+    const page = await pageWith(summaryWith(planToday('paid', '2027-02-03')), RENEWED)
+    expect(page.get('[data-test=plan-carries-on]').text()).toBe(
+      'Your Pribadi carries on by itself until 3 Mar 2027. You don’t need to send the code to keep it.',
+    )
+    expect(page.find('[data-test=plan-starts-by]').exists()).toBe(false)
+  })
+
+  it('leaves someone on Gratis waiting for the code, as before', async () => {
+    const page = await pageWith(GRATIS, RENEWED)
+    expect(page.find('[data-test=plan-carries-on]').exists()).toBe(false)
+    expect(page.get('[data-test=plan-starts-by]').text()).toContain('starts by itself on 4 Feb 2027')
+  })
+})
+
+describe('the daily limits', () => {
+  const LIMITED = new ApiError(429, 'rate_limited', { status: 'refused', reason: 'rate_limited' })
+
+  it('says too many proofs today, try again tomorrow', () => {
+    expect(planFailureMessage(LIMITED, 'proof')).toBe(
+      'You’ve sent too many proofs today, so this one wasn’t kept. Try again tomorrow.',
+    )
+  })
+
+  it('says too many sign-ups today, try again tomorrow', () => {
+    expect(planFailureMessage(LIMITED, 'sign-up')).toBe('You’ve signed up too many times today. Try again tomorrow.')
+  })
+
+  it('keeps "try again later" for anything else Ava limits', () => {
+    expect(planFailureMessage(LIMITED, 'activate')).toBe('Too many tries. Try again later.')
   })
 })
 

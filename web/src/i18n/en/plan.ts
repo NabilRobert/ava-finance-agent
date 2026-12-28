@@ -18,7 +18,7 @@ export default {
     standingNote: {
       gratis: 'You’re on the Gratis plan. All your entries stay saved.',
       free_month:
-        'Your free month of Pribadi runs until {date}. If you sign up now, the months you pay for start after it, so you never pay for the same day twice.',
+        'Your free month of Pribadi runs until {date}. If you sign up now, the months you pay for start after it, so you never pay for the same day twice. If you do nothing, you move to Gratis when it ends, and all your entries stay.',
       active: 'Active until {date}.',
       ending_soon:
         'Ends {date}, in {n} day. Sign up again so you don’t go back to Gratis. | Ends {date}, in {n} days. Sign up again so you don’t go back to Gratis.',
@@ -110,6 +110,7 @@ export default {
       activate: 'Start now',
       activating: 'Starting…',
       startsBy: 'If you don’t send it, Pribadi starts by itself on {date}.',
+      carriesOn: 'Your Pribadi carries on by itself until {date}. You don’t need to send the code to keep it.',
     },
     activated: 'Pribadi is on until {date}.',
     cancel: {
@@ -141,6 +142,8 @@ export default {
       already_approved: 'Your payment is already approved, so no more receipts are needed.',
       too_many_files: 'This sign-up has all the receipts it can take. Wait to hear from Yosan.',
       rate_limited: 'Too many tries. Try again later.',
+      proofsToday: 'You’ve sent too many proofs today, so this one wasn’t kept. Try again tomorrow.',
+      signUpsToday: 'You’ve signed up too many times today. Try again tomorrow.',
     },
   },
 }

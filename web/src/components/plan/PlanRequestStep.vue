@@ -7,8 +7,10 @@
 // Ava again after each action and hands the step back down.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
 import type { PayTo, PlanOffer, PlanRequest, PlanStep, PlanToday } from '@/lib/plan'
+import type { Lang } from '@/lib/preferences'
 import NoteBox from '../ui/NoteBox.vue'
 import StepList from '../ui/StepList.vue'
 import PayToCard from './PayToCard.vue'
@@ -47,7 +49,7 @@ defineEmits<{
   cancel: []
   'email-saved': []
 }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const HEADINGS: Partial<Record<PlanStep, string>> = {
   cannot_pay: 'plan.cannotPay.title',
@@ -74,6 +76,13 @@ const canSendProof = computed(
 const canCancel = computed(
   () => props.request !== null && ['waiting_payment', 'proof_sent', 'rejected'].includes(props.request.state),
 )
+// Bug 172: only someone on Gratis waits for the code. Someone who already has Pribadi (paid,
+// the free month or the grace) carries on by itself to the new end, without the code.
+const carriesOn = computed(() => {
+  const until = props.request?.active_until
+  if (props.step !== 'approved' || !until || props.today.reason === 'gratis') return ''
+  return t('plan.approved.carriesOn', { date: dayWithYear(until, locale.value as Lang) })
+})
 const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.proof.upload') : t('plan.proof.addMore')))
 </script>
 
@@ -102,10 +111,11 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
       <p class="m-0 text-[15px]">{{ $t('plan.rejected.note') }}</p>
       <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
+    <NoteBox v-if="carriesOn" kind="info" :text="carriesOn" data-test="plan-carries-on" />
     <PlanCodeCard
-      v-else-if="step === 'approved' && request?.code"
+      v-if="step === 'approved' && request?.code"
       :code="request.code"
-      :starts-by="request.starts_by"
+      :starts-by="carriesOn ? null : request.starts_by"
       :whats-app-chat="whatsAppChat"
       :bot-username="botUsername"
       :is-phone="isPhone"

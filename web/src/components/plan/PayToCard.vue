@@ -34,7 +34,7 @@ const lines = computed<PayLine[]>(() => [
     <div v-if="amount" class="flex flex-wrap items-end justify-between gap-2">
       <span class="flex flex-col">
         <span class="text-[13px] text-muted">{{ $t('plan.payTo.amount') }}</span>
-        <span class="font-display text-[28px] leading-tight" data-test="pay-amount">{{ amountText }}</span>
+        <span class="plain-figure text-[28px] leading-tight" data-test="pay-amount">{{ amountText }}</span>
       </span>
       <CopyButton
         :text="String(amount.minor)"
@@ -45,18 +45,21 @@ const lines = computed<PayLine[]>(() => [
     </div>
     <p v-if="amount" class="m-0 text-[13px] text-muted">{{ $t('plan.payTo.exactAmount') }}</p>
     <dl class="m-0 flex flex-col gap-2.5">
-      <div v-for="line in lines" :key="line.key" class="flex items-center justify-between gap-3">
-        <span class="flex min-w-0 flex-col">
-          <dt class="text-[13px] text-muted">{{ $t(`plan.payTo.${line.key}`) }}</dt>
-          <dd class="m-0 font-semibold break-all select-all" :data-test="`pay-${line.key}`">{{ line.value }}</dd>
-        </span>
-        <CopyButton
-          v-if="line.canCopy"
-          :text="line.value"
-          :label="$t('plan.payTo.copy')"
-          :copied-label="$t('plan.payTo.copied')"
-          :aria-label="t('plan.payTo.copyLabel', { what: t(`plan.payTo.${line.key}`) })"
-        />
+      <!-- A dl holds only dt, dd or a div of them, so the copy button sits inside the dd. -->
+      <div v-for="line in lines" :key="line.key" class="flex flex-col">
+        <dt class="text-[13px] text-muted">{{ $t(`plan.payTo.${line.key}`) }}</dt>
+        <dd class="m-0 flex items-center justify-between gap-3">
+          <span class="min-w-0 font-semibold break-all select-all" :data-test="`pay-${line.key}`">{{
+            line.value
+          }}</span>
+          <CopyButton
+            v-if="line.canCopy"
+            :text="line.value"
+            :label="$t('plan.payTo.copy')"
+            :copied-label="$t('plan.payTo.copied')"
+            :aria-label="t('plan.payTo.copyLabel', { what: t(`plan.payTo.${line.key}`) })"
+          />
+        </dd>
       </div>
     </dl>
   </div>

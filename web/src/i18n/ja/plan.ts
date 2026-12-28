@@ -17,7 +17,7 @@ export default {
     standingNote: {
       gratis: 'Gratis プランをご利用中です。記録はすべて保存されたままです。',
       free_month:
-        'Pribadi の無料月は {date} までです。今申し込むと、支払う月はその後から始まるので、同じ日に二重に払うことはありません。',
+        'Pribadi の無料月は {date} までです。今申し込むと、支払う月はその後から始まるので、同じ日に二重に払うことはありません。何もしなければ、無料月の終わりに Gratis に移り、記録はすべてそのまま残ります。',
       active: '{date} まで有効です。',
       ending_soon: '{date} に終了します（あと {n} 日）。Gratis に戻らないよう、もう一度お申し込みください。',
       grace: '{date} に終了しました。数日間は Pribadi の上限のままです。Gratis に戻る前にもう一度お申し込みください。',
@@ -107,6 +107,7 @@ export default {
       activate: '今すぐ始める',
       activating: '開始中…',
       startsBy: '送らなくても、Pribadi は {date} に自動で始まります。',
+      carriesOn: 'Pribadi は {date} まで自動で続きます。続けるためにコードを送る必要はありません。',
     },
     activated: 'Pribadi は {date} まで有効です。',
     cancel: {
@@ -138,6 +139,8 @@ export default {
       already_approved: '支払いはすでに承認されているので、控えはもう必要ありません。',
       too_many_files: 'この申し込みに送れる控えはもう上限です。Yosan からの連絡をお待ちください。',
       rate_limited: '試行回数が多すぎます。後でもう一度お試しください。',
+      proofsToday: '今日は送られた証明が多すぎるため、これは保存しませんでした。明日もう一度お試しください。',
+      signUpsToday: '今日は申し込みが多すぎます。明日もう一度お試しください。',
     },
   },
 }
