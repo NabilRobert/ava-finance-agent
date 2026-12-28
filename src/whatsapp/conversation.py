@@ -36,6 +36,7 @@ from whatsapp import (
     reporting,
     settings_change,
     signing_up,
+    usernames,
 )
 from whatsapp.answers import Question, answer, quick_question
 from whatsapp.assets import AsSpending
@@ -78,10 +79,26 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     is_in_setup = first_setup.is_setting_up(context, user_id)
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
-    answered = await _reply(context, person, message, typed, voice)
+    answered = await _answered(context, person, message, typed, voice)
     invitations = context.state.invitations
     answered = with_rating_line(invitations, person, message.chat_id, answered, voice.language)
     return await with_what_is_owed(context, person, answered, voice, is_in_setup)
+
+
+async def _answered(
+    context: ChatContext,
+    person: ChatPersonJson,
+    message: IncomingMessage,
+    typed: Typed | None,
+    voice: Voice,
+) -> list[str]:
+    """ "username citra" first (D144), and any open question stays open for the next
+    message; then the reply to anything else."""
+    user_id = str(person["user_id"])
+    about_username = await usernames.reply_about_username(context, user_id, message, voice)
+    if about_username is not None:
+        return about_username
+    return await _reply(context, person, message, typed, voice)
 
 
 async def _reply(

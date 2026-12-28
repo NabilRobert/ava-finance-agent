@@ -13,6 +13,8 @@ from ava.content.tables import ledger_entries, users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
+from bot.language import Language
+from bot.username_lines import USERNAME_LINES
 
 from .whatsapp_fixtures import new_lid
 
@@ -40,6 +42,8 @@ async def ready_person(
                 username=username,
                 language=language,
                 setup_done_at=now,
+                # Chosen, so the chats don't ask for one (D144); username tests clear it.
+                yosan_username=f"r{user_id.hex[:12]}",
             )
         )
         if has_accepted:
@@ -113,3 +117,11 @@ async def spent_on(owner_engine: AsyncEngine, user_id: uuid.UUID, day: date) -> 
                 category="Makan",
             )
         )
+
+
+def before_the_username_question(texts: list[str], language: Language) -> list[str]:
+    """The reply without its last text, which must be the username question (D144): someone
+    new hears it under the welcome."""
+    notice_start = USERNAME_LINES[language].notice.split("{suggestion}")[0]
+    assert texts[-1].startswith(notice_start), texts
+    return texts[:-1]
