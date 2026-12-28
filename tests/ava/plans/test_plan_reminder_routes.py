@@ -4,6 +4,7 @@ and marks them told; GET /v1/plan carries the web's pop-up until it is closed.""
 import uuid
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from typing import get_args
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -12,9 +13,15 @@ from ava.agreement import CURRENT_VERSION
 from ava.ask.answer import AskServices
 from ava.content.reminder_tables import plan_reminders
 from ava.plans.reminder_kinds import ReminderKind
+from ava_client import AvaClient
+from ava_client.plan_reminders import (
+    PlanReminders,
+    ReminderKindName,
+    TelegramPlanReminderResponse,
+)
 
 from ...conftest import Databases
-from ...support.ava_client import ava_client, headers
+from ...support.ava_client import CALLER_KEY, ava_client, headers
 from ...support.payments import TELEGRAM_ID, add_telegram
 from ...support.plans import JAKARTA, add_paid_period, person_who_joined
 from ...support.scripted_model import failing_model, services_with
@@ -62,14 +69,25 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
 
 
 async def test_telegram_reads_the_reminder_until_it_is_told(databases: Databases) -> None:
-    user_id, today = await _ending_today(databases)
-    body = {"user_id": str(user_id), "kind": "last_day", "ends_on": today.isoformat()}
-    async with ava_client(databases.app, _services()) as client:
-        due = (await client.get("/v1/plan-reminders/telegram", headers=headers())).json()
-        await client.post("/v1/plan-reminders/told", json=body, headers=headers())
-        after = (await client.get("/v1/plan-reminders/telegram", headers=headers())).json()
-    mine = [each for each in due if each["user_id"] == str(user_id)]
-    assert [(each["telegram_user_id"], each["reminder"]["kind"]) for each in mine] == [
-        (TELEGRAM_ID + user_id.int % 1_000_000, "last_day")
+    user_id, _ = await _ending_today(databases)
+    async with ava_client(databases.app, _services()) as http:
+        reminders = PlanReminders(AvaClient(http, CALLER_KEY, "telegram"))
+        due = _theirs(await reminders.due_on_telegram(), user_id)
+        await reminders.told(str(user_id), due[0]["reminder"])
+        after = _theirs(await reminders.due_on_telegram(), user_id)
+    telegram_id = TELEGRAM_ID + user_id.int % 1_000_000
+    assert [(each["telegram_user_id"], each["reminder"]["kind"]) for each in due] == [
+        (telegram_id, "last_day")
     ]
-    assert [each for each in after if each["user_id"] == str(user_id)] == []
+    assert after == []
+
+
+def _theirs(
+    due: list[TelegramPlanReminderResponse], user_id: uuid.UUID
+) -> list[TelegramPlanReminderResponse]:
+    """Other tests' people may be owed one too: the shared database keeps them."""
+    return [each for each in due if each["user_id"] == str(user_id)]
+
+
+def test_the_client_and_ava_name_the_same_reminders() -> None:
+    assert set(get_args(ReminderKindName.__value__)) == {kind.value for kind in ReminderKind}

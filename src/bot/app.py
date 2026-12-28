@@ -22,6 +22,7 @@ from ava_client import AvaClient
 from ava_client.terms_notice import AnotherRunInProgress
 from bot import assets, buttons, connect_chat, decisions, handlers, replies, sheet, signin
 from bot.daily_summary import run_daily_summaries
+from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
 from bot.language import Language
 from bot.newcomer_count import run_newcomer_count
@@ -133,6 +134,7 @@ async def _run(settings: BotSettings) -> None:
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62
+        endings = asyncio.create_task(run_ending_reminders(bot, context.client))  # D138
         counts = _newcomer_counts(bot, context, settings)  # D78
         try:
             dispatcher = build_dispatcher(context, settings.reports_on)
@@ -142,6 +144,7 @@ async def _run(settings: BotSettings) -> None:
             summaries.cancel()
             reminders.cancel()
             lost_sheets.cancel()
+            endings.cancel()
             if counts is not None:
                 counts.cancel()
             await bot.session.close()
