@@ -78,6 +78,7 @@ def purge() -> None:
     typer.echo(f"removed {run.proof_files} payment proof files")
     typer.echo(f"purged {run.bell_notices} old bell notices")
     typer.echo(f"purged {run.payment_records} payment records older than ten years")
+    typer.echo(f"purged {run.announcement_deliveries} announcement deliveries over a year old")
 
 
 @app.command(name="deletions-reapply")

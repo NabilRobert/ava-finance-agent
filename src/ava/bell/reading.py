@@ -1,8 +1,10 @@
 """What one person's bell holds, and marking it seen (D142).
 
-The bell lists the newest items and counts every unread one. Opening it marks read only what
-the panel showed: the web sends the newest item's time, and anything newer (added between
-the load and the opening) stays unread.
+The bell lists the newest of the person's own notices and of the live announcements, and
+counts every unread one. Someone who joined after an announcement doesn't meet it: their
+bell starts when they joined, but a maintenance notice still running shows to everyone.
+Opening it marks read only what the panel showed: the web sends the newest item's time,
+and anything newer (added between the load and the opening) stays unread.
 """
 
 import uuid
@@ -10,13 +12,17 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.bell.announcement_rows import AnnouncementTexts, texts_from
+from ava.bell.deliveries import is_live
 from ava.bell.kinds import NoticeKind, NoticeValue
 from ava.bell.payers import Payer, payers_of
-from ava.content.bell_tables import bell_marks, person_notices
+from ava.bell.vocabulary import AnnouncementKind
+from ava.content.bell_tables import announcements, bell_marks, person_notices
+from ava.content.tables import users
 
 BELL_ITEMS: Final = 30  # a panel's worth; older ones stay until the purge (retention.py)
 
@@ -34,10 +40,23 @@ class BellNotice:
 
 
 @dataclass(frozen=True)
+class BellAnnouncement:
+    """A live announcement, as the bell shows it: the web picks the text by its language."""
+
+    announcement_id: uuid.UUID
+    kind: AnnouncementKind
+    texts: AnnouncementTexts
+    published_at: datetime
+    ends_at: datetime | None  # maintenance only
+    is_read: bool
+
+
+@dataclass(frozen=True)
 class Bell:
-    """The newest notices, and how many of all of them are unread."""
+    """The newest notices and announcements, and how many of all of them are unread."""
 
     notices: list[BellNotice]
+    announcements: list[BellAnnouncement]
     unread: int
 
 
@@ -68,7 +87,51 @@ def _payer(
     return payers.get(str(values.get("request_id")))
 
 
-async def bell_of(connection: AsyncConnection, user_id: uuid.UUID) -> Bell:
+async def _bell_start(connection: AsyncConnection, user_id: uuid.UUID) -> tuple[datetime, datetime]:
+    """When they joined, and how far they have seen (when they joined, if never opened)."""
+    row = (
+        await connection.execute(
+            select(users.c.created_at, bell_marks.c.seen_through)
+            .outerjoin(bell_marks, bell_marks.c.user_id == users.c.user_id)
+            .where(users.c.user_id == user_id)
+        )
+    ).one()
+    return row.created_at, row.seen_through or row.created_at
+
+
+def _shown_to(joined: datetime, now: datetime) -> ColumnElement[bool]:
+    is_running_maintenance = announcements.c.kind == AnnouncementKind.MAINTENANCE.value
+    return and_(is_live(now), or_(announcements.c.published_at >= joined, is_running_maintenance))
+
+
+async def _announcements_of(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> tuple[list[BellAnnouncement], int]:
+    joined, seen_through = await _bell_start(connection, user_id)
+    rows = await connection.execute(
+        select(announcements)
+        .where(_shown_to(joined, now))
+        .order_by(announcements.c.published_at.desc())
+        .limit(BELL_ITEMS)
+    )
+    shown = [
+        BellAnnouncement(
+            announcement_id=row.announcement_id,
+            kind=AnnouncementKind(row.kind),
+            texts=texts_from(row),
+            published_at=row.published_at,
+            ends_at=row.ends_at,
+            is_read=row.published_at <= seen_through,
+        )
+        for row in rows.all()
+    ]
+    unread_query = select(func.count()).where(
+        _shown_to(joined, now), announcements.c.published_at > seen_through
+    )
+    return shown, await connection.scalar(unread_query) or 0
+
+
+async def bell_of(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> Bell:
     rows = (
         await connection.execute(
             select(person_notices)
@@ -98,13 +161,15 @@ async def bell_of(connection: AsyncConnection, user_id: uuid.UUID) -> Bell:
                 payer=_payer(kind, values, payers),
             )
         )
-    return Bell(notices, unread)
+    shown_announcements, unread_announcements = await _announcements_of(connection, user_id, now)
+    return Bell(notices, shown_announcements, unread + unread_announcements)
 
 
 async def mark_seen(
     connection: AsyncConnection, user_id: uuid.UUID, up_to: datetime, now: datetime
 ) -> None:
-    """Marks read what the panel showed: every notice up to `up_to`, never past now."""
+    """Marks read what the panel showed: every notice and announcement up to `up_to`, never
+    past now."""
     seen_through = min(up_to, now)
     await connection.execute(
         update(person_notices)

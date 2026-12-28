@@ -30,6 +30,7 @@ from ava.api.account import router as account_router
 from ava.api.account_email import router as account_email_router
 from ava.api.activity import router as activity_router
 from ava.api.agreement import router as agreement_router
+from ava.api.announcements import router as announcements_router
 from ava.api.assets import router as assets_router
 from ava.api.bell import router as bell_router
 from ava.api.categories import router as categories_router
@@ -208,6 +209,7 @@ ROUTERS = (
     payments_admin_router,
     payments_income_router,
     bell_router,
+    announcements_router,
 )
 
 

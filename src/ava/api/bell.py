@@ -1,6 +1,6 @@
 """The web's bell (D142). The work is in ava/bell/.
 
-GET  /v1/people/{user_id}/bell         the newest items and how many are unread
+GET  /v1/people/{user_id}/bell         the newest notices and announcements, and the unread
 POST /v1/people/{user_id}/bell/seen    the panel was opened: marks read what it showed
 
 Both 404 while plans are off on the person's day, as the bell is part of the subscription's
@@ -18,9 +18,11 @@ from pydantic import AwareDatetime, BaseModel
 
 from ava.api.payments import require_plans_on
 from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.bell.announcement_rows import AnnouncementText, AnnouncementTexts
 from ava.bell.kinds import NoticeKind, NoticeValue
 from ava.bell.payers import Payer
-from ava.bell.reading import BellNotice, bell_of, mark_seen
+from ava.bell.reading import BellAnnouncement, BellNotice, bell_of, mark_seen
+from ava.bell.vocabulary import AnnouncementKind
 from ava.request.gates import Admission
 
 router = APIRouter(prefix="/v1/people/{user_id}/bell")
@@ -46,9 +48,33 @@ class BellNoticeResponse(BaseModel):
     payer: BellPayerResponse | None  # proof_waiting only; None otherwise, or once they're gone
 
 
+class AnnouncementTextResponse(BaseModel):
+    title: str
+    body: str
+
+
+class AnnouncementTextsResponse(BaseModel):
+    """Indonesian always; English and Japanese None when not written. The web picks one by
+    the page's language, with the fallback of bell/vocabulary.py."""
+
+    id: AnnouncementTextResponse
+    en: AnnouncementTextResponse | None
+    ja: AnnouncementTextResponse | None
+
+
+class BellAnnouncementResponse(BaseModel):
+    announcement_id: uuid.UUID
+    kind: AnnouncementKind
+    texts: AnnouncementTextsResponse
+    published_at: datetime
+    ends_at: datetime | None  # maintenance only
+    is_read: bool
+
+
 class BellResponse(BaseModel):
     notices: list[BellNoticeResponse]  # newest first
-    unread: int  # of all their notices, also older ones than the list shows
+    announcements: list[BellAnnouncementResponse]  # newest first
+    unread: int  # of all of both, also older ones than the lists show
 
 
 class SeenBody(BaseModel):
@@ -76,6 +102,30 @@ def _notice_shown(notice: BellNotice) -> BellNoticeResponse:
     )
 
 
+def texts_shown(texts: AnnouncementTexts) -> AnnouncementTextsResponse:
+    def one(text: AnnouncementText | None) -> AnnouncementTextResponse | None:
+        if text is None:
+            return None
+        return AnnouncementTextResponse(title=text.title, body=text.body)
+
+    return AnnouncementTextsResponse(
+        id=AnnouncementTextResponse(title=texts.id.title, body=texts.id.body),
+        en=one(texts.en),
+        ja=one(texts.ja),
+    )
+
+
+def _announcement_shown(announcement: BellAnnouncement) -> BellAnnouncementResponse:
+    return BellAnnouncementResponse(
+        announcement_id=announcement.announcement_id,
+        kind=announcement.kind,
+        texts=texts_shown(announcement.texts),
+        published_at=announcement.published_at,
+        ends_at=announcement.ends_at,
+        is_read=announcement.is_read,
+    )
+
+
 @router.get("", response_model=BellResponse)
 async def bell(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
@@ -85,9 +135,11 @@ async def bell(
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
         if refusal is not None:
             return refusal
-        shown = await bell_of(connection, user_id)
+        shown = await bell_of(connection, user_id, datetime.now(UTC))
     return BellResponse(
-        notices=[_notice_shown(notice) for notice in shown.notices], unread=shown.unread
+        notices=[_notice_shown(notice) for notice in shown.notices],
+        announcements=[_announcement_shown(item) for item in shown.announcements],
+        unread=shown.unread,
     )
 
 

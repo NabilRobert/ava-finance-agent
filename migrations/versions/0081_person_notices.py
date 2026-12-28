@@ -7,7 +7,9 @@ nothing twice. Rows go with their person (the foreign key cascades). They name a
 hold no entry, like `payment_requests`, so they have no row security. `bell_marks` keeps how
 far each person has seen the bell, one row per person, also gone with them.
 
-Yosan's announcements join this migration in a later commit, before it is released.
+`announcements` holds what the admin writes to everyone, a draft until published;
+`announcement_deliveries` one row per person a big or maintenance one goes to in chat, so a
+restart sends nobody twice. A delivery goes with its person and its announcement.
 
 The downgrade drops the table.
 
@@ -65,9 +67,75 @@ def upgrade() -> None:
         ),
         sa.Column("seen_through", sa.DateTime(timezone=True), nullable=False),
     )
+    _create_announcements()
     op.execute("GRANT SELECT, INSERT, UPDATE ON person_notices, bell_marks TO ava_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON announcements TO ava_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE ON announcement_deliveries TO ava_app")
+
+
+def _create_announcements() -> None:
+    op.create_table(
+        "announcements",
+        sa.Column("announcement_id", sa.Uuid(), primary_key=True),
+        sa.Column("kind", sa.String(20), nullable=False),
+        sa.Column("title_id", sa.String(80), nullable=False),
+        sa.Column("body_id", sa.String(600), nullable=False),
+        sa.Column("title_en", sa.String(80), nullable=True),
+        sa.Column("body_en", sa.String(600), nullable=True),
+        sa.Column("title_ja", sa.String(80), nullable=True),
+        sa.Column("body_ja", sa.String(600), nullable=True),
+        sa.Column("ends_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column(
+            "created_by",
+            sa.Uuid(),
+            sa.ForeignKey("users.user_id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("taken_down_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint("kind IN ('small', 'big', 'maintenance')", name="announcement_kind"),
+        sa.CheckConstraint("(title_en IS NULL) = (body_en IS NULL)", name="announcement_en_whole"),
+        sa.CheckConstraint("(title_ja IS NULL) = (body_ja IS NULL)", name="announcement_ja_whole"),
+        sa.CheckConstraint(
+            "(kind = 'maintenance') = (ends_at IS NOT NULL)",
+            name="announcement_maintenance_ends",
+        ),
+    )
+    op.create_index("announcements_newest", "announcements", ["created_at"])
+    op.create_table(
+        "announcement_deliveries",
+        sa.Column(
+            "announcement_id",
+            sa.Uuid(),
+            sa.ForeignKey("announcements.announcement_id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column(
+            "user_id",
+            sa.Uuid(),
+            sa.ForeignKey("users.user_id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column("channel", sa.String(10), nullable=False),
+        sa.Column("queued_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("told_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("outcome", sa.String(10), nullable=True),
+        sa.CheckConstraint("channel IN ('telegram', 'whatsapp')", name="delivery_channel"),
+        sa.CheckConstraint("outcome IN ('sent', 'gone')", name="delivery_outcome"),
+        sa.CheckConstraint("(told_at IS NULL) = (outcome IS NULL)", name="delivery_told_whole"),
+    )
+    op.create_index(
+        "announcement_deliveries_waiting",
+        "announcement_deliveries",
+        ["channel", "user_id"],
+        postgresql_where=sa.text("told_at IS NULL"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_table("announcement_deliveries")
+    op.drop_table("announcements")
     op.drop_table("bell_marks")
     op.drop_table("person_notices")
