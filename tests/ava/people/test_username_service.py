@@ -158,3 +158,27 @@ async def test_only_someone_let_in_and_not_frozen_without_one_must_set_it(
             for user_id in (asked, named, frozen, waiting)
         ]
     assert needs == [True, False, False, False]
+
+
+async def test_a_long_taken_name_never_gets_a_cut_name_that_is_taken_too(
+    databases: Databases,
+) -> None:
+    long_name = f"l{uuid.uuid4().hex[:18]}z"  # 20 characters, so the number cuts the z
+    first, second, asking = [await add_person(databases.app) for _ in range(3)]
+    await _save(databases, first, long_name)
+    await _save(databases, second, f"{long_name[:19]}2")
+    async with databases.app.connect() as connection:
+        checked = await check_username(connection, asking, long_name)
+    assert checked.suggestion == f"{long_name[:19]}3"
+
+
+async def test_the_next_change_day_is_on_the_persons_own_clock(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    await _set_row(databases, user_id, time_zone="Asia/Jakarta")
+    await _save(databases, user_id, _fresh())
+    # 20:00 UTC is 03:00 the next day in WIB.
+    first_change = (NOW - timedelta(days=10)).replace(hour=20, minute=0)
+    for step in range(CHANGES_ALLOWED):
+        await _save(databases, user_id, _fresh(), at=first_change + timedelta(minutes=step))
+    saved = await _save(databases, user_id, _fresh())
+    assert saved.next_change_on == (first_change + CHANGE_WINDOW).date() + timedelta(days=1)

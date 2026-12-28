@@ -11,6 +11,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final, Literal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import users
 from ava.content.username_tables import username_changes
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.people.usernames import MAX_LENGTH, UsernameProblem, typed_username, username_problem
 
 CHANGES_ALLOWED: Final = 3  # changes of a set username ...
@@ -79,13 +81,20 @@ async def username_need(connection: AsyncConnection, user_id: uuid.UUID) -> User
 async def username_state(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> UsernameState:
-    current = await connection.scalar(
-        select(users.c.yosan_username).where(users.c.user_id == user_id)
-    )
+    row = (
+        await connection.execute(
+            select(users.c.yosan_username, users.c.time_zone).where(users.c.user_id == user_id)
+        )
+    ).one()
     recent = await _recent_changes(connection, user_id, now)
     left = max(CHANGES_ALLOWED - len(recent), 0)
-    next_on = (recent[0] + CHANGE_WINDOW).date() if left == 0 else None
-    return UsernameState(current, left, next_on)
+    if left > 0:
+        return UsernameState(row.yosan_username, left, None)
+    # The day on the person's own clock, as their reminders count days: a change at 03:00
+    # WIB is the evening before in UTC.
+    zone = ZoneInfo(row.time_zone or DEFAULT_TIME_ZONE)
+    next_on = (recent[0] + CHANGE_WINDOW).astimezone(zone).date()
+    return UsernameState(row.yosan_username, left, next_on)
 
 
 async def check_username(connection: AsyncConnection, user_id: uuid.UUID, typed: str) -> Checked:
@@ -136,13 +145,20 @@ async def suggested_username(
     @username if it fits, else letters of their Telegram name, else "orang"; each with the
     first number that makes it free."""
     start = wanted or await _start_for(connection, user_id)
-    taken = await _taken_starting_with(connection, start)
+    looked_for = start
+    taken = await _taken_starting_with(connection, looked_for)
     if start not in taken and wanted is None:
         return start
     number = FIRST_NUMBER
     while True:
         ending = str(number)
-        candidate = start[: MAX_LENGTH - len(ending)] + ending
+        cut = start[: MAX_LENGTH - len(ending)]
+        # A start near MAX_LENGTH is cut to make room for the number: the taken names to
+        # avoid then begin with the cut start, so look again for those.
+        if not cut.startswith(looked_for):
+            looked_for = cut
+            taken = await _taken_starting_with(connection, looked_for)
+        candidate = cut + ending
         if candidate not in taken:  # digits keep a valid start valid: refusals skip them
             return candidate
         number += 1
