@@ -11,9 +11,10 @@ import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import UncategorisedNote from '@/components/categories/UncategorisedNote.vue'
 import { runningTotals } from '@/lib/chart'
 import { dayHeading } from '@/lib/dates'
+import { bell } from '@/lib/bell'
 import { saveSeenRelease } from '@/lib/preferences'
 import type { Entry, PeriodTotal } from '@/lib/types'
-import { LATEST, closeWhatsNew, whatsNew } from '@/lib/whatsNew'
+import { LATEST, closeWhatsNew } from '@/lib/whatsNew'
 
 // Links render their text, so a test can read it; the scope pill needs the router and session.
 const LINK = { template: '<a class="link"><slot /></a>' }
@@ -38,6 +39,7 @@ function dayTotal(period: string, total: number, direction = 'spending', currenc
 
 afterEach(() => {
   closeWhatsNew()
+  bell.isOn = false
   localStorage.clear()
 })
 
@@ -68,21 +70,17 @@ describe('a day heading', () => {
 })
 
 describe('the phone header', () => {
-  it('opens what is new from the bell', async () => {
+  it('counts the unseen release on the bell', () => {
+    bell.isOn = true
     const hero = mount(HomeHero, { props: { name: 'Sari Demo' }, ...STUB_LINKS })
-    await hero.get('[data-test=bell]').trigger('click')
-    expect(whatsNew.isOpen).toBe(true)
+    expect(hero.get('[data-test=bell-count]').text()).toBe('1')
   })
 
-  it('marks the bell while the latest release is unseen', () => {
-    const hero = mount(HomeHero, { props: { name: 'Sari Demo' }, ...STUB_LINKS })
-    expect(hero.find('[data-test=bell-dot]').exists()).toBe(true)
-  })
-
-  it('drops the mark once the latest release has been seen', () => {
+  it('counts nothing once the release was seen', () => {
+    bell.isOn = true
     saveSeenRelease(LATEST.id)
     const hero = mount(HomeHero, { props: { name: 'Sari Demo' }, ...STUB_LINKS })
-    expect(hero.find('[data-test=bell-dot]').exists()).toBe(false)
+    expect(hero.find('[data-test=bell-count]').exists()).toBe(false)
   })
 
   it('greets a person by the time of day alone, their full name under it', () => {

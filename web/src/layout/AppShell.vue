@@ -9,9 +9,9 @@
 // once (WhatsNew). The Assets item shows once assets are switched on (D58). While reports are
 // on (D98), the header's flag opens "Laporkan / Usulkan" with the page's path, and the
 // admin's sidebar counts the new ones beside Reports. While the account is frozen (D102), a
-// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen). While plans
-// are on (D142), the header's bell opens the person's notices and the newest release; on a
-// phone, the pages that draw their own header (Home, Ask, Proses Yosan) carry it there.
+// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen). The header's
+// bell (D142) opens the announcements, the newest release and the person's notices; on a phone,
+// Home and Ask, which draw their own header, carry it there (Proses Yosan's has no room).
 import { ArrowLeft, Flag } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -81,8 +81,8 @@ function countWaitingProofs(): void {
   if (props.viewer.isAdmin) void loadWaitingProofs().catch(() => undefined)
 }
 
-// Ava answers the bell only for someone let in, once plans are on (src/ava/api/bell.py).
-const hasBell = computed(() => props.viewer.isApproved && props.viewer.hasPlans === true)
+// Ava answers the bell for anyone let in, plans on or off (src/ava/api/bell.py).
+const hasBell = computed(() => props.viewer.isApproved)
 const isReleaseNew = computed(() => isReleaseUnread())
 watchEffect(() => {
   bell.isOn = hasBell.value

@@ -3,8 +3,8 @@
 GET  /api/bell        the newest notices and how many are unread
 POST /api/bell/seen   the panel was opened: {up_to}, the newest time it showed
 
-Ava does the work and the checks (src/ava/api/bell.py): while plans are off it answers 404,
-and the header shows no bell.
+Ava does the work and the checks (src/ava/api/bell.py). It works while plans are off, for
+the announcements before the start (D142).
 """
 
 from datetime import datetime

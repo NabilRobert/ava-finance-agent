@@ -86,11 +86,10 @@ async def publish(
     announcement_id: uuid.UUID,
     seen_updated_at: datetime,
     now: datetime,
-    is_plans_on: bool,
 ) -> Announcement:
     """Publishes the draft the preview showed; raises AnnouncementProblemError otherwise."""
     announcement = await announcement_by_id(connection, announcement_id, for_update=True)
-    _check_publishable(announcement, seen_updated_at, now, is_plans_on)
+    _check_publishable(announcement, seen_updated_at, now)
     await connection.execute(
         update(announcements)
         .where(announcements.c.announcement_id == announcement_id)
@@ -102,14 +101,12 @@ async def publish(
 
 
 def _check_publishable(
-    announcement: Announcement, seen_updated_at: datetime, now: datetime, is_plans_on: bool
+    announcement: Announcement, seen_updated_at: datetime, now: datetime
 ) -> None:
     if announcement.published_at is not None:
         raise AnnouncementProblemError("not_a_draft")
     if announcement.updated_at != seen_updated_at:
         raise AnnouncementProblemError("changed")
-    if not is_plans_on:  # the bell isn't shown before the start (D142)
-        raise AnnouncementProblemError("plans_off")
     if announcement.ends_at is not None and announcement.ends_at <= now:
         raise AnnouncementProblemError("ends_at_past")
 

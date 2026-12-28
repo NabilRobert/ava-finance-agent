@@ -3,8 +3,9 @@
 GET  /v1/people/{user_id}/bell         the newest notices and announcements, and the unread
 POST /v1/people/{user_id}/bell/seen    the panel was opened: marks read what it showed
 
-Both 404 while plans are off on the person's day, as the bell is part of the subscription's
-launch and the web shows none until then. A frozen person can still read the bell and clear
+Both work while plans are off: the bell is for everyone let in, and the launch announcement
+goes out before the start day (D142). Notices about payments don't exist until then, so
+nothing about plans shows early. A frozen person can still read the bell and clear
 it (D102): marking read keeps nothing new, like a setting, so `seen` is a correction.
 """
 
@@ -16,7 +17,6 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel
 
-from ava.api.payments import require_plans_on
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.bell.announcement_rows import AnnouncementText, AnnouncementTexts
 from ava.bell.kinds import NoticeKind, NoticeValue
@@ -131,7 +131,6 @@ async def bell(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> BellResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
-        await require_plans_on(request, connection, user_id)
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
         if refusal is not None:
             return refusal
@@ -148,7 +147,6 @@ async def seen(
     request: Request, user_id: uuid.UUID, body: SeenBody, caller_key: CallerKey = None
 ) -> Response:
     async with state_of(request).engine.begin() as connection:
-        await require_plans_on(request, connection, user_id)
         refusal = await refusal_of(
             connection, Admission(caller_key, None, user_id, None), "correct"
         )

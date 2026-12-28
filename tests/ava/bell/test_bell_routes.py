@@ -1,6 +1,6 @@
 """The bell's routes (D142): the newest notices and the unread count; opening the panel marks
 read only what it showed; the admin's proof notice names the payer by the Pembayaran rule;
-nothing while plans are off."""
+it works while plans are off, for the announcements before the start."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -180,13 +180,13 @@ async def test_a_payer_being_deleted_is_not_named(databases: Databases) -> None:
     assert shown["notices"][0]["payer"] is None
 
 
-async def test_the_bell_is_not_there_while_plans_are_off(databases: Databases) -> None:
+async def test_the_bell_works_while_plans_are_off(databases: Databases) -> None:
     payer = await add_payer(databases)
     async with paying_ava(databases, PaymentsSetup()) as ava:
         listed = await ava.get(_path(payer.user_id), headers=headers())
         body = {"up_to": datetime.now(UTC).isoformat()}
         marked = await ava.post(_path(payer.user_id, "/seen"), json=body, headers=headers())
-    assert (listed.status_code, marked.status_code) == (404, 404)
+    assert (listed.status_code, marked.status_code) == (200, 204)
 
 
 async def test_the_bell_needs_the_callers_key(databases: Databases) -> None:

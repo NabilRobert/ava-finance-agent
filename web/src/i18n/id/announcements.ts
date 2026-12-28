@@ -78,7 +78,6 @@ export default {
       changed:
         'Pengumuman ini diubah sejak pratinjau dibuka, jadi pratinjaunya dimuat ulang. Periksa lagi, lalu terbitkan.',
       not_a_draft: 'Pengumuman ini sudah bukan draf lagi, jadi tidak bisa diubah, dihapus, atau diterbitkan.',
-      plans_off: 'Paket belum aktif, jadi pengumuman belum bisa diterbitkan.',
       ends_at_past: 'Waktu selesainya sudah lewat. Ubah drafnya dan pilih waktu yang akan datang.',
       ends_at_required: 'Pemeliharaan butuh waktu selesai.',
       ends_at_not_allowed: 'Hanya pemeliharaan yang punya waktu selesai.',

@@ -43,8 +43,6 @@ from ava.bell.drafts import (
     update_draft,
 )
 from ava.bell.publishing import preview_of, publish, take_down
-from ava.payments.admin_filters import admins_day
-from ava.plans.plan_on import plans_are_on
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/announcements", dependencies=[Depends(admin_only)])
@@ -144,13 +142,10 @@ async def publish_announcement(
     request: Request, announcement_id: uuid.UUID, body: PublishBody
 ) -> AnnouncementResponse | JSONResponse:
     now = datetime.now(UTC)
-    is_plans_on = plans_are_on(state_of(request).payments.starts_on, admins_day(now))
     try:
         # One transaction: the published time and every delivery, or nothing (D142).
         async with state_of(request).engine.begin() as connection:
-            published = await publish(
-                connection, announcement_id, body.updated_at, now, is_plans_on
-            )
+            published = await publish(connection, announcement_id, body.updated_at, now)
     except AnnouncementProblemError as problem:
         return _refused(problem)
     log.info("the admin published announcement %s", announcement_id)

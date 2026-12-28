@@ -79,7 +79,6 @@ const announcements: typeof announcementsId = {
       changed:
         'This announcement was edited since the preview opened, so the preview is reloaded. Check it again, then publish.',
       not_a_draft: 'This announcement isn’t a draft any more, so it can’t be edited, deleted or published.',
-      plans_off: 'Plans aren’t on yet, so announcements can’t be published.',
       ends_at_past: 'Its end time has passed. Edit the draft and pick a time still to come.',
       ends_at_required: 'Maintenance needs an end time.',
       ends_at_not_allowed: 'Only maintenance has an end time.',

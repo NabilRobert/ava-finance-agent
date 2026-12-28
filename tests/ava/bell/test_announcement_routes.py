@@ -1,6 +1,6 @@
 """The admin's Pengumuman (D142): drafts reach nobody; publishing needs the preview's
-version and keeps all or nothing; chats go to owed people only, one chat each; the preview
-says who reads which language; take-down; admin only."""
+version and keeps all or nothing, plans on or off; chats go to owed people only, one chat
+each; the preview says who reads which language; take-down; admin only."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -140,14 +140,14 @@ async def test_publish_keeps_nothing_when_queueing_fails_halfway(
     assert kept is None
 
 
-async def test_nothing_is_published_while_plans_are_off(databases: Databases) -> None:
-    admin = await owed_person(databases)
+async def test_the_launch_can_be_announced_before_plans_start(databases: Databases) -> None:
+    admin, person = await owed_person(databases), await owed_person(databases)
     async with paying_ava(databases, setup=PaymentsSetup()) as ava:
-        made = await draft(ava, admin, written("small"))
-        path = f"{ANNOUNCEMENTS}/{made['announcement_id']}/publish"
-        body = {"updated_at": made["updated_at"]}
-        refused = await ava.post(path, json=body, headers=admin_headers())
-    assert (refused.status_code, refused.json()) == (409, {"reason": "plans_off"})
+        shown = await published(ava, admin, written("big"))
+        bell = (await ava.get(f"/v1/people/{person}/bell", headers=headers())).json()
+    assert shown["state"] == "live"
+    assert person in await deliveries_of(databases, shown["announcement_id"])
+    assert len(bell["announcements"]) == 1
 
 
 async def test_maintenance_needs_an_end_and_the_others_refuse_one(databases: Databases) -> None:

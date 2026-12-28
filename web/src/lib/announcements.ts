@@ -188,7 +188,6 @@ export function bodyFrom(draft: AnnouncementDraft): AnnouncementBody {
 const REFUSALS = [
   'changed',
   'not_a_draft',
-  'plans_off',
   'ends_at_past',
   'ends_at_required',
   'ends_at_not_allowed',

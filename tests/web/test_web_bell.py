@@ -1,5 +1,5 @@
 """The bell's routes on the web back end (D142): they pass the signed-in person's own bell to
-Ava and back, mark seen only with the change check, and answer 404 while plans are off."""
+Ava and back, mark seen only with the change check, and work while plans are off."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,7 +13,6 @@ from ..support.plan_web import plan_page
 
 OK = 200
 FORBIDDEN = 403
-NOT_FOUND = 404
 
 
 async def test_the_web_shows_the_signed_in_persons_own_bell(
@@ -51,10 +50,10 @@ async def test_seen_without_the_change_check_is_refused(
     assert refused.status_code == FORBIDDEN
 
 
-async def test_the_bell_answers_404_on_the_web_while_plans_are_off(
+async def test_the_bell_works_on_the_web_while_plans_are_off(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with plan_page(databases, tmp_path, PaymentsSetup()) as page:
         shown = await page.web.browser.get("/api/bell")
         marked = await page.post("/api/bell/seen", {"up_to": datetime.now(UTC).isoformat()})
-    assert (shown.status_code, marked.status_code) == (NOT_FOUND, NOT_FOUND)
+    assert (shown.status_code, marked.status_code) == (OK, OK)
