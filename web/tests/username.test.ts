@@ -105,7 +105,9 @@ describe('the username screen', () => {
     checkAnswer = async () => ({ outcome: 'taken', problem: null, suggestion: 'citra3' })
     const app = await openApp()
     await typed(app, 'citra')
-    expect(app.text()).toContain('Taken. Try citra3')
+    const field = app.get('[data-test=username-field]').text()
+    expect(field).toContain('Taken.')
+    expect(field.split('citra3')).toHaveLength(2) // the free name is said once, on its link
     await app.get('[data-test=username-use-suggestion]').trigger('click')
     expect((app.get('[data-test=username-input]').element as HTMLInputElement).value).toBe('citra3')
   })
@@ -136,7 +138,7 @@ describe('the username screen', () => {
     await app.get('[data-test=username]').trigger('submit')
     await flushPromises()
     expect(app.find('[data-test=username]').exists()).toBe(true)
-    expect(app.text()).toContain('Taken. Try citra3')
+    expect(app.get('[data-test=username-use-suggestion]').text()).toBe('Use citra3')
   })
 
   it('opens Yosan anyway when the suggestion cannot load', async () => {

@@ -10,7 +10,7 @@ export default {
     checking: 'Checking…',
     free: 'Available',
     own: 'This is yours',
-    taken: 'Taken. Try {suggestion}',
+    taken: 'Taken.', // the link after it offers a free one
     useSuggestion: 'Use {suggestion}',
     problems: {
       too_short: 'Too short: at least {min} characters.',

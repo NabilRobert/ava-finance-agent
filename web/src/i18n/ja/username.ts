@@ -10,7 +10,7 @@ export default {
     checking: '確認中…',
     free: '使えます',
     own: 'あなたのユーザー名です',
-    taken: '使われています。{suggestion} はいかがですか',
+    taken: '使われています。', // the link after it offers a free one
     useSuggestion: '{suggestion} を使う',
     problems: {
       too_short: '短すぎます：{min}文字以上にしてください。',

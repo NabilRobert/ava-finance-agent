@@ -10,7 +10,7 @@ export default {
     checking: 'Memeriksa…',
     free: 'Tersedia',
     own: 'Ini username-mu',
-    taken: 'Sudah dipakai. Coba {suggestion}',
+    taken: 'Sudah dipakai.', // the link after it offers a free one
     useSuggestion: 'Pakai {suggestion}',
     problems: {
       too_short: 'Terlalu pendek: paling sedikit {min} karakter.',

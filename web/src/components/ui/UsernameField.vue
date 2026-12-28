@@ -3,6 +3,8 @@
 // what Ava says of the name (available, taken with a free one to use, or which rule it
 // breaks) and the rule as a hint. The page passes the check's answer in and saves; a tap on
 // "Use citra3" puts that name in the box. autocapitalize off, as names are lower case.
+// Available is in --pos, the themes' ink for good news: the chart teal fell under 4.5:1 on
+// every light theme's page (2.1 to 3.1), --pos is 4.7 or more.
 import { Check } from 'lucide-vue-next'
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +20,7 @@ const limits = { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH }
 const isFine = computed(() => props.checked?.outcome === 'free' || props.checked?.outcome === 'own')
 const problem = computed(() => {
   const checked = props.checked
-  if (checked?.outcome === 'taken' && checked.suggestion) return t('username.taken', { suggestion: checked.suggestion })
+  if (checked?.outcome === 'taken') return t('username.taken')
   if (checked?.outcome === 'invalid' && checked.problem) return t(`username.problems.${checked.problem}`, limits)
   return ''
 })
@@ -48,7 +50,7 @@ const offered = computed(() => (props.checked?.outcome === 'taken' ? props.check
       <span
         :id="`${id}-state`"
         class="absolute top-1/2 right-3.5 flex -translate-y-1/2 items-center gap-1 text-[13px] font-semibold"
-        :class="isFine ? 'text-(--color-teal)' : 'text-muted'"
+        :class="isFine ? 'text-pos' : 'text-muted'"
         role="status"
       >
         <template v-if="isChecking">{{ $t('username.checking') }}</template>
