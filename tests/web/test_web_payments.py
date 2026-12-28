@@ -22,6 +22,7 @@ from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, web_for
 
 FORBIDDEN = 403
 UNPROCESSABLE = 422
+LIST = "/api/admin/payments"
 
 
 @dataclass
@@ -74,9 +75,10 @@ async def test_the_filters_reach_ava_and_narrow_the_list_together(
 ) -> None:
     async with desk(databases, tmp_path) as payments:
         console = payments.console.browser
-        waiting = await console.get("/api/admin/payments?view=all&status=waiting_payment&channel=telegram")
-        none_active = await console.get("/api/admin/payments?view=all&status=active")
-        not_on_web = await console.get("/api/admin/payments?view=all&status=waiting_payment&channel=web")
+        unpaid = {"view": "all", "status": "waiting_payment"}
+        waiting = await console.get(LIST, params={**unpaid, "channel": "telegram"})
+        none_active = await console.get(LIST, params={"view": "all", "status": "active"})
+        not_on_web = await console.get(LIST, params={**unpaid, "channel": "web"})
     assert [item["request"]["request_id"] for item in waiting.json()["items"]] == [
         payments.request_id
     ]
