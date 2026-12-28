@@ -46,8 +46,6 @@ export default {
       aiDailyCap: 'at most {n} a day',
       receipts: 'Receipt photos',
       receiptsPerMonth: '{n} a month',
-      members: 'Members',
-      membersCount: '{n} person | {n} people',
       extras: 'Charts, assets, Google Sheet',
       included: 'Included',
     },

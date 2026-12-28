@@ -30,8 +30,9 @@ const { summary, view, hasFailed, isOff, isBusy, done, unsentProof } = page
 const whatsAppChat = ref<string | null>(null)
 
 const step = computed(() => (view.value ? planStep(view.value, session.me?.is_frozen === true) : null))
-const today = computed(() => summary.value?.plan ?? null)
-const pribadi = computed(() => summary.value?.catalogue.find((plan) => plan.name === 'pribadi') ?? null)
+const offerOf = (name: string) => summary.value?.plans.find((plan) => plan.name === name) ?? null
+const pribadi = computed(() => offerOf('pribadi'))
+const ownLimits = computed(() => offerOf(summary.value?.plan ?? '')?.limits ?? null)
 const problems = computed(() => ({
   signUp: page.problemFor('sign-up'),
   proof: page.problemFor('proof'),
@@ -41,7 +42,7 @@ const problems = computed(() => ({
 const doneText = computed(() => {
   if (done.value === 'proof') return t('plan.proof.sent')
   if (done.value === 'cancelled') return t('plan.cancel.done')
-  const endsOn = today.value?.ends_on
+  const endsOn = summary.value?.ends_on
   if (done.value === 'activated' && endsOn)
     return t('plan.activated', { date: dayWithYear(endsOn, locale.value as Lang) })
   return ''
@@ -66,14 +67,14 @@ onMounted(async () => {
   <LoadingBlock v-else-if="!summary || !view || !step" kind="card" />
   <div v-else class="grid grid-cols-1 items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div class="flex flex-col gap-[18px] md:gap-7">
-      <PlanStanding v-if="today" :plan="today" :used="summary.used" />
+      <PlanStanding :plan="summary" :limits="ownLimits" />
       <StatusToast v-if="doneText" :text="doneText" />
       <PlanRequestStep
         :step="step"
         :request="view.request"
         :pay-to="view.pay_to"
         :pribadi="pribadi"
-        :today="today"
+        :today="summary"
         :busy="isBusy"
         :problems="problems"
         :can-retry-proof="unsentProof !== null"
@@ -90,7 +91,7 @@ onMounted(async () => {
       />
     </div>
     <div class="flex flex-col gap-[18px] md:gap-7">
-      <PlanCompare :catalogue="summary.catalogue" :current="today?.name ?? null" />
+      <PlanCompare :plans="summary.plans" :current="summary.plan" />
       <NoteBox kind="info" :text="$t('plan.refund')" />
     </div>
   </div>

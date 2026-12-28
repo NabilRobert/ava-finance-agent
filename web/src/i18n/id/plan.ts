@@ -45,8 +45,6 @@ export default {
       aiDailyCap: 'paling banyak {n} sehari',
       receipts: 'Foto struk',
       receiptsPerMonth: '{n} sebulan',
-      members: 'Anggota',
-      membersCount: '{n} orang',
       extras: 'Grafik, aset, Google Sheet',
       included: 'Termasuk',
     },

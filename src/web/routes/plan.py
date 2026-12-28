@@ -1,6 +1,6 @@
 """The Paket page's routes (D135): Ava's, for the signed-in person.
 
-GET    /api/plan                        the plan today, what it has used, the catalogue (S1)
+GET    /api/plan                        the plan today, what it has used, every plan (D129)
 GET    /api/plan/request                their newest request, and where to pay
 POST   /api/plan/request                sign up: a plan and its months
 DELETE /api/plan/request                cancel, until it is approved
@@ -54,7 +54,10 @@ async def _call(
 
 @router.get("/api/plan")
 async def my_plan(request: Request, person: Person) -> JSONResponse:
-    return await _call(request, "GET", f"/v1/people/{person.user_id}/plan")
+    response = await web_state(request).ava.call(
+        "GET", "/v1/plan", params={"user_id": person.user_id}
+    )
+    return forwarded(response)
 
 
 @router.get("/api/plan/request")

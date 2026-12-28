@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
-import type { CatalogPlan, PayTo, PlanRequest, PlanStep, PlanToday } from '@/lib/plan'
+import type { PayTo, PlanOffer, PlanRequest, PlanStep, PlanToday } from '@/lib/plan'
 import NoteBox from '../ui/NoteBox.vue'
 import StepList from '../ui/StepList.vue'
 import PayToCard from './PayToCard.vue'
@@ -29,8 +29,8 @@ const props = defineProps<{
   step: PlanStep
   request: PlanRequest | null
   payTo: PayTo | null
-  pribadi: CatalogPlan | null
-  today: PlanToday | null
+  pribadi: PlanOffer | null
+  today: PlanToday
   busy: boolean
   problems: StepProblems
   canRetryProof: boolean

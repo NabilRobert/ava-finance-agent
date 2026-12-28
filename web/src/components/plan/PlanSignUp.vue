@@ -7,12 +7,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
-import { MAX_MONTHS, type CatalogPlan, type PlanToday } from '@/lib/plan'
+import { MAX_MONTHS, type PlanOffer, type PlanToday } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import BusyLabel from '../ui/BusyLabel.vue'
 import ProblemNote from '../ui/ProblemNote.vue'
 
-const props = defineProps<{ plan: CatalogPlan; today: PlanToday | null; busy: boolean; problem: string }>()
+const props = defineProps<{ plan: PlanOffer; today: PlanToday; busy: boolean; problem: string }>()
 defineEmits<{ 'sign-up': [months: number] }>()
 const { t, locale } = useI18n()
 const months = ref(1)
@@ -22,7 +22,7 @@ const total = computed(() => formatMoney(props.plan.price_minor * months.value, 
 // Paying now while Pribadi is on: the new months follow on from its last day.
 const startsAfter = computed(() => {
   const today = props.today
-  if (!today?.ends_on || today.reason === 'gratis' || today.reason === 'grace') return ''
+  if (!today.ends_on || today.reason === 'gratis' || today.reason === 'grace') return ''
   const date = dayWithYear(today.ends_on, locale.value as Lang)
   return today.reason === 'free_month'
     ? t('plan.choose.afterFreeMonth', { date })

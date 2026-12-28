@@ -19,7 +19,7 @@ flowchart LR
    then: `web/src/lib/pages.ts: mayOpen` (`hasPlans`). A visit to /plan before that goes
    home.
 2. **Reading the page.** `web/src/lib/planPage.ts: usePlanPage` asks for two things at
-   once. `GET /api/plan` gives the plan today, what it has used and the catalogue (S1).
+   once. `GET /api/plan` gives the plan today, what it has used and left, and every plan (Ava's `GET /v1/plan`, D129).
    `GET /api/plan/request` gives the newest request, whether the account has an email,
    whether paying is possible, and where to pay. Both pass straight through to Ava:
    `src/web/routes/plan.py`. If Ava answers 404, plans are off, and the page goes home.

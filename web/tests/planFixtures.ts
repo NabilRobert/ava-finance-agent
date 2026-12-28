@@ -1,6 +1,6 @@
 // Made-up answers for the Paket page's tests (D135): Ava's plan summary and request view, as
 // lib/plan.ts types them. The account to pay to is an obviously fake sample.
-import type { PayTo, PlanRequest, PlanRequestView, PlanSummary, PlanToday } from '@/lib/plan'
+import type { PayTo, PlanOffer, PlanRequest, PlanRequestView, PlanSummary, PlanToday } from '@/lib/plan'
 
 export const FAKE_PAY_TO: PayTo = {
   number: '0012003400',
@@ -9,42 +9,32 @@ export const FAKE_PAY_TO: PayTo = {
   qr_url: null,
 }
 
-export const CATALOGUE: PlanSummary['catalogue'] = [
+export const CATALOGUE: PlanOffer[] = [
   {
     name: 'gratis',
     price_minor: 0,
     currency: 'IDR',
-    ai_questions: 3,
-    question_window: 'day',
-    ai_questions_a_day: null,
-    receipts_per_month: 10,
-    members: 1,
+    limits: { ai_questions: 3, question_window: 'day', ai_questions_per_day: 3, receipts_per_month: 10 },
   },
   {
     name: 'pribadi',
     price_minor: 40000,
     currency: 'IDR',
-    ai_questions: 300,
-    question_window: 'month',
-    ai_questions_a_day: 30,
-    receipts_per_month: 100,
-    members: 1,
+    limits: { ai_questions: 300, question_window: 'month', ai_questions_per_day: 30, receipts_per_month: 100 },
   },
 ]
 
 export function planToday(reason: PlanToday['reason'], endsOn: string | null, today = '2027-01-10'): PlanToday {
-  return { name: reason === 'gratis' ? 'gratis' : 'pribadi', reason, ends_on: endsOn, today }
+  return { plan: reason === 'gratis' ? 'gratis' : 'pribadi', reason, ends_on: endsOn, today }
 }
 
 export function summaryWith(plan: PlanToday): PlanSummary {
   return {
-    plan,
-    used: {
-      ai_questions: { used: 2, limit: 3, window: 'day', resets_on: '2027-01-11' },
-      ai_questions_today: null,
-      receipts: { used: 4, limit: 10, resets_on: '2027-02-01' },
-    },
-    catalogue: CATALOGUE,
+    ...plan,
+    questions: { used: 2, left: 1, back_on: '2027-01-11' },
+    questions_today: { used: 2, left: 1, back_on: '2027-01-11' },
+    receipts: { used: 4, left: 6, back_on: '2027-02-01' },
+    plans: CATALOGUE,
   }
 }
 

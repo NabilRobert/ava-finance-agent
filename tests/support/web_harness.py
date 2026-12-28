@@ -132,7 +132,8 @@ async def ava_http(
     set here either way, so a developer's .env can't switch it on in a test. With
     `whatsapp_number`, Yosan has that number (WhatsApp on, D70) and Account shows its row;
     None leaves the settings' number (AVA_WHATSAPP_NUMBER, which tests set) as it is.
-    Plans and the account to pay to are off unless `payments` is given, whatever a .env says."""
+    Plans (their start day, D129) and the account to pay to (D133) are off unless `payments`
+    is given, whatever a .env says."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -141,7 +142,9 @@ async def ava_http(
         operator_name=OPERATOR_NAME,
         operator_contact=OPERATOR_CONTACT,
     )
-    ava = create_app(settings, databases.app, services_with(scripted_model({}, _answer)))
+    plans = payments or PaymentsSetup()
+    services = replace(services_with(scripted_model({}, _answer)), plans_start_on=plans.starts_on)
+    ava = create_app(settings, databases.app, services)
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
@@ -150,7 +153,7 @@ async def ava_http(
         email_sender=email_sender,
         is_web_signup_on=is_web_signup_on,
         reports=reports_on() if is_reports_on else None,
-        payments=payments or PaymentsSetup(),
+        payments=plans,
     )
     if whatsapp_number is not None:
         ava.state.ava = replace(ava.state.ava, whatsapp_number=whatsapp_number)

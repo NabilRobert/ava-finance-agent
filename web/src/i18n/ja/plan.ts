@@ -43,8 +43,6 @@ export default {
       aiDailyCap: '1日最大 {n} 件',
       receipts: 'レシート写真',
       receiptsPerMonth: '1か月 {n} 枚',
-      members: 'メンバー',
-      membersCount: '{n} 人',
       extras: 'グラフ、資産、Google スプレッドシート',
       included: '含まれます',
     },

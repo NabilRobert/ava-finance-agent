@@ -7,7 +7,7 @@ import { Package } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
-import { daysLeft, planStanding, type PlanStanding, type PlanSummary, type PlanToday } from '@/lib/plan'
+import { daysLeft, planStanding, type PlanLimits, type PlanStanding, type PlanSummary } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import PlanUsage from './PlanUsage.vue'
 
@@ -19,7 +19,7 @@ const CHIP_COLOURS: Record<PlanStanding, string> = {
   grace: 'bg-(--cat-red-tint) text-(--cat-red-ink)',
 }
 
-const props = defineProps<{ plan: PlanToday; used: PlanSummary['used'] }>()
+const props = defineProps<{ plan: PlanSummary; limits: PlanLimits | null }>()
 const { t, locale } = useI18n()
 const standing = computed(() => planStanding(props.plan))
 const note = computed(() => {
@@ -43,6 +43,6 @@ const note = computed(() => {
       </span>
     </div>
     <p class="m-0 text-[15px] leading-normal" data-test="plan-note">{{ note }}</p>
-    <PlanUsage v-if="used" :used="used" />
+    <PlanUsage v-if="limits" :summary="plan" :limits="limits" />
   </section>
 </template>

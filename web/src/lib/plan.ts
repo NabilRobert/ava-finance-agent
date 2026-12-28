@@ -9,38 +9,41 @@ export type QuestionWindow = 'day' | 'month'
 // Why the person is on their plan today (src/ava/plans/plan_on.py: PlanToday.reason).
 export type PlanReason = 'paid' | 'free_month' | 'grace' | 'gratis'
 
-export interface CatalogPlan {
+// One plan's numbers, as Ava's catalogue gives them (src/ava/api/plan.py: PlanLimitsJson).
+export interface PlanLimits {
+  ai_questions: number // in each question_window
+  question_window: QuestionWindow
+  ai_questions_per_day: number // the daily ceiling; on Gratis the same as ai_questions
+  receipts_per_month: number
+}
+
+export interface PlanOffer {
   name: PlanName
   price_minor: number // a month's price
   currency: string
-  ai_questions: number // in each question_window
-  question_window: QuestionWindow
-  ai_questions_a_day: number | null // a daily cap inside a monthly allowance; null: none
-  receipts_per_month: number
-  members: number
+  limits: PlanLimits
 }
 
-export interface Allowance {
+// What a count has used and has left, and the person's day it starts again (YYYY-MM-DD).
+export interface Use {
   used: number
-  limit: number
-  resets_on: string // the day it starts again (YYYY-MM-DD)
+  left: number
+  back_on: string
 }
 
+// The plan today (src/ava/api/plan.py: PlanResponse). Ava answers 404 while plans are off.
 export interface PlanToday {
-  name: PlanName
+  plan: PlanName
   reason: PlanReason
-  ends_on: string | null // the last day of the paid period or free month; null on Gratis
+  ends_on: string | null // the last day of Pribadi (or of its grace); null on Gratis
   today: string // the person's own day, so "ends in 3 days" counts as Ava does
 }
 
-export interface PlanSummary {
-  plan: PlanToday | null // null: plans are not on for this person yet
-  used: {
-    ai_questions: Allowance & { window: QuestionWindow }
-    ai_questions_today: Allowance | null // the daily cap of a monthly allowance; null: none
-    receipts: Allowance
-  } | null // null with plan
-  catalogue: CatalogPlan[]
+export interface PlanSummary extends PlanToday {
+  questions: Use // over the plan's window: today on Gratis, this month on Pribadi
+  questions_today: Use // within the daily ceiling
+  receipts: Use // this month
+  plans: PlanOffer[]
 }
 
 export type RequestState =

@@ -78,13 +78,23 @@ async def test_signing_up_on_the_web_shows_where_to_pay_and_is_never_cached(
     assert "no-store" in shown.headers["cache-control"]
 
 
+async def test_paket_shows_the_signed_in_persons_own_plan_and_every_plan(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        shown = await page.web.browser.get("/api/plan")
+    assert shown.json()["plan"] == "gratis"  # joined after the start: no free month
+    assert [plan["name"] for plan in shown.json()["plans"]] == ["gratis", "pribadi"]
+
+
 async def test_paket_routes_answer_404_while_plans_are_off(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with plan_page(databases, tmp_path, PaymentsSetup()) as page:
+        plan = await page.web.browser.get("/api/plan")
         shown = await page.read()
         signed_up = await page.post("/api/plan/request", SIGN_UP)
-    assert (shown.status_code, signed_up.status_code) == (NOT_FOUND, NOT_FOUND)
+    assert {plan.status_code, shown.status_code, signed_up.status_code} == {NOT_FOUND}
 
 
 async def test_cancelling_on_the_web_closes_the_request(
