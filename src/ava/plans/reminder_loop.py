@@ -1,4 +1,5 @@
-"""Ava's loop that writes the plan reminders down once they are owed (D137).
+"""Ava's loop that writes the plan reminders down once they are owed (D137), then sends
+their emails and the approved ones (D138, plan_emails.py) while Resend is set up.
 
 It runs inside Yosan's API for as long as it runs (src/ava/api/app.py), every 10 minutes,
 so a reminder owed from 08:00 is written by 08:10 on the person's clock. With plans off
@@ -16,14 +17,16 @@ from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.plans.plan_emails import send_plan_emails
 from ava.plans.reminders import write_owed_reminders
+from ava.signin.email_sender import EmailSender
 
 log: Final = logging.getLogger("ava.plans.reminder_loop")
 REMINDER_CHECK_SECONDS: Final = 600
 
 
 async def write_reminders_now(engine: AsyncEngine, starts_on: date, now: datetime) -> None:
-    """One round; a failure is logged, never raised, so the loop goes on."""
+    """Writing the round's reminders; a failure is logged, never raised, so the loop goes on."""
     try:
         async with engine.begin() as connection:
             written = await write_owed_reminders(connection, now, starts_on)
@@ -34,24 +37,41 @@ async def write_reminders_now(engine: AsyncEngine, starts_on: date, now: datetim
         log.info("plan_reminders_owed count=%d", written)
 
 
+async def send_emails_now(engine: AsyncEngine, sender: EmailSender, now: datetime) -> None:
+    """Sending the round's emails; a failure is logged, never raised."""
+    try:
+        sent = await send_plan_emails(engine, sender, now)
+    except Exception:
+        log.exception("sending the plan emails failed; trying again later")
+        return
+    if sent:
+        log.info("plan_emails_sent count=%d", sent)
+
+
 async def run_plan_reminders(
     engine: AsyncEngine,
     starts_on: date,
+    sender: EmailSender | None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> None:
-    """Forever, one round every REMINDER_CHECK_SECONDS."""
+    """Forever, one round every REMINDER_CHECK_SECONDS. `sender` None: Resend isn't set up,
+    so no emails; the chats and the web still remind."""
     while True:
         await write_reminders_now(engine, starts_on, datetime.now(UTC))
+        if sender is not None:
+            await send_emails_now(engine, sender, datetime.now(UTC))
         await sleep(REMINDER_CHECK_SECONDS)
 
 
 @asynccontextmanager
-async def reminders_running(engine: AsyncEngine, starts_on: date | None) -> AsyncGenerator[None]:
+async def reminders_running(
+    engine: AsyncEngine, starts_on: date | None, sender: EmailSender | None
+) -> AsyncGenerator[None]:
     """The loop for as long as Yosan's API runs; none while plans are off."""
     if starts_on is None:
         yield
         return
-    loop = asyncio.create_task(run_plan_reminders(engine, starts_on))
+    loop = asyncio.create_task(run_plan_reminders(engine, starts_on, sender))
     try:
         yield
     finally:

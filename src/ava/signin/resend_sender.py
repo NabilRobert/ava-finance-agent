@@ -28,6 +28,7 @@ from typing import TypedDict, cast
 
 import httpx
 
+from ava.plans.plan_email_words import plan_email_parts
 from ava.settings import AvaSettings
 from ava.signin.email_html import (
     ResendAttachment,
@@ -35,7 +36,7 @@ from ava.signin.email_html import (
     logo_attachment,
     welcome_email_html,
 )
-from ava.signin.email_sender import CodeEmail, SendingRefused, WelcomeEmail
+from ava.signin.email_sender import CodeEmail, PlanEmail, SendingRefused, WelcomeEmail
 from ava.signin.email_words import code_email_parts
 from ava.signin.welcome_email import welcome_email_parts
 
@@ -80,6 +81,18 @@ def resend_welcome(email: WelcomeEmail, web_url: str) -> ResendEmail:
     )
 
 
+def resend_plan(email: PlanEmail, web_url: str) -> ResendEmail:
+    """What Resend is asked to send for a plan email (D138), without the from-address."""
+    parts = plan_email_parts(email, web_url)
+    return ResendEmail(
+        to=[email.to],
+        subject=parts.subject,
+        text=parts.text,
+        html=welcome_email_html(parts),
+        attachments=[logo_attachment(parts.theme)],
+    )
+
+
 @dataclass(frozen=True)
 class ResendSender:
     api_key: str
@@ -92,6 +105,9 @@ class ResendSender:
 
     async def send_welcome(self, email: WelcomeEmail) -> None:
         await self._send(resend_welcome(email, self.web_url))
+
+    async def send_plan(self, email: PlanEmail) -> None:
+        await self._send(resend_plan(email, self.web_url))
 
     async def _send(self, email: ResendEmail) -> None:
         """One POST; raises SendingRefused when the email surely didn't go."""

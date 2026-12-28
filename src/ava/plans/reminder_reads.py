@@ -84,7 +84,7 @@ async def owed_web_reminder(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> DueReminder | None:
     query = (
-        _still_true()
+        still_true_reminders()
         .where(
             users.c.user_id == user_id,
             plan_reminders.c.seen_on_web_at.is_(None),
@@ -127,19 +127,26 @@ def gratis_on(ends_on: date) -> date:
     return ends_on + GRACE + timedelta(days=1)
 
 
-def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
+def owed_today(now: datetime) -> ColumnElement[bool]:
+    """The reminder was owed on the person's today: its words, "today is the last day" among
+    them, are still true. For the chats and the emails."""
     zone = func.coalesce(users.c.time_zone, DEFAULT_TIME_ZONE)
     owed_day = cast(func.timezone(zone, plan_reminders.c.owed_at), Date)
-    today = cast(func.timezone(zone, now), Date)
+    return owed_day == cast(func.timezone(zone, now), Date)
+
+
+def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
     return (
-        _still_true()
-        .where(plan_reminders.c.told_in_chat_at.is_(None), owed_day == today)
+        still_true_reminders()
+        .where(plan_reminders.c.told_in_chat_at.is_(None), owed_today(now))
         .ext(distinct_on(users.c.user_id))
         .order_by(users.c.user_id, plan_reminders.c.owed_at.desc())
     )
 
 
-def _still_true() -> Select[uuid.UUID, ReminderKind, date]:
+def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
+    """Reminders whose person, kind and end are still true: no renewal paid or waiting for
+    the admin since, and a person neither paused nor waiting to be deleted."""
     renewed = exists().where(
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day > plan_reminders.c.ends_on,

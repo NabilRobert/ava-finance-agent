@@ -1,0 +1,185 @@
+"""A plan's emails (src/ava/plans/plan_emails.py, D138): a reminder owed today and an approval
+are emailed once, only to someone who accepted agreement v11 or newer, only while still
+true, at most the day's room, approvals first; Resend refusing leaves them for later."""
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from sqlalchemy import update
+
+import ava.plans.plan_emails as plan_emails
+from ava.content.account_tables import account_emails
+from ava.content.agreement_tables import agreement_acceptances
+from ava.content.payment_tables import payment_requests
+from ava.content.reminder_tables import plan_reminders
+from ava.payments.vocabulary import RequestState
+from ava.plans.plan_emails import send_plan_emails
+from ava.plans.reminder_kinds import ReminderKind
+from ava.signin.email_sender import FakeEmailSender, PlanEmail
+
+from ...conftest import Databases
+from ...support.plans import JAKARTA, ask_for_a_renewal, person_who_joined
+
+NOW = datetime.now(UTC)
+TODAY = NOW.astimezone(ZoneInfo(JAKARTA)).date()
+
+
+async def _person(databases: Databases, version: int = 11) -> tuple[uuid.UUID, str]:
+    """Someone with an account email who accepted agreement `version`; their address."""
+    user_id = await person_who_joined(databases, NOW - timedelta(days=40))
+    address = f"orang-{user_id.hex[:8]}@example.com"
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            account_emails.insert().values(
+                user_id=user_id, email=address, email_key=address, verified_at=NOW
+            )
+        )
+        await connection.execute(
+            agreement_acceptances.insert().values(
+                user_id=user_id, version=version, accepted_at=NOW, channel="web"
+            )
+        )
+    return user_id, address
+
+
+async def _owed(databases: Databases, user_id: uuid.UUID, kind: ReminderKind) -> None:
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            plan_reminders.insert().values(user_id=user_id, kind=kind, ends_on=TODAY, owed_at=NOW)
+        )
+
+
+async def _approved(databases: Databases, user_id: uuid.UUID, state: RequestState) -> None:
+    await ask_for_a_renewal(databases, user_id, state, NOW)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(payment_requests)
+            .where(payment_requests.c.user_id == user_id)
+            .values(decided_at=NOW)
+        )
+
+
+async def _send(databases: Databases, sender: FakeEmailSender) -> list[PlanEmail]:
+    await send_plan_emails(databases.app, sender, NOW)
+    return sender.planned
+
+
+def _to(sent: list[PlanEmail], address: str) -> list[PlanEmail]:
+    """Other tests' people may be owed one too: the shared database keeps them."""
+    return [email for email in sent if email.to == address]
+
+
+async def test_a_reminder_owed_today_is_emailed_once(databases: Databases) -> None:
+    user_id, address = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY)
+    sender = FakeEmailSender()
+    await _send(databases, sender)
+    sent = _to(await _send(databases, sender), address)
+    assert sent == [PlanEmail(address, "en", "last_day", TODAY + timedelta(days=4))]
+
+
+async def test_no_email_before_agreement_v11_is_accepted(databases: Databases) -> None:
+    user_id, address = await _person(databases, version=10)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY)
+    assert _to(await _send(databases, FakeEmailSender()), address) == []
+
+
+async def test_no_reminder_email_once_a_renewal_waits(databases: Databases) -> None:
+    user_id, address = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.ENDS_SOON)
+    await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, NOW)
+    assert _to(await _send(databases, FakeEmailSender()), address) == []
+
+
+async def test_an_approval_is_emailed_once_and_an_undone_one_never(
+    databases: Databases,
+) -> None:
+    approved_id, approved_to = await _person(databases)
+    undone_id, undone_to = await _person(databases)
+    await _approved(databases, approved_id, RequestState.APPROVED)
+    await _approved(databases, undone_id, RequestState.UNDONE)
+    sender = FakeEmailSender()
+    await _send(databases, sender)
+    sent = await _send(databases, sender)
+    assert _to(sent, approved_to) == [PlanEmail(approved_to, "en", "approved", None)]
+    assert _to(sent, undone_to) == []
+
+
+async def test_the_days_room_goes_to_approvals_first(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reminded_id, reminded_to = await _person(databases)
+    approved_id, approved_to = await _person(databases)
+    await _owed(databases, reminded_id, ReminderKind.LAST_DAY)
+    await _approved(databases, approved_id, RequestState.APPROVED)
+    await _room_for_one_more(databases, monkeypatch)
+    sent = await _send(databases, FakeEmailSender())
+    assert (len(_to(sent, approved_to)), len(_to(sent, reminded_to))) == (1, 0)
+
+
+async def test_resend_refusing_leaves_the_email_for_the_next_round(databases: Databases) -> None:
+    user_id, address = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY)
+    sender = FakeEmailSender(is_refusing=True)
+    await _send(databases, sender)
+    sender.is_refusing = False
+    assert len(_to(await _send(databases, sender), address)) == 1
+
+
+def test_reminder_days_name_the_end_and_the_first_day_on_gratis() -> None:
+    ends_on = date(2027, 3, 20)
+    days = [plan_emails._reminder_day(kind, ends_on) for kind in ReminderKind]  # pyright: ignore[reportPrivateUsage] -- one small rule, checked on its own
+    assert days == [ends_on, date(2027, 3, 24), None]
+
+
+async def test_two_rounds_at_once_claim_an_email_once(databases: Databases) -> None:
+    user_id, _ = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY)
+    claim = plan_emails.ReminderClaim(user_id, ReminderKind.LAST_DAY, TODAY)
+    claims = [await plan_emails._is_claimed(databases.app, claim, NOW) for _ in range(2)]  # pyright: ignore[reportPrivateUsage] -- the race is in the claim itself
+    assert claims == [True, False]
+
+
+async def _room_for_one_more(databases: Databases, monkeypatch: pytest.MonkeyPatch) -> None:
+    async with databases.app.connect() as connection:
+        already = await plan_emails._sent_since(connection, NOW - timedelta(days=1))  # pyright: ignore[reportPrivateUsage] -- the room is counted the module's own way
+    monkeypatch.setattr(plan_emails, "DAILY_PLAN_EMAILS", already + 1)
+
+
+async def test_a_reminder_already_emailed_takes_no_room(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    earlier_id, _ = await _person(databases)
+    later_id, later_to = await _person(databases)
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            plan_reminders.insert().values(
+                user_id=earlier_id,
+                kind=ReminderKind.LAST_DAY,
+                ends_on=TODAY,
+                owed_at=NOW - timedelta(minutes=1),
+                emailed_at=NOW - timedelta(minutes=1),
+            )
+        )
+    await _owed(databases, later_id, ReminderKind.LAST_DAY)
+    await _room_for_one_more(databases, monkeypatch)
+    assert len(_to(await _send(databases, FakeEmailSender()), later_to)) == 1
+
+
+async def test_an_approval_already_emailed_takes_no_room(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    earlier_id, _ = await _person(databases)
+    later_id, later_to = await _person(databases)
+    await _approved(databases, earlier_id, RequestState.APPROVED)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(payment_requests)
+            .where(payment_requests.c.user_id == earlier_id)
+            .values(decided_at=NOW - timedelta(minutes=1), approved_emailed_at=NOW)
+        )
+    await _approved(databases, later_id, RequestState.APPROVED)
+    await _room_for_one_more(databases, monkeypatch)
+    assert len(_to(await _send(databases, FakeEmailSender()), later_to)) == 1

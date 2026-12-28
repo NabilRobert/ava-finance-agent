@@ -1,0 +1,183 @@
+"""Sending a plan's emails (D138): the reminders owed today, and "your payment was approved".
+
+Ava's reminder loop calls `send_plan_emails` after writing the reminders, while Resend is
+set up. An email goes only to someone with an account email who accepted agreement v11 or
+newer (D139: that version tells them Yosan emails about their plan), and only while its
+words are still true: a reminder on the day it was owed and not taken back by a renewal
+(reminder_reads.py), an approval while the request is approved or running, not undone.
+
+At most DAILY_PLAN_EMAILS in any 24 hours, approvals first, then the oldest reminders:
+sign-in codes share Resend's small daily quota, and must still get through. The rest wait
+for the next round. Each email is claimed before it is sent (its column set), so two of
+Ava's processes never send one twice; Resend refusing gives the claim back and ends the
+round. Nothing retries an email Resend may have sent.
+"""
+
+import logging
+import uuid
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Final
+
+from sqlalchemy import ColumnElement, Update, exists, func, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.agreement.chat_notice import language_of
+from ava.content.account_tables import account_emails
+from ava.content.agreement_tables import agreement_acceptances
+from ava.content.payment_tables import payment_requests
+from ava.content.reminder_tables import plan_reminders
+from ava.content.tables import users
+from ava.metadata.vocabulary import OwnerKind
+from ava.payments.vocabulary import RequestState
+from ava.people.freezing import not_frozen
+from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_reads import gratis_on, owed_today, still_true_reminders
+from ava.request.gates import not_pending
+from ava.signin.email_sender import EmailSender, PlanEmail, PlanEmailKind, SendingRefused
+
+log: Final = logging.getLogger("ava.plans.plan_emails")
+DAILY_PLAN_EMAILS: Final = 50  # of Resend's 100 a day; sign-in codes need the rest
+EMAILS_FROM_AGREEMENT: Final = 11  # D139
+ROOM_WINDOW: Final = timedelta(days=1)
+APPROVED_EMAIL_WITHIN: Final = timedelta(days=1)  # later than this, the page has said it
+STILL_APPROVED: Final = (RequestState.APPROVED, RequestState.ACTIVE)
+EMAIL_KINDS: Final[dict[ReminderKind, PlanEmailKind]] = {
+    ReminderKind.ENDS_SOON: "ends_soon",
+    ReminderKind.LAST_DAY: "last_day",
+    ReminderKind.ON_GRATIS: "on_gratis",
+}
+
+
+@dataclass(frozen=True)
+class ReminderClaim:
+    user_id: uuid.UUID
+    kind: ReminderKind
+    ends_on: date
+
+
+@dataclass(frozen=True)
+class ApprovalClaim:
+    request_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class DueEmail:
+    email: PlanEmail
+    claim: ReminderClaim | ApprovalClaim  # the row whose column says it went
+
+
+async def send_plan_emails(engine: AsyncEngine, sender: EmailSender, now: datetime) -> int:
+    """One round; how many emails went."""
+    async with engine.connect() as connection:
+        room = DAILY_PLAN_EMAILS - await _sent_since(connection, now - ROOM_WINDOW)
+        if room <= 0:
+            return 0
+        due = await _approvals_due(connection, now) + await _reminders_due(connection, now)
+    sent = 0
+    for each in due[:room]:
+        if not await _is_claimed(engine, each.claim, now):
+            continue  # another process took it
+        try:
+            await sender.send_plan(each.email)
+        except SendingRefused:
+            await _give_back(engine, each.claim)
+            log.warning("plan_emails_refused sent=%d left=%d", sent, len(due) - sent)
+            break
+        sent += 1
+    return sent
+
+
+async def _sent_since(connection: AsyncConnection, since: datetime) -> int:
+    reminders = select(func.count()).where(plan_reminders.c.emailed_at >= since)
+    approvals = select(func.count()).where(payment_requests.c.approved_emailed_at >= since)
+    return (await connection.scalar(reminders) or 0) + (await connection.scalar(approvals) or 0)
+
+
+def _may_email(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
+    """Agreed to plan emails (v11 or newer), and neither paused nor waiting to be deleted."""
+    agreed = exists().where(
+        agreement_acceptances.c.user_id == user_id,
+        agreement_acceptances.c.version >= EMAILS_FROM_AGREEMENT,
+    )
+    return agreed & not_frozen(user_id) & not_pending(OwnerKind.USER, user_id)
+
+
+async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
+    query = (
+        still_true_reminders()
+        .add_columns(account_emails.c.email, users.c.language)
+        .join(account_emails, account_emails.c.user_id == users.c.user_id)
+        .where(plan_reminders.c.emailed_at.is_(None), owed_today(now), _may_email(users.c.user_id))
+        .order_by(plan_reminders.c.owed_at)
+    )
+    due: list[DueEmail] = []
+    for row in await connection.execute(query):
+        kind: ReminderKind = row.kind
+        day = _reminder_day(kind, row.ends_on)
+        email = PlanEmail(row.email, language_of(row.language), EMAIL_KINDS[kind], day)
+        due.append(DueEmail(email, ReminderClaim(row.user_id, kind, row.ends_on)))
+    return due
+
+
+def _reminder_day(kind: ReminderKind, ends_on: date) -> date | None:
+    """The day the reminder's words name (PlanEmail.day)."""
+    if kind == ReminderKind.ENDS_SOON:
+        return ends_on
+    if kind == ReminderKind.LAST_DAY:
+        return gratis_on(ends_on)
+    return None
+
+
+async def _approvals_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
+    query = (
+        select(payment_requests.c.request_id, account_emails.c.email, users.c.language)
+        .join(users, users.c.user_id == payment_requests.c.user_id)
+        .join(account_emails, account_emails.c.user_id == users.c.user_id)
+        .where(
+            payment_requests.c.state.in_(STILL_APPROVED),
+            payment_requests.c.approved_emailed_at.is_(None),
+            payment_requests.c.decided_at >= now - APPROVED_EMAIL_WITHIN,
+            _may_email(users.c.user_id),
+        )
+        .order_by(payment_requests.c.decided_at)
+    )
+    return [
+        DueEmail(
+            PlanEmail(row.email, language_of(row.language), "approved", None),
+            ApprovalClaim(row.request_id),
+        )
+        for row in await connection.execute(query)
+    ]
+
+
+async def _is_claimed(
+    engine: AsyncEngine, claim: ReminderClaim | ApprovalClaim, now: datetime
+) -> bool:
+    """Marks it sent, if nobody has; True when this call did."""
+    async with engine.begin() as connection:
+        result = await connection.execute(_marking(claim, now))
+    return result.rowcount == 1
+
+
+async def _give_back(engine: AsyncEngine, claim: ReminderClaim | ApprovalClaim) -> None:
+    async with engine.begin() as connection:
+        await connection.execute(_marking(claim, None))
+
+
+def _marking(claim: ReminderClaim | ApprovalClaim, at: datetime | None) -> Update:
+    """Sets the claim's sent column to `at`: claiming when `at` is a time (only while unset),
+    giving it back when `at` is None."""
+    if isinstance(claim, ApprovalClaim):
+        column = payment_requests.c.approved_emailed_at
+        rows = update(payment_requests).where(payment_requests.c.request_id == claim.request_id)
+        return rows.where(column.is_(None) if at else column.is_not(None)).values(
+            approved_emailed_at=at
+        )
+    column = plan_reminders.c.emailed_at
+    rows = update(plan_reminders).where(
+        plan_reminders.c.user_id == claim.user_id,
+        plan_reminders.c.kind == claim.kind,
+        plan_reminders.c.ends_on == claim.ends_on,
+    )
+    return rows.where(column.is_(None) if at else column.is_not(None)).values(emailed_at=at)

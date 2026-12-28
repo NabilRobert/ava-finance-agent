@@ -223,6 +223,7 @@ def create_app(
     )
 
     sheet = sheet_services(settings)
+    email_sender = sender_from(settings)  # None until Resend's key and address are set (D86)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
@@ -232,7 +233,7 @@ def create_app(
         async with (
             heartbeat(database_check(database)),
             queue_running(database, sheet),
-            reminders_running(database, settings.plans_start_on),
+            reminders_running(database, settings.plans_start_on, email_sender),
         ):
             yield
         await finish_judging()  # judgements still running need the database (D33)
@@ -251,7 +252,7 @@ def create_app(
         Operator(settings.operator_name, settings.operator_contact),
         sheet,
         whatsapp_number=settings.whatsapp_number,
-        email_sender=sender_from(settings),  # None until Resend's key and address are set (D86)
+        email_sender=email_sender,
         is_web_signup_on=settings.web_signup_on,
         reports=reports_setup(settings),
         web_url=settings.web_url,
