@@ -31,7 +31,6 @@ from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import PlanToday, plan_on
 from ava.request.gates import not_pending
-from ava.request.owners import person_zone
 
 # Menunggu, Berakhir minggu ini and Riwayat.
 type PaymentView = Literal["waiting", "ending", "history"]
@@ -90,6 +89,7 @@ async def list_payments(
             .add_columns(
                 users.c.display_name,
                 users.c.username,
+                users.c.time_zone,
                 users.c.telegram_user_id.is_not(None).label("has_telegram"),
                 _HAS_WHATSAPP.label("has_whatsapp"),
                 _NEWEST_VERSION.label("agreement_version"),
@@ -111,6 +111,7 @@ async def list_payments(
         is_named = row.agreement_version >= NAMES_SHOWN_FROM_VERSION
         plan = await plan_on(connection, row.user_id, now, starts_on)
         request = request_from(row)
+        today = now.astimezone(ZoneInfo(row.time_zone or DEFAULT_TIME_ZONE)).date()
         items.append(
             PaymentItem(
                 request=request,
@@ -120,19 +121,16 @@ async def list_payments(
                 channel=_channel(row.has_telegram, row.has_whatsapp),
                 plan_now=None if plan is None else plan.plan,
                 proofs=proofs.get(row.request_id, []),
-                ends_on_if_approved=await _end_if_approved(connection, request, plan, now),
+                ends_on_if_approved=_end_if_approved(request, plan, today),
             )
         )
     return PaymentPage(items, items[-1].request.request_id if len(rows) > PAGE_SIZE else None)
 
 
-async def _end_if_approved(
-    connection: AsyncConnection, request: PlanRequest, plan: PlanToday | None, now: datetime
-) -> date | None:
+def _end_if_approved(request: PlanRequest, plan: PlanToday | None, today: date) -> date | None:
     """By the function the approval itself uses, so the confirm can't promise another day."""
     if request.state not in UNPAID_STATES:
         return None
-    today = now.astimezone(await person_zone(connection, request.user_id)).date()
     return last_day_after(first_day_from(plan, today, today), request.months)
 
 
