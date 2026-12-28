@@ -50,6 +50,19 @@ def test_a_name_only_containing_a_refused_word_elsewhere_is_fine(typed: str) -> 
     assert username_problem(typed) is None
 
 
+@pytest.mark.parametrize(
+    "typed",
+    ["y0san.admin", "y0san", "yo5an_resmi", "adm1n", "supp0rt", "yos4n", "r00t", "h3lp", "he1p"],
+)
+def test_a_digit_passing_for_a_letter_is_read_as_that_letter_and_refused(typed: str) -> None:
+    assert username_problem(typed) == "refused"
+
+
+@pytest.mark.parametrize("typed", ["citra2", "budi1990", "adi5", "yossan", "b4dminton"])
+def test_ordinary_names_with_digits_and_misspellings_stay_fine(typed: str) -> None:
+    assert username_problem(typed) is None
+
+
 def test_what_is_typed_is_trimmed_without_its_at_and_in_lower_case() -> None:
     assert typed_username("  @Citra.W ") == "citra.w"
 
