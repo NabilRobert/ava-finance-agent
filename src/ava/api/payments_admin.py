@@ -1,6 +1,7 @@
 """The admin's Pembayaran section (D132). The work is in ava/payments/.
 
 GET  /v1/admin/payments?view=&status=&when=&channel=&q=&before=   the list, and pay_to
+GET  /v1/admin/payments/waiting-proofs                    how many wait, for the menu's badge
 GET  /v1/admin/payments/{request_id}/proofs/{proof_id}    one proof, opened
 POST /v1/admin/payments/{request_id}/approve              Setujui
 POST /v1/admin/payments/{request_id}/reject               Tolak, with a reason
@@ -25,6 +26,7 @@ from ava.api.payments_models import (
     PaymentFilters,
     PaymentListResponse,
     RejectBody,
+    WaitingProofsResponse,
     item_response,
     request_response,
 )
@@ -39,6 +41,7 @@ from ava.payments.decisions import (
     reject,
     undo,
 )
+from ava.payments.proof_alert import count_waiting_proofs
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/payments", dependencies=[Depends(admin_only)])
@@ -57,6 +60,13 @@ async def payments(
         next=page.next,
         pay_to=None if setup.account is None else setup.account.shown(),
     )
+
+
+@router.get("/waiting-proofs", response_model=WaitingProofsResponse)
+async def waiting_proofs(request: Request) -> WaitingProofsResponse:
+    """A route of its own, as the menu asks on every page: no list, and no bank details."""
+    async with state_of(request).engine.connect() as connection:
+        return WaitingProofsResponse(waiting=await count_waiting_proofs(connection))
 
 
 @router.get("/{request_id}/proofs/{proof_id}", response_model=None)

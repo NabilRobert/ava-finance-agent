@@ -145,6 +145,10 @@ class PaymentListResponse(BaseModel):
     pay_to: PayToResponse | None  # as people see it; None: not filled in on the server
 
 
+class WaitingProofsResponse(BaseModel):
+    waiting: int  # requests with a proof that wait for Setujui or Tolak: the menu's badge
+
+
 class DecisionResponse(BaseModel):
     """The request after the admin's action, and whom the web tells on Telegram."""
 
@@ -190,9 +194,9 @@ def item_response(item: PaymentItem) -> PaymentItemResponse:
     request = request_response(item.request).model_copy(update={"code": None})
     return PaymentItemResponse(
         request=request,
-        tag=item.tag,
-        display_name=item.display_name,
-        username=item.username,
+        tag=item.payer.tag,
+        display_name=item.payer.display_name,
+        username=item.payer.username,
         channel=item.channel,
         standing=item.standing,
         plan_now=item.plan_now,

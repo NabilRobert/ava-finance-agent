@@ -61,6 +61,10 @@ def test_alerts_go_to_telegram_only_with_both_the_token_and_the_admin_id() -> No
     assert isinstance(alerts_from(without_admin), LoggedAlerts)
 
 
+def test_the_bot_token_is_never_printed() -> None:
+    assert FAKE_TOKEN not in repr(TelegramAlerts(FAKE_TOKEN, ADMIN_ID))
+
+
 def test_without_a_token_an_alert_is_logged_and_says_what_to_set(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

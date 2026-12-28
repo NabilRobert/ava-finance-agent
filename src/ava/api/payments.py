@@ -4,7 +4,8 @@ GET    /v1/people/{user_id}/plan-request             their newest request, where
                                                      the lengths they can sign up for
 POST   /v1/people/{user_id}/plan-request             sign up: a plan and its months
 DELETE /v1/people/{user_id}/plan-request             cancel, until it is approved
-POST   /v1/people/{user_id}/plan-request/proofs      the photo or PDF of the transfer
+POST   /v1/people/{user_id}/plan-request/proofs      the photo or PDF of the transfer; the admin
+                                                     hears of it after the answer (D141)
 POST   /v1/people/{user_id}/plan-request/activation  the code, or the button (null)
 
 While plans are off every one of them answers 404, so paying doesn't exist yet. A frozen
@@ -17,7 +18,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Final
 
-from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -42,6 +43,7 @@ from ava.entries.files import MAX_FILE_BYTES, FileRefusedError
 from ava.metadata.vocabulary import RefusalReason
 from ava.payments.activation import CODE_LIMIT, activate
 from ava.payments.choices import choices_for
+from ava.payments.proof_alert import tell_admin
 from ava.payments.proof_files import proof_store
 from ava.payments.proofs import ProofKeeper, add_proof
 from ava.payments.requests import (
@@ -66,7 +68,9 @@ TO_BE_PAID: Final = (RequestState.WAITING_PAYMENT, RequestState.REJECTED)
 
 
 def proof_keeper(state: AvaState) -> ProofKeeper:
-    return ProofKeeper(proof_store(state.files), state.keys.master_key)
+    return ProofKeeper(
+        proof_store(state.files), state.keys.master_key, state.payments.admin_telegram_id
+    )
 
 
 async def require_plans_on(
@@ -152,6 +156,7 @@ async def send_proof(
     request: Request,
     user_id: uuid.UUID,
     file: Annotated[UploadFile, File()],
+    background: BackgroundTasks,
     caller_key: CallerKey = None,
 ) -> PlanRequestResponse | JSONResponse:
     state = state_of(request)
@@ -163,7 +168,7 @@ async def send_proof(
     # One byte past the limit, so an oversized upload is refused without reading it all.
     sent = await file.read(MAX_FILE_BYTES + 1)
     try:
-        changed = await add_proof(
+        added = await add_proof(
             state.engine, admission, sent, proof_keeper(state), datetime.now(UTC)
         )
     except FileRefusedError as refused:
@@ -172,7 +177,10 @@ async def send_proof(
         return refused_read(refused)
     except OSError:
         raise HTTPException(status_code=SERVICE_UNAVAILABLE, detail=STORE_FAILED) from None
-    return request_response(changed)
+    if added.is_new_try:
+        alerts = state.payments.alerts
+        background.add_task(tell_admin, state.engine, alerts, added.request, state.web_url)
+    return request_response(added.request)
 
 
 @router.post("/activation", response_model=ActivationResponse)

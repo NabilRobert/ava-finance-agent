@@ -154,7 +154,11 @@ async def test_a_name_the_admin_may_not_see_is_neither_shown_nor_found(
     await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_HIDDEN)
     await with_a_proof(databases, payer, NOW)
     (item,) = await _listed(databases, "waiting")
-    assert (item.tag, item.display_name, item.username) == (payer.user_id.hex[:6], None, None)
+    assert (item.payer.tag, item.payer.display_name, item.payer.username) == (
+        payer.user_id.hex[:6],
+        None,
+        None,
+    )
     assert await _people(databases, "waiting", search="Contoh") == set()
 
 

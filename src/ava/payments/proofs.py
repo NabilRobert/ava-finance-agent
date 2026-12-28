@@ -24,6 +24,7 @@ from ava.entries.receipt_room import QUOTA_WINDOW, check_disk
 from ava.entries.receipts import open_damaged_or_not
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind, RefusalReason
+from ava.payments.proof_alert import ring_admin
 from ava.payments.requests import (
     MAX_PROOFS_PER_TRY,
     PROOF_BYTES_PER_DAY,
@@ -43,6 +44,7 @@ class ProofKeeper:
 
     files: FileStore  # the proofs' own folder (proof_files.py: proof_store)
     master_key: bytes
+    admin_telegram_id: int | None = None  # whose bell rings for a new try; None: nobody's
 
 
 @dataclass(frozen=True)
@@ -51,9 +53,15 @@ class OpenedProof:
     media_type: str
 
 
+@dataclass(frozen=True)
+class AddedProof:
+    request: PlanRequest
+    is_new_try: bool  # the first proof since the sign-up or a rejection: the admin hears of it
+
+
 async def add_proof(
     engine: AsyncEngine, admission: Admission, sent: bytes, keeper: ProofKeeper, now: datetime
-) -> PlanRequest:
+) -> AddedProof:
     """Keeps the file on the person's open request, which then waits for the admin. The
     same file again in one try changes nothing.
 
@@ -68,8 +76,11 @@ async def add_proof(
             if not await _is_kept_already(connection, request, sent_hash):
                 await _keep(connection, request, (proof_id, sent, sent_hash), keeper, now)
             changed = await reread(connection, request)
+            is_new_try = request.state != RequestState.PROOF_SENT
+            if is_new_try and keeper.admin_telegram_id is not None:
+                await ring_admin(connection, keeper.admin_telegram_id, changed)
         is_committed = True
-        return changed
+        return AddedProof(changed, is_new_try)
     finally:
         if not is_committed:
             await asyncio.to_thread(keeper.files.delete_after_commit, proof_id)

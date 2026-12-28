@@ -13,7 +13,7 @@ systems-monitoring's Alertmanager does with its 4-hour repeat.
 import asyncio
 import logging
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
@@ -38,7 +38,7 @@ class Alerts(Protocol):
 class TelegramAlerts:
     """Sends through Telegram's Bot API; tests pass a fake session, so nothing leaves."""
 
-    token: str
+    token: str = field(repr=False)  # never in a log line or a printed setting
     admin_telegram_id: int
     session: BaseSession | None = None
 
@@ -74,10 +74,16 @@ class LoggedAlerts:
         )
 
 
-def alerts_from(settings: Settings) -> Alerts:
+def telegram_alerts(settings: Settings) -> TelegramAlerts | None:
+    """None while the token or the admin id is missing: for an alert that can hold a name,
+    which mustn't be logged instead."""
     if settings.telegram_bot_token and settings.admin_telegram_id:
         return TelegramAlerts(settings.telegram_bot_token, settings.admin_telegram_id)
-    return LoggedAlerts()
+    return None
+
+
+def alerts_from(settings: Settings) -> Alerts:
+    return telegram_alerts(settings) or LoggedAlerts()
 
 
 class AlertLog:

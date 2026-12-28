@@ -28,7 +28,8 @@ flowchart LR
 2. **Transfer.** `GET …/plan-request` gives the account to pay to, only while there is
    something to pay: before a proof, or after a rejection.
 3. **Proof.** `payments/proofs.py: add_proof` checks and shrinks the file as a receipt's is,
-   seals it with the person's own key, and moves the request to the admin's list.
+   seals it with the person's own key, and moves the request to the admin's list. The first
+   proof of a try tells the admin (below).
 4. **Decision.** `payments/decisions.py: approve` draws a five-digit code and writes the
    paid days (`payments/periods.py: first_day_from` picks the day they begin). `reject` keeps the reason the person reads, and they
    may send a new proof. Approving works without a proof too: the money in the bank is what
@@ -96,6 +97,21 @@ admin's list, which can still be searched by one.
   the time of its first proof (`proof_sent_at`).
 - Deleting a person deletes their requests, proofs and files, and a restore's second
   deletion does the same, because it runs the normal one.
+
+## The admin hears of a proof
+
+The first proof since the sign-up or a rejection tells the admin (`payments/proof_alert.py`).
+Another file for the same try tells nobody.
+
+- **One Telegram message,** after the person has their answer: who pays, the length, the
+  amount and a link to Pembayaran. Never the proof or the bank details. If it can't be sent,
+  the upload still counts.
+- **Who pays** follows the list's own rule (`payments/payer_names.py`): the name and @username
+  when the agreement they accepted lets the admin see them, always the tag. Without a name:
+  the tag and the channel. As the message can hold a name, it is never logged. A server with
+  no `TELEGRAM_BOT_TOKEN` or `AVA_ADMIN_TELEGRAM_ID` logs only that nothing was sent.
+- **The admin's bell** gets a notice in the same transaction as the proof.
+- **The menu's badge** asks `GET /v1/admin/payments/waiting-proofs` for one number.
 
 ## Someone's own payments
 

@@ -5727,6 +5727,13 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **An undo is told too.** Days the person paid for are gone, so the message says so and how
   to write to us ("lapor").
 - **What the person does clears what isn't told yet:** the code, or a new proof.
+- **The admin gets one Telegram message for the first proof of each try,** and a notice on
+  their bell. It names the payer by the Pembayaran list's rule (D48), with the length, the
+  amount and a link. Never the proof or the bank details, and a failed message never fails
+  the upload. The menu shows how many proofs wait.
+- **The message is never logged,** unlike other alerts on a server with no bot token, because
+  it can hold a name.
 
 **Considered and rejected.**
 - Every notice on every channel: the same sign-in or pause told twice helps nobody.
+- A message for every file: three photos of one transfer are one thing to check.
