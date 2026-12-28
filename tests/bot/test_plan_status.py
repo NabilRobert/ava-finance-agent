@@ -7,7 +7,7 @@ import pytest
 
 from ava_client.payments import PlanJson
 from bot.plan_chat import what_is_left
-from bot.plan_lines import PLAN_LINES
+from bot.plan_lines import PLAN_LINES, approved_text
 
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
@@ -115,3 +115,11 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
     }
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)
+
+
+def test_an_approval_says_the_plan_runs_without_the_code_and_until_when() -> None:
+    text = approved_text("en", "48213", "2027-04-10", "2027-05-09")
+    assert text.split("\n\n")[1:] == [
+        "PAKET 48213",
+        "Even without it, your plan runs by itself from 10 April 2027 to 9 May 2027.",
+    ]

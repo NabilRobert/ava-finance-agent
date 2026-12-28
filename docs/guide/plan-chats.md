@@ -23,7 +23,8 @@ flowchart LR
    once. Someone with only WhatsApp is told with their next reply, because Yosan never
    writes there first: `payments/notices.py` keeps it, `whatsapp/due_notices.py` says it.
 3. **Code.** The message to send back, "PAKET 48213", stands on its own, so it is easy to
-   copy.
+   copy. Below it stands from when until when the plan runs without the code, so nobody
+   thinks a renewal needs it.
 4. **On.** `bot/plan_chat.py: reply_to_code` reads it before anything else does, so it can't
    become the name of an amount that was waiting for one.
 

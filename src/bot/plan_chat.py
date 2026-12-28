@@ -182,7 +182,9 @@ def _next_step(chat: PlanChat, request: PlanRequestJson) -> list[str]:
     if request["state"] == "rejected":
         return [rejected_text(chat.language, request["reject_reason"] or "")]
     if request["state"] == "approved" and request["code"] is not None:
-        return approved_lines(chat.language, request["code"], request["starts_by"])
+        return approved_lines(
+            chat.language, request["code"], request["starts_by"], request["active_until"]
+        )
     amount = money(request["amount_minor"], request["currency"])
     return [lines.to_pay.format(months=request["months"], amount=amount, web=chat.web_word)]
 
@@ -191,7 +193,7 @@ def plan_notice(notice: PlanNoticeJson, language: Language) -> list[str]:
     """What a WhatsApp-only person hears with their next reply, as Telegram says it at once."""
     lines = PLAN_LINES[language]
     if notice["state"] == "approved" and notice["code"] is not None:
-        return approved_lines(language, notice["code"], notice["starts_by"])
+        return approved_lines(language, notice["code"], notice["starts_by"], notice["active_until"])
     if notice["state"] == "rejected":
         return [rejected_text(language, notice["reason"] or "")]
     return [lines.active.format(day=written_day(notice["active_until"], language))]

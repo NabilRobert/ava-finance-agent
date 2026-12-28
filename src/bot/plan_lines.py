@@ -53,7 +53,7 @@ class PlanLines:
     not_open_yet: str
     to_pay: str  # {months} {amount} {web}
     checking: str
-    starts_by_itself: str  # {day}
+    starts_by_itself: str  # {day} {last_day}
     help: str
 
 
@@ -106,7 +106,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "bayarnya ada di halaman Paket di web: kirim “{web}” untuk tautannya. Setelah "
         "transfer, kirim foto buktinya ke sini.",
         checking="Bukti pembayaranmu sedang dicek, biasanya 1-2 hari kerja.",
-        starts_by_itself="Tanpa kode pun, paketmu berjalan sendiri mulai {day}.",
+        starts_by_itself="Tanpa kode pun, paketmu berjalan sendiri mulai {day} sampai {last_day}.",
         help="Kirim “paket” untuk melihat paketmu, sisanya, dan langkah berikutnya.",
     ),
     "en": PlanLines(
@@ -156,7 +156,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "to pay is on the web's Plan page: send “{web}” for the link. After the transfer, "
         "send a photo of the proof here.",
         checking="Your proof of payment is being checked, usually within 1-2 working days.",
-        starts_by_itself="Even without it, your plan runs by itself from {day}.",
+        starts_by_itself="Even without it, your plan runs by itself from {day} to {last_day}.",
         help="Send “plan” to see your plan, what is left, and what to do next.",
     ),
     "ja": PlanLines(
@@ -210,7 +210,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "お支払い方法はウェブのプランのページにあります。「{web}」と送るとリンクが届きます。"
         "振込後、証明の写真をここに送ってください。",
         checking="お支払いの証明を確認しています。通常1〜2営業日かかります。",
-        starts_by_itself="送らなくても、{day} から自動で使えます。",
+        starts_by_itself="送らなくても、{day} から {last_day} まで自動で使えます。",
         help="「プラン」と送ると、プラン、残り、次にすることを確認できます。",
     ),
 }
@@ -221,17 +221,26 @@ def code_message(code: str) -> str:
     return CODE_MESSAGE.format(code=code)
 
 
-def approved_text(language: Language, code: str, starts_by: str | None = None) -> str:
-    """What the web back end sends on Telegram when the admin approves. `starts_by` is the
-    request's ISO day, for "it runs by itself from ..."; None leaves that line out."""
-    return "\n\n".join(approved_lines(language, code, starts_by))
+def approved_text(
+    language: Language, code: str, starts_by: str | None, active_until: str | None
+) -> str:
+    """What the web back end sends on Telegram when the admin approves: the request's code
+    and its two ISO days."""
+    return "\n\n".join(approved_lines(language, code, starts_by, active_until))
 
 
-def approved_lines(language: Language, code: str, starts_by: str | None) -> list[str]:
-    """As WhatsApp sends them: a message each, so the code's copies alone."""
+def approved_lines(
+    language: Language, code: str, starts_by: str | None, active_until: str | None
+) -> list[str]:
+    """As WhatsApp sends them: a message each, so the code's copies alone. The last says the
+    plan needs no code to go on, so nobody fears losing what they paid for. An approved
+    request always has both days; a None leaves that line out."""
     lines = PLAN_LINES[language]
-    by_itself = [lines.starts_by_itself.format(day=written_day(starts_by, language))]
-    return [lines.approved, code_message(code), *(by_itself if starts_by else [])]
+    texts = [lines.approved, code_message(code)]
+    if starts_by is not None and active_until is not None:
+        first, last = written_day(starts_by, language), written_day(active_until, language)
+        texts.append(lines.starts_by_itself.format(day=first, last_day=last))
+    return texts
 
 
 def written_day(iso_day: str | None, language: Language) -> str:
