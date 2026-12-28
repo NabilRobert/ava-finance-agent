@@ -17,7 +17,12 @@ from ava_client.plan_reminders import (
 from bot.ending_lines import ENDING_LINES, ending_text, kept_language
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
 
-from ..support.telegram_errors import chat_not_found, too_many_requests
+from ..support.telegram_errors import (
+    chat_not_found,
+    network_drop,
+    token_revoked,
+    too_many_requests,
+)
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
 ENDS_ON, GRATIS_ON = "2027-03-20", "2027-03-24"
@@ -129,11 +134,21 @@ async def test_a_chat_gone_for_good_is_marked_told_and_the_next_person_still_hea
     assert TOLD == [due["user_id"] for due in FakeYosan.due]
 
 
-async def test_telegram_saying_slow_down_stops_the_round_and_leaves_the_rest_owed() -> None:
-    telegram = FailingFirstChat(too_many_requests(FIRST_CHAT))
+@pytest.mark.parametrize("error", [too_many_requests(FIRST_CHAT), token_revoked(FIRST_CHAT)])
+async def test_slow_down_or_a_revoked_token_stops_the_round_and_leaves_everyone_owed(
+    error: Exception,
+) -> None:
+    telegram = FailingFirstChat(error)
     # As above: fakes for the Bot and the client.
     await ending_reminders.send_ending_reminders(telegram, object(), _no_wait)  # type: ignore[arg-type]
     assert (telegram.sent, TOLD) == ([], [])
+
+
+async def test_a_network_drop_leaves_that_reminder_owed_and_the_next_person_still_hears() -> None:
+    telegram = FailingFirstChat(network_drop(FIRST_CHAT))
+    # As above: fakes for the Bot and the client.
+    await ending_reminders.send_ending_reminders(telegram, object(), _no_wait)  # type: ignore[arg-type]
+    assert (telegram.sent, TOLD) == ([SECOND_CHAT], [FakeYosan.due[1]["user_id"]])
 
 
 async def test_a_bulk_round_waits_between_sends_as_tell_terms_does() -> None:

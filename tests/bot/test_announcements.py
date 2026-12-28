@@ -1,24 +1,29 @@
 """Telegram's announcement messages (bot/announcements.py, D142): the admin's title in bold
 and their words; one a second; each person claimed before their message goes, so Yosan
 failing afterwards sends nobody a second copy; a chat gone for good is marked gone and the
-next person still hears; a busy Telegram gives the message back and ends the round; a send
-that may have gone keeps its claim. Yosan and Telegram are faked."""
+next person still hears; Telegram saying slow down or refusing the bot gives the message back
+and ends the round; a send that may have gone keeps its claim. Yosan and Telegram are faked."""
 
 import uuid
 from typing import ClassVar
 
 import pytest
 from aiogram.enums import MessageEntityType
-from aiogram.exceptions import TelegramNetworkError
-from aiogram.methods import SendMessage
 from aiogram.types import MessageEntity
 
 import bot.announcements as announcements
+from ava.bell.vocabulary import MAX_BODY_CHARS, MAX_TITLE_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from ava_client.announcements import TelegramAnnouncementJson
 from bot.announcement_lines import announcement_message
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
 
-from ..support.telegram_errors import chat_not_found, too_many_requests
+from ..support.telegram_errors import (
+    chat_not_found,
+    network_drop,
+    token_revoked,
+    too_many_requests,
+)
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
 SLEPT: list[float] = []
@@ -110,6 +115,19 @@ def fake_yosan(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(announcements, "Announcements", FakeYosan)
 
 
+def _telegram_length(text: str) -> int:
+    """Telegram counts a message in UTF-16 units: an emoji outside the BMP is two."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def test_a_title_and_body_at_their_limits_fit_one_telegram_message() -> None:
+    # The worst case: every character an emoji. TelegramBadRequest marks a person gone, so a
+    # message too long to send would mark everyone gone; the limits must rule it out.
+    widest = "\N{GRINNING FACE}"
+    text, _ = announcement_message(widest * MAX_TITLE_CHARS, widest * MAX_BODY_CHARS).render()
+    assert _telegram_length(text) <= MAX_MESSAGE_CHARS
+
+
 def _user(index: int) -> str:
     return FakeYosan.waiting[index]["user_id"]
 
@@ -146,16 +164,18 @@ async def test_a_chat_gone_for_good_is_marked_gone_and_the_next_person_still_hea
     assert FakeYosan.marked_gone == {_user(0)}
 
 
-async def test_a_busy_telegram_gives_the_message_back_and_ends_the_round() -> None:
-    telegram = FailingFirstChat(too_many_requests(FIRST_CHAT))
+@pytest.mark.parametrize("error", [too_many_requests(FIRST_CHAT), token_revoked(FIRST_CHAT)])
+async def test_slow_down_or_a_revoked_token_gives_the_message_back_and_ends_the_round(
+    error: Exception,
+) -> None:
+    telegram = FailingFirstChat(error)
     delivered = await _round(telegram)
     assert (delivered, telegram.sent, SLEPT) == (0, [], [])
     assert FakeYosan.claimed == set()  # both wait for the next round
 
 
 async def test_a_send_that_may_have_gone_keeps_its_claim_and_ends_the_round() -> None:
-    dropped = TelegramNetworkError(SendMessage(chat_id=FIRST_CHAT, text=""), "timed out")
-    telegram = FailingFirstChat(dropped)
+    telegram = FailingFirstChat(network_drop(FIRST_CHAT))
     await _round(telegram)
     assert (telegram.sent, FakeYosan.claimed) == ([], {_user(0)})
     await _round(telegram)  # the next round goes on with the second person only

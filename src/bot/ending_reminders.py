@@ -6,8 +6,11 @@ sends each in the person's kept language, and tells Yosan it went. Each is sent 
 so one person's failure never holds up the rest:
 - Telegram can't reach the person for good (they blocked the bot): marked told too, so the
   bot doesn't try them again every round;
-- Telegram is busy or says to slow down: the round stops there, and the rest stay owed for
-  the next round, on the same day only.
+- the network or Telegram's server failed for this one send: it stays owed, and the round
+  goes on to the next person;
+- Telegram says to slow down, or refuses the bot itself (its token revoked): the round stops
+  there, nobody is marked, and the rest stay owed for the next round, on the same day only
+  (bot/delivery.py: ENDS_ROUND).
 When the free month ends every earlier user is owed one at 08:00, so a round can be a bulk
 send: it waits tell-terms' SECONDS_BETWEEN_SENDS between messages, as that run does.
 """
@@ -21,7 +24,7 @@ from aiogram import Bot
 
 from ava_client import AvaClient
 from ava_client.plan_reminders import PlanReminders
-from bot.delivery import Delivery, deliver
+from bot.delivery import ENDS_ROUND, Delivery, deliver
 from bot.ending_lines import ending_text, kept_language
 from bot.plan_messages import WEB_COMMAND
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
@@ -45,8 +48,10 @@ async def send_ending_reminders(
             reminder["kind"], reminder["ends_on"], reminder["gratis_on"], language, WEB_COMMAND
         )
         outcome = await deliver(bot.send_message(due["telegram_user_id"], text), "a plan reminder")
-        if outcome == Delivery.LATER:
+        if outcome in ENDS_ROUND:
             break
+        if outcome == Delivery.LATER:
+            continue
         if outcome == Delivery.SENT:
             delivered += 1
         await reminders.told(due["user_id"], reminder)

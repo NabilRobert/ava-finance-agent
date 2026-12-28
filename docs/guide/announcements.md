@@ -27,7 +27,9 @@ flowchart LR
    waiting ones (`src/ava/bell/deliveries.py: telegram_due`) and sends one a second. Each
    person is claimed first (`src/ava/bell/telegram_claims.py: claim`), so Yosan failing
    after a send can't make it go twice. A chat gone for good is marked gone; Telegram
-   saying it's busy gives the message back and ends the round. Someone frozen or deleting
+   saying to slow down, or refusing the bot itself, gives the message back and ends the
+   round; a network failure mid-send keeps the claim and ends it too
+   (`src/bot/delivery.py: deliver` sorts the answer). Someone frozen or deleting
    since, or a taken-down one, can't be claimed.
 6. **WhatsApp.** Yosan never writes first there, so the person's next message brings it
    (`src/whatsapp/due_notices.py: _announcements`), and the reply's receipt marks it told.
