@@ -1,4 +1,4 @@
-"""The notices a person gets with their next WhatsApp reply (D89, D92, D98, D106, D117).
+"""The notices a person gets with their next WhatsApp reply (D89, D92, D98, D106, D117, D142).
 
 On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
 keeps what it would have said, and the person's next message brings it, in the bot's own
@@ -17,6 +17,7 @@ from typing import Final
 import httpx
 
 from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
+from bot.announcement_lines import announcement_message
 from bot.ending_lines import ending_text
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
@@ -26,6 +27,7 @@ from bot.sheet_cards import lost_text
 from whatsapp import not_me
 from whatsapp.asset_lines import WHATSAPP_ASSET_LINES
 from whatsapp.context import ChatContext, Voice
+from whatsapp.formatting import as_whatsapp
 from whatsapp.not_me_questions import NotMeKind
 from whatsapp.sheet_lines import SHEET_LINES
 from whatsapp.words import Word
@@ -45,9 +47,9 @@ class OwedNotices:
 
 async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> OwedNotices | None:
     """What Ava kept for this person, most urgent first: a pause, their plan's payment and
-    its end, their holdings' deletion a day away, a lost Google Sheet, the admin's fixes and
-    replies to reports, a password change, a web sign-in, then changed terms. None when
-    nothing is owed."""
+    its end, their holdings' deletion a day away, the admin's announcements, a lost Google
+    Sheet, the admin's fixes and replies to reports, a password change, a web sign-in, then
+    changed terms. None when nothing is owed."""
     due = await context.whatsapp.notices(user_id)
     if not context.is_assets_open:  # its words wouldn't work: it waits, still owed (D120)
         due["lost_sheet_at"] = due["told"]["lost_sheet_at"] = None
@@ -57,6 +59,7 @@ async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> Owed
     plan = [] if due["plan"] is None else plan_notice(due["plan"], voice.language)
     plan += _ending(due, voice)
     urgent = _freeze_lines(due, voice) + plan + _deletion_reminder(due, voice)
+    urgent += _announcements(due)
     lines = urgent + _lost_sheet(due, voice) + _from_the_admin(due, voice) + security.lines + terms
     if not lines:
         return None
@@ -89,6 +92,14 @@ def _ending(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
         return []
     kind, ends_on, gratis_on = reminder["kind"], reminder["ends_on"], reminder["gratis_on"]
     return [ending_text(kind, ends_on, gratis_on, voice.language, voice.word(Word.WEB))]
+
+
+def _announcements(due: WhatsAppNoticesJson) -> list[str]:
+    """The admin's words to everyone (D142), as Telegram shows them: the title in bold."""
+    return [
+        as_whatsapp(announcement_message(each["title"], each["body"]))
+        for each in due["announcements"]
+    ]
 
 
 def _deletion_reminder(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:

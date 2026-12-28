@@ -141,6 +141,27 @@ async def mark_told(
     return marked.rowcount
 
 
+async def mark_told_on_whatsapp(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    announcement_ids: Sequence[uuid.UUID],
+    now: datetime,
+) -> int:
+    """One reply told these announcements to this person; how many were still waiting."""
+    if not announcement_ids:
+        return 0
+    marked = await connection.execute(
+        update(announcement_deliveries)
+        .where(
+            announcement_deliveries.c.user_id == user_id,
+            announcement_deliveries.c.announcement_id.in_(announcement_ids),
+            announcement_deliveries.c.told_at.is_(None),
+        )
+        .values(told_at=now, outcome=DeliveryOutcome.SENT.value)
+    )
+    return marked.rowcount
+
+
 async def told_counts(
     connection: AsyncConnection, announcement_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, ToldCounts]:

@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from ava.api.announcement_chats import ChatAnnouncementResponse
 from ava.api.ledger_models import FieldChangeResponse
 from ava.api.plan_reminders import PlanReminderJson
 from ava.metadata.vocabulary import ApprovalStatus
@@ -187,6 +188,7 @@ class ToldNotices(BaseModel):
     terms_version: int | None = None  # the changed terms told of; None when none were
     plan_due_at: datetime | None = None  # the plan notice told of (D134); None when none was
     plan_reminder: PlanReminderJson | None = None  # the plan reminder told of (D138); None if none
+    announcement_ids: list[uuid.UUID] = Field(default_factory=list[uuid.UUID])  # D142
 
 
 class WhatsAppNoticesResponse(BaseModel):
@@ -217,4 +219,8 @@ class WhatsAppNoticesResponse(BaseModel):
     plan: PlanNoticeResponse | None = None  # None when nothing about a plan is owed (D134)
     # Their plan is ending (D138); None when none is owed.
     plan_reminder: PlanReminderJson | None = None
+    # The admin's big and maintenance announcements, oldest first (D142).
+    announcements: list[ChatAnnouncementResponse] = Field(
+        default_factory=list[ChatAnnouncementResponse]
+    )
     told: ToldNotices
