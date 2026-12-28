@@ -83,6 +83,10 @@ export interface PlanRequestView {
 
 export type ActivationStatus = 'active' | 'wrong_code' | 'no_code' | 'already_active'
 
+// A plan's name as people read it in a sentence ("Gratis", "Pribadi"): Ava sends it in lower
+// case, as its key, and the names are the same in every language.
+export const planTitle = (name: PlanName): string => name.charAt(0).toUpperCase() + name.slice(1)
+
 export const MAX_MONTHS = 12 // the longest sign-up (the contract: months 1 to 12)
 export const ENDING_SOON_DAYS = 7 // as the admin's "Berakhir minggu ini"
 // The word the chats take before the code, in every language (part C reads "PAKET 12345").

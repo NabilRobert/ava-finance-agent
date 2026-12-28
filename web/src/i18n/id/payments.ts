@@ -46,6 +46,7 @@ export default {
       approve: 'Uangnya sudah masuk?',
       approveWho: '{amount} dari {who}, {months}.',
       approveEnds: 'Pribadi-nya sampai {date}.',
+      approveEndsLatest: 'Pribadi-nya paling lambat sampai {date}.',
       approveNoProof: 'Belum ada bukti transfer. Setujui hanya kalau uangnya sudah kamu lihat di rekening.',
       approveYes: 'Ya, sudah masuk',
       reject: 'Tolak bukti ini?',

@@ -24,9 +24,9 @@ export interface PaymentItem {
   channel: PaymentChannel
   plan_now: PlanName | null // null while plans are off
   proofs: Proof[]
-  // The last paid day Setujui would give; null unless the request can still be approved, or
-  // while Ava doesn't send it yet (asked of part P).
-  ends_on_if_approved?: string | null
+  // The last paid day if approved now; null once it can't be approved. Someone on Gratis who
+  // sends the code sooner ends sooner, so for them it's the latest day, not a fixed one.
+  ends_on_if_approved: string | null
 }
 
 export interface PaymentList {

@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
 import { isPhotoProof, proofUrl, whoIs, type PaymentAction, type PaymentItem } from '@/lib/payments'
-import type { RequestState } from '@/lib/plan'
+import { planTitle, type RequestState } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import PaymentActions from './PaymentActions.vue'
 
@@ -36,7 +36,7 @@ const details = computed<string[]>(() => {
   if (request.starts_by) lines.push(t('payments.startsBy', { date: day(request.starts_by) }))
   if (request.reject_reason) lines.push(t('payments.reason', { reason: request.reject_reason }))
   if (request.returned_at) lines.push(t('payments.returnedOn', { date: day(request.returned_at) }))
-  if (props.item.plan_now) lines.push(t('payments.planNow', { plan: props.item.plan_now }))
+  if (props.item.plan_now) lines.push(t('payments.planNow', { plan: planTitle(props.item.plan_now) }))
   return lines
 })
 const proofs = computed(() =>
@@ -60,11 +60,11 @@ const proofs = computed(() =>
       }}</span>
     </header>
     <p class="m-0 flex flex-wrap items-baseline gap-x-2">
-      <span class="font-display text-xl" data-test="payment-amount">{{
+      <span class="plain-figure text-xl" data-test="payment-amount">{{
         formatMoney(item.request.amount_minor, item.request.currency)
       }}</span>
       <span class="text-sm text-muted"
-        ><span class="capitalize">{{ item.request.plan }}</span> ·
+        >{{ planTitle(item.request.plan) }} ·
         {{ $t('payments.months', { n: item.request.months }, item.request.months) }}</span
       >
     </p>

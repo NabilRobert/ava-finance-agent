@@ -46,6 +46,7 @@ export default {
       approve: '入金を確認しましたか？',
       approveWho: '{who} から {amount}、{months}。',
       approveEnds: 'Pribadi は {date} まで。',
+      approveEndsLatest: 'Pribadi は遅くとも {date} まで。',
       approveNoProof: '振込の証明はまだありません。口座で入金を確認した場合だけ承認してください。',
       approveYes: 'はい、入金済みです',
       reject: 'この証明を却下しますか？',

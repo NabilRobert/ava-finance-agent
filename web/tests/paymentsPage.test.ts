@@ -22,6 +22,7 @@ function itemWith(request: PaymentItem['request'], changes: Partial<PaymentItem>
     channel: 'telegram',
     plan_now: 'gratis',
     proofs: [{ proof_id: 'proof-1', media_type: 'image/webp' }],
+    ends_on_if_approved: null,
     ...changes,
   }
 }
@@ -70,8 +71,21 @@ describe('the Pembayaran page', () => {
     await page.get('[data-test=payment-approve]').trigger('click')
     expect(page.text()).toContain('Has the money arrived?')
     expect(page.get('[data-test=approve-who]').text()).toBe('Rp120.000 from Contoh Orang · @contoh · Y-7Q2, 3 months.')
-    expect(page.get('[data-test=approve-ends]').text()).toContain('12 Apr 2027')
+    expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 12 Apr 2027 at the latest.')
     expect(page.text()).not.toContain('no transfer proof')
+  })
+
+  it('gives someone already on Pribadi their exact new last day, not the latest one', async () => {
+    const renewing = itemWith(requestIn('proof_sent'), { plan_now: 'pribadi', ends_on_if_approved: '2027-05-09' })
+    const { page } = await pageWith(listOf([renewing]))
+    await page.get('[data-test=payment-approve]').trigger('click')
+    expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 9 May 2027.')
+  })
+
+  it('names the plan as people read it, capital first', async () => {
+    const { page } = await pageWith(listOf([itemWith(requestIn('proof_sent'))]))
+    expect(page.text()).toContain('Plan now: Gratis')
+    expect(page.text()).toContain('Pribadi · 3 months')
   })
 
   it('warns before Setujui when no proof was sent', async () => {
@@ -81,7 +95,7 @@ describe('the Pembayaran page', () => {
   })
 
   it('sends Setujui once, then loads the list again', async () => {
-    const approved = itemWith(requestIn('approved', { code: '12345' }))
+    const approved = itemWith(requestIn('approved'))
     const { page, read } = await pageWith(listOf([itemWith(requestIn('proof_sent'))]), listOf([approved]))
     let finish: (value: unknown) => void = () => {}
     const decide = vi.spyOn(api, 'postJson').mockReturnValue(new Promise((done) => (finish = done)))

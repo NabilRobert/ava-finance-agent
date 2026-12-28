@@ -30,7 +30,9 @@ flowchart LR
 4. **The actions.** `web/src/lib/payments.ts: actionsFor` offers only what the state allows,
    and `PaymentActions.vue` asks before each one (`ConfirmBox`):
    - **Setujui** (waiting for the transfer, proof sent, or rejected): "Uangnya sudah masuk?"
-     with who, how much, the months and the new last day, and a warning when no proof was sent;
+     with who, how much, the months and the new last day (Ava's `ends_on_if_approved`; for
+     someone on Gratis it's "paling lambat", as sending the code sooner ends sooner), and a
+     warning when no proof was sent;
    - **Tolak** (proof sent): with the reason the person reads, at most 200 characters;
    - **Batalkan** (approved or active): takes the approval back;
    - **Dikembalikan** (once): only a note that money was sent back.

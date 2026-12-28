@@ -32,11 +32,20 @@ onMounted(() => load())
 <template>
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
     <div class="flex min-w-0 flex-col gap-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <SegmentedControl v-model="view" :options="views" :label="$t('payments.viewLabel')" dense scrolls-on-phone />
+      <!-- The search has a row of its own at every width: beside the lists, its placeholder was
+           cut at desktop width. -->
+      <div class="flex flex-col items-start gap-3">
+        <SegmentedControl
+          v-model="view"
+          class="max-w-full"
+          :options="views"
+          :label="$t('payments.viewLabel')"
+          dense
+          scrolls-on-phone
+        />
         <SearchBox
           v-model="search"
-          class="w-full min-w-0 md:w-auto md:flex-1"
+          class="w-full min-w-0"
           :label="$t('payments.search')"
           :placeholder="$t('payments.search')"
           :clear-label="$t('payments.searchClear')"
