@@ -63,6 +63,7 @@ from web.routes import (
     sheet,
     sign_up,
     signin,
+    usernames,
     whatsapp,
 )
 from web.routes.health import AVA_HEALTH_PATH
@@ -135,6 +136,7 @@ ROUTE_MODULES = (
     plan,
     bell,
     announcements,
+    usernames,
 )
 
 
