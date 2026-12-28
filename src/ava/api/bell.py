@@ -22,7 +22,7 @@ from ava.bell.announcement_rows import AnnouncementText, AnnouncementTexts
 from ava.bell.kinds import NoticeKind, NoticeValue
 from ava.bell.reading import BellAnnouncement, BellNotice, bell_of, mark_seen
 from ava.bell.vocabulary import AnnouncementKind
-from ava.payments.payer_names import ShownPayer
+from ava.people.shown_names import ShownName
 from ava.request.gates import Admission
 
 router = APIRouter(prefix="/v1/people/{user_id}/bell")
@@ -33,8 +33,9 @@ class BellPayerResponse(BaseModel):
     """Who sent the proof an admin's notice is about, as the admin may see them."""
 
     tag: str
-    display_name: str | None  # None when their agreement hides it, or they have none
-    username: str | None  # None when hidden, or their Telegram has no @name
+    yosan_username: str | None  # None before they accepted v11, or not chosen yet
+    display_name: str | None  # Telegram's name; None when their agreement hides it, or none
+    telegram_username: str | None  # None when hidden, or their Telegram has no @name
 
 
 class BellNoticeResponse(BaseModel):
@@ -83,11 +84,14 @@ class SeenBody(BaseModel):
     up_to: AwareDatetime
 
 
-def _payer_shown(payer: ShownPayer | None) -> BellPayerResponse | None:
+def _payer_shown(payer: ShownName | None) -> BellPayerResponse | None:
     if payer is None:
         return None
     return BellPayerResponse(
-        tag=payer.tag, display_name=payer.display_name, username=payer.username
+        tag=payer.tag,
+        yosan_username=payer.yosan_username,
+        display_name=payer.display_name,
+        telegram_username=payer.telegram_username,
     )
 
 

@@ -9,11 +9,12 @@ from typing import TypedDict
 import httpx
 from sqlalchemy import update
 
-from ava.agreement import NAMES_SHOWN_FROM_VERSION
+from ava.agreement import NAMES_SHOWN_FROM_VERSION, USERNAMES_SHOWN_FROM_VERSION
 from ava.bell.kinds import NoticeKind, NoticeValues
 from ava.bell.person_notices import add_notice
 from ava.bell.reading import BELL_ITEMS
 from ava.content.bell_tables import person_notices
+from ava.content.tables import users
 from ava.deletion.owners import request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -26,8 +27,9 @@ from ...support.payments import add_payer, add_telegram, paying_ava, signed_up
 
 class PayerShown(TypedDict):
     tag: str
+    yosan_username: str | None
     display_name: str | None
-    username: str | None
+    telegram_username: str | None
 
 
 class NoticeShown(TypedDict):
@@ -147,10 +149,31 @@ async def test_the_admins_proof_notice_names_the_payer_who_allows_it(databases: 
     notices = shown["notices"]
     assert notices[0]["payer"] == {
         "tag": payer.user_id.hex[:6],
+        "yosan_username": None,  # shown only from v11
         "display_name": "Citra Contoh",
-        "username": "citra_contoh",
+        "telegram_username": "citra_contoh",
     }
     assert "Citra" not in str(notices[0]["values"])  # the stored notice never has the name
+
+
+async def test_the_payers_yosan_username_shows_from_its_agreement(databases: Databases) -> None:
+    admin, payer = await add_payer(databases), await add_payer(databases)
+    await add_telegram(databases, payer.user_id, "Citra Contoh", USERNAMES_SHOWN_FROM_VERSION)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == payer.user_id).values(yosan_username="citra2")
+        )
+    request = await signed_up(databases, payer, datetime.now(UTC))
+    values = {"request_id": str(request.request_id)}
+    await _add(databases, admin.user_id, NoticeKind.PROOF_WAITING, values, datetime.now(UTC))
+    async with paying_ava(databases) as ava:
+        shown = await _bell(ava, admin.user_id)
+    payer_shown = shown["notices"][0]["payer"]
+    assert payer_shown is not None
+    assert (payer_shown["yosan_username"], payer_shown["telegram_username"]) == (
+        "citra2",
+        "citra_contoh",
+    )
 
 
 async def test_the_payers_name_stays_hidden_under_an_older_agreement(databases: Databases) -> None:
@@ -163,7 +186,7 @@ async def test_the_payers_name_stays_hidden_under_an_older_agreement(databases: 
         shown = await _bell(ava, admin.user_id)
     payer_shown = shown["notices"][0]["payer"]
     assert payer_shown is not None
-    assert (payer_shown["display_name"], payer_shown["username"]) == (None, None)
+    assert (payer_shown["display_name"], payer_shown["telegram_username"]) == (None, None)
 
 
 async def test_a_payer_being_deleted_is_not_named(databases: Databases) -> None:

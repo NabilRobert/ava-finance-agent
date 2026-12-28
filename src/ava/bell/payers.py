@@ -1,9 +1,9 @@
 """Who sent the proof an admin's notice is about, looked up when the bell is shown (D141).
 
 The notice stores only the request's id, never a name: the name follows the Pembayaran
-list's rule at the time it's read (payments/payer_names.py: shown_payer), so it shows only
-for someone whose accepted agreement lets the admin see it (D48), and nobody who asked to be
-deleted.
+list's rule at the time it's read (people/shown_names.py: shown_name), so each name shows
+only from the agreement version that lets the admin see it (D48, D144), and nobody who asked
+to be deleted is named.
 """
 
 import uuid
@@ -17,7 +17,7 @@ from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
 from ava.payments.admin_filters import NEWEST_VERSION
-from ava.payments.payer_names import ShownPayer, shown_payer
+from ava.people.shown_names import ShownName, shown_name
 from ava.request.gates import not_pending
 
 
@@ -36,7 +36,7 @@ def _request_ids(values: Sequence[dict[str, NoticeValue]]) -> list[uuid.UUID]:
 
 async def payers_of(
     connection: AsyncConnection, values: Sequence[dict[str, NoticeValue]]
-) -> dict[str, ShownPayer]:
+) -> dict[str, ShownName]:
     """The payer of each request named in `values`, by the request id as text. A request
     that's gone, or whose person is being deleted, is left out."""
     request_ids = _request_ids(values)
@@ -46,6 +46,7 @@ async def payers_of(
         select(
             payment_requests.c.request_id,
             payment_requests.c.user_id,
+            users.c.yosan_username,
             users.c.display_name,
             users.c.username,
             NEWEST_VERSION.label("agreement_version"),
@@ -56,8 +57,9 @@ async def payers_of(
             not_pending(OwnerKind.USER, payment_requests.c.user_id),
         )
     )
-    payers: dict[str, ShownPayer] = {}
+    payers: dict[str, ShownName] = {}
     for row in rows.all():
-        shown = shown_payer(row.user_id, row.display_name, row.username, row.agreement_version)
-        payers[str(row.request_id)] = shown
+        payers[str(row.request_id)] = shown_name(
+            row.user_id, row.yosan_username, row.display_name, row.username, row.agreement_version
+        )
     return payers

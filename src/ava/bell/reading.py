@@ -23,7 +23,7 @@ from ava.bell.payers import payers_of
 from ava.bell.vocabulary import AnnouncementKind
 from ava.content.bell_tables import announcements, bell_marks, person_notices
 from ava.content.tables import users
-from ava.payments.payer_names import ShownPayer
+from ava.people.shown_names import ShownName
 
 BELL_ITEMS: Final = 30  # a panel's worth; older ones stay until the purge (retention.py)
 
@@ -37,7 +37,7 @@ class BellNotice:
     values: dict[str, NoticeValue]
     created_at: datetime
     is_read: bool
-    payer: ShownPayer | None  # who sent the proof, for PROOF_WAITING only; None otherwise or gone
+    payer: ShownName | None  # who sent the proof, for PROOF_WAITING only; None otherwise or gone
 
 
 @dataclass(frozen=True)
@@ -81,8 +81,8 @@ def values_from(stored: object) -> dict[str, NoticeValue]:
 
 
 def _payer(
-    kind: NoticeKind, values: dict[str, NoticeValue], payers: dict[str, ShownPayer]
-) -> ShownPayer | None:
+    kind: NoticeKind, values: dict[str, NoticeValue], payers: dict[str, ShownName]
+) -> ShownName | None:
     if kind != NoticeKind.PROOF_WAITING:
         return None
     return payers.get(str(values.get("request_id")))

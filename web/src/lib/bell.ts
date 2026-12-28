@@ -28,10 +28,12 @@ export type NoticeKind = (typeof NOTICE_KINDS)[number]
 export type NoticeValue = string | number | boolean | null
 
 // Who sent a proof, as the admin may see them (BellPayerResponse in src/ava/api/bell.py).
+// The four names of Ava's one rule (people/shown_names.py).
 export interface BellPayer {
   tag: string
-  display_name: string | null // null when their agreement hides it, or they have none
-  username: string | null // null when hidden, or their Telegram has no @name
+  yosan_username: string | null // null before they accepted v11, or not chosen yet
+  display_name: string | null // Telegram's name; null when their agreement hides it, or none
+  telegram_username: string | null // null when hidden, or their Telegram has no @name
 }
 
 // One notice (BellNoticeResponse).
@@ -154,12 +156,18 @@ export function wordsValues(notice: BellNotice, lang: Lang): Record<string, stri
   const months = notice.values.months
   if (typeof months === 'number') filled.length = lengthText(months)
   if (notice.kind === 'proof_waiting') {
-    filled.who = notice.payer ? whoIs(notice.payer) : i18n.global.t('bell.someone') // Pembayaran's rule
+    filled.who = notice.payer ? payerName(notice.payer) : i18n.global.t('bell.someone')
   }
   return filled
 }
 
 // "28 Des": when the notice came, on this device's clock.
+// Pembayaran's own rule (whoIs), which still takes the Telegram @name as `username`. The Yosan
+// username joins once the admin pages' new name rule takes all four names (D144).
+function payerName(payer: BellPayer): string {
+  return whoIs({ tag: payer.tag, display_name: payer.display_name, username: payer.telegram_username })
+}
+
 export function shortWhen(lang: Lang, iso: string): string {
   return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' }).format(new Date(iso))
 }
