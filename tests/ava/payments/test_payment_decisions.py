@@ -1,0 +1,221 @@
+"""Setujui, Tolak, Batalkan and Dikembalikan (D132): each once, however often it is
+pressed, with the right person told and nothing private in the log."""
+
+import asyncio
+import logging
+import uuid
+
+import httpx
+import pytest
+from sqlalchemy import func, select
+
+from ava.content.payment_tables import payment_requests
+from ava.content.plan_tables import paid_periods
+from ava.payments import decisions
+
+from ...conftest import Databases
+from ...support.ava_client import headers
+from ...support.payments import (
+    FAKE_NAME,
+    FAKE_NUMBER,
+    Payer,
+    add_payer,
+    add_telegram,
+    add_whatsapp,
+    decide,
+    paying_ava,
+    post_sign_up,
+    request_states,
+    send_code,
+    send_proof,
+)
+
+REASON = "Fotonya buram"
+NAMES_SHOWN = 9  # an agreement version that lets the admin see names
+
+
+async def _with_a_proof(client: httpx.AsyncClient, payer: Payer) -> str:
+    request_id = (await post_sign_up(client, payer)).json()["request_id"]
+    await send_proof(client, payer)
+    return request_id
+
+
+async def _periods(databases: Databases) -> int:
+    async with databases.owner.connect() as connection:
+        found = await connection.scalar(select(func.count()).select_from(paid_periods))
+    return found or 0
+
+
+async def _owes_whatsapp(databases: Databases, payer: Payer) -> bool:
+    async with databases.owner.connect() as connection:
+        due_at = await connection.scalar(
+            select(payment_requests.c.whatsapp_notice_due_at).where(
+                payment_requests.c.user_id == payer.user_id
+            )
+        )
+    return due_at is not None
+
+
+async def test_approving_gives_a_five_digit_code_and_names_whom_to_tell(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    async with paying_ava(databases) as client:
+        done = (await decide(client, await _with_a_proof(client, payer), "approve")).json()
+        mine = (await client.get(payer.path, headers=headers())).json()["request"]
+    code = done["request"]["code"]
+    assert (done["request"]["state"], len(code), code.isdigit()) == ("approved", 5, True)
+    assert isinstance(done["telegram_user_id"], int)
+    assert mine["code"] == code  # the page shows it with its copy button
+    assert mine["starts_by"] is not None
+
+
+async def test_approving_again_keeps_the_code_and_tells_nobody_twice(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        both = await asyncio.gather(*(decide(client, request_id, "approve") for _ in range(2)))
+    first, second = [each.json() for each in both]
+    assert first["request"]["code"] == second["request"]["code"]
+    told = [each["telegram_user_id"] for each in (first, second)]
+    assert sorted(each is None for each in told) == [False, True]
+    assert await _periods(databases) == 1
+
+
+async def test_two_people_never_get_the_same_code(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    drawn = iter([1, 1, 1, 2])  # the second person's first two draws are taken
+
+    def draw(_limit: int) -> int:
+        return next(drawn)
+
+    monkeypatch.setattr(decisions.secrets, "randbelow", draw)
+    codes: list[str] = []
+    async with paying_ava(databases) as client:
+        for payer in [await add_payer(databases) for _ in range(2)]:
+            done = await decide(client, await _with_a_proof(client, payer), "approve")
+            codes.append(done.json()["request"]["code"])
+    assert codes == ["10001", "10002"]
+
+
+async def test_a_rejection_gives_the_reason_and_a_way_to_send_a_new_proof(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        await decide(client, request_id, "reject", {"reason": REASON})
+        mine = (await client.get(payer.path, headers=headers())).json()["request"]
+        resent = await send_proof(client, payer)
+        approved = await decide(client, request_id, "approve")
+    assert (mine["state"], mine["reject_reason"], mine["proofs_left"]) == ("rejected", REASON, 3)
+    assert resent.json()["state"] == "proof_sent"
+    assert approved.json()["request"]["state"] == "approved"
+
+
+@pytest.mark.parametrize("body", [{}, {"reason": "   "}, {"reason": "x" * 201}])
+async def test_a_rejection_needs_a_short_reason(databases: Databases, body: dict[str, str]) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        response = await decide(client, await _with_a_proof(client, payer), "reject", body)
+    assert response.status_code == 422
+    assert await request_states(databases, payer) == ["proof_sent"]
+
+
+@pytest.mark.parametrize("is_active", [True, False])
+async def test_undoing_an_approval_ends_the_plan_and_keeps_the_record(
+    databases: Databases, is_active: bool
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        code = (await decide(client, request_id, "approve")).json()["request"]["code"]
+        if is_active:
+            await send_code(client, payer, code)
+        undone = (await decide(client, request_id, "undo")).json()
+        old_code = (await send_code(client, payer, code)).json()
+        again = await post_sign_up(client, payer)
+    assert (undone["request"]["state"], undone["request"]["active_until"]) == ("undone", None)
+    assert await _periods(databases) == 0
+    assert old_code["status"] == "no_code"
+    assert again.status_code == 201
+
+
+async def test_marking_a_payment_returned_leaves_the_plan_on(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        await decide(client, request_id, "approve")
+        first = (await decide(client, request_id, "returned")).json()["request"]
+        again = (await decide(client, request_id, "returned")).json()["request"]
+    assert first["returned_at"] is not None
+    assert again["returned_at"] == first["returned_at"]
+    assert (first["state"], await _periods(databases)) == ("approved", 1)
+
+
+@pytest.mark.parametrize("action", ["approve", "undo"])
+async def test_an_action_that_doesnt_fit_the_state_is_refused(
+    databases: Databases, action: str
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = (await post_sign_up(client, payer)).json()["request_id"]
+        response = await decide(client, request_id, action)
+    assert (response.status_code, response.json()["reason"]) == (409, "wrong_state")
+
+
+async def test_a_request_nobody_made_is_not_found(databases: Databases) -> None:
+    async with paying_ava(databases) as client:
+        response = await decide(client, str(uuid.uuid4()), "approve")
+    assert response.status_code == 404
+
+
+async def test_only_someone_on_whatsapp_alone_is_owed_the_news_there(
+    databases: Databases,
+) -> None:
+    only_whatsapp, has_both = await add_payer(databases), await add_payer(databases)
+    for payer in (only_whatsapp, has_both):
+        await add_whatsapp(databases, payer.user_id)
+    await add_telegram(databases, has_both.user_id, "Contoh Orang", NAMES_SHOWN)
+    async with paying_ava(databases) as client:
+        told: list[int | None] = []
+        for payer in (only_whatsapp, has_both):
+            done = await decide(client, await _with_a_proof(client, payer), "approve")
+            told.append(done.json()["telegram_user_id"])
+    assert (told[0], told[1] is not None) == (None, True)
+    assert await _owes_whatsapp(databases, only_whatsapp)
+    assert not await _owes_whatsapp(databases, has_both)
+
+
+async def test_the_admins_actions_need_the_admins_key(databases: Databases) -> None:
+    path = f"/v1/admin/payments/{uuid.uuid4()}"
+    async with paying_ava(databases) as client:
+        answers = [
+            await client.post(f"{path}/{action}", json={"reason": REASON}, headers=headers())
+            for action in ("approve", "reject", "undo", "returned")
+        ]
+        answers.append(await client.get("/v1/admin/payments", headers=headers()))
+    assert [answer.status_code for answer in answers] == [401] * 5
+
+
+async def test_no_log_line_holds_a_code_a_name_a_reason_or_the_bank_details(
+    databases: Databases, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    payer = await add_payer(databases)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        await decide(client, request_id, "reject", {"reason": REASON})
+        await send_proof(client, payer)
+        code = (await decide(client, request_id, "approve")).json()["request"]["code"]
+        await send_code(client, payer, code)
+    ours = "\n".join(
+        record.getMessage() for record in caplog.records if record.name.startswith("ava")
+    )
+    assert request_id in ours  # the admin's actions are logged, by id
+    for private in (code, "Contoh Orang", REASON, FAKE_NUMBER, FAKE_NAME):
+        assert private not in ours

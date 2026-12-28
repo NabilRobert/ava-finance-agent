@@ -18,6 +18,7 @@ from ava.api.app import create_app
 from ava.api.shared import ReportsSetup
 from ava.ask.answer import AskServices
 from ava.content.tables import businesses, memberships, users
+from ava.payments.setup import PaymentsSetup
 from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
 
@@ -36,10 +37,12 @@ async def ava_client(
     operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
     email_sender: EmailSender | None = None,
     reports: ReportsSetup | None = None,
+    payments: PaymentsSetup | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """Files go to `files_dir`, or to a folder removed afterwards when the test doesn't look.
     Email codes go to `email_sender` (a FakeEmailSender); without one, Ava has no sender.
-    Reports are off unless `reports` is given, whatever a developer's .env says (D98)."""
+    Reports are off unless `reports` is given, whatever a developer's .env says (D98); so are
+    plans and the account to pay to, unless `payments` is (D133)."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -52,7 +55,11 @@ async def ava_client(
         app = create_app(settings, engine, services or _offline_services())
         # Web sign-up off whatever a developer's .env says; its tests use ava_http (D94).
         app.state.ava = replace(
-            app.state.ava, email_sender=email_sender, is_web_signup_on=False, reports=reports
+            app.state.ava,
+            email_sender=email_sender,
+            is_web_signup_on=False,
+            reports=reports,
+            payments=payments or PaymentsSetup(),
         )
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://ava"

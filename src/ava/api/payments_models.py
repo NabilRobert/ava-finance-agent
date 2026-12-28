@@ -1,0 +1,137 @@
+"""The JSON of the plan payment routes (D132 to D134), mirrored in `ava_client/payments.py`."""
+
+import uuid
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from ava.content.payment_tables import MAX_MONTHS, MAX_REJECT_REASON_CHARS
+from ava.payments.activation import ActivationStatus
+from ava.payments.admin_list import PaymentChannel, PaymentItem
+from ava.payments.bank import PayToResponse
+from ava.payments.requests import MAX_PROOFS_PER_TRY, PlanRequest
+from ava.payments.vocabulary import RequestState
+from ava.plans.catalog import PlanName
+
+RejectReason = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REJECT_REASON_CHARS),
+]
+MAX_TYPED_CODE_CHARS = 20  # "PAKET 12345" and some spaces; longer is no code
+
+
+class SignUpBody(BaseModel):
+    """A sign-up for a paid plan; Gratis is nothing to pay for."""
+
+    plan: Literal[PlanName.PRIBADI]
+    months: int = Field(ge=1, le=MAX_MONTHS)
+
+
+class ActivationBody(BaseModel):
+    """The code's digits, from a chat; null is the web's Aktifkan button."""
+
+    code: Annotated[str, StringConstraints(max_length=MAX_TYPED_CODE_CHARS)] | None
+
+
+class RejectBody(BaseModel):
+    reason: RejectReason
+
+
+class PlanRequestResponse(BaseModel):
+    """One sign-up for a paid plan."""
+
+    request_id: uuid.UUID
+    plan: PlanName
+    months: int
+    amount_minor: int  # whole rupiah (D39)
+    currency: str
+    state: RequestState
+    created_at: datetime
+    reject_reason: str | None  # None unless rejected
+    code: str | None  # None unless approved and not yet active
+    starts_by: date | None  # the person's day it starts by itself; None as `code`
+    active_until: date | None  # the last paid day; None before approval and after an undo
+    returned_at: datetime | None  # None: nothing was sent back
+    proofs_left: int  # files that can still be sent on this try
+
+
+class MyPlanRequestResponse(BaseModel):
+    """The person's newest request, and what they need to go on."""
+
+    request: PlanRequestResponse | None  # None: they never signed up
+    has_email: bool
+    can_pay: bool  # False: the server has no bank details yet
+    pay_to: PayToResponse | None  # None unless a request of theirs waits for a payment
+
+
+class ActivationResponse(BaseModel):
+    status: ActivationStatus
+    active_until: date | None  # the last paid day; None for wrong_code and no_code
+
+
+class ProofResponse(BaseModel):
+    proof_id: uuid.UUID
+    media_type: str
+
+
+class PaymentItemResponse(BaseModel):
+    """One request in the admin's list."""
+
+    request: PlanRequestResponse
+    tag: str  # the short tag Proses Yosan shows
+    display_name: str | None  # None when the agreement they accepted hides it, or they have none
+    username: str | None  # None when hidden, or their Telegram has no @name
+    channel: PaymentChannel
+    plan_now: PlanName | None  # None while plans are off
+    proofs: list[ProofResponse]
+
+
+class PaymentListResponse(BaseModel):
+    items: list[PaymentItemResponse]
+    next: uuid.UUID | None  # send it as `before` for older ones; None at the end
+    pay_to: PayToResponse | None  # as people see it; None: not filled in on the server
+
+
+class DecisionResponse(BaseModel):
+    """The request after the admin's action, and whom the web tells on Telegram."""
+
+    request: PlanRequestResponse
+    telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
+    language: str | None  # None: the default language
+
+
+def request_response(request: PlanRequest) -> PlanRequestResponse:
+    is_approved = request.state == RequestState.APPROVED
+    is_rejected = request.state == RequestState.REJECTED
+    used = 0 if is_rejected else request.proofs_in_try  # a new try begins after a rejection
+    return PlanRequestResponse(
+        request_id=request.request_id,
+        plan=request.plan,
+        months=request.months,
+        amount_minor=request.amount_minor,
+        currency=request.currency,
+        state=request.state,
+        created_at=request.created_at,
+        reject_reason=request.reject_reason if is_rejected else None,
+        code=request.code if is_approved else None,
+        starts_by=request.starts_by if is_approved else None,
+        active_until=request.last_day,
+        returned_at=request.returned_at,
+        proofs_left=max(0, MAX_PROOFS_PER_TRY - used),
+    )
+
+
+def item_response(item: PaymentItem) -> PaymentItemResponse:
+    return PaymentItemResponse(
+        request=request_response(item.request),
+        tag=item.tag,
+        display_name=item.display_name,
+        username=item.username,
+        channel=item.channel,
+        plan_now=item.plan_now,
+        proofs=[
+            ProofResponse(proof_id=proof.proof_id, media_type=proof.media_type)
+            for proof in item.proofs
+        ],
+    )

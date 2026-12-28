@@ -13,6 +13,7 @@ from ava.ask.answer import AskServices
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import RefusalReason
+from ava.payments.setup import PaymentsSetup
 from ava.request.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.request.gates import Admission, RefusedError, Use, check_people
 from ava.request.json_types import JsonBody, json_fields
@@ -114,6 +115,8 @@ class AvaState:
     whatsapp_number: str | None = None  # None: WhatsApp is off (D70)
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON: an email on no account may open one (D94)
     reports: ReportsSetup | None = None  # None: REPORTS_ON is off, so reports don't exist (D98)
+    # Plans' start day and the account to pay to (D133); by default plans are off.
+    payments: PaymentsSetup = field(default_factory=PaymentsSetup)
     web_url: str = DEFAULT_WEB_URL  # AVA_WEB_URL, for links Ava writes into a chat (D106)
 
 

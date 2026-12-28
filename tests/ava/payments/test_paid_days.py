@@ -1,0 +1,152 @@
+"""Which days a payment opens (D134): in the person's own zone, after the plan they are on,
+and with no gap when an earlier payment is undone."""
+
+from datetime import UTC, date, datetime
+
+import pytest
+
+from ava.payments.activation import activate
+from ava.payments.decisions import undo
+from ava.payments.periods import last_day_after
+from ava.payments.requests import PlanRequest
+from ava.plans.plan_on import last_day_of_month_from, plan_on
+
+from ...conftest import Databases
+from ...support.payments import (
+    STARTS_ON,
+    Payer,
+    add_payer,
+    approved,
+    days_later,
+    request_states,
+    stored,
+)
+
+NOON = datetime(2027, 3, 10, 5, tzinfo=UTC)  # 12:00 in Jakarta
+
+
+async def _send_code(databases: Databases, payer: Payer, request: PlanRequest, at: datetime) -> str:
+    async with databases.app.begin() as connection:
+        done = await activate(connection, payer.user_id, request.code, at, STARTS_ON)
+    return done.status
+
+
+async def _paid_through(
+    databases: Databases, payer: Payer, at: datetime, months: int = 1
+) -> PlanRequest:
+    """A request approved and switched on at the same moment."""
+    request = await approved(databases, payer, at, months)
+    assert await _send_code(databases, payer, request, at) == "active"
+    return await stored(databases, request.request_id)
+
+
+async def _plan(databases: Databases, payer: Payer, at: datetime) -> tuple[str, date | None]:
+    async with databases.app.connect() as connection:
+        found = await plan_on(connection, payer.user_id, at, STARTS_ON)
+    assert found is not None
+    return found.plan.value, found.ends_on
+
+
+@pytest.mark.parametrize(
+    ("first_day", "months", "last_day"),
+    [
+        (date(2027, 3, 10), 1, date(2027, 4, 9)),
+        (date(2027, 3, 10), 12, date(2028, 3, 9)),
+        (date(2027, 1, 31), 1, date(2027, 2, 28)),
+        (date(2027, 1, 31), 2, date(2027, 3, 30)),
+        (date(2027, 12, 1), 1, date(2027, 12, 31)),
+        (date(2028, 2, 29), 12, date(2029, 2, 28)),
+    ],
+)
+def test_months_are_counted_from_the_day_they_start(
+    first_day: date, months: int, last_day: date
+) -> None:
+    assert last_day_after(first_day, months) == last_day
+
+
+def test_one_month_agrees_with_the_free_months() -> None:
+    for day in (date(2027, 1, 31), date(2027, 2, 28), date(2027, 12, 31), date(2028, 2, 29)):
+        assert last_day_after(day, 1) == last_day_of_month_from(day)
+
+
+async def test_a_code_starts_the_plan_on_the_persons_own_day(databases: Databases) -> None:
+    late_evening_utc = datetime(2027, 3, 10, 18, tzinfo=UTC)  # already the 11th in Jakarta
+    jakarta = await add_payer(databases)
+    london = await add_payer(databases, zone="Europe/London")
+    for payer in (jakarta, london):
+        await _paid_through(databases, payer, late_evening_utc)
+    assert await _plan(databases, jakarta, late_evening_utc) == ("pribadi", date(2027, 4, 10))
+    assert await _plan(databases, london, late_evening_utc) == ("pribadi", date(2027, 4, 9))
+
+
+async def test_an_early_renewal_follows_on_from_the_paid_days(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await _paid_through(databases, payer, NOON)  # 10 March to 9 April
+    renewal = await _paid_through(databases, payer, days_later(NOON, 5))
+    assert (renewal.first_day, renewal.last_day) == (date(2027, 4, 10), date(2027, 5, 9))
+    assert await _plan(databases, payer, days_later(NOON, 5)) == ("pribadi", date(2027, 5, 9))
+
+
+async def test_paying_in_the_free_month_starts_after_it(databases: Databases) -> None:
+    joined_before = datetime(2026, 11, 1, tzinfo=UTC)
+    payer = await add_payer(databases, joined=joined_before)
+    request = await _paid_through(databases, payer, datetime(2026, 12, 10, tzinfo=UTC))
+    assert (request.first_day, request.last_day) == (date(2027, 1, 1), date(2027, 1, 31))
+
+
+async def test_paying_in_the_grace_starts_that_day(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await _paid_through(databases, payer, NOON)  # ends 9 April
+    in_grace = datetime(2027, 4, 11, 5, tzinfo=UTC)
+    renewal = await _paid_through(databases, payer, in_grace)
+    assert renewal.first_day == date(2027, 4, 11)
+
+
+async def test_with_no_code_sent_the_plan_starts_on_the_third_day(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    request = await approved(databases, payer, NOON)
+    assert request.starts_by == date(2027, 3, 13)
+    last_moment_before = datetime(2027, 3, 12, 16, 59, tzinfo=UTC)  # 23:59 on the 12th there
+    midnight = datetime(2027, 3, 12, 17, tzinfo=UTC)
+    # Nothing has touched the request in between: no job, no page, no code.
+    assert await _plan(databases, payer, last_moment_before) == ("gratis", None)
+    assert await _plan(databases, payer, midnight) == ("pribadi", date(2027, 4, 12))
+
+
+async def test_a_code_sent_after_the_automatic_start_changes_no_days(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    request = await approved(databases, payer, NOON)
+    assert await _send_code(databases, payer, request, days_later(NOON, 4)) == "already_active"
+    after = await stored(databases, request.request_id)
+    assert (after.first_day, after.last_day) == (date(2027, 3, 13), date(2027, 4, 12))
+    assert await request_states(databases, payer) == ["active"]
+
+
+async def test_undoing_a_payment_moves_a_later_one_up(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    first = await _paid_through(databases, payer, NOON)
+    second = await _paid_through(databases, payer, NOON, months=2)
+    third = await _paid_through(databases, payer, NOON)
+    later = days_later(NOON, 5)
+    async with databases.app.begin() as connection:
+        await undo(connection, first.request_id, later, STARTS_ON)
+    undone, moved, last = [
+        await stored(databases, each.request_id) for each in (first, second, third)
+    ]
+    assert (undone.state, undone.first_day) == ("undone", None)
+    assert (moved.first_day, moved.last_day) == (date(2027, 3, 15), date(2027, 5, 14))
+    assert (last.first_day, last.last_day) == (date(2027, 5, 15), date(2027, 6, 14))
+
+
+async def test_undoing_moves_an_approved_payment_no_earlier_than_its_own_start(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    first = await _paid_through(databases, payer, NOON)
+    waiting = await approved(databases, payer, NOON)  # starts by itself on the 13th
+    async with databases.app.begin() as connection:
+        await undo(connection, first.request_id, days_later(NOON, 1), STARTS_ON)
+    moved = await stored(databases, waiting.request_id)
+    assert (moved.state, moved.first_day) == ("approved", date(2027, 3, 13))

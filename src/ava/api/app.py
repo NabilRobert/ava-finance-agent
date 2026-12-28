@@ -50,6 +50,8 @@ from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
 from ava.api.holding_kinds import router as holding_kinds_router
 from ava.api.holdings import router as holdings_router
+from ava.api.payments import router as payments_router
+from ava.api.payments_admin import router as payments_admin_router
 from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
@@ -90,6 +92,7 @@ from ava.database.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.payments.setup import payments_setup
 from ava.request.channel import note_channel
 from ava.request.gates import Admission
 from ava.request.request_fields import QuestionFields
@@ -190,6 +193,8 @@ ROUTERS = (
     whatsapp_rekey_router,
     reports_router,
     report_inbox_router,
+    payments_router,
+    payments_admin_router,
 )
 
 
@@ -236,8 +241,10 @@ def create_app(
         is_web_signup_on=settings.web_signup_on,
         reports=reports_setup(settings),
         web_url=settings.web_url,
+        payments=payments_setup(settings),
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
+    app.middleware("http")(refuse_oversized_uploads("/v1/people/[^/]+/plan-request/proofs"))
     app.middleware("http")(refuse_ended_sessions(database))
     app.middleware("http")(note_channel)
     # Every router behind the caller's key, so a new route fails closed; /health alone is
