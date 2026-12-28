@@ -35,8 +35,8 @@ flowchart LR
    `src/ava/parsing/username_words.py: read_username_word`, before any open question, which
    stays open. `src/bot/username_chat.py: username_reply` saves it and puts Yosan's answer
    into words; the word alone says theirs. Telegram's button saves only while they have none
-   (`button_reply`). A name still longer than 20 characters once trimmed, or one with more
-   words after it, hears the length rule without being sent to save (`_too_long`).
+   (`button_reply`). Text still longer than 20 characters once trimmed, words after the
+   name included, hears the length rule without being sent to save (`_too_long`).
 6. **The admin sees it.** `src/ava/people/shown_names.py: shown_name_line` writes
    "Yosan: citra2 · Telegram: Citra @citra · #a1b2c3" for Pembayaran, the proof message and
    the bell (`web/src/lib/shownNames.ts` on the web). The username shows only once v11 is
