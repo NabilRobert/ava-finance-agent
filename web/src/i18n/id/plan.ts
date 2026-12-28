@@ -138,6 +138,10 @@ export default {
       add: 'Tambah email',
       notYet: 'Email belum bisa ditambahkan di Yosan. Coba lagi nanti.',
     },
+    needsUsername: {
+      title: 'Pilih username Yosan-mu dulu',
+      note: 'Paket berbayar butuh username Yosan, agar admin bisa mengenali pembayaranmu. Pilih di sini, lalu daftar.',
+    },
     cannotPay: {
       title: 'Pembayaran belum tersedia',
       note: 'Pendaftaran Pribadi belum bisa dibuka. Coba lagi nanti, atau tanya Yosan di chat.',
@@ -150,6 +154,7 @@ export default {
     // Ava's refusals by name; any other gets the usual "Yosan menolak".
     refusals: {
       needs_email: 'Tambahkan email dulu, lalu daftar lagi.',
+      needs_username: 'Pilih username Yosan dulu, lalu daftar lagi.',
       already_open: 'Kamu sudah punya pendaftaran yang berjalan. Halaman ini sudah diperbarui.',
       payment_unavailable: 'Pembayaran belum tersedia. Coba lagi nanti.',
       no_open_request: 'Pendaftaran ini sudah tidak berjalan. Halaman ini sudah diperbarui.',

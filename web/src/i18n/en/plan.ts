@@ -139,6 +139,10 @@ export default {
       add: 'Add an email',
       notYet: 'Emails can’t be added on Yosan yet. Try again later.',
     },
+    needsUsername: {
+      title: 'Choose your Yosan username first',
+      note: 'A paid plan needs a Yosan username, so the admin can recognise your payment. Choose it here, then sign up.',
+    },
     cannotPay: {
       title: 'Paying isn’t available yet',
       note: 'Pribadi sign-ups can’t open yet. Try again later, or ask Yosan in the chat.',
@@ -150,6 +154,7 @@ export default {
     home: 'Back to Home',
     refusals: {
       needs_email: 'Add an email first, then sign up again.',
+      needs_username: 'Choose a Yosan username first, then sign up again.',
       already_open: 'You already have a sign-up open. This page has been updated.',
       payment_unavailable: 'Paying isn’t available yet. Try again later.',
       no_open_request: 'That sign-up is no longer open. This page has been updated.',

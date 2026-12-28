@@ -69,7 +69,8 @@ async def paying_ava(
 async def add_payer(
     databases: Databases, *, joined: datetime | None = None, zone: str = JAKARTA
 ) -> Payer:
-    """Someone with an email on their account; they joined after plans started unless told."""
+    """Someone with an email and a made-up Yosan username (D144), both of which a sign-up
+    needs; they joined after plans started unless told."""
     user_id = await person_who_joined(databases, joined or datetime(2026, 12, 2, tzinfo=UTC), zone)
     async with databases.owner.begin() as connection:
         address = f"{user_id.hex}@example.test"
@@ -78,6 +79,7 @@ async def add_payer(
                 user_id=user_id, email=address, email_key=address, verified_at=datetime.now(UTC)
             )
         )
+    await add_yosan_username(databases, user_id, f"p{user_id.hex[:12]}")
     return Payer(user_id)
 
 
@@ -105,7 +107,8 @@ async def accept(databases: Databases, user_id: uuid.UUID, version: int) -> None
         )
 
 
-async def add_yosan_username(databases: Databases, user_id: uuid.UUID, name: str) -> None:
+async def add_yosan_username(databases: Databases, user_id: uuid.UUID, name: str | None) -> None:
+    """Sets their Yosan username; None takes it away, for a sign-up that needs one."""
     async with databases.owner.begin() as connection:
         await connection.execute(
             update(users).where(users.c.user_id == user_id).values(yosan_username=name)

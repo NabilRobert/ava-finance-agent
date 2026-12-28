@@ -22,6 +22,7 @@ export function answering(summary: PlanSummary | Error, view: PlanRequestView, p
       const connectedAt = mountOptions.isWhatsAppConnected ? '2027-01-02T03:00:00Z' : null
       return { is_on: true, chat_link: CHAT, connected_at: connectedAt }
     }
+    if (path === '/api/username') return { username: null, suggestion: 'citra2', changes_left: 3, next_change_on: null }
     if (path === '/api/plan/payments') {
       if (payments instanceof Error) throw payments
       return structuredClone(payments)

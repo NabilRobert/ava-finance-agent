@@ -55,6 +55,14 @@ async def test_without_an_email_it_says_to_add_one_first(talk: Conversation) -> 
     assert EN.needs_email.format(web="/web") in await _asks(talk)
 
 
+async def test_without_a_username_it_says_to_choose_one_first(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await person.has_email()
+    await person.has_username(None)
+    assert EN.needs_username in await _asks(talk)
+
+
 async def test_saying_a_bill_was_paid_stays_an_entry(
     talk: Conversation, person: PayingPerson
 ) -> None:

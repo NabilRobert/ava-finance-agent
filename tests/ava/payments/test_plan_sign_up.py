@@ -26,6 +26,7 @@ from ...support.payments import (
     add_payer,
     add_telegram,
     add_whatsapp,
+    add_yosan_username,
     decide,
     paying_ava,
     post_sign_up,
@@ -96,6 +97,29 @@ async def test_without_an_email_a_person_is_told_to_add_one(databases: Databases
     assert response.status_code == 409
     assert response.json() == {"status": "refused", "reason": "needs_email"}
     assert (mine["request"], mine["has_email"], mine["can_pay"]) == (None, False, True)
+
+
+async def test_without_a_username_a_person_is_told_to_choose_one(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await add_yosan_username(databases, payer.user_id, None)
+    async with paying_ava(databases) as client:
+        response = await post_sign_up(client, payer)
+        mine = (await client.get(payer.path, headers=headers())).json()
+    assert response.status_code == 409
+    assert response.json() == {"status": "refused", "reason": "needs_username"}
+    assert (mine["request"], mine["has_email"], mine["has_username"]) == (None, True, False)
+
+
+async def test_once_a_username_is_chosen_the_sign_up_goes_on(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await add_yosan_username(databases, payer.user_id, None)
+    async with paying_ava(databases) as client:
+        await post_sign_up(client, payer)
+        await add_yosan_username(databases, payer.user_id, "citra.contoh")
+        opened = await post_sign_up(client, payer)
+        mine = (await client.get(payer.path, headers=headers())).json()
+    assert (opened.status_code, opened.json()["state"]) == (201, "waiting_payment")
+    assert mine["has_username"] is True
 
 
 async def test_with_no_bank_details_nobody_can_sign_up(databases: Databases) -> None:

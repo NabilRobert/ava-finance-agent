@@ -59,6 +59,18 @@ describe('the Paket page', () => {
     expect(page.get('[data-test=pay-amount]').text()).toBe('Rp120.000')
   })
 
+  it('asks for a username first, then signs up once it is saved', async () => {
+    const page = await pageWith(GRATIS, viewWith(null, { has_username: false }))
+    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
+    const set = { outcome: 'set', username: 'citra2', problem: null, suggestion: null, next_change_on: null }
+    vi.spyOn(api, 'postJson').mockResolvedValue(set)
+    answering(GRATIS, viewWith(null), NO_PAYMENTS)
+    await page.get('[data-test=plan-username]').trigger('submit')
+    await flushPromises()
+    expect(page.find('[data-test=plan-step-needs_username]').exists()).toBe(false)
+    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(true)
+  })
+
   it('offers 1 bulan, 3 bulan, 6 bulan and 1 tahun with Ava’s prices, 1 bulan first', async () => {
     const page = await pageWith(GRATIS, viewWith(null))
     const lengths = page.findAll('[data-test=plan-lengths] label').map((label) => label.text())

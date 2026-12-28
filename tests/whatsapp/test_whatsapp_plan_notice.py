@@ -113,3 +113,13 @@ async def test_an_undo_is_told_and_how_to_write_to_us(databases: Databases, chat
 async def test_without_an_email_paket_says_to_add_one(databases: Databases, chat: Talk) -> None:
     _, lid = await _whatsapp_only(databases)
     assert ID.needs_email.format(web="web") in (await chat.say(lid, "paket"))[-1]
+
+
+async def test_without_a_username_paket_says_to_choose_one(
+    databases: Databases, chat: Talk
+) -> None:
+    person, lid = await _whatsapp_only(databases)
+    await person.has_email()
+    await person.has_username(None)
+    said = "\n".join(await chat.say(lid, "paket"))  # the username notice may follow
+    assert ID.needs_username in said

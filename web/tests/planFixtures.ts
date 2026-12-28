@@ -87,6 +87,7 @@ export function viewWith(request: PlanRequest | null, changes: Partial<PlanReque
   return {
     request,
     has_email: true,
+    has_username: true,
     can_pay: true,
     pay_to: isUnpaid ? FAKE_PAY_TO : null,
     choices: CHOICES,

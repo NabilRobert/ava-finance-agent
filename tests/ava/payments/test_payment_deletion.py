@@ -174,7 +174,7 @@ async def test_the_export_lists_payments_without_codes_or_proofs(
         response = await client.get("/v1/exports", params=params, headers=headers())
     with zipfile.ZipFile(BytesIO(response.content)) as archive:
         names, text = archive.namelist(), archive.read("paket.csv").decode()
-    assert sorted(names) == ["catatan.csv", "paket.csv"]
+    assert sorted(names) == ["akun.csv", "catatan.csv", "paket.csv"]  # a payer has a username
     assert "pribadi,1,40000,IDR,approved" in text
     assert code not in text
 
@@ -185,4 +185,4 @@ async def test_someone_who_never_signed_up_gets_no_payments_file(databases: Data
         params = {"user_id": str(payer.user_id)}
         response = await client.get("/v1/exports", params=params, headers=headers())
     with zipfile.ZipFile(BytesIO(response.content)) as archive:
-        assert archive.namelist() == ["catatan.csv"]
+        assert sorted(archive.namelist()) == ["akun.csv", "catatan.csv"]

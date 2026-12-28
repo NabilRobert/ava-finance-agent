@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // The Paket page's request card (D135): one step at a time, each with one clear next action and
-// a way back. No email: add one here (EmailChange), then sign up. Paying not available: say so.
+// a way back. No email: add one here (EmailChange), then sign up. No Yosan username, which
+// comes after the email as Ava's sign-up asks: choose one here (PlanNeedsUsername), then sign
+// up. Paying not available: say so.
 // Choose: nothing here, as the lengths and Daftar sit under Pilihan paket (PlanSignUp, which
 // the page puts there). Waiting for payment: the steps, where to pay, the proof upload,
 // and cancel. Proof sent: "1-2 hari kerja", another proof, cancel. Rejected: the reason and a
@@ -18,6 +20,7 @@ import PayToCard from './PayToCard.vue'
 import PlanCancel from './PlanCancel.vue'
 import PlanCodeCard from './PlanCodeCard.vue'
 import PlanNeedsEmail from './PlanNeedsEmail.vue'
+import PlanNeedsUsername from './PlanNeedsUsername.vue'
 import ProofUpload from './ProofUpload.vue'
 
 export interface StepProblems {
@@ -44,6 +47,7 @@ defineEmits<{
   activate: []
   cancel: []
   'email-saved': []
+  'username-saved': []
 }>()
 const { t, locale } = useI18n()
 
@@ -88,6 +92,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
 
 <template>
   <PlanNeedsEmail v-if="step === 'needs_email'" :site-key="siteKey" @saved="$emit('email-saved')" />
+  <PlanNeedsUsername v-else-if="step === 'needs_username'" @saved="$emit('username-saved')" />
   <section
     v-else-if="step !== 'choose'"
     class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"

@@ -191,6 +191,8 @@ def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> 
         return chat.lines.not_open_yet
     if not mine["has_email"]:
         return chat.lines.needs_email.format(web=chat.web_word)
+    if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
+        return chat.lines.needs_username
     line = chat.lines.to_sign_up if plan["plan"] == "gratis" else chat.lines.to_renew
     return line.format(web=chat.web_word)
 

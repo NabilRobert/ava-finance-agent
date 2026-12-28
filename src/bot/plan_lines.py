@@ -52,6 +52,7 @@ class PlanLines:
     left_receipts: str  # {receipts}
     to_sign_up: str  # {web}
     needs_email: str  # {web}
+    needs_username: str  # no {suggestion} here: the "username" word alone gives one (D144)
     to_renew: str  # {web}
     not_open_yet: str
     to_pay: str  # {months} {amount} {web}
@@ -104,6 +105,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         to_sign_up="Mau Pribadi? Daftar di halaman Paket di web. Kirim “{web}” untuk tautannya.",
         needs_email="Mau Pribadi? Tambahkan emailmu dulu: kirim “{web}” untuk tautan masuk, "
         "buka halaman Akun, lalu daftar di halaman Paket.",
+        needs_username="Mau Pribadi? Pilih username Yosan-mu dulu, agar admin bisa mengenali "
+        "pembayaranmu. Ketik: username nama_pilihanmu",
         to_renew="Mau memperpanjang? Buka halaman Paket di web (kirim “{web}”). Hari yang sudah "
         "dibayar tidak hilang.",
         not_open_yet="Pembayaran paket belum dibuka.",
@@ -156,6 +159,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         to_sign_up="Want Pribadi? Sign up on the web's Plan page. Send “{web}” for the link.",
         needs_email="Want Pribadi? Add your email first: send “{web}” for a sign-in link, open "
         "the Account page, then sign up on the Plan page.",
+        needs_username="Want Pribadi? Choose your Yosan username first, so the admin can "
+        "recognise your payment. Send: username your_name",
         to_renew="Want to renew? Open the web's Plan page (send “{web}”). Days you've paid for "
         "aren't lost.",
         not_open_yet="Paying for a plan isn't open yet.",
@@ -212,6 +217,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "「{web}」と送るとリンクが届きます。",
         needs_email="Pribadi を使うには、先にメールアドレスを追加してください。"
         "「{web}」と送って届くリンクからアカウントのページを開き、その後プランのページで申し込んでください。",
+        needs_username="Pribadi を使うには、先にユーザー名を決めてください。管理者がお支払いを"
+        "確認するときに使います。「username 好きな名前」と送ってください。",
         to_renew="延長するには、ウェブのプランのページを開いてください（「{web}」と送信）。"
         "お支払い済みの日数はなくなりません。",
         not_open_yet="プランのお支払いはまだ始まっていません。",

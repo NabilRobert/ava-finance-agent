@@ -49,6 +49,7 @@ from ava.payments.proofs import ProofKeeper, add_proof
 from ava.payments.requests import (
     cancel,
     has_email,
+    has_username,
     newest_request,
     settle_started,
     sign_up,
@@ -107,11 +108,13 @@ async def my_request(
         await settle_started(connection, now, user_id)
         newest = await newest_request(connection, user_id)
         is_email_set = await has_email(connection, user_id)
+        is_username_set = await has_username(connection, user_id)
         choices = await choices_for(connection, user_id, now, starts_on)
     is_to_be_paid = newest is not None and newest.state in TO_BE_PAID
     return MyPlanRequestResponse(
         request=None if newest is None else request_response(newest),
         has_email=is_email_set,
+        has_username=is_username_set,
         can_pay=account is not None,
         pay_to=account.shown() if account is not None and is_to_be_paid else None,
         choices=[choice_response(choice) for choice in choices],

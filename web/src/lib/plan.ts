@@ -100,6 +100,7 @@ export interface LengthChoice {
 export interface PlanRequestView {
   request: PlanRequest | null // the open request; null when there is none
   has_email: boolean
+  has_username: boolean // false: no Yosan username yet, so it's asked for before a sign-up (D144)
   can_pay: boolean // false: bank details missing on the server, so no sign-up yet
   pay_to: PayTo | null // only with an open, unpaid request
   choices: LengthChoice[] // Ava's lengths, in order; the web keeps no list of its own
@@ -153,7 +154,7 @@ export function codeMessage(code: string): string {
 // starts by itself), so they never get a way to sign up, send a proof or press Aktifkan; a
 // closed request (active, cancelled, undone) is no step at all.
 export type OpenState = 'waiting_payment' | 'proof_sent' | 'rejected' | 'approved'
-export type PlanStep = 'needs_email' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
+export type PlanStep = 'needs_email' | 'needs_username' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
 
 function isOpen(state: RequestState): state is OpenState {
   return OPEN_STATES.includes(state)
@@ -163,6 +164,7 @@ export function planStep(view: PlanRequestView, isFrozen: boolean): PlanStep {
   if (isFrozen) return 'frozen'
   if (view.request && isOpen(view.request.state)) return view.request.state
   if (!view.has_email) return 'needs_email'
+  if (!view.has_username) return 'needs_username' // after the email, as Ava's sign-up asks
   return view.can_pay ? 'choose' : 'cannot_pay'
 }
 

@@ -4,11 +4,11 @@ and a made-up account to pay to."""
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from ava.content.chat_tables import chat_messages
 from ava.content.payment_tables import payment_proofs, payment_requests
-from ava.content.tables import entry_drafts
+from ava.content.tables import entry_drafts, users
 from ava.payments.activation import activate
 from ava.payments.decisions import approve, reject, undo
 from ava.payments.requests import PlanRequest, newest_request
@@ -29,13 +29,27 @@ class PayingPerson:
         user_id = self.payer.user_id
         await add_email(self.databases.app, user_id, f"{user_id.hex}@example.test")
 
-    async def signs_up(self) -> PlanRequest:
+    async def has_username(self, username: str | None) -> None:
+        """Signing up needs a Yosan username too (D144); None takes it away."""
+        async with self.databases.owner.begin() as connection:
+            await connection.execute(
+                update(users)
+                .where(users.c.user_id == self.payer.user_id)
+                .values(yosan_username=username)
+            )
+
+    async def can_sign_up(self) -> None:
+        """An email and a made-up username of their own, so the sign-up goes on."""
         await self.has_email()
+        await self.has_username(f"p{self.payer.user_id.hex[:12]}")
+
+    async def signs_up(self) -> PlanRequest:
+        await self.can_sign_up()
         return await signed_up(self.databases, self.payer, datetime.now(UTC))
 
     async def is_approved(self) -> str:
         """Paid and approved: the code they were given."""
-        await self.has_email()
+        await self.can_sign_up()
         code = (await approved(self.databases, self.payer, datetime.now(UTC))).code
         assert code is not None
         return code
@@ -58,7 +72,7 @@ class PayingPerson:
             await undo(connection, request.request_id, datetime.now(UTC), STARTS_ON)
 
     async def is_rejected(self) -> None:
-        await self.has_email()
+        await self.can_sign_up()
         now = datetime.now(UTC)
         request = await with_a_proof(self.databases, self.payer, now)
         async with self.databases.app.begin() as connection:

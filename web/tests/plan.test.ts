@@ -24,6 +24,12 @@ describe('the step the Paket page shows', () => {
     expect(planStep(viewWith(null, { has_email: false, can_pay: false }), false)).toBe('needs_email')
   })
 
+  it('asks for a Yosan username once there is an email, before anything about paying', () => {
+    const view = viewWith(null, { has_username: false, can_pay: false })
+    expect(planStep(view, false)).toBe('needs_username')
+    expect(planStep({ ...view, has_email: false }, false)).toBe('needs_email')
+  })
+
   it('says paying is not available when the server has no bank details', () => {
     expect(planStep(viewWith(null, { can_pay: false }), false)).toBe('cannot_pay')
   })

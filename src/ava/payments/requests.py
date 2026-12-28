@@ -174,6 +174,14 @@ async def has_email(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
     return bool(found)
 
 
+async def has_username(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Whether they chose a Yosan username (D144): the admin finds a payer by it."""
+    chosen = await connection.scalar(
+        select(users.c.yosan_username).where(users.c.user_id == user_id)
+    )
+    return chosen is not None
+
+
 async def sign_up(
     connection: AsyncConnection,
     user_id: uuid.UUID,
@@ -184,8 +192,12 @@ async def sign_up(
     """Opens a request for `choice`, a plan and its months, at today's price."""
     if not can_pay:
         raise PlanRequestError(RequestProblem.PAYMENT_UNAVAILABLE)
+    # One step at a time, the email first: it is the older rule, so whoever was asked for one
+    # before still is, and the username, one tap with its suggestion, comes after.
     if not await has_email(connection, user_id):
         raise PlanRequestError(RequestProblem.NEEDS_EMAIL)
+    if not await has_username(connection, user_id):
+        raise PlanRequestError(RequestProblem.NEEDS_USERNAME)
     await take_turn(connection, user_id)
     await settle_started(connection, now, user_id)
     if await newest_request(connection, user_id, OPEN_STATES) is not None:

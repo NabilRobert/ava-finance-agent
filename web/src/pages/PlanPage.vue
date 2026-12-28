@@ -97,6 +97,7 @@ onMounted(async () => {
         @activate="page.activate"
         @cancel="page.cancel"
         @email-saved="page.load"
+        @username-saved="page.load"
       />
     </div>
     <div class="flex flex-col gap-[18px] md:gap-7">
