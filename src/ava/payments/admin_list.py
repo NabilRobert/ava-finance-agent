@@ -1,8 +1,8 @@
 """The admin's Pembayaran list (D132): who waits for Setujui, and every request there is,
 narrowed by what the admin chose (admin_filters.py).
 
-Names follow the people list's rule (payer_names.py): only for someone whose accepted
-agreement says the admin sees them (D48). The search follows it too, or finding a
+Names follow the shared rule (people/shown_names.py): only for someone whose accepted
+agreement says the admin sees them (D48, D144). The search follows it too, or finding a
 hidden name would give it away. Someone who asked to be deleted is in no list.
 """
 
@@ -27,12 +27,12 @@ from ava.payments.admin_filters import (
     conditions,
     standing_on,
 )
-from ava.payments.payer_names import ShownPayer, shown_payer
 from ava.payments.periods import Standing, first_day_from, last_day_after, last_paid_day
 from ava.payments.proofs import ProofShown, proofs_of
 from ava.payments.requests import PlanRequest, request_from, requests_with_days, settle_started
 from ava.payments.vocabulary import UNPAID_STATES
 from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.shown_names import ShownName, shown_name
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import plan_on
 from ava.request.gates import not_pending
@@ -45,7 +45,7 @@ class PaymentItem:
     """One request in the admin's list, and who made it."""
 
     request: PlanRequest
-    payer: ShownPayer
+    payer: ShownName
     channel: PaymentChannel
     standing: PaymentStanding | None  # None unless the request's state is active
     plan_now: PlanName | None  # None while plans are off
@@ -70,6 +70,7 @@ async def list_payments(
             requests_with_days()
             .join(users, users.c.user_id == payment_requests.c.user_id)
             .add_columns(
+                users.c.yosan_username,
                 users.c.display_name,
                 users.c.username,
                 users.c.time_zone,
@@ -90,7 +91,13 @@ async def list_payments(
     proofs = await proofs_of(connection, [row.request_id for row in shown])
     items: list[PaymentItem] = []
     for row in shown:
-        payer = shown_payer(row.user_id, row.display_name, row.username, row.agreement_version)
+        payer = shown_name(
+            row.user_id,
+            row.yosan_username,
+            row.display_name,
+            row.username,
+            row.agreement_version,
+        )
         plan = await plan_on(connection, row.user_id, now, starts_on)
         request = request_from(row)
         today = now.astimezone(ZoneInfo(row.time_zone or DEFAULT_TIME_ZONE)).date()

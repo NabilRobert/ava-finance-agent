@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from ava.agreement import USERNAMES_SHOWN_FROM_VERSION
 from ava.deletion.owners import request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -16,6 +17,7 @@ from ava.payments.admin_list import PaymentItem, list_payments
 from ava.payments.decisions import approve
 from ava.payments.setup import PaymentsSetup
 from ava.payments.vocabulary import RequestState
+from ava.people.shown_names import ShownName
 
 from ...conftest import Databases
 from ...support.ava_client import admin_headers
@@ -27,6 +29,7 @@ from ...support.payments import (
     add_payer,
     add_telegram,
     add_whatsapp,
+    add_yosan_username,
     approved,
     bring_to,
     days_later,
@@ -124,12 +127,13 @@ async def test_the_list_shows_an_automatic_start_as_active(databases: Databases)
     assert (after.request.state, after.plan_now) == ("active", "pribadi")
 
 
-@pytest.mark.parametrize("search", ["contoh", "ORANG", "@contoh_orang", "tag", "code"])
+@pytest.mark.parametrize("search", ["contoh", "ORANG", "@contoh_orang", "Yosan.Ku", "tag", "code"])
 async def test_the_search_finds_a_name_a_username_a_tag_or_a_code(
     databases: Databases, search: str
 ) -> None:
     payer, other = await add_payer(databases), await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", USERNAMES_SHOWN_FROM_VERSION)
+    await add_yosan_username(databases, payer.user_id, "yosan.ku")
     await add_telegram(databases, other.user_id, "Lain Lagi", NAMES_SHOWN)
     code = (await approved(databases, payer, NOW)).code or ""
     await approved(databases, other, NOW)
@@ -144,12 +148,22 @@ async def test_a_name_the_admin_may_not_see_is_neither_shown_nor_found(
     await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_HIDDEN)
     await with_a_proof(databases, payer, NOW)
     (item,) = await _listed(databases, "waiting")
-    assert (item.payer.tag, item.payer.display_name, item.payer.username) == (
-        payer.user_id.hex[:6],
-        None,
-        None,
-    )
+    assert item.payer == ShownName(payer.user_id.hex[:6], None, None, None)
     assert await _people(databases, "waiting", search="Contoh") == set()
+
+
+async def test_a_yosan_username_shows_and_is_found_only_from_the_agreement_that_says_so(
+    databases: Databases,
+) -> None:
+    newer, older = await add_payer(databases), await add_payer(databases)
+    await add_telegram(databases, newer.user_id, "Satu", USERNAMES_SHOWN_FROM_VERSION)
+    await add_telegram(databases, older.user_id, "Dua", USERNAMES_SHOWN_FROM_VERSION - 1)
+    for payer, username in ((newer, "yosan.satu"), (older, "yosan.dua")):
+        await add_yosan_username(databases, payer.user_id, username)
+        await with_a_proof(databases, payer, NOW)
+    shown = {item.payer.yosan_username for item in await _listed(databases, "waiting")}
+    assert shown == {"yosan.satu", None}
+    assert await _people(databases, "waiting", search="yosan.") == {newer.user_id}
 
 
 @pytest.mark.parametrize("search", ["%", "_", "\\"])

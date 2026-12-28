@@ -129,8 +129,10 @@ class PaymentItemResponse(BaseModel):
 
     request: PlanRequestResponse  # its code is always None here: it is the person's own
     tag: str  # the short tag Proses Yosan shows
-    display_name: str | None  # None when the agreement they accepted hides it, or they have none
-    username: str | None  # None when hidden, or their Telegram has no @name
+    yosan_username: str | None  # None when the agreement they accepted hides it, or not set yet
+    display_name: str | None  # None when hidden, or they have none
+    telegram_username: str | None  # None when hidden, or their Telegram has no @name
+    username: str | None  # the same, until the web reads telegram_username
     channel: PaymentChannel
     # Whether its paid days cover today, are still to come, or are over; None unless active.
     standing: PaymentStanding | None
@@ -195,8 +197,10 @@ def item_response(item: PaymentItem) -> PaymentItemResponse:
     return PaymentItemResponse(
         request=request,
         tag=item.payer.tag,
+        yosan_username=item.payer.yosan_username,
         display_name=item.payer.display_name,
-        username=item.payer.username,
+        telegram_username=item.payer.telegram_username,
+        username=item.payer.telegram_username,
         channel=item.channel,
         standing=item.standing,
         plan_now=item.plan_now,

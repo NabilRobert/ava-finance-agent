@@ -11,7 +11,7 @@ import httpx
 import pytest
 from sqlalchemy import update
 
-from ava.agreement import CURRENT_VERSION, NAMES_SHOWN_FROM_VERSION
+from ava.agreement import CURRENT_VERSION, NAMES_SHOWN_FROM_VERSION, USERNAMES_SHOWN_FROM_VERSION
 from ava.content.tables import users
 from ava.payments.proof_alert import tell_admin
 from ava.payments.vocabulary import RequestState
@@ -27,6 +27,7 @@ from ...support.payments import (
     add_payer,
     add_telegram,
     add_whatsapp,
+    add_yosan_username,
     admin_headers,
     bring_to,
     decide,
@@ -80,11 +81,14 @@ async def _message_about(databases: Databases, payer: Payer, months: int = 3) ->
 
 async def test_the_admin_reads_who_paid_how_much_and_for_how_long(databases: Databases) -> None:
     payer = await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "Contoh\nOrang", NAMES_SHOWN_FROM_VERSION)
+    await add_telegram(databases, payer.user_id, "Contoh\nOrang", USERNAMES_SHOWN_FROM_VERSION)
+    await add_yosan_username(databases, payer.user_id, "contoh.yosan")
     tag = payer.user_id.hex[:6]
-    message = await _message_about(databases, payer)
-    assert message.startswith("💰 Proof of payment from Contoh Orang (")
-    assert message.endswith(f"#{tag}): Pribadi, 3 months, Rp120.000.{LINK}")
+    # The line break in the name can't add a line to the message.
+    assert await _message_about(databases, payer) == (
+        "💰 Proof of payment: Pribadi, 3 months, Rp120.000.\n"
+        f"Yosan: contoh.yosan · Telegram: Contoh Orang @contoh_orang · #{tag}{LINK}"
+    )
 
 
 async def test_an_older_agreement_keeps_the_name_back(databases: Databases) -> None:
@@ -95,7 +99,7 @@ async def test_an_older_agreement_keeps_the_name_back(databases: Databases) -> N
     request, alerts = await with_a_proof(databases, payer, datetime.now(UTC)), RecordedAlerts()
     await tell_admin(databases.app, alerts, request, "http://127.0.0.1:8080/")
     assert alerts.sent == [
-        f"💰 Proof of payment from #{tag} on Telegram: Pribadi, 1 month, Rp40.000.{LINK}"
+        f"💰 Proof of payment: Pribadi, 1 month, Rp40.000.\n#{tag} on Telegram{LINK}"
     ]
 
 
@@ -103,7 +107,7 @@ async def test_someone_on_whatsapp_is_named_by_their_tag(databases: Databases) -
     payer = await add_payer(databases)
     await add_whatsapp(databases, payer.user_id)
     message = await _message_about(databases, payer)
-    assert f"from #{payer.user_id.hex[:6]} on WhatsApp: " in message
+    assert f"\n#{payer.user_id.hex[:6]} on WhatsApp\n" in message
 
 
 async def test_only_the_first_proof_of_each_try_is_told(databases: Databases) -> None:

@@ -1,7 +1,7 @@
 """What the admin hears when a proof arrives (D141): one Telegram message and one notice on
 their bell for the first proof of each try, and the count beside Pembayaran in the menu.
 
-The message says who pays, by the Pembayaran list's own rule (payer_names.py), how much and
+The message says who pays, by the shared rule (people/shown_names.py), how much and
 for how long, with a link to the page. It never holds the proof or the bank details. It goes
 after the person has their answer, so a slow or failing Telegram never costs them the upload.
 
@@ -25,9 +25,10 @@ from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
 from ava.payments.admin_filters import PaymentChannel
-from ava.payments.payer_names import ShownPayer, payer_of, tag_of
+from ava.payments.payer_names import payer_of
 from ava.payments.requests import PlanRequest
 from ava.payments.vocabulary import RequestState
+from ava.people.shown_names import ShownName, shown_name_line, tag_of
 from ava.request.gates import not_pending
 from pipeline.alerts import Alerts
 
@@ -42,24 +43,22 @@ CHANNEL_WORDS: Final[dict[PaymentChannel, str]] = {
 
 
 def alert_text(
-    request: PlanRequest, payer: ShownPayer, channel: PaymentChannel, web_url: str
+    request: PlanRequest, payer: ShownName, channel: PaymentChannel, web_url: str
 ) -> str:
     """Plain text: nothing in it can turn into markup."""
     length = "1 month" if request.months == 1 else f"{request.months} months"
     amount = money(request.amount_minor, request.currency)
     return (
-        f"💰 Proof of payment from {_who(payer, channel)}: "
-        f"{request.plan.capitalize()}, {length}, {amount}.\n"
+        f"💰 Proof of payment: {request.plan.capitalize()}, {length}, {amount}.\n"
+        f"{_who(payer, channel)}\n"
         f"Check it: {web_url.rstrip('/')}{PAYMENTS_PAGE}"
     )
 
 
-def _who(payer: ShownPayer, channel: PaymentChannel) -> str:
-    if payer.display_name is None:
-        return f"#{payer.tag} {CHANNEL_WORDS[channel]}"
-    name = " ".join(payer.display_name.split())  # a line break in it can't fake a line here
-    handle = "" if payer.username is None else f"@{payer.username}, "
-    return f"{name} ({handle}#{payer.tag})"
+def _who(payer: ShownName, channel: PaymentChannel) -> str:
+    line = " ".join(shown_name_line(payer).split())  # a line break in a name can't fake a line
+    has_name = payer.yosan_username is not None or payer.display_name is not None
+    return line if has_name else f"{line} {CHANNEL_WORDS[channel]}"
 
 
 async def tell_admin(

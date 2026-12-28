@@ -30,7 +30,7 @@ from sqlalchemy import (
 )
 
 from ava.activity.overview import TAG_LENGTH
-from ava.agreement import NAMES_SHOWN_FROM_VERSION
+from ava.agreement import NAMES_SHOWN_FROM_VERSION, USERNAMES_SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
@@ -149,20 +149,28 @@ def _at(when: PaymentWhen, today: date) -> list[ColumnElement[bool]]:
 
 
 def _matching(search: str) -> list[ColumnElement[bool]]:
+    """A name is found only when it is shown (people/shown_names.py), or finding it would give
+    it away."""
     typed = search.strip().removeprefix("@")
     if not typed:
         return []
-    is_named = NEWEST_VERSION >= NAMES_SHOWN_FROM_VERSION
-    name_matches = or_(
+    telegram_matches = or_(
         users.c.display_name.icontains(typed, autoescape=True),
         users.c.username.icontains(typed, autoescape=True),
     )
+    yosan_matches = users.c.yosan_username.icontains(typed, autoescape=True)
     tag = func.left(cast(payment_requests.c.user_id, String), TAG_LENGTH)
     return [
         or_(
             payment_requests.c.code == typed,
             tag == typed.lower(),
-            and_(is_named, func.coalesce(name_matches, false())),
+            and_(
+                NEWEST_VERSION >= NAMES_SHOWN_FROM_VERSION, func.coalesce(telegram_matches, false())
+            ),
+            and_(
+                NEWEST_VERSION >= USERNAMES_SHOWN_FROM_VERSION,
+                func.coalesce(yosan_matches, false()),
+            ),
         )
     ]
 

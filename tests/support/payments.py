@@ -90,13 +90,20 @@ async def add_telegram(databases: Databases, user_id: uuid.UUID, name: str, vers
             .values(
                 telegram_user_id=TELEGRAM_ID + user_id.int % 1_000_000,
                 display_name=name,
-                username=name.lower().replace(" ", "_"),
+                username="_".join(name.lower().split()),
             )
         )
         await connection.execute(
             agreement_acceptances.insert().values(
                 user_id=user_id, version=version, accepted_at=datetime.now(UTC), channel="bot"
             )
+        )
+
+
+async def add_yosan_username(databases: Databases, user_id: uuid.UUID, name: str) -> None:
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(yosan_username=name)
         )
 
 

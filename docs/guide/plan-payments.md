@@ -108,7 +108,8 @@ admin's list, which can still be searched by one.
 - **Undone** isn't income: its days were taken back. It is in neither.
 - **Dikembalikan** leaves the month's sum for the month's own returned line
   (`returned_payments`, `returned_minor`), and stays in the CSV with the day it was sent back.
-- A name follows the list's rule (`payments/payer_names.py`).
+- Names follow the list's rule (`people/shown_names.py`). The CSV keeps the Yosan username and
+  Telegram's @username in columns of their own; a deleted account has only the first.
 - A deleted account's payments still count (below). In the CSV they have no tag, and the day of
   the deletion in `deleted_on`.
 
@@ -142,9 +143,9 @@ Another file for the same try tells nobody.
 - **One Telegram message,** after the person has their answer: who pays, the length, the
   amount and a link to Pembayaran. Never the proof or the bank details. If it can't be sent,
   the upload still counts.
-- **Who pays** follows the list's own rule (`payments/payer_names.py`): the name and @username
-  when the agreement they accepted lets the admin see them, always the tag. Without a name:
-  the tag and the channel. As the message can hold a name, it is never logged. A server with
+- **Who pays** follows the list's own rule (`people/shown_names.py`): the Yosan username,
+  Telegram's name and @username, each when the agreement they accepted lets the admin see it,
+  and always the tag. Without any name: the tag and the channel. As the message can hold a name, it is never logged. A server with
   no `TELEGRAM_BOT_TOKEN` or `AVA_ADMIN_TELEGRAM_ID` logs only that nothing was sent.
 - **The admin's bell** gets a notice in the same transaction as the proof.
 - **The menu's badge** asks `GET /v1/admin/payments/waiting-proofs` for one number.

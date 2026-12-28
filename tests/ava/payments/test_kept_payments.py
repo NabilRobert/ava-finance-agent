@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import RowMapping, delete, insert, select, update
+from sqlalchemy import RowMapping, delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import kept_payments, payment_requests
@@ -35,6 +35,7 @@ from ...support.payments import (
     Payer,
     add_payer,
     add_telegram,
+    add_yosan_username,
     approved,
     signed_up,
     with_a_proof,
@@ -59,11 +60,9 @@ async def _records(databases: Databases) -> list[RowMapping]:
 async def _named_payer(databases: Databases, version: int = NAMES_KEPT_FROM_VERSION) -> Payer:
     payer = await add_payer(databases)
     await add_telegram(databases, payer.user_id, "Contoh Orang", version)
-    async with databases.owner.begin() as connection:
+    async with databases.owner.connect() as connection:
         name = USERNAME + payer.user_id.hex[:4] if await _is_taken(connection) else USERNAME
-        await connection.execute(
-            update(users).where(users.c.user_id == payer.user_id).values(yosan_username=name)
-        )
+    await add_yosan_username(databases, payer.user_id, name)
     return payer
 
 
@@ -233,7 +232,7 @@ async def test_income_stays_the_same_after_the_account_is_gone(
     assert income_by_month(lines) == [MonthIncome(date(2027, 3, 1), "IDR", 2, 80_000, 1, 40_000)]
     gone = [line for line in income_csv(lines).splitlines() if line.endswith(",2027-05-02")]
     assert len(gone) == 2
-    assert all(f",,{USERNAME}" in line and ",Contoh Orang,pribadi," in line for line in gone)
+    assert all(f",,{USERNAME}" in line and ",Contoh Orang,,pribadi," in line for line in gone)
 
 
 async def test_a_deleted_persons_code_is_never_given_out_again(

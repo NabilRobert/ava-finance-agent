@@ -111,8 +111,10 @@ class PaymentItemJson(TypedDict):
 
     request: PlanRequestJson  # its code is always None here
     tag: str
+    yosan_username: str | None  # None when hidden, or not set yet
     display_name: str | None  # None when hidden, or they have none
-    username: str | None  # None when hidden, or they have none
+    telegram_username: str | None  # None when hidden, or they have none
+    username: str | None  # the same, until the web reads telegram_username
     channel: Literal["telegram", "whatsapp", "web"]
     standing: PaymentStandingName | None  # None unless the request's state is active
     plan_now: PlanNameText | None  # None while plans are off

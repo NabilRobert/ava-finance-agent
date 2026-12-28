@@ -23,8 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.payments.admin_filters import NEWEST_VERSION, admins_day
-from ava.payments.payer_names import shown_payer
 from ava.payments.vocabulary import PAID_STATES, RequestState, is_code_live
+from ava.people.shown_names import shown_name
 from ava.plans.catalog import PlanName
 from ava.spreadsheet_text import safe_for_spreadsheets
 
@@ -33,8 +33,9 @@ HEADER: Final = (
     "approved_on",
     "code",
     "tag",
-    "username",
+    "yosan_username",
     "name",
+    "telegram_username",
     "plan",
     "months",
     "amount",
@@ -51,8 +52,9 @@ class IncomeLine:
     approved_at: datetime
     code: str | None  # None while it still works: it is the person's own (bug 183)
     tag: str | None  # None: the account is deleted
-    username: str | None  # None: none, or the agreement they accepted hides it
+    yosan_username: str | None  # None: none, or the agreement they accepted hides it
     display_name: str | None  # None: as for the username
+    telegram_username: str | None  # None: as above, or the account is deleted
     plan: PlanName
     months: int
     amount_minor: int  # whole rupiah (D39)
@@ -81,6 +83,7 @@ async def _lines_of_people(connection: AsyncConnection) -> list[IncomeLine]:
     rows = await connection.execute(
         select(
             payment_requests,
+            users.c.yosan_username,
             users.c.display_name,
             users.c.username,
             NEWEST_VERSION.label("agreement_version"),
@@ -90,14 +93,21 @@ async def _lines_of_people(connection: AsyncConnection) -> list[IncomeLine]:
     )
     lines: list[IncomeLine] = []
     for row in rows:
-        payer = shown_payer(row.user_id, row.display_name, row.username, row.agreement_version)
+        payer = shown_name(
+            row.user_id,
+            row.yosan_username,
+            row.display_name,
+            row.username,
+            row.agreement_version,
+        )
         lines.append(
             IncomeLine(
                 approved_at=row.decided_at,  # the approval: switching on doesn't change it
                 code=None if is_code_live(RequestState(row.state)) else row.code,
                 tag=payer.tag,
-                username=payer.username,
+                yosan_username=payer.yosan_username,
                 display_name=payer.display_name,
+                telegram_username=payer.telegram_username,
                 plan=PlanName(row.plan),
                 months=row.months,
                 amount_minor=row.amount_minor,
@@ -117,8 +127,9 @@ async def _lines_of_deleted(connection: AsyncConnection) -> list[IncomeLine]:
             approved_at=row.approved_at,
             code=row.code,
             tag=None,
-            username=row.username,
+            yosan_username=row.username,
             display_name=row.display_name,
+            telegram_username=None,
             plan=PlanName(row.plan),
             months=row.months,
             amount_minor=row.amount_minor,
@@ -159,8 +170,9 @@ def _cells(line: IncomeLine) -> tuple[object, ...]:
         admins_day(line.approved_at),
         line.code or "",
         line.tag or "",
-        safe_for_spreadsheets(line.username or ""),
+        safe_for_spreadsheets(line.yosan_username or ""),
         safe_for_spreadsheets(line.display_name or ""),
+        safe_for_spreadsheets(line.telegram_username or ""),
         line.plan.value,
         line.months,
         line.amount_minor,

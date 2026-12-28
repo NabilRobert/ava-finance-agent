@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ava.agreement import NAMES_SHOWN_FROM_VERSION
+from ava.agreement import NAMES_SHOWN_FROM_VERSION, USERNAMES_SHOWN_FROM_VERSION
 from ava.deletion.owners import delete_owner_now
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
@@ -27,6 +27,7 @@ from ...support.payments import (
     STARTS_ON,
     add_payer,
     add_telegram,
+    add_yosan_username,
     admin_headers,
     approved,
     paying_ava,
@@ -82,7 +83,8 @@ async def test_only_money_that_stayed_counts(databases: Databases) -> None:
 
 async def test_the_file_has_one_line_per_payment(databases: Databases) -> None:
     payer = await add_payer(databases)
-    await add_telegram(databases, payer.user_id, "=Contoh Orang", NAMES_SHOWN_FROM_VERSION)
+    await add_telegram(databases, payer.user_id, "=Contoh Orang", USERNAMES_SHOWN_FROM_VERSION)
+    await add_yosan_username(databases, payer.user_id, "contoh.yosan")
     await approved(databases, payer, MARCH, months=3)
     # Approved, not yet switched on: the code still works, so its cell is empty (bug 183).
     async with paying_ava(databases) as client:
@@ -91,8 +93,9 @@ async def test_the_file_has_one_line_per_payment(databases: Databases) -> None:
                 "approved_on": "2027-03-10",
                 "code": "",
                 "tag": payer.user_id.hex[:6],
-                "username": "'=contoh_orang",
+                "yosan_username": "contoh.yosan",
                 "name": "'=Contoh Orang",
+                "telegram_username": "'=contoh_orang",
                 "plan": "pribadi",
                 "months": "3",
                 "amount": "120000",
@@ -106,10 +109,12 @@ async def test_the_file_has_one_line_per_payment(databases: Databases) -> None:
 async def test_a_name_the_admin_may_not_see_stays_out_of_the_file(databases: Databases) -> None:
     payer = await add_payer(databases)
     await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN_FROM_VERSION - 1)
+    await add_yosan_username(databases, payer.user_id, "contoh.yosan")
     await approved(databases, payer, MARCH)
     async with paying_ava(databases) as client:
         [line] = await _file(client)
-    assert (line["tag"], line["username"], line["name"]) == (payer.user_id.hex[:6], "", "")
+    assert line["tag"] == payer.user_id.hex[:6]
+    assert (line["yosan_username"], line["name"], line["telegram_username"]) == ("", "", "")
 
 
 @pytest.mark.parametrize("path", PATHS)
