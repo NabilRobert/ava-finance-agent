@@ -4,8 +4,8 @@ GET  /v1/people/{user_id}/bell         the newest items and how many are unread
 POST /v1/people/{user_id}/bell/seen    the panel was opened: marks read what it showed
 
 Both 404 while plans are off on the person's day, as the bell is part of the subscription's
-launch and the web shows none until then. Only for reading the bell, so a frozen person can
-look and clear it (D102).
+launch and the web shows none until then. A frozen person can still read the bell and clear
+it (D102): marking read keeps nothing new, like a setting, so `seen` is a correction.
 """
 
 import uuid
@@ -97,7 +97,7 @@ async def seen(
 ) -> Response:
     async with state_of(request).engine.begin() as connection:
         await require_plans_on(request, connection, user_id)
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "correct")
         if refusal is not None:
             return refusal
         await mark_seen(connection, user_id, body.up_to, datetime.now(UTC))
