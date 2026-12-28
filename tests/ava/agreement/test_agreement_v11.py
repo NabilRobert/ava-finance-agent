@@ -45,6 +45,7 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "Pembayaran tidak diterima lewat Telegram.",
         "tidak diperpanjang otomatis",
         "bulan penuh yang belum terpakai dikembalikan",
+        "Berikan nomor itu langsung kepada pengelola, bukan lewat Yosan.",
         "**Username Yosan Anda**",
         "dihapus satu tahun setelah pembayarannya diputuskan",
         "kabar tentang pembayaran Anda, dan pengingat sebelum dan saat paket Anda berakhir",
@@ -58,6 +59,7 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "Payment isn't accepted through Telegram.",
         "doesn't renew by itself",
         "the full months you haven't used are returned",
+        "Give that number to the operator directly, not through Yosan.",
         "**Your Yosan username**",
         "deleted one year after the payment is decided",
         "news about your payment, and reminders before and when your plan ends",
@@ -71,6 +73,7 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "Telegram ではお支払いを受け付けません。",
         "自動では更新されません",
         "まだ使っていない丸1か月単位の分を返金します",
+        "口座番号は Yosan に入力せず、運営者に直接伝えてください。",
         "**Yosan のユーザー名**",
         "お支払いの可否が決まってから1年後に削除されます",
         "お支払いについてのお知らせ、プランが終わる前と終わるときのお知らせ",
@@ -116,7 +119,15 @@ MONTHS: dict[Language, tuple[str, ...]] = {
         "December",
     ),
 }
-WHATS_NEW = Path(__file__).parents[3] / "web" / "src" / "lib" / "whatsNew.ts"
+# How soon money is returned (D146): v11's sentence in each language, and the web's one number.
+RETURN_TIME: dict[Language, re.Pattern[str]] = {
+    "id": re.compile(r"Uang dikembalikan paling lambat (\d+) hari kerja setelah pengelola"),
+    "en": re.compile(r"The money is returned within (\d+) working days of the operator"),
+    "ja": re.compile(r"口座番号を受け取ってから(\d+)営業日以内に行います"),
+}
+WEB_RETURN_TIME = re.compile(r"RETURN_WORKING_DAYS = (\d+)")
+WEB_LIB = Path(__file__).parents[3] / "web" / "src" / "lib"
+WHATS_NEW = WEB_LIB / "whatsNew.ts"
 FIRST_RELEASE_ID = re.compile(r"RELEASES: Release\[\] = \[\s*\{\s*id: '(\d{4}-\d{2}-\d{2})")
 
 
@@ -145,6 +156,17 @@ def test_v11s_date_is_the_same_in_every_language_and_in_whats_new() -> None:
     assert release is not None, "web/src/lib/whatsNew.ts: no newest release id found"
     dates = {language: _effective_date(language) for language in LANGUAGES}
     assert dates == dict.fromkeys(LANGUAGES, date.fromisoformat(release.group(1)))
+
+
+def test_the_return_time_is_the_same_in_every_language_and_on_the_paket_page() -> None:
+    on_the_web = WEB_RETURN_TIME.search((WEB_LIB / "plan.ts").read_text())
+    assert on_the_web is not None, "web/src/lib/plan.ts: RETURN_WORKING_DAYS not found"
+    promised: list[str] = []
+    for language in LANGUAGES:
+        found = RETURN_TIME[language].search(_flat(_text(PUBLISHED, language)))
+        assert found is not None, f"v11.{language}.md: the return time not found"
+        promised.append(found.group(1))
+    assert promised == [on_the_web.group(1)] * len(LANGUAGES)
 
 
 def test_the_published_version_is_11_and_asks_everyone_again() -> None:

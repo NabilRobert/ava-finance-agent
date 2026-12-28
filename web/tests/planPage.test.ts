@@ -33,6 +33,12 @@ afterEach(() => {
 })
 
 describe('the Paket page', () => {
+  it('says how soon an extra payment is sent back, and who gets the account number', async () => {
+    const page = await pageWith(GRATIS, viewWith(null))
+    expect(page.text()).toContain('sent within 7 working days')
+    expect(page.text()).toContain('from you directly and not through Yosan')
+  })
+
   it('says until when the free month runs and that paying now adds after it', async () => {
     const page = await pageWith(summaryWith(planToday('free_month', '2027-02-03')), viewWith(null))
     expect(page.get('[data-test=plan-note]').text()).toContain('runs until 3 Feb 2027')
