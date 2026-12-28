@@ -1,4 +1,4 @@
-""""username citra" in either chat (D144): the one word that sets a Yosan username, read by
+""" "username citra" in either chat (D144): the one word that sets a Yosan username, read by
 code, never by a model. The same word in every language, and on Telegram "/username citra"
 too. Only this word sets one, so "kopi 25rb", "bantuan" or a plan's code is never taken as
 the answer to "choose a username".
