@@ -6,6 +6,7 @@ The model settings also answer to the shorter names Arthur's .env uses
 
 import base64
 import hashlib
+from datetime import date
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -62,6 +63,11 @@ class AvaSettings(BaseSettings):
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
     # Spent as a daily slice: what's left of the month over the days left (D65, budget.py).
     monthly_budget_usd: float = 10.0
+    # The day plans start (D129). Unset, or a day still to come: no plan and no plan limit
+    # for anyone, exactly as before plans. So the code can be deployed before launch.
+    plans_start_on: date | None = Field(
+        default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
+    )
     # The share of answers a model judges after they're sent (D33), under the same cap.
     judge_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0)
     # Where Ava's own loop reaches its tools: mcp-gateway's Ava route, with Ava's

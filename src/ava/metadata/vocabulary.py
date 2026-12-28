@@ -106,6 +106,9 @@ class RefusalReason(StrEnum):
     # The model provider refused for spend or credit (D115): not the person's doing, so it
     # doesn't count against their questions for today.
     PROVIDER_LIMIT = "provider_limit"
+    # The person's plan's AI questions or receipts for the day or month are used (D129).
+    QUESTION_LIMIT = "question_limit"
+    RECEIPT_LIMIT = "receipt_limit"
 
 
 class StepKind(StrEnum):
