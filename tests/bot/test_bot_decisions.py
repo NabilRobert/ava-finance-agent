@@ -7,18 +7,20 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import InlineKeyboardMarkup
 from sqlalchemy import select
 
 from ava.content.tables import businesses, memberships, pending_deletions, users
 from ava.deletion.owners import BLOCK_GRACE
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.people.businesses import create_business, create_invite
+from ava.people.businesses import Joiner, create_business, create_invite, join_business
 from bot import replies
 from bot.decision_lines import EN
 from bot.decisions import full_id, short_id
 
 from ..conftest import Databases
+from ..support.ava_client import add_person
 from ..support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
 from ..support.fake_telegram import Person, last_buttons, texts_to
 
@@ -116,6 +118,29 @@ async def test_someone_other_than_the_owner_cannot_let_a_joiner_in(talk: Convers
     await joiner.tap(let_in)  # the joiner taps the owner's button data themselves
     assert await _joiner_status(talk) == "pending"
     assert EN.let_in_done not in texts_to(talk.session, JOINER_ID)
+
+
+async def test_a_waiting_joiner_cannot_be_let_in_once_joining_is_closed(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """They asked before the start day was set; the owner taps Let in after (bug 180, D131).
+    The owner hears why, and the buttons stay so they can still decline."""
+    async with talk_to_bot(databases, tmp_path, is_paying=True) as talk:
+        await talk.agree_and_set_up()
+        owner_id = await talk.user_id()
+        business_id = await _new_business(talk.databases, owner_id)
+        await talk.admin.tap(f"biz:{short_id(str(business_id))}:1")
+        joiner_id = await add_person(databases.app)
+        now = datetime.now(UTC)
+        async with databases.app.begin() as connection:  # as the join was before the start
+            token = await create_invite(connection, owner_id, business_id, now)
+            assert token is not None
+            await join_business(connection, Joiner(joiner_id, "Sari", None), token, now)
+        let_in = f"joiner:{short_id(str(business_id))}:{short_id(str(joiner_id))}:1"
+        await talk.person.tap(let_in)
+        toasts = [sent.text for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
+        assert toasts[-1] == EN.joining_closed
+        assert EN.let_in_done not in talk.seen()
 
 
 def _admin_buttons(talk: Conversation) -> list[str]:

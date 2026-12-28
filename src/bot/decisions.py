@@ -26,6 +26,7 @@ from ava_client import Person
 from ava_client.people import JoinJson
 from bot import replies
 from bot.decision_lines import decision_lines_for, decision_lines_in
+from bot.limit_lines import refusal_of
 from bot.people import BotContext, known_user
 
 FORBIDDEN = 403
@@ -184,6 +185,9 @@ async def on_joiner(
     body = {"approve": callback_data.approve, "user_id": owner_id}
     path = f"/v1/businesses/{business}/members/{member}"
     answer = await context.client.call("POST", path, body=body)
+    if refusal_of(answer).get("reason") == "invites_off":
+        await callback.answer(lines.joining_closed)  # the buttons stay, to decline (D131)
+        return
     if answer.status_code == FORBIDDEN:
         await callback.answer(lines.not_owner)
         return

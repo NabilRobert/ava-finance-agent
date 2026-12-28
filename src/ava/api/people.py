@@ -233,6 +233,11 @@ async def decide_joiner(
         refusal = await _owner_may_decide(connection, body.user_id, business_id, caller_key)
         if refusal is not None:
             return refusal
+        # A request that came in before plans started can't be let in after (bug 180, D131);
+        # a "no" still goes through, so the owner can clear it.
+        starts_on = state.services.plans_start_on
+        if body.approve and await is_newer_business(connection, business_id, starts_on):
+            return refused_read(RefusedError(RefusalReason.INVITES_OFF))
         return _decided(await decide_member(connection, business_id, member_id, body.approve))
 
 

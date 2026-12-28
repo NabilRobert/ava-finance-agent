@@ -22,6 +22,7 @@ class DecisionLines:
     turned_down_done: str  # under the notice once declined
     already_decided: str  # a second tap, or someone else decided first
     not_owner: str  # someone who no longer owns the business tapped
+    joining_closed: str  # a business made since plans started can't let anyone in (D131)
 
 
 EN = DecisionLines(
@@ -32,6 +33,7 @@ EN = DecisionLines(
     turned_down_done="Declined.",
     already_decided="That request was already decided.",
     not_owner="Only the business's owner can decide that.",
+    joining_closed="This business can't take new people yet. You can still decline.",
 )
 
 ID = DecisionLines(
@@ -42,6 +44,7 @@ ID = DecisionLines(
     turned_down_done="Ditolak.",
     already_decided="Permintaan itu sudah diputuskan.",
     not_owner="Hanya pemilik usaha yang bisa memutuskan itu.",
+    joining_closed="Usaha ini belum bisa menerima anggota baru. Kamu tetap bisa menolak.",
 )
 
 JA = DecisionLines(
@@ -52,6 +55,7 @@ JA = DecisionLines(
     turned_down_done="却下しました。",
     already_decided="その申し込みはすでに決定済みです。",
     not_owner="事業のオーナーだけが決められます。",
+    joining_closed="この事業はまだ新しいメンバーを受け付けていません。却下はできます。",
 )
 
 DECISION_LINES = {"en": EN, "id": ID, "ja": JA}

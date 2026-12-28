@@ -98,3 +98,36 @@ async def test_the_business_list_says_a_newer_business_cannot_invite(
 ) -> None:
     assert await _invites_open(databases, STARTED) is False
     assert await _invites_open(databases, None) is True
+
+
+async def _decide_a_request_made_while_plans_were_off(
+    databases: Databases, approve: bool
+) -> httpx.Response:
+    """Someone asked to join before the start day was set; the owner decides after (bug 180)."""
+    owner, joiner = await add_person(databases.app), await add_person(databases.app)
+    plans_off = replace(services_with(failing_model()), plans_start_on=None)
+    async with ava_client(databases.app, plans_off) as client:
+        body = {"user_id": str(owner), "name": "Warung Test"}
+        made = await client.post("/v1/businesses", json=body, headers=admin_headers())
+        business_id = made.json()["business_id"]
+        path = f"/v1/businesses/{business_id}/invites"
+        link = await client.post(path, json={"user_id": str(owner)}, headers=headers())
+        asked = {"user_id": str(joiner), "token": link.json()["token"], "display_name": "Sari"}
+        await client.post("/v1/businesses/join", json=asked, headers=headers())
+    plans_on = replace(plans_off, plans_start_on=STARTED)
+    decision = {"user_id": str(owner), "approve": approve}
+    async with ava_client(databases.app, plans_on) as client:
+        path = f"/v1/businesses/{business_id}/members/{joiner}"
+        return await client.post(path, json=decision, headers=headers())
+
+
+async def test_a_waiting_joiner_cannot_be_let_in_once_joining_is_closed(
+    databases: Databases,
+) -> None:
+    refused = await _decide_a_request_made_while_plans_were_off(databases, approve=True)
+    assert (refused.status_code, refused.json()["reason"]) == (403, "invites_off")
+
+
+async def test_the_owner_can_still_turn_a_waiting_joiner_down(databases: Databases) -> None:
+    declined = await _decide_a_request_made_while_plans_were_off(databases, approve=False)
+    assert declined.status_code == 200

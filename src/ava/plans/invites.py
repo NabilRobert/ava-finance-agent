@@ -2,7 +2,8 @@
 
 A business made since plans started can't invite anyone: no new link, and a link made
 before can't be used to join either (a link made on the start day, before the setting
-was typed in, would otherwise still let people in). The business list says which are
+was typed in, would otherwise still let people in). A joiner already waiting can be turned
+down but not let in (api/people.py: decide_joiner, bug 180). The business list says which are
 open, so the web hides the invite button instead of letting it be refused. Whether a
 business is "made since" comes from admission.is_newer_business, the same check the
 limits use.

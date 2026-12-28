@@ -5500,8 +5500,9 @@ table, `src/ava/plans/catalog.py`, which the API, the pages and the chats read.
 ## D131: no invites in a business made after the start (settled 2026-12-28)
 
 While Usaha is hidden, a business made since plans started can't invite people
-(`invites_off`, 403). That holds where a link is made and where one is used, since a link
-made on the start day before the setting was typed in would still let people in. The
+(`invites_off`, 403). That holds where a link is made, where one is used, and where the
+owner lets a waiting joiner in, since a link or a request from the start day, before the
+setting was typed in, would still let people in (bug 180). The owner can still decline. The
 business list says `invites_open`, so the web hides the button instead of letting it be
 refused. One made before keeps its members, its invites and its old limits, and use there
 counts toward nobody's plan. In a newer business the asker's own plan applies. Deleting a
