@@ -42,6 +42,7 @@ from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.plain_answer import answer_plainly
 from ava.ask.provider_alert import ProviderLimitAlert
+from ava.ask.quick_questions import asked_as_typed
 from ava.ask.record import AnswerEvent, conclude, failed_event, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
@@ -164,11 +165,12 @@ async def _look_up_or_line_up(
     admission = question.admission
     today = await owner_today(connection, admission.user_id)
     deps.today = today
-    deps.language = await question_language(connection, admission.user_id, question.text)
     earlier = await question.recall(connection) if question.recall else ()
+    asked = await asked_as_typed(connection, admission.user_id, question.text, earlier)
+    deps.language = await question_language(connection, admission.user_id, asked)
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
-    routed = route_question(question.text, bool(earlier), own_ids)
+    routed = route_question(asked, bool(earlier), own_ids)
     # Small talk costs nothing, so it is answered past the day's limit and isn't counted
     # (D112). Every other question counts, fixed refusals too: they are still judged.
     if routed.route not in SMALL_TALK_ROUTES:
@@ -177,7 +179,7 @@ async def _look_up_or_line_up(
     fixed = fixed_line(routed, deps.language, deps.context, current_channel())
     if fixed is None and routed.route == Route.AGENT:
         # D125: a money question code knows every word of is answered by code, no model.
-        fixed = await answer_plainly(deps, question.text, bool(earlier))
+        fixed = await answer_plainly(deps, asked, bool(earlier))
         if fixed is not None:
             routed = Routed(Route.PLAIN_QUESTION)
     if fixed is not None:

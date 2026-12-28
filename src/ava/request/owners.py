@@ -25,6 +25,11 @@ async def question_language(connection: AsyncConnection, user_id: uuid.UUID, que
     ("aset saya?"); English only when neither is known."""
     if found := detected_language(question):
         return found
+    return await saved_language(connection, user_id)
+
+
+async def saved_language(connection: AsyncConnection, user_id: uuid.UUID) -> str:
+    """The person's own language; English when it isn't one Yosan answers in."""
     saved = await connection.scalar(select(users.c.language).where(users.c.user_id == user_id))
     if saved in MESSAGE_LANGUAGE_CODES:
         return str(saved)

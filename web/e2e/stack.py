@@ -5,8 +5,9 @@ One process, all on 127.0.0.1, for one Playwright worker:
 - Ava in-process with FakeEmailSender and the scripted model, built by the same harness the
   pytest web tests use (tests/support/web_harness.py: ava_http). No production entry point
   (`ava serve`, the compose files) can reach the fake sender: it is passed in only here;
-- the web back end serving the built page (web/dist), with EMAIL_SIGNIN_ON, WEB_SIGNUP_ON
-  and REPORTS_ON on and the Turnstile check faked, so CI calls no Cloudflare;
+- the web back end serving the built page (web/dist), with EMAIL_SIGNIN_ON and REPORTS_ON on,
+  WEB_SIGNUP_ON on unless `E2E_WEB_SIGNUP=off` (as live, bug 162), and the Turnstile check
+  faked, so CI calls no Cloudflare;
 - the outbox (outbox.py) on a port of its own: the codes the fake sender kept, and the bot's
   side of Telegram. The app itself gains no route.
 
@@ -18,6 +19,7 @@ the worker fixture (support/fixtures.ts) waits for. Run from the repo root:
 
 import asyncio
 import json
+import os
 import signal
 import socket
 import sys
@@ -51,6 +53,8 @@ STATIC_DIR = REPO_ROOT / "web" / "dist"  # `vite build` writes it; `npm run e2e`
 # Cloudflare's published always-pass site key, so the page draws its (stubbed) widget.
 TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA"
 READY = "E2E READY"
+# The journeys' stack has web sign-up on; the sign-in fit spec asks for it off, as live.
+IS_WEB_SIGNUP_ON = os.environ.get("E2E_WEB_SIGNUP", "on") != "off"
 
 
 def free_port() -> int:
@@ -86,7 +90,7 @@ async def databases_for(name: str) -> AsyncGenerator[Databases]:
 def web_app_on(ava: Bot) -> FastAPI:
     """The web back end as on the server, but its bot messages are printed, not sent."""
     settings = web_settings(
-        is_email_signin_on=True, is_web_signup_on=True, is_reports_on=True
+        is_email_signin_on=True, is_web_signup_on=IS_WEB_SIGNUP_ON, is_reports_on=True
     ).model_copy(
         update={
             "static_dir": STATIC_DIR,
@@ -167,7 +171,7 @@ async def main() -> None:
                 databases,
                 Path(files_dir),
                 email_sender=sender,
-                is_web_signup_on=True,
+                is_web_signup_on=IS_WEB_SIGNUP_ON,
                 is_reports_on=True,
                 whatsapp_number=WHATSAPP_NUMBER,
             ) as http,

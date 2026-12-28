@@ -33,7 +33,8 @@ flowchart LR
    `GET /api/whatsapp/chat` (`src/web/routes/whatsapp.py: read_chat`, cached 5 minutes).
    `web/src/lib/whatsapp.ts: useWhatsAppLinks` reads it and adds the page's greeting
    (`withTypedText`) for `components/signin/ChatOnWhatsApp.vue`, on the sign-in page's
-   first screen and the public About. Account's row shows Open chat once connected; the
+   first screen (above Telegram, as most people new to Yosan come from WhatsApp; how to
+   start folds open under the button, `whatsapp.chat.steps`) and the public About. Account's row shows Open chat once connected; the
    bot's /help and /web carry the link (`whatsapp_connect.py: whatsapp_too`). To change the
    greeting, edit `whatsapp.chat.greeting` in `web/src/i18n/{id,en,ja}/whatsapp.ts`.
    **Disconnecting and changing number** (D118). Account's row disconnects it

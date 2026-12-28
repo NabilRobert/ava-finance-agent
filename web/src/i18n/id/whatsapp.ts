@@ -41,6 +41,14 @@ export default {
     chat: {
       button: 'Chat di WhatsApp',
       note: 'Baru di Yosan? Sapa Yosan di WhatsApp dan daftar di chat. Sudah punya akun? Kirim “web” untuk tautan masuk.',
+      // the sign-in page folds these steps under the button instead of the note; the last one
+      // is the word the chat asks for (src/ava/parsing/typed_words.py)
+      howToStart: 'Baru di Yosan? Cara mulai',
+      steps: {
+        open: 'Ketuk {button}. Pesannya sudah terketik.',
+        send: 'Tekan Kirim',
+        agree: 'Baca ringkasannya, lalu balas SETUJU',
+      },
       getLink: 'Minta tautan di WhatsApp',
       greeting: 'Halo Yosan',
     },

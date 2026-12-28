@@ -1,7 +1,8 @@
 // Starts e2e/stack.py for one Playwright worker and waits for its `E2E READY {...}` line,
 // which carries the web's and the outbox's addresses. Each worker gets its own stack and
 // database, so workers never share a server. Stopping sends SIGTERM, on which the stack
-// drops its database (stack.py: serve).
+// drops its database (stack.py: serve). `isWebSignUpOn: false` starts it with web sign-up
+// off, as live, where the first screen is Sign in with "Chat on WhatsApp" (bug 162).
 import { spawn, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -51,10 +52,11 @@ function stopped(child: ChildProcess): Promise<void> {
   })
 }
 
-export async function startStack(): Promise<RunningStack> {
+export async function startStack(isWebSignUpOn: boolean): Promise<RunningStack> {
   const child = spawn('uv', ['run', '--frozen', 'python', '-u', 'web/e2e/stack.py'], {
     cwd: REPO_ROOT,
-    env: { ...process.env, PYTHONPATH: REPO_ROOT }, // the stack reuses tests/support
+    // the stack reuses tests/support
+    env: { ...process.env, PYTHONPATH: REPO_ROOT, E2E_WEB_SIGNUP: isWebSignUpOn ? 'on' : 'off' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const log: string[] = []

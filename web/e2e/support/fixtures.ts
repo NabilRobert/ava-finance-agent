@@ -2,7 +2,8 @@
 // with the third-party scripts stood in (thirdParty.ts), and `yosan`, the stack's outbox
 // and bot side (outbox.py) that a journey uses to play the person's inbox and Telegram.
 // Every journey makes its own people (`newPerson`), so journeys sharing a worker's database
-// never see each other's accounts.
+// never see each other's accounts. A spec may `test.use({ isWebSignUpOn: false })` for a
+// stack as live; Playwright gives it a worker, and so a stack, of its own.
 import { test as base, expect, type Page } from '@playwright/test'
 import { LATEST } from '../../src/lib/whatsNew'
 import { startStack, type StackUrls } from './stack'
@@ -98,12 +99,11 @@ function yosanOn(stack: StackUrls): Yosan {
   }
 }
 
-export const test = base.extend<{ yosan: Yosan }, { stack: StackUrls }>({
+export const test = base.extend<{ yosan: Yosan }, { stack: StackUrls; isWebSignUpOn: boolean }>({
+  isWebSignUpOn: [true, { scope: 'worker', option: true }],
   stack: [
-    // Playwright reads a fixture's arguments by name, so this one destructures nothing.
-    // eslint-disable-next-line no-empty-pattern
-    async ({}, use) => {
-      const running = await startStack()
+    async ({ isWebSignUpOn }, use) => {
+      const running = await startStack(isWebSignUpOn)
       await use(running.urls)
       await running.stop()
     },

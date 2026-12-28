@@ -23,9 +23,10 @@ from dataclasses import dataclass
 from typing import Final
 
 from ava.ask.grounding import ungrounded_warning
-from ava.ask.quick_questions import QUICK_QUESTIONS, QuickKind
+from ava.ask.quick_questions import QUICK_QUESTIONS
 from ava.ask.router import is_small_talk
 from ava.languages import MESSAGE_LANGUAGE_CODES, detected_language
+from ava.parsing.typed_words import QuickKind
 from bot.answers import refusal_line
 from bot.formatting import answer_text
 from whatsapp.context import CHANNEL, ChatContext, Voice

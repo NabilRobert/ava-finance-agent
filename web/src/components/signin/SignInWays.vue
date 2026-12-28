@@ -1,21 +1,28 @@
 <script setup lang="ts">
 // The sign-in form, in one of its two ways (boards SignIn, DesktopSignIn, SignInPassword).
-// Sign in: the email form leads (D74, with the password way), Telegram follows as the quiet
-// way, and the chat's /web steps fold behind "Already chat with Yosan?", so the page fits the
-// screen with no scroll; with email off, Telegram is the only way in and the steps stay open.
+// Sign in: the email form leads (D74, with the password way), then the quiet ways: "Chat on
+// WhatsApp" while Yosan has a number, then Telegram, with the chat's /web steps folded behind
+// "Already chat with Yosan?" right under it, so the page fits the screen with no scroll. With
+// email off, Telegram is the only way in and the steps stay open.
+// WhatsApp comes before Telegram because most people new to Yosan come from WhatsApp; with no
+// number the screen is as it was. Only Sign in as the first screen offers it: with the choice
+// on, the choice (SignInChoice) does. Offered, it makes room (WelcomeLayout's `needsRoom`), a
+// mid screen drops the "or" line, and how to start is one folded line, with "Get a link on
+// WhatsApp" in Telegram's fold for someone who has an account: the screen scrolled by up to
+// 153px on phones otherwise (bug 162).
 // Create an account (`isSignUp`, D94): the email form asks only for a code (there's no
 // password yet), and Telegram's login, which takes a new person to the agreement already.
-// It has no /web steps, which are for an account the bot already knows.
+// It has no /web steps, which are for an account the bot already knows. It has no WhatsApp
+// either: at 375x667 in ja, with Telegram's error showing, it would no longer fit.
 // With the choice on (`hasChoice`), a quiet row at the foot of the card switches to the other
-// way or goes back to the choice (SignInChoice); one row, not two, to keep the fit. SignIn
-// owns what outlives a way: the Telegram script, the code step and the way itself.
-// Without a choice, Sign in is the first screen, so it also offers "Chat on WhatsApp" for
-// someone new while Yosan has a WhatsApp number (with the choice, SignInChoice offers it).
-import { ArrowLeft, ChevronDown, MessageCircle, Send } from 'lucide-vue-next'
+// way or goes back to the choice; one row, not two, to keep the fit. SignIn owns what outlives
+// a way: the Telegram script, the code step and the way itself.
+import { ArrowLeft, MessageCircle, Send } from 'lucide-vue-next'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { handle } from '@/lib/person'
 import type { CodeSent } from '@/lib/emailSignin'
+import FoldToggle from '../ui/FoldToggle.vue'
 import StepList from '../ui/StepList.vue'
 import ChatOnWhatsApp from './ChatOnWhatsApp.vue'
 import EmailStart from './EmailStart.vue'
@@ -42,6 +49,7 @@ const emit = defineEmits<{
   back: []
 }>()
 const { t } = useI18n()
+const isWhatsAppOffered = computed(() => Boolean(props.whatsappGreeting) && !props.hasChoice && !props.isSignUp)
 const isBotHelpOpen = ref(false) // "Already chat with Yosan?" unfolded, with email on
 const isBotHelpShown = computed(() => !props.emailSiteKey || isBotHelpOpen.value)
 // Shown and hidden, never removed, so the toggle's aria-controls always names it.
@@ -73,7 +81,7 @@ const otherWay = computed(() =>
 <template>
   <!-- After the choice, which showed the headline and the demo, a way is compact like the code
        step: its name moves up, and the room pays for the switch row (measured, 360x640 to 1920x1080). -->
-  <WelcomeLayout :kicker="$t(words.kicker)" :head="$t(words.head)" :compact="hasChoice">
+  <WelcomeLayout :kicker="$t(words.kicker)" :head="$t(words.head)" :compact="hasChoice" :needs-room="isWhatsAppOffered">
     <div class="flex flex-col gap-[22px] mid:gap-3.5 short:gap-2.5">
       <template v-if="emailSiteKey">
         <EmailStart
@@ -83,11 +91,19 @@ const otherWay = computed(() =>
           @code-sent="(email, sent, isReset) => emit('code-sent', email, sent, isReset)"
           @signed-in="emit('signed-in')"
         />
-        <!-- a short screen drops the "or" line: Telegram's own button still follows the form -->
-        <div class="flex items-center gap-3 text-sm text-muted short:hidden" data-test="or-line">
+        <!-- a short screen drops the "or" line, and so does a mid one with WhatsApp offered (bug
+             162): the quiet buttons still follow the form -->
+        <div
+          class="flex items-center gap-3 text-sm text-muted short:hidden"
+          :class="{ 'mid:hidden': isWhatsAppOffered }"
+          data-test="or-line"
+        >
           <span class="h-px flex-1 bg-line" />{{ $t('email.start.or') }}<span class="h-px flex-1 bg-line" />
         </div>
       </template>
+      <!-- WhatsApp comes first: most people new to Yosan come from it. Both stay quiet beside
+           the email form, so the order does the work; how to start folds under its own button. -->
+      <ChatOnWhatsApp v-if="isWhatsAppOffered && whatsappGreeting" :link="whatsappGreeting" has-steps />
       <button
         class="btn"
         :class="emailSiteKey ? 'btn-quiet' : 'btn-primary'"
@@ -99,22 +115,13 @@ const otherWay = computed(() =>
       </button>
       <p v-if="!botId" class="m-0 text-sm text-muted">{{ $t('signin.notSetUp') }}</p>
       <template v-if="!isSignUp">
-        <button
+        <FoldToggle
           v-if="emailSiteKey"
-          type="button"
-          class="flex w-fit items-center gap-1.5 text-[15px] font-bold"
-          :aria-expanded="isBotHelpOpen"
-          :aria-controls="botHelpId"
+          v-model="isBotHelpOpen"
+          :label="$t('email.start.alreadyBot')"
+          :controls="botHelpId"
           data-test="bot-help"
-          @click="isBotHelpOpen = !isBotHelpOpen"
-        >
-          {{ $t('email.start.alreadyBot') }}
-          <ChevronDown
-            class="size-4 transition-transform motion-reduce:transition-none"
-            :class="{ 'rotate-180': isBotHelpOpen }"
-            aria-hidden="true"
-          />
-        </button>
+        />
         <div v-else class="flex items-center gap-3 text-sm text-muted">
           <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
         </div>
@@ -129,9 +136,10 @@ const otherWay = computed(() =>
           >
             {{ $t('signin.openBot', { bot }) }}
           </a>
-          <!-- without the choice, "Chat on WhatsApp" below already says to send "web" -->
+          <!-- the chat's own "web", for someone who has an account: the steps under "Chat on
+               WhatsApp" are for someone new -->
           <a
-            v-if="whatsappSignIn && hasChoice"
+            v-if="whatsappSignIn"
             :href="whatsappSignIn"
             class="btn btn-quiet no-underline"
             target="_blank"
@@ -146,8 +154,7 @@ const otherWay = computed(() =>
           }}</span>
         </div>
       </template>
-      <ChatOnWhatsApp v-if="whatsappGreeting && !hasChoice && !isSignUp" :link="whatsappGreeting" />
-      <GateNote v-if="problem" kind="link" :text="problem" />
+      <GateNote v-if="problem" kind="link" :text="problem" data-test="telegram-problem" />
       <div
         v-if="hasChoice"
         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px]"

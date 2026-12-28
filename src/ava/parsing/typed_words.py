@@ -51,6 +51,12 @@ BY_CATEGORY_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
     "en": ("by category",),
     "ja": ("カテゴリ別",),
 }
+type QuickKind = Literal["this_month", "left", "by_category"]
+QUICK_WORDS: Final[dict[QuickKind, dict[WordLanguage, tuple[str, ...]]]] = {
+    "this_month": THIS_MONTH_WORDS,
+    "left": LEFT_WORDS,
+    "by_category": BY_CATEGORY_WORDS,
+}
 # The assets word: the total on both chats, or the notice that switches assets on (D119).
 ASSETS_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
     "id": ("aset", "/aset"),
@@ -124,7 +130,18 @@ def is_assets_word(text: str) -> bool:
 
 
 def is_never_a_name(text: str) -> bool:
-    return normal_word(text) in NEVER_A_NAME
+    return normal_word(text) in NEVER_A_NAME or quick_word_of(text) is not None
+
+
+def quick_word_of(text: str) -> QuickKind | None:
+    """The quick question a message is only the word of, typed with a final ? or ？ or not
+    ("Bulan ini?"); None for anything else. A question mark asks it, so it is no other word
+    (bug hunt 161)."""
+    asked = normal_word(text).rstrip(QUESTION_MARKS).strip()
+    for kind, spellings in QUICK_WORDS.items():
+        if asked in _spellings(spellings):
+            return kind
+    return None
 
 
 def opens_a_question(text: str) -> bool:

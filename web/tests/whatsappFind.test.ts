@@ -74,6 +74,22 @@ describe('Chat on WhatsApp on the sign-in page', () => {
     expect([link.attributes('target'), link.attributes('rel')]).toEqual(['_blank', 'noopener noreferrer'])
   })
 
+  // Most people new to Yosan come from WhatsApp, so it comes first; Telegram's own /web steps
+  // stay right under Telegram.
+  it.each([
+    ['email on', 'site-key'],
+    ['email off', null],
+  ])('with %s, puts Chat on WhatsApp above Telegram, and Telegram above its steps', async (_, siteKey) => {
+    window.turnstile = { render: () => 'widget', reset: () => undefined, remove: () => undefined }
+    vi.mocked(api.getJson).mockResolvedValue(ON)
+    const page = await openSignIn(siteKey, false)
+    const order = page
+      .findAll('[data-test=chat-on-whatsapp], [data-test=telegram-sign-in], [data-test=bot-steps]')
+      .map((found) => found.attributes('data-test'))
+    expect(order).toEqual(['chat-on-whatsapp', 'telegram-sign-in', 'bot-steps'])
+    delete window.turnstile
+  })
+
   it('shows nothing of WhatsApp when its chat link cannot be read', async () => {
     vi.mocked(api.getJson).mockRejectedValue(new api.ApiError(502, 'Ava answered with an error page'))
     const page = await openSignIn(null, false)

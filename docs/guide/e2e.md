@@ -48,7 +48,9 @@ sequenceDiagram
    (`create_database`: `ops/db/roles.sql`, `ops/db/extensions.sql`, then Alembic to head,
    as `tests/conftest.py` makes the pytest one). It builds Ava with the pytest harness's
    `tests/support/web_harness.py: ava_http`, passing `FakeEmailSender` in, and the web back
-   end with `web_app_on`: the switches on (email sign-in, web sign-up, reports), the built
+   end with `web_app_on`: the switches on (email sign-in, web sign-up, reports; web sign-up
+   off with `E2E_WEB_SIGNUP=off`, which a spec asks for with `test.use({ isWebSignUpOn:
+   false })` in `support/fixtures.ts`, and gets a worker and a stack of its own), the built
    page from `web/dist`, the Turnstile check faked. The fake sender is passed in only here;
    no production entry point can reach it. `serve` puts each app on a free port on
    127.0.0.1, and SIGTERM stops both and drops the database.
@@ -125,6 +127,17 @@ size at every text size. Run just it with
 **What it doesn't see:** text spilling out of a box up or down (a label that wraps inside a
 fixed-height button), and the walk is in English only.
 
+## The sign-in fit journey
+
+`web/e2e/specs/signInFit.spec.ts` checks the sign-in page's first screen as live: web sign-up
+off and a WhatsApp number, so it is Sign in with the email form, "Chat on WhatsApp" and
+Telegram. It measures the page's scroll (`scrollHeight` against the window's height) at the
+ten sizes `web/tests/signInFits.test.ts` lists, from 375x667 to 1440x900, in id, en and ja and
+every theme, and that the email form, WhatsApp and Telegram come in that order. With
+Telegram's error showing, on the three phone sizes, the way in and the error must be in view.
+The other journeys have sign-up on, so they open on the choice: this screen scrolled by up to
+153px on phones before any check saw it (bug 162).
+
 ## Where to change things
 
 - **Add a journey:** a new `web/e2e/specs/<topic>.spec.ts`, importing `test` and `expect`
@@ -133,6 +146,8 @@ fixed-height button), and the walk is in English only.
 - **Give the bot or the inbox a new move:** a route in `web/e2e/outbox.py` and a method
   on `Yosan` in `web/e2e/support/fixtures.ts`.
 - **Change a switch the journeys run with:** `web/e2e/stack.py: web_app_on` and `main`.
+- **Check the sign-in page at a new size:** add it to `SIZES` in
+  `web/e2e/specs/signInFit.spec.ts` and to the list in `web/tests/signInFits.test.ts`.
 - **Check a new page on a phone:** add its path to `PERSON_PAGES` or `ADMIN_PAGES` in
   `web/e2e/specs/phoneFit.spec.ts`; a public page to `PUBLIC_PAGES`. A new sheet or menu: a
   line in `web/e2e/specs/phoneFitSheets.spec.ts` that opens it.
