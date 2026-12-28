@@ -12,26 +12,20 @@ Ava does the work and the checks (src/ava/api/payments.py): while plans are off 
 Ava's own no-store, and the web never reads, keeps or logs them.
 """
 
-from typing import Annotated, Final, Literal
+from typing import Annotated, Final
 
 from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
 
+from ava.api.payments_models import SignUpBody
 from ava.entries.files import MAX_FILE_BYTES
 from ava_client import Upload
 from web.sessions import Change, Person
 from web.state import forwarded, web_state
 
 router = APIRouter()
-MAX_MONTHS: Final = 12  # as Ava's SignUpBody, which checks again
 # Ava's no-store reaches the browser, so neither it nor a proxy keeps the bank details.
 PASSED_HEADERS: Final = ("cache-control",)
-
-
-class SignUpChoice(BaseModel):
-    plan: Literal["pribadi"]  # Gratis is nothing to sign up for
-    months: int = Field(ge=1, le=MAX_MONTHS)
 
 
 def _request_path(user_id: str, rest: str = "") -> str:
@@ -67,8 +61,10 @@ async def my_request(request: Request, person: Person) -> JSONResponse:
 
 
 @router.post("/api/plan/request")
-async def sign_up(request: Request, person: Change, choice: SignUpChoice) -> JSONResponse:
-    return await _call(request, "POST", _request_path(person.user_id), choice.model_dump())
+async def sign_up(request: Request, person: Change, choice: SignUpBody) -> JSONResponse:
+    """Ava's own body, so the web takes only the lengths Ava sells (SIGN_UP_MONTHS)."""
+    body = choice.model_dump(mode="json")
+    return await _call(request, "POST", _request_path(person.user_id), body)
 
 
 @router.delete("/api/plan/request")

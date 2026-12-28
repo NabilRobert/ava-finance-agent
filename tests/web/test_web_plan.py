@@ -18,6 +18,7 @@ OK = 200
 CREATED = 201
 NOT_FOUND = 404
 PAYLOAD_TOO_LARGE = 413
+UNPROCESSABLE = 422
 
 
 async def test_signing_up_on_the_web_shows_where_to_pay_and_is_never_cached(
@@ -30,6 +31,17 @@ async def test_signing_up_on_the_web_shows_where_to_pay_and_is_never_cached(
     assert shown.json()["request"]["state"] == "waiting_payment"
     assert shown.json()["pay_to"]["number"] == FAKE_NUMBER
     assert "no-store" in shown.headers["cache-control"]
+
+
+async def test_the_web_takes_only_the_lengths_ava_sells_and_shows_them_all(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        two_months = await page.post("/api/plan/request", {"plan": "pribadi", "months": 2})
+        shown = await page.read()
+    assert two_months.status_code == UNPROCESSABLE
+    assert shown.json()["request"] is None  # nothing was opened
+    assert [choice["months"] for choice in shown.json()["choices"]] == [1, 3, 6, 12]
 
 
 async def test_paket_shows_the_signed_in_persons_own_plan_and_every_plan(
