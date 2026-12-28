@@ -1,0 +1,124 @@
+"""A person's plan, for the Paket page (D129).
+
+GET /v1/plan?user_id=   the plan today and until when, what is used and left, every plan,
+                        and the plan reminder for the pop-up (api/plan_reminders.py)
+
+While plans are off for the person (PLANS_START_ON unset, or after their today) the answer
+is 404, as for the other plan routes: the page isn't shown then. Counts are the person's own,
+across their businesses made since the start, as the limits count them.
+"""
+
+import uuid
+from datetime import UTC, date, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.api.plan_reminders import PlanReminderJson
+from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.plans.admission import next_month, question_counts, questions_back_on
+from ava.plans.allowance import allowance_today
+from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow, questions_a_day_after
+from ava.plans.plan_on import PlanReason, PlanToday, plan_on
+from ava.plans.reminder_reads import owed_web_reminder
+from ava.plans.usage import month_start, receipts_used
+from ava.request.gates import Admission
+
+router = APIRouter()
+
+
+class PlanLimitsJson(BaseModel):
+    ai_questions: int  # per question_window
+    question_window: QuestionWindow
+    ai_questions_per_day: int
+    # Once the month's are used, this many a day until the 1st (Pribadi's 3); 0 on Gratis.
+    ai_questions_a_day_after: int
+    receipts_per_month: int
+
+
+class PlanOfferJson(BaseModel):
+    """One plan, for the page's side-by-side."""
+
+    name: PlanName
+    price_minor: int  # a month, whole rupiah
+    currency: str
+    limits: PlanLimitsJson
+
+
+class UseJson(BaseModel):
+    used: int
+    left: int
+    back_on: date  # when the count starts again, in the person's own zone
+
+
+class PlanResponse(BaseModel):
+    plan: PlanName
+    reason: PlanReason  # paid, free_month, grace or gratis
+    ends_on: date | None  # the last day of Pribadi (or of its grace); None on Gratis
+    today: date  # the person's own day
+    questions: UseJson  # over the plan's window: today on Gratis, this month on Pribadi
+    # Today's: within the day's ceiling, or Pribadi's 3 a day once its 300 are used.
+    questions_today: UseJson
+    receipts: UseJson  # this month
+    plans: list[PlanOfferJson]
+    # The newest plan reminder not closed yet (D138), for the pop-up; None when none is.
+    reminder: PlanReminderJson | None
+
+
+def _offer(plan: Plan) -> PlanOfferJson:
+    limits = PlanLimitsJson(
+        ai_questions=plan.ai_questions,
+        question_window=plan.question_window,
+        ai_questions_per_day=plan.ai_questions_per_day,
+        ai_questions_a_day_after=questions_a_day_after(plan),
+        receipts_per_month=plan.receipts_per_month,
+    )
+    return PlanOfferJson(
+        name=plan.name, price_minor=plan.price_minor, currency=plan.currency, limits=limits
+    )
+
+
+def _use(used: int, limit: int, back_on: date) -> UseJson:
+    return UseJson(used=used, left=max(limit - used, 0), back_on=back_on)
+
+
+async def _plan_response(
+    connection: AsyncConnection, user_id: uuid.UUID, today: PlanToday, starts_on: date
+) -> PlanResponse:
+    plan = PLANS[today.plan]
+    counts = await question_counts(connection, user_id, today, starts_on)
+    allowed = allowance_today(plan, counts, today.today)
+    receipts = await receipts_used(connection, user_id, month_start(today), starts_on)
+    reminder = await owed_web_reminder(connection, user_id, datetime.now(UTC))
+    return PlanResponse(
+        plan=today.plan,
+        reason=today.reason,
+        ends_on=today.ends_on,
+        today=today.today,
+        questions=_use(counts.in_window, plan.ai_questions, questions_back_on(plan, today.today)),
+        questions_today=UseJson(
+            used=counts.today, left=allowed.left_today, back_on=allowed.back_on
+        ),
+        receipts=_use(receipts, plan.receipts_per_month, next_month(today.today)),
+        plans=[_offer(each) for each in PLANS.values()],
+        reminder=None if reminder is None else PlanReminderJson.of(reminder),
+    )
+
+
+@router.get("/v1/plan", response_model=PlanResponse)
+async def my_plan(
+    request: Request, user_id: Annotated[uuid.UUID, Query()], caller_key: CallerKey = None
+) -> PlanResponse | JSONResponse:
+    state = state_of(request)
+    starts_on = state.services.plans_start_on
+    async with state.engine.connect() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        if refusal is not None:
+            return refusal
+        today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)
+        if today is None or starts_on is None:
+            raise HTTPException(status_code=404, detail="plans have not started")
+        return await _plan_response(connection, user_id, today, starts_on)

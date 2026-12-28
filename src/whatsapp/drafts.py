@@ -21,6 +21,7 @@ from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
 from bot.holding_answers import is_owned_savings
+from bot.limit_lines import photo_refused_line, refusal_of
 from bot.waiting_photos import is_shown
 from whatsapp import name_wait, replaced_draft
 from whatsapp.chat_state import OpenDraft, Photo
@@ -207,24 +208,31 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
         return [as_whatsapp(layout.gone_card(entry, voice.bot))]
     if open_draft.photo is None:
         return [as_whatsapp(layout.saved_card(entry, False, voice.bot))]
-    is_attached = await _attach(context, user_id, entry, open_draft.photo)
+    attached = await _attach(context, user_id, entry, open_draft.photo)
+    is_attached = attached is not None and attached.is_success
     card = as_whatsapp(layout.saved_card(entry, is_attached, voice.bot))
     if is_attached:
         return [card]
-    return [card, voice.own.photo_not_attached.format(web=voice.word(Word.WEB))]
+    # The plan's photos for the month are used (D129): say when they're back, not "add it
+    # on the web", where it would be refused too.
+    refused = photo_refused_line(refusal_of(attached), voice.bot, voice.language)
+    return [card, refused or voice.own.photo_not_attached.format(web=voice.word(Word.WEB))]
 
 
-async def _attach(context: ChatContext, user_id: str, entry: JsonObject, photo: Photo) -> bool:
-    """Fetches the photo from WAHA and attaches it; False when either fails. The entry stays
-    saved either way: losing a record is worse than losing its photo."""
+async def _attach(
+    context: ChatContext, user_id: str, entry: JsonObject, photo: Photo
+) -> httpx.Response | None:
+    """Fetches the photo from WAHA and attaches it; Yosan's answer, or None when the photo
+    couldn't be fetched or sent. The entry stays saved either way: losing a record is worse
+    than losing its photo."""
     try:
         media = await context.gateway.download_media(photo.chat_id, photo.message_id)
         upload = Upload(media.content, content_type=media.content_type)
         response = await context.client.attach(user_id, entry, upload)
     except (MediaUnavailableError, httpx.HTTPError) as error:
         log.warning("whatsapp_photo_failed error_type=%s", type(error).__name__)
-        return False
-    return response.is_success
+        return None
+    return response
 
 
 async def drop(context: ChatContext, user_id: str, voice: Voice, key: str) -> list[str]:

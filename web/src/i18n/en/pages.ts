@@ -134,7 +134,12 @@ const pages: typeof pagesId = {
     refusals: {
       // Yosan's reasons for not answering (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: "that's all the questions for today. Ask again tomorrow; your entries still save.",
-      daily_limit: "that's your questions for today. Ask again tomorrow; your entries still save.",
+      // A person's day, their share, or Gratis's half of today's budget: so it never says
+      // the person used up their own questions (D130).
+      daily_limit: "that's all the questions I can answer for you today. Ask again tomorrow; your entries still save.",
+      // The plan's AI questions are used (D129); {day} they come back.
+      question_limit:
+        "that's all the questions for now: they're back on {day}. Your entries still save, and totals like “this month” still get an answer.",
       rate_limited: "that's a lot at once. Give it a few minutes and try again.",
       overloaded: 'busy right now. Try again in a minute.',
       awaiting_approval: "you're not verified yet.",
@@ -188,6 +193,8 @@ const pages: typeof pagesId = {
     copy: 'Copy',
     copied: 'Copied',
     inviteNote: 'Anyone with this link can ask to join. You still approve each member.',
+    // A business made after plans started can't invite yet (D131). No word of paying.
+    invitesOff: 'Inviting members isn’t open for this business yet. Its entries work as usual.',
     waitingAdmin: 'Waiting for the admin’s approval',
     waitingAdminShort: 'Waiting for admin',
     waitingOwner: 'Waiting for the owner’s approval',
@@ -237,9 +244,21 @@ const pages: typeof pagesId = {
   account: {
     confirmTitle: 'Delete your data?',
     confirmNote: 'Yosan stops using it at once and deletes it after 3 days. You can undo it before then.',
+    paymentsStay:
+      'The record of your plan payments stays for 10 years, for the bookkeeping. The photos of your transfers are deleted.',
     confirmButton: 'Delete my data',
     cancel: 'Cancel',
     scheduledTitle: 'Deletion scheduled',
+    username: {
+      label: 'Username',
+      notSet: 'Not chosen yet',
+      change: 'Change',
+      choose: 'Choose',
+      save: 'Save',
+      changesLeft:
+        'No changes left in {days} days. | {n} more change in {days} days. | {n} more changes in {days} days.',
+      backOn: 'You can change it again from {day}.',
+    },
     deviceShort: 'Device',
     language: 'Language',
     languageNote: 'For the app itself. Entries are still written freely.',

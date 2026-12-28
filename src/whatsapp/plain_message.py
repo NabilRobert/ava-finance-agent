@@ -4,7 +4,7 @@ question for Ask.
 """
 
 from bot.report_lines import question_too_long, report_lines_in
-from whatsapp import draft_editing, drafts
+from whatsapp import draft_editing, drafts, plan_messages
 from whatsapp.answers import Question, answer
 from whatsapp.choice_numbers import read_choice_number
 from whatsapp.context import ChatContext, Voice
@@ -18,6 +18,9 @@ async def answer_plain(
     context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str]:
     if message.has_media:
+        proof = await plan_messages.take_as_proof(context, user_id, message, voice)
+        if proof is not None:  # a plan's payment (D133)
+            return proof
         holding = await _holding(context, user_id, message, voice)
         return holding or await drafts.photo_entry(context, user_id, message, voice)
     if message.text is None:
@@ -55,6 +58,9 @@ async def draft_or_question(
     assert message.text is not None  # the caller checked
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
+        about_plan = await plan_messages.reply_about_plan(context, user_id, message.text, voice)
+        if about_plan is not None:  # "paket", "sudah transfer" (D134)
+            return about_plan
         question = Question(message.text, message.request_key("ask"), message.chat_id)
         return await _ask(context, user_id, question, voice)
     return await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))

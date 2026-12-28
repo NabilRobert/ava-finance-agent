@@ -12,6 +12,13 @@ export function longDate(lang: Lang, today: Date = new Date()): string {
   return new Intl.DateTimeFormat(LOCALES[lang], format).format(today)
 }
 
+// "1 April 2027", "2027年4月1日": one day in full, read as UTC so it never shifts.
+export function fullDate(lang: Lang, isoDate: string): string {
+  const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number)
+  const format = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const
+  return new Intl.DateTimeFormat(LOCALES[lang], format).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
 // "Senin, 7 Desember": a day's heading in a list grouped by day (boards Main, Desktop). A list
 // that reaches past this year (the Logs page) asks for the year too: "Senin, 7 Desember 2025".
 export function dayHeading(lang: Lang, isoDate: string, withYear = false): string {

@@ -45,6 +45,7 @@ export interface ChatTurn {
   answer: string
   entryCount: number // how many entries the answer's totals cover; 0 when it searched none
   refusal: string // Ava's reason, when she won't answer
+  backOn: string // a plan's refusal: the day the questions come back (D129); '' otherwise
   problem: string
   note: { kind: NoteKind; text: string } | null
   draft: Draft | null
@@ -102,6 +103,7 @@ export function newTurn(id: number, text: string, files: File[], kind: ChatKind 
     answer: '',
     entryCount: 0,
     refusal: '',
+    backOn: '',
     problem: '',
     note: null,
     draft: null,

@@ -97,8 +97,9 @@ Two cron jobs on the server, both in `ops/backup/` and set up as in
 - **`backup_ava.sh`, nightly:** the database and the files volume, encrypted
   with `age` into the backup folder, keeping 7 nights (D38, rule 10; D44), then `ava purge`,
   which drops drafts older than a week, idempotency keys older than a month,
-  expired sign-in links, invites and cached answers (rule 7), and Ask
-  messages older than 90 days (D37).
+  expired sign-in links, invites and cached answers (rule 7), Ask
+  messages older than 90 days (D37), and proofs of payment a year after their decision
+  (D133), and deleted accounts' payment records ten years after the approval (D145).
 - **`export_deletions.sh`, daily:** `ava purge-deletions` deletes the owners
   whose 3-day grace period is over, at most two a day, with one Telegram alert
   to the admin for each (rule 8); then the deletion list is merged into the backup folder, so
@@ -519,6 +520,21 @@ The wording matches the web's "What is Yosan" block (`WhatYosanIs`) and `web/src
 
 Words it names: `ya`, `ubah`, `batal`, `topik baru`, `web`, `lapor`, `bantuan`,
 `hapus data`, `hubungkan`.
+
+## Plans
+
+Plans start on one day, `AVA_PLANS_START_ON=2027-01-15` in `.env`, read by Yosan's API and
+the web (docs/guide/plans.md). Empty, or missing, plans are off; a mistyped date stops both
+at start-up and says how to write it. Set it last, after the bank details were compared
+on the admin page's Pembayaran section. Type it at least one day ahead, never as today: a business made earlier the same day could already have a link or a join request. (Joining and
+letting people in are refused there too, bug 180, but a day's notice keeps it from mattering.)
+
+**Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
+again, put the same day back. A later day would hand everyone a new free month that
+swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while
+the day was empty still count toward that month once it is back; questions asked then
+don't (bug 175, left as it is: the off switch is for emergencies).
+Restart both after a change: `docker compose -f compose.prod.yaml up -d --no-deps ava web`.
 
 ## When something is wrong
 

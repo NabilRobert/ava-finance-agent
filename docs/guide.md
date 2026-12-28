@@ -73,14 +73,21 @@ at each step.
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
 | [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
+| [The Paket page](guide/paket-web.md) | From "Daftar Pribadi" to Pribadi switched on, and every state on the way (D135) |
+| [Pembayaran](guide/payments-web.md) | The admin's list of payments, a proof, and Setujui, Tolak, Batalkan and Dikembalikan (D136) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
+| [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
+| [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
+| [A plan in the chats](guide/plan-chats.md) | From a photo of the transfer to "PAKET 48213" on WhatsApp: which photo is the proof, which text is a code, and "paket"; and why Telegram takes no payment (D133, D134, D140) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
 | [Agreement v10](guide/agreement-v10.md) | Asset drafts go after 7 days and kept guesses teach; older drafts' 7 days, and who hears of it (D126) |
+| [Agreement v11](guide/agreement-v11.md) | Paid plans, the username and what is kept about a payment; everyone accepts again (D139) |
+| [A Yosan username](guide/usernames.md) | From the web screen or `username citra` in a chat to the admin's line; who the chats ask, and when (D144) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |
 | [The browser journeys](guide/e2e.md) | Playwright from the first screen to Home, and every page on a phone, against a real stack with a fake email sender |
@@ -182,12 +189,16 @@ them, it reports what it finds.
 | WhatsApp help | The reply to "bantuan", "/help", "/start", "?" or any other "/...": every typed word, grouped, with its Telegram command beside it, since WhatsApp has no command menu. Built from the word table, and a test fails if a word has no place or description (bug hunt 113) | `src/whatsapp/help_list.py: help_text`, `src/whatsapp/help_lines.py` |
 | Per-chat reply window | At most one reply a second to each chat, with that chat's own lock, shared by the bot and WhatsApp; WhatsApp adds its 20 a minute for everyone on top, caps one chat at half of it, and keeps the minute's last 5 places for the replies of a chat's first turn in the minute, decided once per turn in `send_replies`, so busy chats can't fill it (bug 127) | `src/bot/chat_window.py`, `src/whatsapp/limits.py: ReplyPace` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and sent with their next reply, since Yosan never writes first on WhatsApp; the mark is cleared only once that reply went (bug 139) | `src/ava/whatsapp/notices.py`, `src/ava/api/whatsapp_notices.py` |
+| Announcement | What the admin writes to everyone on the Pengumuman page (D142): a small update (the bell only), a big update or maintenance (also a chat message, Telegram at once, WhatsApp with the next reply). A draft until published; a maintenance one ends by itself. Someone who joined later sees only newer ones, and any maintenance still running | `src/ava/bell/drafts.py`, `src/ava/bell/publishing.py`, `src/ava/api/announcements.py`, `web/src/pages/AnnouncementsPage.vue` |
+| Announcement delivery | One row per person a big or maintenance announcement goes to in chat, queued in the same transaction as publishing; Telegram's is claimed before it is sent, so nobody gets it twice. Owed means let in, accepted any agreement version, not deleting, not frozen, checked again at send time | `src/ava/bell/deliveries.py`, `src/ava/bell/telegram_claims.py`, `src/ava/bell/owed.py`, `src/bot/announcements.py` |
+| Bell | The web's list of what Yosan tells one person (D142): the live announcements, the newest "What's new" release and their own notices, with an unread count. Opening it marks read only up to the newest item it showed (`bell_marks`), so something newer stays unread. On for everyone let in, plans on or off, so the launch can be announced before the start; a failed load leaves a bare bell | `src/ava/bell/reading.py`, `src/ava/api/bell.py`, `web/src/lib/bell.ts`, `web/src/components/bell/` |
+| Person notice | One thing Yosan tells one person in the web's bell (D142): a kind (`NoticeKind`) and the values its words are filled with, never a sentence, so the web says it in the reader's language. Other parts add one with `add_notice` inside the transaction that causes it; a `once_key` keeps it once across retries and restarts | `src/ava/bell/person_notices.py: add_notice`, `src/ava/bell/kinds.py`, `person_notices` (migration 0081) |
 | Pause notice on WhatsApp (D117) | A WhatsApp-only person's account was paused or unpaused by the admin's Freeze: told with their next reply, as it is right then. Kept as `users.freeze_notice_due_at`, which each Freeze or Unfreeze flips, so a pause that ended before they wrote is never told | `src/ava/people/freeze_notices.py`, `src/whatsapp/due_notices.py` |
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/not_me.py`, `src/ava/signin/password_notices.py` |
 | Web sign-in notice on WhatsApp (D117) | Someone signed in to the web as a WhatsApp-only person: told once with their next reply, as "since" the first sign-in they haven't heard of. "bukan saya" signs every browser out. Kept as `users.signin_notice_due_at`, only the time, by the sign-in's own transaction. With a password notice open too, "bukan saya" does the stronger thing and removes the password | `src/ava/signin/signin_notices.py`, `src/whatsapp/not_me.py`, `src/whatsapp/not_me_questions.py` |
 | Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
 | Password notice | The message after a password reset or change, with a "Not me" that ends every web session and removes the password. On Telegram at once; for a WhatsApp-only person kept as `users.password_notice_due_at` until their next reply (D92) | `src/ava/signin/password_notices.py`, `src/web/signin_notice.py`, `src/bot/signin.py` |
-| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7; its version 2, in v8, adds the welcome email and Cloudflare Turnstile (D100) | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v9.*.md`, `web/src/components/account/EmailChange.vue` |
+| Email clause | What adding an email adds to the agreement (the address kept, for signing in, codes, and news about a payment and the plan), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7; its version 2, in v8, adds the welcome email and Cloudflare Turnstile (D100); its version 3, in v11, adds payment news and the plan's reminders (D139) | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v11.*.md`, `web/src/components/account/EmailChange.vue` |
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
@@ -225,6 +236,8 @@ them, it reports what it finds.
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| Yosan username | The name a person chooses for Yosan (D144), such as `citra2`: 3 to 20 lower-case letters, digits, dots and underscores, starting with a letter, unique, changed at most 3 times in 30 days. Not Telegram's @username, which is `users.username` | `src/ava/people/usernames.py`, `src/ava/people/username_service.py`, `users.yosan_username` (migration 0082) |
+| Shown name | How the admin sees a person (D144): "Yosan: citra2 · Telegram: Citra @citra · #a1b2c3", the Yosan username only once v11 is accepted | `src/ava/people/shown_names.py: shown_name_line`, `web/src/lib/shownNames.ts` |
 | First setup | Four questions asked once after approval (language, currency, summary time, time zone), every answer a button; skippable, and the Account page changes any of it (D43) | `src/ava/people/setup.py`, `src/bot/setup.py`, `web/src/components/setup/SetupScreen.vue` |
 | Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/entries/daily_summary.py`, `src/bot/daily_summary.py` |
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/ask/answer_tables.py` |
@@ -242,6 +255,7 @@ them, it reports what it finds.
 | Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
 | Channel tag | The Telegram, WhatsApp or Web tag on each request on Proses Yosan and the Logs page, from `request_channels`, which the front end names on each call (`X-Ava-Channel`); Unknown for older requests no Ask exchange names | `web/src/components/admin/ChannelTag.vue`, `src/ava/request/channel.py` ([how](guide/channel-tag.md)) |
 | Logs page | Every request Yosan handled, at any age, newest first and grouped by day; opened from Proses Yosan, which only looks back a day or a week (D101) | `web/src/pages/LogsPage.vue`, `src/ava/api/activity.py: history` |
+| Kept payment | What an approved payment of a deleted person leaves behind for ten years, with no link to a person (D145): `payments/kept_payments.py` |
 | Keyset page (cursor) | A page that starts after the last row of the page before, by `(started_at, request_id)`, rather than at a row number, so new rows can't shift it; `next_cursor` says where the next page starts | `src/ava/activity/overview.py: next_cursor`, migration 0062 |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/ask/graders.py`, `src/ava/ask/judge.py` |
@@ -359,6 +373,14 @@ them, it reports what it finds.
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
 | Plain question | A money question whose every word code knows (a total, what is left, one category, every category, the biggest N, for one period). Code answers it with no model or judge, and the route is `plain_question` (D125) | `src/ava/ask/plain_reader.py`, `src/ava/ask/plain_answer.py`, [Plain money questions](guide/plain-questions.md) |
+| Plan | Gratis or Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the grace, never switched on (D129) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
+| Free month | Pribadi for a month from the start, for everyone who joined before plans started; worked out, not stored (D129) | `src/ava/plans/plan_on.py: plan_on` |
+| Model question | A question a model answers, the only kind a plan counts; marked by a `model_questions` row when it gets a place in the model's line (D129) | `src/ava/ask/plan_gate.py`, `src/ava/plans/usage.py` |
+| Gratis half | Everyone on Gratis together spends at most half of today's AI budget, so Pribadi keeps room (D130) | `src/ava/plans/gratis_share.py` |
+| Plan reminder | One of three notes that a plan is ending, written once in `plan_reminders` and told by each channel: 3 days before the end, on the last day, and on Gratis (D137, D138) | `src/ava/plans/reminders.py`, `src/ava/plans/reminder_reads.py`, [Plans](guide/plans.md) |
+| Plan request | One sign-up for a paid plan, from choosing it to its paid days or its end; a person has one open at a time (D132) | `src/ava/payments/requests.py`, [Paying for a plan](guide/plan-payments.md) |
+| Proof (of payment) | The photo or PDF of a transfer, sealed like a receipt but never counted as one, deleted a year after the decision (D133) | `src/ava/payments/proofs.py`, `src/ava/payments/proof_files.py` |
+| Plan code | Five digits that switch an approved plan on at once, for its own person only; without it the plan starts by itself after three days (D134) | `src/ava/payments/activation.py` |
 | Quick question | One of three plain questions offered under an answer (this month, what's left, by category): Telegram buttons, WhatsApp words, web chips (D125) | `src/ava/ask/quick_questions.py` |
 | Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, one of the three about-Yosan answers, or a small-talk line (D112); small-talk lines are never sampled by the judge and use no daily question; refusals count like any question | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
 | Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask/routes.py: holdings_rows`, `src/ava/ask/agent.py: build_rows_agent` |
@@ -416,11 +438,33 @@ them, it reports what it finds.
   and Create after one in `src/web/routes/sign_up.py`.
 - **Tell a changed agreement in chat (D106):** the words are
   `src/ava/notices/texts/terms_changed/v<version>.<language>.md` (the version told is the
-  agreement's current one, `TOLD_VERSION` in `src/ava/agreement/chat_notice.py`, which also
-  says who is owed it); the pace is `SECONDS_BETWEEN_SENDS` in `src/bot/tell_terms.py`. To
+  newest that needs no acceptance, `TOLD_VERSION` in `src/ava/agreement/chat_notice.py`, which
+  also says who is owed it); the pace is `SECONDS_BETWEEN_SENDS` in `src/bot/tell_terms.py`. To
   run it on the server: `ava-bot tell-terms --dry-run` for the counts, then
   `ava-bot tell-terms`. One run goes at a time (`src/ava/agreement/notice_runs.py`); a
   second one says "another run is in progress" and sends nothing.
+- **Change the username rule or its chat words (D144, [the flow](guide/usernames.md)):** the
+  rule and refused words are in `src/ava/people/usernames.py`, the change limit in
+  `src/ava/people/username_service.py`, both chats' words in `src/bot/username_lines.py`.
+- **Change announcements (D142, Pengumuman, [the flow](guide/announcements.md)):** the limits and the language fallback are
+  `src/ava/bell/vocabulary.py` (the page repeats them in `web/src/lib/announcements.ts`); who
+  is owed a chat message, and on which chat, is `src/ava/bell/owed.py`; publishing and the
+  preview are `src/ava/bell/publishing.py`. The chat message is
+  `src/bot/announcement_lines.py` on both chats; Telegram's pace is `SECONDS_BETWEEN_SENDS`
+  in `src/bot/tell_terms.py`, and how often the bot looks is `CHECK_EVERY_SECONDS` in
+  `src/bot/announcements.py`. WhatsApp's come with the next reply
+  (`src/whatsapp/due_notices.py: _announcements`). The page's words are
+  `web/src/i18n/*/announcements.ts`; how long delivery rows are kept is
+  `DELIVERY_RETENTION` in `src/ava/bell/retention.py`.
+- **Add a kind of notice to the bell (D142):** a member of `NoticeKind` in
+  `src/ava/bell/kinds.py` (no migration: the database doesn't check it), the same name in
+  `NOTICE_KINDS` and the page it leads to in `NOTICE_PAGES` (`web/src/lib/bell.ts`), its icon
+  in `web/src/components/bell/BellPanel.vue`, and its words (`bell.kinds.<kind>.title` and
+  `.note`) in `web/src/i18n/*/bell.ts`. The part that causes it calls
+  `add_notice(connection, user_id, kind, values, once_key=…)` in its own transaction. How long
+  notices are kept is `READ_NOTICE_RETENTION` and `NOTICE_RETENTION` in
+  `src/ava/bell/retention.py`; how many the panel lists is `BELL_ITEMS` in
+  `src/ava/bell/reading.py`.
 - **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
   `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,
@@ -806,8 +850,8 @@ them, it reports what it finds.
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
 - **Change the email clause:** its summary is `email.account.clause` in
-  `web/src/i18n/<language>/email.ts` and its full text is in agreement v10
-  (`src/ava/agreement/texts/v10.*.md`); when its meaning
+  `web/src/i18n/<language>/email.ts` and its full text is in agreement v11
+  (`src/ava/agreement/texts/v11.*.md`); when its meaning
   changes, raise `NOTICE_VERSION` in `src/ava/signin/email_terms.py`, and the page then asks
   anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email

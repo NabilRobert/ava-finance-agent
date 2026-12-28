@@ -4,14 +4,17 @@ import time
 from datetime import date
 from itertools import pairwise
 
+import pytest
 from aiogram.utils.formatting import Text
 
 from bot import layout
 from bot.agreement import with_bold_heading
 from bot.cell import BLOCK_WIDTH, width, wrapped
+from bot.lines import Lines
 from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
+from bot.replies import LINES
 
 TODAY = date(2026, 12, 6)
 # Cards show the day relative to the real today, so their tests build the label the same way.
@@ -129,9 +132,17 @@ def test_help_puts_each_command_on_its_own_line() -> None:
 
 
 def test_the_delete_question_is_bold_above_the_undo_note() -> None:
-    assert layout.delete_question(EN).as_html() == (
+    assert layout.delete_question(EN, keeps_payments=False).as_html() == (
         "<b>Delete everything Yosan keeps about you?</b>\nYou can undo it for 3 days."
     )
+
+
+@pytest.mark.parametrize("lines", LINES.values(), ids=LINES)
+def test_the_delete_question_tells_a_payer_the_record_stays(lines: Lines) -> None:
+    plain = layout.delete_question(lines, keeps_payments=False).as_kwargs()["text"]
+    told = layout.delete_question(lines, keeps_payments=True).as_kwargs()["text"]
+    assert told == f"{plain}\n{lines.delete_keeps_payments}"
+    assert "10" in lines.delete_keeps_payments
 
 
 def test_a_pending_deletion_names_the_day_in_bold() -> None:

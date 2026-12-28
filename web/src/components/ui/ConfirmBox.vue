@@ -6,6 +6,10 @@
 // short text the action needs (the admin's reason for a Freeze, D102), sent with confirm.
 // noteMax caps it: a counter shows its length, and noteTooLong says why the action waits when
 // it's over. Spaces around the note don't count, as they aren't sent. Escape is Cancel.
+// tone 'go': a check before something that isn't a loss (the admin's Setujui, D136), in the
+// brand colour. The default slot holds the lines to check, under the question. Each button's
+// label stays on one line: on a phone where the two don't fit side by side, the row wraps and
+// each takes the full width, rather than "Ya, perpanjang" breaking over two lines.
 import { computed, onMounted, ref, useId } from 'vue'
 import FieldProblem from './FieldProblem.vue'
 
@@ -18,6 +22,7 @@ const props = defineProps<{
   noteLabel?: string
   noteMax?: number
   noteTooLong?: string // shown when the note is over noteMax
+  tone?: 'danger' | 'go' // danger when left out
 }>()
 defineEmits<{ confirm: [note: string]; cancel: [] }>()
 const box = ref<HTMLElement | null>(null)
@@ -36,7 +41,8 @@ onMounted(() => box.value?.focus())
 <template>
   <div
     ref="box"
-    class="flex flex-col gap-3 rounded-2xl border-[1.5px] border-neg bg-card p-4 outline-none"
+    class="flex flex-col gap-3 rounded-2xl border-[1.5px] bg-card p-4 outline-none"
+    :class="tone === 'go' ? 'border-brand' : 'border-neg'"
     role="alertdialog"
     :aria-label="message"
     tabindex="-1"
@@ -44,6 +50,7 @@ onMounted(() => box.value?.focus())
     @keydown.esc="$emit('cancel')"
   >
     <p class="m-0 text-[15px] font-semibold">{{ message }}</p>
+    <slot />
     <label v-if="typedWord" class="flex flex-col gap-1 text-sm">
       {{ typedLabel }}
       <input v-model="typed" class="field font-mono" autocomplete="off" spellcheck="false" data-test="typed" />
@@ -69,7 +76,8 @@ onMounted(() => box.value?.focus())
     <div class="button-row">
       <button
         type="button"
-        class="btn btn-sm flex-1 bg-neg font-bold text-card"
+        class="btn btn-sm flex-1 font-bold whitespace-nowrap"
+        :class="tone === 'go' ? 'btn-primary' : 'bg-neg text-card'"
         :disabled="busy || !isTypedRight || !isNoteGiven || !isNoteShort"
         :aria-busy="busy"
         data-test="confirm"
@@ -77,7 +85,7 @@ onMounted(() => box.value?.focus())
       >
         {{ confirmLabel }}
       </button>
-      <button type="button" class="btn btn-sm btn-quiet flex-1" @click="$emit('cancel')">
+      <button type="button" class="btn btn-sm btn-quiet flex-1 whitespace-nowrap" @click="$emit('cancel')">
         {{ $t('common.cancel') }}
       </button>
     </div>

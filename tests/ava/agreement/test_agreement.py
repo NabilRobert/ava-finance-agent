@@ -27,6 +27,7 @@ from ...support.ava_client import (
     headers,
 )
 from ...support.scripted_model import scripted_model, services_with
+from ...support.whatsapp_people import ready_person
 
 TELEGRAM_ID = 515151
 PERSON = {"telegram_user_id": TELEGRAM_ID, "display_name": "Test Person", "username": "test_person"}
@@ -132,6 +133,16 @@ def test_a_correction_that_needs_no_acceptance_keeps_the_older_acceptance_enough
 async def test_owners_without_a_telegram_account_are_not_asked(databases: Databases) -> None:
     synthetic_owner = await add_person(databases.app)
     assert await _ask_refusal(databases, str(synthetic_owner)) is None
+
+
+async def test_someone_without_telegram_owes_a_new_version_too(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Joined on the web or WhatsApp: an open tab can't record past a new agreement (D139)."""
+    user_id = await ready_person(databases.app, telegram_user_id=None)
+    assert await _ask_refusal(databases, str(user_id)) is None
+    monkeypatch.setattr(ava.agreement.acceptance, "REQUIRED_VERSION", CURRENT_VERSION + 1)
+    assert await _ask_refusal(databases, str(user_id)) == "agreement_needed"
 
 
 async def test_looking_a_person_up_says_whether_they_owe_an_acceptance(

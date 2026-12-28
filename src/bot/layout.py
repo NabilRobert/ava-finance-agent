@@ -150,17 +150,19 @@ def welcome(lines: Lines) -> Text:
     return Text(Bold(lines.greeting), "\n", lines.welcome)
 
 
-def help_message(lines: Lines, whatsapp: str | None = None) -> Text:
-    """`/help`: what the bot does, then each command on its own line, then the WhatsApp line
-    (bot/whatsapp_connect.py: whatsapp_too); None leaves it out, while WhatsApp is off."""
+def help_message(lines: Lines, *more: str | None) -> Text:
+    """`/help`: what the bot does, then each command on its own line, then the lines for
+    "paket" (bot/plan_messages.py: plan_help) and WhatsApp (bot/whatsapp_connect.py:
+    whatsapp_too); a None is left out, as while plans or WhatsApp are off."""
     commands = "\n".join(f"/{command} — {description}" for command, description in lines.commands)
-    if whatsapp is None:
-        return Text(lines.help_intro, "\n\n", commands)
-    return Text(lines.help_intro, "\n\n", commands, "\n\n", whatsapp)
+    parts = [lines.help_intro, commands, *(each for each in more if each is not None)]
+    return Text("\n\n".join(parts))
 
 
-def delete_question(lines: Lines) -> Text:
-    return Text(Bold(lines.delete_question), "\n", lines.delete_note)
+def delete_question(lines: Lines, *, keeps_payments: bool) -> Text:
+    """`keeps_payments`: they paid for a plan, and that record stays (D145)."""
+    question = Text(Bold(lines.delete_question), "\n", lines.delete_note)
+    return question + Text("\n", lines.delete_keeps_payments) if keeps_payments else question
 
 
 def deletion_pending(delete_after: str, lines: Lines) -> Text:

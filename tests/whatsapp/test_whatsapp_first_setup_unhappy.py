@@ -26,7 +26,11 @@ from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 from ..conftest import Databases
 from ..support.whatsapp_fixtures import WEB_URL, FakeWaha, gateway_for, new_lid
-from ..support.whatsapp_people import connected_person, set_status
+from ..support.whatsapp_people import (
+    before_the_username_question,
+    connected_person,
+    set_status,
+)
 from ..support.whatsapp_talk import Talk, talk
 
 
@@ -127,7 +131,8 @@ async def test_after_a_restart_the_language_already_chosen_is_kept(databases: Da
         user_id = await _joined(chat, lid)
         await chat.say(lid, "1")  # English; the currency question is open
     async with talk(databases.app) as restarted:
-        [card] = await restarted.say(lid, "kopi 35rb")
+        # The restart closed the setup, so the username question follows the entry.
+        [card] = before_the_username_question(await restarted.say(lid, "kopi 35rb"), "en")
     assert card.endswith(OWN_EN.draft_words.format(yes="yes", edit="edit", cancel="cancel"))
     person = await _person(databases, user_id)
     assert (person.language, person.home_currency) == ("en", "IDR")

@@ -1,5 +1,5 @@
 // The steps the journeys share, as a person takes them on the page: the first screen's
-// choice, an email code, Telegram's button, the agreement, the first setup and Home.
+// choice, an email code, Telegram's button, the agreement, the username, the first setup and Home.
 // Each waits for what a person would wait for (the code page, an enabled button) before
 // it acts, so a spec reads as the journey and never sleeps.
 import type { Page } from '@playwright/test'
@@ -44,6 +44,12 @@ export async function useTelegram(page: Page, yosan: Yosan, person: Person): Pro
 export async function acceptAgreement(page: Page): Promise<void> {
   await expect(page.getByText(say('agreement.intro'))).toBeVisible() // the newcomer's words
   await page.getByTestId('accept').click()
+}
+
+// The box comes filled with a free suggestion, so one tap does it (D144).
+export async function keepSuggestedUsername(page: Page): Promise<void> {
+  await expect(page.getByTestId('username')).toBeVisible()
+  await page.getByTestId('username-save').click() // waits for the suggestion to load
 }
 
 export async function skipFirstSetup(page: Page): Promise<void> {

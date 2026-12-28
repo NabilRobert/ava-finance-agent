@@ -23,17 +23,10 @@ from ava.request.fields import BoundedDay
 from ava_client import Upload, owned_body
 from web.routes.entries import BusinessId, business_text
 from web.sessions import Change, Person
-from web.state import forwarded, web_state
+from web.state import FILE_HEADERS, forwarded, passed_file, web_state
 
 router = APIRouter()
 OK = 200
-# What the browser needs from Ava's answer to show the file safely (src/ava/api/receipts.py).
-PASSED_HEADERS = (
-    "content-disposition",
-    "cache-control",
-    "x-content-type-options",
-    "content-security-policy",
-)
 
 
 class AttachedEntry(BaseModel):
@@ -78,12 +71,7 @@ async def open_receipt(
 ) -> Response:
     params = owned_body(person.user_id, business_text(business_id), download=download)
     path = f"/v1/attachments/{attachment_id}"
-    answer = await web_state(request).ava.call("GET", path, params=params)
-    if answer.status_code != OK:
-        return forwarded(answer)
-    headers = {name: answer.headers[name] for name in PASSED_HEADERS if name in answer.headers}
-    media_type = answer.headers.get("content-type", "application/octet-stream")
-    return Response(answer.content, media_type=media_type, headers=headers)
+    return passed_file(await web_state(request).ava.call("GET", path, params=params))
 
 
 @router.delete("/api/attachments/{attachment_id}")
@@ -107,7 +95,7 @@ async def export_my_data(
         await answer.aread()
         await answer.aclose()
         return forwarded(answer)
-    headers = {name: answer.headers[name] for name in PASSED_HEADERS if name in answer.headers}
+    headers = {name: answer.headers[name] for name in FILE_HEADERS if name in answer.headers}
     return StreamingResponse(
         answer.aiter_bytes(),
         media_type="application/zip",

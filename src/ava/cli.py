@@ -59,7 +59,8 @@ def purge_deletions() -> None:
 @app.command()
 def purge() -> None:
     """Drops what was needed only for a while (owner login)."""
-    result = asyncio.run(run_purge(AvaSettings()))
+    run = asyncio.run(run_purge(AvaSettings()))
+    result = run.rows
     typer.echo(
         f"purged {result.drafts} entry drafts, {result.holding_drafts} asset drafts, "
         f"{result.idempotency_keys} idempotency keys, "
@@ -74,6 +75,10 @@ def purge() -> None:
         f"{sign_ups.report_tokens} code report tokens"
     )
     typer.echo(f"purged {result.closed_reports} reports done more than 90 days ago")
+    typer.echo(f"removed {run.proof_files} payment proof files")
+    typer.echo(f"purged {run.bell_notices} old bell notices")
+    typer.echo(f"purged {run.payment_records} payment records older than ten years")
+    typer.echo(f"purged {run.announcement_deliveries} announcement deliveries over a year old")
 
 
 @app.command(name="deletions-reapply")

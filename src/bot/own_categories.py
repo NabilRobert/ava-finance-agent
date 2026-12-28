@@ -25,7 +25,7 @@ from bot import replies
 from bot.approval import Tapped
 from bot.button_data import DropDraft, NewCategory, PickCategory, PickOwnCategory, ShowCategories
 from bot.category_lines import CategoryLines, category_lines_for
-from bot.draft_edits import Saving, changed_draft, saving_of
+from bot.draft_edits import changed_draft, saving_by, saving_of
 from bot.frozen import FROZEN, is_frozen
 from bot.lines import Lines
 from bot.people import BotContext, keep_newest
@@ -199,6 +199,6 @@ async def on_category_name(
     await state.clear()
     filed_under, said = result
     await message.answer(filed_line(category_lines, said, filed_under))
-    saving = Saving(user_id, str(waiting["draft_id"]), replies.lines_for(message.from_user))
+    saving = saving_by(message.from_user, user_id, str(waiting["draft_id"]))
     shown = await changed_draft(context, saving, {"category": filed_under})
     await message.answer(**shown.sendable())

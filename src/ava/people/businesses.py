@@ -43,7 +43,9 @@ class Joiner:
 
 @dataclass(frozen=True)
 class JoinResult:
-    status: str  # requested, already_member, invalid_invite or unknown_user
+    # requested, already_member, invalid_invite or unknown_user; invites_off is set by the API,
+    # which knows the plans (plans/invites.py).
+    status: str
     is_new: bool = False  # True only when a request was made: the moment to tell the owner
     # Set with a new request, for the owner's notice: the business, and where to reach
     # its owner on Telegram (None when the owner has no Telegram).
@@ -128,9 +130,11 @@ async def owns_approved_business(
     )
 
 
-async def _invited_business(
+async def invited_business(
     connection: AsyncConnection, token: str, now: datetime
 ) -> uuid.UUID | None:
+    """The business a live invite link brings someone into; None for an unknown or expired
+    one."""
     return await connection.scalar(
         select(business_invites.c.business_id).where(
             business_invites.c.token_hash == token_hash(token),
@@ -150,7 +154,7 @@ async def join_business(
     )
     if status not in (ApprovalStatus.PENDING, ApprovalStatus.APPROVED):
         return JoinResult("unknown_user")
-    business_id = await _invited_business(connection, token, now)
+    business_id = await invited_business(connection, token, now)
     if business_id is None:
         return JoinResult("invalid_invite")
     inserted = await connection.scalar(

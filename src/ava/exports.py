@@ -1,7 +1,8 @@
 """Exporting an owner's data (D38, rule 7, after the tracker's `tracker/ledger/export.py` on
 main): every entry as CSV and every receipt as a file, in one ZIP; for a person, their
 holdings, their history and their liquid answers too (src/ava/holdings/export.py), and the
-connected Google Sheet, if any (src/ava/sheet/export.py).
+connected Google Sheet, if any (src/ava/sheet/export.py), and what they paid for a plan
+(src/ava/payments/export.py).
 
 The receipts are opened with the owner's data key, as when they view one, and named by
 the entry's date (no sent file name is kept, D18). A name that starts like a spreadsheet
@@ -30,6 +31,8 @@ from ava.entries.search import owned_by
 from ava.holdings.export import holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.payments.export import PAYMENTS_FILE, payments_file
+from ava.people.account_export import ACCOUNT_FILE, account_file
 from ava.sheet.export import SHEET_FILE, sheet_file
 from ava.spreadsheet_text import safe_for_spreadsheets
 
@@ -144,6 +147,12 @@ async def build_export(
             sheet = await sheet_file(connection, master_key, owner.owner_id)
             if sheet is not None:
                 archive.writestr(SHEET_FILE, sheet)
+            payments = await payments_file(connection, owner.owner_id)
+            if payments is not None:
+                archive.writestr(PAYMENTS_FILE, payments)
+            account = await account_file(connection, owner.owner_id)
+            if account is not None:
+                archive.writestr(ACCOUNT_FILE, account)
         await _add_receipts(connection, owner, archive, (master_key, files))
     spool.seek(0)
     return spool

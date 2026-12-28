@@ -21,11 +21,14 @@ from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
 from ava_client.terms_notice import AnotherRunInProgress
 from bot import assets, buttons, connect_chat, decisions, handlers, replies, sheet, signin
+from bot.announcements import run_announcements
 from bot.daily_summary import run_daily_summaries
+from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
 from bot.language import Language
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
+from bot.plan_messages import plan_router
 from bot.reply_limit import ReplyLimit
 from bot.report_lines import REPORT_LINES
 from bot.reports import COMMAND, reports_router
@@ -34,6 +37,8 @@ from bot.sheet_notices import run_lost_sheet_notices
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
 from bot.tell_terms import owed_counts, report_lines, tell_terms
 from bot.typed_waits import end_waits_on_a_tap
+from bot.username_notices import run_username_notices
+from bot.usernames import usernames_router
 
 OTHER_LANGUAGES: tuple[Language, ...] = ("id", "ja")  # English is the list without a code
 ANSWER_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
@@ -76,6 +81,8 @@ def build_dispatcher(context: BotContext, is_reports_on: bool = False) -> Dispat
     dispatcher.message.filter(F.chat.type == ChatType.PRIVATE)
     dispatcher.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
     dispatcher.include_routers(
+        plan_router(),  # a plan's code (D134) before a wait for a name or an amount takes it
+        usernames_router(),  # "username citra" (D144), before those waits too
         buttons.buttons_router(),
         signin.signin_router(),
         decisions.decisions_router(),
@@ -131,6 +138,9 @@ async def _run(settings: BotSettings) -> None:
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62
+        endings = asyncio.create_task(run_ending_reminders(bot, context.client))  # D138
+        announcements = asyncio.create_task(run_announcements(bot, context.client))  # D142
+        usernames = asyncio.create_task(run_username_notices(bot, context.client))  # D144
         counts = _newcomer_counts(bot, context, settings)  # D78
         try:
             dispatcher = build_dispatcher(context, settings.reports_on)
@@ -140,6 +150,9 @@ async def _run(settings: BotSettings) -> None:
             summaries.cancel()
             reminders.cancel()
             lost_sheets.cancel()
+            endings.cancel()
+            announcements.cancel()
+            usernames.cancel()
             if counts is not None:
                 counts.cancel()
             await bot.session.close()

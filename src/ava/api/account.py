@@ -21,6 +21,7 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.setup import setup_state
+from ava.people.username_service import username_need
 from ava.signin.email_accounts import has_chat
 from ava.signin.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
 from ava.signin.passwords import MIN_PASSWORD_LENGTH
@@ -52,6 +53,7 @@ async def account(request: Request, user_id: uuid.UUID) -> AccountResponse:
         needs_agreement = not await has_accepted(connection, user_id)
         setup = await setup_state(connection, user_id)
         has_another_way_in = await has_chat(connection, user_id)
+        need = await username_need(connection, user_id)
     return AccountResponse(
         user_id=user_id,
         status=ApprovalStatus(row.approval_status),
@@ -67,4 +69,6 @@ async def account(request: Request, user_id: uuid.UUID) -> AccountResponse:
         needs_setup=setup["needs_setup"],
         chosen_language=setup["chosen_language"],
         is_frozen=row.frozen_at is not None,
+        yosan_username=need.username,
+        needs_username=need.is_needed,
     )

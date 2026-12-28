@@ -1,7 +1,8 @@
 """How Yosan's emails reach an inbox (D74): one small interface, and a fake for tests.
 
-Two kinds: a sign-in code (D86, D96), and the one welcome email after a web sign-up opens
-an account (D99).
+Three kinds: a sign-in code (D86, D96), the one welcome email after a web sign-up opens
+an account (D99), and a plan's emails: that it is ending, or that a payment was approved
+(D138, sent by ava/plans/plan_emails.py).
 
 The real sender is `resend_sender.py: ResendSender` (D86), made only when RESEND_API_KEY
 and AVA_EMAIL_FROM are both set. Until then Ava has no sender, `AvaState.email_sender` is
@@ -16,7 +17,8 @@ to the app themselves (`tests/support/ava_client.py`). It only remembers what it
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from datetime import date
+from typing import Literal, Protocol
 
 from ava.agreement import Language
 from ava.content.sheet_tables import SheetTheme
@@ -46,6 +48,22 @@ class WelcomeEmail:
     is_whatsapp_on: bool  # Yosan has a WhatsApp number, so the email names it too
 
 
+# A plan email's kinds: the three reminders (ava/plans/reminder_kinds.py) and "approved".
+type PlanEmailKind = Literal["ends_soon", "last_day", "on_gratis", "approved"]
+
+
+@dataclass(frozen=True)
+class PlanEmail:
+    """One plan email. Never a code or bank details: the Paket page has them."""
+
+    to: str  # the account's email
+    language: Language  # the person's kept language
+    kind: PlanEmailKind
+    # The day its words name: the plan's last day for ends_soon, the first day on Gratis for
+    # last_day. None for on_gratis and approved, whose words name no day.
+    day: date | None
+
+
 class SendingRefused(Exception):
     """The provider won't send right now (its rate limit or daily quota)."""
 
@@ -55,11 +73,14 @@ class EmailSender(Protocol):
 
     async def send_welcome(self, email: WelcomeEmail) -> None: ...
 
+    async def send_plan(self, email: PlanEmail) -> None: ...
+
 
 @dataclass
 class FakeEmailSender:
     sent: list[CodeEmail] = field(default_factory=list[CodeEmail])
     welcomed: list[WelcomeEmail] = field(default_factory=list[WelcomeEmail])
+    planned: list[PlanEmail] = field(default_factory=list[PlanEmail])
     is_refusing: bool = False  # as Resend does once the day's quota is spent
 
     async def send_code(self, email: CodeEmail) -> None:
@@ -71,6 +92,11 @@ class FakeEmailSender:
         if self.is_refusing:
             raise SendingRefused
         self.welcomed.append(email)
+
+    async def send_plan(self, email: PlanEmail) -> None:
+        if self.is_refusing:
+            raise SendingRefused
+        self.planned.append(email)
 
     def last_code_to(self, address: str) -> str:
         """The latest code sent to `address`, as a test reads it from the inbox."""

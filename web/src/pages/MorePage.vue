@@ -33,6 +33,7 @@ const viewer = computed(() => ({
   isAdmin: Boolean(session.me?.is_admin),
   hasAssets: isAssetsOn.value,
   hasReports: session.me?.reports === true,
+  hasPlans: session.me?.plans === true,
 }))
 const pages = computed(() => listedFor(viewer.value, MORE))
 const netWorth = ref('') // the Assets row's note, once on

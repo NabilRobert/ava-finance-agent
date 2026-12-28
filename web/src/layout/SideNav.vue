@@ -12,7 +12,8 @@ import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import LangSwitch from './LangSwitch.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 
-// badges: a count beside a page's name (the admin's new reports, D98); none shows at 0.
+// badges: a count beside a page's name (the admin's new reports, D98, and the proofs that wait
+// on Pembayaran, D141); none shows at 0.
 defineProps<{ pages: Page[]; showScope: boolean; badges?: Partial<Record<string, number>> }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
 

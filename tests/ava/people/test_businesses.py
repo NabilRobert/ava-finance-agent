@@ -273,5 +273,6 @@ async def test_the_owners_businesses_are_listed(databases: Databases) -> None:
             "role": "owner",
             "business_status": "approved",
             "membership_status": "approved",
+            "invites_open": True,  # plans unset (D131)
         }
     ]

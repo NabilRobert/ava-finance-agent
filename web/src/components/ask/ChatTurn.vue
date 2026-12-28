@@ -9,6 +9,7 @@ import { CircleAlert, FileText, RotateCw } from 'lucide-vue-next'
 import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { citedEntryIds } from '@/lib/citations'
+import { fullDate } from '@/lib/dates'
 import type { ChatTurn } from '@/lib/chat'
 import type { Rating } from '@/lib/chatThread'
 import { receiptUrl } from '@/lib/receipts'
@@ -28,11 +29,13 @@ const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
 defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating]; retry: [] }>()
 const sources = computed(() => citedEntryIds(props.turn.answer))
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 // Yosan's refusal reason (src/ava/metadata/vocabulary.py) in words; one without words stays as sent.
+// A plan's refusal says the day the questions come back (D129).
 const refusalLine = computed(() => {
   const key = `ask.refusals.${props.turn.refusal}`
-  return te(key) ? t(key) : props.turn.refusal
+  const day = props.turn.backOn ? fullDate(locale.value, props.turn.backOn) : ''
+  return te(key) ? t(key, { day }) : props.turn.refusal
 })
 const hasReply = computed(() =>
   Boolean(

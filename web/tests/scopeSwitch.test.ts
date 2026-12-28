@@ -15,6 +15,7 @@ const WARUNG: Business = {
   role: 'owner',
   business_status: 'approved',
   membership_status: 'approved',
+  invites_open: true,
 }
 const KEDAI: Business = { ...WARUNG, business_id: 'b2', name: 'Kedai Teh', business_status: 'pending' }
 

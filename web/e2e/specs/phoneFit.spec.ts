@@ -17,7 +17,15 @@ import {
   type PhoneSize,
 } from '../support/phone'
 import { expectFits, openByAddress, signInAdmin, signInLongPerson, slowYosanDown, walk } from '../support/phoneWalk'
-import { acceptAgreement, askForCode, connectLinkOn, openChoice, skipFirstSetup, typeCode } from '../support/steps'
+import {
+  acceptAgreement,
+  askForCode,
+  connectLinkOn,
+  keepSuggestedUsername,
+  openChoice,
+  skipFirstSetup,
+  typeCode,
+} from '../support/steps'
 import { say } from '../support/words'
 
 const WALK_TIMEOUT_MS = 240_000 // a dozen pages, each with its answers slowed
@@ -30,11 +38,12 @@ const PERSON_PAGES = [
   '/assets',
   '/sheet',
   '/businesses',
+  '/plan',
   '/account',
   '/about',
   '/more',
 ]
-const ADMIN_PAGES = ['/admin', '/admin/activity', '/admin/activity/logs', '/admin/reports']
+const ADMIN_PAGES = ['/admin', '/admin/activity', '/admin/activity/logs', '/admin/reports', '/admin/payments']
 // A business's pages carry its name in the header's switch on a phone. Then More, and the
 // personal-only pages on it, reached while the business is chosen (Assets drops the choice
 // back to Personal, so it comes last).
@@ -107,7 +116,8 @@ for (const { size, textScale } of RUNS) {
       }
       await expectFits(page, 'connected', testInfo, connect, 'outside')
       const continueOn = () => page.getByRole('button', { name: say('email.connect.continue') }).click()
-      await expectFits(page, 'first setup', testInfo, continueOn, 'outside')
+      await expectFits(page, 'username', testInfo, continueOn, 'outside')
+      await expectFits(page, 'first setup', testInfo, () => keepSuggestedUsername(page), 'outside')
       await skipFirstSetup(page)
       await context.close()
     })

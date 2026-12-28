@@ -74,8 +74,12 @@ async def refused(
         await recorder.save(
             connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
         )
-    return {
+    response: JsonObject = {
         "request_id": str(recorder.request_id),
         "status": "refused",
         "reason": refusal.reason.value,
     }
+    back_on = refusal.back_on if isinstance(refusal, RefusedError) else None
+    if back_on is not None:
+        response["back_on"] = back_on.isoformat()
+    return response

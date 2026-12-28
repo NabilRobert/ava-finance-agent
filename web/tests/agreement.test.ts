@@ -128,6 +128,11 @@ describe('the agreement before Yosan', () => {
     expect(view.get('[data-test=agreement-change]').text()).toContain('@username')
   })
 
+  it('someone already in Yosan is told what version 11 adds, in one note', async () => {
+    const view = await screen(false, 11)
+    expect(view.get('[data-test=agreement-change]').text()).toContain('New in version 11')
+  })
+
   it('a newcomer reads the whole agreement without a "what changed" line', async () => {
     const view = await screen(true, 4)
     expect(view.find('[data-test=agreement-change]').exists()).toBe(false)
@@ -245,13 +250,13 @@ describe("the terms' table of contents", () => {
 
 describe('the agreement in short', () => {
   it('shows the six parts for the version they were written for', async () => {
-    const view = await screen(true, 10)
+    const view = await screen(true, 11)
     expect(view.findAll('[data-test=agreement-summary] h2')).toHaveLength(6)
     expect(view.get('[data-test=agreement-text]').text()).not.toContain('Photos never go to a model.')
   })
 
-  it("reads v8's email on the web, still in v10: the welcome email, the 7 days and Cloudflare's check", async () => {
-    const summary = (await screen(true, 10)).get('[data-test=agreement-summary]').text()
+  it("reads v8's email on the web, still in v11: the welcome email, the 7 days and Cloudflare's check", async () => {
+    const summary = (await screen(true, 11)).get('[data-test=agreement-summary]').text()
     expect(summary).toContain('one welcome email')
     expect(summary).toContain('within 7 days')
     expect(summary).toContain('Cloudflare Turnstile')
@@ -259,26 +264,34 @@ describe('the agreement in short', () => {
     expect(summary).toContain('your chat with Yosan for 90 days')
   })
 
-  it('says in every language that anyone can sign up, with daily limits, never invite-only (bug 104)', () => {
+  it('names what version 11 adds: the username, payments with their proof, and the 10-year record', async () => {
+    const summary = (await screen(true, 11)).get('[data-test=agreement-summary]').text()
+    expect(summary).toContain('the username you choose')
+    expect(summary).toContain('its proof of transfer, which the operator sees')
+    expect(summary).toContain('payment news and plan reminders')
+    expect(summary).toContain('kept for 10 years, also after the account is deleted')
+  })
+
+  it('says in every language that anyone can sign up, never invite-only (bug 104), nor a free trial', () => {
     const notes = [agreementId, agreementEn, agreementJa].map((words) => words.agreement.summary.about.note)
-    for (const invited of ['undangan', 'invite', '招待']) {
-      expect(notes.filter((note) => note.includes(invited))).toEqual([])
+    for (const untrue of ['undangan', 'invite', '招待', 'Uji coba', 'trial', '試用']) {
+      expect(notes.filter((note) => note.includes(untrue))).toEqual([])
     }
     expect(notes).toEqual([
-      expect.stringContaining('terbuka untuk siapa pun, dengan batas harian'),
-      expect.stringContaining('open to anyone, with daily limits'),
-      expect.stringContaining('誰でも使える無料試用版で、1日の上限があります'),
+      expect.stringContaining('Terbuka untuk siapa pun, dengan paket Gratis dan paket berbayar'),
+      expect.stringContaining('Open to anyone, with a free plan and paid plans'),
+      expect.stringContaining('誰でも使えます。無料プランと有料プランがあり'),
     ])
   })
 
   it('keeps the full text a tap away', async () => {
-    const view = await screen(true, 10)
+    const view = await screen(true, 11)
     await view.get('[data-test=full-text]').trigger('click')
     expect(view.get('[data-test=agreement-text]').text()).toContain('Photos never go to a model.')
   })
 
   it('shows only the full text for another version, which the parts do not read', async () => {
-    const view = await screen(true, 9)
+    const view = await screen(true, 10)
     expect(view.find('[data-test=agreement-summary]').exists()).toBe(false)
     expect(view.find('[data-test=full-text]').exists()).toBe(false)
   })

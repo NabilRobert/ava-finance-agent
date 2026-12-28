@@ -44,7 +44,9 @@ from web.messengers import (
 from web.routes import (
     account,
     agreement,
+    announcements,
     assets,
+    bell,
     business,
     categories,
     chat,
@@ -54,11 +56,14 @@ from web.routes import (
     entry_fixes,
     freezing,
     health,
+    payments,
+    plan,
     receipts,
     reports,
     sheet,
     sign_up,
     signin,
+    usernames,
     whatsapp,
 )
 from web.routes.health import AVA_HEALTH_PATH
@@ -82,13 +87,14 @@ NOT_FOUND = 404
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 # Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
 # Cloudflare Turnstile (D74) loads its script and draws its check in a frame, both from
-# challenges.cloudflare.com.
+# challenges.cloudflare.com. Images may be blob: for the proof a person checks before it is
+# sent (plan/ProofCheck.vue): only the page's own script can make a blob: address.
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self' https://telegram.org "
         "https://challenges.cloudflare.com; "
         "frame-src https://oauth.telegram.org https://challenges.cloudflare.com; "
-        "img-src 'self' data:; "
+        "img-src 'self' data: blob:; "
         "style-src 'self' 'unsafe-inline'; connect-src 'self' https://oauth.telegram.org; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
@@ -126,6 +132,11 @@ ROUTE_MODULES = (
     sheet,
     whatsapp,
     reports,
+    payments,
+    plan,
+    bell,
+    announcements,
+    usernames,
 )
 
 
@@ -199,6 +210,7 @@ def create_web_app(
     web.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
     web.middleware("http")(_security_headers)
     web.middleware("http")(refuse_oversized_uploads("/api/attachments"))
+    web.middleware("http")(refuse_oversized_uploads("/api/plan/request/proofs"))
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     web.exception_handler(httpx.HTTPStatusError)(_ava_failed)
     web.exception_handler(SessionEndedError)(session_ended)

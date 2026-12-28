@@ -1,0 +1,110 @@
+"""Someone paying for a plan in a chat (D133, D134), for both chats' tests. Made-up people
+and a made-up account to pay to."""
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select, update
+
+from ava.content.chat_tables import chat_messages
+from ava.content.payment_tables import payment_proofs, payment_requests
+from ava.content.tables import entry_drafts, users
+from ava.payments.activation import activate
+from ava.payments.decisions import approve, reject, undo
+from ava.payments.requests import PlanRequest, newest_request
+
+from ..conftest import Databases
+from .payments import STARTS_ON, Payer, approved, signed_up, with_a_proof
+from .whatsapp_people import add_email
+
+REASON = "Nominalnya kurang Rp1.000 {cek}"  # braces, which must come through as typed
+
+
+class PayingPerson:
+    def __init__(self, databases: Databases, user_id: uuid.UUID) -> None:
+        self.databases, self.payer = databases, Payer(user_id)
+
+    async def has_email(self) -> None:
+        """Signing up needs one on the account."""
+        user_id = self.payer.user_id
+        await add_email(self.databases.app, user_id, f"{user_id.hex}@example.test")
+
+    async def has_username(self, username: str | None) -> None:
+        """Signing up needs a Yosan username too (D144); None takes it away."""
+        async with self.databases.owner.begin() as connection:
+            await connection.execute(
+                update(users)
+                .where(users.c.user_id == self.payer.user_id)
+                .values(yosan_username=username)
+            )
+
+    async def can_sign_up(self) -> None:
+        """An email and a made-up username of their own, so the sign-up goes on."""
+        await self.has_email()
+        await self.has_username(f"p{self.payer.user_id.hex[:12]}")
+
+    async def signs_up(self) -> PlanRequest:
+        await self.can_sign_up()
+        return await signed_up(self.databases, self.payer, datetime.now(UTC))
+
+    async def is_approved(self) -> str:
+        """Paid and approved: the code they were given."""
+        await self.can_sign_up()
+        code = (await approved(self.databases, self.payer, datetime.now(UTC))).code
+        assert code is not None
+        return code
+
+    async def is_on(self) -> None:
+        """Paid, approved and switched on with the web's button."""
+        await self.is_approved()
+        async with self.databases.app.begin() as connection:
+            await activate(connection, self.payer.user_id, None, datetime.now(UTC), STARTS_ON)
+
+    async def newest(self) -> PlanRequest:
+        async with self.databases.app.connect() as connection:
+            request = await newest_request(connection, self.payer.user_id)
+        assert request is not None
+        return request
+
+    async def is_undone(self) -> None:
+        request = await self.newest()
+        async with self.databases.app.begin() as connection:
+            await undo(connection, request.request_id, datetime.now(UTC), STARTS_ON)
+
+    async def is_rejected(self) -> None:
+        await self.can_sign_up()
+        now = datetime.now(UTC)
+        request = await with_a_proof(self.databases, self.payer, now)
+        async with self.databases.app.begin() as connection:
+            await reject(connection, request.request_id, REASON, now)
+
+    async def is_approved_after(self, request: PlanRequest) -> None:
+        """The admin approves a request the chat already holds."""
+        async with self.databases.app.begin() as connection:
+            await approve(connection, request.request_id, datetime.now(UTC), STARTS_ON)
+
+    async def state(self) -> str:
+        async with self.databases.owner.connect() as connection:
+            return str(
+                await connection.scalar(
+                    select(payment_requests.c.state).where(
+                        payment_requests.c.user_id == self.payer.user_id
+                    )
+                )
+            )
+
+    async def proofs(self) -> int:
+        async with self.databases.owner.connect() as connection:
+            return await connection.scalar(select(func.count()).select_from(payment_proofs)) or 0
+
+    async def kept_texts(self) -> int:
+        """Rows that could hold what was typed: chat messages and drafts."""
+        async with self.databases.owner.connect() as connection:
+            messages = await connection.scalar(select(func.count()).select_from(chat_messages))
+            drafts = await connection.scalar(select(func.count()).select_from(entry_drafts))
+        return (messages or 0) + (drafts or 0)
+
+
+def another_code(code: str) -> str:
+    """A well-formed code that isn't this one."""
+    return "12345" if code != "12345" else "12346"

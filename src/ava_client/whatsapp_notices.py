@@ -5,6 +5,8 @@ Ava's side is ava/api/whatsapp_notices.py; the calls are on ava_client.whatsapp.
 
 from typing import Literal, TypedDict
 
+from ava_client.announcements import ChatAnnouncementJson
+from ava_client.plan_reminders import PlanReminderJson
 from ava_client.reports import RepliedKindName, ReplyKeyName
 
 
@@ -32,6 +34,23 @@ class DueReplyJson(TypedDict):
     reason: str | None  # the admin's own words on a code report (D97); None on the others
 
 
+class UsernameQuestionJson(TypedDict):
+    """Choose a Yosan username (D144)."""
+
+    suggestion: str  # a free one to offer, worked out now and never saved
+    is_reminder: bool  # asked before: the weekly reminder's words, not the first notice's
+
+
+class PlanNoticeJson(TypedDict):
+    """The admin's decision on a plan's payment, or the plan's start (PlanNoticeResponse)."""
+
+    state: Literal["approved", "rejected", "undone", "active"]
+    code: str | None  # None unless approved
+    reason: str | None  # None unless rejected
+    active_until: str | None  # ISO date of the last paid day; None once rejected or undone
+    starts_by: str | None  # ISO date it starts without the code; None unless approved
+
+
 class ToldNoticesJson(TypedDict):
     """What one reply told, as Ava read it (ToldNotices): sent back once the reply went."""
 
@@ -44,10 +63,15 @@ class ToldNoticesJson(TypedDict):
     holdings_delete_after: str | None  # ISO time of the deletion reminded of; None if none
     lost_sheet_at: str | None  # ISO time of the lost sheet told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
+    plan_due_at: str | None  # ISO time of the plan notice told of; None when none was
+    plan_reminder: PlanReminderJson | None  # the plan reminder told of (D138); None if none
+    announcement_ids: list[str]  # the admin's announcements told of (D142)
+    is_username_asked: bool  # the username question went (D144)
 
 
 class WhatsAppNoticesJson(TypedDict):
-    """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse).
+    """What a person is owed with their next reply (WhatsAppNoticesResponse); with Telegram
+    beside WhatsApp, only their plan's payment (D141).
     Nothing is marked told until `told` is sent back."""
 
     # The account was paused or unpaused since they last heard (D117); None when they know.
@@ -64,4 +88,8 @@ class WhatsAppNoticesJson(TypedDict):
     report_replies: list[DueReplyJson]
     # The changed-terms message, whole and in their language (D106); None when none is owed.
     terms_notice: str | None
+    plan: PlanNoticeJson | None  # None when nothing about a plan is owed (D134)
+    plan_reminder: PlanReminderJson | None  # their plan is ending (D138); None when none is owed
+    announcements: list[ChatAnnouncementJson]  # the admin's, oldest first (D142)
+    username: UsernameQuestionJson | None  # None when they're not asked (D144)
     told: ToldNoticesJson

@@ -60,7 +60,7 @@ async def test_a_pending_deletion_says_until_when(databases: Databases) -> None:
         before = await client.get(path, headers={"X-Caller-Key": CALLER_KEY})
         await _ask_to_delete(databases, user_id)
         during = await client.get(path, headers={"X-Caller-Key": CALLER_KEY})
-    assert before.json() == {"delete_after": None}
+    assert before.json() == {"delete_after": None, "keeps_payment_records": False}
     assert during.json()["delete_after"] is not None
 
 

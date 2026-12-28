@@ -1,8 +1,10 @@
-"""The notices a WhatsApp-only person gets with their next reply (D89, D92, D98, D106, D117).
+"""The notices a person gets with their next WhatsApp reply (D89, D92, D98, D106, D117, D142,
+D144).
 
 On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
 keeps what it would have said, and the person's next message brings it, in the bot's own
-words. Someone with Telegram was told there, so conversation.py asks for none.
+words. Someone with Telegram was told there, so Ava gives them only the decision on a plan's
+payment, which every channel tells (D141).
 
 Reading them marks nothing. Once every message of the reply was sent, the webhook calls
 `mark_told`, which opens their "bukan saya" and tells Ava (bug 139). A reply that can't be
@@ -10,19 +12,24 @@ sent leaves them owed for the next message, and a crash in between tells them tw
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 import httpx
 
 from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
+from bot.announcement_lines import announcement_message
+from bot.ending_lines import ending_text
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
+from bot.plan_chat import plan_notice
 from bot.report_lines import reply_notice, report_lines_in
 from bot.sheet_cards import lost_text
+from bot.username_chat import question_text
 from whatsapp import not_me
 from whatsapp.asset_lines import WHATSAPP_ASSET_LINES
 from whatsapp.context import ChatContext, Voice
+from whatsapp.formatting import as_whatsapp
 from whatsapp.not_me_questions import NotMeKind
 from whatsapp.sheet_lines import SHEET_LINES
 from whatsapp.words import Word
@@ -38,23 +45,44 @@ class OwedNotices:
     lines: list[str]
     told: ToldNoticesJson  # Ava's receipt, sent back as it came
     opens: list[NotMeKind]  # the "bukan saya" questions the lines open
+    # What asks for a reply of its own, the username question (D144), goes under the
+    # answer: after the setup's last answer it closes the welcome, and it never pushes an
+    # entry's card down.
+    after_answer: list[str] = field(default_factory=list[str])
 
 
 async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> OwedNotices | None:
-    """What Ava kept for this person, most urgent first: a pause, their holdings'
-    deletion a day away, a lost Google Sheet, the admin's fixes and replies to reports, a
-    password change, a web sign-in, then changed terms. None when nothing is owed."""
+    """What Ava kept for this person, most urgent first: a pause, their plan's payment and
+    its end, their holdings' deletion a day away, the admin's announcements, a lost Google
+    Sheet, the admin's fixes and replies to reports, a password change, a web sign-in, then
+    changed terms; and under the answer, the username question. None when nothing is owed."""
     due = await context.whatsapp.notices(user_id)
     if not context.is_assets_open:  # its words wouldn't work: it waits, still owed (D120)
         due["lost_sheet_at"] = due["told"]["lost_sheet_at"] = None
     security = not_me.security_notices(due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    urgent = _freeze_lines(due, voice) + _deletion_reminder(due, voice) + _lost_sheet(due, voice)
-    lines = urgent + _from_the_admin(due, voice) + security.lines + terms
-    if not lines:
+    plan = [] if due["plan"] is None else plan_notice(due["plan"], voice.language)
+    plan += _ending(due, voice)
+    urgent = _freeze_lines(due, voice) + plan + _deletion_reminder(due, voice)
+    urgent += _announcements(due)
+    lines = urgent + _lost_sheet(due, voice) + _from_the_admin(due, voice) + security.lines
+    lines += terms
+    after_answer = _username_question(due, voice)
+    if not (lines or after_answer):
         return None
-    return OwedNotices(user_id, lines, due["told"], security.opens)
+    return OwedNotices(user_id, lines, due["told"], security.opens, after_answer)
+
+
+def without_username_question(owed: OwedNotices) -> OwedNotices:
+    """While the first setup still has a question open, the username question waits for
+    the welcome (D144), and isn't marked asked. Ava can't tell: each setup answer is saved
+    as it comes, so it counts the setup done after the first."""
+    if not owed.after_answer:
+        return owed
+    told = owed.told.copy()
+    told["is_username_asked"] = False
+    return replace(owed, told=told, after_answer=[])
 
 
 async def mark_told(context: ChatContext, owed: OwedNotices) -> None:
@@ -74,6 +102,32 @@ def _freeze_lines(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
     if due["freeze_state"] is None:
         return []
     return [voice.bot.frozen if due["freeze_state"] == "frozen" else voice.bot.unfrozen]
+
+
+def _ending(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
+    """Their plan ends in 3 days, today, or ended after the grace (D138), as Telegram says it."""
+    reminder = due["plan_reminder"]
+    if reminder is None:
+        return []
+    kind, ends_on, gratis_on = reminder["kind"], reminder["ends_on"], reminder["gratis_on"]
+    return [ending_text(kind, ends_on, gratis_on, voice.language, voice.word(Word.WEB))]
+
+
+def _announcements(due: WhatsAppNoticesJson) -> list[str]:
+    """The admin's words to everyone (D142), as Telegram shows them: the title in bold."""
+    return [
+        as_whatsapp(announcement_message(each["title"], each["body"]))
+        for each in due["announcements"]
+    ]
+
+
+def _username_question(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
+    """Choose a Yosan username (D144), answered with "username citra"; Ava asks again in
+    a week while they have none."""
+    question = due["username"]
+    if question is None:
+        return []
+    return [question_text(question["suggestion"], question["is_reminder"], voice.language)]
 
 
 def _deletion_reminder(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:

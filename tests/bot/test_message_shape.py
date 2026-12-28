@@ -60,7 +60,7 @@ def _cards(lines: Lines) -> list[Text]:
         layout.not_saved_card("kopi · Rp35.000\nSpent", lines),
         layout.welcome(lines),
         layout.help_message(lines),
-        layout.delete_question(lines),
+        layout.delete_question(lines, keeps_payments=True),
         layout.deletion_pending("2026-12-09T10:00:00+00:00", lines),
     ]
 

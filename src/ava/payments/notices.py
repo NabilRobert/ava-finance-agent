@@ -1,0 +1,83 @@
+"""What a person is told about their plan with WhatsApp's next reply (D134, D141, W1), also
+when they have Telegram, where the same decision was told at once.
+
+`decisions.py` marks the request when the admin decides. Whatever the person does about it
+(the code, a new proof, a cancel) clears the mark, so nothing stale is told. A plan that
+began by itself before they wrote again is told as begun, not with a code to send.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Final, Literal, cast
+
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.content.payment_tables import payment_requests
+from ava.payments.requests import request_from, requests_with_days, settle_started
+from ava.payments.vocabulary import RequestState, is_code_live
+
+type ToldState = Literal["approved", "rejected", "undone", "active"]
+TOLD_STATES: Final = (
+    RequestState.APPROVED,
+    RequestState.REJECTED,
+    RequestState.UNDONE,
+    RequestState.ACTIVE,
+)
+
+
+@dataclass(frozen=True)
+class PlanNotice:
+    state: ToldState
+    code: str | None  # None unless approved
+    reason: str | None  # None unless rejected
+    active_until: date | None  # None once rejected or undone
+    starts_by: date | None  # when it starts without the code; None unless approved
+    due_at: datetime  # names the notice, so marking it told touches no newer one
+
+
+async def owed_plan_notice(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> PlanNotice | None:
+    """The newest decision they haven't heard of; None when they have."""
+    await settle_started(connection, now, user_id)  # approved, or begun since?
+    row = (
+        await connection.execute(
+            requests_with_days()
+            .add_columns(payment_requests.c.whatsapp_notice_due_at)
+            .where(
+                payment_requests.c.user_id == user_id,
+                payment_requests.c.whatsapp_notice_due_at.is_not(None),
+                payment_requests.c.state.in_(TOLD_STATES),
+            )
+            .order_by(payment_requests.c.whatsapp_notice_due_at.desc())
+            .limit(1)
+        )
+    ).first()
+    if row is None:
+        return None
+    request = request_from(row)
+    is_approved = is_code_live(request.state)
+    return PlanNotice(
+        state=cast("ToldState", request.state.value),  # one of TOLD_STATES, by the query
+        code=request.code if is_approved else None,
+        starts_by=request.starts_by if is_approved else None,
+        reason=request.reject_reason,
+        active_until=request.last_day,
+        due_at=row.whatsapp_notice_due_at,
+    )
+
+
+async def mark_plan_notice_told(
+    connection: AsyncConnection, user_id: uuid.UUID, due_at: datetime
+) -> None:
+    """This notice, and any older one, reached the person."""
+    await connection.execute(
+        update(payment_requests)
+        .where(
+            payment_requests.c.user_id == user_id,
+            payment_requests.c.whatsapp_notice_due_at <= due_at,
+        )
+        .values(whatsapp_notice_due_at=None)
+    )

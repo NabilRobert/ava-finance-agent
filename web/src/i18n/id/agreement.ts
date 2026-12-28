@@ -8,18 +8,18 @@ export default {
     renewed: 'Ketentuannya diperbarui. Setujui versi terbaru untuk lanjut memakai Yosan.',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
+      v11: 'Baru di versi 11: Yosan punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. Yosan kini menyimpan username yang Anda pilih dan, jika Anda membayar paket, pembayaran dan bukti transfernya. Email Anda, jika ada, juga dipakai untuk kabar pembayaran dan pengingat paket.',
       v5: "Baru di versi 5: pengelola melihat nama Telegram dan {'@'}username Anda. Ke depan, Yosan hanya meminta persetujuan lagi untuk perubahan besar, dan fitur baru yang memakai data dengan cara baru (seperti membaca struk) mati sampai Anda menyalakannya.",
       v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
     },
     version: 'Versi {version}',
-    // A short reading of the agreement (board Agreement), written for its version 8 (approved
-    // 2026-12-24) and still true of 9 and 10, whose changes it doesn't repeat (D121, D126):
-    // drafts and learned names aren't in it. A display aid, not the agreement. The full text
+    // A short reading of the agreement (board Agreement), written for its version 11 (D139).
+    // Drafts and learned names (D121, D126) aren't in it. A display aid, not the agreement. The full text
     // stays one tap away and is what's agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'Apa itu Yosan',
-        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, terbuka untuk siapa pun, dengan batas harian.',
+        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Terbuka untuk siapa pun, dengan paket Gratis dan paket berbayar; batasnya ada di halaman Paket. Paket berbayar dibayar dengan transfer dan tidak diperpanjang otomatis.',
       },
       notAdvice: {
         title: 'Apa yang bukan Yosan',
@@ -31,15 +31,15 @@ export default {
       },
       kept: {
         title: 'Apa yang disimpan Yosan',
-        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, foto struk yang dienkripsi, dan obrolan Anda dengan Yosan selama 90 hari; catatan apa yang dilakukan Yosan dengan setiap pesan, tanpa isinya. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai hanya untuk kode masuk dan satu email sambutan; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
+        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); username yang Anda pilih, zona waktu, transaksi, foto struk yang dienkripsi, dan obrolan Anda dengan Yosan selama 90 hari; catatan apa yang dilakukan Yosan dengan setiap pesan, tanpa isinya. Email jika Anda mendaftar dengannya atau menambahkannya, dipakai untuk kode masuk, satu email sambutan, kabar pembayaran, dan pengingat paket; akun web yang tidak menghubungkan chat dalam 7 hari dihapus. Jika Anda membayar paket: pembayarannya dan bukti transfernya, yang dilihat pengelola dan dihapus satu tahun setelah diputuskan. Laporan yang Anda kirim, sampai 90 hari setelah ditangani. Kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
       },
       others: {
         title: 'Siapa lagi yang menanganinya',
-        note: 'Pertanyaan Anda, dan nama transaksi yang kategorinya belum diketahui, dikirim ke penyedia model AI. Telegram dan WhatsApp (milik Meta, lewat jalur tidak resmi yang bisa dihentikan WhatsApp) membawa pesan Anda. Resend mengirim kode email dan email sambutan. Cloudflare Turnstile memeriksa, dengan alamat IP Anda, bahwa yang meminta kode email adalah manusia. Foto dan berkas tidak dikirim, kecuali Anda menyalakan pembacaan struk.',
+        note: 'Pertanyaan Anda, dan nama transaksi yang kategorinya belum diketahui, dikirim ke penyedia model AI. Telegram dan WhatsApp (milik Meta, lewat jalur tidak resmi yang bisa dihentikan WhatsApp) membawa pesan Anda. Resend mengirim kode email, email sambutan, kabar pembayaran, dan pengingat paket. Cloudflare Turnstile memeriksa, dengan alamat IP Anda, bahwa yang meminta kode email adalah manusia. Foto dan berkas tidak dikirim, kecuali Anda menyalakan pembacaan struk.',
       },
       howLong: {
         title: 'Berapa lama, dan cara menghapusnya',
-        note: 'Sampai Anda menghapusnya: /delete, "Hapus dataku", atau HAPUS DATA di WhatsApp; ada 3 hari untuk /undo. Akun yang diblokir dihapus setelah 7 hari; sidik jari Telegram, WhatsApp, nomor telepon, dan email-nya tetap disimpan agar tidak bisa mendaftar lagi.',
+        note: 'Sampai Anda menghapusnya: /delete, "Hapus dataku", atau HAPUS DATA di WhatsApp; ada 3 hari untuk /undo. Akun yang diblokir dihapus setelah 7 hari; sidik jari Telegram, WhatsApp, nomor telepon, dan email-nya tetap disimpan agar tidak bisa mendaftar lagi. Catatan pembayaran yang disetujui, dengan username dan nama Anda, disimpan 10 tahun, juga setelah akun dihapus.',
       },
     },
     readFull: 'Baca teks lengkap',

@@ -10,6 +10,7 @@ GET    /api/daily-summary  whether the daily summary comes, and when (D42)
 POST   /api/daily-summary  turn it on or off, or change its time
 POST   /api/setup     the first setup's answers, or none to skip it (D43)
 GET    /api/daily-summary/preview  today so far, as the bot would send it
+GET    /api/deletion  whether one is pending, and whether a payment's record would stay (D145)
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
 """
@@ -21,6 +22,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava.limits.budget import spend_day
+from ava.plans.plan_on import plans_are_on
 from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
 from bot.replies import LINES
@@ -63,6 +66,8 @@ class AvaPersonJson(TypedDict):
     needs_setup: bool
     chosen_language: str | None  # None until they pick one in the setup or on Account
     is_frozen: bool  # the admin froze the account at their request (D102)
+    yosan_username: str | None  # their username in Yosan (D144); None: not set yet
+    needs_username: bool  # the page asks for one before the app opens
     telegram_user_id: NotRequired[int | None]  # only in the answer by user id
     has_chat: NotRequired[bool]  # Telegram or WhatsApp; only in the answer by user id
 
@@ -95,6 +100,8 @@ class MeResponse(BotSettingsResponse):
     needs_agreement: bool
     needs_setup: bool
     is_frozen: bool  # paused at their request (D102): the banner shows, Add and Ask are off
+    needs_username: bool  # after the agreement, before the app (D144)
+    yosan_username: str | None  # None: not set yet, or a newcomer with no account yet
     language: str | None  # the one they chose; None until they choose
     display_name: str | None
     username: str | None
@@ -104,6 +111,7 @@ class MeResponse(BotSettingsResponse):
     has_telegram: bool
     has_only_whatsapp: bool  # their one chat, so the page names WhatsApp, not Telegram (D118)
     reports: bool  # REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
+    plans: bool  # PLANS_START_ON has come (WIB): the menu offers Paket (D135)
     csrf_token: str
 
 
@@ -213,6 +221,8 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         status=person["status"],
         needs_agreement=person["needs_agreement"],
         needs_setup=person.get("needs_setup", False),
+        needs_username=person.get("needs_username", False),
+        yosan_username=person.get("yosan_username"),
         is_frozen=person.get("is_frozen", False),
         language=person.get("chosen_language"),
         display_name=person.get("display_name"),
@@ -223,6 +233,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         has_telegram=telegram_user_id is not None,
         has_only_whatsapp=telegram_user_id is None and person.get("has_chat", False),
         reports=settings.reports_on,
+        plans=plans_are_on(settings.plans_start_on, spend_day(datetime.now(UTC))),
         csrf_token=request.session["csrf_token"],
         **bot.model_dump(),
     )
@@ -314,6 +325,12 @@ async def logout(request: Request, _telegram_user_id: LoginChange) -> dict[str, 
     """Also for a newcomer who declines the agreement: their cookie was all there was."""
     request.session.clear()
     return {"status": "signed_out"}
+
+
+@router.get("/api/deletion")
+async def read_deletion(request: Request, person: Person) -> JSONResponse:
+    path = f"/v1/deletions/user/{person.user_id}"
+    return forwarded(await web_state(request).ava.call("GET", path))
 
 
 @router.post("/api/deletion")

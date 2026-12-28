@@ -29,6 +29,11 @@ class AgreementVersion:
     needs_acceptance: bool  # False for a correction that changes no data use
 
 
+def told_version(versions: tuple[AgreementVersion, ...]) -> int:
+    """The newest version people already in are told about instead of asked to accept."""
+    return max(version.number for version in versions if not version.needs_acceptance)
+
+
 def required_version(versions: tuple[AgreementVersion, ...]) -> int:
     """The newest version a person must have accepted (or something later) to be let in."""
     needing_acceptance = [version.number for version in versions if version.needs_acceptance]
@@ -71,10 +76,21 @@ VERSIONS = (
     # what Yosan learns from a name saved with the model's category is kept, like taught
     # words (D123). Neither is a new kind of data or a new recipient, so nobody is asked again.
     AgreementVersion(10, needs_acceptance=False),
+    # Paid plans (D139): payments, proofs of transfer and a username are new kinds of data, a
+    # payment's record outlives the account, and the email address is used for payment news.
+    AgreementVersion(11, needs_acceptance=True),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)
 NAMES_SHOWN_FROM_VERSION = 5  # from here a person's name may show to the admin (D48)
+# Version 10 keeps the address for sign-in codes and one welcome; from 11 it also gets plan
+# reminders and payment news (D139). Emails before then would break its promise.
+PLAN_EMAILS_FROM_VERSION = 11
+# From 11 the operator sees the person's Yosan username too (D144); their Telegram name and
+# @username stay from NAMES_SHOWN_FROM_VERSION.
+USERNAMES_SHOWN_FROM_VERSION = 11
+# From 11 a Yosan username is required, so the chats ask for one only after it (D144).
+USERNAMES_ASKED_FROM_VERSION = 11
 
 
 class OperatorNotSetError(RuntimeError):

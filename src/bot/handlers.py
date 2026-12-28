@@ -41,6 +41,7 @@ from bot.holding_deletion import undo_holdings_deletion
 from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
+from bot.plan_messages import is_about_a_payment, plan_help, reply_about_plan
 from bot.report_lines import question_too_long, report_lines_for
 from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.typed_waits import end_typed_wait
@@ -145,7 +146,8 @@ async def entry_from_text(message: Message, context: BotContext, user_id: str, t
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
-        await _ask(message, context, user_id, text)
+        if not await reply_about_plan(message, context, user_id, text):
+            await _ask(message, context, user_id, text)
         return
     await _reply_to_draft(message, draft)
 
@@ -165,6 +167,9 @@ async def on_text(message: Message, context: BotContext, user_id: str) -> None:
 async def on_photo(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:
     if not message.photo:
         return
+    file_id = message.photo[-1].file_id  # the largest size
+    if await is_about_a_payment(message, context, user_id):  # not paid for here (D140)
+        return
     if not message.caption:
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
         return
@@ -173,11 +178,17 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     await end_typed_wait(state)
     if await offer_holding(message, context, user_id, message.caption):
         return  # read as the same text is, so "tabungan bca 15jt" never becomes spending
-    draft = await context.client.draft(user_id, message.caption, CHANNEL)
+    await entry_from_photo(message, context, user_id, message.caption, file_id)
+
+
+async def entry_from_photo(
+    message: Message, context: BotContext, user_id: str, caption: str, file_id: str
+) -> None:
+    """The caption's draft, with the photo kept until it is saved."""
+    draft = await context.client.draft(user_id, caption, CHANNEL)
     if draft.get("status") == "not_an_entry":  # "save" alone: say which entry, never silence
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
         return
-    file_id = message.photo[-1].file_id  # the largest size
     settle_waiting_photo(context, user_id, draft, file_id)  # only an amount: it waits
     if await _reply_to_draft(message, draft):
         context.photos[str(draft["draft_id"])] = file_id
@@ -187,9 +198,11 @@ async def on_delete(message: Message, context: BotContext) -> None:
     """Works without the newest agreement: deleting is how consent is withdrawn (D35)."""
     if message.from_user is None:
         return
-    if await known_user(message.from_user, context) is not None:
+    user_id = await known_user(message.from_user, context)
+    if user_id is not None:
         lines = replies.lines_for(message.from_user)
-        question = layout.delete_question(lines)
+        keeps_payments = await context.client.keeps_payment_records(user_id)
+        question = layout.delete_question(lines, keeps_payments=keeps_payments)
         await message.answer(reply_markup=replies.delete_buttons(lines), **sendable(question))
         return
     await approved_user(message.from_user, message, context)  # says why not
@@ -200,9 +213,10 @@ async def on_help(message: Message, context: BotContext, user_id: str) -> None:
     is on WhatsApp too while it has a number."""
     lines = replies.lines_for(message.from_user)
     whatsapp = whatsapp_too(await read_connection(context, user_id), lines, "help")
+    plan = await plan_help(message, context, user_id)
     # No preview card for the wa.me link: the help is a list, not an invitation.
     await message.answer(
-        **sendable(layout.help_message(lines, whatsapp)),
+        **sendable(layout.help_message(lines, plan, whatsapp)),
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 

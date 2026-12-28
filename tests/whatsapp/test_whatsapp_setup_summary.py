@@ -14,6 +14,7 @@ from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 from ..conftest import Databases
 from ..support.whatsapp_fixtures import new_lid
+from ..support.whatsapp_people import before_the_username_question
 from ..support.whatsapp_talk import Talk, talk
 
 
@@ -47,7 +48,7 @@ async def test_the_last_setup_answer_gets_the_welcome_without_a_summary(
     assert len(asked_currency) == len(asked_zone) == 1  # each question alone
     done = ID.done.format(language="Bahasa Indonesia", currency="Rupiah (Rp)", zone="WIB")
     welcome = SIGN_UP_ID.welcome.format(edit="ubah", help="bantuan")
-    assert closing == [f"{done}\n\n{welcome}"]
+    assert before_the_username_question(closing, "id") == [f"{done}\n\n{welcome}"]
     assert await _summary_sent_for(databases, user_id) is None
 
 

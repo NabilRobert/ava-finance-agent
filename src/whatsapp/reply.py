@@ -1,15 +1,16 @@
 """What one message gets back: its texts, and the notices among them (bug 139).
 
-Above the answer go yesterday's summary and the notices Ava kept (`with_what_is_owed`). The
-webhook sends the texts, and only once all of them went are the notices marked told
-(due_notices.mark_told), so a reply that can't be sent loses none of them.
+Above the answer go yesterday's summary and the notices Ava kept (`with_what_is_owed`);
+under it, the username question (D144). The webhook sends the texts, and only once all of
+them went are the notices marked told (due_notices.mark_told), so a reply that can't be
+sent loses none of them.
 """
 
 from dataclasses import dataclass, replace
 
 from ava_client.whatsapp import ChatPersonJson
 from bot.daily_summary import summary_message
-from whatsapp import due_notices, not_me
+from whatsapp import due_notices, first_setup, not_me
 from whatsapp.context import ChatContext, Voice
 from whatsapp.due_notices import OwedNotices
 from whatsapp.formatting import as_whatsapp
@@ -34,15 +35,14 @@ async def with_what_is_owed(
     midnight would get yesterday's numbers above the welcome (bug 155). It comes, unsent,
     with their next message."""
     summary = [] if is_in_setup else await _first_summary(context, person, voice)
-    # Each notice goes to one place: with Telegram, the bot told them at once (D118).
-    is_told_there = person["has_telegram"]
-    user_id = str(person["user_id"])
-    owed = None if is_told_there else await due_notices.owed_notices(context, user_id, voice)
+    owed = await due_notices.owed_notices(context, str(person["user_id"]), voice)
+    if owed is not None and first_setup.is_setting_up(context, str(person["user_id"])):
+        owed = due_notices.without_username_question(owed)
     if owed is None:
         return Reply(summary + answered)
     notices = due_notices.without_repeats(owed.lines, answered)
     answered = not_me.without_unasked(answered, bool(owed.opens), voice)
-    return Reply(summary + notices + answered, owed)
+    return Reply(summary + notices + answered + owed.after_answer, owed)
 
 
 async def _first_summary(context: ChatContext, person: ChatPersonJson, voice: Voice) -> list[str]:

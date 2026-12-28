@@ -187,10 +187,19 @@ users = Table(
     # nothing waits).
     Column("terms_told_version", Integer, nullable=True),
     Column("terms_notice_queued_version", Integer, nullable=True),
+    # Their username in Yosan (D144, migration 0082; rules in ava/people/usernames.py), and
+    # when a chat last asked them to set one. Both None: not set yet, never asked.
+    Column("yosan_username", String(20), nullable=True),
+    Column("username_asked_at", DateTime(timezone=True), nullable=True),
     CheckConstraint(
         "frozen_reason IS NULL OR frozen_at IS NOT NULL", name="users_frozen_reason_needs_freeze"
     ),
+    CheckConstraint(
+        "yosan_username ~ '^[a-z][a-z0-9._]{2,19}$'", name="users_yosan_username_format"
+    ),
 )
+# One username per person whatever its case (D144).
+Index("users_yosan_username", func.lower(users.c.yosan_username), unique=True)
 
 businesses = Table(
     "businesses",

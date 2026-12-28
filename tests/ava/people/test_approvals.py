@@ -132,4 +132,6 @@ async def test_looking_a_person_up_registers_nobody(databases: Databases) -> Non
         "needs_setup": True,  # let in at once, so the first setup is owed (D43)
         "chosen_language": None,
         "is_frozen": False,
+        "yosan_username": None,  # not set yet (D144)
+        "needs_username": True,  # so the web asks for one before the app opens
     }

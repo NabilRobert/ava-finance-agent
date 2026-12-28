@@ -41,6 +41,7 @@ from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.plain_answer import answer_plainly
+from ava.ask.plan_gate import PlanAsk, admit_model_answer, plans_apply
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.ask.quick_questions import asked_as_typed
 from ava.ask.record import AnswerEvent, conclude, failed_event, finish_request, send_cached
@@ -49,7 +50,7 @@ from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
 from ava.entries.categoriser import Categoriser
 from ava.languages import is_answer_language
-from ava.limits.budget import ensure_budget, ensure_fair_share
+from ava.limits.budget import ensure_budget
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.vocabulary import (
     SMALL_TALK_ROUTES,
@@ -61,6 +62,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.metadata.writer import record_route
+from ava.plans.gratis_share import ShareCheck, ensure_shares
 from ava.request.channel import current_channel
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
@@ -88,6 +90,8 @@ class AskServices:
     limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
     # Tells the admin when the provider is out of credit (D115); None: no one is told.
     provider_alert: ProviderLimitAlert | None = None
+    # The day plans start (D129); None, or a day to come: no plan limit for anyone.
+    plans_start_on: date | None = None
     # Built from the model and the toolset, once (src/ava/ask/agent.py).
     agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
     rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
@@ -171,11 +175,7 @@ async def _look_up_or_line_up(
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
     routed = route_question(asked, bool(earlier), own_ids)
-    # Small talk costs nothing, so it is answered past the day's limit and isn't counted
-    # (D112). Every other question counts, fixed refusals too: they are still judged.
-    if routed.route not in SMALL_TALK_ROUTES:
-        now = datetime.now(UTC)
-        await services.limits.admit_daily_question(connection, admission.user_id, now)
+    plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     fixed = fixed_line(routed, deps.language, deps.context, current_channel())
     if fixed is None and routed.route == Route.AGENT:
         # D125: a money question code knows every word of is answered by code, no model.
@@ -190,13 +190,48 @@ async def _look_up_or_line_up(
             asked_in = AskedIn(deps.context, deps.language)
             key = await cache_key(connection, deps.owner, asked_in, today, question.text)
             cached = await find_answer(connection, key, datetime.now(UTC))
-    ticket = None
-    if cached is None:
-        now = datetime.now(UTC)
-        await ensure_budget(connection, services.monthly_budget_usd, now)
-        await ensure_fair_share(connection, services.monthly_budget_usd, deps.recorder.user_id, now)
-        ticket = services.shedder.admit()
+    ticket = None if cached else await _admit_to_model(connection, deps, services, plan_ask)
     return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, None, routed)
+
+
+async def _meet_daily_rule(
+    connection: AsyncConnection,
+    recorder: Recorder,
+    asked: tuple[Routed, date],
+    services: AskServices,
+) -> PlanAsk | None:
+    """The old 30 a day, or, once plans apply, the question as the plans see it (D129):
+    then only a model's answer counts, at the model's door. `asked`: the question's route
+    and the asker's own day."""
+    routed, today = asked
+    plan_ask = PlanAsk(
+        recorder.request_id,
+        recorder.user_id,
+        recorder.business_id,
+        today,
+        services.plans_start_on,
+    )
+    if await plans_apply(connection, plan_ask):
+        return plan_ask
+    # Small talk costs nothing, so it is answered past the day's limit and isn't counted
+    # (D112). Every other question counts, fixed refusals too: they are still judged.
+    if routed.route not in SMALL_TALK_ROUTES:
+        now = datetime.now(UTC)
+        await services.limits.admit_daily_question(connection, recorder.user_id, now)
+    return None
+
+
+async def _admit_to_model(
+    connection: AsyncConnection, deps: AskDeps, services: AskServices, plan_ask: PlanAsk | None
+) -> Ticket:
+    """The plan's check (when plans apply), the budget's, then a place in the model's line."""
+    plan = None if plan_ask is None else await admit_model_answer(connection, plan_ask)
+    now, budget_usd = datetime.now(UTC), services.monthly_budget_usd
+    await ensure_budget(connection, budget_usd, now)
+    starts_on = None if plan_ask is None else plan_ask.starts_on
+    check = ShareCheck(deps.recorder.user_id, budget_usd, now, starts_on)
+    await ensure_shares(connection, check, plan)
+    return services.shedder.admit()
 
 
 async def _generate(

@@ -32,6 +32,7 @@ from .ava_client import (
     OPERATOR_NAME,
 )
 from .fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
+from .payments import switch_plans
 from .report_fakes import reports_on
 from .scripted_model import found_entries, scripted_model, services_with
 from .sheet_api_client import services_like
@@ -114,9 +115,11 @@ async def talk_to_bot(
     assets_open: bool = False,
     sheets: FakeSheets | None = None,
     is_reports_on: bool = False,
+    is_paying: bool = False,
 ) -> AsyncGenerator[Conversation]:
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
-    `is_reports_on`, /lapor works and Ava keeps reports (D98)."""
+    `is_reports_on`, /lapor works and Ava keeps reports (D98). With `is_paying`, plans have
+    started and there is a made-up account to pay to (D133)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -127,6 +130,7 @@ async def talk_to_bot(
     )
     services = services_with(scripted_model({}, _answer_from_entries))
     ava = create_app(settings, databases.app, services)
+    switch_plans(ava, is_paying)
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))

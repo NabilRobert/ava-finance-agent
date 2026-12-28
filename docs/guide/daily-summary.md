@@ -30,9 +30,11 @@ flowchart LR
    kept by `approvals.py: register_telegram_user`). No model is called.
 5. **The bot marks it sent** (`POST /v1/daily-summaries/{id}/sent`), also when Telegram
    can't reach the person for good (blocked, chat gone), so nobody is retried every minute.
-   A busy Telegram leaves that one summary for the next minute. Each person is sent on
-   their own (`src/bot/delivery.py: deliver`), so one failure never stops the people after
-   them; the holdings reminder and the lost-sheet message work the same way.
+   A network or server failure leaves that one summary for the next minute. Each person is
+   sent on their own (`src/bot/delivery.py: deliver`), so one failure never stops the
+   people after them. But Telegram saying to slow down, or refusing the bot itself (its
+   token revoked), ends the round with nobody marked, since every send after it would fail
+   the same way (bug 184). The holdings reminder and the lost-sheet message work the same way.
 6. **Settings:** `/summary on|off` on Telegram, and the Account page's row
    (`web/src/components/account/DailySummaryRow.vue` → `/api/daily-summary` →
    `PUT /v1/people/{id}/daily-summary`) for on/off and the time.

@@ -1,6 +1,7 @@
 """`ava-bot tell-terms` (D106): each Telegram person owed the terms notice hears it once,
-WhatsApp is queued first, a busy Telegram is paged past instead of looped on, and only one
-run goes at a time.
+WhatsApp is queued first, a network drop is paged past instead of looped on, Telegram saying
+to slow down or refusing the bot stops the run with a line saying why, and only one run goes
+at a time.
 
 Yosan is faked behind httpx's MockTransport, so the real AvaClient and its routes are used;
 like the real one, it keeps a person in the due list until they are marked told and pages
@@ -26,7 +27,12 @@ from ava_client.terms_notice import (
 from bot.app import app
 from bot.tell_terms import SECONDS_BETWEEN_SENDS, counts_lines, report_lines, tell_terms
 
-from ..support.telegram_errors import chat_not_found, too_many_requests
+from ..support.telegram_errors import (
+    chat_not_found,
+    network_drop,
+    token_revoked,
+    too_many_requests,
+)
 
 FAILING_CHAT = 13
 PAGE_SIZE = 2  # small, so a run needs more than one page
@@ -144,9 +150,9 @@ async def test_each_owed_person_gets_their_text_without_a_link_preview_and_is_ma
     assert yosan.told == ["u41", "u42", "u43"]
 
 
-async def test_a_busy_telegram_is_not_marked_told_and_the_run_still_ends() -> None:
+async def test_a_network_drop_is_not_marked_told_and_the_run_goes_on() -> None:
     yosan = FakeYosan([_owed(FAILING_CHAT), _owed(42)])
-    telegram = FakeTelegram(too_many_requests(FAILING_CHAT))
+    telegram = FakeTelegram(network_drop(FAILING_CHAT))
     assert await _run(yosan, telegram) == (1, 0, 1, 2)
     assert yosan.told == ["u42"]
     assert [each["user_id"] for each in yosan.owed] == [f"u{FAILING_CHAT}"]
@@ -174,7 +180,7 @@ async def test_busy_people_filling_a_page_do_not_stop_the_run_reaching_everyone_
     # back each time, so chats 5 to 8 were never tried.
     busy = frozenset({2, 4})
     yosan = FakeYosan([_owed(chat) for chat in range(1, 9)])
-    telegram = FakeTelegram(too_many_requests(2), failing_chats=busy)
+    telegram = FakeTelegram(network_drop(2), failing_chats=busy)
     assert await _run(yosan, telegram) == (6, 0, 2, 2)
     assert telegram.tried == list(range(1, 9))
     assert sorted(each["user_id"] for each in yosan.owed) == ["u2", "u4"]
@@ -186,11 +192,36 @@ async def test_the_report_ends_with_how_many_are_still_owed_it() -> None:
         transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
     ) as http:
         report = await tell_terms(
-            cast(Bot, FakeTelegram(too_many_requests(FAILING_CHAT))),
+            cast(Bot, FakeTelegram(network_drop(FAILING_CHAT))),
             AvaClient(http, "caller-key", "telegram"),
             FakeSleep(),
         )
     assert report_lines(report)[-1] == "still owed: 1"
+
+
+async def _stopped_run(error: Exception) -> tuple[FakeYosan, FakeTelegram, list[str]]:
+    yosan = FakeYosan([_owed(FAILING_CHAT), _owed(42)])
+    telegram = FakeTelegram(error)
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(yosan.answer), base_url="http://yosan.test"
+    ) as http:
+        report = await tell_terms(
+            cast(Bot, telegram), AvaClient(http, "caller-key", "telegram"), FakeSleep()
+        )
+    return yosan, telegram, report_lines(report)
+
+
+async def test_telegram_saying_slow_down_stops_the_run_and_says_so() -> None:
+    yosan, telegram, lines = await _stopped_run(too_many_requests(FAILING_CHAT))
+    assert (telegram.tried, yosan.told) == ([FAILING_CHAT], [])
+    assert any("slow down" in line for line in lines)
+    assert lines[-1] == "still owed: 2"
+
+
+async def test_a_revoked_token_marks_nobody_told_and_stops_the_run_naming_the_token() -> None:
+    yosan, telegram, lines = await _stopped_run(token_revoked(FAILING_CHAT))
+    assert (telegram.tried, yosan.told) == ([FAILING_CHAT], [])
+    assert any("TELEGRAM_BOT_TOKEN" in line for line in lines)
 
 
 async def test_a_second_run_while_one_holds_the_lock_sends_nothing() -> None:

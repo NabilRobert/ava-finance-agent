@@ -38,6 +38,7 @@ from .ava_client import (
     OPERATOR_NAME,
     headers,
 )
+from .payments import switch_plans
 from .report_fakes import reports_on
 from .scripted_model import failing_model, services_with
 from .whatsapp_fixtures import (
@@ -128,10 +129,12 @@ async def talk(
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
     is_assets_open: bool = False,
+    is_paying: bool = False,
 ) -> AsyncGenerator[Talk]:
     """The service and Ava wired together. `model` answers questions; by default it fails.
     Web sign-up's switch is off, as in production until it is tested (D94), and so is
-    reports' (D98) unless `is_reports_on`, and assets' (D51) unless `is_assets_open`."""
+    reports' (D98) unless `is_reports_on`, and assets' (D51) unless `is_assets_open`.
+    With `is_paying`, plans have started and there is a made-up account to pay to (D133)."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -147,6 +150,7 @@ async def talk(
         ava_app.state.ava = replace(
             ava_app.state.ava, reports=reports_on() if is_reports_on else None
         )
+        switch_plans(ava_app, is_paying)
         ava_transport = httpx.ASGITransport(app=ava_app)
         waha, alerts, newcomers = FakeWaha(), RecordedAlerts(), RecordedNewcomers()
         owners = RecordedOwners()

@@ -31,10 +31,12 @@ from whatsapp import (
     newcomer_guide,
     not_me,
     plain_message,
+    plan_messages,
     ratings,
     reporting,
     settings_change,
     signing_up,
+    usernames,
 )
 from whatsapp.answers import Question, answer, quick_question
 from whatsapp.assets import AsSpending
@@ -77,10 +79,26 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     is_in_setup = first_setup.is_setting_up(context, user_id)
     # Answered before the notices are handed over, though shown after them: a notice opens
     # its question ("bukan saya") for the next message, never for the one that brought it.
-    answered = await _reply(context, person, message, typed, voice)
+    answered = await _answered(context, person, message, typed, voice)
     invitations = context.state.invitations
     answered = with_rating_line(invitations, person, message.chat_id, answered, voice.language)
     return await with_what_is_owed(context, person, answered, voice, is_in_setup)
+
+
+async def _answered(
+    context: ChatContext,
+    person: ChatPersonJson,
+    message: IncomingMessage,
+    typed: Typed | None,
+    voice: Voice,
+) -> list[str]:
+    """ "username citra" first (D144), and any open question stays open for the next
+    message; then the reply to anything else."""
+    user_id = str(person["user_id"])
+    about_username = await usernames.reply_about_username(context, user_id, message, voice)
+    if about_username is not None:
+        return about_username
+    return await _reply(context, person, message, typed, voice)
 
 
 async def _reply(
@@ -90,11 +108,15 @@ async def _reply(
     typed: Typed | None,
     voice: Voice,
 ) -> list[str]:
-    """The reply to a let-in person's message: a thumb on the answer just above it, then an
+    """The reply to a let-in person's message: a plan's code or proof (D133, D134), a thumb
+    on the answer just above it, then an
     open question's answer (a report, the first setup, a settings change), before drafts,
     amounts and entries; then the rest."""
     user_id = str(person["user_id"])
-    answered = await ratings.rate_last_answer(context, person, message, voice)
+    # A plan's code, or the answer to "is this the proof?", before any older question.
+    answered = await plan_messages.reply_first(context, user_id, message, typed, voice)
+    if answered is None:
+        answered = await ratings.rate_last_answer(context, person, message, voice)
     if answered is None:
         answered = await reporting.reply_in_report(context, user_id, message, typed, voice)
     if answered is None:
@@ -228,4 +250,5 @@ async def _word(
     command = await commands.answer_command(context, user_id, word, voice)
     if command is not None:
         return command
-    return [help_text(voice, context.is_reports_on, context.is_assets_open)]
+    is_plans_on = await plan_messages.is_plans_on(context, user_id, voice)
+    return [help_text(voice, context.is_reports_on, context.is_assets_open, is_plans_on)]

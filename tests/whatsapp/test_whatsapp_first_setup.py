@@ -21,6 +21,7 @@ from whatsapp.sign_up_lines import SignUpLines
 
 from ..conftest import Databases
 from ..support.whatsapp_fixtures import new_lid
+from ..support.whatsapp_people import before_the_username_question
 from ..support.whatsapp_talk import Talk, talk
 
 ID_LANGUAGES = "1. English\n2. Bahasa Indonesia\n3. 日本語"
@@ -114,7 +115,9 @@ async def test_the_last_answer_saves_all_three_and_ends_with_the_welcome(
     assert asked_currency == ID_CURRENCY_QUESTION
     assert asked_zone == _zone_question("JST")  # Yen points to Tokyo
     done = ID.done.format(language="Bahasa Indonesia", currency="Yen (¥)", zone="WITA")
-    assert closing == [f"{done}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
+    assert before_the_username_question(closing, "id") == [
+        f"{done}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"
+    ]
     person = await _person(databases, user_id)
     assert (person.language, person.home_currency) == ("id", "JPY")
     assert person.time_zone == "Asia/Makassar"
@@ -130,7 +133,9 @@ async def test_nanti_at_the_zone_question_keeps_the_zone_of_the_currency(
         await chat.say(lid, "2")
         await chat.say(lid, "2")  # Yen
         closing = await chat.say(lid, "nanti")
-    assert closing == [f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
+    assert before_the_username_question(closing, "id") == [
+        f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"
+    ]
     person = await _person(databases, user_id)
     assert (person.home_currency, person.time_zone) == ("JPY", "Asia/Tokyo")
 
@@ -166,7 +171,8 @@ async def test_a_plain_amount_after_choosing_yen_is_read_in_yen(databases: Datab
         await _joined(chat, lid)
         await chat.say(lid, "2")
         await chat.say(lid, "2")
-        [card] = await chat.say(lid, "kopi 500")
+        answered = await chat.say(lid, "kopi 500")  # an entry closes the setup
+    [card] = before_the_username_question(answered, "id")
     assert "¥500" in card
 
 
@@ -184,7 +190,9 @@ async def test_nanti_keeps_the_defaults_and_ends_with_the_welcome(
     async with talk(databases.app) as chat:
         user_id = await _joined(chat, lid)
         closing = await chat.say(lid, word)
-    assert closing == [f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"]
+    assert before_the_username_question(closing, "id") == [
+        f"{ID.skipped}\n\n{_welcome(SIGN_UP_ID, 'ubah', 'bantuan')}"
+    ]
     person = await _person(databases, user_id)
     assert (person.language, person.language_chosen, person.home_currency) == ("id", False, "IDR")
     assert person.time_zone == "Asia/Jakarta"
@@ -197,7 +205,8 @@ async def test_later_after_the_language_keeps_the_language_chosen(databases: Dat
         user_id = await _joined(chat, lid)
         await chat.say(lid, "3")
         closing = await chat.say(lid, "あとで")
-    assert closing == [f"{JA.skipped}\n\n{_welcome(SIGN_UP_JA, '変更', 'ヘルプ')}"]
+    welcome = _welcome(SIGN_UP_JA, "変更", "ヘルプ")
+    assert before_the_username_question(closing, "ja") == [f"{JA.skipped}\n\n{welcome}"]
     person = await _person(databases, user_id)
     # No currency chosen: Ava's defaults, Rupiah and its zone, which agree.
     assert (person.language, person.home_currency, person.time_zone) == (

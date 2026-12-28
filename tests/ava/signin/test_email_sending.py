@@ -19,7 +19,7 @@ from ava.signin.email_codes import (
     spend_email_code,
     withdraw_email_code,
 )
-from ava.signin.email_sender import CodeEmail, FakeEmailSender, WelcomeEmail
+from ava.signin.email_sender import CodeEmail, FakeEmailSender, PlanEmail, WelcomeEmail
 from ava.signin.email_terms import NOTICE_VERSION
 from ava.signin.resend_sender import ResendSender
 
@@ -50,6 +50,9 @@ class LockProbe:
             self.found_unlocked_rows.append(len(rows.all()))
 
     async def send_welcome(self, email: WelcomeEmail) -> None:
+        """Not used here: these tests only ask for codes."""
+
+    async def send_plan(self, email: PlanEmail) -> None:
         """Not used here: these tests only ask for codes."""
 
 

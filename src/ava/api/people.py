@@ -42,9 +42,16 @@ from ava.api.people_models import (
     PendingBusinessResponse,
     RemovedResponse,
 )
-from ava.api.shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
+from ava.api.shared import (
+    AdminKey,
+    CallerKey,
+    refusal_of,
+    refused_read,
+    require_admin,
+    state_of,
+)
 from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.metadata.vocabulary import ApprovalStatus, RefusalReason
 from ava.people.approvals import (
     count_newcomers,
     decide_business,
@@ -53,6 +60,7 @@ from ava.people.approvals import (
 )
 from ava.people.businesses import (
     Joiner,
+    JoinResult,
     businesses_of,
     create_business,
     create_invite,
@@ -60,8 +68,10 @@ from ava.people.businesses import (
     join_requests_of,
     owns_approved_business,
 )
+from ava.plans.admission import is_newer_business
+from ava.plans.invites import is_invite_closed, with_invites_open
 from ava.request.fields import BusinessName, PersonName, Username
-from ava.request.gates import Admission
+from ava.request.gates import Admission, RefusedError
 
 
 def admin_only(request: Request, admin_key: AdminKey = None) -> None:
@@ -74,7 +84,13 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 admin_router = APIRouter(prefix="/v1/admin", dependencies=[Depends(admin_only)])
 # How each outcome of opening an invite link reads over HTTP.
-JOIN_STATUS = {"requested": 200, "already_member": 200, "invalid_invite": 404, "unknown_user": 404}
+JOIN_STATUS = {
+    "requested": 200,
+    "already_member": 200,
+    "invalid_invite": 404,
+    "unknown_user": 404,
+    "invites_off": 403,  # a business made since plans started (D131)
+}
 
 
 class NewBusinessBody(BaseModel):
@@ -132,7 +148,9 @@ async def my_businesses(
         if refusal is not None:
             return refusal
         found = await businesses_of(connection, user_id)
-    return BusinessesResponse.model_validate({"businesses": found})
+        starts_on = state.services.plans_start_on
+        shown = await with_invites_open(connection, found, starts_on)
+    return BusinessesResponse.model_validate({"businesses": shown})
 
 
 @router.post("/v1/businesses/{business_id}/invites", response_model=InviteResponse)
@@ -148,6 +166,8 @@ async def new_invite(
         )
         if refusal is not None:
             return refusal
+        if await is_newer_business(connection, business_id, state.services.plans_start_on):
+            return refused_read(RefusedError(RefusalReason.INVITES_OFF))
         token = await create_invite(connection, body.user_id, business_id, datetime.now(UTC))
     if token is None:
         raise HTTPException(
@@ -160,8 +180,12 @@ async def new_invite(
 async def join(request: Request, body: JoinBody) -> JSONResponse:
     state = state_of(request)
     joiner = Joiner(body.user_id, body.display_name, body.username)
+    now, starts_on = datetime.now(UTC), state.services.plans_start_on
     async with state.engine.begin() as connection:
-        result = await join_business(connection, joiner, body.token, datetime.now(UTC))
+        if await is_invite_closed(connection, body.token, now, starts_on):
+            result = JoinResult("invites_off")
+        else:
+            result = await join_business(connection, joiner, body.token, now)
     answer = JoinResponse.model_validate(asdict(result))
     return JSONResponse(answer.model_dump(mode="json"), status_code=JOIN_STATUS[answer.status])
 
@@ -209,6 +233,11 @@ async def decide_joiner(
         refusal = await _owner_may_decide(connection, body.user_id, business_id, caller_key)
         if refusal is not None:
             return refusal
+        # A request that came in before plans started can't be let in after (bug 180, D131);
+        # a "no" still goes through, so the owner can clear it.
+        starts_on = state.services.plans_start_on
+        if body.approve and await is_newer_business(connection, business_id, starts_on):
+            return refused_read(RefusedError(RefusalReason.INVITES_OFF))
         return _decided(await decide_member(connection, business_id, member_id, body.approve))
 
 

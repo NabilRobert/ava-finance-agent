@@ -23,6 +23,7 @@ import LinkSignIn from '@/components/signin/LinkSignIn.vue'
 import SignIn from '@/components/signin/SignIn.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import SetupScreen from '@/components/setup/SetupScreen.vue'
+import UsernameScreen from '@/components/setup/UsernameScreen.vue'
 import PublicAboutPage from '@/pages/PublicAboutPage.vue'
 import ReportPage from '@/pages/ReportPage.vue'
 import TermsPage from '@/pages/TermsPage.vue'
@@ -34,6 +35,9 @@ import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 const route = useRoute()
 const router = useRouter()
 const loadFailed = ref(false)
+// The username screen couldn't load or save (D144): let them in for this page load only, so
+// Yosan never shuts anyone out; the next visit asks again.
+const isUsernameSkipped = ref(false)
 // A /web link's token opened while signed in (bug 118); null when there is none to use.
 const linkToken = ref<string | null>(null)
 
@@ -41,6 +45,7 @@ const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
   hasReports: session.me?.reports === true,
+  hasPlans: session.me?.plans === true,
   isFrozen: session.me?.is_frozen === true,
 }))
 const hasPages = computed(() => viewer.value.isApproved || viewer.value.isAdmin)
@@ -147,6 +152,11 @@ watch(
     v-else-if="session.me.needs_agreement"
     :is-newcomer="session.me.status === 'unregistered'"
     @done="refresh"
+  />
+  <UsernameScreen
+    v-else-if="viewer.isApproved && session.me.needs_username && !session.me.delete_after && !isUsernameSkipped"
+    @done="refresh"
+    @unavailable="isUsernameSkipped = true"
   />
   <SetupScreen v-else-if="viewer.isApproved && session.me.needs_setup" @done="refresh" />
   <ConnectTelegram

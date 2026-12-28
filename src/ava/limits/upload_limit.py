@@ -7,6 +7,7 @@ once. One sent without a length is still read; the server's Caddy caps every bod
 (ops/deploy/Caddyfile.example).
 """
 
+import re
 from collections.abc import Awaitable, Callable
 
 from fastapi import Request, Response
@@ -29,10 +30,10 @@ def _is_oversized(content_length: str | None) -> bool:
 
 
 def refuse_oversized_uploads(upload_path: str) -> Middleware:
-    """A middleware for the one route that takes a file."""
+    """A middleware for one route that takes a file: its path, as a regular expression."""
 
     async def middleware(request: Request, call_next: Handler) -> Response:
-        is_upload = request.method == "POST" and request.url.path == upload_path
+        is_upload = request.method == "POST" and re.fullmatch(upload_path, request.url.path)
         if is_upload and _is_oversized(request.headers.get("content-length")):
             refusal = {"status": "refused", "reason": RefusalReason.FILE_TOO_LARGE.value}
             return JSONResponse(refusal, status_code=PAYLOAD_TOO_LARGE)

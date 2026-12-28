@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // "Hapus datamu?" (board DeleteMyData): a sheet on a phone, a dialog on a desktop, that says
 // what happens and when (today Yosan stops using the data; for 3 days it can be undone; after
-// the date it is deleted), then "Hapus dataku" or Batal. Nothing is asked of the browser.
+// the date it is deleted), then "Hapus dataku" or Batal. Someone who paid for a plan also reads
+// that the record of it stays, so the button waits for that answer. Nothing is asked of the browser.
 import { Trash2 } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDeletion } from '@/lib/deletion'
+import { keepsPaymentRecords, useDeletion } from '@/lib/deletion'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 import ProblemNote from '@/components/ui/ProblemNote.vue'
@@ -23,6 +24,13 @@ const steps = computed(() => [
     tone: 'bg-neg text-card',
   },
 ])
+
+const isAsked = ref(false)
+const keepsPayments = ref(false)
+onMounted(async () => {
+  keepsPayments.value = await keepsPaymentRecords()
+  isAsked.value = true
+})
 
 async function confirm(): Promise<void> {
   if (await schedule()) emit('close')
@@ -54,12 +62,15 @@ async function confirm(): Promise<void> {
           </span>
         </li>
       </ol>
+      <p v-if="keepsPayments" class="m-0 text-sm leading-normal" data-test="payments-stay">
+        {{ $t('account.paymentsStay') }}
+      </p>
       <ProblemNote v-if="problem" :text="problem" />
       <div class="mt-1 flex flex-col gap-2.5">
         <button
           type="button"
           class="btn bg-neg font-bold text-card"
-          :disabled="isBusy"
+          :disabled="isBusy || !isAsked"
           :aria-busy="isBusy"
           data-test="confirm-delete"
           @click="confirm"

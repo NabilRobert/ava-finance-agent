@@ -134,7 +134,9 @@ const pages: typeof pagesId = {
     refusals: {
       // Yosan が答えない理由 (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: '今日お答えできる質問はここまでです。また明日お聞きください。記録は保存できます。',
-      daily_limit: '今日の質問の上限に達しました。また明日お聞きください。記録は保存できます。',
+      daily_limit: '今日お答えできる質問はここまでです。また明日お聞きください。記録は保存できます。',
+      question_limit:
+        'いまお答えできる質問は上限に達しました。{day}からまたお答えします。記録は保存でき、「今月」のような合計はお答えします。',
       rate_limited: '一度にたくさん届きました。数分おいてからもう一度お試しください。',
       overloaded: 'いま混み合っています。少しおいてからお試しください。',
       awaiting_approval: 'まだ確認が済んでいません。',
@@ -184,6 +186,7 @@ const pages: typeof pagesId = {
     copy: 'コピー',
     copied: 'コピーしました',
     inviteNote: 'このリンクを持っている人は誰でも参加を申し込めます。メンバーは一人ずつあなたが承認します。',
+    invitesOff: 'このビジネスではまだメンバーを招待できません。記録はいつもどおり使えます。',
     waitingAdmin: '管理者の承認待ち',
     waitingAdminShort: '管理者の承認待ち',
     waitingOwner: 'オーナーの承認待ち',
@@ -233,9 +236,21 @@ const pages: typeof pagesId = {
   account: {
     confirmTitle: 'データを削除しますか？',
     confirmNote: 'Yosan はすぐに使うのをやめ、3日後に削除します。それまでは取り消せます。',
+    paymentsStay: 'プランのお支払いの記録は、帳簿のため10年間保管します。振込の証明の写真は削除します。',
     confirmButton: 'データを削除',
     cancel: 'キャンセル',
     scheduledTitle: '削除を予定しました',
+    username: {
+      label: 'ユーザー名',
+      notSet: 'まだ決まっていません',
+      change: '変更',
+      choose: '決める',
+      save: '保存',
+      // Japanese has no plural: the first form is for 0, the others the same.
+      changesLeft:
+        '{days}日間に変更できる回数を使い切りました。 | あと{n}回変更できます（{days}日間）。 | あと{n}回変更できます（{days}日間）。',
+      backOn: '{day} からまた変更できます。',
+    },
     deviceShort: '端末',
     language: '言語',
     languageNote: 'アプリ自体の表示言語です。記録は自由な言葉で書けます。',

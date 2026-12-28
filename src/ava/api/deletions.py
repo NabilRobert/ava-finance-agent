@@ -1,7 +1,8 @@
 """Ava's routes for deleting an owner's data, with a grace period to undo it.
 
     POST   /v1/deletions                           an owner asks to be deleted
-    GET    /v1/deletions/{owner_kind}/{owner_id}   whether one is pending, and until when
+    GET    /v1/deletions/{owner_kind}/{owner_id}   whether one is pending, until when, and
+                                                   whether a payment's record would stay
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
 
 app.py puts this router behind the caller's key with the others; the deletion itself runs
@@ -13,6 +14,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from ava.api.people_models import (
     DeletionCancelledResponse,
@@ -23,6 +25,7 @@ from ava.api.shared import state_of
 from ava.deletion.owners import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.payments.kept_payments import leaves_records
 
 router = APIRouter()
 
@@ -47,11 +50,16 @@ async def ask_for_deletion(request: Request, body: DeletionRequest) -> DeletionR
 async def pending_deletion(
     request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
 ) -> PendingDeletionResponse:
-    """The deadline of a pending deletion, or null: the web shows it on Account."""
+    """The deadline of a pending deletion, or null: the web shows it on Account. Also asked
+    before the question, as someone who paid is told that the record stays (D145)."""
     state = state_of(request)
     async with state.engine.connect() as connection:
         deadline = await pending_deadline(connection, Owner(kind=owner_kind, owner_id=owner_id))
-    return PendingDeletionResponse(delete_after=deadline.isoformat() if deadline else None)
+        keeps_records = await connection.scalar(select(leaves_records(owner_id)))
+    return PendingDeletionResponse(
+        delete_after=deadline.isoformat() if deadline else None,
+        keeps_payment_records=bool(keeps_records),  # False for a business: it never pays
+    )
 
 
 @router.delete("/v1/deletions/{owner_kind}/{owner_id}")

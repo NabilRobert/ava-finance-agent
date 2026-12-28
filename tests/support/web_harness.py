@@ -13,6 +13,7 @@ import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -21,6 +22,7 @@ from pydantic_ai.messages import ToolReturnPart
 
 from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
+from ava.payments.setup import PaymentsSetup
 from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
 from web.app import create_web_app
@@ -123,12 +125,15 @@ async def ava_http(
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
     whatsapp_number: str | None = None,
+    payments: PaymentsSetup | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
     `email_sender` (a FakeEmailSender), email codes go there (D74). Web sign-up (D94) is
     set here either way, so a developer's .env can't switch it on in a test. With
     `whatsapp_number`, Yosan has that number (WhatsApp on, D70) and Account shows its row;
-    None leaves the settings' number (AVA_WHATSAPP_NUMBER, which tests set) as it is."""
+    None leaves the settings' number (AVA_WHATSAPP_NUMBER, which tests set) as it is.
+    Plans (their start day, D129) and the account to pay to (D133) are off unless `payments`
+    is given, whatever a .env says."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -137,7 +142,9 @@ async def ava_http(
         operator_name=OPERATOR_NAME,
         operator_contact=OPERATOR_CONTACT,
     )
-    ava = create_app(settings, databases.app, services_with(scripted_model({}, _answer)))
+    plans = payments or PaymentsSetup()
+    services = replace(services_with(scripted_model({}, _answer)), plans_start_on=plans.starts_on)
+    ava = create_app(settings, databases.app, services)
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
@@ -146,6 +153,7 @@ async def ava_http(
         email_sender=email_sender,
         is_web_signup_on=is_web_signup_on,
         reports=reports_on() if is_reports_on else None,
+        payments=plans,
     )
     if whatsapp_number is not None:
         ava.state.ava = replace(ava.state.ava, whatsapp_number=whatsapp_number)
@@ -155,7 +163,11 @@ async def ava_http(
 
 
 def web_settings(
-    *, is_email_signin_on: bool = False, is_web_signup_on: bool = False, is_reports_on: bool = False
+    *,
+    is_email_signin_on: bool = False,
+    is_web_signup_on: bool = False,
+    is_reports_on: bool = False,
+    plans_start_on: date | None = None,
 ) -> WebSettings:
     return WebSettings.model_validate(
         {
@@ -171,6 +183,8 @@ def web_settings(
             "EMAIL_SIGNIN_ON": is_email_signin_on,
             "WEB_SIGNUP_ON": is_web_signup_on,
             "REPORTS_ON": is_reports_on,
+            # Set here, None included, so a developer's .env can't switch plans on (D135).
+            "PLANS_START_ON": plans_start_on,
         }
     )
 
@@ -187,6 +201,7 @@ async def web_for(
     is_email_signin_on: bool = False,
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
+    plans_start_on: date | None = None,
 ) -> AsyncGenerator[Web]:
     """Turnstile passes unless the test hands in its own check; the email routes answer
     only with `is_email_signin_on`, as on a server with EMAIL_SIGNIN_ON set, and an email
@@ -195,6 +210,7 @@ async def web_for(
         is_email_signin_on=is_email_signin_on,
         is_web_signup_on=is_web_signup_on,
         is_reports_on=is_reports_on,
+        plans_start_on=plans_start_on,
     )
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []

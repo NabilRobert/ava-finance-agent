@@ -28,6 +28,10 @@ class Lines:
     slow_down: str  # rate_limited (D38)
     other_language: str  # unsupported_language: a question in another language (D41)
     questions_tomorrow: str  # budget_exhausted: today's slice of the month is used (D65)
+    # The plan's AI questions are used (D129): {day} they come back. Never a word on paying
+    # until the plans page exists.
+    question_limit: str  # {day}
+    photo_limit: str  # {day}: the entry saved, its photo not kept, as the month's are used
     signin_link: str  # {link} {code}
     copy_code: str  # the button that copies the /web code
     connect_whatsapp_button: str  # under /web's link, while WhatsApp is on (D71)
@@ -39,6 +43,7 @@ class Lines:
     whatsapp_connect_first_web: str  # not connected yet: the button under /web
     join_requested: str
     already_member: str
+    invites_off: str  # the link's business was made since plans started (D131)
     invite_invalid: str
     sensitive: str
     foreign_currency: str
@@ -67,6 +72,7 @@ class Lines:
     rating_gone: str  # Yosan has no such answer of theirs any more: trying again can't (bug 150)
     delete_question: str  # bold, above delete_note
     delete_note: str
+    delete_keeps_payments: str  # only for someone who paid (D145)
     delete_not_done: str
     undone: str
     nothing_to_undo: str

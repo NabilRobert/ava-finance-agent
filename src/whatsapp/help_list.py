@@ -19,6 +19,7 @@ HELP_GROUPS: Final[tuple[tuple[HelpGroup, tuple[Word, ...]], ...]] = (
     (HelpGroup.ASK, (Word.THIS_MONTH, Word.LEFT, Word.BY_CATEGORY, Word.NEW_TOPIC)),
     (HelpGroup.ASSETS, (Word.ASSETS, Word.ASSETS_OFF)),
     (HelpGroup.SHEET, (Word.SHEET, Word.SHEET_UPDATE, Word.SHEET_OFF)),
+    (HelpGroup.PLAN, ()),  # "paket" is read after drafts, so it is no Word (bot/plan_chat.py)
     (HelpGroup.WEB, (Word.WEB,)),
     (HelpGroup.SUMMARY, (Word.SUMMARY_OFF, Word.SUMMARY_ON)),
     (HelpGroup.SETTINGS, (Word.SETTINGS,)),
@@ -32,16 +33,20 @@ ASSET_GROUPS: Final = (HelpGroup.ASSETS, HelpGroup.SHEET)  # shown once assets o
 SLASH: Final = "/"
 
 
-def help_text(voice: Voice, is_reports_on: bool, is_assets_open: bool) -> str:
+def help_text(
+    voice: Voice, is_reports_on: bool, is_assets_open: bool, is_plans_on: bool = False
+) -> str:
     """The whole list in the person's language; the report group only while reports are on,
     as "lapor" is read as help while they're off (D98), and assets' and the Google Sheet's
-    only once assets open."""
+    only once assets open. "paket" is named only while plans are on (D134)."""
     lines = HELP_LINES[voice.language]
     groups = [lines.heading]
     for group, words in HELP_GROUPS:
         if group is HelpGroup.REPORT and not is_reports_on:
             continue
         if group in ASSET_GROUPS and not is_assets_open:
+            continue
+        if group is HelpGroup.PLAN and not is_plans_on:
             continue
         groups.append(_group(lines, group, words, voice))
     return "\n\n".join(groups)

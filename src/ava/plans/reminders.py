@@ -1,0 +1,179 @@
+"""Which reminders a plan's end brings, and writing them down once they are owed (D137).
+
+For a paid stretch and for the free month, worked out in the person's own zone as
+plan_on is:
+- `ends_soon` from 3 days before the last day;
+- `last_day` on the last day, when the 3 days' grace begin tomorrow;
+- `on_gratis` the day after the grace, now on Gratis.
+
+plan_on already joins paid periods that follow on, so a renewal that was paid moves the
+end and no reminder is owed for the old one. A renewal waiting for the admin (the proof
+sent, or approved and not yet switched on) stops them too: the person did what they
+could. One waiting for a transfer doesn't.
+
+Nothing is owed before 08:00 in the person's zone, so nobody is woken by one. Ava's loop
+(`plan_reminder_loop.py`) calls `write_owed_reminders` every few minutes; a row is written
+once (its key is the person, the kind and the plan's last day), and each channel then
+tells it in its own way (D138); the bell gets its own copy as each is written (D142).
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import Final
+
+from sqlalchemy import exists, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.bell.kinds import NoticeKind
+from ava.bell.person_notices import add_notice
+from ava.content.payment_tables import payment_requests
+from ava.content.plan_tables import paid_periods
+from ava.content.reminder_tables import plan_reminders
+from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.payments.vocabulary import RequestState
+from ava.people.freezing import not_frozen
+from ava.plans.catalog import PlanName
+from ava.plans.plan_on import GRACE, PlanToday, last_day_of_month_from, plan_on
+from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.usage import made_since
+from ava.request.gates import not_pending
+
+OWED_FROM: Final = time(8)  # in the person's own zone
+ENDS_SOON_DAYS: Final = 3
+# Every reminder ends Pribadi: a paid stretch, or the free month, which is Pribadi too.
+BELL_KINDS: Final = {
+    ReminderKind.ENDS_SOON: NoticeKind.PLAN_ENDS_SOON,
+    ReminderKind.LAST_DAY: NoticeKind.PLAN_ENDS_TODAY,
+    ReminderKind.ON_GRATIS: NoticeKind.PLAN_ENDED,
+}
+# A renewal in these is the admin's to decide, so the person isn't reminded meanwhile.
+WAITING_FOR_THE_ADMIN: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
+# Wide enough to hold every zone's today, and the grace's last day yesterday.
+_NEAR_BEFORE: Final = GRACE + timedelta(days=2)
+_NEAR_AFTER: Final = timedelta(days=ENDS_SOON_DAYS + 1)
+
+
+@dataclass(frozen=True)
+class OwedReminder:
+    kind: ReminderKind
+    ends_on: date  # the last day of the plan it is about
+
+
+def reminder_owed(
+    today: PlanToday, yesterday: PlanToday | None, local_time: time
+) -> OwedReminder | None:
+    """The reminder today brings, from today's plan and yesterday's; None for none."""
+    if local_time < OWED_FROM:
+        return None
+    if today.reason in ("paid", "free_month"):
+        return _before_the_end(today)
+    if today.reason == "gratis":
+        return _after_the_grace(yesterday)
+    return None  # in the grace: last_day said so
+
+
+def _before_the_end(today: PlanToday) -> OwedReminder | None:
+    if today.ends_on is None:  # paid and the free month always have an end
+        return None
+    days_left = (today.ends_on - today.today).days
+    if days_left == 0:
+        return OwedReminder(ReminderKind.LAST_DAY, today.ends_on)
+    if days_left <= ENDS_SOON_DAYS:
+        return OwedReminder(ReminderKind.ENDS_SOON, today.ends_on)
+    return None
+
+
+def _after_the_grace(yesterday: PlanToday | None) -> OwedReminder | None:
+    """On Gratis today: owed only if yesterday was the grace's last day."""
+    if yesterday is None or yesterday.reason != "grace" or yesterday.ends_on is None:
+        return None
+    return OwedReminder(ReminderKind.ON_GRATIS, yesterday.ends_on)
+
+
+async def write_owed_reminders(connection: AsyncConnection, now: datetime, starts_on: date) -> int:
+    """Writes each reminder owed now that isn't written yet; how many were new."""
+    written = 0
+    for user_id in await _people_near_an_end(connection, now, starts_on):
+        owed = await _owed_to(connection, user_id, now, starts_on)
+        if owed is None or await _is_waiting_for_the_admin(connection, user_id):
+            continue
+        written += await _write(connection, user_id, owed, now)
+    return written
+
+
+async def _write(
+    connection: AsyncConnection, user_id: uuid.UUID, owed: OwedReminder, now: datetime
+) -> bool:
+    """The reminder, and its copy in the bell (D142) in the same transaction; False when it
+    was written before. The bell's once_key keeps its copy once too."""
+    inserted = await connection.scalar(
+        insert(plan_reminders)
+        .values(user_id=user_id, kind=owed.kind, ends_on=owed.ends_on, owed_at=now)
+        .on_conflict_do_nothing()
+        .returning(plan_reminders.c.user_id)
+    )
+    if inserted is None:
+        return False
+    values = {
+        "plan": PlanName.PRIBADI.value,
+        "ends_on": owed.ends_on.isoformat(),
+        "gratis_on": gratis_on(owed.ends_on).isoformat(),  # the web words it, never works it out
+    }
+    once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}"
+    await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
+    return True
+
+
+def gratis_on(ends_on: date) -> date:
+    """The first day on Gratis after a plan's last day: the day after the grace."""
+    return ends_on + GRACE + timedelta(days=1)
+
+
+async def _owed_to(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date
+) -> OwedReminder | None:
+    today = await plan_on(connection, user_id, now, starts_on)
+    if today is None:
+        return None
+    yesterday = await plan_on(connection, user_id, now - timedelta(days=1), starts_on)
+    return reminder_owed(today, yesterday, now.astimezone(today.zone).time())
+
+
+async def _people_near_an_end(
+    connection: AsyncConnection, now: datetime, starts_on: date
+) -> list[uuid.UUID]:
+    """Everyone a plan's end may bring a reminder today: a paid period ending near today, or
+    the free month, when it ends near today. More than that is fine: plan_on decides."""
+    today = now.date()
+    near = (today - _NEAR_BEFORE, today + _NEAR_AFTER)
+    ending_near = exists().where(
+        paid_periods.c.user_id == users.c.user_id,
+        paid_periods.c.last_day.between(*near),
+    )
+    free_month_ends = last_day_of_month_from(starts_on)
+    is_free_month_near = near[0] <= free_month_ends <= near[1]
+    # Joined before the start in some zone: a day's margin past WIB's midnight.
+    joined_early = users.c.created_at < made_since(starts_on) + timedelta(days=1)
+    whose = or_(ending_near, joined_early) if is_free_month_near else ending_near
+    rows = await connection.scalars(
+        select(users.c.user_id).where(
+            whose,
+            users.c.approval_status == ApprovalStatus.APPROVED,
+            not_pending(OwnerKind.USER, users.c.user_id),
+            not_frozen(users.c.user_id),
+        )
+    )
+    return list(rows)
+
+
+async def _is_waiting_for_the_admin(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    found = await connection.scalar(
+        select(payment_requests.c.request_id).where(
+            payment_requests.c.user_id == user_id,
+            payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
+        )
+    )
+    return found is not None

@@ -37,8 +37,10 @@ export interface WebLink {
 export interface Yosan {
   /** Fresh made-up identities: no account holds them until a journey makes one. */
   newPerson: () => Person
-  /** An approved, set-up account signed up through Telegram. */
+  /** An approved, set-up account signed up through Telegram, with a Yosan username. */
   telegramAccount: (person: Person) => Promise<void>
+  /** The same from before paid plans: owes the newest agreement, and has no username yet. */
+  accountFromBeforePlans: (person: Person) => Promise<void>
   /** The same, with a verified email and, if given, a password. */
   emailAccount: (person: Person, password?: string) => Promise<void>
   /** The last code the fake sender kept for the address. */
@@ -76,6 +78,9 @@ function yosanOn(stack: StackUrls): Yosan {
     },
     telegramAccount: async (person) => {
       await call(stack, '/people/telegram', { telegram_id: person.telegramId, name: person.name })
+    },
+    accountFromBeforePlans: async (person) => {
+      await call(stack, '/people/telegram', { telegram_id: person.telegramId, is_from_before_plans: true })
     },
     emailAccount: async (person, password) => {
       await call(stack, '/people/email', {

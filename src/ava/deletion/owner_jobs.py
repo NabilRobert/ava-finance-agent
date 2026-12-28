@@ -13,9 +13,10 @@ they were. Without TELEGRAM_BOT_TOKEN and AVA_ADMIN_TELEGRAM_ID the alert is log
 
 import math
 import uuid
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
+from ava.bell.retention import forget_old_deliveries, forget_old_notices
 from ava.database.engines import make_engine
 from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.owners import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
@@ -26,6 +27,8 @@ from ava.entries.shared_words import rebuild_shared_words
 from ava.holdings.deletion import purge_due_holdings
 from ava.limits.budget_alerts import budget_alerts
 from ava.metadata.records import Owner
+from ava.payments.kept_payments import forget_old_records
+from ava.payments.proof_files import purge_proofs
 from ava.settings import AvaSettings
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
@@ -102,20 +105,35 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
         await engine.dispose()
 
 
-async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> PurgeResult:
-    """Drops what was needed only for a while, rebuilds the shared category words (D81),
-    then sends any budget alert (D65)."""
+@dataclass(frozen=True)
+class PurgeRun:
+    """What one nightly purge removed."""
+
+    rows: PurgeResult
+    proof_files: int  # payment proofs past their year, and files no row claims (D133)
+    bell_notices: int  # the bell's old notices (D142, bell/retention.py)
+    payment_records: int  # of deleted people, ten years after the approval (D145)
+    announcement_deliveries: int  # chat deliveries of announcements over a year old
+
+
+async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> PurgeRun:
+    """Drops what was needed only for a while, payment proofs with their files too, rebuilds
+    the shared category words (D81), then sends any budget alert (D65)."""
     sender = alerts or alerts_from(PipelineSettings())
     engine = make_engine(_owner_url(settings))
     try:
         now = datetime.now(UTC)
-        result = await purge_expired(engine, now)
+        rows = await purge_expired(engine, now)
+        proof_files = await purge_proofs(engine, FileStore(settings.files_dir), now)
         async with engine.begin() as connection:
+            bell_notices = await forget_old_notices(connection, now)
+            payment_records = await forget_old_records(connection, now)
+            deliveries = await forget_old_deliveries(connection, now)
             await rebuild_shared_words(connection, now)
         async with engine.connect() as connection:
             for text in await budget_alerts(connection, settings.monthly_budget_usd, now):
                 sender.send(text)
-        return result
+        return PurgeRun(rows, proof_files, bell_notices, payment_records, deliveries)
     finally:
         await engine.dispose()
 

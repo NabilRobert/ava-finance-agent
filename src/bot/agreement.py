@@ -39,13 +39,16 @@ SUMMARY = {
         "perlu ditebak. Foto tidak, kecuali Anda menyalakan pembacaan struk.\n"
         "• Pengelola melihat nama Telegram dan @username Anda, agar tahu siapa yang memakai "
         "Yosan. Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, "
-        "dan transaksi Anda di halaman admin. Foto dan berkas tidak.\n"
+        "dan transaksi Anda di halaman admin. Foto struk dan berkas lain tidak.\n"
+        "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
+        "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola. Catatan "
+        "pembayaran yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
         "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
         "menghapusnya), dan Anda diberi tahu di sini.\n"
         "• Yosan bukan nasihat keuangan dan bisa keliru.\n"
         "• Jangan kirim PIN, kata sandi, OTP, atau nomor kartu. Yang Anda kirim menjadi "
         "tanggung jawab Anda.\n"
-        "• Anda bisa menghapus semuanya kapan saja dengan /delete.\n"
+        "• Anda bisa menghapus data Anda kapan saja dengan /delete.\n"
         "• Anda minimal berusia 18 tahun, atau mendapat izin orang tua atau wali.\n\n"
         "Baca selengkapnya: {url}"
     ),
@@ -58,13 +61,17 @@ SUMMARY = {
         "guessing. Photos don't, unless you switch on receipt reading.\n"
         "• The operator sees your Telegram name and @username, to know who uses Yosan. To "
         "fix problems, they can see your messages, Yosan's replies and your entries on the "
-        "admin page. Not your photos or files.\n"
+        "admin page. Not your receipt photos or other files.\n"
+        "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
+        "Yosan keeps the payment and its proof of transfer for the operator to check. The "
+        "record of an approved payment is kept for 10 years, also after the account is "
+        "deleted.\n"
         "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
         "you'll be told here.\n"
         "• Yosan isn't financial advice and can be wrong.\n"
         "• Don't send PINs, passwords, OTP codes or card numbers. What you send is your "
         "responsibility.\n"
-        "• You can delete everything at any time with /delete.\n"
+        "• You can delete your data at any time with /delete.\n"
         "• You're 18 or older, or have a parent's or guardian's consent.\n\n"
         "Read it in full: {url}"
     ),
@@ -78,12 +85,15 @@ SUMMARY = {
         "写真は、レシートの読み取りをオンにしない限り送られません。\n"
         "• 誰が使っているかを知るため、運営者にはあなたの Telegram の名前と @ユーザー名が"
         "表示されます。問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、"
-        "記録を見ることがあります。写真とファイルは含まれません。\n"
+        "記録を見ることがあります。レシートの写真とほかのファイルは含まれません。\n"
+        "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
+        "Yosan はお支払いと振込の控えを保管し、運営者が確認します。承認されたお支払いの記録は、"
+        "アカウントを削除したあとも含めて10年間保管します。\n"
         "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
         "修正はここでお知らせします。\n"
         "• Yosan は金融に関する助言ではなく、誤ることもあります。\n"
         "• PIN、パスワード、OTP、カード番号は送らないでください。送ったものはあなたの責任です。\n"
-        "• /delete でいつでもすべてを削除できます。\n"
+        "• /delete でいつでもデータを削除できます。\n"
         "• 18歳以上であるか、親または保護者の同意を得ている必要があります。\n"
         "• 正本はインドネシア語版です。\n\n"
         "全文はこちら：{url}"
@@ -98,6 +108,19 @@ RENEWED = {
     "続けるには、もう一度同意してください。",
 }
 CHANGES: dict[int, dict[Language, str]] = {
+    11: {
+        "id": "Baru: Yosan punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. "
+        "Yosan kini menyimpan username yang Anda pilih dan, jika Anda membayar paket, "
+        "pembayaran dan bukti transfernya. Email Anda, jika ada, juga dipakai untuk kabar "
+        "pembayaran dan pengingat paket.",
+        "en": "New: Yosan has a free plan and paid plans, and recording stays free. Yosan now "
+        "keeps the username you choose and, if you pay for a plan, the payment and its proof "
+        "of transfer. Your email, if you have one, is also used for payment news and plan "
+        "reminders.",
+        "ja": "新しい点：Yosan に無料プランと有料プランができました。記録は無料のままです。"
+        "あなたが選ぶユーザー名と、プランの料金を支払った場合はお支払いと振込の控えを保管します。"
+        "メールアドレスがある場合は、お支払いとプランのお知らせにも使います。",
+    },
     5: {
         "id": "Baru: pengelola melihat nama Telegram dan @username Anda. Ke depan, Yosan "
         "hanya meminta persetujuan lagi untuk perubahan besar; fitur baru yang memakai data "

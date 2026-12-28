@@ -103,3 +103,35 @@ def test_every_service_caps_its_log_files() -> None:
         logging = service.get("logging", {})
         assert logging.get("driver") == "json-file", name
         assert logging["options"]["max-size"] and logging["options"]["max-file"], name
+
+
+BANK_NAMES = {"BANK_NUMBER", "BANK_NAME", "BANK_PROVIDER"}
+
+
+def _env_files(service: ComposeService) -> list[str]:
+    files = service.get("env_file", [])
+    return [files] if isinstance(files, str) else files
+
+
+def test_only_yosans_api_gets_the_bank_details() -> None:
+    """They sit in .env (D133), which every app service reads; a blank set here wins over it
+    and counts as not set. A new service that reads .env fails this until it has the blanks."""
+    reading_env = {
+        name: service
+        for name, service in _compose_services().items()
+        if ".env" in _env_files(service)
+    }
+    assert {"ava", "bot", "web", "whatsapp", "jobs", "pipeline"} <= set(reading_env)
+    blanked = {
+        name
+        for name, service in reading_env.items()
+        if {key for key, value in service["environment"].items() if value == ""} >= BANK_NAMES
+    }
+    assert set(reading_env) - blanked == {"ava"}
+    assert not BANK_NAMES & set(reading_env["ava"]["environment"])
+
+
+def test_the_example_settings_hold_no_bank_details() -> None:
+    for example in (DEPLOY / "deploy" / "env.example", DEPLOY.parent / ".env.example"):
+        lines = example.read_text().splitlines()
+        assert {f"{name}=CHANGE_ME" for name in BANK_NAMES} <= set(lines), example.name

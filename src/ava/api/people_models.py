@@ -39,6 +39,8 @@ class FoundPersonResponse(ResponseModel):
     needs_setup: bool
     chosen_language: str | None  # None: no language chosen in the setup
     is_frozen: bool  # the admin froze the account at their request (D102): the web's banner
+    yosan_username: str | None  # their username in Yosan (D144); None: not set yet
+    needs_username: bool  # let in, not frozen, and no username yet: the web asks first
 
 
 class AgreementResponse(ResponseModel):
@@ -71,6 +73,8 @@ class BusinessResponse(ResponseModel):
     role: str  # owner or member
     business_status: str  # pending, approved or declined: the admin's decision
     membership_status: str  # pending, approved or declined: the owner's decision
+    # Whether the owner can invite people: false in a business made since plans started (D131).
+    invites_open: bool
 
 
 class BusinessesResponse(ResponseModel):
@@ -89,7 +93,7 @@ class JoinResponse(ResponseModel):
     """What came of opening an invite link; the HTTP status says it too (404 for the last
     two)."""
 
-    status: Literal["requested", "already_member", "invalid_invite", "unknown_user"]
+    status: Literal["requested", "already_member", "invalid_invite", "unknown_user", "invites_off"]
     is_new: bool  # a request was made just now: the moment to tell the owner
     business_id: str | None  # set with a new request, for the owner's notice
     business_name: str | None
@@ -152,9 +156,11 @@ class DeletionRequestedResponse(ResponseModel):
 
 
 class PendingDeletionResponse(ResponseModel):
-    """When a pending deletion happens."""
+    """When a pending deletion happens, and what it would leave behind."""
 
     delete_after: str | None  # None: no deletion is pending
+    # An approved payment leaves its record for ten years (D145): the question says so.
+    keeps_payment_records: bool
 
 
 class DeletionCancelledResponse(ResponseModel):

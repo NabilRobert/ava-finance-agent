@@ -32,7 +32,6 @@ class WhatsAppPerson:
     # WhatsApp's clauses (D90) owed alone: their own notice, not "the agreement changed"
     needs_terms: bool
     language: str | None  # the one they chose, else Telegram's; English when unknown
-    has_telegram: bool  # their notices go there at once, so none wait for WhatsApp (D118)
     is_deleting: bool  # their deletion waits out its 3 days; "undo" still keeps everything
     # Shown as "now: ..." when the chat's settings word changes them (D113).
     home_currency: Currency
@@ -47,7 +46,6 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
             select(
                 users.c.approval_status,
                 users.c.language,
-                users.c.telegram_user_id,
                 users.c.home_currency,
                 users.c.time_zone,
             ).where(users.c.user_id == user_id)
@@ -59,7 +57,6 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         not await has_accepted(connection, user_id),
         not await has_current_terms(connection, user_id),
         row.language,
-        row.telegram_user_id is not None,
         await is_pending_deletion(connection, user_id),
         Currency(row.home_currency),
         _zone_code(row.time_zone),

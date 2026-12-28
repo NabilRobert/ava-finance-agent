@@ -30,7 +30,10 @@ from ava.api.account import router as account_router
 from ava.api.account_email import router as account_email_router
 from ava.api.activity import router as activity_router
 from ava.api.agreement import router as agreement_router
+from ava.api.announcement_chats import router as announcement_chats_router
+from ava.api.announcements import router as announcements_router
 from ava.api.assets import router as assets_router
+from ava.api.bell import router as bell_router
 from ava.api.categories import router as categories_router
 from ava.api.chat import kept_answer, recall_for
 from ava.api.chat import router as chat_router
@@ -50,10 +53,16 @@ from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
 from ava.api.holding_kinds import router as holding_kinds_router
 from ava.api.holdings import router as holdings_router
+from ava.api.own_payments import router as own_payments_router
+from ava.api.payments import router as payments_router
+from ava.api.payments_admin import router as payments_admin_router
+from ava.api.payments_income import router as payments_income_router
 from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
 from ava.api.people_telegram import router as people_telegram_router
+from ava.api.plan import router as plan_router
+from ava.api.plan_reminders import router as plan_reminders_router
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
 from ava.api.reports import admin_router as report_inbox_router
@@ -76,6 +85,8 @@ from ava.api.sheet_manage import router as sheet_manage_router
 from ava.api.signin import router as signin_router
 from ava.api.summaries import router as summaries_router
 from ava.api.terms_notice import router as terms_notice_router
+from ava.api.username_notices import router as username_notices_router
+from ava.api.usernames import router as usernames_router
 from ava.api.whatsapp import router as whatsapp_router
 from ava.api.whatsapp_not_me import router as whatsapp_not_me_router
 from ava.api.whatsapp_notices import router as whatsapp_notices_router
@@ -90,6 +101,8 @@ from ava.database.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.payments.setup import payments_setup
+from ava.plans.reminder_loop import reminders_running
 from ava.request.channel import note_channel
 from ava.request.gates import Admission
 from ava.request.request_fields import QuestionFields
@@ -158,6 +171,10 @@ ROUTERS = (
     receipts_router,
     exports_router,
     people_router,
+    plan_router,
+    plan_reminders_router,
+    usernames_router,
+    username_notices_router,
     people_list_router,
     admin_router,
     activity_router,
@@ -190,6 +207,13 @@ ROUTERS = (
     whatsapp_rekey_router,
     reports_router,
     report_inbox_router,
+    payments_router,
+    own_payments_router,
+    payments_admin_router,
+    payments_income_router,
+    bell_router,
+    announcements_router,
+    announcement_chats_router,
 )
 
 
@@ -209,12 +233,18 @@ def create_app(
     )
 
     sheet = sheet_services(settings)
+    email_sender = sender_from(settings)  # None until Resend's key and address are set (D86)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py),
-        # and the Google Sheet's write queue when a key is set (D62).
-        async with heartbeat(database_check(database)), queue_running(database, sheet):
+        # the Google Sheet's write queue when a key is set (D62), and the plan reminders
+        # once plans have a start day (D137).
+        async with (
+            heartbeat(database_check(database)),
+            queue_running(database, sheet),
+            reminders_running(database, settings.plans_start_on, email_sender),
+        ):
             yield
         await finish_judging()  # judgements still running need the database (D33)
         if own_engine:
@@ -232,12 +262,14 @@ def create_app(
         Operator(settings.operator_name, settings.operator_contact),
         sheet,
         whatsapp_number=settings.whatsapp_number,
-        email_sender=sender_from(settings),  # None until Resend's key and address are set (D86)
+        email_sender=email_sender,
         is_web_signup_on=settings.web_signup_on,
         reports=reports_setup(settings),
         web_url=settings.web_url,
+        payments=payments_setup(settings),
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
+    app.middleware("http")(refuse_oversized_uploads("/v1/people/[^/]+/plan-request/proofs"))
     app.middleware("http")(refuse_ended_sessions(database))
     app.middleware("http")(note_channel)
     # Every router behind the caller's key, so a new route fails closed; /health alone is

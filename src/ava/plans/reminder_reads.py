@@ -1,0 +1,175 @@
+"""Which written reminders each channel still owes, and marking them told (D138).
+
+`reminders.py` writes a row once it is owed; this reads it for the chats and the web:
+- the chats get only the newest one, and only on the person's day it was owed, so a bot
+  that was down never says "today is the last day" on the wrong day. Telegram reads every
+  such row at once (`due_telegram_reminders`); WhatsApp reads one person's with their next
+  reply (`owed_whatsapp_reminder`), since Yosan never writes first there;
+- the web shows the newest one not closed yet for a week, since its words carry dates.
+
+Every read leaves out a reminder that stopped being true after it was written: a renewal
+was paid (a later paid period) or now waits for the admin. A person paused or waiting to
+be deleted gets none.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Final
+
+from sqlalchemy import ColumnElement, Date, Select, cast, exists, func, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.content.payment_tables import payment_requests
+from ava.content.plan_tables import paid_periods
+from ava.content.reminder_tables import plan_reminders
+from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.freezing import not_frozen
+from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on
+from ava.request.gates import not_pending
+
+SHOWN_ON_THE_WEB_FOR: Final = timedelta(days=7)
+
+
+@dataclass(frozen=True)
+class DueReminder:
+    user_id: uuid.UUID
+    kind: ReminderKind
+    ends_on: date  # the plan's last day
+    gratis_on: date  # the first day on Gratis, after the grace
+
+
+@dataclass(frozen=True)
+class TelegramReminder:
+    reminder: DueReminder
+    telegram_user_id: int
+    language: str | None  # Telegram's language for them; None when it never said
+
+
+async def due_telegram_reminders(
+    connection: AsyncConnection, now: datetime
+) -> list[TelegramReminder]:
+    """The newest untold reminder of everyone on Telegram, owed today on their clock."""
+    query = (
+        _chat_reminders(now)
+        .add_columns(users.c.telegram_user_id, users.c.language)
+        .where(users.c.telegram_user_id.is_not(None))
+    )
+    rows = await connection.execute(query)
+    return [
+        TelegramReminder(
+            _due(row.user_id, row.kind, row.ends_on), int(row.telegram_user_id), row.language
+        )
+        for row in rows
+    ]
+
+
+async def owed_whatsapp_reminder(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> DueReminder | None:
+    """None for someone with Telegram: the bot tells them, so a reminder comes once."""
+    query = _chat_reminders(now).where(
+        users.c.user_id == user_id, users.c.telegram_user_id.is_(None)
+    )
+    row = (await connection.execute(query)).first()
+    return None if row is None else _due(row.user_id, row.kind, row.ends_on)
+
+
+async def owed_web_reminder(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> DueReminder | None:
+    query = (
+        still_true_reminders()
+        .where(
+            users.c.user_id == user_id,
+            plan_reminders.c.seen_on_web_at.is_(None),
+            plan_reminders.c.owed_at >= now - SHOWN_ON_THE_WEB_FOR,
+        )
+        .order_by(plan_reminders.c.owed_at.desc())
+        .limit(1)
+    )
+    row = (await connection.execute(query)).first()
+    return None if row is None else _due(row.user_id, row.kind, row.ends_on)
+
+
+async def mark_told_in_chat(
+    connection: AsyncConnection, reminder: DueReminder, now: datetime
+) -> None:
+    await connection.execute(
+        update(plan_reminders)
+        .where(_is_the_one(reminder), plan_reminders.c.told_in_chat_at.is_(None))
+        .values(told_in_chat_at=now)
+    )
+
+
+async def mark_seen_on_web(
+    connection: AsyncConnection, reminder: DueReminder, now: datetime
+) -> None:
+    """Closing the pop-up closes the older ones too: the newest said all they said."""
+    shown_owed_at = select(plan_reminders.c.owed_at).where(_is_the_one(reminder))
+    await connection.execute(
+        update(plan_reminders)
+        .where(
+            plan_reminders.c.user_id == reminder.user_id,
+            plan_reminders.c.owed_at <= shown_owed_at.scalar_subquery(),
+            plan_reminders.c.seen_on_web_at.is_(None),
+        )
+        .values(seen_on_web_at=now)
+    )
+
+
+def owed_today(now: datetime) -> ColumnElement[bool]:
+    """The reminder was owed on the person's today: its words, "today is the last day" among
+    them, are still true. For the chats and the emails."""
+    zone = func.coalesce(users.c.time_zone, DEFAULT_TIME_ZONE)
+    owed_day = cast(func.timezone(zone, plan_reminders.c.owed_at), Date)
+    return owed_day == cast(func.timezone(zone, now), Date)
+
+
+def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
+    return (
+        still_true_reminders()
+        .where(plan_reminders.c.told_in_chat_at.is_(None), owed_today(now))
+        .ext(distinct_on(users.c.user_id))
+        .order_by(users.c.user_id, plan_reminders.c.owed_at.desc())
+    )
+
+
+def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
+    """Reminders whose person, kind and end are still true: no renewal paid or waiting for
+    the admin since, and a person let in, neither paused nor waiting to be deleted."""
+    renewed = exists().where(
+        paid_periods.c.user_id == plan_reminders.c.user_id,
+        paid_periods.c.last_day > plan_reminders.c.ends_on,
+    )
+    waiting = exists().where(
+        payment_requests.c.user_id == plan_reminders.c.user_id,
+        payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
+    )
+    return (
+        select(users.c.user_id, plan_reminders.c.kind, plan_reminders.c.ends_on)
+        .join(users, users.c.user_id == plan_reminders.c.user_id)
+        .where(
+            ~renewed,
+            ~waiting,
+            users.c.approval_status == ApprovalStatus.APPROVED,
+            not_pending(OwnerKind.USER, users.c.user_id),
+            not_frozen(users.c.user_id),
+        )
+    )
+
+
+def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:
+    return (
+        (plan_reminders.c.user_id == reminder.user_id)
+        & (plan_reminders.c.kind == reminder.kind)
+        & (plan_reminders.c.ends_on == reminder.ends_on)
+    )
+
+
+def _due(user_id: uuid.UUID, kind: ReminderKind, ends_on: date) -> DueReminder:
+    return DueReminder(user_id, kind, ends_on, gratis_on(ends_on))

@@ -1,0 +1,142 @@
+// Paying for Pribadi on the web, end to end (D135, D136): a person signs up on Paket, sees
+// where to pay (part P's made-up account), sends a proof after checking it's the right one,
+// and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
+// money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
+// Their payment history opens their proof; the plan that now runs is extended after a check,
+// and the admin's Semua filters find it.
+// Each page keeps a way back to More on a phone.
+import type { Page } from '@playwright/test'
+import { test, expect, type Yosan } from '../support/fixtures'
+import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
+import { signOutFromSidebar } from '../support/steps'
+import { say } from '../support/words'
+
+const PHONE = { width: 390, height: 844 }
+const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
+// A 1×1 PNG: the smallest photo Ava takes as a proof.
+const PROOF_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+)
+
+async function signUpAndSendProof(page: Page): Promise<void> {
+  await page.goto('/plan')
+  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
+  await page.getByTestId('plan-sign-up-button').click()
+  await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
+  await page.getByTestId('proof-pick').locator('input[type=file]').setInputFiles({
+    name: 'bukti.png',
+    mimeType: 'image/png',
+    buffer: PROOF_PNG,
+  })
+  await expect(page.getByTestId('proof-check-question')).toHaveText(say('plan.proof.check.question'))
+  await expect(page.getByTestId('proof-check-photo')).toBeVisible() // the slip itself, before it goes
+  await page.getByTestId('proof-send').click()
+  await expect(page.getByText(say('plan.proofSent.note'))).toBeVisible()
+}
+
+async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Promise<void> {
+  await signOutFromSidebar(page)
+  await signInAdmin(page, yosan)
+  await page.goto('/admin/payments')
+  const card = page.getByTestId('payment-proof_sent').filter({ hasText: payerName })
+  await expect(card.getByTestId('payment-proof')).toHaveCount(1)
+  // The menu counts this proof among those that wait (others' may wait too), and one fewer after.
+  const badge = page.getByTestId('badge-payments')
+  const waiting = Number(await badge.textContent())
+  expect(waiting).toBeGreaterThanOrEqual(1)
+  await card.getByTestId('payment-approve').click()
+  await expect(card.getByText(say('payments.confirm.approve'))).toBeVisible()
+  await card.getByTestId('confirm').click()
+  await expect(page.getByText(say('payments.done.approve'))).toBeVisible()
+  await expect(badge).toHaveCount(waiting === 1 ? 0 : 1)
+  if (waiting > 1) await expect(badge).toHaveText(String(waiting - 1))
+  await signOutFromSidebar(page)
+}
+
+// The paid person's Riwayat pembayaran opens like a receipt, and their proof opens from it.
+async function openOwnProof(page: Page): Promise<void> {
+  const payment = page.getByTestId('own-payment')
+  await expect(payment.getByTestId('own-payment-badge')).toHaveText(say('plan.history.badges.active'))
+  await payment.getByTestId('own-payment-toggle').click()
+  await expect(payment.getByTestId('receipt-code')).toHaveText(/^\d{5}$/)
+  const proof = await payment.getByTestId('payment-proof').getAttribute('href')
+  const opened = await page.request.get(proof ?? '')
+  expect(opened.status()).toBe(200)
+  expect(opened.headers()['content-type']).toMatch(/^image\//)
+}
+
+// A plan that still runs is extended, not signed up for: Perpanjang asks first, and Batal
+// opens nothing.
+async function extendByThreeMonths(page: Page): Promise<void> {
+  await page.goto('/plan')
+  const signUp = page.getByTestId('plan-compare').getByTestId('plan-sign-up')
+  await expect(signUp.locator('h3')).toHaveText(say('plan.choose.extend.title'))
+  await page.getByTestId('plan-length-3').click()
+  await page.getByTestId('plan-sign-up-button').click()
+  const question = page.getByTestId('confirm-box')
+  await expect(question).toContainText(say('plan.extend.yes'))
+  await expect(question.getByTestId('plan-extend-days')).toBeVisible()
+  await question.getByRole('button', { name: say('common.cancel') }).click()
+  await expect(question).toHaveCount(0)
+  await expect(page.getByTestId('pay-number')).toHaveCount(0) // nothing was opened
+  await page.getByTestId('plan-sign-up-button').click()
+  await question.getByTestId('confirm').click()
+  await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
+}
+
+async function pick(page: Page, menu: string, option: string): Promise<void> {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
+
+// Semua's filters reach Ava and combine: Aktif finds the paid plan, and a time and chat it
+// doesn't match find nothing, with a reset that brings it back.
+async function filterPembayaran(page: Page, yosan: Yosan, payerName: string): Promise<void> {
+  await signOutFromSidebar(page)
+  await signInAdmin(page, yosan)
+  await page.goto('/admin/payments')
+  await page.getByRole('radio', { name: say('payments.views.all') }).click()
+  await pick(page, say('payments.filters.status'), say('payments.filters.statuses.active'))
+  const paid = page.getByTestId('payment-active').filter({ hasText: payerName })
+  await expect(paid.getByTestId('payment-badge')).toHaveText(say('payments.standing.active'))
+  await expect(page.getByTestId('payment-waiting_payment')).toHaveCount(0) // the extension waits
+  await pick(page, say('payments.filters.when'), say('payments.filters.times.ends_month'))
+  await pick(page, say('payments.filters.channel'), say('payments.channels.whatsapp'))
+  await expect(page.getByText(say('payments.noMatch'))).toBeVisible()
+  await page.getByTestId('payments-reset-empty').click()
+  await expect(page.getByTestId('payment-waiting_payment').filter({ hasText: payerName })).toBeVisible()
+  await expect(paid).toBeVisible()
+}
+
+test('a person pays for Pribadi on the web and the admin approves it', async ({ page, yosan }) => {
+  const payer = { ...yosan.newPerson(), name: 'Pembayar' }
+  await yosan.emailAccount(payer, PASSWORD)
+  await signInByPassword(page, payer.email)
+  await signUpAndSendProof(page)
+
+  await approveAsAdmin(page, yosan, payer.name)
+
+  await signInByPassword(page, payer.email)
+  await page.goto('/plan')
+  // An email payer has no WhatsApp connected, and Telegram takes no code (D140): only Aktifkan.
+  await expect(page.getByTestId('plan-step-approved')).toBeVisible()
+  await expect(page.getByTestId('plan-code-whatsapp')).toHaveCount(0)
+  await page.getByTestId('plan-activate').click()
+  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
+
+  await openOwnProof(page)
+  await extendByThreeMonths(page)
+  await filterPembayaran(page, yosan, payer.name)
+})
+
+test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, yosan }) => {
+  await page.setViewportSize(PHONE)
+  await signInAdmin(page, yosan)
+  for (const path of ['/plan', '/admin/payments']) {
+    await page.goto(path)
+    await expect(page.getByTestId('pay-to').or(page.getByTestId('plan-compare')).first()).toBeVisible()
+    await page.getByTestId('back-to-more').click()
+    await expect(page).toHaveURL(/\/more$/)
+  }
+})

@@ -143,7 +143,7 @@ export default {
       removeEmailConfirm: 'Hapus email ini? Kata sandinya ikut terhapus, dan semua perangkat lain akan keluar.',
       removeEmailYes: 'Hapus email',
       clause:
-        'Dengan mengirim kode, kamu menyetujui bagian email di {terms}: alamatmu hanya dipakai untuk masuk dan kode, dan bisa kamu hapus di sini.',
+        'Dengan mengirim kode, kamu menyetujui bagian email di {terms}: alamatmu dipakai untuk masuk, kode, serta kabar pembayaran dan pengingat paketmu, dan bisa kamu hapus di sini.',
       termsLink: 'ketentuan Yosan',
       password: 'Kata sandi',
       passwordSet: 'Sudah diatur',

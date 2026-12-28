@@ -30,6 +30,7 @@ async def _named(databases: Databases, name: str, username: str) -> uuid.UUID:
 
 
 async def _accepted(databases: Databases, user_id: uuid.UUID, version: int) -> None:
+    """Set after they wrote: nobody behind the newest agreement can write any more (D139)."""
     async with databases.owner.begin() as connection:
         await record_acceptance(
             connection, user_id, version, AgreementChannel.WEB, datetime.now(UTC)
@@ -140,11 +141,11 @@ async def test_a_category_lists_people_on_v3_but_not_those_on_v2(databases: Data
     admin = await _named(databases, "Arthur Admin", "arthur")
     on_v3 = await add_person(databases.app)
     on_v2 = await add_person(databases.app)
-    await _accepted(databases, on_v3, 3)
-    await _accepted(databases, on_v2, 2)
     async with ava_client(databases.app) as client:
         drafted, saved = await _saved_draft(client, on_v3, "kopi 25rb")
         await _saved_draft(client, on_v2, "kopi 30rb")
+        await _accepted(databases, on_v3, 3)
+        await _accepted(databases, on_v2, 2)
         shown = await _activity(client, admin, category="Makan")
     assert {request["request_id"] for request in shown["requests"]} == {drafted, saved}
     async with databases.owner.connect() as connection:
@@ -169,9 +170,9 @@ async def test_a_category_follows_a_change_made_before_saving(databases: Databas
 async def test_someone_on_v3_shows_in_full_but_never_by_name(databases: Databases) -> None:
     admin = await _named(databases, "Arthur Admin", "arthur")
     on_v3 = await _named(databases, "Sari Sample", "sari")
-    await _accepted(databases, on_v3, 3)
     async with ava_client(databases.app) as client:
         await _saved_draft(client, on_v3, "kopi 25rb")
+        await _accepted(databases, on_v3, 3)
         shown = await _activity(client, admin)
     person = next(row["person"] for row in shown["requests"] if row["person"])
     assert person["user_id"] == str(on_v3)
@@ -182,9 +183,9 @@ async def test_someone_on_v3_shows_in_full_but_never_by_name(databases: Database
 async def test_someone_on_v5_shows_by_name_and_username(databases: Databases) -> None:
     admin = await _named(databases, "Arthur Admin", "arthur")
     on_v5 = await _named(databases, "Budi Sample", "budi")
-    await _accepted(databases, on_v5, 5)  # its notice says the operator sees names (D48)
     async with ava_client(databases.app) as client:
         await _saved_draft(client, on_v5, "kopi 25rb")
+        await _accepted(databases, on_v5, 5)  # its notice says the operator sees names (D48)
         shown = await _activity(client, admin)
     person = next(row["person"] for row in shown["requests"] if row["person"])
     assert (person["display_name"], person["username"]) == ("Budi Sample", "budi")

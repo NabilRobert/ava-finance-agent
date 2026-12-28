@@ -26,6 +26,7 @@ from ava_client import Person
 from ava_client.people import JoinJson
 from bot import replies
 from bot.decision_lines import decision_lines_for, decision_lines_in
+from bot.limit_lines import refusal_of
 from bot.people import BotContext, known_user
 
 FORBIDDEN = 403
@@ -95,7 +96,11 @@ async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, 
     joined = await context.client.join(person.user_id, token, who.full_name, who.username)
     if joined.get("is_new"):
         await _tell_owner(bot, joined, who, person.user_id)
-    join_replies = {"requested": lines.join_requested, "already_member": lines.already_member}
+    join_replies = {
+        "requested": lines.join_requested,
+        "already_member": lines.already_member,
+        "invites_off": lines.invites_off,  # a business made since plans started (D131)
+    }
     return join_replies.get(str(joined.get("status")), lines.invite_invalid)
 
 
@@ -180,6 +185,9 @@ async def on_joiner(
     body = {"approve": callback_data.approve, "user_id": owner_id}
     path = f"/v1/businesses/{business}/members/{member}"
     answer = await context.client.call("POST", path, body=body)
+    if refusal_of(answer).get("reason") == "invites_off":
+        await callback.answer(lines.joining_closed)  # the buttons stay, to decline (D131)
+        return
     if answer.status_code == FORBIDDEN:
         await callback.answer(lines.not_owner)
         return

@@ -93,6 +93,10 @@ function open(): void {
         {{ $t('businesses.open') }}
       </button>
     </div>
-    <InviteLink v-if="isActive && isOwner" :business-id="business.business_id" @problem="emit('problem', $event)" />
+    <InviteLink
+      v-if="isActive && isOwner && business.invites_open"
+      :business-id="business.business_id"
+      @problem="emit('problem', $event)"
+    />
   </li>
 </template>

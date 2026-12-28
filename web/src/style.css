@@ -208,6 +208,14 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+/* A number people copy or compare by eye (an amount to transfer, a total, a code): the plain
+   body face, bold, in every theme, since some display faces' 4 reads as another digit. */
+@utility plain-figure {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0;
+}
 /* The "Yosan" wordmark beside the logo, in the theme's own face. */
 @utility wordmark {
   font-family: var(--font-mark);

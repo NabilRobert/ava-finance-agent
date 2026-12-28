@@ -2,6 +2,7 @@
 
 Who is owed it: approved people with a chat who accepted the agreement they must have, never
 told this version and never accepted it, and not frozen or in the deletion grace period.
+The tests run as while v10 was the newest: since v11 needs acceptance, a run finds nobody.
 Telegram people get it from `ava-bot tell-terms`; WhatsApp-only people are queued for their
 next reply. Nobody hears it twice.
 """
@@ -15,7 +16,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, Language
+from ava.agreement import AgreementVersion, Language, told_version
 from ava.agreement.acceptance import record_acceptance
 from ava.agreement.chat_notice import (
     LANGUAGES,
@@ -31,10 +32,16 @@ from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus, OwnerKind
 from ava.settings import DEFAULT_WEB_URL
 
 from ...conftest import Databases
+from ...support.agreement_versions import REQUIRED_BEFORE_V11, asked_before_v11
 from ...support.ava_client import ava_client, headers
 from ...support.whatsapp_people import connect_directly, ready_person, set_status
 
 TERMS_LINK = f"{DEFAULT_WEB_URL}/terms"
+
+
+@pytest.fixture(autouse=True)
+def _v10_is_the_newest(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked_before_v11(monkeypatch)
 
 
 async def _owed_person(
@@ -46,7 +53,7 @@ async def _owed_person(
     )
     async with engine.begin() as connection:
         await record_acceptance(
-            connection, user_id, REQUIRED_VERSION, AgreementChannel.BOT, datetime.now(UTC)
+            connection, user_id, REQUIRED_BEFORE_V11, AgreementChannel.BOT, datetime.now(UTC)
         )
     return user_id
 
@@ -83,9 +90,10 @@ async def _due_ids(client: httpx.AsyncClient) -> set[str]:
     return {person["user_id"] for person in answer.json()["people"]}
 
 
-def test_v10_is_the_version_told_and_needs_no_acceptance() -> None:
-    assert TOLD_VERSION == CURRENT_VERSION == 10
-    assert REQUIRED_VERSION < TOLD_VERSION  # an acceptance version would be asked, not told
+def test_the_version_told_is_the_newest_that_needs_no_acceptance() -> None:
+    versions = (AgreementVersion(1, True), AgreementVersion(2, False), AgreementVersion(3, True))
+    assert told_version(versions) == 2  # 3 is asked, not told
+    assert TOLD_VERSION == 10
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

@@ -16,6 +16,8 @@ export interface Me {
   is_admin?: boolean
   home_currency?: Currency // what plain amounts are read in (D39)
   needs_setup?: boolean // approved, and the first setup not yet answered or skipped (D43)
+  needs_username?: boolean // let in, not frozen, and no Yosan username yet (D144)
+  yosan_username?: string | null // their own name in Yosan; null until chosen (D144)
   is_frozen?: boolean // paused at their request (D102): the banner shows, Add and Ask are off
   language?: Lang | null // the language chosen in that setup, on Telegram or here
   delete_after?: string | null // when an asked-for deletion takes effect (ISO); null when none
@@ -28,6 +30,7 @@ export interface Me {
   email_signin?: boolean // the page offers email only once a sending domain exists (D82)
   web_signup?: boolean // and an email on no account may open one (D94)
   reports?: boolean // REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
+  plans?: boolean // PLANS_START_ON has come: the menu offers Paket (D135)
 }
 
 // Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the
@@ -190,6 +193,7 @@ export interface Business {
   role: 'owner' | 'member'
   business_status: ApprovalStatus
   membership_status: ApprovalStatus
+  invites_open: boolean // false in a business made since plans started (D131)
 }
 
 export interface WaitingBusiness {
@@ -210,6 +214,7 @@ export interface AnswerEvent {
   text?: string
   status?: string
   reason?: string
+  back_on?: string // on a plan's refusal (D129): the day the questions come back, YYYY-MM-DD
   request_id?: string // on the final event
   entry_count?: number // on the final event: how many entries the answer's totals cover
 }

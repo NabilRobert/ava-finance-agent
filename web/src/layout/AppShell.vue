@@ -9,26 +9,35 @@
 // once (WhatsNew). The Assets item shows once assets are switched on (D58). While reports are
 // on (D98), the header's flag opens "Laporkan / Usulkan" with the page's path, and the
 // admin's sidebar counts the new ones beside Reports. While the account is frozen (D102), a
-// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen).
+// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen). The header's
+// bell (D142) opens the announcements, the newest release and the person's notices; on a phone,
+// Home and Ask, which draw their own header, carry it there (Proses Yosan's has no room).
 import { ArrowLeft, Flag } from 'lucide-vue-next'
-import { computed, defineAsyncComponent, onMounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { assetsState, loadAssetsChoice } from '@/lib/assets'
+import { bell, closeBell, isReleaseUnread, loadBell } from '@/lib/bell'
 import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
+import { loadWaitingProofs, paymentsState } from '@/lib/payments'
 import { firstName } from '@/lib/person'
+import { closePlanReminder, loadPlanReminder, planReminder } from '@/lib/planReminder'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
 import { session, usableBusinesses } from '@/lib/session'
-import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
+import { LATEST, closeWhatsNew, openWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
+import PageBell from '@/components/bell/PageBell.vue'
+import { useTitleRow } from '@/lib/titleRow'
 import BottomNav from './BottomNav.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
 // Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
 const WhatsNew = defineAsyncComponent(() => import('@/components/ui/WhatsNew.vue'))
+const PlanReminderDialog = defineAsyncComponent(() => import('@/components/plan/PlanReminderDialog.vue'))
 const ReportDialog = defineAsyncComponent(() => import('@/components/reports/ReportDialog.vue'))
+const BellPanel = defineAsyncComponent(() => import('@/components/bell/BellPanel.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").
@@ -67,19 +76,49 @@ function greeting(): string {
 
 // Only someone let in may send one: Yosan refuses the others (D98).
 const canReport = computed(() => props.viewer.isApproved && props.viewer.hasReports === true)
-const badges = computed(() => ({ reports: reportsState.newCount }))
+const badges = computed(() => ({ reports: reportsState.newCount, payments: paymentsState.waitingProofs }))
+// The admin's count of proofs that wait (D141), a nicety too: a failed count keeps the last.
+function countWaitingProofs(): void {
+  if (props.viewer.isAdmin) void loadWaitingProofs().catch(() => undefined)
+}
+
+// Ava answers the bell for anyone let in, plans on or off (src/ava/api/bell.py).
+const hasBell = computed(() => props.viewer.isApproved)
+const isReleaseNew = computed(() => isReleaseUnread())
+watchEffect(() => {
+  bell.isOn = hasBell.value
+})
+// Each page change looks again, so a notice from a payment or reminder shows without a reload.
+watch(
+  () => route.fullPath,
+  () => {
+    if (hasBell.value) void loadBell()
+    countWaitingProofs()
+  },
+)
+
+function openReleaseFromBell(): void {
+  closeBell()
+  openWhatsNew()
+}
 
 onMounted(() => {
   showIfNew()
   if (props.viewer.isApproved) void loadAssetsChoice()
+  if (hasBell.value) void loadBell()
+  // A plan's reminder pops up once plans are on (D138), after "Yang baru" if both wait; a
+  // failed read shows none, and the bell and chats still tell it.
+  if (hasBell.value) void loadPlanReminder().catch(() => undefined)
   // The badge is a nicety: a failed count leaves it hidden, and Reports itself says why.
   if (props.viewer.isAdmin && props.viewer.hasReports) void loadNewCount().catch(() => undefined)
+  countWaitingProofs()
 })
 
 const isUnderMore = computed(() => MORE.includes(String(route.name)))
 // Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
-// Assets and the Sheet are a person's own holdings only (D51); Reports is everyone's (D98).
-const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet', 'reports']
+// Assets and the Sheet are a person's own holdings only (D51); Reports is everyone's (D98);
+// a plan is the person's own (D135), and Pembayaran and Pengumuman everyone's (D136, D142).
+const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet', 'reports', 'plan', 'payments', 'announcements']
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const routeName = computed(() => String(route.name ?? ''))
 const kicker = computed(() => KICKER_KEYS[routeName.value])
@@ -93,6 +132,8 @@ const title = computed(() => {
   if (name === 'entries' && businessName.value) return t('nav.businessEntries')
   return t(TITLE_KEYS[name] ?? String(route.meta.label ?? 'nav.home'))
 })
+// On a phone, a title too long to sit beside the buttons takes a row of its own under them.
+const { isOwnRow: isTitleOnItsOwnRow } = useTitleRow(title)
 </script>
 
 <template>
@@ -101,27 +142,46 @@ const title = computed(() => {
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
+        ref="titleRow"
         class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-page-side pt-5 max-md:flex-wrap md:items-end md:gap-4 md:px-12 md:pt-10"
-        :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
+        :class="[
+          PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : '',
+          { 'justify-end': isTitleOnItsOwnRow },
+        ]"
+        :data-title-row="isTitleOnItsOwnRow ? 'own' : 'beside'"
       >
         <RouterLink
           v-if="isUnderMore"
           to="/more"
           class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink no-underline shadow-[0_2px_8px_rgb(0_0_0/0.08)] md:hidden"
+          :class="{ 'me-auto': isTitleOnItsOwnRow }"
           :aria-label="$t('shell.backToMore')"
           data-test="back-to-more"
         >
           <ArrowLeft class="size-5" aria-hidden="true" />
         </RouterLink>
         <!-- The title keeps a label's room on a phone; with larger text the pill and the flag
-             wrap under it instead of squeezing it to nothing. -->
-        <div class="flex min-w-label flex-1 flex-col md:min-w-0 md:gap-1">
+             wrap under it instead of squeezing it to nothing. When the whole title doesn't fit
+             beside the buttons, it goes last, on a row of its own (lib/titleRow.ts). -->
+        <div
+          data-title-box
+          class="flex min-w-label flex-1 flex-col md:min-w-0 md:gap-1"
+          :class="{ 'order-last basis-full': isTitleOnItsOwnRow }"
+        >
           <span v-if="kicker" class="kicker max-md:hidden">{{ $t(kicker) }}</span>
           <span v-else class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
-          <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
+          <!-- Beside the buttons it is cut short if need be; on its own row it wraps instead. -->
+          <h1
+            ref="pageTitle"
+            class="m-0 text-[28px] leading-tight md:text-[34px]"
+            :class="isTitleOnItsOwnRow ? 'text-balance' : 'max-md:truncate'"
+          >
+            {{ title }}
+          </h1>
         </div>
         <ScopeSwitch v-if="showsScope" look="header" class="min-w-0 md:hidden" />
         <div :id="PAGE_ACTIONS" class="flex shrink-0 items-center gap-2 empty:hidden" />
+        <PageBell :class="PHONE_UNTITLED.includes(routeName) ? 'max-md:hidden' : ''" />
         <button
           v-if="canReport"
           type="button"
@@ -163,6 +223,22 @@ const title = computed(() => {
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
+    <PlanReminderDialog
+      v-else-if="planReminder.shown"
+      :reminder="planReminder.shown"
+      :gratis-limits="planReminder.gratis"
+      @close="closePlanReminder"
+    />
+    <BellPanel
+      v-if="bell.isOpen"
+      :notices="bell.notices"
+      :announcements="bell.announcements"
+      :release="LATEST"
+      :is-release-unread="isReleaseNew"
+      :has-failed="bell.hasFailed"
+      @close="closeBell"
+      @open-release="openReleaseFromBell"
+    />
     <ReportDialog v-if="reportsState.isFormOpen" :page="route.path" @close="closeReportForm" />
   </div>
 </template>

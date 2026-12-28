@@ -134,7 +134,10 @@ export default {
     refusals: {
       // Alasan Yosan tidak menjawab (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: 'pertanyaan untuk hari ini sudah habis. Tanya lagi besok ya; catatanmu tetap tersimpan.',
-      daily_limit: 'pertanyaanmu untuk hari ini sudah habis. Tanya lagi besok ya; catatanmu tetap tersimpan.',
+      daily_limit:
+        'untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; catatanmu tetap tersimpan.',
+      question_limit:
+        'pertanyaanmu sudah habis untuk sekarang, bisa lagi mulai {day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap dijawab.',
       rate_limited: 'banyak sekali sekaligus. Tunggu beberapa menit, lalu coba lagi.',
       overloaded: 'sedang sibuk. Coba lagi sebentar lagi.',
       awaiting_approval: 'kamu belum diverifikasi.',
@@ -190,6 +193,7 @@ export default {
     copy: 'Salin',
     copied: 'Tersalin',
     inviteNote: 'Siapa pun dengan tautan ini bisa minta bergabung. Kamu tetap menyetujui tiap anggota.',
+    invitesOff: 'Mengundang anggota belum dibuka untuk usaha ini. Catatannya tetap berjalan seperti biasa.',
     waitingAdmin: 'Menunggu persetujuan admin',
     waitingAdminShort: 'Menunggu admin',
     waitingOwner: 'Menunggu disetujui pemilik',
@@ -240,9 +244,21 @@ export default {
     confirmTitle: 'Hapus datamu?',
     confirmNote:
       'Yosan langsung berhenti memakainya dan menghapusnya setelah 3 hari. Kamu bisa membatalkan sebelum itu.',
+    paymentsStay: 'Catatan pembayaran paketmu tetap disimpan 10 tahun untuk pembukuan. Foto bukti transfernya dihapus.',
     confirmButton: 'Hapus dataku',
     cancel: 'Batal',
     scheduledTitle: 'Penghapusan dijadwalkan',
+    username: {
+      label: 'Username',
+      notSet: 'Belum dipilih',
+      change: 'Ganti',
+      choose: 'Pilih',
+      save: 'Simpan',
+      // Bahasa Indonesia has no plural: the first form is for 0, the others the same.
+      changesLeft:
+        'Jatah ganti dalam {days} hari sudah habis. | Bisa diganti {n} kali lagi dalam {days} hari. | Bisa diganti {n} kali lagi dalam {days} hari.',
+      backOn: 'Bisa diganti lagi mulai {day}.',
+    },
     deviceShort: 'Perangkat',
     language: 'Bahasa',
     languageNote: 'Untuk tampilan aplikasi. Catatan tetap ditulis bebas.',

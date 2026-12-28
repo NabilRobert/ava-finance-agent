@@ -48,10 +48,11 @@ sequenceDiagram
    (`create_database`: `ops/db/roles.sql`, `ops/db/extensions.sql`, then Alembic to head,
    as `tests/conftest.py` makes the pytest one). It builds Ava with the pytest harness's
    `tests/support/web_harness.py: ava_http`, passing `FakeEmailSender` in, and the web back
-   end with `web_app_on`: the switches on (email sign-in, web sign-up, reports; web sign-up
-   off with `E2E_WEB_SIGNUP=off`, which a spec asks for with `test.use({ isWebSignUpOn:
-   false })` in `support/fixtures.ts`, and gets a worker and a stack of its own), the built
-   page from `web/dist`, the Turnstile check faked. The fake sender is passed in only here;
+   end with `web_app_on`: the switches on (email sign-in, web sign-up, reports, and plans
+   with part P's made-up account, `tests/support/payments.py: PLANS_ON`; web sign-up off with
+   `E2E_WEB_SIGNUP=off`, which a spec asks for with `test.use({ isWebSignUpOn: false })` in
+   `support/fixtures.ts`, and gets a worker and a stack of its own), the built page from
+   `web/dist`, the Turnstile check faked. The fake sender is passed in only here;
    no production entry point can reach it. `serve` puts each app on a free port on
    127.0.0.1, and SIGTERM stops both and drops the database.
 3. **The outbox.** `web/e2e/outbox.py: outbox_app` is a second small app beside the web,
@@ -65,6 +66,15 @@ sequenceDiagram
    `yosan.armTelegramLogin`, and Turnstile passes at once. The run calls no one outside.
 5. **The spec.** It uses test ids (`data-test`) and the English words from the i18n files
    (`web/e2e/support/words.ts: say`), never typed English.
+
+## The Paket journey
+
+`web/e2e/specs/paket.spec.ts` walks a payment through both pages (D135, D136). A person
+signs up for Pribadi on Paket, sees the made-up account and sends a 1×1 PNG proof, then
+signs out. The admin signs in on the same page, approves the request in Pembayaran after
+"Has the money arrived?", and signs out. The person signs back in, sees the code, and
+Aktifkan makes Pribadi active. A second journey, at phone size, checks that both pages lead
+back to More.
 
 ## The phone fit journey
 
@@ -91,8 +101,8 @@ chance (bug 146).
    bar or from More, with every answer from Yosan slowed by 400ms so the loading state shows.
    Home with data is opened by its address once the data is in. The walks: the sign-in screens
    and the public pages (`/terms`, `/about`, `/report`, signed out); the sign-up screens from
-   the code to the first setup (the agreement, Connect Telegram, its wait); every person page;
-   the admin pages; and a business's pages with its long name in the header (`showLongBusiness`),
+   the code to the first setup (the agreement, Connect Telegram, its wait, the username);
+   every person page; the admin pages; and a business's pages with its long name in the header (`showLongBusiness`),
    then More, Sheet and Assets.
 3. **The measure.** `web/e2e/support/fit.ts` records a frame on every animation frame while a
    screen opens (`startFrames`, `stopFrames`; a page opened by its address records from its own

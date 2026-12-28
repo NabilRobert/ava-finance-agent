@@ -8,6 +8,8 @@ One process, all on 127.0.0.1, for one Playwright worker:
 - the web back end serving the built page (web/dist), with EMAIL_SIGNIN_ON and REPORTS_ON on,
   WEB_SIGNUP_ON on unless `E2E_WEB_SIGNUP=off` (as live, bug 162), and the Turnstile check
   faked, so CI calls no Cloudflare;
+- plans on since part P's start day, with its made-up account to pay to (tests/support/
+  payments.py), so Paket and Pembayaran can be walked (D135, D136);
 - the outbox (outbox.py) on a port of its own: the codes the fake sender kept, and the bot's
   side of Telegram. The app itself gains no route.
 
@@ -44,6 +46,7 @@ from tests.conftest import (
     migrate_to_head,
     run_as_admin,
 )
+from tests.support.payments import PLANS_ON
 from tests.support.web_harness import ava_http, passing_turnstile, web_settings
 from web.app import create_web_app
 from web.messengers import Messengers
@@ -90,7 +93,10 @@ async def databases_for(name: str) -> AsyncGenerator[Databases]:
 def web_app_on(ava: Bot) -> FastAPI:
     """The web back end as on the server, but its bot messages are printed, not sent."""
     settings = web_settings(
-        is_email_signin_on=True, is_web_signup_on=IS_WEB_SIGNUP_ON, is_reports_on=True
+        is_email_signin_on=True,
+        is_web_signup_on=IS_WEB_SIGNUP_ON,
+        is_reports_on=True,
+        plans_start_on=PLANS_ON.starts_on,
     ).model_copy(
         update={
             "static_dir": STATIC_DIR,
@@ -174,6 +180,7 @@ async def main() -> None:
                 is_web_signup_on=IS_WEB_SIGNUP_ON,
                 is_reports_on=True,
                 whatsapp_number=WHATSAPP_NUMBER,
+                payments=PLANS_ON,
             ) as http,
         ):
             bot = Bot(http, databases.owner, sender)

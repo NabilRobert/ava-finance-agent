@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import Table, func, select, update
 from sqlalchemy.exc import DBAPIError
 
-from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
+from ava.agreement import CURRENT_VERSION
 from ava.agreement.chat_notice import TERMS_PATH, TOLD_VERSION, notice_text
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.fix_tables import entry_fixes
@@ -24,6 +24,7 @@ from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from ava_client.whatsapp_notices import DueFixJson, WhatsAppNoticesJson
 
 from ..conftest import Databases
+from ..support.agreement_versions import REQUIRED_BEFORE_V11, asked_before_v11
 from ..support.ava_client import admin_headers, ava_client, headers
 from ..support.whatsapp_fixtures import new_lid
 from ..support.whatsapp_people import connect_directly, connected_person, ready_person
@@ -177,9 +178,10 @@ async def test_a_fix_waits_for_the_whatsapp_only_persons_next_reply_once(
 
 
 async def test_a_queued_terms_notice_comes_once_in_the_persons_language(
-    ava: httpx.AsyncClient, databases: Databases
+    ava: httpx.AsyncClient, databases: Databases, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Queued as `ava-bot tell-terms` queues it (D106); the text is Ava's whole message."""
+    asked_before_v11(monkeypatch)
     user_id, _ = await connected_person(databases.app, telegram_user_id=None)
     async with databases.owner.begin() as connection:
         await connection.execute(
@@ -191,7 +193,7 @@ async def test_a_queued_terms_notice_comes_once_in_the_persons_language(
         await connection.execute(
             update(agreement_acceptances)
             .where(agreement_acceptances.c.user_id == user_id)
-            .values(version=REQUIRED_VERSION)
+            .values(version=REQUIRED_BEFORE_V11)
         )
     notice = await _terms_notice(ava, str(user_id))
     assert isinstance(notice, str)

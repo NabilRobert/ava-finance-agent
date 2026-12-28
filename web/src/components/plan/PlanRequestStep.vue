@@ -1,0 +1,141 @@
+<script setup lang="ts">
+// The Paket page's request card (D135): one step at a time, each with one clear next action and
+// a way back. No email: add one here (EmailChange), then sign up. No Yosan username, which
+// comes after the email as Ava's sign-up asks: choose one here (PlanNeedsUsername), then sign
+// up. Paying not available: say so.
+// Choose: nothing here, as the lengths and Daftar sit under Pilihan paket (PlanSignUp, which
+// the page puts there). Waiting for payment: the steps, where to pay, the proof upload,
+// and cancel. Proof sent: "1-2 hari kerja", another proof, cancel. Rejected: the reason and a
+// new proof. Approved: the code (PlanCodeCard). Frozen: look and cancel only. The page reads
+// Ava again after each action and hands the step back down.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { dayWithYear } from '@/lib/month'
+import { formatMoney } from '@/lib/money'
+import { lengthText, type PayTo, type PlanRequest, type PlanStep, type PlanToday } from '@/lib/plan'
+import type { Lang } from '@/lib/preferences'
+import NoteBox from '../ui/NoteBox.vue'
+import StepList from '../ui/StepList.vue'
+import PayToCard from './PayToCard.vue'
+import PlanCancel from './PlanCancel.vue'
+import PlanCodeCard from './PlanCodeCard.vue'
+import PlanNeedsEmail from './PlanNeedsEmail.vue'
+import PlanNeedsUsername from './PlanNeedsUsername.vue'
+import ProofUpload from './ProofUpload.vue'
+
+export interface StepProblems {
+  proof: string
+  activate: string
+  cancel: string
+}
+
+const props = defineProps<{
+  step: PlanStep
+  request: PlanRequest | null
+  payTo: PayTo | null
+  today: PlanToday
+  busy: boolean
+  problems: StepProblems
+  canRetryProof: boolean
+  whatsAppChat: string | null
+  siteKey: string | null
+  isPhone: boolean
+}>()
+defineEmits<{
+  send: [file: File]
+  retry: []
+  activate: []
+  cancel: []
+  'email-saved': []
+  'username-saved': []
+}>()
+const { t, locale } = useI18n()
+
+const HEADINGS: Partial<Record<PlanStep, string>> = {
+  cannot_pay: 'plan.cannotPay.title',
+  waiting_payment: 'plan.waiting.title',
+  proof_sent: 'plan.proofSent.title',
+  rejected: 'plan.rejected.title',
+  approved: 'plan.approved.title',
+}
+const heading = computed(() => {
+  const key = HEADINGS[props.step]
+  return key ? t(key) : ''
+})
+const amount = computed(() => (props.request ? formatMoney(props.request.amount_minor, props.request.currency) : ''))
+const paySteps = computed(() => [
+  { title: t('plan.steps.transfer', { amount: amount.value }) },
+  { title: t('plan.steps.proof') },
+  { title: t('plan.steps.check') },
+  { title: t('plan.steps.code') },
+])
+const canSendProof = computed(
+  () => ['waiting_payment', 'proof_sent', 'rejected'].includes(props.step) && (props.request?.proofs_left ?? 0) > 0,
+)
+// Cancelling is open until the payment is approved, frozen included (D102: they may cancel).
+const canCancel = computed(
+  () => props.request !== null && ['waiting_payment', 'proof_sent', 'rejected'].includes(props.request.state),
+)
+// Bug 172: only someone on Gratis waits for the code. Someone who already has Pribadi (paid,
+// the free month or the grace) carries on by itself to the new end, without the code.
+const carriesOn = computed(() => {
+  const until = props.request?.active_until
+  if (props.step !== 'approved' || !until || props.today.reason === 'gratis') return ''
+  return t('plan.approved.carriesOn', { date: dayWithYear(until, locale.value as Lang) })
+})
+const proofFor = computed(() => {
+  const months = props.request?.months ?? 0
+  return t('plan.proof.check.forWhat', { amount: amount.value, length: lengthText(months) })
+})
+const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.proof.upload') : t('plan.proof.addMore')))
+</script>
+
+<template>
+  <PlanNeedsEmail v-if="step === 'needs_email'" :site-key="siteKey" @saved="$emit('email-saved')" />
+  <PlanNeedsUsername v-else-if="step === 'needs_username'" @saved="$emit('username-saved')" />
+  <section
+    v-else-if="step !== 'choose'"
+    class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"
+    :data-test="`plan-step-${step}`"
+  >
+    <h2 v-if="heading" class="m-0 text-xl">{{ heading }}</h2>
+    <NoteBox v-if="step === 'frozen'" kind="lock" :text="$t('plan.frozen')" />
+    <p v-else-if="step === 'cannot_pay'" class="m-0 text-[15px]">{{ $t('plan.cannotPay.note') }}</p>
+    <template v-if="step === 'waiting_payment' && request">
+      <p class="m-0 text-[15px]">{{ $t('plan.waiting.note', { length: lengthText(request.months) }) }}</p>
+      <StepList :steps="paySteps" plain />
+      <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
+    </template>
+    <NoteBox v-else-if="step === 'proof_sent'" kind="clock" :text="$t('plan.proofSent.note')" />
+    <template v-else-if="step === 'rejected' && request">
+      <NoteBox kind="alert" warn :text="$t('plan.rejected.reason', { reason: request.reject_reason ?? '' })" />
+      <p class="m-0 text-[15px]">{{ $t('plan.rejected.note') }}</p>
+      <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
+    </template>
+    <NoteBox v-if="carriesOn" kind="info" :text="carriesOn" data-test="plan-carries-on" />
+    <PlanCodeCard
+      v-if="step === 'approved' && request?.code"
+      :code="request.code"
+      :starts-by="carriesOn ? null : request.starts_by"
+      :whats-app-chat="whatsAppChat"
+      :is-phone="isPhone"
+      :busy="busy"
+      :problem="problems.activate"
+      @activate="$emit('activate')"
+    />
+    <ProofUpload
+      v-if="canSendProof"
+      :busy="busy"
+      :problem="problems.proof"
+      :can-retry="canRetryProof"
+      :label="proofLabel"
+      :for-what="proofFor"
+      @send="(file) => $emit('send', file)"
+      @retry="$emit('retry')"
+    />
+    <PlanCancel v-if="canCancel" :busy="busy" :problem="problems.cancel" @cancel="$emit('cancel')" />
+    <RouterLink v-if="step === 'cannot_pay' || step === 'frozen'" to="/" class="btn btn-quiet w-fit no-underline">{{
+      $t('plan.home')
+    }}</RouterLink>
+  </section>
+</template>

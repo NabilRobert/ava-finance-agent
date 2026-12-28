@@ -26,6 +26,14 @@ x-logging: &logging
     max-size: "10m"
     max-file: "3"
 
+# The account people pay to (D133) sits in .env, which every service below reads, but only
+# Yosan's API shows it. So the others get the three names blank, which wins over .env and
+# counts as not set. It is the default here: a new service is kept from them too.
+x-no-bank-details: &no-bank-details
+  BANK_NUMBER: ""
+  BANK_NAME: ""
+  BANK_PROVIDER: ""
+
 # One image for every app service, `jobs` included. Compose otherwise builds an image per
 # service, and `up --build` skips `jobs` (its profile isn't started), so the backup scripts'
 # `run jobs` kept the code of whenever its image was first built: old code against a newer
@@ -40,6 +48,7 @@ x-app: &app
     target: app
   restart: unless-stopped
   env_file: .env
+  environment: *no-bank-details
   depends_on:
     migrate:
       condition: service_completed_successfully
@@ -57,6 +66,7 @@ x-pipeline: &pipeline
   restart: unless-stopped
   env_file: .env
   environment:
+    <<: *no-bank-details
     DAGSTER_HOME: /app/data/dagster
     AVA_WAREHOUSE_PATH: /app/data/warehouse.duckdb
     AVA_LAKE_DIR: /app/data/lake
@@ -103,6 +113,7 @@ services:
   ava:
     <<: *app
     command: ["ava", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    environment: {}  # not the blanks above: the one service that reads the bank details
     # The Google Sheet's key (D62), for Yosan's API alone: the bot and the web never see
     # the file. It appears at /run/secrets/google-sheets-key (docs/deploy.md, Google Sheet).
     secrets:
@@ -149,6 +160,7 @@ services:
       ava:
         condition: service_healthy
     environment:
+      <<: *no-bank-details
       AVA_URL: http://ava:8000
     command: ["ava-bot", "run"]
     # Measured: 170 MB once its modules are loaded (aiogram, the parser, the client).
@@ -158,6 +170,7 @@ services:
     <<: *app
     depends_on: *after_ava
     environment:
+      <<: *no-bank-details
       AVA_URL: http://ava:8000
       # Caddy reaches this container from the Docker bridge, so only addresses there may
       # name the visitor in X-Forwarded-For (tests/web/test_web_real_address.py). The port is
@@ -225,6 +238,7 @@ services:
       waha:
         condition: service_started
     environment:
+      <<: *no-bank-details
       AVA_URL: http://ava:8000
       WAHA_URL: http://waha:3000
     command: ["ava-whatsapp", "run", "--host", "0.0.0.0", "--port", "8090"]

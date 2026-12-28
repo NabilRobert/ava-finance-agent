@@ -10,13 +10,13 @@ import hmac
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.agreement.acceptance import accepted_required_version
+from ava.agreement.acceptance import accepted_any_version, accepted_required_version
 from ava.content.tables import (
     businesses,
     idempotency_keys,
@@ -38,9 +38,12 @@ type Use = Literal["read", "correct", "record"]
 
 
 class RefusedError(Exception):
-    def __init__(self, reason: RefusalReason) -> None:
+    def __init__(self, reason: RefusalReason, back_on: date | None = None) -> None:
         super().__init__(reason.value)
         self.reason = reason
+        # The person's day it comes back, for a plan's limit (D129); None for the rest,
+        # whose replies already say when ("tomorrow", "in a few minutes").
+        self.back_on = back_on
 
 
 @dataclass(frozen=True)
@@ -121,6 +124,7 @@ async def check_people(connection: AsyncConnection, admission: Admission, use: U
                 users.c.telegram_user_id,
                 users.c.frozen_at,
                 accepted_required_version(users.c.user_id).label("has_accepted"),
+                accepted_any_version(users.c.user_id).label("has_accepted_before"),
             ).where(
                 users.c.user_id == admission.user_id,
                 not_pending(OwnerKind.USER, admission.user_id),
@@ -132,12 +136,12 @@ async def check_people(connection: AsyncConnection, admission: Admission, use: U
         raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # a web sign-up not yet on a chat (D94)
     if person is None or status != ApprovalStatus.APPROVED:
         raise RefusedError(RefusalReason.UNKNOWN_USER)
-    # D35: a Telegram person must have accepted the newest agreement that needs it.
-    # Someone without Telegram is not checked here: WhatsApp (whatsapp/conversation.py)
-    # and the web (/api/me's needs_agreement) ask before they send anything, and everyone
-    # who joined that way accepted v7 or later. A version that raises REQUIRED_VERSION
-    # must drop the Telegram condition, or the core gate lets those people through.
-    if person.telegram_user_id is not None and not person.has_accepted:
+    # D35, D139: everyone must have accepted the newest agreement that needs it. WhatsApp and
+    # the web ask before they send anything, but a tab left open wouldn't. Someone with no
+    # Telegram and no acceptance at all is made-up data (the synthetic world, the tests), as
+    # signing up on the web or on WhatsApp always records one.
+    is_asked = person.telegram_user_id is not None or person.has_accepted_before
+    if is_asked and not person.has_accepted:
         raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
     if person.frozen_at is not None and use == "record":
         raise RefusedError(RefusalReason.FROZEN)

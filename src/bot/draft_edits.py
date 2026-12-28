@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message, User
 from aiogram.utils.formatting import Text
 
 from ava.parsing.amount import Currency
@@ -28,6 +28,7 @@ from bot.button_data import (
     RenameDraft,
 )
 from bot.cell import SendArguments, sendable
+from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.people import BotContext, approved_user
 
@@ -44,10 +45,16 @@ class Saving:
     user_id: str
     draft_id: str
     lines: Lines
+    language: Language
+
+
+def saving_by(who: User | None, user_id: str, draft_id: str) -> Saving:
+    """The saving of a draft by `who`, the person typing or tapping, in their language."""
+    return Saving(user_id, draft_id, replies.lines_for(who), language_of(who))
 
 
 def saving_of(callback: CallbackQuery, tapped: Tapped, draft_id: uuid.UUID) -> Saving:
-    return Saving(tapped.user_id, str(draft_id), replies.lines_for(callback.from_user))
+    return saving_by(callback.from_user, tapped.user_id, str(draft_id))
 
 
 class ShownArguments(SendArguments):
@@ -137,7 +144,7 @@ async def on_corrected_amount(message: Message, context: BotContext, state: FSMC
         return
     draft_id = str(editing["draft_id"])
     await state.clear()
-    saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
+    saving = saving_by(message.from_user, user_id, draft_id)
     shown = await changed_draft(context, saving, {"amount_minor": amount})
     await message.answer(**shown.sendable())
 
@@ -167,6 +174,6 @@ async def on_new_name(message: Message, context: BotContext, state: FSMContext) 
     draft_id = str((await state.get_data())["draft_id"])
     await state.clear()
     shown = await changed_draft(
-        context, Saving(user_id, draft_id, lines), {"transaction_name": name}
+        context, saving_by(message.from_user, user_id, draft_id), {"transaction_name": name}
     )
     await message.answer(**shown.sendable())

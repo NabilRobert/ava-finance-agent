@@ -3,6 +3,7 @@
 // doesn't answer in gets a fixed line in the interface language (D41).
 import { i18n } from '@/i18n'
 import { ApiError } from './api'
+import { fullDate } from './dates'
 import { catchUpOnFreeze } from './session'
 
 // A card or account number refused (bug 124). Ava's entry and draft changes say so as
@@ -33,7 +34,18 @@ const RECEIPT_REFUSALS: Record<string, string> = {
   overloaded: 'receipt.storageFull',
 }
 
+// The plan's receipts for the month are used (D129): when they come back, in words.
+function monthUsedMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.reason !== 'receipt_limit') return null
+  const backOn = error.body.back_on
+  if (typeof backOn !== 'string') return null
+  const lang = i18n.global.locale.value
+  return i18n.global.t('receipt.monthUsed', { day: fullDate(lang, backOn) })
+}
+
 export function receiptFailureMessage(error: unknown): string {
+  const monthUsed = monthUsedMessage(error)
+  if (monthUsed) return monthUsed
   const key = error instanceof ApiError ? RECEIPT_REFUSALS[error.reason] : undefined
   return key ? i18n.global.t(key) : failureMessage(error, 'attach.refusedNote')
 }
@@ -43,6 +55,8 @@ export function receiptFailureMessage(error: unknown): string {
 // is the file itself, too large or of the wrong type.
 export function savedReceiptMessage(error: unknown): string {
   const { t } = i18n.global
+  const monthUsed = monthUsedMessage(error)
+  if (monthUsed) return t('add.savedThen', { why: monthUsed })
   const key = error instanceof ApiError ? RECEIPT_REFUSALS[error.reason] : undefined
   return key ? t('add.savedThen', { why: t(key) }) : t('add.receiptRefused')
 }

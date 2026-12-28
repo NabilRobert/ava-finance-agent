@@ -35,7 +35,7 @@ from ava_client.holdings import Holdings
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import OffStep, SwitchOff
-from bot.delivery import Delivery, deliver
+from bot.delivery import ENDS_ROUND, Delivery, deliver
 from bot.holding_deletion_lines import (
     DeletionLines,
     deletion_lines_for,
@@ -170,6 +170,8 @@ async def send_due_reminders(bot: Bot, client: AvaClient) -> int:
             reminder["telegram_user_id"], text, reply_markup=undo_buttons(lines)
         )
         outcome = await deliver(sending, "a holdings reminder")  # one failure can't stop the rest
+        if outcome in ENDS_ROUND:
+            break  # Telegram said to slow down, or refused the bot: nobody is marked
         if outcome == Delivery.LATER:
             continue
         if outcome == Delivery.SENT:

@@ -5449,3 +5449,425 @@ couldn't read the message. Settled 2026-12-27:
   now says so on each channel ("This answer can't be rated anymore."): `rating_gone` in the
   bot's lines for Telegram and WhatsApp, `ask.rateGone` on the web. "Try again" stays for a
   thumb that didn't reach Yosan.
+
+## D129: two plans, worked out for each day, behind one start day (settled 2026-12-28)
+
+Yosan gets a paid plan, Pribadi, beside the free one, Gratis. Their numbers are in one
+table, `src/ava/plans/catalog.py`, which the API, the pages and the chats read.
+
+- **One start day.** `AVA_PLANS_START_ON`, unset by default. Unset, or a day to come, the
+  old limits apply and the plan routes answer 404, so this ships before launch unseen.
+  Blank counts as unset; a mistyped date stops start-up. Once the day has passed it never
+  changes (bug 173): empty it to turn plans off, put the same day back to turn them on, and
+  give back by hand paid days that fell in the gap. Receipts sent in the gap still count
+  for that month and questions don't (bug 175, accepted: the off switch is for emergencies).
+- **Worked out, never switched.** `plan_on` reads `paid_periods`, the free month and the
+  grace for the person's own day. Nothing runs at midnight to change a plan.
+- **The free month** is for everyone who joined before the start: a month from it, read from
+  `users.created_at`, with no rows written. It gets the same 3 days' grace as a paid stretch.
+- **Only model answers count:** 3 a day on Gratis, 300 a month on Pribadi with at most 30 a
+  day. Once Pribadi's 300 are used, 3 a day until the 1st, so paying never gives less than
+  Gratis; the day that crosses 300 gives none more. A question the person left mid-answer
+  counts; one that failed on Ava's or the provider's side doesn't. No count reaches back
+  before the start. A `model_questions` row is written when a question gets its place in the model's line,
+  in the request's transaction under the person's lock, so two at once can't both take the
+  last one. Fixed lines, plain answers, small talk and cached answers are free.
+- **Receipts:** 10 or 100 a month, counted from attach requests that succeeded, so deleting
+  one gives nothing back. The check runs before the file is stored, after the entry is saved.
+- **Refusals** say what ran out, the day it comes back (`back_on`), and that entries still
+  save: `question_limit` and `receipt_limit`, 429. Nothing in them mentions paying.
+
+**Considered and rejected.**
+- A plan column on `users`, switched by a job: a missed run leaves the wrong plan, and
+  restoring a backup would bring back old plans.
+- Counting every question as before: plain answers cost nothing, and a limit on them would
+  only push people to the model.
+- Counting from the requests table alone: a cached answer looks like any other there.
+
+## D130: a share of today's budget for each plan, and half for Gratis together (settled 2026-12-28)
+
+- **One person** may spend a quarter of today's slice on Gratis, as everyone could before,
+  and half on Pribadi. Both are in the catalogue (`fair_share`).
+- **Gratis together** spends at most half of today's slice, so a crowd of free accounts
+  can't stop the paying ones. One query, only when a model is about to run for someone
+  on Gratis.
+- **The categoriser** meets the same shares; past them, the entry goes in Lainnya.
+
+**Considered and rejected.**
+- A separate budget for each plan: the month's money is one amount, and a split would leave
+  one side idle.
+
+## D131: no invites in a business made after the start (settled 2026-12-28)
+
+While Usaha is hidden, a business made since plans started can't invite people
+(`invites_off`, 403). That holds where a link is made, where one is used, and where the
+owner lets a waiting joiner in, since a link or a request from the start day, before the
+setting was typed in, would still let people in (bug 180). The owner can still decline. The
+business list says `invites_open`, so the web hides the button instead of letting it be
+refused. One made before keeps its members, its invites and its old limits, and use there
+counts toward nobody's plan. In a newer business the asker's own plan applies. Deleting a
+business gives none of its use back.
+
+Known and accepted (bug 165): someone new invited into a business made before the start has
+no plan limit there either. Nobody has been invited into a business yet, so there is no
+rule and no join date for now.
+
+**Considered and rejected.**
+- Letting members share the owner's plan: that is Usaha's job, not built yet.
+
+## D132: people pay by transfer, and the admin decides each payment (settled 2026-12-28)
+
+Yosan sells one plan to few people, and a payment company costs a fee and a contract. So a
+person transfers to one account and sends a photo of it, and the admin approves or rejects.
+
+- **One request at a time.** `payment_requests` holds a request from sign-up to its end, in
+  seven states (`src/ava/payments/vocabulary.py`). A partial unique index allows one that is
+  waiting, sent, rejected or approved. An active one doesn't block the next, so people can
+  pay early.
+- **Email first.** Signing up needs an email address, so there is a way to reach the person.
+- **Nothing happens twice.** Every change locks the person's row first. Pressing Setujui
+  again changes nothing and names nobody to tell.
+- **Refusals** are 409 with a reason, as `{"status": "refused", "reason": …}`, the shape the
+  other refusals have.
+- **The person hears of it** on Telegram through the web back end, or with their next
+  WhatsApp reply (`whatsapp_notice_due_at`) when WhatsApp is all they have.
+- **The export** has `paket.csv`: the person's payments, without codes or proofs.
+- **Frozen people** can look and cancel. The admin can still approve what they paid.
+
+**Considered and rejected.**
+- A payment gateway: a fee on every payment and a contract, for a few payments a month.
+- Reading the bank's messages: it would need access to the account itself.
+
+## D133: proofs are sealed files of their own, and the bank details reach one service (settled 2026-12-28)
+
+- **Proofs are not receipts.** They have their own table and folder, so they never count
+  as receipts, never go to a model, and aren't in the export. The checks, the shrinking
+  and the sealing are the receipts' code.
+- **Three a try.** One transfer rarely needs more, and it limits what one person can store.
+  A rejection starts a new try.
+- **A crash leaves nothing readable.** The file goes just before the row commits. A file
+  with no row can't be opened by any route, and `ava purge` removes it after an hour.
+- **Kept a year after the decision,** then deleted by `ava purge`; the request stays. The
+  length is to be confirmed before launch, and the agreement must say it.
+- **The bank details** are three secrets in the server's `.env`: all three or none. Every
+  service reads that file, so compose blanks the names for all but Ava's API.
+- **In a chat, code decides which photo is a proof,** and only while a request is open. A
+  caption with nothing but payment words is one. No caption, or payment words and more,
+  asks, and so does "lunas" or "paid" alone: receipts are stamped with them, and a private
+  one mustn't reach the admin. Any other caption is a receipt.
+
+**Considered and rejected.**
+- The receipts' table with a kind column: every receipt query would have to leave proofs
+  out, and one that forgot would leak them.
+- An env file only `ava` reads: safer still, but one more file to keep on the server. The
+  blanks give the same result, and a test holds it.
+- A model that looks at the photo: it costs money and would see someone's bank details.
+- Every photo is a proof while a request waits: a receipt sent that day would be lost.
+
+## D134: an approved plan starts with its code, or by itself after three days (settled 2026-12-28)
+
+- **The days are written at approval.** For someone on Gratis they begin three days on; a
+  code, or the web's button, moves them to today. `plan_on` (D129) reads the days, so nothing has to run on the third
+  day, and the plan begins at the person's own midnight.
+- **After the days they have.** A payment made during a paid or a free month begins the day
+  after it ends. In the grace it begins at once, with no wait, or a payer would drop to
+  Gratis for a few days. Never before the last paid day has passed, plans on or off.
+- **Months are calendar months,** in the person's time zone, as the free month is. They are
+  counted one after another, so two bought together are as long as one bought twice.
+- **The code** has five digits, is drawn at random and is unique for good. It never ends
+  in 0, so a chat can tell "PAKET 48213" from an entry like "paket 15000". It works for its
+  own person only, and another person's code gets the same answer as a wrong one. Ten typed
+  codes an hour are allowed.
+- **Batalkan** removes the days and moves later payments up, so no gap is left.
+- **In a chat, a code is read before any open question,** so it can't become an entry's
+  name. Digits alone count only when they are the person's own code. "paket" alone is read
+  last, so an amount waiting for its name can still get that one.
+
+**Considered and rejected.**
+- A daily job that starts plans: a missed run would leave someone who paid on Gratis.
+- Starting on approval: the days would run before the person knows of them.
+
+## D135: the Paket page shows Ava's plan and request, one step at a time (part W of the subscription) (settled 2026-12-28)
+
+**What.** A Paket page on the web (`/plan`, in the side menu and under Lainnya) where someone
+sees their plan and pays for Pribadi. Ava decides everything (D129-D134); the page only words
+Ava's answers. The flow and each state are in `docs/guide/paket-web.md`.
+
+**Decided.**
+- **Only while plans are on.** The web reads the same `PLANS_START_ON` as Ava, and `/api/me`
+  says `"plans": true` from that day in WIB. Before it there is no menu item, and /plan goes
+  home. Ava's own 404 (its check is per person's day) also sends the page home.
+- **One step at a time, each with one next action and a way back.** Frozen comes first: a
+  frozen person may look and cancel, never sign up, send a proof or press Aktifkan (D102).
+  Then the open request's state, then no email (added right on the page with Account's own
+  form), then paying not available. A closed request (active, cancelled, undone) shows the
+  sign-up again.
+- **The free month says until when it runs**, and that months paid now start after it, so
+  nobody thinks they pay twice. The refund line is the plan note's, never "tidak ada refund".
+- **Aktifkan always sends a null code.** Typed digits are the chats' way. So no guess passes
+  through the web, and the web needs no code limit of its own.
+- **The bank details** pass through with Ava's `no-store`. They are never kept, logged or
+  put in a URL, and the web's settings hold none. The proof upload is refused on its stated
+  length before the web reads the body, as receipts are. The file goes on with
+  `AvaClient.send_file`, which the chats can use too.
+- **Reuse.** WhatsAppCodeCard takes the code message with its own steps (two new props).
+  StepList, NoteBox, ConfirmBox, EmailChange and FilePick are used as they are. A shared
+  `copyText` and CopyButton serve the copy buttons.
+- **Left out:** "Catat pembayaran" and "Simpan dulu" (THE FLOW replaces them), and Usaha.
+
+**Considered and rejected.**
+- Asking Ava on every `/api/me` whether plans are on: one call for every page load, and the
+  setting already says it.
+- Counting proofs on the page: Ava's `proofs_left` already says how many a try can still take.
+- A field for typing the code on the web: the person is already signed in, so a button does it.
+
+## D136: the admin decides payments on the web, in Pembayaran (part W of the subscription) (settled 2026-12-28)
+
+**What.** An admin page, Pembayaran (`/admin/payments`), with three lists (Menunggu,
+Berakhir minggu ini, Riwayat), a search, each request's proofs, the actions, and the account
+people see. Ava keeps and checks everything (D132-D134). The flow is in
+`docs/guide/payments-web.md`.
+
+**Decided.**
+- **For the admin only, and on while plans are off,** so the bank details can be checked
+  before anyone can pay. The details pass through with Ava's no-store; the web keeps none.
+- **Only the actions a state allows,** each behind a check. Setujui asks "uangnya sudah masuk?"
+  with who, how much, the months and, once Ava sends it, the new last day, and warns when no
+  proof came. Tolak needs the reason the person reads. While one action is sending every
+  button waits, so nothing is sent twice; Ava does each once anyway.
+- **A request that changed meanwhile** (Ava's `wrong_state`) says so and reloads the list,
+  so the admin decides on what is true now.
+- **Proofs open as receipts do:** a photo in a new tab, a PDF as a download, with Ava's safe
+  headers, and links with no opener.
+- **Reuse.** ConfirmBox gets a calm `tone` and a slot for Setujui's lines. PayToCard shows the
+  account without an amount. SegmentedControl, SearchBox, StatusToast and NoteBox are used as
+  they are.
+- **The person hears it in their chat.** After Setujui or Tolak the web tells a Telegram
+  person at once, in their language, with part C's words (`bot/plan_lines.py`), as Freeze
+  does (D102). Only those two tell, and only whom Ava names, so a second Setujui tells
+  nobody twice. Someone on WhatsApp hears it with their next reply (Ava keeps it).
+
+**Considered and rejected.**
+- Working out the new last day on the page: it would repeat Ava's rules for the free month, a
+  later paid period and the 3 days. Ava is asked to send it instead.
+- Showing a proof inside the page: a new tab with Ava's headers is as safe and needs no viewer.
+- Search on the page: Ava searches every request, not just the page shown.
+
+## D137: three reminders when a plan ends (settled 2026-12-28)
+
+Someone whose Pribadi is ending hears it three times, on their own clock: 3 days before the
+last day (`ends_soon`), on the last day (`last_day`), and the day after the 3 days' grace,
+when they are on Gratis (`on_gratis`). The same goes for a paid stretch and for the free
+month. Nothing is owed before 08:00 there, so nobody is woken.
+
+- **Written once.** Ava's loop (`plans/reminder_loop.py`, every 10 minutes while
+  `PLANS_START_ON` is set) writes each one into `plan_reminders` (migration 0080), keyed by
+  the person, the kind and the plan's last day. Every channel reads that row and stamps its
+  own column, so the rule is worked out in one place.
+- **None once it isn't needed.** Paid days that follow on move the end, so the old end owes
+  nothing. A renewal waiting for the admin (proof sent, or approved and not yet running)
+  stops them too: the person did what they could. One still waiting for the transfer doesn't.
+  A reminder written before a renewal is taken back from every channel that hasn't told it.
+- Paused people and people waiting to be deleted get none. Entries are kept on Gratis.
+
+**Considered and rejected.**
+- Working the reminders out separately in each channel: four copies of one rule.
+- A reminder at midnight: the day starts then, but nobody wants a message at 00:05.
+
+## D138: how each channel tells a reminder, and the approved email (settled 2026-12-28)
+
+- **Telegram** sends the newest one owed today at once (`bot/ending_reminders.py`), in the
+  person's language, then the way on: renew before the end, sign up again after. A
+  free month's end is a bulk send, so it waits a second between messages (tell-terms'
+  pace) and stops the round when Telegram says to slow down; the rest stay owed that day.
+- **WhatsApp** tells it with the next reply, the same day only, and only to someone without
+  Telegram, so it comes once (Yosan never writes first there).
+- **The web** shows the newest not closed for a week as a pop-up (`reminder` on GET
+  /v1/plan). Closing it closes the older ones. The bell keeps its own copy (D142).
+- **Email**, once each, to the account's email, only after agreement v11 or newer (D139). The
+  same email goes once per approved request: "your payment was approved, open the Paket page"
+  (`payment_requests.approved_emailed_at`). It names no day, since the code or Aktifkan can
+  move the plan's days. At most 50 plan emails in any 24 hours, approvals first, as sign-in
+  codes share Resend's 100 a day; the rest wait. Each is claimed before it is sent, so two
+  processes never send one twice. An address Resend refuses goes back and holds nobody up;
+  three refusals in a row (a used-up quota, no connection) end the round. The time limit is
+  the give-up: a reminder's own day, a day for an approval.
+- Chats and emails say a reminder only on the day it was owed, while its words are true,
+  and only to someone let in. An email checks again right before it goes, and says in one
+  line why it came.
+- Never a code or bank details in any reminder or email: they are on the Paket page.
+
+**Considered and rejected.**
+- A second reminder on WhatsApp for Telegram people: it would say the same thing twice.
+- Retrying an email Resend may have sent: a small quota, and a person told twice.
+
+## D139: Agreement v11 is for paid plans, and everyone accepts again (settled 2026-12-28)
+
+**Decided.**
+- **Asked, not told.** A username, payments, proofs of transfer and a payment record that
+  outlives the account are new kinds of data, which D49 says needs acceptance. So
+  `REQUIRED_VERSION` goes from 5 to 11. `tell-terms` keeps telling of the newest version that
+  needs no acceptance (v10) and finds nobody, since whoever hasn't accepted v11 is asked.
+- **Checked in the core for everyone.** `request/gates.py: check_people` used to skip people
+  without Telegram; a page left open would have let them record past v11.
+- **Money goes back** for a double payment, a payment that isn't approved, and the full unused
+  months if Yosan stops for good. Stopping early pays nothing out; the days stay usable.
+- **Limits and prices aren't in the text.** It points to the Paket page and promises to tell
+  people first, so a new limit needs no new agreement. A change never touches paid months.
+- **An approved payment's record stays 10 years**, with the username and name, after the account
+  is deleted (D145). The proof goes with the account, or a year after the decision.
+- **Emails about a payment or a plan go only to someone who has accepted v11,** because v10
+  said the address was only for codes and the welcome.
+- **Two sentences follow from the approved ones:** Resend's item names the new emails, and the
+  operator's item says they look at your data to check your payment.
+
+**Considered and rejected.**
+- Telling instead of asking: v10 promises to ask when a new kind of data is kept.
+- A clause of its own, as WhatsApp and email have: everyone needs a username, and the free
+  trial ends for everyone.
+
+## D140: Telegram takes no payment for a plan (settled 2026-12-28)
+
+**What.** The Telegram bot keeps no proof and takes no code, and names no price, amount, code
+or bank detail. Both go through the web's Paket page or WhatsApp. "paket" still shows the plan
+and what is left. The flow is in `docs/guide/plan-chats.md`.
+
+**Why.** Telegram's bot terms (6.2) allow only its own Stars for a digital service.
+
+**Decided.**
+- **One answer** to a code or to "sudah transfer", in words or under a photo. It names WhatsApp
+  only when this account has one connected, as a new WhatsApp chat would be another account.
+- **After a code the answer also says how to write a spending,** as a parcel's price can look
+  like a code.
+- **The admin's reason isn't in Telegram's message.** It is free text and may name an amount;
+  the Paket page shows it.
+- **Nobody is asked "is this the proof?" there,** so the buttons, the album memory and the
+  bank's PDF went too.
+
+**Considered and rejected.**
+- Taking the proof but not the code: it is still part of a payment.
+- Telegram Stars: Telegram keeps a share, and the price would differ from the web's.
+
+## D141: a decision on a payment is told on every channel (settled 2026-12-28)
+
+**Decided.**
+- **Approved, rejected and undone reach every channel the person has:** Telegram at once,
+  WhatsApp with their next reply, also beside Telegram, and the web's bell. Any other notice
+  still goes to one place. Paying happens on WhatsApp or the web, so someone with both chats
+  needs the code on WhatsApp.
+- **An undo is told too.** Days the person paid for are gone, so the message says so and how
+  to write to us ("lapor").
+- **What the person does clears what isn't told yet:** the code, or a new proof.
+- **The admin gets one Telegram message for the first proof of each try,** and a notice on
+  their bell. It names the payer by the Pembayaran list's rule (D48), with the length, the
+  amount and a link. Never the proof or the bank details, and a failed message never fails
+  the upload. The menu shows how many proofs wait.
+- **The message is never logged,** unlike other alerts on a server with no bot token, because
+  it can hold a name.
+
+**Considered and rejected.**
+- Every notice on every channel: the same sign-in or pause told twice helps nobody.
+- A message for every file: three photos of one transfer are one thing to check.
+
+## D142: the bell and announcements (migration 0081; settled 2026-12-28)
+
+**Decided.**
+- **The web's bell holds two things:** a person's own notices (a payment decided, a plan
+  ending, a proof waiting for the admin), and the admin's announcements. A notice keeps
+  its kind and values, never a sentence, so the web words it in id, en or ja.
+- **Three kinds of announcement:** small (the bell only), big and maintenance (the bell,
+  plus one chat message each). Maintenance has an end time and stops showing after it.
+  Indonesian is required; English and Japanese fall back (ja → en → id).
+- **One chat per person** (D118): Telegram at once, otherwise WhatsApp with their next
+  reply, since Yosan never writes first there. Only people let in, past an agreement, not
+  frozen and not deleting are owed, checked when it is queued and again when it is sent.
+- **Each Telegram message is claimed before it is sent,** so Yosan failing after a send
+  can't send it twice. A claim is given back only when it surely didn't go (slow down, the
+  bot refused); a network failure keeps it, and the bell still has it.
+- **Publishing is one transaction** and needs the draft as the preview showed it. An
+  announcement can be taken down, which removes it from bells and stops what isn't sent.
+- **A newcomer's bell starts when they joined,** so they don't meet old news; a maintenance
+  notice still running shows to everyone.
+- **Kept:** a read notice 90 days, any notice a year, an announcement's deliveries a year
+  after it was published (`ava purge`). The announcements stay, as the record of what was
+  said.
+- **Code:** `src/ava/bell/` (kinds, publishing, owed, deliveries, telegram_claims, reading,
+  retention), the routes in `src/ava/api/announcement*.py`, `src/bot/announcements.py`,
+  WhatsApp's `due_notices.py`, the web's bell and Pengumuman page; tables in migration 0081.
+
+**Considered and rejected.**
+- Sending on every chat: someone with both would hear it twice.
+- Marking a message sent after the send: Yosan failing in between sends it again each round.
+- Showing a newcomer every past announcement: most are about changes they never saw.
+- Storing the sentence in each notice: it couldn't follow the reader's language.
+
+## D143: income is on the admin page only (settled 2026-12-28)
+
+**Decided.**
+- **Per month: how many payments were approved and their sum,** by the day of the approval in
+  WIB, and a CSV with one line per payment.
+- **An undone payment isn't income.** Its days were taken back, so it is in neither. If the
+  money came anyway, the admin approves a new request for it.
+- **A returned payment leaves the sum of the month it was approved in,** also when it is sent
+  back later. The CSV keeps its line with the day it went back.
+- **No chat command,** and nothing of it in a log.
+- **A code that still works stays out of the CSV** (bug 183): its cell is empty while the
+  payment is approved and not yet switched on, as the code is the person's own (bugs 170, 176).
+  Once the plan is on, or the account is deleted, the code no longer works and is the line's
+  number (D145).
+
+**Considered and rejected.**
+- Subtracting a return in the month it happened: two months would then be off for one mistake.
+- Counting by the plan's days: the question is what came in, not what was used.
+
+## D144: a Yosan username for everyone on v11 (migration 0082; settled 2026-12-28)
+
+**Decided.**
+- **Each person chooses a Yosan username,** 3 to 20 characters of lower-case letters, digits,
+  dots and underscores, starting with a letter, unique whatever the case. Kept in
+  `users.yosan_username`; `users.username` stays Telegram's.
+- **Refused if, without dots, underscores and digits, it contains "yosan", starts with
+  "admin" or is a word on the list,** so "yosan.admin" and "admin_01" are refused and
+  "badminton" is fine. Suggestions pass the same check.
+- **Changed at most 3 times in 30 days,** counted in the transaction that saves, so two saves
+  at once can't pass it. The day a change comes back is on the person's own clock.
+- **The web asks before the app opens** (after the agreement), and lets them in if the screen
+  can't load. No bell notice: the bell can't be seen until it is set.
+- **The chats ask and never stop recording:** only `username citra` sets one, at any point,
+  leaving an open question open. Asked once, then weekly, on one channel (Telegram if they
+  have it), and only after v11, the first setup and while not frozen or leaving.
+- **Telegram's button sets a name only while none is set,** so an old button can't change one
+  or use up a change.
+- **The admin's line is "Yosan: citra2 · Telegram: Citra @citra · #tag",** labelled so the two
+  usernames can't be confused; the Yosan one only once v11 is accepted.
+- **A Block keeps the username** until the account goes, so it isn't free for someone else
+  while the person may be let back in (D145).
+- **The export's akun.csv holds the username only.**
+
+**Considered and rejected.**
+- Taking Telegram's @username: not everyone has one, and WhatsApp people have none.
+- A bell notice: it would sit unread and untrue once the web screen had asked.
+- Reading any message as the answer: "kopi 25rb" or a plan code would become a username.
+
+## D145: payment records outlive the account (migration 0083; settled 2026-12-28)
+
+**Decided.**
+- **When an account is really deleted, each approved payment leaves a record:** the approval,
+  code, plan, length, amount, paid days, any return, the username and name, and the day of the
+  deletion. A payment never approved, or undone, leaves nothing. The proofs still go.
+- **A table of its own, with no link to a person.** It is written in the transaction that
+  deletes the payment, by the request's id, so a deletion done again adds nothing.
+- **Ten years from the approval,** then `ava purge` removes it.
+- **Only the admin's income reads it.** Never a log, the bell, a chat or an export.
+- **The name stays only under an agreement that says so (v11).** For anyone else the record
+  has no name.
+- **A Block keeps a payer's name until the deletion a week later,** or the record would have
+  none. It still clears everyone else's name, and Telegram's @username for all.
+- **The delete question says that the record stays,** in both chats and on the web, only to
+  someone with an approved payment.
+- **A kept code is never drawn again,** so one code is one payment in the income's CSV.
+
+**Considered and rejected.**
+- Keeping the payment rows and emptying the person's: every query on people would then have to
+  know about half-deleted ones.
+- Writing the record at the approval: an undo and a return would have to change two places.

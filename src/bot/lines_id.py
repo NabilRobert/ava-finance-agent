@@ -60,6 +60,10 @@ ID = Lines(
     ),
     whatsapp_connect_first_web="Supaya memakai akun ini, hubungkan dulu dengan tombol di bawah.",
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
+    invites_off=(
+        "Usaha itu belum bisa menerima anggota baru. Catatan dan pertanyaanmu sendiri tetap "
+        "jalan seperti biasa."
+    ),
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",
     sensitive=(
         "Itu seperti nomor kartu atau rekening, jadi tidak ada yang kusimpan. "
@@ -98,6 +102,14 @@ ID = Lines(
         "Untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; "
         "catatanmu tetap tersimpan."
     ),
+    question_limit=(
+        "Pertanyaan yang bisa kujawab untukmu sudah habis untuk sekarang, bisa lagi mulai "
+        "{day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap kujawab."
+    ),
+    photo_limit=(
+        "Catatannya tersimpan, tapi jatah foto struk bulan ini sudah habis, jadi fotonya "
+        "tidak disimpan. Foto bisa lagi mulai {day}."
+    ),
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi nanti ya.",
     provider_resting="Yosan sedang istirahat sebentar dari pertanyaan. Coba lagi nanti ya.",
     answer_cut=(
@@ -109,6 +121,10 @@ ID = Lines(
     rating_gone="Jawaban ini sudah tidak bisa dinilai.",
     delete_question="Hapus semua yang disimpan Yosan tentangmu?",
     delete_note="Kamu bisa membatalkannya selama 3 hari.",
+    delete_keeps_payments=(
+        "Catatan pembayaran paketmu tetap disimpan 10 tahun untuk pembukuan. "
+        "Foto bukti transfernya dihapus."
+    ),
     delete_not_done="Tidak ada yang dihapus.",
     undone="Dibatalkan: datamu tetap ada.",
     nothing_to_undo="Tidak ada penghapusan yang bisa dibatalkan.",

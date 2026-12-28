@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The phone header of Proses Yosan and its Logs page (board Activity): on the brand colour,
 // a back button, the title with what the page holds, the Logs link where asked for, and a
-// search button that opens the request lookup. The caller gives the words and where back
+// search button that opens the request lookup. No bell: a fourth button breaks the title at
+// 360 px, and the admin has it on every other page (D142). The caller gives the words and where back
 // goes (a page's name in lib/pages.ts), so each page says its own.
 import { ArrowLeft, History, Search } from 'lucide-vue-next'
 

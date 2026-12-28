@@ -55,6 +55,9 @@ EN = Lines(
         "To use it with this account, connect it first with the button below."
     ),
     already_member="You've already asked to join that business, or you're in it.",
+    invites_off=(
+        "That business can't take new people yet. Your own entries and questions work as usual."
+    ),
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."
     ),
@@ -93,6 +96,14 @@ EN = Lines(
         "That's all the questions I can answer today. Ask me again tomorrow; "
         "your entries still save."
     ),
+    question_limit=(
+        "That's all the questions I can answer for you for now: they're back on {day}. "
+        "Your entries still save, and totals like “this month” still get an answer."
+    ),
+    photo_limit=(
+        "The entry is saved, but this month's receipt photos are used up, so its photo "
+        "wasn't kept. Photos are back on {day}."
+    ),
     answer_failed="Sorry, I couldn't answer that just now. Please try again later.",
     provider_resting="Yosan is taking a short break from questions. Please try again later.",
     answer_cut="…and more that doesn't fit in one message. Ask about a shorter time to see it all.",
@@ -101,6 +112,10 @@ EN = Lines(
     rating_gone="This answer can't be rated anymore.",
     delete_question="Delete everything Yosan keeps about you?",
     delete_note="You can undo it for 3 days.",
+    delete_keeps_payments=(
+        "The record of your plan payments stays for 10 years, for the bookkeeping. "
+        "The photos of your transfers are deleted."
+    ),
     delete_not_done="Nothing was deleted.",
     undone="Undone: your data stays.",
     nothing_to_undo="There's no deletion to undo.",

@@ -91,6 +91,12 @@ class AvaClient:
         headers = {**self._headers(), **(extra_headers or {})}
         return await self._http.request(method, path, json=body, params=params, headers=headers)
 
+    async def send_file(self, path: str, upload: Upload) -> httpx.Response:
+        """One file to an Ava route that takes it as the multipart field `file`, such as a
+        payment proof (D133). `call` sends JSON only."""
+        files = {"file": (upload.filename, upload.content, upload.content_type)}
+        return await self._http.post(path, files=files, headers=self._headers())
+
     async def open_stream(self, path: str, params: QueryParams) -> httpx.Response:
         """A GET whose body is read as it arrives; the caller closes it (`aclose`)."""
         request = self._http.build_request(
@@ -272,6 +278,14 @@ class AvaClient:
         body = {"owner_kind": "user", "owner_id": user_id}
         response = await self._http.post("/v1/deletions", json=body, headers=self._headers(False))
         return response.json()
+
+    async def keeps_payment_records(self, user_id: str) -> bool:
+        """Whether deleting them leaves a record of their payments (D145)."""
+        response = await self._http.get(
+            f"/v1/deletions/user/{user_id}", headers=self._headers(False)
+        )
+        response.raise_for_status()
+        return bool(response.json()["keeps_payment_records"])
 
     async def undo_delete(self, user_id: str) -> bool:
         response = await self._http.delete(

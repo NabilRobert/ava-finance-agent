@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Row, select, update
 
-from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
+from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.agreement.chat_notice import TERMS_PATH, TOLD_VERSION, notice_text
 from ava.content.agreement_tables import agreement_acceptances
@@ -31,6 +31,7 @@ from whatsapp.sign_up_lines import EN, ID
 from whatsapp.words import Word
 
 from ..conftest import Databases
+from ..support.agreement_versions import REQUIRED_BEFORE_V11, asked_before_v11
 from ..support.ava_client import admin_headers, headers
 from ..support.whatsapp_fixtures import new_lid
 from ..support.whatsapp_people import connect_directly, ready_person
@@ -237,7 +238,10 @@ async def test_the_admins_fix_comes_with_the_next_reply_once(databases: Database
     assert len(first) == 2 and len(second) == 1  # told once, then only the help
 
 
-async def test_the_changed_terms_come_after_the_other_notices_once(databases: Databases) -> None:
+async def test_the_changed_terms_come_after_the_other_notices_once(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked_before_v11(monkeypatch)
     lid = new_lid()
     async with talk(databases.app) as chat:
         user_id = await _signed_up(chat, lid)
@@ -252,7 +256,7 @@ async def test_the_changed_terms_come_after_the_other_notices_once(databases: Da
             await connection.execute(
                 update(agreement_acceptances)
                 .where(agreement_acceptances.c.user_id == uuid.UUID(user_id))
-                .values(version=REQUIRED_VERSION)
+                .values(version=REQUIRED_BEFORE_V11)
             )
         fix, terms, _help = await chat.say(lid, "bantuan")
         second = await chat.say(lid, "bantuan")
