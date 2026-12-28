@@ -5769,6 +5769,38 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Every notice on every channel: the same sign-in or pause told twice helps nobody.
 - A message for every file: three photos of one transfer are one thing to check.
 
+## D142: the bell and announcements (migration 0081; settled 2026-12-28)
+
+**Decided.**
+- **The web's bell holds two things:** a person's own notices (a payment decided, a plan
+  ending, a proof waiting for the admin), and the admin's announcements. A notice keeps
+  its kind and values, never a sentence, so the web words it in id, en or ja.
+- **Three kinds of announcement:** small (the bell only), big and maintenance (the bell,
+  plus one chat message each). Maintenance has an end time and stops showing after it.
+  Indonesian is required; English and Japanese fall back (ja → en → id).
+- **One chat per person** (D118): Telegram at once, otherwise WhatsApp with their next
+  reply, since Yosan never writes first there. Only people let in, past an agreement, not
+  frozen and not deleting are owed, checked when it is queued and again when it is sent.
+- **Each Telegram message is claimed before it is sent,** so Yosan failing after a send
+  can't send it twice. A claim is given back only when it surely didn't go (slow down, the
+  bot refused); a network failure keeps it, and the bell still has it.
+- **Publishing is one transaction** and needs the draft as the preview showed it. An
+  announcement can be taken down, which removes it from bells and stops what isn't sent.
+- **A newcomer's bell starts when they joined,** so they don't meet old news; a maintenance
+  notice still running shows to everyone.
+- **Kept:** a read notice 90 days, any notice a year, an announcement's deliveries a year
+  after it was published (`ava purge`). The announcements stay, as the record of what was
+  said.
+- **Code:** `src/ava/bell/` (kinds, publishing, owed, deliveries, telegram_claims, reading,
+  retention), the routes in `src/ava/api/announcement*.py`, `src/bot/announcements.py`,
+  WhatsApp's `due_notices.py`, the web's bell and Pengumuman page; tables in migration 0081.
+
+**Considered and rejected.**
+- Sending on every chat: someone with both would hear it twice.
+- Marking a message sent after the send: Yosan failing in between sends it again each round.
+- Showing a newcomer every past announcement: most are about changes they never saw.
+- Storing the sentence in each notice: it couldn't follow the reader's language.
+
 ## D143: income is on the admin page only (settled 2026-12-28)
 
 **Decided.**
