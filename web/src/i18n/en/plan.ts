@@ -84,6 +84,16 @@ export default {
       sent: 'Receipt sent.',
       failed: 'The receipt wasn’t sent. Your sign-up is still there.',
       retry: 'Send again',
+      check: {
+        question: 'Is this the right transfer proof?',
+        forWhat: 'For {amount}, {length}.',
+        yes: 'Yes, send it',
+        change: 'Change file',
+        cancel: 'Cancel',
+        photo: 'The transfer proof you picked: {name}',
+        openPdf: 'Open the PDF',
+        cannotShow: 'This photo can’t be shown here. Make sure it’s the right file.',
+      },
     },
     waiting: {
       title: 'Waiting for payment',

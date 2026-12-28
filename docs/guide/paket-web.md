@@ -31,9 +31,12 @@ flowchart LR
    catalogue's price. `POST /api/plan/request` opens the request; Ava fixes the amount.
 5. **Paying.** The waiting step lists the four steps and shows where to pay
    (`PayToCard.vue`): the amount in large text, the bank, the account number and the
-   account name, with copy buttons. `ProofUpload.vue` sends a photo or PDF to
-   `POST /api/plan/request/proofs`; the web passes the file on with
-   `src/ava_client/__init__.py: AvaClient.send_file`.
+   account name, with copy buttons. `ProofUpload.vue` takes a photo or PDF, but never sends
+   it at once: `ProofCheck.vue` shows it first (the photo itself, or a PDF's name, size and a
+   link to open it) and asks "Ini bukti transfer yang benar?", with Ya, kirim, Ganti file and
+   Batal. Only Ya, kirim sends it to `POST /api/plan/request/proofs`; the web passes the file
+   on with `src/ava_client/__init__.py: AvaClient.send_file`. The preview's object URL lives
+   in `web/src/lib/filePreview.ts: useFilePreview`, freed on change, send and leaving.
 6. **Approved.** `PlanCodeCard.vue` shows "PAKET 12345" with Salin, which copies the whole
    message. It also has WhatsApp with the message typed in (`WhatsAppCodeCard.vue`, given
    its own steps), Telegram, and Aktifkan (`POST /api/plan/request/activation`, always

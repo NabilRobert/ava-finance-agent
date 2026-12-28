@@ -83,6 +83,16 @@ export default {
       sent: 'Bukti terkirim.',
       failed: 'Bukti belum terkirim. Pendaftaranmu tetap ada.',
       retry: 'Kirim lagi',
+      check: {
+        question: 'Ini bukti transfer yang benar?',
+        forWhat: 'Untuk {amount}, {length}.',
+        yes: 'Ya, kirim',
+        change: 'Ganti file',
+        cancel: 'Batal',
+        photo: 'Bukti transfer yang dipilih: {name}',
+        openPdf: 'Buka PDF-nya',
+        cannotShow: 'Foto ini tidak bisa ditampilkan di sini. Pastikan ini file yang benar.',
+      },
     },
     waiting: {
       title: 'Menunggu pembayaran',

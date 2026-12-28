@@ -1,8 +1,8 @@
 // Paying for Pribadi on the web, end to end (D135, D136): a person signs up on Paket, sees
-// where to pay (part P's made-up account) and sends a proof, then signs out; the admin
-// signs in, finds it in Pembayaran and approves it after "has the money arrived?"; the
-// person's Paket then shows the code, and Aktifkan switches Pribadi on. Each page keeps a way
-// back to More on a phone.
+// where to pay (part P's made-up account), sends a proof after checking it's the right one,
+// and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
+// money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
+// Each page keeps a way back to More on a phone.
 import type { Page } from '@playwright/test'
 import { test, expect, type Yosan } from '../support/fixtures'
 import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
@@ -27,6 +27,9 @@ async function signUpAndSendProof(page: Page): Promise<void> {
     mimeType: 'image/png',
     buffer: PROOF_PNG,
   })
+  await expect(page.getByTestId('proof-check-question')).toHaveText(say('plan.proof.check.question'))
+  await expect(page.getByTestId('proof-check-photo')).toBeVisible() // the slip itself, before it goes
+  await page.getByTestId('proof-send').click()
   await expect(page.getByText(say('plan.proofSent.note'))).toBeVisible()
 }
 

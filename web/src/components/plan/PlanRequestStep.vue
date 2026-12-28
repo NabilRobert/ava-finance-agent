@@ -83,6 +83,11 @@ const carriesOn = computed(() => {
   if (props.step !== 'approved' || !until || props.today.reason === 'gratis') return ''
   return t('plan.approved.carriesOn', { date: dayWithYear(until, locale.value as Lang) })
 })
+const proofFor = computed(() => {
+  const months = props.request?.months ?? 0
+  const length = t('plan.choose.monthsOption', { n: months }, months)
+  return t('plan.proof.check.forWhat', { amount: amount.value, length })
+})
 const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.proof.upload') : t('plan.proof.addMore')))
 </script>
 
@@ -129,6 +134,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
       :problem="problems.proof"
       :can-retry="canRetryProof"
       :label="proofLabel"
+      :for-what="proofFor"
       @send="(file) => $emit('send', file)"
       @retry="$emit('retry')"
     />

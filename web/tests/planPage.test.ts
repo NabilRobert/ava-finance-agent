@@ -185,12 +185,15 @@ describe('the daily limits', () => {
 
 describe('the Paket page off its happy path', () => {
   it('keeps a proof whose upload failed, and sends it again with Send again', async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:bukti'), revokeObjectURL: vi.fn() })
     const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment')))
     const upload = vi.spyOn(api, 'postForm').mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const file = new File(['proof'], 'bukti.jpg', { type: 'image/jpeg' })
     const input = page.get('[data-test=proof-pick] input').element as HTMLInputElement
     Object.defineProperty(input, 'files', { value: [file] })
     await page.get('[data-test=proof-pick] input').trigger('change')
+    expect(upload).not.toHaveBeenCalled() // the check asks first
+    await page.get('[data-test=proof-send]').trigger('click')
     await flushPromises()
     upload.mockResolvedValueOnce(requestIn('proof_sent'))
     await page.get('[data-test=proof-retry]').trigger('click')

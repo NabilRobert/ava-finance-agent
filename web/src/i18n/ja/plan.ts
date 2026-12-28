@@ -81,6 +81,16 @@ export default {
       sent: '控えを送りました。',
       failed: '控えを送れませんでした。申し込みはそのまま残っています。',
       retry: 'もう一度送る',
+      check: {
+        question: 'この振込証明で合っていますか？',
+        forWhat: '{amount}、{length}分。',
+        yes: 'はい、送る',
+        change: 'ファイルを変える',
+        cancel: 'やめる',
+        photo: '選んだ振込証明：{name}',
+        openPdf: 'PDF を開く',
+        cannotShow: 'この写真はここでは表示できません。正しいファイルか確かめてください。',
+      },
     },
     waiting: {
       title: '支払い待ち',
