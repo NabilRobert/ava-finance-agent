@@ -57,9 +57,11 @@ def made_since(starts_on: date) -> datetime:
 def _counted_business(
     business_id: ColumnElement[uuid.UUID | None], starts_on: date
 ) -> ColumnElement[bool]:
-    """The person's own use, or use in a business made since plans started."""
-    newer = select(businesses.c.business_id).where(businesses.c.created_at >= made_since(starts_on))
-    return or_(business_id.is_(None), business_id.in_(newer))
+    """Everything but use in a business made before plans started, whose limits are its own.
+    Written as "not an older business" so use in a business deleted since still counts:
+    deleting one gives nothing back."""
+    older = select(businesses.c.business_id).where(businesses.c.created_at < made_since(starts_on))
+    return or_(business_id.is_(None), business_id.not_in(older))
 
 
 async def ai_questions_used(

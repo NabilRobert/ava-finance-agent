@@ -7,8 +7,10 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.content.tables import businesses
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RefusalReason
 from ava.plans.admission import admit_ai_question, admit_receipt, plan_that_applies
@@ -136,6 +138,19 @@ async def test_a_business_made_since_shares_the_askers_own_plan(databases: Datab
         await asked_a_model(databases, user_id, EARLIER_TODAY, business_id=newer)
     assert await _today(databases, user_id, newer) is not None
     assert await _question_refusal(databases, user_id) is not None
+
+
+async def test_deleting_a_business_gives_back_none_of_its_use(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED)
+    newer = await business_made(databases, user_id, datetime(2027, 3, 1, tzinfo=UTC))
+    for _ in range(3):
+        await asked_a_model(databases, user_id, EARLIER_TODAY, business_id=newer)
+    for _ in range(10):
+        await stored_receipt(databases, user_id, EARLIER_TODAY, business_id=newer)
+    async with databases.owner.begin() as connection:  # as the deletion job does
+        await connection.execute(delete(businesses).where(businesses.c.business_id == newer))
+    assert await _question_refusal(databases, user_id) is not None
+    assert await _receipt_refusal(databases, user_id) is not None
 
 
 async def test_gratis_refuses_the_eleventh_receipt_of_the_month(databases: Databases) -> None:

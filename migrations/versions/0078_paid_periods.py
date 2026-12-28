@@ -84,7 +84,7 @@ def upgrade() -> None:
         sa.Column(
             "business_id",
             sa.Uuid(),
-            sa.ForeignKey("businesses.business_id", ondelete="CASCADE"),
+            sa.ForeignKey("businesses.business_id", ondelete="SET NULL"),
             nullable=True,
         ),
         sa.Column("asked_at", sa.DateTime(timezone=True), nullable=False),

@@ -60,11 +60,12 @@ model_questions = Table(
     metadata,
     Column("request_id", Uuid, primary_key=True),
     Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
-    # The business it was asked in; None for the person's own questions.
+    # The business it was asked in; None for the person's own questions, or once that
+    # business is deleted: the question still counts toward the month.
     Column(
         "business_id",
         Uuid,
-        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        ForeignKey("businesses.business_id", ondelete="SET NULL"),
         nullable=True,
     ),
     Column("asked_at", DateTime(timezone=True), nullable=False),
