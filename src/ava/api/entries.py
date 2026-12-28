@@ -99,7 +99,12 @@ class DraftChangeBody(DraftChangeFields):
 
 def categorising_of(state: AvaState) -> Categorising:
     services = state.services
-    return Categorising(services.categoriser, services.monthly_budget_usd, services.limits)
+    return Categorising(
+        services.categoriser,
+        services.monthly_budget_usd,
+        services.limits,
+        services.plans_start_on,
+    )
 
 
 @router.post("/v1/entries/drafts", response_model=DraftAnswer)

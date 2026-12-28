@@ -15,7 +15,7 @@ is a guess they keep (D123).
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -31,6 +31,7 @@ from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 from ava.parsing.message import Direction, read_category
 from ava.parsing.name_matching import fold_name, phrase_in_name
 from ava.parsing.starter_words import starter_category
+from ava.plans.gratis_share import ensure_gratis_share_for
 from ava.request.gates import RefusedError
 from ava.request.recording import Recorder, StepFailedError
 
@@ -46,6 +47,8 @@ class Categorising:
     monthly_budget_usd: float
     # The person's entry limit (D38, rule 12), counted when a draft is made; None in tests.
     limits: "PersonLimits | None" = None
+    # When plans start (D129): Gratis guesses then stay within the Gratis half. None: never.
+    plans_start_on: date | None = None
 
 
 @dataclass(frozen=True)
@@ -116,7 +119,8 @@ async def _guess(
     connection: AsyncConnection, recorder: Recorder, guessing: Guessing, categorising: Categorising
 ) -> str | None:
     """The model's category, or None if it failed, timed out, the cap is reached or the
-    person has spent their share of today (D65: entries count toward it too).
+    person has spent their share of today (D65: entries count toward it too), or, on
+    Gratis once plans start, Gratis has spent its half of today (D129).
 
     A missing guess never stops the draft: the entry goes in Lainnya, and the person
     can change it. A failed call is still recorded, so the dashboard counts it.
@@ -126,6 +130,8 @@ async def _guess(
     try:
         await ensure_budget(connection, categorising.monthly_budget_usd, now)
         await ensure_fair_share(connection, categorising.monthly_budget_usd, recorder.user_id, now)
+        budget_usd, starts_on = categorising.monthly_budget_usd, categorising.plans_start_on
+        await ensure_gratis_share_for(connection, recorder, budget_usd, starts_on)
     except RefusedError:
         return None
     try:

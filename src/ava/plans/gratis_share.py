@@ -9,7 +9,7 @@ the plan of the day before or after for a few hours, a small blur on a shared to
 A business made before plans started is left out, as its limits are its own.
 """
 
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 from typing import Final
 
 from sqlalchemy import ColumnElement, exists, func, not_, or_, select
@@ -20,10 +20,12 @@ from ava.content.tables import businesses, users
 from ava.limits.budget import BUDGET_ZONE, budget_today, spend_day
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
+from ava.plans.admission import plan_that_applies
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import GRACE, last_day_of_month_from
 from ava.plans.usage import made_since
 from ava.request.gates import RefusedError
+from ava.request.recording import Recorder
 
 GRATIS_SHARE: Final = 0.5  # of today's slice, for everyone on Gratis together
 
@@ -60,6 +62,20 @@ async def gratis_spent_today(connection: AsyncConnection, now: datetime, starts_
         )
     )
     return int(total or 0)
+
+
+async def ensure_gratis_share_for(
+    connection: AsyncConnection, recorder: Recorder, budget_usd: float, starts_on: date | None
+) -> None:
+    """The Gratis half for a model call outside Ask (the categoriser's guess): checked only
+    for someone on Gratis, in a request their plan applies to."""
+    now = datetime.now(UTC)
+    plan = await plan_that_applies(
+        connection, recorder.user_id, recorder.business_id, now, starts_on
+    )
+    if plan is None or plan.plan != PlanName.GRATIS or starts_on is None:
+        return
+    await ensure_gratis_share(connection, budget_usd, now, starts_on)
 
 
 async def ensure_gratis_share(
