@@ -171,7 +171,9 @@ async def _not_connected(
             return connected
     if not context.limits.strangers.may_reply(sender.whatsapp_id):
         return []  # the bot's newcomer limit: past it, strangers hear nothing
-    language = newcomer_guide.stranger_language(context.state, sender.whatsapp_id, typed)
+    language = newcomer_guide.stranger_language(
+        context.state, sender.whatsapp_id, typed, message.text
+    )
     has_sent_an_entry = newcomer_guide.looks_like_an_entry(message)
     return await signing_up.guide_newcomer(context, sender, language, has_sent_an_entry)
 

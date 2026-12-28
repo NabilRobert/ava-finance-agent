@@ -15,11 +15,16 @@ language, the whole guide is shown again.
 
 Nothing here calls Ava: a stranger has no account to draft for, so "looked like an entry"
 is the same rules Ava reads first (ava/parsing/message.py), and nothing is kept.
+
+The guide's language is the person's: a word they typed that names one, else the web's
+greeting (the page's "Chat on WhatsApp" types it in the page's language, bug 169), else the
+summary they were shown, else Indonesian. The summary's language is then the account's.
 """
 
 from typing import Final
 
 from ava.parsing.message import read_message
+from ava.parsing.typed_words import normal_word
 from bot.language import Language
 from bot.newcomer_limit import PER_PERSON
 from whatsapp.chat_state import ChatState
@@ -31,6 +36,17 @@ from whatsapp.words import FALLBACK_LANGUAGE, Typed, Word
 # As long as a stranger's own share lasts (3 replies per 10 minutes): within it the summary
 # is still near the top of their chat; after it, they may have scrolled away or left.
 GUIDE_REMINDER_SECONDS: Final = PER_PERSON.get_expiry()
+
+# The first message the web's "Chat on WhatsApp" link types for someone new, per language:
+# a copy of web/src/i18n/<language>/whatsapp.ts (whatsapp.chat.greeting), which
+# tests/repo/test_whatsapp_greetings_match_web.py keeps the same.
+WEB_GREETINGS: Final[dict[Language, str]] = {
+    "id": "Halo Yosan",
+    "en": "Hi Yosan",
+    "ja": "こんにちは Yosan",
+}
+# A comma people add after the greeting's first word ("Hi, Yosan") counts as a space.
+GREETING_COMMAS: Final = str.maketrans({",": " ", "、": " "})
 
 
 def looks_like_an_entry(message: IncomingMessage) -> bool:
@@ -44,11 +60,29 @@ def looks_like_an_entry(message: IncomingMessage) -> bool:
     return read_message(message.text) is not None
 
 
-def stranger_language(state: ChatState, whatsapp_id: str, typed: Typed | None) -> Language:
-    """The language of a word they typed, else of the summary they were shown, else
-    Indonesian: free text ("kopi 35rb") and Telegram's commands ("/help") name none."""
+def greeting_language(text: str | None) -> Language | None:
+    """The language of the web's greeting, as people edit it: capitals, a final ! or ., a
+    comma, full-width letters and extra spaces don't matter. None for any other message."""
+    if text is None:
+        return None
+    typed = " ".join(normal_word(text).translate(GREETING_COMMAS).split())
+    for language, greeting in WEB_GREETINGS.items():
+        if typed == normal_word(greeting):
+            return language
+    return None
+
+
+def stranger_language(
+    state: ChatState, whatsapp_id: str, typed: Typed | None, text: str | None
+) -> Language:
+    """The language of a word they typed, else of the web's greeting, else of the summary
+    they were shown, else Indonesian: free text ("kopi 35rb") and Telegram's commands
+    ("/help") name none. The greeting wins over a summary shown before, as a word does."""
     if typed is not None and typed.names_language:
         return typed.language
+    greeted_in = greeting_language(text)
+    if greeted_in is not None:
+        return greeted_in
     shown = state.agreement_shown_to(whatsapp_id)
     return shown.language if shown is not None else FALLBACK_LANGUAGE
 

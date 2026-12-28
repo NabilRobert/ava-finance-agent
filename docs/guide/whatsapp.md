@@ -89,7 +89,12 @@ flowchart LR
    is, "not saved" when the message looked like an entry (`newcomer_guide.py:
    looks_like_an_entry`), the two ways in, then the summary. Within 10 minutes, while that
    summary still waits in the same language (`is_reminder_due`), the next replies are a
-   short reminder instead. Words: `newcomer_lines.py`. "setuju" (or "ya") opens an account,
+   short reminder instead. Words: `newcomer_lines.py`. The guide's language
+   (`newcomer_guide.py: stranger_language`) is that of a word they typed, else of the web's
+   "Chat on WhatsApp" greeting ("Hi Yosan", "こんにちは Yosan": `WEB_GREETINGS`, the web's
+   `whatsapp.chat.greeting`, kept the same by `tests/repo/test_whatsapp_greetings_match_web.py`;
+   bug 169), else of the summary shown, else Indonesian. The account and its first setup
+   take the language of the summary "setuju" accepts. "setuju" (or "ya") opens an account,
    or a connect code links one. "setuju"
    sends the version it showed to `POST /v1/whatsapp/sign-ups`
    (`src/ava/whatsapp/signup.py: sign_up_chat`). One transaction makes the person (approved
