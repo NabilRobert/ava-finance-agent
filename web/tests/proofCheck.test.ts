@@ -83,12 +83,25 @@ describe('a picked proof', () => {
   it('stays on screen after a failed send, and Kirim lagi sends it again without asking', async () => {
     const wrapper = upload()
     await pick(wrapper, PHOTO)
+    await wrapper.get('[data-test=proof-send]').trigger('click')
     await wrapper.setProps({ busy: true })
     await wrapper.setProps({ busy: false, canRetry: true, problem: 'The receipt wasn’t sent.' })
     expect(wrapper.find('[data-test=proof-check-photo]').exists()).toBe(true)
     await wrapper.get('[data-test=proof-retry]').trigger('click')
-    expect(wrapper.emitted('retry')).toHaveLength(1)
-    expect(wrapper.emitted('send')).toBeUndefined()
+    expect(wrapper.emitted('send')).toEqual([[PHOTO], [PHOTO]])
+  })
+
+  it('after a failed send, sends the file picked with Ganti file, asked about anew', async () => {
+    const wrapper = upload()
+    await pick(wrapper, PHOTO)
+    await wrapper.get('[data-test=proof-send]').trigger('click')
+    await wrapper.setProps({ busy: true })
+    await wrapper.setProps({ busy: false, canRetry: true, problem: 'The receipt wasn’t sent.' })
+    await pick(wrapper, OTHER_PHOTO, 'proof-change')
+    expect(wrapper.find('[data-test=proof-retry]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('The receipt wasn’t sent.')
+    await wrapper.get('[data-test=proof-send]').trigger('click')
+    expect(wrapper.emitted('send')).toEqual([[PHOTO], [OTHER_PHOTO]])
   })
 
   it('closes and frees its preview once a send went through', async () => {

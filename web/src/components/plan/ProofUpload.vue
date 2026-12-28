@@ -5,9 +5,11 @@
 // it's the right one, and only "Ya, kirim" emits it. The page sends it and passes back `busy`
 // and `problem`. A failed send keeps the file on screen, so "Kirim lagi" sends it again
 // without asking again: a lost connection mid-upload loses nothing, as the request itself
-// stays on Ava's side. Once a send succeeds, the check closes and its preview is freed.
+// stays on Ava's side. The check always sends the file it shows: after Ganti file the new
+// one is asked about as any first pick, never the one that failed (bug 181). Once a send
+// succeeds, the check closes and its preview is freed.
 import { Upload } from 'lucide-vue-next'
-import { ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFilePreview } from '@/lib/filePreview'
 import type { Lang } from '@/lib/preferences'
@@ -28,6 +30,9 @@ const emit = defineEmits<{ send: [file: File]; retry: [] }>()
 const { t, locale } = useI18n()
 const tooBig = ref('')
 const chosen = useFilePreview()
+const sentFile = shallowRef<File | null>(null) // the file of the last send; a failure is its
+// The page's problem and Kirim lagi are about the file last sent, not one picked since.
+const isSentFile = computed(() => chosen.file.value !== null && chosen.file.value === sentFile.value)
 
 function picked(files: File[]): void {
   const [file] = files
@@ -41,7 +46,10 @@ function picked(files: File[]): void {
 }
 
 function send(): void {
-  if (chosen.file.value) emit('send', chosen.file.value)
+  const file = chosen.file.value
+  if (!file) return
+  sentFile.value = file
+  emit('send', file)
 }
 
 // A send finished and the page holds nothing to retry: it went through, so the check closes.
@@ -63,10 +71,10 @@ watch(
       :is-pdf="chosen.isPdf.value"
       :for-what="forWhat"
       :busy="busy"
-      :problem="problem"
-      :has-failed="canRetry && problem !== ''"
+      :problem="isSentFile ? problem : ''"
+      :has-failed="isSentFile && canRetry && problem !== ''"
       @yes="send"
-      @retry="$emit('retry')"
+      @retry="send"
       @change="picked"
       @cancel="chosen.clear()"
     />
