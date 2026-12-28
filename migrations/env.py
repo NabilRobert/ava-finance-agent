@@ -27,6 +27,7 @@ import ava.content.fix_tables
 import ava.content.notice_run_tables
 import ava.content.payment_tables
 import ava.content.plan_tables
+import ava.content.reminder_tables
 import ava.content.report_tables
 import ava.content.sheet_tables
 import ava.content.tables
