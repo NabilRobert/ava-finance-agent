@@ -60,6 +60,8 @@ A person has at most one request in the first four states. The database holds th
 | Pribadi, paid or free | the day after it ends, so paying early loses nothing |
 | in the grace after it | today, so nobody who paid drops to Gratis |
 
+- **Plans switched off** (`AVA_PLANS_START_ON` emptied): an approval still follows on from the
+  days already paid for, so none are lost when plans come back.
 - The admin's list says the last day before Setujui is pressed (`ends_on_if_approved`). It
   asks the same function, so the two can't differ.
 - **Starting by itself needs no job.** The days are in `paid_periods` from the approval on,

@@ -8,7 +8,8 @@ from sqlalchemy import update
 
 from ava.content.tables import users
 from ava.payments.activation import activate
-from ava.payments.decisions import undo
+from ava.payments.admin_list import PaymentQuery, list_payments
+from ava.payments.decisions import approve, undo
 from ava.payments.periods import last_day_after
 from ava.payments.requests import PlanRequest
 from ava.plans.plan_on import last_day_of_month_from, plan_on
@@ -22,6 +23,7 @@ from ...support.payments import (
     days_later,
     request_states,
     stored,
+    with_a_proof,
 )
 
 NOON = datetime(2027, 3, 10, 5, tzinfo=UTC)  # 12:00 in Jakarta
@@ -148,6 +150,29 @@ async def test_a_payment_starts_by_what_the_person_is_on_at_the_approval(
     renewal = await approved(databases, payer, days_later(noon_at_the_end, days_after_the_end))
     expected = end + timedelta(days=first_day_after_the_end)
     assert (renewal.starts_by, renewal.first_day) == (expected, expected)
+
+
+@pytest.mark.parametrize(
+    ("approved_on", "first_day"),
+    [
+        (datetime(2027, 3, 20, 5, tzinfo=UTC), date(2027, 5, 10)),  # while paid, to 9 May
+        (datetime(2027, 5, 9, 5, tzinfo=UTC), date(2027, 5, 12)),  # its last day, then the wait
+        (datetime(2027, 5, 20, 5, tzinfo=UTC), date(2027, 5, 23)),  # no paid days left
+    ],
+)
+async def test_a_renewal_approved_while_plans_are_off_follows_on(
+    databases: Databases, approved_on: datetime, first_day: date
+) -> None:
+    payer = await add_payer(databases)
+    for _ in range(2):  # 10 March to 9 April, then to 9 May
+        await _paid_through(databases, payer, NOON)
+    request = await with_a_proof(databases, payer, approved_on)
+    async with databases.app.begin() as connection:
+        waiting = PaymentQuery("waiting")
+        [item] = (await list_payments(connection, waiting, approved_on, None)).items
+        renewal = (await approve(connection, request.request_id, approved_on, None)).request
+    assert (renewal.starts_by, renewal.first_day) == (first_day, first_day)
+    assert item.ends_on_if_approved == renewal.last_day
 
 
 async def test_moving_to_another_time_zone_costs_no_paid_day(databases: Databases) -> None:

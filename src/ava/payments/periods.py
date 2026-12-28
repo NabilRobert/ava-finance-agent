@@ -9,10 +9,11 @@ the free month included, so paying early loses nothing.
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import ColumnElement, ScalarSelect, delete, func, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
@@ -24,6 +25,7 @@ from ava.request.owners import person_zone
 
 # How long someone on Gratis may take to send the code before the plan starts without it.
 WAIT_FOR_THE_CODE: Final = timedelta(days=3)
+_THEIRS = paid_periods.alias("their_periods")  # apart from the periods a query joins
 
 
 def last_day_after(first_day: date, months: int) -> date:
@@ -35,16 +37,41 @@ def last_day_after(first_day: date, months: int) -> date:
     return last_day
 
 
-def first_day_from(plan: PlanToday | None, today: date, approved_on: date | None) -> date:
-    """The day newly paid days begin. After a paid period or the free month they are on;
-    today in the grace after one, so nobody who pays in it drops to Gratis. Only someone on
-    Gratis waits for the code, until three days after `approved_on` (None: they sent it, so
-    it is today). While plans are off (no plan) the wait is the same."""
+def last_paid_day(user_id: ColumnElement[uuid.UUID]) -> ScalarSelect[date | None]:
+    """The end of the last days the person paid for, past or to come; None: they never did."""
+    return (
+        select(func.max(_THEIRS.c.last_day)).where(_THEIRS.c.user_id == user_id).scalar_subquery()
+    )
+
+
+@dataclass(frozen=True)
+class Standing:
+    """What the person has on the day new paid days are placed."""
+
+    plan: PlanToday | None  # None while plans are off
+    paid_until: date | None  # last_paid_day
+    today: date  # their own day
+
+
+def first_day_from(standing: Standing, approved_on: date | None) -> date:
+    """The day newly paid days begin (`_first_day_by_plan`), but never before the last paid
+    day has passed. While plans are off no plan says what was paid; the days themselves do."""
+    first_day = _first_day_by_plan(standing, approved_on)
+    if standing.paid_until is None:
+        return first_day
+    return max(first_day, standing.paid_until + timedelta(days=1))
+
+
+def _first_day_by_plan(standing: Standing, approved_on: date | None) -> date:
+    """After a paid period or the free month they are on; today in the grace after one, so
+    nobody who pays in it drops to Gratis. Only someone on Gratis waits for the code, until
+    three days after `approved_on` (None: they sent it, so it is today)."""
+    plan = standing.plan
     if plan is not None and plan.reason in ("paid", "free_month") and plan.ends_on is not None:
         return plan.ends_on + timedelta(days=1)
     if approved_on is None or (plan is not None and plan.reason == "grace"):
-        return today
-    return max(today, approved_on + WAIT_FOR_THE_CODE)
+        return standing.today
+    return max(standing.today, approved_on + WAIT_FOR_THE_CODE)
 
 
 async def next_first_day(
@@ -56,9 +83,13 @@ async def next_first_day(
 ) -> date:
     """`first_day_from` for the person as they are now. `approved_at` None: the code came."""
     zone = await person_zone(connection, user_id)
-    plan = await plan_on(connection, user_id, now, starts_on)
+    standing = Standing(
+        plan=await plan_on(connection, user_id, now, starts_on),
+        paid_until=await connection.scalar(select(last_paid_day(literal(user_id)))),
+        today=now.astimezone(zone).date(),
+    )
     approved_on = None if approved_at is None else approved_at.astimezone(zone).date()
-    return first_day_from(plan, now.astimezone(zone).date(), approved_on)
+    return first_day_from(standing, approved_on)
 
 
 async def place_period(

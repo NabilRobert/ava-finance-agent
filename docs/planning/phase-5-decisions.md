@@ -5558,7 +5558,7 @@ person transfers to one account and sends a photo of it, and the admin approves 
   day, and the plan begins at the person's own midnight.
 - **After the days they have.** A payment made during a paid or a free month begins the day
   after it ends. In the grace it begins at once, with no wait, or a payer would drop to
-  Gratis for a few days.
+  Gratis for a few days. Never before the last paid day has passed, plans on or off.
 - **Months are calendar months,** in the person's time zone, as the free month is. They are
   counted one after another, so two bought together are as long as one bought twice.
 - **The code** has five digits, is drawn at random and is unique for good. It never ends

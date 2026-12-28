@@ -23,13 +23,13 @@ from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import OwnerKind
-from ava.payments.periods import first_day_from, last_day_after
+from ava.payments.periods import Standing, first_day_from, last_day_after, last_paid_day
 from ava.payments.proofs import ProofShown, proofs_of
 from ava.payments.requests import PlanRequest, request_from, requests_with_days, settle_started
 from ava.payments.vocabulary import UNPAID_STATES, RequestState
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
-from ava.plans.plan_on import PlanToday, plan_on
+from ava.plans.plan_on import plan_on
 from ava.request.gates import not_pending
 
 # Menunggu, Berakhir minggu ini and Riwayat.
@@ -90,6 +90,7 @@ async def list_payments(
                 users.c.display_name,
                 users.c.username,
                 users.c.time_zone,
+                last_paid_day(payment_requests.c.user_id).label("paid_until"),
                 users.c.telegram_user_id.is_not(None).label("has_telegram"),
                 _HAS_WHATSAPP.label("has_whatsapp"),
                 _NEWEST_VERSION.label("agreement_version"),
@@ -121,17 +122,19 @@ async def list_payments(
                 channel=_channel(row.has_telegram, row.has_whatsapp),
                 plan_now=None if plan is None else plan.plan,
                 proofs=proofs.get(row.request_id, []),
-                ends_on_if_approved=_end_if_approved(request, plan, today),
+                ends_on_if_approved=_end_if_approved(
+                    request, Standing(plan, row.paid_until, today)
+                ),
             )
         )
     return PaymentPage(items, items[-1].request.request_id if len(rows) > PAGE_SIZE else None)
 
 
-def _end_if_approved(request: PlanRequest, plan: PlanToday | None, today: date) -> date | None:
+def _end_if_approved(request: PlanRequest, standing: Standing) -> date | None:
     """By the function the approval itself uses, so the confirm can't promise another day."""
     if request.state not in UNPAID_STATES:
         return None
-    return last_day_after(first_day_from(plan, today, today), request.months)
+    return last_day_after(first_day_from(standing, standing.today), request.months)
 
 
 def _channel(has_telegram: bool, has_whatsapp: bool) -> PaymentChannel:
