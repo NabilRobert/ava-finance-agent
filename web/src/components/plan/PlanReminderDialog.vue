@@ -17,10 +17,15 @@ const { t, locale } = useI18n()
 const words = (part: string, named: Record<string, string | number> = {}): string =>
   t(`plan.reminder.${props.reminder.kind}.${part}`, named)
 
-const note = computed(() => {
+// Ava offers a reminder for days after it was owed (reminder_reads.py: SHOWN_ON_THE_WEB_FOR),
+// so the words name the day rather than "today" (bug 182).
+const dates = computed(() => {
   const lang = locale.value as Lang
-  const dates = { date: dayWithYear(props.reminder.ends_on, lang), gratis: dayWithYear(props.reminder.gratis_on, lang) }
-  if (props.reminder.kind !== 'on_gratis') return words('note', dates)
+  return { date: dayWithYear(props.reminder.ends_on, lang), gratis: dayWithYear(props.reminder.gratis_on, lang) }
+})
+const title = computed(() => words('title', dates.value))
+const note = computed(() => {
+  if (props.reminder.kind !== 'on_gratis') return words('note', dates.value)
   const limits = props.gratisLimits
   if (!limits) return words('noteWithoutLimits')
   return words('note', { questions: limits.ai_questions_per_day, receipts: limits.receipts_per_month })
@@ -28,7 +33,7 @@ const note = computed(() => {
 </script>
 
 <template>
-  <OverlayPanel kind="dialog" :label="words('title')" @close="emit('close')">
+  <OverlayPanel kind="dialog" :label="title" @close="emit('close')">
     <div
       class="flex flex-col gap-5 px-6 pt-3 pb-[calc(2.125rem+env(safe-area-inset-bottom))] md:p-8"
       data-test="plan-reminder"
@@ -38,7 +43,7 @@ const note = computed(() => {
         <span class="grid size-12 shrink-0 place-items-center rounded-full bg-brand text-gold">
           <CalendarClock class="size-[22px]" aria-hidden="true" />
         </span>
-        <h2 class="m-0 text-2xl">{{ words('title') }}</h2>
+        <h2 class="m-0 text-2xl" data-test="plan-reminder-title">{{ title }}</h2>
       </header>
       <p class="m-0 text-[15px] leading-[1.5]" data-test="plan-reminder-note">{{ note }}</p>
       <div class="flex flex-col gap-2.5">

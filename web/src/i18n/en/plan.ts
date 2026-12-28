@@ -167,7 +167,7 @@ export default {
         close: 'Not now',
       },
       last_day: {
-        title: 'Today is Pribadi’s last day',
+        title: 'Your Pribadi ends on {date}',
         note: 'After the grace days, your plan becomes Gratis on {gratis}. Renew it on the Plan page to keep it going.',
         open: 'Renew on Plan',
         close: 'Not now',

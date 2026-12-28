@@ -164,7 +164,7 @@ export default {
         close: 'あとで',
       },
       last_day: {
-        title: '今日が Pribadi の最終日です',
+        title: 'Pribadi は {date} に終わります',
         note: '猶予期間のあと、{gratis} に Gratis になります。続けるにはプランのページで更新してください。',
         open: 'プランで更新する',
         close: 'あとで',

@@ -168,7 +168,7 @@ export default {
         close: 'Nanti saja',
       },
       last_day: {
-        title: 'Hari ini hari terakhir Pribadi',
+        title: 'Pribadi-mu berakhir {date}',
         note: 'Setelah masa tenggang, paketmu menjadi Gratis pada {gratis}. Perpanjang di halaman Paket supaya tetap berjalan.',
         open: 'Perpanjang di Paket',
         close: 'Nanti saja',

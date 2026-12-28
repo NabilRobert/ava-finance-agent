@@ -7,6 +7,8 @@ import PlanReminderDialog from '@/components/plan/PlanReminderDialog.vue'
 import * as api from '@/lib/api'
 import type { PlanReminder } from '@/lib/plan'
 import { closePlanReminder, loadPlanReminder, planReminder } from '@/lib/planReminder'
+import { i18n } from '@/i18n'
+import { dayWithYear } from '@/lib/month'
 import { planToday, summaryWith } from './planFixtures'
 
 const ENDS = { ends_on: '2027-01-31', gratis_on: '2027-02-04' }
@@ -20,6 +22,7 @@ function dialogWith(reminder: PlanReminder, gratisLimits = GRATIS) {
 }
 
 afterEach(() => {
+  i18n.global.locale.value = 'en'
   vi.restoreAllMocks()
   planReminder.shown = null
   planReminder.gratis = null
@@ -33,6 +36,18 @@ describe('the reminder’s words', () => {
       'Pribadi runs until 31 Jan 2027. Renew it on the Plan page to keep it going.',
     )
   })
+
+  it.each(['id', 'en', 'ja'] as const)(
+    'names the last day by its date in %s, never as today, as it may be read days later',
+    async (lang) => {
+      i18n.global.locale.value = lang
+      const dialog = dialogWith({ kind: 'last_day', ...ENDS })
+      const title = dialog.get('[data-test=plan-reminder-title]').text()
+      const said = `${title} ${dialog.get('[data-test=plan-reminder-note]').text()}`
+      expect(title).toContain(dayWithYear(ENDS.ends_on, lang))
+      expect(said.toLowerCase()).not.toMatch(/hari ini|today|今日/)
+    },
+  )
 
   it('says on the last day when Gratis begins', () => {
     const dialog = dialogWith({ kind: 'last_day', ...ENDS })
