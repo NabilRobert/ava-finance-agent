@@ -103,6 +103,17 @@ question it asks, in three languages.
   `ask.suggestions` and `ask.quickQuestions` in `web/src/i18n/*/pages.ts`.
   `tests/repo/test_quick_questions_match_web.py` keeps the web's questions equal to the
   Python table.
+- **Typed, on any chat:** a message that is only a quick word ("bulan ini", "per
+  kategori?", "今月？") asks its button's question in the person's language, so it gets the
+  button's reply by code (`ava/ask/quick_questions.py: asked_as_typed`, called first in
+  `answer.py: _look_up_or_line_up`; the spellings and `quick_word_of` are in
+  `ava/parsing/typed_words.py`; bug 161). It is one spot for Telegram's text, the web's Ask
+  box and WhatsApp. WhatsApp's own words still turn the word into the question before Ask
+  sees it, and they do so in a follow-up too, so they stay. In a follow-up (earlier turns
+  in play) Ask leaves the typed word as it is: after "berapa pengeluaran kopi?", "bulan
+  ini?" means coffee this month, so the model reads it with the earlier turns. A bare
+  amount's wait reads the word as itself too (`is_never_a_name`), so "25rb", then "bulan
+  ini?", then "kopi" still names the 25rb.
 
 ## How well it reads
 
@@ -143,5 +154,10 @@ that nothing is read wrongly, never to tune.
   may read as a plain question, even for a person whose own categories are named like the
   entry's words; `tests/ava/entries/test_draft_plain_questions.py` keeps
   entries like "beli 3 kopi 25rb" drafted.
+- A typed quick word is answered in the person's saved language, not the word's: an
+  Indonesian person typing "this month" gets the Indonesian reply, as their button would.
+- An own category named like a quick word ("Bulan ini") makes the button's own question
+  unclear (the category or the month?), so the typed word and the button both go to the
+  model for that person.
 - Tests that need *any* model question must not use a plain one. "What did I pay in
   March?" is plain now; such tests ask about internet or coffee instead.

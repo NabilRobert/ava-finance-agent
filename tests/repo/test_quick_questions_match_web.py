@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from ava.ask.quick_questions import QUICK_QUESTIONS, QuickKind
-from ava.parsing.typed_words import WordLanguage
+from ava.ask.quick_questions import QUICK_QUESTIONS
+from ava.parsing.typed_words import QuickKind, WordLanguage
 
 WEB_I18N = Path(__file__).resolve().parents[2] / "web" / "src" / "i18n"
 WEB_KEYS: dict[QuickKind, str] = {
