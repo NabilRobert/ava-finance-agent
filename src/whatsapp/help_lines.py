@@ -17,6 +17,7 @@ class HelpGroup(StrEnum):
     RECORD = "record"
     DRAFT = "draft"
     ASK = "ask"
+    PLAN = "plan"  # left out while plans are off (D134)
     WEB = "web"
     SUMMARY = "summary"
     ASSETS = "assets"  # left out until assets open (D51, D119)
@@ -45,6 +46,7 @@ ID: Final = HelpLines(
         HelpGroup.ASK: "❓ Tanya",
         HelpGroup.ASSETS: "💰 Aset",
         HelpGroup.SHEET: "📊 Google Sheet",
+        HelpGroup.PLAN: "⭐ Paket",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Ringkasan harian",
         HelpGroup.SETTINGS: "⚙️ Pengaturan",
@@ -55,6 +57,7 @@ ID: Final = HelpLines(
         HelpGroup.MORE: "➕ Lainnya",
     },
     examples={
+        HelpGroup.PLAN: "Kirim *paket* untuk melihat paketmu, sisanya, dan langkah berikutnya.",
         HelpGroup.ASSETS: "Tulis yang kamu punya atau utang: *emas 10 gram*, *hutang 2jt*.",
         HelpGroup.RECORD: "Tulis seperti cerita ke teman (*kopi 35rb*), atau kirim foto struk "
         "dengan keterangan.",
@@ -98,6 +101,7 @@ EN: Final = HelpLines(
         HelpGroup.ASK: "❓ Ask",
         HelpGroup.ASSETS: "💰 Assets",
         HelpGroup.SHEET: "📊 Google Sheet",
+        HelpGroup.PLAN: "⭐ Plan",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 Daily summary",
         HelpGroup.SETTINGS: "⚙️ Settings",
@@ -108,6 +112,7 @@ EN: Final = HelpLines(
         HelpGroup.MORE: "➕ More",
     },
     examples={
+        HelpGroup.PLAN: "Send *plan* to see your plan, what is left, and what to do next.",
         HelpGroup.ASSETS: "Write what you own or owe: *gold 10 gram*, *debt 2jt*.",
         HelpGroup.RECORD: "Write it as you'd tell a friend (*coffee 35k*), or send a receipt "
         "photo with a caption.",
@@ -151,6 +156,7 @@ JA: Final = HelpLines(
         HelpGroup.ASK: "❓ 質問",
         HelpGroup.ASSETS: "💰 資産",
         HelpGroup.SHEET: "📊 Googleスプレッドシート",
+        HelpGroup.PLAN: "⭐ プラン",
         HelpGroup.WEB: "🌐 Web",
         HelpGroup.SUMMARY: "🔔 毎日のまとめ",
         HelpGroup.SETTINGS: "⚙️ 設定",
@@ -161,6 +167,7 @@ JA: Final = HelpLines(
         HelpGroup.MORE: "➕ その他",
     },
     examples={
+        HelpGroup.PLAN: "*プラン* と送ると、プラン、残り、次にすることを確認できます。",
         HelpGroup.ASSETS: "持っているものや借りているもの：*金 10グラム*、*借金 ¥500000*。",
         HelpGroup.RECORD: "友だちに話すように書くか（*コーヒー 500*）、説明つきでレシートの写真を"
         "送ってください。",

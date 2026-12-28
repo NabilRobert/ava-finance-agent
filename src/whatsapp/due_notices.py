@@ -18,6 +18,7 @@ import httpx
 from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
+from bot.plan_chat import plan_notice
 from bot.report_lines import reply_notice, report_lines_in
 from bot.sheet_cards import lost_text
 from whatsapp import not_me
@@ -41,17 +42,18 @@ class OwedNotices:
 
 
 async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> OwedNotices | None:
-    """What Ava kept for this person, most urgent first: a pause, their holdings'
-    deletion a day away, a lost Google Sheet, the admin's fixes and replies to reports, a
-    password change, a web sign-in, then changed terms. None when nothing is owed."""
+    """What Ava kept for this person, most urgent first: a pause, their plan's payment,
+    their holdings' deletion a day away, a lost Google Sheet, the admin's fixes and replies
+    to reports, a password change, a web sign-in, then changed terms. None when nothing is owed."""
     due = await context.whatsapp.notices(user_id)
     if not context.is_assets_open:  # its words wouldn't work: it waits, still owed (D120)
         due["lost_sheet_at"] = due["told"]["lost_sheet_at"] = None
     security = not_me.security_notices(due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    urgent = _freeze_lines(due, voice) + _deletion_reminder(due, voice) + _lost_sheet(due, voice)
-    lines = urgent + _from_the_admin(due, voice) + security.lines + terms
+    plan = [] if due["plan"] is None else plan_notice(due["plan"], voice.language)
+    urgent = _freeze_lines(due, voice) + plan + _deletion_reminder(due, voice)
+    lines = urgent + _lost_sheet(due, voice) + _from_the_admin(due, voice) + security.lines + terms
     if not lines:
         return None
     return OwedNotices(user_id, lines, due["told"], security.opens)
