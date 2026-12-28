@@ -101,8 +101,8 @@ chance (bug 146).
    bar or from More, with every answer from Yosan slowed by 400ms so the loading state shows.
    Home with data is opened by its address once the data is in. The walks: the sign-in screens
    and the public pages (`/terms`, `/about`, `/report`, signed out); the sign-up screens from
-   the code to the first setup (the agreement, Connect Telegram, its wait); every person page;
-   the admin pages; and a business's pages with its long name in the header (`showLongBusiness`),
+   the code to the first setup (the agreement, Connect Telegram, its wait, the username);
+   every person page; the admin pages; and a business's pages with its long name in the header (`showLongBusiness`),
    then More, Sheet and Assets.
 3. **The measure.** `web/e2e/support/fit.ts` records a frame on every animation frame while a
    screen opens (`startFrames`, `stopFrames`; a page opened by its address records from its own

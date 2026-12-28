@@ -17,7 +17,15 @@ import {
   type PhoneSize,
 } from '../support/phone'
 import { expectFits, openByAddress, signInAdmin, signInLongPerson, slowYosanDown, walk } from '../support/phoneWalk'
-import { acceptAgreement, askForCode, connectLinkOn, openChoice, skipFirstSetup, typeCode } from '../support/steps'
+import {
+  acceptAgreement,
+  askForCode,
+  connectLinkOn,
+  keepSuggestedUsername,
+  openChoice,
+  skipFirstSetup,
+  typeCode,
+} from '../support/steps'
 import { say } from '../support/words'
 
 const WALK_TIMEOUT_MS = 240_000 // a dozen pages, each with its answers slowed
@@ -108,7 +116,8 @@ for (const { size, textScale } of RUNS) {
       }
       await expectFits(page, 'connected', testInfo, connect, 'outside')
       const continueOn = () => page.getByRole('button', { name: say('email.connect.continue') }).click()
-      await expectFits(page, 'first setup', testInfo, continueOn, 'outside')
+      await expectFits(page, 'username', testInfo, continueOn, 'outside')
+      await expectFits(page, 'first setup', testInfo, () => keepSuggestedUsername(page), 'outside')
       await skipFirstSetup(page)
       await context.close()
     })

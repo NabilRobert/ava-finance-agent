@@ -8,7 +8,8 @@ app gains no route. Playwright calls it from the test runner, never from the pag
 - POST /bot/connect         what the bot does with a Connect link: claim it, then Connect or
                             Not me, as bot/connect_chat.py calls Ava;
 - POST /bot/web-link        the bot's /web: a one-time link and its code (D30);
-- POST /people/telegram     an approved person with a Telegram, set up;
+- POST /people/telegram     an approved person with a Telegram, set up, with a username; or, on
+                            request, as they were before paid plans (agreement v10, none);
 - POST /people/email        the same with a verified email and, if given, a password.
 People are registered through Ava's API as the bot registers them, then let in and given an
 email in the database, as the pytest helpers do (tests/support/whatsapp_people.py).
@@ -26,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.account_tables import account_emails
+from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.passwords import hash_password
@@ -35,6 +37,7 @@ from tests.support.web_harness import signed_login
 
 OK = 200
 NOT_FOUND = 404
+VERSION_BEFORE_PLANS = 10  # the newest agreement that says nothing about paying (D139)
 CONNECT_PREFIX = "connect_"  # the page's link is t.me/<bot>?start=connect_<token>
 
 
@@ -55,6 +58,7 @@ class Bot:
 class TelegramBody(BaseModel):
     telegram_id: int
     name: str | None = None  # None: the stack's Telegram name, "Tester"
+    is_from_before_plans: bool = False  # owes the newest agreement, and has no username yet
 
 
 class ConnectBody(BaseModel):
@@ -103,9 +107,25 @@ async def let_in(bot: Bot, telegram_id: int, name: str | None = None) -> uuid.UU
         await connection.execute(
             update(users)
             .where(users.c.user_id == user_id)
-            .values(approval_status="approved", setup_done_at=datetime.now(UTC))
+            .values(
+                approval_status="approved",
+                setup_done_at=datetime.now(UTC),
+                yosan_username=f"tester.e2e{telegram_id:0>10}",  # 20 letters: the longest allowed
+            )
         )
     return user_id
+
+
+async def back_to_before_plans(bot: Bot, user_id: uuid.UUID) -> None:
+    """As everyone was the day before paid plans: v10 accepted, no Yosan username (D144)."""
+    accepted = agreement_acceptances.c.user_id == user_id
+    async with bot.owner.begin() as connection:
+        await connection.execute(
+            update(agreement_acceptances).where(accepted).values(version=VERSION_BEFORE_PLANS)
+        )
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(yosan_username=None)
+        )
 
 
 async def add_email(bot: Bot, user_id: uuid.UUID, body: EmailPersonBody) -> None:
@@ -185,7 +205,10 @@ def outbox_app(bot: Bot) -> FastAPI:
 
     @app.post("/people/telegram")
     async def telegram_person(body: TelegramBody) -> PersonAnswer:
-        return PersonAnswer(user_id=str(await let_in(bot, body.telegram_id, body.name)))
+        user_id = await let_in(bot, body.telegram_id, body.name)
+        if body.is_from_before_plans:
+            await back_to_before_plans(bot, user_id)
+        return PersonAnswer(user_id=str(user_id))
 
     @app.post("/people/email")
     async def email_person(body: EmailPersonBody) -> PersonAnswer:

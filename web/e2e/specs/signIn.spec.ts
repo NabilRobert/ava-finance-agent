@@ -4,7 +4,15 @@
 // opens the account with the proof already given (no second code or login).
 import type { Page } from '@playwright/test'
 import { test, expect } from '../support/fixtures'
-import { acceptAgreement, expectHome, openChoice, signInByCode, skipFirstSetup, useTelegram } from '../support/steps'
+import {
+  acceptAgreement,
+  expectHome,
+  keepSuggestedUsername,
+  openChoice,
+  signInByCode,
+  skipFirstSetup,
+  useTelegram,
+} from '../support/steps'
 import { say } from '../support/words'
 
 const PASSWORD = 'Lokal-Coba-2026' // made up for these journeys
@@ -65,6 +73,23 @@ test.describe('signing in', () => {
     await useTelegram(page, yosan, person)
     await expectHome(page)
   })
+
+  // What everyone who used Yosan before paid plans meets once (D139, D144).
+  test('an account from before paid plans accepts the new agreement and picks a username, then reaches home', async ({
+    page,
+    yosan,
+  }) => {
+    const person = yosan.newPerson()
+    await yosan.accountFromBeforePlans(person)
+    await openChoice(page, 'sign-in')
+    await useTelegram(page, yosan, person)
+    await expect(page.getByText(say('agreement.renewed'))).toBeVisible()
+    await page.getByTestId('accept').click()
+    await keepSuggestedUsername(page)
+    await expectHome(page) // the first setup was done long ago
+    await page.reload()
+    await expectHome(page) // neither is asked again
+  })
 })
 
 test.describe('signing in with no account', () => {
@@ -94,6 +119,7 @@ test.describe('signing in with no account', () => {
     await expect(page.getByTestId('no-account')).toContainText(say('email.way.noAccountTelegram'))
     await page.getByTestId('no-account-create').click()
     await acceptAgreement(page)
+    await keepSuggestedUsername(page)
     await skipFirstSetup(page)
     await expectHome(page)
   })

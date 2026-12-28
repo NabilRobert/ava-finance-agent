@@ -1,6 +1,6 @@
 // Creating an account on the web, from the Sign in / Create choice (D107): by email (the code,
-// the agreement, Connect Telegram in the bot, the first setup, Home) and by Telegram (the
-// agreement, the first setup, Home); Create with an email or a Telegram that already has an
+// the agreement, Connect Telegram in the bot, a username, the first setup, Home) and by
+// Telegram (the agreement, a username, the first setup, Home); Create with an email or a Telegram that already has an
 // account, which signs into it; and declining the agreement, which keeps nothing.
 import { expect, test } from '../support/fixtures'
 import {
@@ -9,6 +9,7 @@ import {
   connectLinkOn,
   createByEmail,
   expectHome,
+  keepSuggestedUsername,
   openChoice,
   skipFirstSetup,
   typeCode,
@@ -31,11 +32,12 @@ test.describe('creating an account', () => {
     await expect(page.getByText(say('email.connect.doneBody'))).toBeVisible()
 
     await page.getByRole('button', { name: say('email.connect.continue') }).click()
+    await keepSuggestedUsername(page)
     await skipFirstSetup(page)
     await expectHome(page)
   })
 
-  test('creating an account with telegram goes through the agreement and the first setup to home', async ({
+  test('creating an account with telegram goes through the agreement, a username and the first setup to home', async ({
     page,
     yosan,
   }) => {
@@ -45,6 +47,7 @@ test.describe('creating an account', () => {
     await useTelegram(page, yosan, person)
     await acceptAgreement(page)
     // Open sign-up lets a Telegram newcomer in on accepting (D78), so no Connect step and no wait.
+    await keepSuggestedUsername(page)
     await skipFirstSetup(page)
     await expectHome(page)
   })
