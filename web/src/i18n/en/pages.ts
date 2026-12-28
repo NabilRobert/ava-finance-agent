@@ -255,7 +255,8 @@ const pages: typeof pagesId = {
       change: 'Change',
       choose: 'Choose',
       save: 'Save',
-      changesLeft: 'No changes left in {days} days | {n} more change in {days} days | {n} more changes in {days} days',
+      changesLeft:
+        'No changes left in {days} days. | {n} more change in {days} days. | {n} more changes in {days} days.',
       backOn: 'You can change it again from {day}.',
     },
     deviceShort: 'Device',

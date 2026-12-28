@@ -256,7 +256,7 @@ export default {
       save: 'Simpan',
       // Bahasa Indonesia has no plural: the first form is for 0, the others the same.
       changesLeft:
-        'Jatah ganti dalam {days} hari sudah habis | Bisa diganti {n} kali lagi dalam {days} hari | Bisa diganti {n} kali lagi dalam {days} hari',
+        'Jatah ganti dalam {days} hari sudah habis. | Bisa diganti {n} kali lagi dalam {days} hari. | Bisa diganti {n} kali lagi dalam {days} hari.',
       backOn: 'Bisa diganti lagi mulai {day}.',
     },
     deviceShort: 'Perangkat',

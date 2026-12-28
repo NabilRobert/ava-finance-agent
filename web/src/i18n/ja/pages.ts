@@ -248,7 +248,7 @@ const pages: typeof pagesId = {
       save: '保存',
       // Japanese has no plural: the first form is for 0, the others the same.
       changesLeft:
-        '{days}日間に変更できる回数を使い切りました | あと{n}回変更できます（{days}日間） | あと{n}回変更できます（{days}日間）',
+        '{days}日間に変更できる回数を使い切りました。 | あと{n}回変更できます（{days}日間）。 | あと{n}回変更できます（{days}日間）。',
       backOn: '{day} からまた変更できます。',
     },
     deviceShort: '端末',
