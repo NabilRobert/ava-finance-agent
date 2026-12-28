@@ -82,7 +82,7 @@ export function actionsFor(request: PlanRequest): PaymentAction[] {
 
 // Who the admin is looking at: the name and @username when the agreement shows them, and
 // always the tag, which is all a hidden person has.
-export function whoIs(item: PaymentItem): string {
+export function whoIs(item: Pick<PaymentItem, 'display_name' | 'username' | 'tag'>): string {
   const parts = [item.display_name, item.username ? `@${item.username}` : null, item.tag]
   return parts.filter((part): part is string => part !== null && part !== '').join(' · ')
 }

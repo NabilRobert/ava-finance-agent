@@ -9,19 +9,23 @@
 // once (WhatsNew). The Assets item shows once assets are switched on (D58). While reports are
 // on (D98), the header's flag opens "Laporkan / Usulkan" with the page's path, and the
 // admin's sidebar counts the new ones beside Reports. While the account is frozen (D102), a
-// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen).
+// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen). While plans
+// are on (D142), the header's bell opens the person's notices and the newest release; on a
+// phone, the pages that draw their own header (Home, Ask, Proses Yosan) carry it there.
 import { ArrowLeft, Flag } from 'lucide-vue-next'
-import { computed, defineAsyncComponent, onMounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { assetsState, loadAssetsChoice } from '@/lib/assets'
+import { bell, closeBell, isReleaseUnread, loadBell } from '@/lib/bell'
 import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
 import { session, usableBusinesses } from '@/lib/session'
-import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
+import { LATEST, closeWhatsNew, openWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
+import PageBell from '@/components/bell/PageBell.vue'
 import BottomNav from './BottomNav.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
@@ -29,6 +33,7 @@ import SideNav from './SideNav.vue'
 // Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
 const WhatsNew = defineAsyncComponent(() => import('@/components/ui/WhatsNew.vue'))
 const ReportDialog = defineAsyncComponent(() => import('@/components/reports/ReportDialog.vue'))
+const BellPanel = defineAsyncComponent(() => import('@/components/bell/BellPanel.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").
@@ -69,9 +74,29 @@ function greeting(): string {
 const canReport = computed(() => props.viewer.isApproved && props.viewer.hasReports === true)
 const badges = computed(() => ({ reports: reportsState.newCount }))
 
+// Ava answers the bell only for someone let in, once plans are on (src/ava/api/bell.py).
+const hasBell = computed(() => props.viewer.isApproved && props.viewer.hasPlans === true)
+const isReleaseNew = computed(() => isReleaseUnread())
+watchEffect(() => {
+  bell.isOn = hasBell.value
+})
+// Each page change looks again, so a notice from a payment or reminder shows without a reload.
+watch(
+  () => route.fullPath,
+  () => {
+    if (hasBell.value) void loadBell()
+  },
+)
+
+function openReleaseFromBell(): void {
+  closeBell()
+  openWhatsNew()
+}
+
 onMounted(() => {
   showIfNew()
   if (props.viewer.isApproved) void loadAssetsChoice()
+  if (hasBell.value) void loadBell()
   // The badge is a nicety: a failed count leaves it hidden, and Reports itself says why.
   if (props.viewer.isAdmin && props.viewer.hasReports) void loadNewCount().catch(() => undefined)
 })
@@ -123,6 +148,7 @@ const title = computed(() => {
         </div>
         <ScopeSwitch v-if="showsScope" look="header" class="min-w-0 md:hidden" />
         <div :id="PAGE_ACTIONS" class="flex shrink-0 items-center gap-2 empty:hidden" />
+        <PageBell :class="PHONE_UNTITLED.includes(routeName) ? 'max-md:hidden' : ''" />
         <button
           v-if="canReport"
           type="button"
@@ -164,6 +190,15 @@ const title = computed(() => {
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
+    <BellPanel
+      v-if="bell.isOpen"
+      :notices="bell.notices"
+      :release="LATEST"
+      :is-release-unread="isReleaseNew"
+      :has-failed="bell.hasFailed"
+      @close="closeBell"
+      @open-release="openReleaseFromBell"
+    />
     <ReportDialog v-if="reportsState.isFormOpen" :page="route.path" @close="closeReportForm" />
   </div>
 </template>

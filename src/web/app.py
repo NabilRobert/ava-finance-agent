@@ -45,6 +45,7 @@ from web.routes import (
     account,
     agreement,
     assets,
+    bell,
     business,
     categories,
     chat,
@@ -131,6 +132,7 @@ ROUTE_MODULES = (
     reports,
     payments,
     plan,
+    bell,
 )
 
 

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 // Home's header on a phone (boards Main, BusinessHome): the brand colour with the theme's
-// pattern and a rounded bottom edge. It opens with the greeting row and the bell (What's new,
-// with a dot while a release is unseen). Personal: the slot (what's left this month) sits
+// pattern and a rounded bottom edge. It opens with the greeting row and the bell: while plans
+// are on, the notices' bell with its count (D142); before that, What's new, with a dot while a
+// release is unseen. Personal: the slot (what's left this month) sits
 // under it and the page's tiles overlap the bottom (overlapped). A business: the greeting
 // carries the first name, the business's name is the title, and the slot holds the period
 // switch and the business card.
 import { Bell } from 'lucide-vue-next'
+import PageBell from '@/components/bell/PageBell.vue'
+import { bell } from '@/lib/bell'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { greetingKey } from '@/lib/dates'
@@ -31,7 +34,9 @@ const hasUnseen = computed(() => !whatsNew.isOpen && seenRelease() !== LATEST.id
     :class="overlapped ? 'gap-[22px] pt-5 pb-[76px]' : 'gap-3 pt-3.5 pb-4'"
   >
     <GreetingRow :name="name" :greeting="greeting" :is-business="isBusiness" on-brand>
+      <PageBell v-if="bell.isOn" on-brand />
       <button
+        v-else
         type="button"
         class="relative grid size-11 shrink-0 place-items-center rounded-full bg-on-brand/12"
         :aria-label="$t('home.bell')"

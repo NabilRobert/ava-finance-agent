@@ -187,6 +187,7 @@ them, it reports what it finds.
 | WhatsApp help | The reply to "bantuan", "/help", "/start", "?" or any other "/...": every typed word, grouped, with its Telegram command beside it, since WhatsApp has no command menu. Built from the word table, and a test fails if a word has no place or description (bug hunt 113) | `src/whatsapp/help_list.py: help_text`, `src/whatsapp/help_lines.py` |
 | Per-chat reply window | At most one reply a second to each chat, with that chat's own lock, shared by the bot and WhatsApp; WhatsApp adds its 20 a minute for everyone on top, caps one chat at half of it, and keeps the minute's last 5 places for the replies of a chat's first turn in the minute, decided once per turn in `send_replies`, so busy chats can't fill it (bug 127) | `src/bot/chat_window.py`, `src/whatsapp/limits.py: ReplyPace` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and sent with their next reply, since Yosan never writes first on WhatsApp; the mark is cleared only once that reply went (bug 139) | `src/ava/whatsapp/notices.py`, `src/ava/api/whatsapp_notices.py` |
+| Bell | The web's list of what Yosan tells one person (D142): their own notices and the newest "What's new" release, with an unread count. Opening it marks read only up to the newest item it showed (`bell_marks`), so something newer stays unread. On while plans are on; a failed load leaves a bare bell | `src/ava/bell/reading.py`, `src/ava/api/bell.py`, `web/src/lib/bell.ts`, `web/src/components/bell/` |
 | Person notice | One thing Yosan tells one person in the web's bell (D142): a kind (`NoticeKind`) and the values its words are filled with, never a sentence, so the web says it in the reader's language. Other parts add one with `add_notice` inside the transaction that causes it; a `once_key` keeps it once across retries and restarts | `src/ava/bell/person_notices.py: add_notice`, `src/ava/bell/kinds.py`, `person_notices` (migration 0081) |
 | Pause notice on WhatsApp (D117) | A WhatsApp-only person's account was paused or unpaused by the admin's Freeze: told with their next reply, as it is right then. Kept as `users.freeze_notice_due_at`, which each Freeze or Unfreeze flips, so a pause that ended before they wrote is never told | `src/ava/people/freeze_notices.py`, `src/whatsapp/due_notices.py` |
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/not_me.py`, `src/ava/signin/password_notices.py` |
@@ -434,6 +435,15 @@ them, it reports what it finds.
   run it on the server: `ava-bot tell-terms --dry-run` for the counts, then
   `ava-bot tell-terms`. One run goes at a time (`src/ava/agreement/notice_runs.py`); a
   second one says "another run is in progress" and sends nothing.
+- **Add a kind of notice to the bell (D142):** a member of `NoticeKind` in
+  `src/ava/bell/kinds.py` (no migration: the database doesn't check it), the same name in
+  `NOTICE_KINDS` and the page it leads to in `NOTICE_PAGES` (`web/src/lib/bell.ts`), its icon
+  in `web/src/components/bell/BellPanel.vue`, and its words (`bell.kinds.<kind>.title` and
+  `.note`) in `web/src/i18n/*/bell.ts`. The part that causes it calls
+  `add_notice(connection, user_id, kind, values, once_key=…)` in its own transaction. How long
+  notices are kept is `READ_NOTICE_RETENTION` and `NOTICE_RETENTION` in
+  `src/ava/bell/retention.py`; how many the panel lists is `BELL_ITEMS` in
+  `src/ava/bell/reading.py`.
 - **Change the run logs (D101):** a page's size is `HISTORY_PAGE` in
   `src/ava/api/activity.py`; how many rows a category page reads is `CATEGORY_SCAN` in
   `src/ava/activity/category.py`. The filters both admin pages share are `RunFilter` there,

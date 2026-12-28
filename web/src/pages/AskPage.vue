@@ -3,7 +3,7 @@
 // scope, the same one Telegram shows (D37). On a desktop the chat is a fixed column, newest
 // at the bottom under a fading top edge, the composer pinned below, and a side column for
 // "Topik baru" and Riwayat, the thread's messages by day. On a phone the composer sits just
-// above the bottom bar.
+// above the bottom bar, and the bell (D142) sits in its header.
 import { KeyRound, Lock, Plus, ShieldCheck } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,6 +16,8 @@ import AvaMark from '@/components/ask/AvaMark.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import ProblemNote from '@/components/ui/ProblemNote.vue'
+import PageBell from '@/components/bell/PageBell.vue'
+import { bell } from '@/lib/bell'
 
 const { t } = useI18n()
 const { turns, isBusy, isLoading, problem, load, send, retry, saved, discarded, rate, startTopic, follow } = useChat(
@@ -89,7 +91,10 @@ watch(
         >
           <Plus class="size-4" aria-hidden="true" />{{ $t('ask.newChat') }}
         </button>
+        <PageBell />
       </header>
+      <!-- Before the first question the phone has no header: the bell gets a row of its own. -->
+      <div v-else-if="bell.isOn" class="flex justify-end md:hidden"><PageBell /></div>
       <div v-if="isLoading" class="flex-1">
         <LoadingBlock kind="chat" />
         <p class="sr-only" role="status">{{ $t('loading.thread') }}</p>

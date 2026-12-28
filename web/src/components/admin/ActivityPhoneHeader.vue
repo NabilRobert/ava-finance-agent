@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // The phone header of Proses Yosan and its Logs page (board Activity): on the brand colour,
-// a back button, the title with what the page holds, the Logs link where asked for, and a
-// search button that opens the request lookup. The caller gives the words and where back
+// a back button, the title with what the page holds, the Logs link where asked for, the bell
+// while it's on (D142), and a search button that opens the request lookup. The caller gives the words and where back
 // goes (a page's name in lib/pages.ts), so each page says its own.
 import { ArrowLeft, History, Search } from 'lucide-vue-next'
+import PageBell from '@/components/bell/PageBell.vue'
 
 defineProps<{
   title: string
@@ -40,6 +41,7 @@ const isLookupOpen = defineModel<boolean>('lookupOpen', { required: true })
     >
       <History class="size-[19px]" aria-hidden="true" />
     </RouterLink>
+    <PageBell on-brand />
     <button
       type="button"
       class="grid size-10 shrink-0 place-items-center rounded-full bg-on-brand/12"

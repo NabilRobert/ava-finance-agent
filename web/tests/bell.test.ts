@@ -1,0 +1,186 @@
+// The bell (D142): the count adds the unseen release to Ava's unread notices and reads "9+"
+// past nine; a failed load leaves a bare bell, never an error; opening marks read only up to
+// the newest notice shown; the button says its count to a screen reader; the panel words each
+// kind in the reader's language, from its values, with the payer by the Pembayaran rule.
+import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import { NOTICE_KINDS, bell, closeBell, loadBell, openBell, unreadCount, type BellNotice } from '@/lib/bell'
+import { saveSeenRelease } from '@/lib/preferences'
+import { LATEST } from '@/lib/whatsNew'
+import BellButton from '@/components/bell/BellButton.vue'
+import BellPanel from '@/components/bell/BellPanel.vue'
+import HomeHero from '@/components/home/HomeHero.vue'
+import { whatsNew } from '@/lib/whatsNew'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+}))
+
+const STUBS = { stubs: { RouterLink: RouterLinkStub } }
+
+function notice(kind: BellNotice['kind'], values: BellNotice['values'] = {}, isRead = false): BellNotice {
+  return { notice_id: kind, kind, values, created_at: '2026-12-28T09:00:00Z', is_read: isRead, payer: null }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  window.localStorage.clear()
+  document.body.innerHTML = ''
+  whatsNew.isOpen = false
+  Object.assign(bell, { isOn: true, notices: [], unread: 0, isLoaded: false, hasFailed: false, isOpen: false })
+})
+
+describe('the count', () => {
+  it('adds the unseen release to the unread notices', () => {
+    bell.unread = 2
+    expect(unreadCount()).toBe(3)
+    saveSeenRelease(LATEST.id)
+    expect(unreadCount()).toBe(2)
+  })
+
+  it('is no count at all when the bell could not load', async () => {
+    vi.mocked(api.getJson).mockRejectedValue(new Error('offline'))
+    await loadBell()
+    expect(unreadCount()).toBeNull()
+  })
+
+  it('reads 9+ past nine on the button', () => {
+    const button = mount(BellButton, { props: { count: 12, isOpen: false } })
+    expect(button.get('[data-test=bell-count]').text()).toBe('9+')
+  })
+
+  it('says the count to a screen reader', () => {
+    const button = mount(BellButton, { props: { count: 3, isOpen: false } })
+    expect(button.get('[data-test=bell]').attributes('aria-label')).toBe('Notifications, 3 unread')
+    expect(button.get('[data-test=bell]').attributes('aria-haspopup')).toBe('dialog')
+  })
+
+  it('shows a bare bell with nothing unread, or no count', () => {
+    for (const count of [0, null]) {
+      const button = mount(BellButton, { props: { count, isOpen: false } })
+      expect(button.find('[data-test=bell-count]').exists()).toBe(false)
+      expect(button.get('[data-test=bell]').attributes('aria-label')).toBe('Notifications')
+    }
+  })
+})
+
+describe('opening the panel', () => {
+  it('marks read only up to the newest notice it shows', () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'seen' })
+    bell.notices = [{ ...notice('plan_ended'), created_at: '2026-12-28T10:00:00.123456Z' }, notice('plan_ends_soon')]
+    bell.unread = 2
+    openBell()
+    expect(api.postJson).toHaveBeenCalledWith('/api/bell/seen', { up_to: '2026-12-28T10:00:00.123456Z' })
+    expect(bell.unread).toBe(0)
+  })
+
+  it('sends nothing when nothing is unread', () => {
+    bell.notices = [notice('plan_ended', {}, true)]
+    openBell()
+    expect(api.postJson).not.toHaveBeenCalled()
+  })
+
+  it('keeps the dots while open and clears them on closing', () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'seen' })
+    bell.notices = [notice('plan_ended')]
+    bell.unread = 1
+    openBell()
+    expect(bell.notices[0]?.is_read).toBe(false)
+    closeBell()
+    expect(bell.notices[0]?.is_read).toBe(true)
+  })
+
+  it('loads again if marking seen fails, so the count is right', async () => {
+    vi.mocked(api.postJson).mockRejectedValue(new Error('offline'))
+    vi.mocked(api.getJson).mockResolvedValue({ notices: [notice('plan_ended')], unread: 1 })
+    bell.notices = [notice('plan_ended')]
+    bell.unread = 1
+    openBell()
+    await flushPromises()
+    expect(bell.unread).toBe(1)
+  })
+})
+
+describe('the panel', () => {
+  function panel(notices: BellNotice[], hasFailed = false) {
+    return mount(BellPanel, {
+      props: { notices, release: LATEST, isReleaseUnread: true, hasFailed },
+      attachTo: document.body,
+      global: STUBS,
+    })
+  }
+
+  it('words every kind there is, with no key left showing', () => {
+    panel(NOTICE_KINDS.map((kind) => notice(kind, { months: 3, ends_on: '2027-01-31' })))
+    const text = document.body.textContent ?? ''
+    expect(document.querySelectorAll('[data-test=bell-notice]')).toHaveLength(NOTICE_KINDS.length)
+    expect(text).not.toContain('bell.kinds')
+    expect(text).not.toMatch(/\{[a-z_]+\}/)
+  })
+
+  it('fills a reminder with its date in full, and when Gratis starts', () => {
+    panel([notice('plan_ends_soon', { ends_on: '2027-01-31' }), notice('plan_ended', { ends_on: '2027-01-31' })])
+    expect(document.body.textContent).toContain('31 January 2027')
+    expect(document.body.textContent).toContain('4 February 2027') // the day after the 3 days' grace
+  })
+
+  it("names the admin's payer by the Pembayaran rule", () => {
+    const payer = { tag: '3f2a6c', display_name: 'Citra Contoh', username: 'citra' }
+    panel([{ ...notice('proof_waiting', { months: 3 }), payer }])
+    expect(document.body.textContent).toContain('Citra Contoh · @citra · 3f2a6c sent a proof for 3 months')
+  })
+
+  it('leads each notice to its page', () => {
+    const shown = panel([notice('payment_approved', { months: 1 }), notice('username_needed')])
+    const links = shown.findAllComponents(RouterLinkStub).map((link) => link.props('to'))
+    expect(links).toEqual([{ name: 'plan' }, { name: 'account' }])
+  })
+
+  it('marks the unread ones for a screen reader too', () => {
+    panel([notice('plan_ended'), notice('plan_ends_soon', {}, true)])
+    expect(document.querySelectorAll('[data-test=bell-unread]')).toHaveLength(1)
+    expect(document.querySelector('[data-test=bell-unread]')?.textContent).toContain('Unread')
+  })
+
+  it('opens what is new from the release item', async () => {
+    const shown = panel([])
+    ;(document.querySelector('[data-test=bell-release]') as HTMLButtonElement).click()
+    expect(shown.emitted('open-release')).toHaveLength(1)
+  })
+
+  it('says it could not load, and still offers the release', () => {
+    panel([], true)
+    expect(document.querySelector('[data-test=bell-failed]')?.getAttribute('role')).toBe('status')
+    expect(document.querySelector('[data-test=bell-release]')).not.toBeNull()
+    expect(document.querySelector('[data-test=bell-empty]')).toBeNull()
+  })
+
+  it('closes with its button', () => {
+    const shown = panel([])
+    ;(document.querySelector('[data-test=bell-close]') as HTMLButtonElement).click()
+    expect(shown.emitted('close')).toHaveLength(1)
+  })
+})
+
+describe("Home's bell", () => {
+  it('opens the notices with their count while the bell is on', async () => {
+    bell.unread = 2
+    saveSeenRelease(LATEST.id)
+    const hero = mount(HomeHero, { props: { name: 'Rina Contoh' } })
+    expect(hero.get('[data-test=bell-count]').text()).toBe('2')
+    await hero.get('[data-test=bell]').trigger('click')
+    expect(bell.isOpen).toBe(true)
+    expect(whatsNew.isOpen).toBe(false)
+  })
+
+  it("opens what's new as before while the bell is off", async () => {
+    bell.isOn = false
+    const hero = mount(HomeHero, { props: { name: 'Rina Contoh' } })
+    await hero.get('[data-test=bell]').trigger('click')
+    expect(whatsNew.isOpen).toBe(true)
+    expect(bell.isOpen).toBe(false)
+  })
+})

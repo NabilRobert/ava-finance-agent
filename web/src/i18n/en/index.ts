@@ -6,6 +6,7 @@ import agreement from './agreement'
 import app from './app'
 import assetKinds from './assetKinds'
 import assets from './assets'
+import bell from './bell'
 import categories from './categories'
 import email from './email'
 import highlights from './highlights'
@@ -45,4 +46,5 @@ export default {
   ...adminPeople,
   ...report,
   ...reports,
+  ...bell,
 }
