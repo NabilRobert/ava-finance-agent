@@ -17,15 +17,23 @@ flowchart LR
 1. **The menu item.** `web/src/lib/pages.ts` lists `payments` for the admin only (`'admin'`
    audience), in the side menu and under Lainnya.
 2. **The list.** `web/src/lib/paymentsPage.ts: usePaymentsPage` asks
-   `GET /api/admin/payments?view=&q=&before=` for one list: Menunggu (waiting), Berakhir minggu
-   ini (plans ending within 7 days) or Riwayat (everything else). The search runs on Ava's
-   side, by name, @username, tag or code. "Muat yang lebih lama" adds the next page under
-   the list. The web route (`src/web/routes/payments.py: payments`) checks the admin, adds the
-   admin key, and passes Ava's no-store on, because the answer holds the bank details.
+   `GET /api/admin/payments?view=&status=&when=&channel=&q=&before=` for one list: Menunggu
+   (what needs a decision, shown first) or Semua (every request). Under Semua,
+   `PaymentFilters.vue` narrows it by status (Aktif, Tidak aktif, Menunggu transfer, …), time
+   (Baru mulai, Berakhir minggu ini, Berakhir bulan ini) and chat; the choices are lists in
+   `web/src/lib/payments.ts`, and Ava decides what each matches. They combine with the search,
+   which runs on Ava's side, by name, @username, tag or code. Reset shows once a filter is set.
+   A new list, filter or search starts again at the newest, and only the latest load may fill
+   the page, so a slow old answer never replaces a new one. "Muat yang lebih lama" adds the
+   next page under the list. The web route (`src/web/routes/payments.py: payments`) takes
+   Ava's own `PaymentFilters` model, so it accepts exactly what Ava accepts; it checks the
+   admin, adds the admin key, and passes Ava's no-store on, because the answer holds the bank
+   details.
 3. **One request.** `PaymentCard.vue` shows who (the name and @username only where their
    agreement shows them, and always the tag), the chat they use, the amount and months, the
-   state, the dates, the reason, and the proofs (never the code: it is the person's own). A photo proof opens in a new
-   tab. A PDF downloads. Both come through `GET /api/admin/payments/{id}/proofs/{proof_id}`
+   state, the dates, the reason, and the proofs (never the code: it is the person's own). An
+   active request's badge follows Ava's `standing`: Aktif, Mulai {date} or Berakhir. A photo
+   proof opens in a new tab. A PDF downloads. Both come through `GET /api/admin/payments/{id}/proofs/{proof_id}`
    with a receipt's safe headers, so neither can run anything.
 4. **The actions.** `web/src/lib/payments.ts: actionsFor` offers only what the state allows,
    and `PaymentActions.vue` asks before each one (`ConfirmBox`):

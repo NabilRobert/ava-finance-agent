@@ -1,6 +1,6 @@
 """The admin's Pembayaran section on the web (D136): Ava's admin payment routes, admin only.
 
-GET  /api/admin/payments?view=&q=&before=                 waiting, ending or history
+GET  /api/admin/payments?view=&status=&when=&channel=&q=&before=   waiting, or all with filters
 GET  /api/admin/payments/{request_id}/proofs/{proof_id}   one proof, opened as a receipt is
 POST /api/admin/payments/{request_id}/approve             Setujui
 POST /api/admin/payments/{request_id}/reject              Tolak, with the reason the person reads
@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava.agreement.chat_notice import language_of
+from ava.api.payments_models import PaymentFilters
 from ava_client.payments import DecisionJson
 from bot.plan_lines import approved_text, rejected_text
 from web.routes.business import admin_headers
@@ -37,9 +38,7 @@ from web.state import WebState, forwarded, web_state
 
 router = APIRouter()
 OK: Final = 200
-MAX_SEARCH_CHARS: Final = 100  # as Ava's, which checks again
 MAX_REJECT_REASON_CHARS: Final = 200  # as Ava's payment_tables, which checks again
-PaymentView = Literal["waiting", "ending", "history"]
 # The actions that need nothing but the request: Tolak has its own route, for its reason.
 PlainAction = Literal["approve", "undo", "returned"]
 Action = PlainAction | Literal["reject"]
@@ -88,17 +87,13 @@ async def _decided(
 
 @router.get("/api/admin/payments")
 async def payments(
-    request: Request,
-    person: Person,
-    view: PaymentView = "waiting",
-    q: Annotated[str, Query(max_length=MAX_SEARCH_CHARS)] = "",
-    before: uuid.UUID | None = None,
+    request: Request, person: Person, chosen: Annotated[PaymentFilters, Query()]
 ) -> JSONResponse:
+    """Ava's own filter model, so the web takes exactly what Ava takes and checks it the same
+    way (status and when need view=all); a filter left out isn't sent."""
     admin_only(person)
     state = web_state(request)
-    params: dict[str, str] = {"view": view, "q": q}
-    if before is not None:
-        params["before"] = str(before)
+    params = {name: str(value) for name, value in chosen.model_dump(exclude_none=True).items()}
     response = await state.ava.call(
         "GET", "/v1/admin/payments", params=params, extra_headers=admin_headers(state)
     )

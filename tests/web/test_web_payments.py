@@ -61,12 +61,35 @@ async def test_the_admin_sees_a_waiting_payment_and_the_bank_details_never_cache
     databases: Databases, tmp_path: Path
 ) -> None:
     async with desk(databases, tmp_path) as payments:
-        listed = await payments.console.browser.get("/api/admin/payments?view=history")
+        listed = await payments.console.browser.get("/api/admin/payments?view=all")
     assert [item["request"]["request_id"] for item in listed.json()["items"]] == [
         payments.request_id
     ]
     assert listed.json()["pay_to"]["number"] == FAKE_NUMBER
     assert "no-store" in listed.headers["cache-control"]
+
+
+async def test_the_filters_reach_ava_and_narrow_the_list_together(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        console = payments.console.browser
+        waiting = await console.get("/api/admin/payments?view=all&status=waiting_payment&channel=telegram")
+        none_active = await console.get("/api/admin/payments?view=all&status=active")
+        not_on_web = await console.get("/api/admin/payments?view=all&status=waiting_payment&channel=web")
+    assert [item["request"]["request_id"] for item in waiting.json()["items"]] == [
+        payments.request_id
+    ]
+    assert none_active.json()["items"] == not_on_web.json()["items"] == []
+
+
+async def test_a_status_without_view_all_is_refused_as_ava_refuses_it(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with desk(databases, tmp_path) as payments:
+        refused = await payments.console.browser.get("/api/admin/payments?status=active")
+        unknown = await payments.console.browser.get("/api/admin/payments?view=all&when=someday")
+    assert (refused.status_code, unknown.status_code) == (UNPROCESSABLE, UNPROCESSABLE)
 
 
 async def test_only_the_admin_lists_or_decides_payments(
