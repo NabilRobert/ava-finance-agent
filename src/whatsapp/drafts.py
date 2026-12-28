@@ -21,7 +21,7 @@ from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
 from bot.holding_answers import is_owned_savings
-from bot.plan_lines import photo_refused_line, refusal_of
+from bot.limit_lines import photo_refused_line, refusal_of
 from bot.waiting_photos import is_shown
 from whatsapp import name_wait, replaced_draft
 from whatsapp.chat_state import OpenDraft, Photo

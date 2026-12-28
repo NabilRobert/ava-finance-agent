@@ -31,9 +31,9 @@ from bot.cell import sendable
 from bot.formatting import answer_text
 from bot.frozen import is_frozen_response
 from bot.language import Language, language_of
+from bot.limit_lines import back_on_text
 from bot.lines import Lines
 from bot.people import BotContext
-from bot.plan_lines import back_on_text
 
 EDIT_INTERVAL_SECONDS = 1.0
 Thumb = Literal["up", "down"]

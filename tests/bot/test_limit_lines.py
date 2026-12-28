@@ -1,4 +1,4 @@
-"""The plans' refusals in chat (src/bot/plan_lines.py, D129), on Telegram and WhatsApp alike:
+"""The plans' refusals in chat (src/bot/limit_lines.py, D129), on Telegram and WhatsApp alike:
 what ran out, the day it comes back in the person's language, and that entries still save.
 Never a word about paying."""
 
@@ -9,7 +9,7 @@ import pytest
 
 from bot.answers import refusal_line
 from bot.language import Language
-from bot.plan_lines import back_on_text, photo_refused_line, refusal_of
+from bot.limit_lines import back_on_text, photo_refused_line, refusal_of
 from bot.replies import LINES
 
 QUESTIONS_USED = {"status": "refused", "reason": "question_limit", "back_on": "2027-03-11"}

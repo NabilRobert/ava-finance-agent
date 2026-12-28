@@ -48,8 +48,8 @@ from bot.draft_edits import (
     on_rename,
     saving_of,
 )
+from bot.limit_lines import photo_refused_line, refusal_of
 from bot.people import DECLINED, BotContext, known_user
-from bot.plan_lines import photo_refused_line, refusal_of
 from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
