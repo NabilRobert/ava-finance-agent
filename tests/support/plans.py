@@ -8,7 +8,7 @@ from sqlalchemy import Insert, update
 
 from ava.content.plan_tables import model_questions, paid_periods
 from ava.content.tables import businesses, memberships, users
-from ava.metadata.tables import requests
+from ava.metadata.tables import requests, steps
 from ava.plans.catalog import PlanName
 
 from ..conftest import Databases
@@ -99,3 +99,19 @@ async def business_made(databases: Databases, user_id: uuid.UUID, made: datetime
             memberships.insert().values(user_id=user_id, business_id=business_id, role="owner")
         )
     return business_id
+
+
+async def spent_on_a_question(
+    databases: Databases, user_id: uuid.UUID, at: datetime, microusd: int
+) -> None:
+    """One answered question of theirs whose model call cost `microusd`."""
+    request_id = uuid.uuid4()
+    async with databases.owner.begin() as connection:
+        await connection.execute(_request(request_id, user_id, "ask", "succeeded", at, None))
+        await connection.execute(
+            steps.insert().values(
+                step_id=uuid.uuid4(), request_id=request_id, attempt=1, step_kind="generate",
+                status="succeeded", latency_ms=1, input_tokens=1, output_tokens=1,
+                estimated_cost_microusd=microusd, started_at=at, schema_version=1, updated_at=at,
+            )
+        )  # fmt: skip

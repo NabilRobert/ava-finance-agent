@@ -1,0 +1,64 @@
+"""Everyone on Gratis together may spend half of today's model budget (src/ava/plans/
+gratis_share.py, D129); Pribadi's spending is not part of that half."""
+
+from datetime import UTC, date, datetime
+
+from ava.limits.budget import budget_today
+from ava.metadata.vocabulary import RefusalReason
+from ava.plans.gratis_share import ensure_gratis_share, gratis_spent_today
+from ava.request.gates import RefusedError
+
+from ...conftest import Databases
+from ...support.plans import add_paid_period, person_who_joined, spent_on_a_question
+
+BUDGET_USD = 10.0
+STARTS_ON = date(2027, 2, 1)
+NOW = datetime(2027, 3, 10, 5, tzinfo=UTC)  # 12:00 WIB
+EARLIER_TODAY = datetime(2027, 3, 10, 1, tzinfo=UTC)
+JOINED_AFTER = datetime(2027, 2, 5, tzinfo=UTC)
+
+
+async def _half_of_today(databases: Databases) -> int:
+    async with databases.app.connect() as connection:
+        return -(-(await budget_today(connection, BUDGET_USD, NOW)).slice // 2)  # rounded up
+
+
+async def _refusal(databases: Databases) -> RefusalReason | None:
+    try:
+        async with databases.app.connect() as connection:
+            await ensure_gratis_share(connection, BUDGET_USD, NOW, STARTS_ON)
+    except RefusedError as refusal:
+        return refusal.reason
+    return None
+
+
+async def test_gratis_is_refused_once_it_has_spent_half_of_today(databases: Databases) -> None:
+    half = await _half_of_today(databases)
+    first = await person_who_joined(databases, JOINED_AFTER)
+    second = await person_who_joined(databases, JOINED_AFTER)
+    await spent_on_a_question(databases, first, EARLIER_TODAY, half // 2)
+    assert await _refusal(databases) is None
+    await spent_on_a_question(databases, second, EARLIER_TODAY, half - half // 2)
+    assert await _refusal(databases) == RefusalReason.DAILY_LIMIT
+
+
+async def test_pribadi_spending_is_not_part_of_the_gratis_half(databases: Databases) -> None:
+    paying = await person_who_joined(databases, JOINED_AFTER)
+    await add_paid_period(databases, paying, date(2027, 3, 1), date(2027, 3, 31))
+    await spent_on_a_question(databases, paying, EARLIER_TODAY, await _half_of_today(databases))
+    assert await _refusal(databases) is None
+
+
+async def test_the_free_month_is_not_part_of_the_gratis_half(databases: Databases) -> None:
+    early = await person_who_joined(databases, datetime(2027, 1, 5, tzinfo=UTC))
+    in_free_month = datetime(2027, 2, 10, 5, tzinfo=UTC)
+    await spent_on_a_question(databases, early, in_free_month, 1_000)
+    async with databases.app.connect() as connection:
+        assert await gratis_spent_today(connection, in_free_month, STARTS_ON) == 0
+
+
+async def test_yesterdays_gratis_spending_is_not_counted(databases: Databases) -> None:
+    person = await person_who_joined(databases, JOINED_AFTER)
+    yesterday = datetime(2027, 3, 9, 10, tzinfo=UTC)
+    await spent_on_a_question(databases, person, yesterday, await _half_of_today(databases))
+    assert await _refusal(databases) is None
