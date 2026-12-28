@@ -2,6 +2,7 @@
 // where to pay (part P's made-up account), sends a proof after checking it's the right one,
 // and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
 // money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
+// The plan that now runs is extended after a check, and the admin's Semua filters find it.
 // Each page keeps a way back to More on a phone.
 import type { Page } from '@playwright/test'
 import { test, expect, type Yosan } from '../support/fixtures'
@@ -46,6 +47,48 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
   await signOutFromSidebar(page)
 }
 
+// A plan that still runs is extended, not signed up for: Perpanjang asks first, and Batal
+// opens nothing.
+async function extendByThreeMonths(page: Page): Promise<void> {
+  await page.goto('/plan')
+  await expect(page.getByTestId('plan-sign-up').locator('h2')).toHaveText(say('plan.choose.extend.title'))
+  await page.getByTestId('plan-length-3').click()
+  await page.getByTestId('plan-sign-up-button').click()
+  const question = page.getByTestId('confirm-box')
+  await expect(question).toContainText(say('plan.extend.yes'))
+  await expect(question.getByTestId('plan-extend-days')).toBeVisible()
+  await question.getByRole('button', { name: say('common.cancel') }).click()
+  await expect(question).toHaveCount(0)
+  await expect(page.getByTestId('pay-number')).toHaveCount(0) // nothing was opened
+  await page.getByTestId('plan-sign-up-button').click()
+  await question.getByTestId('confirm').click()
+  await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
+}
+
+async function pick(page: Page, menu: string, option: string): Promise<void> {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
+
+// Semua's filters reach Ava and combine: Aktif finds the paid plan, and a time and chat it
+// doesn't match find nothing, with a reset that brings it back.
+async function filterPembayaran(page: Page, yosan: Yosan, payerName: string): Promise<void> {
+  await signOutFromSidebar(page)
+  await signInAdmin(page, yosan)
+  await page.goto('/admin/payments')
+  await page.getByRole('radio', { name: say('payments.views.all') }).click()
+  await pick(page, say('payments.filters.status'), say('payments.filters.statuses.active'))
+  const paid = page.getByTestId('payment-active').filter({ hasText: payerName })
+  await expect(paid.getByTestId('payment-badge')).toHaveText(say('payments.standing.active'))
+  await expect(page.getByTestId('payment-waiting_payment')).toHaveCount(0) // the extension waits
+  await pick(page, say('payments.filters.when'), say('payments.filters.times.ends_month'))
+  await pick(page, say('payments.filters.channel'), say('payments.channels.whatsapp'))
+  await expect(page.getByText(say('payments.noMatch'))).toBeVisible()
+  await page.getByTestId('payments-reset-empty').click()
+  await expect(page.getByTestId('payment-waiting_payment').filter({ hasText: payerName })).toBeVisible()
+  await expect(paid).toBeVisible()
+}
+
 test('a person pays for Pribadi on the web and the admin approves it', async ({ page, yosan }) => {
   const payer = { ...yosan.newPerson(), name: 'Pembayar' }
   await yosan.emailAccount(payer, PASSWORD)
@@ -59,6 +102,9 @@ test('a person pays for Pribadi on the web and the admin approves it', async ({ 
   await expect(page.getByTestId('plan-code-message')).toContainText('PAKET ')
   await page.getByTestId('plan-activate').click()
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
+
+  await extendByThreeMonths(page)
+  await filterPembayaran(page, yosan, payer.name)
 })
 
 test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, yosan }) => {
