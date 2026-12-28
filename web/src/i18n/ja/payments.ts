@@ -64,7 +64,7 @@ export default {
     actions: { approve: 'Setujui', reject: 'Tolak', undo: 'Batalkan', returned: 'Dikembalikan' },
     confirm: {
       approve: '入金を確認しましたか？',
-      approveWho: '{who} から {amount}、{months}。',
+      who: '{who} から {amount}、{months}。',
       approveEnds: 'Pribadi は {date} まで。',
       approveEndsLatest: 'Pribadi は遅くとも {date} まで。',
       approveNoProof: '振込の証明はまだありません。口座で入金を確認した場合だけ承認してください。',
@@ -75,14 +75,16 @@ export default {
       tooLong: '{n} 文字までです。',
       undo: 'この承認を取り消しますか？ Pribadi の日数は消え、後のプランは前に詰まります。',
       undoYes: 'はい、取り消す',
-      returned: '返金済みと記録しますか？ 記録だけで、プランは変わりません。',
-      returnedYes: '記録する',
+      returned: '返金は済みましたか？',
+      returnedTold: '本人に通知されます。',
+      returnedKeepsPlan: '全額を返金した場合は、プランが終わるように Batalkan も押してください。',
+      returnedYes: 'はい、済みました',
     },
     done: {
       approve: '承認しました。本人はプランのページで、WhatsApp がつながっていればそこでもコードを受け取ります。',
       reject: '却下しました。本人が理由を読めます。',
       undo: '承認を取り消しました。',
-      returned: '返金済みと記録しました。',
+      returned: '返金済みと記録しました。本人に通知されます。',
     },
     income: {
       title: '収入',

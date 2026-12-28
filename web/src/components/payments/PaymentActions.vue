@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // The admin's actions on one plan request (D136): only those its state allows
-// (lib/payments.ts: actionsFor), each behind its own check. Setujui asks "uangnya sudah
-// masuk?" with who, how much, how many months and, when Ava sends it, the new last day, and
-// warns when no proof was sent. Tolak takes the reason the person reads. While one is
-// sending, every button waits, so nothing is pressed twice; Ava does each once anyway.
+// (lib/payments.ts: actionsFor), each behind its own check that says how much, from whom and
+// for how long. Setujui asks "uangnya sudah masuk?" with the new last day, when Ava sends it,
+// and warns when no proof was sent. Tolak takes the reason the person reads. Dikembalikan says
+// they will be told, and that it leaves the plan on (D146). While one is sending, every button
+// waits, so nothing is pressed twice; Ava does each once anyway.
 import { shownNameLine } from '@/lib/shownNames'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { MAX_REJECT_REASON_CHARS, actionsFor, type PaymentAction, type PaymentItem } from '@/lib/payments'
+import { MAX_REJECT_REASON_CHARS, actionsFor, hasPlanToEnd, type PaymentAction, type PaymentItem } from '@/lib/payments'
 import { lengthText } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import ConfirmBox from '../ui/ConfirmBox.vue'
@@ -23,7 +24,7 @@ const confirming = ref<PaymentAction | null>(null)
 const actions = computed(() => actionsFor(props.item.request))
 const who = computed(() => {
   const { request } = props.item
-  return t('payments.confirm.approveWho', {
+  return t('payments.confirm.who', {
     amount: formatMoney(request.amount_minor, request.currency),
     who: shownNameLine(props.item),
     months: lengthText(request.months),
@@ -59,7 +60,7 @@ function actOnChosen(): void {
       @confirm="act('approve', '')"
       @cancel="confirming = null"
     >
-      <p class="m-0 text-sm" data-test="approve-who">{{ who }}</p>
+      <p class="m-0 text-sm break-words" data-test="confirm-who">{{ who }}</p>
       <p v-if="endsOn" class="m-0 text-sm" data-test="approve-ends">{{ endsOn }}</p>
       <NoteBox v-if="item.proofs.length === 0" kind="alert" warn :text="$t('payments.confirm.approveNoProof')" />
     </ConfirmBox>
@@ -73,7 +74,9 @@ function actOnChosen(): void {
       :busy="busy"
       @confirm="act('reject', $event)"
       @cancel="confirming = null"
-    />
+    >
+      <p class="m-0 text-sm break-words" data-test="confirm-who">{{ who }}</p>
+    </ConfirmBox>
     <ConfirmBox
       v-else-if="confirming"
       :message="$t(`payments.confirm.${confirming}`)"
@@ -81,7 +84,15 @@ function actOnChosen(): void {
       :busy="busy"
       @confirm="actOnChosen"
       @cancel="confirming = null"
-    />
+    >
+      <p class="m-0 text-sm break-words" data-test="confirm-who">{{ who }}</p>
+      <template v-if="confirming === 'returned'">
+        <p class="m-0 text-sm">{{ $t('payments.confirm.returnedTold') }}</p>
+        <p v-if="hasPlanToEnd(item)" class="m-0 text-sm" data-test="returned-keeps-plan">
+          {{ $t('payments.confirm.returnedKeepsPlan') }}
+        </p>
+      </template>
+    </ConfirmBox>
     <div v-else-if="actions.length > 0" class="button-row flex-wrap">
       <button
         v-for="action in actions"

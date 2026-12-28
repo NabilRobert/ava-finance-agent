@@ -64,7 +64,7 @@ export default {
     actions: { approve: 'Setujui', reject: 'Tolak', undo: 'Batalkan', returned: 'Dikembalikan' },
     confirm: {
       approve: 'Uangnya sudah masuk?',
-      approveWho: '{amount} dari {who}, {months}.',
+      who: '{amount} dari {who}, {months}.',
       approveEnds: 'Pribadi-nya sampai {date}.',
       approveEndsLatest: 'Pribadi-nya paling lambat sampai {date}.',
       approveNoProof: 'Belum ada bukti transfer. Setujui hanya kalau uangnya sudah kamu lihat di rekening.',
@@ -75,14 +75,16 @@ export default {
       tooLong: 'Paling banyak {n} karakter.',
       undo: 'Batalkan persetujuan ini? Hari Pribadi-nya dihapus, dan paket sesudahnya maju.',
       undoYes: 'Ya, batalkan',
-      returned: 'Catat bahwa uangnya sudah dikembalikan? Ini hanya catatan: paketnya tidak berubah.',
-      returnedYes: 'Catat',
+      returned: 'Uangnya sudah dikembalikan?',
+      returnedTold: 'Orangnya akan diberi tahu.',
+      returnedKeepsPlan: 'Kalau seluruh uangnya dikembalikan, tekan Batalkan juga supaya paketnya berakhir.',
+      returnedYes: 'Ya, sudah',
     },
     done: {
       approve: 'Disetujui. Orangnya mendapat kodenya di halaman Paket, dan di WhatsApp kalau terhubung.',
       reject: 'Ditolak. Orangnya membaca alasannya.',
       undo: 'Persetujuan dibatalkan.',
-      returned: 'Dicatat: uangnya sudah dikembalikan.',
+      returned: 'Dicatat: uangnya sudah dikembalikan. Orangnya diberi tahu.',
     },
     income: {
       title: 'Pemasukan',

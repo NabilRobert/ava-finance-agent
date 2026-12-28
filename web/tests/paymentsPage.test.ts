@@ -8,7 +8,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { listedFor, mayOpen, MORE, PAGES, SIDEBAR, type Viewer } from '@/lib/pages'
-import { actionsFor, type PaymentItem, type PaymentList } from '@/lib/payments'
+import { actionsFor, type PaymentAction, type PaymentItem, type PaymentList, type Standing } from '@/lib/payments'
+import type { RequestState } from '@/lib/plan'
 import PaymentsPage from '@/pages/PaymentsPage.vue'
 import { FAKE_PAY_TO, requestIn } from './planFixtures'
 
@@ -82,7 +83,7 @@ describe('the Pembayaran page', () => {
     const { page } = await pageWith(listOf([waiting]))
     await page.get('[data-test=payment-approve]').trigger('click')
     expect(page.text()).toContain('Has the money arrived?')
-    expect(page.get('[data-test=approve-who]').text()).toBe(
+    expect(page.get('[data-test=confirm-who]').text()).toBe(
       'Rp120.000 from Telegram: Contoh Orang @contoh · #Y-7Q2, 3 months.',
     )
     expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 12 Apr 2027 at the latest.')
@@ -101,8 +102,8 @@ describe('the Pembayaran page', () => {
     const { page } = await pageWith(listOf([yearly]))
     expect(page.text()).toContain('Pribadi · 1 year')
     await page.get('[data-test=payment-approve]').trigger('click')
-    expect(page.get('[data-test=approve-who]').text()).toContain('Rp480.000')
-    expect(page.get('[data-test=approve-who]').text()).toContain(', 1 year.')
+    expect(page.get('[data-test=confirm-who]').text()).toContain('Rp480.000')
+    expect(page.get('[data-test=confirm-who]').text()).toContain(', 1 year.')
   })
 
   it('names the plan as people read it, capital first', async () => {
@@ -143,6 +144,50 @@ describe('the Pembayaran page', () => {
     await flushPromises()
     expect(decide).toHaveBeenCalledWith('/api/admin/payments/request-1/reject', { reason: 'Jumlahnya kurang' })
   })
+
+  it.each([
+    ['approve', 'proof_sent'],
+    ['reject', 'proof_sent'],
+    ['undo', 'active'],
+    ['returned', 'active'],
+  ] satisfies [PaymentAction, RequestState][])(
+    'asks before %s, naming the person, amount and length, and sends nothing before the yes',
+    async (action, state) => {
+      const { page } = await pageWith(listOf([itemWith(requestIn(state))]))
+      const decide = vi.spyOn(api, 'postJson').mockResolvedValue({ request: requestIn(state) })
+      await page.get(`[data-test=payment-${action}]`).trigger('click')
+      expect(page.get('[data-test=confirm-who]').text()).toBe(
+        'Rp120.000 from Telegram: Contoh Orang @contoh · #Y-7Q2, 3 months.',
+      )
+      await page.get('[data-test=confirm-box]').trigger('keydown', { key: 'Escape' })
+      expect(page.find('[data-test=confirm-box]').exists()).toBe(false)
+      expect(decide).not.toHaveBeenCalled()
+
+      await page.get(`[data-test=payment-${action}]`).trigger('click')
+      if (action === 'reject') await page.get('[data-test=note]').setValue('Jumlahnya kurang')
+      await page.get('[data-test=confirm]').trigger('click')
+      await flushPromises()
+      expect(decide).toHaveBeenCalledTimes(1)
+      expect(decide.mock.calls[0]?.[0]).toBe(`/api/admin/payments/request-1/${action}`)
+    },
+  )
+
+  it.each([
+    ['active', 'active', true],
+    ['active', 'upcoming', true],
+    ['approved', null, true],
+    ['active', 'ended', false],
+    ['undone', null, false],
+    ['rejected', null, false],
+  ] satisfies [RequestState, Standing | null, boolean][])(
+    'Dikembalikan on a plan that is %s (%s) points to Batalkan: %s',
+    async (state, standing, pointsToUndo) => {
+      const { page } = await pageWith(listOf([itemWith(requestIn(state), { standing })]))
+      await page.get('[data-test=payment-returned]').trigger('click')
+      expect(page.get('[data-test=confirm-box]').text()).toContain('They will be told.')
+      expect(page.find('[data-test=returned-keeps-plan]').exists()).toBe(pointsToUndo)
+    },
+  )
 
   it('says a request changed meanwhile and loads the list again', async () => {
     const { page, read } = await pageWith(listOf([itemWith(requestIn('proof_sent'))]))

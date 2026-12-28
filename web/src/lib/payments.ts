@@ -81,6 +81,10 @@ export function actionsFor(request: PlanRequest): PaymentAction[] {
   return actions
 }
 
+// Approved and not over yet: Dikembalikan leaves these days, and only Batalkan ends them (D146).
+export const hasPlanToEnd = (item: PaymentItem): boolean =>
+  UNDOABLE.includes(item.request.state) && item.standing !== 'ended'
+
 export const isPhotoProof = (proof: Proof): boolean => proof.media_type.startsWith('image/')
 
 export const adminProofsBase = (requestId: string): string => `/api/admin/payments/${requestId}/proofs`
