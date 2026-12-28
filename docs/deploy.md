@@ -526,7 +526,8 @@ Words it names: `ya`, `ubah`, `batal`, `topik baru`, `web`, `lapor`, `bantuan`,
 Plans start on one day, `AVA_PLANS_START_ON=2027-01-15` in `.env`, read by Yosan's API and
 the web (docs/guide/plans.md). Empty, or missing, plans are off; a mistyped date stops both
 at start-up and says how to write it. Set it last, after the bank details were compared
-on the admin page's Pembayaran section.
+on the admin page's Pembayaran section. Type it at least one day ahead, never as today: a business made earlier the same day could already have a link or a join request. (Joining and
+letting people in are refused there too, bug 180, but a day's notice keeps it from mattering.)
 
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that
