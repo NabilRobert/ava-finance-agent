@@ -91,6 +91,12 @@ class AvaClient:
         headers = {**self._headers(), **(extra_headers or {})}
         return await self._http.request(method, path, json=body, params=params, headers=headers)
 
+    async def send_file(self, path: str, upload: Upload) -> httpx.Response:
+        """One file to an Ava route that takes it as the multipart field `file`, such as a
+        payment proof (D133). `call` sends JSON only."""
+        files = {"file": (upload.filename, upload.content, upload.content_type)}
+        return await self._http.post(path, files=files, headers=self._headers())
+
     async def open_stream(self, path: str, params: QueryParams) -> httpx.Response:
         """A GET whose body is read as it arrives; the caller closes it (`aclose`)."""
         request = self._http.build_request(

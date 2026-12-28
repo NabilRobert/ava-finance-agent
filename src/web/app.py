@@ -54,6 +54,7 @@ from web.routes import (
     entry_fixes,
     freezing,
     health,
+    plan,
     receipts,
     reports,
     sheet,
@@ -126,6 +127,7 @@ ROUTE_MODULES = (
     sheet,
     whatsapp,
     reports,
+    plan,
 )
 
 
@@ -199,6 +201,7 @@ def create_web_app(
     web.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
     web.middleware("http")(_security_headers)
     web.middleware("http")(refuse_oversized_uploads("/api/attachments"))
+    web.middleware("http")(refuse_oversized_uploads("/api/plan/request/proofs"))
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     web.exception_handler(httpx.HTTPStatusError)(_ava_failed)
     web.exception_handler(SessionEndedError)(session_ended)

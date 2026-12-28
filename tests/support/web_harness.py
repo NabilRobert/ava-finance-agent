@@ -22,6 +22,7 @@ from pydantic_ai.messages import ToolReturnPart
 
 from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
+from ava.payments.setup import PaymentsSetup
 from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
 from web.app import create_web_app
@@ -124,12 +125,14 @@ async def ava_http(
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
     whatsapp_number: str | None = None,
+    payments: PaymentsSetup | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
     `email_sender` (a FakeEmailSender), email codes go there (D74). Web sign-up (D94) is
     set here either way, so a developer's .env can't switch it on in a test. With
     `whatsapp_number`, Yosan has that number (WhatsApp on, D70) and Account shows its row;
-    None leaves the settings' number (AVA_WHATSAPP_NUMBER, which tests set) as it is."""
+    None leaves the settings' number (AVA_WHATSAPP_NUMBER, which tests set) as it is.
+    Plans and the account to pay to are off unless `payments` is given, whatever a .env says."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -147,6 +150,7 @@ async def ava_http(
         email_sender=email_sender,
         is_web_signup_on=is_web_signup_on,
         reports=reports_on() if is_reports_on else None,
+        payments=payments or PaymentsSetup(),
     )
     if whatsapp_number is not None:
         ava.state.ava = replace(ava.state.ava, whatsapp_number=whatsapp_number)
