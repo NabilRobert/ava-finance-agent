@@ -149,7 +149,9 @@ async def seen(
 ) -> Response:
     async with state_of(request).engine.begin() as connection:
         await require_plans_on(request, connection, user_id)
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "correct")
+        refusal = await refusal_of(
+            connection, Admission(caller_key, None, user_id, None), "correct"
+        )
         if refusal is not None:
             return refusal
         await mark_seen(connection, user_id, body.up_to, datetime.now(UTC))
