@@ -62,6 +62,8 @@ class AccountResponse(TypedDict):
     needs_agreement: bool
     needs_setup: bool  # approved and neither finished nor skipped the first setup (D43)
     chosen_language: str | None  # None until they pick one in the setup or on Account
+    yosan_username: str | None  # their username in Yosan (D144); None: not set yet
+    needs_username: bool  # let in, not frozen, and no username yet: the web asks first
 
 
 class ConnectTokenResponse(TypedDict):

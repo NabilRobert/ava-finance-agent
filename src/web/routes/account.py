@@ -66,6 +66,8 @@ class AvaPersonJson(TypedDict):
     needs_setup: bool
     chosen_language: str | None  # None until they pick one in the setup or on Account
     is_frozen: bool  # the admin froze the account at their request (D102)
+    yosan_username: str | None  # their username in Yosan (D144); None: not set yet
+    needs_username: bool  # the page asks for one before the app opens
     telegram_user_id: NotRequired[int | None]  # only in the answer by user id
     has_chat: NotRequired[bool]  # Telegram or WhatsApp; only in the answer by user id
 
@@ -98,6 +100,8 @@ class MeResponse(BotSettingsResponse):
     needs_agreement: bool
     needs_setup: bool
     is_frozen: bool  # paused at their request (D102): the banner shows, Add and Ask are off
+    needs_username: bool  # after the agreement, before the app (D144)
+    yosan_username: str | None  # None: not set yet, or a newcomer with no account yet
     language: str | None  # the one they chose; None until they choose
     display_name: str | None
     username: str | None
@@ -217,6 +221,8 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         status=person["status"],
         needs_agreement=person["needs_agreement"],
         needs_setup=person.get("needs_setup", False),
+        needs_username=person.get("needs_username", False),
+        yosan_username=person.get("yosan_username"),
         is_frozen=person.get("is_frozen", False),
         language=person.get("chosen_language"),
         display_name=person.get("display_name"),

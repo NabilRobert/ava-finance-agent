@@ -39,6 +39,8 @@ class FoundPersonResponse(ResponseModel):
     needs_setup: bool
     chosen_language: str | None  # None: no language chosen in the setup
     is_frozen: bool  # the admin froze the account at their request (D102): the web's banner
+    yosan_username: str | None  # their username in Yosan (D144); None: not set yet
+    needs_username: bool  # let in, not frozen, and no username yet: the web asks first
 
 
 class AgreementResponse(ResponseModel):
