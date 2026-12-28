@@ -30,7 +30,8 @@ class PlanRequestJson(TypedDict):
     reject_reason: str | None  # None unless rejected
     code: str | None  # None unless approved and not yet active
     starts_by: str | None  # the first paid day, when it starts by itself; None as `code`
-    active_until: str | None  # the last paid day; None before approval and after an undo
+    first_day: str | None  # the paid days; None before approval and after an undo
+    active_until: str | None  # the last of them; None as `first_day`
     returned_at: str | None  # None: nothing was sent back
     proofs_left: int  # files that can still be sent on this try
 

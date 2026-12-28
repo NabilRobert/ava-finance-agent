@@ -15,6 +15,7 @@ from ava.payments.admin_filters import PaymentQuery, PaymentView
 from ava.payments.admin_list import PaymentItem, list_payments
 from ava.payments.decisions import approve
 from ava.payments.setup import PaymentsSetup
+from ava.payments.vocabulary import RequestState
 
 from ...conftest import Databases
 from ...support.ava_client import admin_headers
@@ -27,6 +28,7 @@ from ...support.payments import (
     add_telegram,
     add_whatsapp,
     approved,
+    bring_to,
     days_later,
     paying_ava,
     signed_up,
@@ -79,6 +81,19 @@ async def test_the_admins_list_never_holds_a_code(databases: Databases) -> None:
         )
     [item] = found.json()["items"]
     assert (item["request"]["state"], item["request"]["code"]) == ("approved", None)
+
+
+async def test_a_plan_still_to_come_says_its_first_day(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        now_on = await bring_to(client, payer, RequestState.ACTIVE)
+        await bring_to(client, payer, RequestState.ACTIVE)  # renewed at once
+        params = {"view": "all"}
+        page = await client.get("/v1/admin/payments", params=params, headers=admin_headers())
+    renewal = page.json()["items"][0]
+    day_after = date.fromisoformat(str(now_on["active_until"])) + timedelta(days=1)
+    assert (renewal["standing"], renewal["request"]["starts_by"]) == ("upcoming", None)
+    assert renewal["request"]["first_day"] == day_after.isoformat()
 
 
 async def test_the_list_says_when_the_plan_would_end_exactly_as_approving_does(

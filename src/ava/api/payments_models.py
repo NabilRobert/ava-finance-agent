@@ -88,7 +88,8 @@ class PlanRequestResponse(BaseModel):
     reject_reason: str | None  # None unless rejected
     code: str | None  # None unless approved and not yet active
     starts_by: date | None  # the first paid day, when it starts by itself; None as `code`
-    active_until: date | None  # the last paid day; None before approval and after an undo
+    first_day: date | None  # the paid days; None before approval and after an undo
+    active_until: date | None  # the last of them; None as `first_day`
     returned_at: datetime | None  # None: nothing was sent back
     proofs_left: int  # files that can still be sent on this try
 
@@ -167,6 +168,7 @@ def request_response(request: PlanRequest) -> PlanRequestResponse:
         reject_reason=request.reject_reason if is_rejected else None,
         code=request.code if is_approved else None,
         starts_by=request.starts_by if is_approved else None,
+        first_day=request.first_day,
         active_until=request.last_day,
         returned_at=request.returned_at,
         proofs_left=max(0, MAX_PROOFS_PER_TRY - used),

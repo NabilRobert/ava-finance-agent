@@ -190,6 +190,7 @@ def test_only_setujui_and_tolak_have_words_for_the_payer_whoever_ava_names() -> 
         "reject_reason": "Jumlahnya kurang",
         "code": "12345",
         "starts_by": "2027-01-13",
+        "first_day": None,
         "active_until": "2027-02-12",
         "returned_at": None,
         "proofs_left": 3,
