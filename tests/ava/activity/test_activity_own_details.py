@@ -83,6 +83,7 @@ async def test_the_admins_own_question_shows_its_answer(databases: Databases) ->
 
 
 async def _accepted(databases: Databases, user_id: uuid.UUID, version: int) -> None:
+    """Set after they wrote: nobody behind the newest agreement can write any more (D139)."""
     async with databases.owner.begin() as connection:
         await record_acceptance(
             connection, user_id, version, AgreementChannel.WEB, datetime.now(UTC)
@@ -92,9 +93,9 @@ async def _accepted(databases: Databases, user_id: uuid.UUID, version: int) -> N
 async def test_someone_who_accepted_v3_shows_in_full(databases: Databases) -> None:
     admin = await add_person(databases.app)
     someone = await add_person(databases.app)
-    await _accepted(databases, someone, 3)
     async with ava_client(databases.app) as client:
         await _draft(client, someone, MESSAGE)
+        await _accepted(databases, someone, 3)
         [drafted] = await _requests(client, admin)
     assert drafted["details"]["read"]["transaction_name"] == "doomsday"
 
@@ -102,10 +103,11 @@ async def test_someone_who_accepted_v3_shows_in_full(databases: Databases) -> No
 async def test_someone_still_on_v2_never_shows_what_was_said(databases: Databases) -> None:
     admin = await add_person(databases.app)
     someone = await add_person(databases.app)
-    await _accepted(databases, someone, 2)
     async with ava_client(databases.app) as client:
-        await _draft(client, someone, MESSAGE)
+        draft = await _draft(client, someone, MESSAGE)
+        await _accepted(databases, someone, 2)
         [drafted] = await _requests(client, admin)
+    assert draft["transaction_name"] == "doomsday"  # it was read, so there is something to hide
     assert drafted["details"] is None
     assert "doomsday" not in json.dumps(drafted)
 
