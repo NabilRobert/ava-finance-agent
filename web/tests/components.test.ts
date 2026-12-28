@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { Lock } from 'lucide-vue-next'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
 import AddEntry from '@/components/add/AddEntry.vue'
@@ -14,6 +14,7 @@ import DraftCard from '@/components/add/DraftCard.vue'
 import DrawerHead from '@/components/ui/DrawerHead.vue'
 import type { ChatTurn as ChatTurnData } from '@/lib/chat'
 import { newTurn } from '@/lib/chatThread'
+import { i18n } from '@/i18n'
 import { session } from '@/lib/session'
 import { afterTheStamp, DRAFT } from './draftFixtures'
 
@@ -185,6 +186,41 @@ describe('deleting my data', () => {
     expect(api.postJson).toHaveBeenCalledWith('/api/deletion')
     expect(session.me?.delete_after).toBe('2026-12-08T05:00:00Z')
     expect(card.find('[data-test=deletion-pending]').text()).toContain('08/12/26')
+  })
+
+  async function openedQuestion() {
+    const card = mount(DeleteMyData, IN_PLACE)
+    await card.get('[data-test=delete-my-data]').trigger('click')
+    await vi.dynamicImportSettled()
+    return card
+  }
+
+  it.each([
+    ['id', 'Catatan pembayaran paketmu tetap disimpan 10 tahun'],
+    ['en', 'The record of your plan payments stays for 10 years'],
+    ['ja', '帳簿のため10年間保管します'],
+  ] as const)('says that the record of a payment stays, only to someone who paid (%s)', async (language, stays) => {
+    i18n.global.locale.value = language
+    onTestFinished(() => void (i18n.global.locale.value = 'en'))
+    for (const hasPaid of [true, false]) {
+      vi.mocked(api.getJson).mockResolvedValue({ delete_after: null, keeps_payment_records: hasPaid })
+      const card = await openedQuestion()
+      await flushPromises()
+      expect(card.text().includes(stays)).toBe(hasPaid)
+      card.unmount()
+    }
+    expect(api.getJson).toHaveBeenCalledWith('/api/deletion')
+  })
+
+  it('waits for that answer before it lets them confirm, and never blocks on a failed one', async () => {
+    let fail: (reason: Error) => void = () => undefined
+    vi.mocked(api.getJson).mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    const card = await openedQuestion()
+    expect(card.get('[data-test=confirm-delete]').attributes('disabled')).toBeDefined()
+    fail(new Error('offline'))
+    await flushPromises()
+    expect(card.get('[data-test=confirm-delete]').attributes('disabled')).toBeUndefined()
+    expect(card.find('[data-test=payments-stay]').exists()).toBe(false)
   })
 
   it('undoes a pending deletion and says the data stays', async () => {

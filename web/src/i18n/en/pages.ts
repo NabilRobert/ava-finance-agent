@@ -244,6 +244,8 @@ const pages: typeof pagesId = {
   account: {
     confirmTitle: 'Delete your data?',
     confirmNote: 'Yosan stops using it at once and deletes it after 3 days. You can undo it before then.',
+    paymentsStay:
+      'The record of your plan payments stays for 10 years, for the bookkeeping. The photos of your transfers are deleted.',
     confirmButton: 'Delete my data',
     cancel: 'Cancel',
     scheduledTitle: 'Deletion scheduled',

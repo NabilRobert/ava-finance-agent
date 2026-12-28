@@ -6,15 +6,16 @@ in `kept_payments`, in the transaction that removes the payment itself. A deleti
 in its grace period therefore leaves nothing. The row has no link to a person: someone who
 signs up again isn't connected to it. The proofs and everything else still go.
 
-The username and the name are kept only for someone who accepted the agreement that says so.
-A person the admin blocked has none left to keep: Block clears both.
+The username and the name are kept only for someone who accepted the agreement that says so
+(`name_stays`). The admin's Block asks the same, as it clears a name a week before the
+deletion comes (people/approvals.py).
 """
 
 import uuid
 from datetime import datetime, timedelta
 from typing import Final
 
-from sqlalchemy import Date, case, delete, exists, literal, null, select
+from sqlalchemy import ColumnElement, Date, and_, case, delete, exists, literal, null, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -27,15 +28,28 @@ from ava.payments.vocabulary import PAID_STATES
 
 NAMES_KEPT_FROM_VERSION: Final = 11  # the first agreement that says a payment's record stays
 RECORD_RETENTION: Final = timedelta(days=3653)  # ten years from the approval, leap days too
+_PAID = payment_requests.alias("paid_requests")  # so a query on the requests can ask too
+
+
+def leaves_records(user_id: object) -> ColumnElement[bool]:
+    """True when deleting this person leaves a record: they have an approved payment that
+    wasn't undone."""
+    return exists().where(_PAID.c.user_id == user_id, _PAID.c.state.in_(PAID_STATES))
+
+
+def name_stays(user_id: object) -> ColumnElement[bool]:
+    """True when their records will hold the name too."""
+    has_agreed = exists().where(
+        agreement_acceptances.c.user_id == user_id,
+        agreement_acceptances.c.version >= NAMES_KEPT_FROM_VERSION,
+    )
+    return and_(leaves_records(user_id), has_agreed)
 
 
 async def keep_payments_of(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> None:
     """Copies the person's approved payments before they are deleted. A deletion done again
     after a restored backup finds the record there and adds nothing."""
-    may_keep_name = exists().where(
-        agreement_acceptances.c.user_id == user_id,
-        agreement_acceptances.c.version >= NAMES_KEPT_FROM_VERSION,
-    )
+    may_keep_name = name_stays(users.c.user_id)
     payments = (
         select(
             payment_requests.c.request_id,
@@ -48,7 +62,7 @@ async def keep_payments_of(connection: AsyncConnection, user_id: uuid.UUID, now:
             payment_requests.c.returned_at,
             paid_periods.c.first_day,
             paid_periods.c.last_day,
-            case((may_keep_name, users.c.username), else_=null()),
+            case((may_keep_name, users.c.yosan_username), else_=null()),
             case((may_keep_name, users.c.display_name), else_=null()),
             literal(now.astimezone(BUDGET_ZONE).date(), Date),
         )

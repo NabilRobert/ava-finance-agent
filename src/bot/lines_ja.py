@@ -105,6 +105,9 @@ JA = Lines(
     rating_gone="この回答はもう評価できません。",
     delete_question="Yosan があなたについて保管しているものをすべて削除しますか？",
     delete_note="3日以内なら取り消せます。",
+    delete_keeps_payments=(
+        "プランのお支払いの記録は、帳簿のため10年間保管します。振込の証明の写真は削除します。"
+    ),
     delete_not_done="何も削除しませんでした。",
     undone="取り消しました。データはそのまま残ります。",
     nothing_to_undo="取り消す削除はありません。",

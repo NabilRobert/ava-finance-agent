@@ -10,14 +10,17 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
 from ava.payments.setup import PaymentsSetup
+from ava.payments.vocabulary import RequestState
 from ava_client.payments import DecisionJson, PlanRequestJson
 from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.payments import told_text
 
 from ..conftest import Databases
 from ..support.ava_client import jpeg
-from ..support.payments import FAKE_ACCOUNT, FAKE_NUMBER
+from ..support.payments import FAKE_ACCOUNT, FAKE_NUMBER, bring_to
 from ..support.plan_web import SIGN_UP, TELEGRAM_ID, PlanPage, plan_page
 from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, web_for
 
@@ -272,3 +275,14 @@ def test_dikembalikan_has_no_words_for_the_payer_whoever_ava_names() -> None:
     decided: DecisionJson = {"request": request, "telegram_user_id": TELEGRAM_ID, "language": "id"}
     assert told_text("returned", decided) is None
     assert told_text("approve", decided) is not None
+
+
+@pytest.mark.parametrize("is_approved", [True, False])
+async def test_the_delete_question_can_ask_whether_a_payments_record_stays(
+    databases: Databases, tmp_path: Path, is_approved: bool
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        state = RequestState.APPROVED if is_approved else RequestState.PROOF_SENT
+        await bring_to(page.ava, page.payer, state)
+        answer = await page.web.browser.get("/api/deletion")
+    assert answer.json() == {"delete_after": None, "keeps_payment_records": is_approved}

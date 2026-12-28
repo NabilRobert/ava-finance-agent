@@ -159,8 +159,10 @@ def help_message(lines: Lines, *more: str | None) -> Text:
     return Text("\n\n".join(parts))
 
 
-def delete_question(lines: Lines) -> Text:
-    return Text(Bold(lines.delete_question), "\n", lines.delete_note)
+def delete_question(lines: Lines, *, keeps_payments: bool) -> Text:
+    """`keeps_payments`: they paid for a plan, and that record stays (D145)."""
+    question = Text(Bold(lines.delete_question), "\n", lines.delete_note)
+    return question + Text("\n", lines.delete_keeps_payments) if keeps_payments else question
 
 
 def deletion_pending(delete_after: str, lines: Lines) -> Text:

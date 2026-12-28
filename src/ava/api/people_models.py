@@ -154,9 +154,11 @@ class DeletionRequestedResponse(ResponseModel):
 
 
 class PendingDeletionResponse(ResponseModel):
-    """When a pending deletion happens."""
+    """When a pending deletion happens, and what it would leave behind."""
 
     delete_after: str | None  # None: no deletion is pending
+    # An approved payment leaves its record for ten years (D145): the question says so.
+    keeps_payment_records: bool
 
 
 class DeletionCancelledResponse(ResponseModel):

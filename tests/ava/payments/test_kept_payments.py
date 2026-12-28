@@ -7,7 +7,8 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import RowMapping, delete, insert, select
+from sqlalchemy import RowMapping, delete, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
@@ -20,7 +21,12 @@ from ava.payments import decisions
 from ava.payments.decisions import mark_returned, undo
 from ava.payments.income import MonthIncome, income_by_month, income_csv, income_lines
 from ava.payments.kept_payments import NAMES_KEPT_FROM_VERSION, RECORD_RETENTION, forget_old_records
-from ava.people.approvals import block_person
+from ava.people.approvals import (
+    TelegramPerson,
+    block_person,
+    register_telegram_user,
+    unblock_person,
+)
 from ava.settings import AvaSettings
 
 from ...conftest import Databases
@@ -35,12 +41,14 @@ from ...support.payments import (
 )
 
 NOON = datetime(2027, 3, 10, 5, tzinfo=UTC)  # in Jakarta
+BLOCKED_LIST_KEY = b"k" * 32  # a blocked person isn't deleted without one
+USERNAME = "contoh"  # Yosan's own (D144), not Telegram's @username
 LATER = datetime(2027, 5, 1, 18, tzinfo=UTC)  # already 2 May in Jakarta
 
 
 async def _delete(databases: Databases, payer: Payer, folder: Path) -> None:
     owner = Owner(kind=OwnerKind.USER, owner_id=payer.user_id)
-    await delete_owner_now(databases.owner, owner, LATER, FileStore(folder))
+    await delete_owner_now(databases.owner, owner, LATER, FileStore(folder), BLOCKED_LIST_KEY)
 
 
 async def _records(databases: Databases) -> list[RowMapping]:
@@ -51,7 +59,46 @@ async def _records(databases: Databases) -> list[RowMapping]:
 async def _named_payer(databases: Databases, version: int = NAMES_KEPT_FROM_VERSION) -> Payer:
     payer = await add_payer(databases)
     await add_telegram(databases, payer.user_id, "Contoh Orang", version)
+    async with databases.owner.begin() as connection:
+        name = USERNAME + payer.user_id.hex[:4] if await _is_taken(connection) else USERNAME
+        await connection.execute(
+            update(users).where(users.c.user_id == payer.user_id).values(yosan_username=name)
+        )
     return payer
+
+
+async def _is_taken(connection: AsyncConnection) -> bool:
+    taken = select(users.c.user_id).where(users.c.yosan_username == USERNAME)
+    return await connection.scalar(taken) is not None
+
+
+async def _block(databases: Databases, payer: Payer) -> None:
+    async with databases.app.begin() as connection:
+        await block_person(connection, payer.user_id, NOON)
+
+
+async def _writes_to_the_bot(databases: Databases, payer: Payer) -> None:
+    """Under a new Telegram name, as every message brings the current one."""
+    async with databases.app.begin() as connection:
+        telegram_user_id = await connection.scalar(
+            select(users.c.telegram_user_id).where(users.c.user_id == payer.user_id)
+        )
+        assert telegram_user_id is not None
+        person = TelegramPerson(telegram_user_id, "Nama Baru", "nama_baru", "id")
+        await register_telegram_user(connection, person, NOON)
+
+
+async def _names(databases: Databases, payer: Payer) -> tuple[str | None, str | None, str | None]:
+    """Their name, Telegram's @username and Yosan's username."""
+    async with databases.owner.connect() as connection:
+        row = (
+            await connection.execute(
+                select(users.c.display_name, users.c.username, users.c.yosan_username).where(
+                    users.c.user_id == payer.user_id
+                )
+            )
+        ).one()
+    return row.display_name, row.username, row.yosan_username
 
 
 async def test_an_approved_payment_leaves_a_record_of_what_was_paid_and_by_whom(
@@ -72,7 +119,7 @@ async def test_an_approved_payment_leaves_a_record_of_what_was_paid_and_by_whom(
         "returned_at": None,
         "first_day": request.first_day,
         "last_day": request.last_day,
-        "username": "contoh_orang",
+        "username": USERNAME,
         "display_name": "Contoh Orang",
         "deleted_on": date(2027, 5, 2),
     }
@@ -122,22 +169,52 @@ async def test_a_deletion_done_again_after_a_restore_keeps_one_record(
     assert await _records(databases) == before
 
 
-@pytest.mark.parametrize("why", ["older agreement", "blocked"])
-async def test_a_name_that_may_not_stay_is_left_out(
-    databases: Databases, tmp_path: Path, why: str
+async def test_a_name_kept_by_no_agreement_is_left_out(
+    databases: Databases, tmp_path: Path
 ) -> None:
-    version = NAMES_KEPT_FROM_VERSION - (1 if why == "older agreement" else 0)
-    payer = await _named_payer(databases, version)
+    payer = await _named_payer(databases, NAMES_KEPT_FROM_VERSION - 1)
     await approved(databases, payer, NOON)
-    if why == "blocked":
-        async with databases.app.begin() as connection:
-            await block_person(connection, payer.user_id, NOON)
-        async with databases.owner.begin() as connection:  # the deletion wants a blocked-list key
-            await connection.execute(users.update().values(approval_status="approved"))
     await _delete(databases, payer, tmp_path)
     [record] = await _records(databases)
     assert (record["username"], record["display_name"]) == (None, None)
     assert record["amount_minor"] == 40_000
+
+
+async def test_a_blocked_payers_name_waits_for_the_record(
+    databases: Databases, tmp_path: Path
+) -> None:
+    payer = await _named_payer(databases)
+    await approved(databases, payer, NOON)
+    await _block(databases, payer)
+    await _writes_to_the_bot(databases, payer)
+    assert await _names(databases, payer) == ("Contoh Orang", None, USERNAME)
+    await _delete(databases, payer, tmp_path)
+    [record] = await _records(databases)
+    assert (record["username"], record["display_name"]) == (USERNAME, "Contoh Orang")
+
+
+async def test_a_block_clears_a_name_no_record_will_hold(databases: Databases) -> None:
+    never_paid, undone = await _named_payer(databases), await _named_payer(databases)
+    older = await _named_payer(databases, NAMES_KEPT_FROM_VERSION - 1)
+    request = await approved(databases, undone, NOON)
+    async with databases.app.begin() as connection:
+        await undo(connection, request.request_id, NOON, STARTS_ON)
+    await approved(databases, older, NOON)
+    for payer in (never_paid, undone, older):
+        await _block(databases, payer)
+        await _writes_to_the_bot(databases, payer)
+        assert (await _names(databases, payer))[:2] == (None, None)
+
+
+async def test_an_unblocked_payer_has_lost_nothing(databases: Databases) -> None:
+    payer = await _named_payer(databases)
+    await approved(databases, payer, NOON)
+    await _block(databases, payer)
+    async with databases.app.begin() as connection:
+        assert await unblock_person(connection, payer.user_id)
+    assert await _names(databases, payer) == ("Contoh Orang", None, USERNAME)
+    await _writes_to_the_bot(databases, payer)  # Telegram's @username comes with a message
+    assert await _names(databases, payer) == ("Nama Baru", "nama_baru", USERNAME)
 
 
 async def test_income_stays_the_same_after_the_account_is_gone(
@@ -156,7 +233,7 @@ async def test_income_stays_the_same_after_the_account_is_gone(
     assert income_by_month(lines) == [MonthIncome(date(2027, 3, 1), "IDR", 2, 80_000, 1, 40_000)]
     gone = [line for line in income_csv(lines).splitlines() if line.endswith(",2027-05-02")]
     assert len(gone) == 2
-    assert all(",,contoh_orang,Contoh Orang,pribadi," in line for line in gone)
+    assert all(f",,{USERNAME}" in line and ",Contoh Orang,pribadi," in line for line in gone)
 
 
 async def test_a_deleted_persons_code_is_never_given_out_again(

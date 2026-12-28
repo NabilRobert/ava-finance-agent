@@ -12,6 +12,7 @@ from aiogram.methods import GetFile
 from bot.language import Language
 from bot.lines_en import EN as BOT_EN
 from bot.plan_lines import PLAN_LINES
+from bot.replies import LINES
 from bot.telegram_plan_lines import (
     TELEGRAM_PLAN_LINES,
     approved_text,
@@ -209,3 +210,18 @@ def test_an_approval_says_the_plan_runs_without_the_button_and_until_when() -> N
     assert approved_text("en", "2027-04-10", "2027-05-09").endswith(
         "\n\nEven if you don't press it, your plan runs by itself from 10 April 2027 to 9 May 2027."
     )
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+async def test_the_delete_question_says_a_payment_stays_only_to_someone_who_paid(
+    talk: Conversation, person: PayingPerson, language: Language
+) -> None:
+    _speaks(talk, language)
+    stays = LINES[language].delete_keeps_payments
+    await person.signs_up()
+    await talk.person.say("/delete")
+    before = talk.seen()[-1]
+    await person.is_approved_after(await person.newest())
+    await talk.person.say("/delete")
+    after = talk.seen()[-1]
+    assert (stays in before, after) == (False, f"{before}\n{stays}")

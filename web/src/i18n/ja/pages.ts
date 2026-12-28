@@ -236,6 +236,7 @@ const pages: typeof pagesId = {
   account: {
     confirmTitle: 'データを削除しますか？',
     confirmNote: 'Yosan はすぐに使うのをやめ、3日後に削除します。それまでは取り消せます。',
+    paymentsStay: 'プランのお支払いの記録は、帳簿のため10年間保管します。振込の証明の写真は削除します。',
     confirmButton: 'データを削除',
     cancel: 'キャンセル',
     scheduledTitle: '削除を予定しました',

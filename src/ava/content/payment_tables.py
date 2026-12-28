@@ -147,7 +147,7 @@ kept_payments = Table(
     Column("returned_at", DateTime(timezone=True), nullable=True),  # None: nothing sent back
     Column("first_day", Date, nullable=True),  # the paid days; None if they were gone already
     Column("last_day", Date, nullable=True),
-    Column("username", String(64), nullable=True),  # None: none, or cleared by a Block
+    Column("username", String(64), nullable=True),  # Yosan's (D144); None: none, or not agreed
     Column("display_name", String(200), nullable=True),  # None: as for the username
     Column("deleted_on", Date, nullable=False),  # the admin's day (WIB)
 )

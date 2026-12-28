@@ -31,7 +31,7 @@ async def leaving(
     if typed is None:
         return None
     if typed.word is Word.DELETE:
-        return [_ask_to_delete(context, user_id, voice)]
+        return [await _ask_to_delete(context, user_id, voice)]
     if typed.word is Word.UNDO:
         return await _undo(context, user_id, voice)
     if was_asked:
@@ -52,10 +52,13 @@ async def _undo(context: ChatContext, user_id: str, voice: Voice) -> list[str] |
     return [voice.bot.nothing_to_undo]
 
 
-def _ask_to_delete(context: ChatContext, user_id: str, voice: Voice) -> str:
+async def _ask_to_delete(context: ChatContext, user_id: str, voice: Voice) -> str:
+    asked = [voice.bot.delete_question, voice.bot.delete_note]
+    if await context.client.keeps_payment_records(user_id):  # they paid for a plan (D145)
+        asked.append(voice.bot.delete_keeps_payments)
     context.state.ask_to_delete(user_id)
     confirm = voice.sign_up.delete_confirm.format(yes=voice.word(Word.YES))
-    return f"{voice.bot.delete_question}\n{voice.bot.delete_note}\n{confirm}"
+    return "\n".join([*asked, confirm])
 
 
 async def _answer_to_delete(

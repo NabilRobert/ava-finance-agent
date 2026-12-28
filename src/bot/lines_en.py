@@ -112,6 +112,10 @@ EN = Lines(
     rating_gone="This answer can't be rated anymore.",
     delete_question="Delete everything Yosan keeps about you?",
     delete_note="You can undo it for 3 days.",
+    delete_keeps_payments=(
+        "The record of your plan payments stays for 10 years, for the bookkeeping. "
+        "The photos of your transfers are deleted."
+    ),
     delete_not_done="Nothing was deleted.",
     undone="Undone: your data stays.",
     nothing_to_undo="There's no deletion to undo.",

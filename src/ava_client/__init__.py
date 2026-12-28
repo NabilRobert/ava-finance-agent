@@ -279,6 +279,14 @@ class AvaClient:
         response = await self._http.post("/v1/deletions", json=body, headers=self._headers(False))
         return response.json()
 
+    async def keeps_payment_records(self, user_id: str) -> bool:
+        """Whether deleting them leaves a record of their payments (D145)."""
+        response = await self._http.get(
+            f"/v1/deletions/user/{user_id}", headers=self._headers(False)
+        )
+        response.raise_for_status()
+        return bool(response.json()["keeps_payment_records"])
+
     async def undo_delete(self, user_id: str) -> bool:
         response = await self._http.delete(
             f"/v1/deletions/user/{user_id}", headers=self._headers(False)

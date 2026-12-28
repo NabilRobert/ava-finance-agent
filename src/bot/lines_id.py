@@ -121,6 +121,10 @@ ID = Lines(
     rating_gone="Jawaban ini sudah tidak bisa dinilai.",
     delete_question="Hapus semua yang disimpan Yosan tentangmu?",
     delete_note="Kamu bisa membatalkannya selama 3 hari.",
+    delete_keeps_payments=(
+        "Catatan pembayaran paketmu tetap disimpan 10 tahun untuk pembukuan. "
+        "Foto bukti transfernya dihapus."
+    ),
     delete_not_done="Tidak ada yang dihapus.",
     undone="Dibatalkan: datamu tetap ada.",
     nothing_to_undo="Tidak ada penghapusan yang bisa dibatalkan.",

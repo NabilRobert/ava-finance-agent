@@ -244,6 +244,7 @@ export default {
     confirmTitle: 'Hapus datamu?',
     confirmNote:
       'Yosan langsung berhenti memakainya dan menghapusnya setelah 3 hari. Kamu bisa membatalkan sebelum itu.',
+    paymentsStay: 'Catatan pembayaran paketmu tetap disimpan 10 tahun untuk pembukuan. Foto bukti transfernya dihapus.',
     confirmButton: 'Hapus dataku',
     cancel: 'Batal',
     scheduledTitle: 'Penghapusan dijadwalkan',

@@ -5771,6 +5771,10 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **Only the admin's income reads it.** Never a log, the bell, a chat or an export.
 - **The name stays only under an agreement that says so (v11).** For anyone else the record
   has no name.
+- **A Block keeps a payer's name until the deletion a week later,** or the record would have
+  none. It still clears everyone else's name, and Telegram's @username for all.
+- **The delete question says that the record stays,** in both chats and on the web, only to
+  someone with an approved payment.
 - **A kept code is never drawn again,** so one code is one payment in the income's CSV.
 
 **Considered and rejected.**

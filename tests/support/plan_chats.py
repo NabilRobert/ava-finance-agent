@@ -46,10 +46,15 @@ class PayingPerson:
         async with self.databases.app.begin() as connection:
             await activate(connection, self.payer.user_id, None, datetime.now(UTC), STARTS_ON)
 
-    async def is_undone(self) -> None:
-        async with self.databases.app.begin() as connection:
+    async def newest(self) -> PlanRequest:
+        async with self.databases.app.connect() as connection:
             request = await newest_request(connection, self.payer.user_id)
-            assert request is not None
+        assert request is not None
+        return request
+
+    async def is_undone(self) -> None:
+        request = await self.newest()
+        async with self.databases.app.begin() as connection:
             await undo(connection, request.request_id, datetime.now(UTC), STARTS_ON)
 
     async def is_rejected(self) -> None:

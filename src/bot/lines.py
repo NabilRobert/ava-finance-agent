@@ -72,6 +72,7 @@ class Lines:
     rating_gone: str  # Yosan has no such answer of theirs any more: trying again can't (bug 150)
     delete_question: str  # bold, above delete_note
     delete_note: str
+    delete_keeps_payments: str  # only for someone who paid (D145)
     delete_not_done: str
     undone: str
     nothing_to_undo: str

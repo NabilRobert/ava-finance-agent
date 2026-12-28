@@ -122,8 +122,13 @@ same transaction that deletes the payment.
 - Nothing in it leads back to a person's row, so someone who signs up again isn't connected.
 - A payment never approved, or undone, leaves nothing. Neither does a deletion taken back in
   its grace period. The proofs still go.
-- The name stays only for someone who accepted agreement v11 or newer
-  (`NAMES_KEPT_FROM_VERSION`). A blocked person has none left: Block clears it.
+- The name stays only for someone who accepted agreement v11 or newer (`name_stays`). The
+  username is Yosan's own (D144), not Telegram's.
+- **A blocked person** is deleted a week after the Block, which clears names at once. It leaves
+  the name of someone whose records will hold it, and no message of theirs changes it.
+- **The delete question** tells someone who paid that the record stays, on Telegram, WhatsApp
+  and the web (`GET /v1/deletions/user/{id}`: `keeps_payment_records`). Nobody else sees a
+  change.
 - Deleting again after a restored backup adds nothing twice.
 - Only the admin's income reads it. `ava purge` removes a record ten years after the approval
   (`RECORD_RETENTION`).

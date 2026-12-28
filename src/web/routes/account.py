@@ -10,6 +10,7 @@ GET    /api/daily-summary  whether the daily summary comes, and when (D42)
 POST   /api/daily-summary  turn it on or off, or change its time
 POST   /api/setup     the first setup's answers, or none to skip it (D43)
 GET    /api/daily-summary/preview  today so far, as the bot would send it
+GET    /api/deletion  whether one is pending, and whether a payment's record would stay (D145)
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
 """
@@ -318,6 +319,12 @@ async def logout(request: Request, _telegram_user_id: LoginChange) -> dict[str, 
     """Also for a newcomer who declines the agreement: their cookie was all there was."""
     request.session.clear()
     return {"status": "signed_out"}
+
+
+@router.get("/api/deletion")
+async def read_deletion(request: Request, person: Person) -> JSONResponse:
+    path = f"/v1/deletions/user/{person.user_id}"
+    return forwarded(await web_state(request).ava.call("GET", path))
 
 
 @router.post("/api/deletion")

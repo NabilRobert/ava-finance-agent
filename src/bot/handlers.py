@@ -198,9 +198,11 @@ async def on_delete(message: Message, context: BotContext) -> None:
     """Works without the newest agreement: deleting is how consent is withdrawn (D35)."""
     if message.from_user is None:
         return
-    if await known_user(message.from_user, context) is not None:
+    user_id = await known_user(message.from_user, context)
+    if user_id is not None:
         lines = replies.lines_for(message.from_user)
-        question = layout.delete_question(lines)
+        keeps_payments = await context.client.keeps_payment_records(user_id)
+        question = layout.delete_question(lines, keeps_payments=keeps_payments)
         await message.answer(reply_markup=replies.delete_buttons(lines), **sendable(question))
         return
     await approved_user(message.from_user, message, context)  # says why not
