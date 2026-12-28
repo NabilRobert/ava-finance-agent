@@ -2,13 +2,15 @@
 // newest "What's new" release as one
 // item, so the bell and What's new never ask about the same release twice. The release counts
 // as read once this browser has shown it (preferences' seenRelease), however it was opened.
-// A notice is a kind and its values: the words are in i18n/*/bell.ts, filled here. Shown only
-// while plans are on (/api/me's `plans`): Ava answers 404 until then. Loading never breaks the
-// page: on a failure the bell shows without a count, and the panel says so.
+// A notice is a kind and its values: the words are in i18n/*/bell.ts, filled here. Shown to
+// everyone let in, plans on or off, so the launch can be announced before the start. Loading
+// never breaks the page: on a failure the bell shows without a count, and the panel says so.
 import { reactive } from 'vue'
 import { getJson, postJson } from './api'
 import type { AnnouncementKind, AnnouncementTexts } from './announcements'
+import { i18n } from '@/i18n'
 import { whoIs } from './payments'
+import { lengthText } from './plan'
 import { fullDate } from './dates'
 import { LOCALES, seenRelease, type Lang } from './preferences'
 import { LATEST, whatsNew } from './whatsNew'
@@ -69,12 +71,10 @@ export const NOTICE_PAGES: Record<NoticeKind, string> = {
   plan_ends_today: 'plan',
   plan_ended: 'plan',
 }
-// Gratis starts the day after the 3 days' grace that follow the last paid day (D129).
-const DAYS_UNTIL_GRATIS = 4
 export const MOST_SHOWN_COUNT = 9 // more reads "9+", as a badge has room for two characters
 
 export const bell = reactive({
-  isOn: false, // plans are on and this person is let in: AppShell sets it
+  isOn: false, // this person is let in: AppShell sets it
   notices: [] as BellNotice[],
   announcements: [] as BellAnnouncement[],
   unread: 0,
@@ -136,24 +136,27 @@ export function closeBell(): void {
   bell.announcements = bell.announcements.map((item) => ({ ...item, is_read: true }))
 }
 
-// The values a kind's words are filled with: dates in full, the payer as the admin sees them.
+// The dates a notice may carry, each shown in full. Ava works out gratis_on (its grace rule,
+// D129), so the web never repeats it.
+const DATE_VALUES = ['ends_on', 'gratis_on'] as const
+
+// The values a kind's words are filled with: dates in full, a length as Paket says it ("1 tahun"),
+// the payer as the admin sees them, or "Seseorang" once their account is gone.
 export function wordsValues(notice: BellNotice, lang: Lang): Record<string, string> {
   const filled: Record<string, string> = {}
   for (const [key, value] of Object.entries(notice.values)) {
     if (value !== null) filled[key] = String(value)
   }
-  const endsOn = notice.values.ends_on
-  if (typeof endsOn === 'string') {
-    filled.ends_on = fullDate(lang, endsOn)
-    filled.gratis_on = fullDate(lang, daysAfter(endsOn, DAYS_UNTIL_GRATIS))
+  for (const key of DATE_VALUES) {
+    const value = notice.values[key]
+    if (typeof value === 'string') filled[key] = fullDate(lang, value)
   }
-  if (notice.payer) filled.who = whoIs(notice.payer) // the Pembayaran list's own rule
+  const months = notice.values.months
+  if (typeof months === 'number') filled.length = lengthText(months)
+  if (notice.kind === 'proof_waiting') {
+    filled.who = notice.payer ? whoIs(notice.payer) : i18n.global.t('bell.someone') // Pembayaran's rule
+  }
   return filled
-}
-
-function daysAfter(isoDate: string, days: number): string {
-  const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
 }
 
 // "28 Des": when the notice came, on this device's clock.

@@ -9,6 +9,7 @@ const bell: typeof bellId = {
     close: '閉じる',
     empty: 'お知らせはまだありません。プランやお支払いのお知らせがここに表示されます。',
     loadFailed: 'お知らせを読み込めませんでした。しばらくしてからもう一度お試しください。',
+    someone: '誰か', // a payer whose account is gone
     until: '{date}まで', // when a maintenance announcement ends
     unread: '未読',
     open: '開く',
@@ -19,7 +20,7 @@ const bell: typeof bellId = {
     kinds: {
       payment_approved: {
         title: 'お支払いが承認されました',
-        note: 'Pribadi {months} か月が承認されました。日付はプランで確認できます。',
+        note: 'Pribadi {length}が承認されました。日付はプランで確認できます。',
       },
       payment_rejected: {
         title: '支払い証明が受け付けられませんでした',
@@ -31,7 +32,7 @@ const bell: typeof bellId = {
       },
       proof_waiting: {
         title: '支払い証明が届いています',
-        note: '{who} さんが {months} か月分の証明を送りました。お支払いで確認してください。',
+        note: '{who} から {length}分の証明が届きました。お支払いで確認してください。',
       },
       plan_ends_soon: {
         title: 'Pribadi がまもなく終了します',

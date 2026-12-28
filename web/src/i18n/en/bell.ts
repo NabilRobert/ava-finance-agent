@@ -9,6 +9,7 @@ const bell: typeof bellId = {
     close: 'Close',
     empty: 'No notifications yet. News about your plan and payments will show up here.',
     loadFailed: "Notifications couldn't load. Try again in a moment.",
+    someone: 'Someone', // a payer whose account is gone
     until: 'Until {date}', // when a maintenance announcement ends
     unread: 'Unread',
     open: 'Open',
@@ -19,7 +20,7 @@ const bell: typeof bellId = {
     kinds: {
       payment_approved: {
         title: 'Payment approved',
-        note: 'Pribadi for {months} months is approved. Open Plan to see the dates.',
+        note: 'Pribadi for {length} is approved. Open Plan to see the dates.',
       },
       payment_rejected: {
         title: 'Payment proof not accepted',
@@ -31,7 +32,7 @@ const bell: typeof bellId = {
       },
       proof_waiting: {
         title: 'A payment proof is waiting',
-        note: '{who} sent a proof for {months} months. Check it in Payments.',
+        note: '{who} sent a proof for {length}. Check it in Payments.',
       },
       plan_ends_soon: {
         title: 'Pribadi ends soon',

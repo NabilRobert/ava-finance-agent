@@ -159,23 +159,35 @@ describe('the panel', () => {
   }
 
   it('words every kind there is, with no key left showing', () => {
-    panel(NOTICE_KINDS.map((kind) => notice(kind, { months: 3, ends_on: '2027-01-31' })))
+    panel(NOTICE_KINDS.map((kind) => notice(kind, { months: 3, ends_on: '2027-01-31', gratis_on: '2027-02-04' })))
     const text = document.body.textContent ?? ''
     expect(document.querySelectorAll('[data-test=bell-notice]')).toHaveLength(NOTICE_KINDS.length)
     expect(text).not.toContain('bell.kinds')
     expect(text).not.toMatch(/\{[a-z_]+\}/)
   })
 
-  it('fills a reminder with its date in full, and when Gratis starts', () => {
-    panel([notice('plan_ends_soon', { ends_on: '2027-01-31' }), notice('plan_ended', { ends_on: '2027-01-31' })])
+  it('fills a reminder with its date in full, and when Gratis starts as Ava says', () => {
+    const ended = notice('plan_ended', { ends_on: '2027-01-31', gratis_on: '2027-02-04' })
+    panel([notice('plan_ends_soon', { ends_on: '2027-01-31' }), ended])
     expect(document.body.textContent).toContain('31 January 2027')
-    expect(document.body.textContent).toContain('4 February 2027') // the day after the 3 days' grace
+    expect(document.body.textContent).toContain('From 4 February 2027')
+  })
+
+  it('says a length as Paket does, a year as one year', () => {
+    panel([notice('payment_approved', { months: 12 }), notice('payment_approved', { months: 3 })])
+    expect(document.body.textContent).toContain('Pribadi for 1 year is approved')
+    expect(document.body.textContent).toContain('Pribadi for 3 months is approved')
   })
 
   it("names the admin's payer by the Pembayaran rule", () => {
     const payer = { tag: '3f2a6c', display_name: 'Citra Contoh', username: 'citra' }
     panel([{ ...notice('proof_waiting', { months: 3 }), payer }])
     expect(document.body.textContent).toContain('Citra Contoh · @citra · 3f2a6c sent a proof for 3 months')
+  })
+
+  it('says "Someone" for a payer whose account is gone', () => {
+    panel([notice('proof_waiting', { months: 3 })])
+    expect(document.body.textContent).toContain('Someone sent a proof for 3 months')
   })
 
   it('leads each notice to its page', () => {
@@ -241,11 +253,9 @@ describe("Home's bell", () => {
     expect(whatsNew.isOpen).toBe(false)
   })
 
-  it("opens what's new as before while the bell is off", async () => {
+  it('shows no bell to someone not let in yet', () => {
     bell.isOn = false
     const hero = mount(HomeHero, { props: { name: 'Rina Contoh' } })
-    await hero.get('[data-test=bell]').trigger('click')
-    expect(whatsNew.isOpen).toBe(true)
-    expect(bell.isOpen).toBe(false)
+    expect(hero.find('[data-test=bell]').exists()).toBe(false)
   })
 })

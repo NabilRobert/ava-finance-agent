@@ -1,5 +1,5 @@
 // Indonesian, the bell (D142): its button, its panel, and the words of each notice kind,
-// filled from the notice's values by lib/bell.ts (wordsValues): {months}, {ends_on},
+// filled from the notice's values by lib/bell.ts (wordsValues): {length}, {ends_on},
 // {gratis_on}, {who}. Each kind's page is in lib/bell.ts: NOTICE_PAGES.
 export default {
   bell: {
@@ -9,6 +9,7 @@ export default {
     close: 'Tutup',
     empty: 'Belum ada pemberitahuan. Kabar soal paket dan pembayaranmu akan muncul di sini.',
     loadFailed: 'Pemberitahuan belum bisa dimuat. Coba lagi sebentar lagi.',
+    someone: 'Seseorang', // a payer whose account is gone
     until: 'Sampai {date}', // when a maintenance announcement ends
     unread: 'Belum dibaca',
     open: 'Buka',
@@ -19,7 +20,7 @@ export default {
     kinds: {
       payment_approved: {
         title: 'Pembayaran disetujui',
-        note: 'Pribadi {months} bulan sudah disetujui. Buka Paket untuk melihat tanggalnya.',
+        note: 'Pribadi {length} sudah disetujui. Buka Paket untuk melihat tanggalnya.',
       },
       payment_rejected: {
         title: 'Bukti pembayaran belum diterima',
@@ -31,7 +32,7 @@ export default {
       },
       proof_waiting: {
         title: 'Bukti pembayaran menunggu',
-        note: '{who} mengirim bukti untuk {months} bulan. Periksa di Pembayaran.',
+        note: '{who} mengirim bukti untuk {length}. Periksa di Pembayaran.',
       },
       plan_ends_soon: {
         title: 'Pribadi segera berakhir',
