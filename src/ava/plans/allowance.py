@@ -3,14 +3,15 @@ have used. One function, so the plan check and the Paket page never disagree.
 
 - Gratis: 3 a day.
 - Pribadi: 300 a month, at most 30 a day. Once the 300 are used, 3 a day until the month
-  starts again, as Gratis has; the day that crosses 300 gives no extra (bug 164).
+  starts again, Gratis's number read from its own entry; the day that crosses 300 gives no
+  extra (bug 164).
 """
 
 from dataclasses import dataclass
 from datetime import date, timedelta
 
 from ava.metadata.vocabulary import RefusalReason
-from ava.plans.catalog import Plan
+from ava.plans.catalog import Plan, questions_a_day_after
 
 
 @dataclass(frozen=True)
@@ -42,5 +43,5 @@ def allowance_today(plan: Plan, counts: QuestionCounts, today: date) -> Allowanc
     used_before_today = counts.in_window - counts.today
     if used_before_today < plan.ai_questions:  # today crossed the window's number
         return Allowance(0, RefusalReason.QUESTION_LIMIT, tomorrow)
-    left_after = plan.ai_questions_a_day_after - counts.today
+    left_after = questions_a_day_after(plan) - counts.today
     return Allowance(max(left_after, 0), RefusalReason.QUESTION_LIMIT, tomorrow)

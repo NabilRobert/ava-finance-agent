@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
-from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow
+from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow, questions_a_day_after
 from ava.plans.plan_on import PlanReason, PlanToday, plan_on
 from ava.plans.usage import month_start, receipts_used
 from ava.request.gates import Admission
@@ -68,7 +68,7 @@ def _offer(plan: Plan) -> PlanOfferJson:
         ai_questions=plan.ai_questions,
         question_window=plan.question_window,
         ai_questions_per_day=plan.ai_questions_per_day,
-        ai_questions_a_day_after=plan.ai_questions_a_day_after,
+        ai_questions_a_day_after=questions_a_day_after(plan),
         receipts_per_month=plan.receipts_per_month,
     )
     return PlanOfferJson(
