@@ -21,6 +21,7 @@ flowchart LR
    It takes the person's turn (a lock on their row), then opens one request at the price in
    `plans/catalog.py`. It refuses when they have no email, when the bank details aren't
    set, and when a request is already open. A sign-up is for 1, 3, 6 or 12 months.
+   Before all that, the gate every route has asks for agreement v11, which covers payments.
    `GET …/plan-request` lists those `choices` with their price. For someone on a paid plan or
    the free month it adds the days each would run, from the functions the approval uses
    (`payments/choices.py: choices_for`). On Gratis and in the grace the days are null: they

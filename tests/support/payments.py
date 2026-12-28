@@ -93,6 +93,11 @@ async def add_telegram(databases: Databases, user_id: uuid.UUID, name: str, vers
                 username="_".join(name.lower().split()),
             )
         )
+    await accept(databases, user_id, version)
+
+
+async def accept(databases: Databases, user_id: uuid.UUID, version: int) -> None:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             agreement_acceptances.insert().values(
                 user_id=user_id, version=version, accepted_at=datetime.now(UTC), channel="bot"

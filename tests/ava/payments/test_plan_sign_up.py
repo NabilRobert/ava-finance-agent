@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from ava.agreement import CURRENT_VERSION
 from ava.metadata.vocabulary import RefusalReason
 from ava.payments.requests import SIGN_UPS_PER_DAY, cancel
 from ava.payments.setup import PaymentsSetup
@@ -21,7 +22,10 @@ from ...support.payments import (
     PLANS_ON,
     STARTS_ON,
     Payer,
+    accept,
     add_payer,
+    add_telegram,
+    add_whatsapp,
     decide,
     paying_ava,
     post_sign_up,
@@ -31,6 +35,7 @@ from ...support.payments import (
 )
 
 PAY_TO = {"number": FAKE_NUMBER, "name": FAKE_NAME, "provider": FAKE_PROVIDER, "qr_url": None}
+BEFORE_PAYMENTS = 10  # the last agreement that says nothing about paying (D139)
 PLANS_OFF = [None, date(2999, 1, 1)]
 NOON = datetime(2027, 3, 10, 5, tzinfo=UTC)  # in Jakarta
 
@@ -61,6 +66,26 @@ async def test_every_route_of_a_persons_is_missing_while_plans_are_off(
         ]
     assert [answer.status_code for answer in answers] == [404] * 5
     assert await request_states(databases, payer) == []
+
+
+@pytest.mark.parametrize("channel", ["telegram", "whatsapp", "web"])
+async def test_signing_up_needs_the_agreement_that_covers_payments(
+    databases: Databases, channel: str
+) -> None:
+    payer = await add_payer(databases)
+    if channel == "telegram":
+        await add_telegram(databases, payer.user_id, "Contoh Orang", BEFORE_PAYMENTS)
+    else:
+        await accept(databases, payer.user_id, BEFORE_PAYMENTS)
+    if channel == "whatsapp":
+        await add_whatsapp(databases, payer.user_id)
+    async with paying_ava(databases) as client:
+        refused = await post_sign_up(client, payer)
+        assert await request_states(databases, payer) == []
+        await accept(databases, payer.user_id, CURRENT_VERSION)
+        opened = await post_sign_up(client, payer)
+    assert (refused.status_code, refused.json()["reason"]) == (403, "agreement_needed")
+    assert opened.status_code == 201
 
 
 async def test_without_an_email_a_person_is_told_to_add_one(databases: Databases) -> None:
