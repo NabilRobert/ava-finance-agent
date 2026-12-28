@@ -49,7 +49,16 @@ async def test_username_with_a_name_sets_it(chat: Conversation) -> None:
     assert await _username(chat) == name
 
 
-@pytest.mark.parametrize("typed", ["a" * 250, "@" + "b" * 250])
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "a" * 250,
+        "@" + "b" * 250,
+        "abcdefghijklmnopqrst  kopi 25rb",
+        "citra" + " " * 20 + "kopi 25rb",
+        "@abcdefghijklmnopqrstu",
+    ],
+)
 async def test_a_very_long_name_gets_the_length_rule_and_sets_nothing(
     chat: Conversation, typed: str
 ) -> None:

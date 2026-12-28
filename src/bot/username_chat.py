@@ -8,7 +8,6 @@ it: the caller's own paused line is said instead.
 """
 
 from dataclasses import dataclass
-from typing import Final
 
 from ava.people.username_service import CHANGE_WINDOW, CHANGES_ALLOWED
 from ava.people.usernames import MAX_LENGTH, MIN_LENGTH, typed_username
@@ -23,11 +22,6 @@ from bot.frozen import is_frozen_response
 from bot.language import Language
 from bot.plan_lines import written_day
 from bot.username_lines import USERNAME_LINES, UsernameLines
-
-# What a chat sends of a typed name: still too long once a leading @ goes, so Ava answers
-# with the length rule, and far under the 200 characters Ava takes (TYPED_MAX_LENGTH),
-# which a longer name would break with a 422 and no reply at all (bug 187).
-LONGEST_SENT: Final = MAX_LENGTH + 2
 
 
 @dataclass(frozen=True)
@@ -53,7 +47,21 @@ async def username_reply(chat: UsernameChat, typed: str) -> UsernameAnswer:
         response = await read_username(chat.client, chat.user_id)
         response.raise_for_status()
         return _current(response.json(), chat.language)
-    return await _saved(chat, typed[:LONGEST_SENT], only_if_unset=False)
+    if len(typed_username(typed)) > MAX_LENGTH:
+        return await _too_long(chat)
+    return await _saved(chat, typed, only_if_unset=False)
+
+
+async def _too_long(chat: UsernameChat) -> UsernameAnswer:
+    """Longer than a username once trimmed as Ava trims it, so Ava's first check would refuse
+    it: the chat says the length rule with a free name and sends nothing to save. Sending
+    the text broke on Ava's 200-character limit (a 422, no reply); sending a cut of it could
+    end in spaces Ava trims and save the name before them, with the words after it lost
+    (bug 187 and its follow-up)."""
+    response = await read_username(chat.client, chat.user_id)
+    response.raise_for_status()
+    suggestion = response.json()["suggestion"]
+    return UsernameAnswer(_format_rule(USERNAME_LINES[chat.language], suggestion), suggestion)
 
 
 async def button_reply(chat: UsernameChat, suggestion: str) -> UsernameAnswer:
@@ -84,8 +92,12 @@ def saved_answer(saved: UsernameSavedResponse, typed: str, language: Language) -
         return UsernameAnswer(lines.taken.format(username=typed, suggestion=suggestion), suggestion)
     if saved["problem"] == "refused":
         return UsernameAnswer(lines.refused.format(suggestion=suggestion), suggestion)
-    rule = lines.format_rule.format(min=MIN_LENGTH, max=MAX_LENGTH, suggestion=suggestion)
-    return UsernameAnswer(rule, suggestion)
+    return UsernameAnswer(_format_rule(lines, suggestion), suggestion)
+
+
+# `suggestion` is typed as Ava's saved answer has it; Ava always sends one with invalid.
+def _format_rule(lines: UsernameLines, suggestion: str | None) -> str:
+    return lines.format_rule.format(min=MIN_LENGTH, max=MAX_LENGTH, suggestion=suggestion)
 
 
 def _current(state: UsernameResponse, language: Language) -> UsernameAnswer:
