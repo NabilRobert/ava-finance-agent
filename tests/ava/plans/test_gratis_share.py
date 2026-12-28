@@ -98,3 +98,18 @@ async def test_one_person_on_pribadi_may_spend_half_of_today(databases: Database
     assert await _shares_refusal(databases, paying) is None
     await spent_on_a_question(databases, paying, EARLIER_TODAY, over_a_quarter)  # now 60%
     assert await _shares_refusal(databases, paying) == RefusalReason.DAILY_LIMIT
+
+
+async def test_joining_on_the_start_day_in_ones_own_zone_is_gratis_spend(
+    databases: Databases,
+) -> None:
+    """22:30 WIB on the eve is already the start day in Tokyo: no free month there (bug 166),
+    so what they spend is part of the Gratis half."""
+    eve_in_jakarta = datetime(2027, 1, 31, 15, 30, tzinfo=UTC)
+    tokyo = await person_who_joined(databases, eve_in_jakarta, zone="Asia/Tokyo")
+    in_free_month = datetime(2027, 2, 10, 5, tzinfo=UTC)
+    await spent_on_a_question(databases, tokyo, in_free_month, 1_000)
+    async with databases.app.connect() as connection:
+        plan = await plan_on(connection, tokyo, in_free_month, STARTS_ON)
+        assert plan is not None and plan.reason == "gratis"
+        assert await gratis_spent_today(connection, in_free_month, STARTS_ON) == 1_000

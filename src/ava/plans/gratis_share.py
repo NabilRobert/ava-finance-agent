@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Final
 
-from sqlalchemy import ColumnElement, exists, func, not_, or_, select
+from sqlalchemy import ColumnElement, Date, cast, exists, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.plan_tables import paid_periods
@@ -29,6 +29,7 @@ from ava.limits.budget import (
 )
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
+from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.admission import plan_that_applies
 from ava.plans.catalog import PLANS, PlanName
 from ava.plans.plan_on import GRACE, PlanToday, last_day_of_month_from
@@ -49,10 +50,10 @@ def _on_pribadi(today: date, starts_on: date) -> ColumnElement[bool]:
         paid_periods.c.last_day >= today - GRACE,
     )
     in_free_month = today <= last_day_of_month_from(starts_on) + GRACE
-    joined_before = exists().where(
-        users.c.user_id == requests.c.user_id,
-        users.c.created_at < datetime.combine(starts_on, time(0), BUDGET_ZONE),
-    )
+    # The day they joined in their own zone, as plan_on reads it (bug 166).
+    zone = func.coalesce(users.c.time_zone, DEFAULT_TIME_ZONE)
+    joined_on = cast(func.timezone(zone, users.c.created_at), Date)
+    joined_before = exists().where(users.c.user_id == requests.c.user_id, joined_on < starts_on)
     return or_(paid, joined_before) if in_free_month else paid
 
 
