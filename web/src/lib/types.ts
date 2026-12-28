@@ -16,6 +16,8 @@ export interface Me {
   is_admin?: boolean
   home_currency?: Currency // what plain amounts are read in (D39)
   needs_setup?: boolean // approved, and the first setup not yet answered or skipped (D43)
+  needs_username?: boolean // let in, not frozen, and no Yosan username yet (D144)
+  yosan_username?: string | null // their own name in Yosan; null until chosen (D144)
   is_frozen?: boolean // paused at their request (D102): the banner shows, Add and Ask are off
   language?: Lang | null // the language chosen in that setup, on Telegram or here
   delete_after?: string | null // when an asked-for deletion takes effect (ISO); null when none

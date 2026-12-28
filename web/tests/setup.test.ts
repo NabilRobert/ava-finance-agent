@@ -177,9 +177,16 @@ describe('setup, saved', () => {
 })
 
 describe('the way in', () => {
-  it('marks Atur Yosan as the step at hand, after sign-in and the terms', () => {
+  it('marks Atur Yosan as the step at hand, after sign-in, the terms and the username', () => {
     const steps = mount(SetupSteps).findAll('li:not([aria-hidden])')
-    expect(steps.map((step) => step.text())).toEqual(['Sign in', 'Terms', '3Set up Yosan'])
+    expect(steps.map((step) => step.text())).toEqual(['Sign in', 'Terms', 'Username', '4Set up Yosan'])
+    expect(steps[3]!.attributes('aria-current')).toBe('step')
+  })
+
+  // The username comes before the setup (D144): its screen shows the setup still to come.
+  it('on the username screen marks the username at hand and the setup still to come', () => {
+    const steps = mount(SetupSteps, { props: { at: 'username' } }).findAll('li:not([aria-hidden])')
     expect(steps[2]!.attributes('aria-current')).toBe('step')
+    expect(steps[3]!.attributes('data-test')).toBe('setup-step-later')
   })
 })

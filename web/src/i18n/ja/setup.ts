@@ -3,7 +3,7 @@ import type setupId from '../id/setup'
 
 const setup: typeof setupId = {
   setup: {
-    steps: { label: 'ステップ', signIn: 'ログイン', terms: '規約', setup: 'Yosanの設定' },
+    steps: { label: 'ステップ', signIn: 'ログイン', terms: '規約', username: 'ユーザー名', setup: 'Yosanの設定' },
     kicker: 'ようこそ',
     head: 'Yosan の設定',
     intro: '4つだけ選んでください。あとでアカウントページから変更できます。',
