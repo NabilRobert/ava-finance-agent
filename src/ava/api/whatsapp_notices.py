@@ -13,6 +13,9 @@ read the same notice before it is marked.
 
 The terms notice comes as the whole message, so the service needn't know the agreement's
 texts or the web's address.
+
+Someone with Telegram beside WhatsApp was told of everything there at once, so here they are
+owed only what is told on every channel: the decision on their plan's payment (D141).
 """
 
 import uuid
@@ -31,7 +34,7 @@ from ava.api.whatsapp_models import (
     WhatsAppNoticesResponse,
 )
 from ava.holdings.deletion import mark_deletion_told, owed_deletion_reminder
-from ava.payments.notices import mark_plan_notice_told, owed_plan_notice
+from ava.payments.notices import PlanNotice, mark_plan_notice_told, owed_plan_notice
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
 from ava.plans.reminder_reads import mark_told_in_chat, owed_whatsapp_reminder
 from ava.reports.notices import mark_replies_told, owed_replies
@@ -40,7 +43,7 @@ from ava.sheet.notices import owed_lost_sheet
 from ava.signin.email_notices import mark_email_notice_told, owed_email_notice
 from ava.signin.password_notices import mark_password_notice_told, owed_password_notice
 from ava.signin.signin_notices import mark_signin_notice_told, owed_signin_notice
-from ava.whatsapp.notices import mark_fixes_told, owed_fixes
+from ava.whatsapp.notices import has_telegram, mark_fixes_told, owed_fixes
 
 router = APIRouter()
 NO_CONTENT = 204
@@ -50,6 +53,9 @@ NO_CONTENT = 204
 async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
+        plan = await owed_plan_notice(connection, user_id, datetime.now(UTC))
+        if await has_telegram(connection, user_id):
+            return _only_the_plan(plan)
         freeze_state = await owed_freeze_notice(connection, user_id)
         fixes = await owed_fixes(connection, user_id)
         password_changed_at = await owed_password_notice(connection, user_id)
@@ -59,7 +65,6 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         replies = await owed_replies(connection, user_id)
         terms = await owed_whatsapp_notice(connection, user_id, state.web_url)
         lost_sheet = await owed_lost_sheet(connection, user_id)
-        plan = await owed_plan_notice(connection, user_id, datetime.now(UTC))
         ending = await owed_whatsapp_reminder(connection, user_id, datetime.now(UTC))
     told = ToldNotices(
         freeze_state=freeze_state,
@@ -90,17 +95,28 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
             for each in replies.replies
         ],
         terms_notice=None if terms is None else terms.text,
-        plan=None
-        if plan is None
-        else PlanNoticeResponse(
-            state=plan.state,
-            code=plan.code,
-            reason=plan.reason,
-            active_until=plan.active_until,
-            starts_by=plan.starts_by,
-        ),
+        plan=_plan_response(plan),
         plan_reminder=told.plan_reminder,
         told=told,
+    )
+
+
+def _plan_response(plan: PlanNotice | None) -> PlanNoticeResponse | None:
+    if plan is None:
+        return None
+    return PlanNoticeResponse(
+        state=plan.state,
+        code=plan.code,
+        reason=plan.reason,
+        active_until=plan.active_until,
+        starts_by=plan.starts_by,
+    )
+
+
+def _only_the_plan(plan: PlanNotice | None) -> WhatsAppNoticesResponse:
+    return WhatsAppNoticesResponse(
+        plan=_plan_response(plan),
+        told=ToldNotices(plan_due_at=None if plan is None else plan.due_at),
     )
 
 

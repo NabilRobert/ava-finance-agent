@@ -28,6 +28,7 @@ class TelegramPlanLines:
     rejected: str  # {web}
     approved: str  # {web}
     runs_by_itself: str  # {day} {last_day}
+    undone: str  # {web}
 
 
 TELEGRAM_PLAN_LINES: Final[dict[Language, TelegramPlanLines]] = {
@@ -45,6 +46,9 @@ TELEGRAM_PLAN_LINES: Final[dict[Language, TelegramPlanLines]] = {
         "sekarang. Kirim “{web}” untuk tautannya.",
         runs_by_itself="Tanpa menekannya pun, paketmu berjalan sendiri mulai {day} sampai "
         "{last_day}.",
+        undone="Persetujuan pembayaranmu dibatalkan, dan hari paket dari pembayaran itu diambil "
+        "kembali. Buka halaman Paket di web: kirim “{web}” untuk tautannya. Kalau ini "
+        "mengejutkanmu, kirim /lapor untuk menulis ke kami.",
     ),
     "en": TelegramPlanLines(
         pay_on_the_web="A plan can't be paid for on Telegram. Pay, send the proof and switch "
@@ -60,6 +64,9 @@ TELEGRAM_PLAN_LINES: Final[dict[Language, TelegramPlanLines]] = {
         "Send “{web}” for the link.",
         runs_by_itself="Even if you don't press it, your plan runs by itself from {day} to "
         "{last_day}.",
+        undone="The approval of your payment was cancelled, and the plan days from that payment "
+        "were taken back. Open the web's Plan page: send “{web}” for the link. If that's a "
+        "surprise, send /lapor to write to us.",
     ),
     "ja": TelegramPlanLines(
         pay_on_the_web="Telegram ではプランのお支払いはできません。お支払い、証明の送信、"
@@ -75,6 +82,9 @@ TELEGRAM_PLAN_LINES: Final[dict[Language, TelegramPlanLines]] = {
         approved="お支払いが承認されました。ウェブのプランのページを開いて、"
         "「今すぐ始める」を押してください。「{web}」と送るとリンクが届きます。",
         runs_by_itself="押さなくても、{day} から {last_day} まで自動で使えます。",
+        undone="お支払いの承認が取り消され、そのお支払いの分のプランの日数がなくなりました。"
+        "ウェブのプランのページで確認できます。「{web}」と送るとリンクが届きます。"
+        "お心当たりがない場合は /lapor と送ってお知らせください。",
     ),
 }
 
@@ -99,3 +109,7 @@ def approved_text(language: Language, starts_by: str | None, active_until: str |
 
 def rejected_text(language: Language) -> str:
     return TELEGRAM_PLAN_LINES[language].rejected.format(web=WEB_COMMAND)
+
+
+def undone_text(language: Language) -> str:
+    return TELEGRAM_PLAN_LINES[language].undone.format(web=WEB_COMMAND)

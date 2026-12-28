@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ava.api.ledger_models import FieldChangeResponse
 from ava.api.plan_reminders import PlanReminderJson
@@ -118,7 +118,6 @@ class WhatsAppPersonResponse(BaseModel):
     needs_agreement: bool  # a newer agreement is owed: shown and accepted in the chat
     needs_terms: bool  # only WhatsApp's clauses are owed (D90)
     language: str | None  # the one they chose, else Telegram's; None when unknown
-    has_telegram: bool  # their notices go there at once, so none wait for WhatsApp (D118)
     is_deleting: bool  # their deletion waits out its grace period
     home_currency: Currency  # shown by the chat's settings word (D113)
     time_zone: TimeZoneCode | None  # its setup code; None for a zone the setup doesn't offer
@@ -165,10 +164,10 @@ class DueReplyResponse(BaseModel):
 class PlanNoticeResponse(BaseModel):
     """What the admin decided on their plan's payment, or that the plan began (D134)."""
 
-    state: Literal["approved", "rejected", "active"]
+    state: Literal["approved", "rejected", "undone", "active"]
     code: str | None  # None unless approved
     reason: str | None  # the admin's own words; None unless rejected
-    active_until: date | None  # the last paid day; None once rejected
+    active_until: date | None  # the last paid day; None once rejected or undone
     starts_by: date | None  # when it starts without the code; None unless approved
 
 
@@ -176,44 +175,46 @@ class ToldNotices(BaseModel):
     """What one reply told, as it was read, so marking it touches nothing that came after
     (bug 139). Sent back by the service once every message of the reply went."""
 
-    freeze_state: FreezeState | None  # the state told; None when no pause notice was sent
-    fix_ids: list[uuid.UUID]
-    report_ids: list[uuid.UUID]
-    password_changed_at: datetime | None  # the change told of; None when none was
-    email_set_at: datetime | None  # the email change told of (bug 138b); None when none was
-    signed_in_at: datetime | None  # the time "since" told of; None when none was
+    freeze_state: FreezeState | None = None  # the state told; None when no pause notice was sent
+    fix_ids: list[uuid.UUID] = Field(default_factory=list[uuid.UUID])
+    report_ids: list[uuid.UUID] = Field(default_factory=list[uuid.UUID])
+    password_changed_at: datetime | None = None  # the change told of; None when none was
+    email_set_at: datetime | None = None  # the email change told of (bug 138b); None when none was
+    signed_in_at: datetime | None = None  # the time "since" told of; None when none was
     # The holdings deletion reminded of, by its time (D119); None when none was.
-    holdings_delete_after: datetime | None
-    lost_sheet_at: datetime | None  # the lost sheet told of (D120); None when none was
-    terms_version: int | None  # the changed terms told of; None when none were
-    plan_due_at: datetime | None  # the plan notice told of (D134); None when none was
-    plan_reminder: PlanReminderJson | None  # the plan reminder told of (D138); None if none
+    holdings_delete_after: datetime | None = None
+    lost_sheet_at: datetime | None = None  # the lost sheet told of (D120); None when none was
+    terms_version: int | None = None  # the changed terms told of; None when none were
+    plan_due_at: datetime | None = None  # the plan notice told of (D134); None when none was
+    plan_reminder: PlanReminderJson | None = None  # the plan reminder told of (D138); None if none
 
 
 class WhatsAppNoticesResponse(BaseModel):
-    """What a WhatsApp-only person is owed with their next reply. Nothing is marked told
+    """What a person is owed with their next reply; by default nothing. Nothing is marked told
     until the service sends `told` back (POST .../notices/told)."""
 
     # Their account was paused or unpaused since they last heard (D117): how it is now.
     # None when they know.
-    freeze_state: FreezeState | None
-    fixes: list[DueFixResponse]
+    freeze_state: FreezeState | None = None
+    fixes: list[DueFixResponse] = Field(default_factory=list[DueFixResponse])
     # The first web sign-in since they were last told of one (D117), on their own clock.
     # None when nothing is owed.
-    signed_in_at: datetime | None
+    signed_in_at: datetime | None = None
     # When their password was changed on the web (D92); None when no change is owed.
-    password_changed_at: datetime | None
+    password_changed_at: datetime | None = None
     # When an email was last added or changed (bug 138b); None when no change is owed.
-    email_set_at: datetime | None
+    email_set_at: datetime | None = None
     # The day their holdings are deleted, when that is a day away (D119); None otherwise.
-    holdings_deleted_on: date | None
+    holdings_deleted_on: date | None = None
     # When Yosan lost their Google Sheet (D120); None when no loss is owed.
-    lost_sheet_at: datetime | None
-    lost_sheet_reason: str | None  # "not_found" or "forbidden"; None when none is owed
-    report_replies: list[DueReplyResponse]  # the admin's fixed replies to their reports (D98)
+    lost_sheet_at: datetime | None = None
+    lost_sheet_reason: str | None = None  # "not_found" or "forbidden"; None when none is owed
+    # The admin's fixed replies to their reports (D98).
+    report_replies: list[DueReplyResponse] = Field(default_factory=list[DueReplyResponse])
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.
-    terms_notice: str | None
-    plan: PlanNoticeResponse | None  # None when nothing about a plan is owed (D134)
-    plan_reminder: PlanReminderJson | None  # their plan is ending (D138); None when none is owed
+    terms_notice: str | None = None
+    plan: PlanNoticeResponse | None = None  # None when nothing about a plan is owed (D134)
+    # Their plan is ending (D138); None when none is owed.
+    plan_reminder: PlanReminderJson | None = None
     told: ToldNotices

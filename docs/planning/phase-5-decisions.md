@@ -5674,3 +5674,17 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 **Considered and rejected.**
 - Taking the proof but not the code: it is still part of a payment.
 - Telegram Stars: Telegram keeps a share, and the price would differ from the web's.
+
+## D141: a decision on a payment is told on every channel (settled 2026-12-28)
+
+**Decided.**
+- **Approved, rejected and undone reach every channel the person has:** Telegram at once,
+  WhatsApp with their next reply, also beside Telegram, and the web's bell. Any other notice
+  still goes to one place. Paying happens on WhatsApp or the web, so someone with both chats
+  needs the code on WhatsApp.
+- **An undo is told too.** Days the person paid for are gone, so the message says so and how
+  to write to us ("lapor").
+- **What the person does clears what isn't told yet:** the code, or a new proof.
+
+**Considered and rejected.**
+- Every notice on every channel: the same sign-in or pause told twice helps nobody.

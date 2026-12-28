@@ -219,21 +219,63 @@ async def test_a_request_nobody_made_is_not_found(databases: Databases) -> None:
     assert response.status_code == 404
 
 
-async def test_only_someone_on_whatsapp_alone_is_owed_the_news_there(
-    databases: Databases,
-) -> None:
+async def test_a_decision_is_told_on_every_channel_the_person_has(databases: Databases) -> None:
     only_whatsapp, has_both = await add_payer(databases), await add_payer(databases)
+    only_telegram = await add_payer(databases)
     for payer in (only_whatsapp, has_both):
         await add_whatsapp(databases, payer.user_id)
-    await add_telegram(databases, has_both.user_id, "Contoh Orang", NAMES_SHOWN)
+    for payer in (only_telegram, has_both):
+        await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    told: list[tuple[bool, bool]] = []
     async with paying_ava(databases) as client:
-        told: list[int | None] = []
-        for payer in (only_whatsapp, has_both):
+        for payer in (only_whatsapp, only_telegram, has_both):
             done = await decide(client, await _with_a_proof(client, payer), "approve")
-            told.append(done.json()["telegram_user_id"])
-    assert (told[0], told[1] is not None) == (None, True)
-    assert await _owes_whatsapp(databases, only_whatsapp)
-    assert not await _owes_whatsapp(databases, has_both)
+            is_on_telegram = done.json()["telegram_user_id"] is not None
+            told.append((is_on_telegram, await _owes_whatsapp(databases, payer)))
+    assert told == [(False, True), (True, False), (True, True)]
+
+
+async def test_an_undo_is_told_once_as_the_other_decisions_are(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await add_whatsapp(databases, payer.user_id)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", NAMES_SHOWN)
+    async with paying_ava(databases) as client:
+        active = await bring_to(client, payer, RequestState.ACTIVE)
+        assert not await _owes_whatsapp(databases, payer)  # their code answered the approval
+        request_id = str(active["request_id"])
+        undone = [(await decide(client, request_id, "undo")).json() for _ in range(2)]
+    assert [each["telegram_user_id"] is not None for each in undone] == [True, False]
+    assert await _owes_whatsapp(databases, payer)
+
+
+async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        for _ in range(2):
+            await decide(client, request_id, "reject", {"reason": REASON})
+        approved = (await decide(client, request_id, "approve")).json()["request"]
+        for action in ("approve", "undo", "undo", "returned"):
+            await decide(client, request_id, action)
+        response = await client.get(f"/v1/people/{payer.user_id}/bell", headers=headers())
+    notices = list(reversed(response.json()["notices"]))
+    about = {"request_id": request_id, "plan": "pribadi", "months": 1}
+    no_days = {"starts_by": None, "active_until": None}
+    assert [(each["kind"], each["values"]) for each in notices] == [
+        ("payment_rejected", {**about, **no_days, "reason": REASON}),
+        (
+            "payment_approved",
+            {
+                **about,
+                "starts_by": approved["starts_by"],
+                "active_until": approved["active_until"],
+            },
+        ),
+        ("payment_undone", {**about, **no_days}),
+    ]
+    assert approved["code"] not in response.text
 
 
 async def test_the_admins_actions_need_the_admins_key(databases: Databases) -> None:

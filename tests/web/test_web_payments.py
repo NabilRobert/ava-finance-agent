@@ -2,7 +2,8 @@
 the admin lists and decides payments; the list keeps Ava's no-store, as it holds the bank
 details; a proof opens with a receipt's safe headers; and the list works while plans are
 off, so the bank details can be checked before launch. The account is part P's made-up
-sample. After Setujui or Tolak the payer hears it on Telegram once, with no code or reason."""
+sample. After Setujui, Tolak or Batalkan the payer hears it on Telegram once, with no code
+or reason."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -11,7 +12,7 @@ from pathlib import Path
 
 from ava.payments.setup import PaymentsSetup
 from ava_client.payments import DecisionJson, PlanRequestJson
-from bot.telegram_plan_lines import approved_text, rejected_text
+from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.payments import told_text
 
 from ..conftest import Databases
@@ -193,18 +194,18 @@ async def test_tolak_tells_the_payer_on_telegram_to_see_why_on_the_web(
     assert payments.console.told == [(TELEGRAM_ID, rejected_text("id"))]
 
 
-async def test_batalkan_and_dikembalikan_tell_nobody_on_telegram(
+async def test_batalkan_tells_the_payer_on_telegram_once_and_dikembalikan_never(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with desk(databases, tmp_path) as payments:
         await payments.decide("approve")
         payments.console.told.clear()
-        await payments.decide("undo")
-        await payments.decide("returned")
-    assert payments.console.told == []
+        for action in ("undo", "undo", "returned"):
+            await payments.decide(action)
+    assert payments.console.told == [(TELEGRAM_ID, undone_text("id"))]
 
 
-def test_only_setujui_and_tolak_have_words_for_the_payer_whoever_ava_names() -> None:
+def test_dikembalikan_has_no_words_for_the_payer_whoever_ava_names() -> None:
     request: PlanRequestJson = {
         "request_id": "request-1",
         "plan": "pribadi",
@@ -222,6 +223,5 @@ def test_only_setujui_and_tolak_have_words_for_the_payer_whoever_ava_names() -> 
         "proofs_left": 3,
     }
     decided: DecisionJson = {"request": request, "telegram_user_id": TELEGRAM_ID, "language": "id"}
-    assert told_text("undo", decided) is None
     assert told_text("returned", decided) is None
     assert told_text("approve", decided) is not None

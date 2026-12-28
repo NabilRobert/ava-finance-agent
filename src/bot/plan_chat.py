@@ -196,12 +196,14 @@ def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> 
 
 
 def plan_notice(notice: PlanNoticeJson, language: Language) -> list[str]:
-    """What a WhatsApp-only person hears with their next reply, as Telegram says it at once."""
+    """What a person hears with their next WhatsApp reply (D141)."""
     lines = PLAN_LINES[language]
     if notice["state"] == "approved" and notice["code"] is not None:
         return approved_lines(language, notice["code"], notice["starts_by"], notice["active_until"])
     if notice["state"] == "rejected":
         return [rejected_text(language, notice["reason"] or "")]
+    if notice["state"] == "undone":
+        return [lines.undone]
     return [lines.active.format(day=written_day(notice["active_until"], language))]
 
 

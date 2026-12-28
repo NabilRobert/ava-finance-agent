@@ -1,10 +1,13 @@
-"""The admin's decision reaches a WhatsApp-only person with their next reply, once (D134).
-Someone with Telegram is told there, at once."""
+"""The admin's decision comes with the next WhatsApp reply, once (D134), also to someone with
+Telegram, who was told there at once (D141)."""
 
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import update
 
+from ava.content.tables import users
 from bot.plan_lines import PLAN_LINES, rejected_text
 from whatsapp.words import WORDS, Word
 
@@ -71,10 +74,40 @@ async def test_a_reply_that_could_not_be_sent_leaves_it_owed(
     assert ID.approved in await chat.say(lid, HELP)
 
 
-async def test_someone_with_telegram_is_not_told_here_too(databases: Databases, chat: Talk) -> None:
+async def test_someone_with_telegram_is_told_here_too_once(
+    databases: Databases, chat: Talk
+) -> None:
     user_id, lid = await connected_person(databases.app)
-    await PayingPerson(databases, user_id).is_approved()
-    assert ID.approved not in await chat.say(lid, HELP)
+    code = await PayingPerson(databases, user_id).is_approved()
+    first, second = await chat.say(lid, HELP), await chat.say(lid, HELP)
+    assert f"PAKET {code}" in first
+    assert ID.approved not in second
+
+
+async def test_someone_with_telegram_is_told_nothing_else_here(
+    databases: Databases, chat: Talk
+) -> None:
+    user_id, lid = await connected_person(databases.app)
+    await PayingPerson(databases, user_id).is_rejected()
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users)
+            .where(users.c.user_id == user_id)
+            .values(freeze_notice_due_at=datetime.now(UTC))
+        )
+    answered = await chat.say(lid, HELP)
+    assert answered[0] == rejected_text("id", REASON)
+    assert len(answered) == 2  # and the help itself
+
+
+async def test_an_undo_is_told_and_how_to_write_to_us(databases: Databases, chat: Talk) -> None:
+    person, lid = await _whatsapp_only(databases)
+    await person.is_on()
+    await person.is_undone()
+    first, second = await chat.say(lid, HELP), await chat.say(lid, HELP)
+    assert ID.undone in first
+    assert "“lapor”" in ID.undone
+    assert ID.undone not in second
 
 
 async def test_without_an_email_paket_says_to_add_one(databases: Databases, chat: Talk) -> None:

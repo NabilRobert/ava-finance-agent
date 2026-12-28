@@ -18,9 +18,10 @@ flowchart LR
 
 1. **Photo.** `whatsapp/plan_messages.py: take_as_proof` looks at every photo first, and lets
    it pass unless a request is open. The table below says what happens then.
-2. **Decision.** The admin approves or rejects on the web. Someone with Telegram is told at
-   once. Someone with only WhatsApp is told with their next reply, because Yosan never
-   writes there first: `payments/notices.py` keeps it, `whatsapp/due_notices.py` says it.
+2. **Decision.** The admin approves, rejects or undoes on the web. The person hears it on
+   every channel they have (D141): Telegram at once, the web's bell, and WhatsApp with their
+   next reply, because Yosan never writes there first (`payments/notices.py` keeps it,
+   `whatsapp/due_notices.py` says it). A code or a new proof before that reply clears it.
 3. **Code.** The message to send back, "PAKET 48213", stands on its own, so it is easy to
    copy. Below it stands from when until when the plan runs without the code, so nobody
    thinks a renewal needs it.
@@ -71,8 +72,8 @@ are never in a chat; the reply points to the web's Paket page.
   other day, and a file is met with silence.
 - "paket" shows the plan and what is left, as on WhatsApp. The next step then names no price,
   amount or code (`bot/plan_messages.py: _next_step`).
-- After Setujui or Tolak the web tells the person at once to open the Paket page. The admin's
-  reason is there too, not in the message, as it may name an amount.
+- After Setujui, Tolak or Batalkan the web tells the person at once what happened and to open
+  the Paket page. The admin's reason is there too, not in the message, as it may name an amount.
 
 ## Where to change things
 

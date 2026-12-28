@@ -2,6 +2,10 @@
 
 Each takes the person's turn first, so two screens at once do it once. Pressing the same
 button again changes nothing and names nobody to tell, so no one hears it twice.
+
+An approval, a rejection and an undo are told on every channel the person has (D141): the
+web back end sends Telegram's message, WhatsApp says it with their next reply
+(`whatsapp_notice_due_at`, read by notices.py), and the web's bell shows it.
 """
 
 import secrets
@@ -15,6 +19,8 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.bell.kinds import NoticeKind, NoticeValue
+from ava.bell.person_notices import add_notice
 from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
@@ -34,7 +40,7 @@ from ava.payments.vocabulary import (
     RequestState,
 )
 from ava.request.gates import not_pending
-from ava.whatsapp.notices import is_whatsapp_only
+from ava.whatsapp.notices import has_whatsapp
 
 # No code starts with 0, so a typed one keeps its digits, or ends in 0, so it never looks
 # like a price: "paket 15000" is a parcel, never a code (ava/parsing/plan_words.py).
@@ -70,7 +76,7 @@ async def approve(
     await _keep_unused_code(connection, request, starts_by)
     await _decide(connection, request, RequestState.APPROVED, now)
     await place_period(connection, request, starts_by, now)
-    return await _something_new(connection, request)
+    return await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
 
 
 async def reject(
@@ -82,7 +88,7 @@ async def reject(
         return await _nothing_new(connection, request)
     _require(request, [RequestState.PROOF_SENT])
     await _decide(connection, request, RequestState.REJECTED, now, reason)
-    return await _something_new(connection, request)
+    return await _something_new(connection, request, NoticeKind.PAYMENT_REJECTED)
 
 
 async def undo(
@@ -90,15 +96,12 @@ async def undo(
 ) -> Decision:
     """Ends what an approval opened, and keeps the record."""
     request = await _locked(connection, request_id, now)
-    if request.state != RequestState.UNDONE:
-        _require(request, [RequestState.APPROVED, RequestState.ACTIVE])
-        await connection.execute(
-            update(payment_requests)
-            .where(payment_requests.c.request_id == request.request_id)
-            .values(state=RequestState.UNDONE, decided_at=now, whatsapp_notice_due_at=None)
-        )
-        await take_back_period(connection, request, now, starts_on)
-    return await _nothing_new(connection, await reread(connection, request))
+    if request.state == RequestState.UNDONE:
+        return await _nothing_new(connection, request)
+    _require(request, [RequestState.APPROVED, RequestState.ACTIVE])
+    await _decide(connection, request, RequestState.UNDONE, now)
+    await take_back_period(connection, request, now, starts_on)
+    return await _something_new(connection, request, NoticeKind.PAYMENT_UNDONE)
 
 
 async def mark_returned(
@@ -146,9 +149,8 @@ async def _decide(
     now: datetime,
     reason: str | None = None,
 ) -> None:
-    """An approval or a rejection. Someone Yosan can only answer on WhatsApp hears of it
-    with their next reply there."""
-    owes_whatsapp = await is_whatsapp_only(connection, request.user_id)
+    """Writes the decision down, owed to WhatsApp's next reply when a chat is connected."""
+    owes_whatsapp = await has_whatsapp(connection, request.user_id)
     await connection.execute(
         update(payment_requests)
         .where(payment_requests.c.request_id == request.request_id)
@@ -182,7 +184,10 @@ async def _keep_unused_code(
     raise RuntimeError("no unused plan code after several draws: raise CODE_DIGITS")
 
 
-async def _something_new(connection: AsyncConnection, request: PlanRequest) -> Decision:
+async def _something_new(
+    connection: AsyncConnection, request: PlanRequest, kind: NoticeKind
+) -> Decision:
+    """The changed request, on the person's bell too, and their Telegram for the web to tell."""
     person = (
         await connection.execute(
             select(users.c.telegram_user_id, users.c.language).where(
@@ -191,7 +196,27 @@ async def _something_new(connection: AsyncConnection, request: PlanRequest) -> D
         )
     ).one()
     changed = await reread(connection, request)
+    await add_notice(connection, request.user_id, kind, _bell_values(changed))
     return Decision(changed, person.telegram_user_id, person.language)
+
+
+def _bell_values(request: PlanRequest) -> dict[str, NoticeValue]:
+    """What the bell's words need (bell/kinds.py); the code stays on the Paket page."""
+    is_waiting_to_start = request.state == RequestState.APPROVED
+    values: dict[str, NoticeValue] = {
+        "request_id": str(request.request_id),
+        "plan": request.plan,
+        "months": request.months,
+        "starts_by": _iso(request.starts_by) if is_waiting_to_start else None,
+        "active_until": _iso(request.last_day),
+    }
+    if request.reject_reason is not None:
+        values["reason"] = request.reject_reason
+    return values
+
+
+def _iso(day: date | None) -> str | None:
+    return None if day is None else day.isoformat()
 
 
 async def _nothing_new(connection: AsyncConnection, request: PlanRequest) -> Decision:

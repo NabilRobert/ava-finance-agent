@@ -36,10 +36,10 @@ class DueReplyJson(TypedDict):
 class PlanNoticeJson(TypedDict):
     """The admin's decision on a plan's payment, or the plan's start (PlanNoticeResponse)."""
 
-    state: Literal["approved", "rejected", "active"]
+    state: Literal["approved", "rejected", "undone", "active"]
     code: str | None  # None unless approved
     reason: str | None  # None unless rejected
-    active_until: str | None  # ISO date of the last paid day; None once rejected
+    active_until: str | None  # ISO date of the last paid day; None once rejected or undone
     starts_by: str | None  # ISO date it starts without the code; None unless approved
 
 
@@ -60,7 +60,8 @@ class ToldNoticesJson(TypedDict):
 
 
 class WhatsAppNoticesJson(TypedDict):
-    """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse).
+    """What a person is owed with their next reply (WhatsAppNoticesResponse); with Telegram
+    beside WhatsApp, only their plan's payment (D141).
     Nothing is marked told until `told` is sent back."""
 
     # The account was paused or unpaused since they last heard (D117); None when they know.

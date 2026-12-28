@@ -259,7 +259,6 @@ async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
         needs_agreement=found.needs_agreement,
         needs_terms=found.needs_terms,
         language=found.language,
-        has_telegram=found.has_telegram,
         is_deleting=found.is_deleting,
         home_currency=found.home_currency,
         time_zone=found.time_zone,

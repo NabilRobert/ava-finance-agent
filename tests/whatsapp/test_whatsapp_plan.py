@@ -37,7 +37,7 @@ async def test_their_code_switches_the_plan_on(plan: PlanTalk, shape: str) -> No
 
 async def test_a_wrong_code_says_how_to_see_theirs(plan: PlanTalk) -> None:
     code = await plan.person.is_approved()
-    assert await plan.say(f"PAKET {another_code(code)}") == [ID.wrong_code]
+    assert (await plan.say(f"PAKET {another_code(code)}"))[-1] == ID.wrong_code
 
 
 async def test_a_code_is_never_the_name_an_amount_waits_for(plan: PlanTalk) -> None:

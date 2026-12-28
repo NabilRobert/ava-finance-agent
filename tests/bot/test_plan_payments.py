@@ -17,6 +17,7 @@ from bot.telegram_plan_lines import (
     approved_text,
     pay_elsewhere_text,
     rejected_text,
+    undone_text,
 )
 
 from ..conftest import Databases
@@ -197,6 +198,7 @@ def test_no_answer_about_a_payment_holds_an_amount_or_a_code(language: Language)
         pay_elsewhere_text(language, has_whatsapp=True),
         approved_text(language, "2027-04-10", "2027-05-09"),
         rejected_text(language),
+        undone_text(language),
         lines.meant_spending,
         PLAN_LINES[language].checking,
     ]

@@ -44,10 +44,11 @@ flowchart LR
    - **Tolak** (proof sent): with the reason the person reads, at most 200 characters;
    - **Batalkan** (approved or active): takes the approval back;
    - **Dikembalikan** (once): only a note that money was sent back.
-5. **Telling the person.** After Setujui or Tolak, `src/web/routes/payments.py: _decided`
-   tells a Telegram person in their language what happened and to open the Paket page
-   (`bot/telegram_plan_lines.py`), never the code or the reason (D140). Ava names nobody when there's nothing new, so a second
-   Setujui tells no one twice. Someone on WhatsApp hears it with their next reply. The
+5. **Telling the person.** After Setujui, Tolak or Batalkan, `src/web/routes/payments.py:
+   _decided` tells a Telegram person in their language what happened and to open the Paket
+   page (`bot/telegram_plan_lines.py`), never the code or the reason (D140). Ava names nobody
+   when there's nothing new, so a second Setujui tells no one twice. With a WhatsApp
+   connected they also hear it with their next reply there, and the bell shows it (D141). The
    answer the page gets has the code blanked (`without_code`, bug 176): only the person sees
    it.
 6. **After an action.** While one is sending, every button waits, so nothing is pressed twice;

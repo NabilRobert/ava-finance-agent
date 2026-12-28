@@ -1,4 +1,5 @@
-"""What a WhatsApp-only person is told about their plan with the next reply (D134, W1).
+"""What a person is told about their plan with WhatsApp's next reply (D134, D141, W1), also
+when they have Telegram, where the same decision was told at once.
 
 `decisions.py` marks the request when the admin decides. Whatever the person does about it
 (the code, a new proof, a cancel) clears the mark, so nothing stale is told. A plan that
@@ -17,8 +18,13 @@ from ava.content.payment_tables import payment_requests
 from ava.payments.requests import request_from, requests_with_days, settle_started
 from ava.payments.vocabulary import RequestState
 
-type ToldState = Literal["approved", "rejected", "active"]
-TOLD_STATES: Final = (RequestState.APPROVED, RequestState.REJECTED, RequestState.ACTIVE)
+type ToldState = Literal["approved", "rejected", "undone", "active"]
+TOLD_STATES: Final = (
+    RequestState.APPROVED,
+    RequestState.REJECTED,
+    RequestState.UNDONE,
+    RequestState.ACTIVE,
+)
 
 
 @dataclass(frozen=True)
@@ -26,7 +32,7 @@ class PlanNotice:
     state: ToldState
     code: str | None  # None unless approved
     reason: str | None  # None unless rejected
-    active_until: date | None  # None once rejected
+    active_until: date | None  # None once rejected or undone
     starts_by: date | None  # when it starts without the code; None unless approved
     due_at: datetime  # names the notice, so marking it told touches no newer one
 

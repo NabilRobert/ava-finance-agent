@@ -52,6 +52,19 @@ class OwedFixes:
     fixes: list[DueFix]
 
 
+async def has_telegram(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    found = await connection.scalar(
+        select(exists().where(users.c.user_id == user_id, users.c.telegram_user_id.is_not(None)))
+    )
+    return bool(found)
+
+
+async def has_whatsapp(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """A WhatsApp chat is connected, beside Telegram or not."""
+    found = await connection.scalar(select(exists().where(whatsapp_accounts.c.user_id == user_id)))
+    return bool(found)
+
+
 async def is_whatsapp_only(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
     """No Telegram, and a WhatsApp chat: the person the bot can't tell."""
     has_whatsapp = exists(

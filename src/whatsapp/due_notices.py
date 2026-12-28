@@ -1,8 +1,9 @@
-"""The notices a WhatsApp-only person gets with their next reply (D89, D92, D98, D106, D117).
+"""The notices a person gets with their next WhatsApp reply (D89, D92, D98, D106, D117).
 
 On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
 keeps what it would have said, and the person's next message brings it, in the bot's own
-words. Someone with Telegram was told there, so conversation.py asks for none.
+words. Someone with Telegram was told there, so Ava gives them only the decision on a plan's
+payment, which every channel tells (D141).
 
 Reading them marks nothing. Once every message of the reply was sent, the webhook calls
 `mark_told`, which opens their "bukan saya" and tells Ava (bug 139). A reply that can't be

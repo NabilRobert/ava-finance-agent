@@ -10,8 +10,8 @@ from ava.content.chat_tables import chat_messages
 from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.tables import entry_drafts
 from ava.payments.activation import activate
-from ava.payments.decisions import approve, reject
-from ava.payments.requests import PlanRequest
+from ava.payments.decisions import approve, reject, undo
+from ava.payments.requests import PlanRequest, newest_request
 
 from ..conftest import Databases
 from .payments import STARTS_ON, Payer, approved, signed_up, with_a_proof
@@ -45,6 +45,12 @@ class PayingPerson:
         await self.is_approved()
         async with self.databases.app.begin() as connection:
             await activate(connection, self.payer.user_id, None, datetime.now(UTC), STARTS_ON)
+
+    async def is_undone(self) -> None:
+        async with self.databases.app.begin() as connection:
+            request = await newest_request(connection, self.payer.user_id)
+            assert request is not None
+            await undo(connection, request.request_id, datetime.now(UTC), STARTS_ON)
 
     async def is_rejected(self) -> None:
         await self.has_email()

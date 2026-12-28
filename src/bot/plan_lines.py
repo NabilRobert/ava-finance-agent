@@ -23,6 +23,7 @@ from bot.language import Language
 class PlanLines:
     approved: str  # the code's message follows, on a line or in a message of its own
     rejected: str  # {reason}, the admin's own words
+    undone: str
     # A code's answer
     active: str  # {day}
     already_active: str  # {day}
@@ -65,6 +66,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "ke sini:",
         rejected="Bukti pembayaranmu belum bisa diterima: {reason}\n"
         "Kirim foto bukti yang baru ke sini. Untuk melihat statusnya, kirim “paket”.",
+        undone="Persetujuan pembayaranmu dibatalkan, dan hari paket dari pembayaran itu diambil "
+        "kembali. Kalau ini mengejutkanmu, kirim “lapor” untuk menulis ke kami.",
         active="Paket Pribadimu aktif sampai {day}. Terima kasih!",
         already_active="Paket Pribadimu sudah aktif sampai {day}. Kodenya tidak perlu dikirim "
         "lagi.",
@@ -115,6 +118,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         approved="Your payment is approved. To switch your plan on, send this message here:",
         rejected="Your proof of payment couldn't be accepted: {reason}\n"
         "Send a new photo of the proof here. To see where things are, send “plan”.",
+        undone="The approval of your payment was cancelled, and the plan days from that payment "
+        "were taken back. If that's a surprise, send “report” to write to us.",
         active="Your Pribadi plan is on until {day}. Thank you!",
         already_active="Your Pribadi plan is already on until {day}. No need to send the code "
         "again.",
@@ -166,6 +171,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "このメッセージをここに送ってください：",
         rejected="お支払いの証明を受け付けられませんでした：{reason}\n"
         "新しい証明の写真をここに送ってください。状況は「プラン」と送ると確認できます。",
+        undone="お支払いの承認が取り消され、そのお支払いの分のプランの日数がなくなりました。"
+        "お心当たりがない場合は「報告」と送ってお知らせください。",
         active="Pribadi プランが {day} まで有効になりました。ありがとうございます！",
         already_active="Pribadi プランはすでに {day} まで有効です。"
         "コードをもう一度送る必要はありません。",

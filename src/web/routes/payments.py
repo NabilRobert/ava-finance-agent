@@ -7,8 +7,8 @@ POST /api/admin/payments/{request_id}/reject              Tolak, with the reason
 POST /api/admin/payments/{request_id}/undo                Batalkan
 POST /api/admin/payments/{request_id}/returned            Dikembalikan: only a note
 
-Ava does the work and the checks (src/ava/api/payments_admin.py). After Setujui or Tolak the
-web tells a Telegram person at once, in their language, to open the Paket page
+Ava does the work and the checks (src/ava/api/payments_admin.py). After Setujui, Tolak or
+Batalkan the web tells a Telegram person at once, in their language, to open the Paket page
 (bot/telegram_plan_lines.py), as Freeze does. Ava names nobody when there is nothing new to
 tell, so a second Setujui tells no one twice. Someone on WhatsApp hears it with their next
 reply. The code is the person's own (bugs 170, 176) and never goes to Telegram (D140): the
@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 from ava.agreement.chat_notice import language_of
 from ava.api.payments_models import PaymentFilters
 from ava_client.payments import DecisionJson
-from bot.telegram_plan_lines import approved_text, rejected_text
+from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.business import admin_headers
 from web.routes.plan import with_ava_cache_control
 from web.routes.receipts import PASSED_HEADERS as FILE_HEADERS
@@ -53,12 +53,14 @@ def _admin_path(request_id: uuid.UUID, rest: str) -> str:
 
 
 def told_text(action: Action, decided: DecisionJson) -> str | None:
-    """What the person reads after this action; None when it tells them nothing. Only
-    Setujui and Tolak tell, whoever Ava names: a second guard, as Ava names nobody else."""
+    """What the person reads after this action; None for Dikembalikan, which is only a note:
+    a second guard, as Ava names nobody then."""
     request, language = decided["request"], language_of(decided["language"])
     if action == "approve":
         return approved_text(language, request["starts_by"], request["active_until"])
-    return rejected_text(language) if action == "reject" else None
+    if action == "reject":
+        return rejected_text(language)
+    return undone_text(language) if action == "undo" else None
 
 
 def without_code(decided: DecisionJson) -> DecisionJson:

@@ -34,10 +34,7 @@ async def with_what_is_owed(
     midnight would get yesterday's numbers above the welcome (bug 155). It comes, unsent,
     with their next message."""
     summary = [] if is_in_setup else await _first_summary(context, person, voice)
-    # Each notice goes to one place: with Telegram, the bot told them at once (D118).
-    is_told_there = person["has_telegram"]
-    user_id = str(person["user_id"])
-    owed = None if is_told_there else await due_notices.owed_notices(context, user_id, voice)
+    owed = await due_notices.owed_notices(context, str(person["user_id"]), voice)
     if owed is None:
         return Reply(summary + answered)
     notices = due_notices.without_repeats(owed.lines, answered)
