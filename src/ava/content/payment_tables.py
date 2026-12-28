@@ -26,12 +26,12 @@ from sqlalchemy import (
 )
 
 from ava.database.schema import metadata, stored_values
+from ava.parsing.plan_words import CODE_DIGITS
 from ava.payments.vocabulary import OPEN_STATES, RequestState
 from ava.plans.catalog import PlanName
 
 MAX_MONTHS = 12  # what one transfer may pay for
 MAX_REJECT_REASON_CHARS = 200  # a sentence the person reads; as the admin's freeze reason
-CODE_DIGITS = 5
 KEYED_HASH_LENGTH = 64  # hex of an HMAC-SHA-256, as in account_tables.py
 
 payment_requests = Table(

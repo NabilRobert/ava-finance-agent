@@ -15,9 +15,10 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.payment_tables import CODE_DIGITS, payment_requests
+from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
+from ava.parsing.plan_words import CODE_DIGITS
 from ava.payments.periods import place_period, take_back_period
 from ava.payments.requests import (
     PlanRequest,
