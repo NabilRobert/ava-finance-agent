@@ -1,7 +1,7 @@
 // Checks a username as it's typed (D144), shared by the username screen, Akun and Paket:
 // after a pause in typing, and only the answer for what the box holds now is kept, so a
-// slow answer for "cit" never overwrites the one for "citra". A failed check (the web's
-// limit, Ava away) shows nothing: the save checks again anyway.
+// slow answer for "cit" never overwrites the one for "citra". Too many checks says so; a
+// failed check (Ava away) shows nothing, as the save checks again anyway.
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { CHECK_PAUSE_MS, checkUsername, type CheckedName } from './usernames'
 

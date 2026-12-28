@@ -21,6 +21,7 @@ const isFine = computed(() => props.checked?.outcome === 'free' || props.checked
 const problem = computed(() => {
   const checked = props.checked
   if (checked?.outcome === 'taken') return t('username.taken')
+  if (checked?.outcome === 'too_many') return t('username.tooMany')
   if (checked?.outcome === 'invalid' && checked.problem) return t(`username.problems.${checked.problem}`, limits)
   return ''
 })

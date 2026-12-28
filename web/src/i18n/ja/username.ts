@@ -11,6 +11,7 @@ export default {
     free: '使えます',
     own: 'あなたのユーザー名です',
     taken: '使われています。', // the link after it offers a free one
+    tooMany: '試行が多すぎます。少し待ってから、もう一度お試しください。', // the web's 30 a minute were used (bug 186)
     useSuggestion: '{suggestion} を使う',
     problems: {
       too_short: '短すぎます：{min}文字以上にしてください。',

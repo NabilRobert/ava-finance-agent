@@ -11,6 +11,7 @@ export default {
     free: 'Available',
     own: 'This is yours',
     taken: 'Taken.', // the link after it offers a free one
+    tooMany: 'Too many tries. Wait a moment, then try again.', // the web's 30 a minute were used (bug 186)
     useSuggestion: 'Use {suggestion}',
     problems: {
       too_short: 'Too short: at least {min} characters.',

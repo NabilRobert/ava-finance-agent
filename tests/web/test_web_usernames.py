@@ -1,5 +1,6 @@
 """The username through the web back end (D144): /api/me asks for one after the agreement,
-a save goes to Ava with the page's CSRF token, and checks are limited per person."""
+a save goes to Ava with the page's CSRF token, and checks and saves share one limit per
+person."""
 
 import uuid
 from collections.abc import AsyncGenerator
@@ -47,9 +48,26 @@ async def test_nobody_signed_out_can_check_a_name(web: Web) -> None:
 
 async def test_checks_past_the_limit_wait(web: Web, monkeypatch: pytest.MonkeyPatch) -> None:
     await web.sign_in(PERSON_ID)
-    monkeypatch.setattr(usernames, "_check_limit", usernames.RateLimitItemPerMinute(2))
+    monkeypatch.setattr(usernames, "_try_limit", usernames.RateLimitItemPerMinute(2))
     statuses = [
         (await web.browser.get("/api/username/check", params={"name": "citra"})).status_code
         for _ in range(3)
     ]
-    assert statuses == [200, 200, usernames.TOO_MANY_CHECKS]
+    assert statuses == [200, 200, usernames.TOO_MANY_TRIES]
+
+
+async def test_saves_share_the_checks_limit_so_they_list_no_names(
+    web: Web, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await web.sign_in(PERSON_ID)
+    monkeypatch.setattr(usernames, "_try_limit", usernames.RateLimitItemPerMinute(2))
+    await web.browser.get("/api/username/check", params={"name": "citra"})
+    statuses = [
+        (
+            await web.browser.post(
+                "/api/username", json={"username": "citra"}, headers=web.change_headers()
+            )
+        ).status_code
+        for _ in range(2)
+    ]
+    assert statuses == [200, usernames.TOO_MANY_TRIES]

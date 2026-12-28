@@ -3,12 +3,12 @@
 // comes filled with a free suggestion, so one tap does it. The only way past is saving;
 // the way out is signing out. It never shuts anyone out: if the suggestion can't load or
 // Ava doesn't answer the save, `unavailable` lets them in for this page load, and they're
-// asked again next visit.
+// asked again next visit. Too many tries isn't that: the box says so and keeps the name.
 import { ArrowRight } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
 import { signOut } from '@/lib/session'
 import { useUsernameCheck } from '@/lib/useUsernameCheck'
-import { loadUsername, saveUsername, type CheckedName, type SavedName } from '@/lib/usernames'
+import { loadUsername, refusalOf, saveUsername, type CheckedName } from '@/lib/usernames'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import UsernameField from '@/components/ui/UsernameField.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
@@ -33,13 +33,6 @@ onMounted(async () => {
     emit('unavailable')
   }
 })
-
-function refusalOf(saved: SavedName): CheckedName | null {
-  if (saved.outcome === 'taken' || saved.outcome === 'invalid') {
-    return { outcome: saved.outcome, problem: saved.problem, suggestion: saved.suggestion }
-  }
-  return null // set, same, already set, or a change limit: they have a username
-}
 
 async function save(): Promise<void> {
   isSaving.value = true

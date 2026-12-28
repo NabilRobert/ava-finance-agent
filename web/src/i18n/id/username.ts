@@ -11,6 +11,7 @@ export default {
     free: 'Tersedia',
     own: 'Ini username-mu',
     taken: 'Sudah dipakai.', // the link after it offers a free one
+    tooMany: 'Terlalu sering dicoba. Tunggu sebentar, lalu coba lagi.', // the web's 30 a minute were used (bug 186)
     useSuggestion: 'Pakai {suggestion}',
     problems: {
       too_short: 'Terlalu pendek: paling sedikit {min} karakter.',

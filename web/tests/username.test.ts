@@ -165,6 +165,28 @@ describe('the username screen', () => {
     expect(app.find('[data-test=username]').exists()).toBe(false)
   })
 
+  it('too many tries on a save says so and keeps the typed name on the screen', async () => {
+    saving(async () => {
+      throw new api.ApiError(429, 'too_many_tries')
+    })
+    const app = await openApp()
+    await typed(app, 'citra7')
+    await app.get('[data-test=username]').trigger('submit')
+    await flushPromises()
+    expect(app.find('[data-test=username]').exists()).toBe(true)
+    expect(app.get('[data-test=username-field]').text()).toContain('Too many tries.')
+    expect((app.get('[data-test=username-input]').element as HTMLInputElement).value).toBe('citra7')
+  })
+
+  it('too many checks says so instead of saying nothing', async () => {
+    checkAnswer = async () => {
+      throw new api.ApiError(429, 'too_many_tries')
+    }
+    const app = await openApp()
+    await typed(app, 'citra7')
+    expect(app.get('[data-test=username-field]').text()).toContain('Too many tries.')
+  })
+
   it('has a way out: signing out', async () => {
     const app = await openApp()
     await app.get('[data-test=username-sign-out]').trigger('click')
