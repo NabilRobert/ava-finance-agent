@@ -15,6 +15,7 @@ from ava_client.plan_reminders import (
     TelegramPlanReminderResponse,
 )
 from bot.ending_lines import ENDING_LINES, ending_text, kept_language
+from bot.tell_terms import SECONDS_BETWEEN_SENDS
 
 from ..support.telegram_errors import chat_not_found, too_many_requests
 
@@ -97,22 +98,47 @@ class FailingFirstChat:
         self.sent.append(chat_id)
 
 
+class Telegram:
+    """Telegram, taking every message."""
+
+    def __init__(self) -> None:
+        self.sent: list[int] = []
+
+    async def send_message(self, chat_id: int, _text: str) -> None:
+        self.sent.append(chat_id)
+
+
 @pytest.fixture(autouse=True)
 def fake_yosan(monkeypatch: pytest.MonkeyPatch) -> None:
     TOLD.clear()
     monkeypatch.setattr(ending_reminders, "PlanReminders", FakeYosan)
 
 
+WAITS: list[float] = []  # the pauses the round took between sends
+
+
+async def _no_wait(seconds: float) -> None:
+    WAITS.append(seconds)
+
+
 async def test_a_chat_gone_for_good_is_marked_told_and_the_next_person_still_hears() -> None:
     telegram = FailingFirstChat(chat_not_found(FIRST_CHAT))
     # The fakes stand in for aiogram's Bot and the AvaClient, which the loop only calls.
-    delivered = await ending_reminders.send_ending_reminders(telegram, object())  # type: ignore[arg-type]
+    delivered = await ending_reminders.send_ending_reminders(telegram, object(), _no_wait)  # type: ignore[arg-type]
     assert (delivered, telegram.sent) == (1, [SECOND_CHAT])
     assert TOLD == [due["user_id"] for due in FakeYosan.due]
 
 
-async def test_a_busy_telegram_leaves_the_reminder_for_the_next_round() -> None:
+async def test_telegram_saying_slow_down_stops_the_round_and_leaves_the_rest_owed() -> None:
     telegram = FailingFirstChat(too_many_requests(FIRST_CHAT))
     # As above: fakes for the Bot and the client.
-    await ending_reminders.send_ending_reminders(telegram, object())  # type: ignore[arg-type]
-    assert (telegram.sent, TOLD) == ([SECOND_CHAT], [FakeYosan.due[1]["user_id"]])
+    await ending_reminders.send_ending_reminders(telegram, object(), _no_wait)  # type: ignore[arg-type]
+    assert (telegram.sent, TOLD) == ([], [])
+
+
+async def test_a_bulk_round_waits_between_sends_as_tell_terms_does() -> None:
+    WAITS.clear()
+    telegram = Telegram()
+    # As above: fakes for the Bot and the client.
+    await ending_reminders.send_ending_reminders(telegram, object(), _no_wait)  # type: ignore[arg-type]
+    assert (telegram.sent, WAITS) == ([FIRST_CHAT, SECOND_CHAT], [SECONDS_BETWEEN_SENDS])

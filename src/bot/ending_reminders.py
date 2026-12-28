@@ -6,7 +6,10 @@ sends each in the person's kept language, and tells Yosan it went. Each is sent 
 so one person's failure never holds up the rest:
 - Telegram can't reach the person for good (they blocked the bot): marked told too, so the
   bot doesn't try them again every round;
-- Telegram is busy for now: left untold for the next round, on the same day only.
+- Telegram is busy or says to slow down: the round stops there, and the rest stay owed for
+  the next round, on the same day only.
+When the free month ends every earlier user is owed one at 08:00, so a round can be a bulk
+send: it waits tell-terms' SECONDS_BETWEEN_SENDS between messages, as that run does.
 """
 
 import asyncio
@@ -21,16 +24,21 @@ from ava_client.plan_reminders import PlanReminders
 from bot.delivery import Delivery, deliver
 from bot.ending_lines import ending_text, kept_language
 from bot.plan_messages import WEB_COMMAND
+from bot.tell_terms import SECONDS_BETWEEN_SENDS
 
 CHECK_EVERY_SECONDS: Final = 600
 log: Final = logging.getLogger(__name__)
 
 
-async def send_ending_reminders(bot: Bot, client: AvaClient) -> int:
-    """A message for each reminder owed; how many reached Telegram."""
+async def send_ending_reminders(
+    bot: Bot, client: AvaClient, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
+) -> int:
+    """A message for each reminder owed, until Telegram says to wait; how many reached it."""
     reminders = PlanReminders(client)
     delivered = 0
-    for due in await reminders.due_on_telegram():
+    for number, due in enumerate(await reminders.due_on_telegram()):
+        if number:
+            await sleep(SECONDS_BETWEEN_SENDS)
         reminder = due["reminder"]
         language = kept_language(due["language"])
         text = ending_text(
@@ -38,7 +46,7 @@ async def send_ending_reminders(bot: Bot, client: AvaClient) -> int:
         )
         outcome = await deliver(bot.send_message(due["telegram_user_id"], text), "a plan reminder")
         if outcome == Delivery.LATER:
-            continue
+            break
         if outcome == Delivery.SENT:
             delivered += 1
         await reminders.told(due["user_id"], reminder)
@@ -51,7 +59,7 @@ async def run_ending_reminders(
     """Forever; a failed round is logged and the next one tries again."""
     while True:
         try:
-            await send_ending_reminders(bot, client)
+            await send_ending_reminders(bot, client, sleep)
         except Exception:
             log.exception("sending the plan reminders failed; trying again later")
         await sleep(CHECK_EVERY_SECONDS)
