@@ -96,7 +96,9 @@ question it asks, in three languages.
 - **WhatsApp:** each quick question is a `Word` (`whatsapp/words.py`), with its spellings
   in `ava/parsing/typed_words.py`. `whatsapp/answers.py: quick_question` turns the word into
   its question. Those spellings are in `NEVER_A_NAME`, so a bare amount's wait never takes
-  "sisa" as the amount's name.
+  "sisa" as the amount's name. A final "?" still reads as the word ("Bulan ini?",
+  `whatsapp/words.py: _quick_question`, bug 160); no other word keeps it, as "?" alone is
+  help and "simpan?" asks rather than saves.
 - **Web:** the chips in `web/src/pages/AskPage.vue` take their labels and questions from
   `ask.suggestions` and `ask.quickQuestions` in `web/src/i18n/*/pages.ts`.
   `tests/repo/test_quick_questions_match_web.py` keeps the web's questions equal to the

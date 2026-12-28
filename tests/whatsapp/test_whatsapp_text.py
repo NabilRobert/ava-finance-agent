@@ -42,6 +42,33 @@ def test_hapus_is_not_cancel_so_it_never_sounds_like_deleting_data() -> None:
     assert read_word("hapus") is None
 
 
+@pytest.mark.parametrize(
+    ("asked", "word"),
+    [
+        ("Bulan ini?", "bulan ini"),
+        ("Bulan ini？", "bulan ini"),
+        ("sisa?", "sisa"),
+        ("per kategori ?", "per kategori"),
+        ("this month??", "this month"),
+        ("カテゴリ別？", "カテゴリ別"),
+    ],
+)
+def test_a_quick_question_keeps_its_word_with_a_question_mark(asked: str, word: str) -> None:
+    """Bug 160: "Bulan ini?" went to the model instead of the quick question."""
+    assert read_word(asked) == read_word(word) is not None
+
+
+@pytest.mark.parametrize("text", ["ya?", "batal?", "simpan?", "web?", "makan?", "??"])
+def test_no_other_word_acts_with_a_question_mark(text: str) -> None:
+    """ "batal?" asks, it doesn't cancel; "makan?" is still read as any message."""
+    assert read_word(text) is None
+
+
+def test_a_question_mark_alone_is_still_the_help_word() -> None:
+    typed = read_word("?")
+    assert typed is not None and typed.word is Word.HELP
+
+
 def test_the_connect_word_carries_its_code_even_with_spaces() -> None:
     typed = read_word("hubungkan 482 913")
     assert typed is not None

@@ -28,6 +28,7 @@ from ava.parsing.typed_words import (
     CANCEL_WORDS,
     HELP_WORDS,
     LEFT_WORDS,
+    QUESTION_MARKS,
     THIS_MONTH_WORDS,
     normal_word,
 )
@@ -125,6 +126,9 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     Word.BY_CATEGORY: BY_CATEGORY_WORDS,
 }
 SHEET_WORDS: Final = frozenset({Word.SHEET, Word.SHEET_UPDATE, Word.SHEET_OFF})
+# The quick questions are questions, so they are still themselves with a "?" ("Bulan ini?",
+# bug 160). No other word is: "?" alone is help, and "simpan?" asks rather than saves.
+QUICK_QUESTION_WORDS: Final = frozenset({Word.THIS_MONTH, Word.LEFT, Word.BY_CATEGORY})
 # Any message starting with "/" is a command: one no word names is read as help, so "/foo",
 # "/summary" alone, "/" or "/ new" never reach Ask (bug hunts 113, 115). Telegram's group
 # form names the bot after an "@" ("/new@yosan_bot"); that name is dropped before reading.
@@ -185,7 +189,7 @@ def read_word(text: str | None) -> Typed | None:
         code = rest.replace(" ", "")
         is_digits = code.isascii() and code.isdecimal()
         return Typed(Word.CONNECT, found[1], code) if is_digits else None
-    found = _find(normal)
+    found = _find(normal) or _quick_question(normal)
     if found is not None:
         return Typed(*found, names_language=not _is_shared(found[0], normal))
     if normal.startswith(COMMAND_START):
@@ -200,6 +204,14 @@ def read_open_word(text: str | None, is_assets_open: bool) -> Typed | None:
     if typed is None or is_assets_open or typed.word not in SHEET_WORDS:
         return typed
     return typed if normal_word(text or "").startswith(COMMAND_START) else None
+
+
+def _quick_question(normal: str) -> tuple[Word, Language] | None:
+    """A quick question's word with its final question marks; None for anything else."""
+    found = _find(normal.rstrip(QUESTION_MARKS).strip())
+    if found is None or found[0] not in QUICK_QUESTION_WORDS:
+        return None
+    return found
 
 
 def _command(normal: str) -> Typed:
