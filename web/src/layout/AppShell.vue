@@ -28,6 +28,7 @@ import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/l
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, openWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
 import PageBell from '@/components/bell/PageBell.vue'
+import { useTitleRow } from '@/lib/titleRow'
 import BottomNav from './BottomNav.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
@@ -131,6 +132,8 @@ const title = computed(() => {
   if (name === 'entries' && businessName.value) return t('nav.businessEntries')
   return t(TITLE_KEYS[name] ?? String(route.meta.label ?? 'nav.home'))
 })
+// On a phone, a title too long to sit beside the buttons takes a row of its own under them.
+const { isOwnRow: isTitleOnItsOwnRow } = useTitleRow(title)
 </script>
 
 <template>
@@ -139,24 +142,42 @@ const title = computed(() => {
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
+        ref="titleRow"
         class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-page-side pt-5 max-md:flex-wrap md:items-end md:gap-4 md:px-12 md:pt-10"
-        :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
+        :class="[
+          PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : '',
+          { 'justify-end': isTitleOnItsOwnRow },
+        ]"
+        :data-title-row="isTitleOnItsOwnRow ? 'own' : 'beside'"
       >
         <RouterLink
           v-if="isUnderMore"
           to="/more"
           class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink no-underline shadow-[0_2px_8px_rgb(0_0_0/0.08)] md:hidden"
+          :class="{ 'me-auto': isTitleOnItsOwnRow }"
           :aria-label="$t('shell.backToMore')"
           data-test="back-to-more"
         >
           <ArrowLeft class="size-5" aria-hidden="true" />
         </RouterLink>
         <!-- The title keeps a label's room on a phone; with larger text the pill and the flag
-             wrap under it instead of squeezing it to nothing. -->
-        <div class="flex min-w-label flex-1 flex-col md:min-w-0 md:gap-1">
+             wrap under it instead of squeezing it to nothing. When the whole title doesn't fit
+             beside the buttons, it goes last, on a row of its own (lib/titleRow.ts). -->
+        <div
+          data-title-box
+          class="flex min-w-label flex-1 flex-col md:min-w-0 md:gap-1"
+          :class="{ 'order-last basis-full': isTitleOnItsOwnRow }"
+        >
           <span v-if="kicker" class="kicker max-md:hidden">{{ $t(kicker) }}</span>
           <span v-else class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
-          <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
+          <!-- Beside the buttons it is cut short if need be; on its own row it wraps instead. -->
+          <h1
+            ref="pageTitle"
+            class="m-0 text-[28px] leading-tight md:text-[34px]"
+            :class="isTitleOnItsOwnRow ? 'text-balance' : 'max-md:truncate'"
+          >
+            {{ title }}
+          </h1>
         </div>
         <ScopeSwitch v-if="showsScope" look="header" class="min-w-0 md:hidden" />
         <div :id="PAGE_ACTIONS" class="flex shrink-0 items-center gap-2 empty:hidden" />

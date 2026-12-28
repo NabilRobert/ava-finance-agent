@@ -10,7 +10,7 @@ const app: typeof appId = {
     insights: '分析',
     assets: '資産',
     plan: 'プラン',
-    sheet: 'Googleスプレッドシート',
+    sheet: 'Google スプレッドシート', // Google's own spelling; the space lets a phone title wrap there
     businesses: '事業',
     admin: '管理',
     activity: 'Yosan の稼働状況',
