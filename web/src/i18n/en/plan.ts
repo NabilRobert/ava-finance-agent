@@ -70,7 +70,7 @@ export default {
       transfer: 'Transfer {amount} to the account below.',
       proof: 'Upload a photo of the receipt here, or send it to Yosan on WhatsApp.',
       check: 'Yosan checks your payment within 1-2 working days.',
-      code: 'You get a code here and in the chat. Send it to Yosan to start Pribadi.',
+      code: 'Once approved, start Pribadi here, or send its code to Yosan on WhatsApp.',
     },
     payTo: {
       title: 'Transfer to',
@@ -123,7 +123,7 @@ export default {
       openWhatsApp: 'Open WhatsApp',
       activate: 'Start now',
       activating: 'Starting…',
-      startsBy: 'If you don’t send it, Pribadi starts by itself on {date}.',
+      startsBy: 'Otherwise, Pribadi starts by itself on {date}.',
       carriesOn: 'Your Pribadi carries on by itself until {date}. You don’t need to send the code to keep it.',
     },
     activated: 'Pribadi is on until {date}.',

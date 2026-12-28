@@ -67,7 +67,7 @@ export default {
       transfer: '下の口座に {amount} を振り込んでください。',
       proof: '振込の控えの写真をここでアップロードするか、WhatsApp で Yosan に送ってください。',
       check: 'Yosan が 1〜2 営業日以内に支払いを確認します。',
-      code: 'コードがこことチャットに届きます。Yosan に送ると Pribadi が始まります。',
+      code: '承認されたら、ここで Pribadi を始めるか、コードを WhatsApp で Yosan に送ってください。',
     },
     payTo: {
       title: '振込先',
@@ -120,7 +120,7 @@ export default {
       openWhatsApp: 'WhatsApp を開く',
       activate: '今すぐ始める',
       activating: '開始中…',
-      startsBy: '送らなくても、Pribadi は {date} に自動で始まります。',
+      startsBy: '押さなくても、Pribadi は {date} に自動で始まります。',
       carriesOn: 'Pribadi は {date} まで自動で続きます。続けるためにコードを送る必要はありません。',
     },
     activated: 'Pribadi は {date} まで有効です。',

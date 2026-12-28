@@ -69,7 +69,7 @@ export default {
       transfer: 'Transfer {amount} ke rekening di bawah.',
       proof: 'Unggah foto bukti bayar di sini, atau kirim ke Yosan di WhatsApp.',
       check: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja.',
-      code: 'Kamu dapat kode di sini dan di chat. Kirim ke Yosan untuk mengaktifkan Pribadi.',
+      code: 'Setelah disetujui, aktifkan Pribadi di sini, atau kirim kodenya ke Yosan di WhatsApp.',
     },
     payTo: {
       title: 'Transfer ke',
@@ -122,7 +122,7 @@ export default {
       openWhatsApp: 'Buka WhatsApp',
       activate: 'Aktifkan sekarang',
       activating: 'Mengaktifkan…',
-      startsBy: 'Kalau tidak dikirim, Pribadi aktif sendiri pada {date}.',
+      startsBy: 'Kalau tidak, Pribadi aktif sendiri pada {date}.',
       carriesOn: 'Pribadi-mu berlanjut sendiri sampai {date}. Kodenya tidak perlu dikirim untuk tetap memakainya.',
     },
     activated: 'Pribadi aktif sampai {date}.',
