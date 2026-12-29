@@ -31,6 +31,8 @@ ID_WHERE: Final = (
     "duitku larinya ke mana", "habis buat apa aja", "pengeluaran buat apa aja",
     "borosnya di mana", "aku boros di mana aja", "borosnya dimana", "aku boros dmn",
     "gila pengeluaranku banyak banget", "duh duitku cepet abis",
+    # "Buat apa" with a word that the money is gone (bug 222).
+    "uangku habis buat apa", "duit abis untuk apa", "habis buat apa",
 )  # fmt: skip
 ID_YES_NO: Final = ("lebih boros ga", "aku boros ga sih", "lebih boros gak", "aku lebih boros ga")
 EN_WHY: Final = ("why am i", "how come i am", "why")
@@ -46,6 +48,7 @@ EN_ENDINGS: Final = ("", "?", " this month", " this month?")
 TURNED: Final = (
     "kenapa kopi naik", "kenapa makan naik", "kenapa aku boros bulan lalu",
     "habis ke mana bulan lalu", "habis ke mana minggu ini", "kenapa aku boros tanpa kopi",
+    "buat apa", "buat apa bulan ini", "uangku buat apa", "uangku habis buat apa bulan lalu",
     "kenapa aku boros di grab", "kenapa aku ga boros", "kenapa", "habis berapa",
     "kenapa pemasukan naik", "kenapa gaji naik", "why is coffee up", "where did coffee go",
     "berapa kopi bulan ini", "boros ga kopi",

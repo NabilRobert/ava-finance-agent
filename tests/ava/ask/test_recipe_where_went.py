@@ -228,3 +228,13 @@ async def test_why_last_month_rose_is_not_answered_about_this_month(databases: D
     answered = await ask(databases, user_id, "kenapa pengeluaran naik bulan lalu")
 
     assert answered.model_calls != []  # it asks about last month, not this one
+
+
+async def test_money_gone_on_what_is_compared_with_last_month(databases: Databases) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+
+    answered = await ask(databases, user_id, "uangku habis buat apa bulan ini")
+
+    assert answered.model_calls == []
+    assert "Rp180.000 lebih banyak." in answered.text  # not this month's biggest entries alone
+    assert "Kategori yang paling naik:" in answered.text

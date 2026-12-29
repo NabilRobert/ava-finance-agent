@@ -16,3 +16,8 @@ buat apa aja
 buat apa saja
 untuk apa aja
 untuk apa saja
+# "Buat apa" saja menanyakan hal lain; hanya bersama kata bahwa uangnya habis (bug 222).
+habis buat apa
+abis buat apa
+habis untuk apa
+abis untuk apa
