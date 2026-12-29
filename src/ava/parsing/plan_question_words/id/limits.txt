@@ -66,6 +66,66 @@ sisa kuota
 sisa tanya
 sisa jatah
 pertanyaan tersisa
+batas pribadi
+batas usaha
+batas gratis
+batas foto pribadi
+batas foto usaha
+batas foto gratis
+batas struk pribadi
+batas struk usaha
+batas struk gratis
+batas tanya pribadi
+batas tanya usaha
+batas tanya gratis
+batas pertanyaan pribadi
+batas pertanyaan usaha
+batas pertanyaan gratis
+jatah pribadi
+jatah usaha
+jatah gratis
+jatah foto pribadi
+jatah foto usaha
+jatah foto gratis
+jatah struk pribadi
+jatah struk usaha
+jatah struk gratis
+jatah tanya pribadi
+jatah tanya usaha
+jatah tanya gratis
+jatah pertanyaan pribadi
+jatah pertanyaan usaha
+jatah pertanyaan gratis
+limit pribadi
+limit usaha
+limit gratis
+limit foto pribadi
+limit foto usaha
+limit foto gratis
+limit struk pribadi
+limit struk usaha
+limit struk gratis
+limit tanya pribadi
+limit tanya usaha
+limit tanya gratis
+limit pertanyaan pribadi
+limit pertanyaan usaha
+limit pertanyaan gratis
+kuota pribadi
+kuota usaha
+kuota gratis
+kuota foto pribadi
+kuota foto usaha
+kuota foto gratis
+kuota struk pribadi
+kuota struk usaha
+kuota struk gratis
+kuota tanya pribadi
+kuota tanya usaha
+kuota tanya gratis
+kuota pertanyaan pribadi
+kuota pertanyaan usaha
+kuota pertanyaan gratis
 [why_limited]
 kuota tanya habis
 jatah tanya habis

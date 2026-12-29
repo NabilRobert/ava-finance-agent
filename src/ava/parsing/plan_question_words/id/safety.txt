@@ -54,6 +54,31 @@ benar yosan
 minta otp
 minta pin
 minta password
++transfer ke sini
++transfer kesini
++tf ke sini
++tf kesini
++trf ke sini
++bayar ke sini
++bayar kesini
++kirim ke sini
++transfer ke rekening ini
++tf ke rekening ini
++bayar ke rekening ini
++rekening ini
++rekening ini asli
+aman transfer ke sini
+aman tf ke sini
+aman bayar ke sini
+aman transfer
+aman tf
+aman bayar
+aman gak transfer
+aman ga transfer
+aman ga tf
+aman ga bayar
+aman nggak bayar
+aman kah transfer
 [money_request]
 ada yang minta transfer
 ada yang minta uang

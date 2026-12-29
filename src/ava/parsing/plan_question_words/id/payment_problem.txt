@@ -43,6 +43,20 @@ salah ketik nominal
 +kelebihan nominal
 +nominal lebih
 +nominal kurang
+salah transfer kelebihan
+salah tf kelebihan
+transfer kelebihan
+tf kelebihan
+kelebihan tf
+transfernya kelebihan
+tf nya kelebihan
+salah transfer kurang
+salah tf kurang
+transfer kebanyakan
+tf kebanyakan
+kebanyakan transfer
+bayarnya kurang
+bayarnya kelebihan
 [no_sign_up]
 bayar tanpa daftar
 transfer tanpa daftar

@@ -18,6 +18,7 @@ from typing import Final
 
 from ava.ask import plain_words
 from ava.ask.plain_tokens import Token, normalized, tokens_of
+from ava.parsing.amount import clean_text, find_amounts
 from ava.parsing.plan_question_lexicon import (
     CLEAR_NAMES,
     PLAN_LEXICON,
@@ -40,6 +41,10 @@ __all__ = [
 
 # A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
 TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
+# The topics whose questions may hold an amount ("salah transfer kelebihan 20rb gmn"). Such a
+# message is asked, never an entry (drafts.py: _entry_unless_question asks this reader first).
+# Not money back: "refund 50rb" is an entry.
+TAKES_AN_AMOUNT: Final = frozenset({PlanTopic.PAYMENT_PROBLEM})
 MONTHS_IN_A_YEAR: Final = 12
 # R21 (D147): at most two answers to one message; more is the menu, not a wall of text.
 MOST_ANSWERS: Final = 2
@@ -79,10 +84,10 @@ def read_plan_message(text: str) -> PlanMessage | None:
     is unknown, or a number in it is an amount rather than a length."""
     tokens = tokens_of(text, PLAN_LEXICON)
     if tokens is None:
-        return MENU if _names_the_plan_clearly(text) else None
+        return _read_with_an_unknown_word(text)
     split = _without_lengths(tokens)
-    if not tokens or split is None:
-        return None
+    if split is None:
+        return _read_beside_an_amount(text)
     lengths, rest = split
     questions = _questions(rest)
     if questions is None or len(lengths) > 1:
@@ -93,6 +98,37 @@ def read_plan_message(text: str) -> PlanMessage | None:
         return None
     asked = questions.questions[0]
     return PlanMessage((PlanQuestion(asked.topic, lengths[0], asked.details),))
+
+
+def _read_with_an_unknown_word(text: str) -> PlanMessage | None:
+    """A payment question beside its amount, else the menu when the plan is named beyond
+    doubt, else None: the message is not the plan's."""
+    beside_an_amount = _read_beside_an_amount(text)
+    if beside_an_amount is not None:
+        return beside_an_amount
+    return MENU if _names_the_plan_clearly(text) else None
+
+
+def _read_beside_an_amount(text: str) -> PlanMessage | None:
+    """The question once its amounts are taken out, when every topic it asks takes an
+    amount; None otherwise ("kelebihan bayar parkir 5rb" stays an entry)."""
+    cleaned = clean_text(text)
+    amounts = find_amounts(cleaned)
+    if not amounts:
+        return None
+    rest = cleaned
+    for amount in reversed(amounts):
+        rest = rest[: amount.start] + " " + rest[amount.end :]
+    tokens = tokens_of(rest, PLAN_LEXICON)
+    split = None if not tokens else _without_lengths(tokens)
+    if split is None or split[0]:
+        return None
+    questions = _questions(split[1])
+    if questions is None or questions.is_menu:
+        return None
+    if any(question.topic not in TAKES_AN_AMOUNT for question in questions.questions):
+        return None
+    return questions
 
 
 def read_plan_question(text: str) -> PlanQuestion | None:
@@ -181,10 +217,14 @@ def _length_alone(token: Token) -> int | None:
 def _questions(tokens: list[Token]) -> PlanMessage | None:
     """The topics asked. A question beats an action ("cara bayar perpanjang paket" asks how
     to pay). An action needs a plan word beside it unless it stands alone among fillers
-    ("perpanjang dong"), and a "no" turns it away ("gak mau upgrade"), never into the act."""
+    ("perpanjang dong"), and a "no" turns it away ("gak mau upgrade"), never into the act.
+    A phrase that is a plan question on its own vouches for the others: in "bayarnya bisa
+    pake gopay ga", "bisa pake gopay" makes "bayarnya" the plan's."""
     phrases = [meaning_of(token) for token in tokens if token.role == "plan_topic"]
-    has_plan_word = any(token.role == "plan_word" for token in tokens) or any(
-        phrase.names_the_plan for phrase in phrases
+    has_plan_word = (
+        any(token.role == "plan_word" for token in tokens)
+        or any(phrase.names_the_plan for phrase in phrases)
+        or any(_stands_on_its_own(phrase) for phrase in phrases)
     )
     stands_alone = sum(token.role not in FILLER_ROLES for token in tokens) == 1
     if any(phrase.needs_plan_word for phrase in phrases) and not has_plan_word:
@@ -197,6 +237,12 @@ def _questions(tokens: list[Token]) -> PlanMessage | None:
     if not phrases:
         return MENU if has_plan_word else None
     return _grouped(asked or phrases)
+
+
+def _stands_on_its_own(phrase: PlanPhrase) -> bool:
+    """A question that needs no plan word. Actions never vouch: "gak mau upgrade" is turned
+    away, not a plan message."""
+    return not (phrase.is_action or phrase.needs_plan_word or phrase.needs_company)
 
 
 def _grouped(phrases: list[PlanPhrase]) -> PlanMessage:

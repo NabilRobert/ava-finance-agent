@@ -90,6 +90,39 @@ share akun
 bagi akun
 +berdua
 +bertiga
+satu akun bisa dipake berdua
+satu akun bisa dipakai berdua
+satu akun dipake berdua
+satu akun dipakai berdua
+satu akun berdua
+satu akun buat berdua
+satu akun untuk berdua
+satu akun bisa berdua
+satu akun dua orang
+satu akun bareng
+satu akun bersama
+satu akun dipake bareng
+satu akun dipakai bersama
+satu akun buat keluarga
+satu akun sekeluarga
+satu akun bisa dipake bareng
+akun dipake berdua
+akun dipakai berdua
+akun berdua
+akun bareng
+pake berdua
++sama istri
++sama suami
++sama pacar
++sama keluarga
++sama ortu
++sama adik
++sama kakak
++sama teman
++sama temen
++bareng istri
++bareng suami
++bareng keluarga
 [payer_sees]
 yang bayarin bisa lihat
 yang bayarin bisa liat

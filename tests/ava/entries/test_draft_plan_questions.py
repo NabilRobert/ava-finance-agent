@@ -1,6 +1,7 @@
 """A plan question holding a length is no entry (D147): "extend my plan 3 months" was a draft
 of 3. The draft endpoint is the one every chat calls first, so each chat asks it instead,
-and its plan reader answers. A plan word with a price is still an entry."""
+and its plan reader answers. So is a wrong-amount question, though it holds an amount. A
+plan word with a price is still an entry, and so is a look-alike ("kelebihan bayar parkir")."""
 
 import uuid
 
@@ -16,8 +17,15 @@ PLAN_QUESTIONS_WITH_A_LENGTH = (
     "perpanjang paket 3 bulan",
     "harga paket 6 bulan",
     "6ヶ月プランを延長",
+    "salah transfer kelebihan 20rb gmn",
 )
-ENTRIES_WITH_A_PLAN_WORD = ("langganan pribadi 40rb", "bayar paket 120000", "perpanjang stnk 250rb")
+ENTRIES_WITH_A_PLAN_WORD = (
+    "langganan pribadi 40rb",
+    "bayar paket 120000",
+    "perpanjang stnk 250rb",
+    "kelebihan bayar parkir 5rb",
+    "transfer ke istri 200rb",
+)
 
 
 async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> EntryDraftJson:

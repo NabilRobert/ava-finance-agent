@@ -52,6 +52,21 @@ apa yg terjadi
 +catatan tersimpan
 +data masih ada
 +catatan masih ada
+ga diperpanjang
+gak diperpanjang
+gk diperpanjang
+nggak diperpanjang
+ngga diperpanjang
+enggak diperpanjang
+engga diperpanjang
+tidak diperpanjang
+tdk diperpanjang
+ga diperpanjangin
+gak diperpanjangin
++datanya aman
++datanya masih ada
++catatanku hilang
++riwayat hilang
 [auto_renew]
 +potong saldo
 potong saldo otomatis

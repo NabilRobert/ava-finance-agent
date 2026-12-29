@@ -24,6 +24,13 @@ what happens if
 +entries deleted
 +data kept
 +will i lose
+if i don't renew
+if i dont renew
+if i do not renew
+without renewing
+if i stop paying
++data lost
++data gone
 [auto_renew]
 auto renew
 auto-renew

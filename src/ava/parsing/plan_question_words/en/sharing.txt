@@ -56,6 +56,17 @@ multiple users
 +multiple people
 +two people
 use it together
+two people one account
+one account for two
+one account two people
+share one account
+share an account
+use one account together
+one account together
++with my wife
++with my husband
++with my partner
++with my family
 [payer_sees]
 can they see my records
 can they see my data

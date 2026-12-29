@@ -24,6 +24,10 @@ sent the wrong amount
 +transferred too little
 +not enough
 +paid too much
+transferred too much
+sent too much
+i overpaid
+sent too little
 [no_sign_up]
 i paid without signing up
 i paid before signing up
