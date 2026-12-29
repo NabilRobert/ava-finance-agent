@@ -1,0 +1,8 @@
+# Kata bahwa pengeluaran naik, tanpa periode pembanding: "kenapa aku boros". Hanya
+# recipes/reading_where.py yang membacanya. Jawabannya menyebut ke mana uangnya, tidak pernah
+# menyebut orangnya boros. Bagi pembaca lain ini pengubah, jadi AI yang menjawab.
+boros
+boros banget
+borosnya
+membengkak
+bengkak

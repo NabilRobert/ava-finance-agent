@@ -27,6 +27,10 @@ COMPARE_LINK: Final = "compare_link"  # "lebih dari": compares right before a pe
 COMPARE_FROM: Final = "compare_from"  # "from": joins a comparing word before it, nothing alone
 COMPARE_BETWEEN: Final = "compare_between"  # "antara": before a period, beside a comparing word
 COMPARE_SPENDING: Final = "compare_spending"  # "lebih boros": compares, and means spending
+# Changers that recipes/reading_where.py reads: "kenapa aku boros", "habis ke mana".
+WHY: Final = "why"
+WHERE_WENT: Final = "where_went"
+SPENT_MORE: Final = "spent_more"
 ROLE_FILES: Final[dict[str, Token]] = {
     "asks_last": Token("asks_last"),
     "asks_when": Token("asks_when"),
@@ -41,6 +45,9 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "compare_from": Token("changer", COMPARE_FROM),
     "compare_between": Token("changer", COMPARE_BETWEEN),
     "compare_spending": Token("changer", COMPARE_SPENDING),
+    "why": Token("changer", WHY),
+    "where_went": Token("changer", WHERE_WENT),
+    "spent_more": Token("changer", SPENT_MORE),
     # Changers too, but recipes/reading_ratio.py reads them: a share, its "dari", an average
     # and its unit.
     "share": Token("changer", "share"),

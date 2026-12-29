@@ -1,0 +1,12 @@
+# Words that spending rose, with no period to compare: "why am i spending so much". Only
+# recipes/reading_where.py reads them; the answer says where the money went, never judges.
+# To every other reader they change the meaning, so the AI answers.
+spending so much
+spend so much
+spent so much
+spending too much
+spend too much
+spent too much
+overspending
+overspend
+overspent

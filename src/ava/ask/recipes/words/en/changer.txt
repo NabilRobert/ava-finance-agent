@@ -11,8 +11,6 @@ over
 under
 above
 below
-why
-how come
 if
 should
 can

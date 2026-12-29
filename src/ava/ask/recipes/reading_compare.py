@@ -126,7 +126,7 @@ def _cut_to(period: Period, days: int) -> Period:
     return Period(period.first, min(period.first + timedelta(days=days - 1), period.last))
 
 
-def _same_days(
+def same_days(
     first: Period, second: Period, today: date, unit: Unit
 ) -> tuple[Period, Period, bool] | None:
     """Both periods, for months the earlier cut to a running one's days; None if they
@@ -173,7 +173,7 @@ def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     second = period_of_tokens(second_tokens, asked.today)
     if reading is None or reading.period is None or second is None:
         return ()
-    periods = _same_days(reading.period, second, asked.today, unit)
+    periods = same_days(reading.period, second, asked.today, unit)
     if periods is None:
         return ()
     first, other, is_same_days = periods

@@ -1,0 +1,9 @@
+# "Where did my money go": only recipes/reading_where.py reads it; to every other reader it
+# changes the meaning, so the AI answers. "Where did my money go" is D125's (plain_words.py),
+# answered by category there. Never "what did i spend on": that starts a total too ("what
+# did i spend on coffee this week").
+where did the money go
+where does my money go
+where is my money going
+where did it all go
+where did it go

@@ -1,0 +1,5 @@
+# "Why". Only recipes/reading_where.py reads it, beside a word that spending rose ("why am i
+# spending so much"): the answer says where the money went, never why. Anywhere else, and to
+# every other reader, it changes the meaning, so the AI answers.
+why
+how come

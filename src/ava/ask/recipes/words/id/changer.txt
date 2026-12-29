@@ -20,9 +20,6 @@ di bawah
 dibawah
 # Comparing two periods: compare.txt, read by recipes/reading_compare.py.
 # Why, how, if, should, can
-kenapa
-mengapa
-knp
 bagaimana
 kalau
 kalo

@@ -12,6 +12,8 @@ code is sure. ask/routes.py: answer_by_code calls it after D125's plain answer.
    second look (second_look.py), once: small talk left out, a slip read as the one word it
    is near, and read again. It answers only if it finds entries, and says how it read a
    word. Still nothing: the AI.
+   "Kenapa aku boros?", "habis ke mana?" (reading_where.py) are answered apart, by
+   where_went.py: this month against the same days last month, by category.
 4. What was found is noted as the entries tool notes it (citations, figures, the count),
    and the answer is written (replies.py), its table filled with real citations.
 Not sure at any step: None, and the question goes on to the AI, as today.
@@ -36,10 +38,12 @@ from ava.ask.recipes.ratios import averages, shares
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
 from ava.ask.recipes.reading_ratio import read_ratio
+from ava.ask.recipes.reading_where import is_where_went
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
 from ava.ask.recipes.second_look import SecondLook, own_words, second_look
+from ava.ask.recipes.where_went import WhereWent, find_where_went, write_where_went
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
 from ava.entries.custom_categories import custom_names
@@ -193,6 +197,10 @@ async def answer_by_recipe(
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
         asked = await _asked(connection, deps, bool(earlier))
+        if is_where_went(question, asked):
+            with deps.recorder.step(StepKind.FIND_ENTRIES):
+                where = await find_where_went(connection, deps.owner, asked.today)
+            return None if where is None else ByRecipe(_where_went_answer(deps, where), False)
         with deps.recorder.step(StepKind.FIND_ENTRIES):
             chosen, look = await _chosen_by_looking(
                 connection, deps.owner, (question, asked), earlier
@@ -228,6 +236,16 @@ async def _chosen_by_looking(
     if look is None or not readings:
         return None, None
     return await choose(connection, owner, readings), look
+
+
+def _where_went_answer(deps: AskDeps, where: WhereWent) -> str:
+    """Where this month's money went (where_went.py), its figures noted for the tie check."""
+    assert deps.today is not None  # answer_by_recipe returns before this without it
+    for found in (where.now.found, where.before.found, *where.entries):
+        _note(deps, found)
+    deps.totals_seen.update(where.stated_differences())
+    deps.entries_covered = where.now.found.entry_count + where.before.found.entry_count
+    return write_where_went(where, deps.language, deps.today)
 
 
 def _found_nothing(chosen: Chosen) -> bool:

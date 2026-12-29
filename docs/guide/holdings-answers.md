@@ -171,6 +171,20 @@ alone after the comparing word ("kopi naik dari bulan lalu"): the other is this 
 a period before this one implies it. Anywhere else those words stay changers, and the AI
 answers.
 
+**Where the money went** (`recipes/reading_where.py`, `recipes/where_went.py`). "Kenapa aku
+boros?", "habis ke mana?" and "lebih boros ga?" are read by word roles: a where-went phrase
+(`words/*/where_went.txt`), or a word that spending rose (`spent_more.txt`,
+`compare_spending.txt`, or "naik" beside "kenapa" or a spending word), with "kenapa"
+(`why.txt`) or a yes/no tail around it. Any other word must say nothing more (a filler,
+"uang", "pengeluaran", "bulan ini"); a name, a category, another period or a changer goes to
+the AI. `recipes/where_went.py: find_where_went` then compares this month up to today with
+the same days last month, and `_shown` picks, per currency, the categories that rose most,
+each with its two biggest entries in that currency. The answer gives the figures and ends
+"Ini menunjukkan ke mana uangnya, bukan kenapa."; it never says why, and never says "boros".
+With nothing noted on those days last month it shows the biggest categories and says there
+is nothing to compare with. Nothing spent this month: the AI answers. `recipes/answer.py:
+_where_went_answer` notes every figure, and the differences it states, for the tie check.
+
 **Shares and averages** (`recipes/reading_ratio.py`, `recipes/ratios.py`). "Berapa persen
 transport bulan ini" divides one total (a name or a category) by the side's whole total
 over the same period; "rata2 pengeluaran per hari bulan ini" divides a total by the
@@ -213,6 +227,9 @@ read.
 - **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
   with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
   `ava/ask/rolling_periods.py`, which both readers send to the AI.
+- **Teach a way to ask where the money went** ("duitku kemana"): `words/*/where_went.txt`;
+  a word that spending rose: `spent_more.txt`. Their words live in
+  `recipes/where_went_lines.py`.
 - **Teach small talk the second look leaves out** ("numpang tanya"):
   `words/*/small_talk.txt`. Never a word that changes the meaning; a test checks it.
 - **Teach a share or average word** ("persentase", "rerata", "per pekan"):
