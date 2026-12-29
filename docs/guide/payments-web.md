@@ -39,21 +39,23 @@ flowchart LR
    proof opens in a new tab. A PDF downloads. Both come through `GET /api/admin/payments/{id}/proofs/{proof_id}`
    with a receipt's safe headers, so neither can run anything.
 4. **The actions.** `web/src/lib/payments.ts: actionsFor` offers only what the state allows,
-   and `PaymentActions.vue` asks before each one (`ConfirmBox`):
+   and `PaymentActions.vue` asks before each one (`ConfirmBox`), naming the amount, the person
+   and the length. Batal or Escape sends nothing.
    - **Setujui** (waiting for the transfer, proof sent, or rejected): "Uangnya sudah masuk?"
-     with who, how much, the months and the new last day (Ava's `ends_on_if_approved`; for
-     someone on Gratis it's "paling lambat", as sending the code sooner ends sooner), and a
-     warning when no proof was sent;
+     with the new last day (Ava's `ends_on_if_approved`; for someone on Gratis it's "paling
+     lambat", as sending the code sooner ends sooner), and a warning when no proof was sent;
    - **Tolak** (proof sent): with the reason the person reads, at most 200 characters;
    - **Batalkan** (approved or active): takes the approval back;
-   - **Dikembalikan** (once): only a note that money was sent back.
-5. **Telling the person.** After Setujui, Tolak or Batalkan, `src/web/routes/payments.py:
-   _decided` tells a Telegram person in their language what happened and to open the Paket
-   page (`bot/telegram_plan_lines.py`), never the code or the reason (D140). Ava names nobody
-   when there's nothing new, so a second Setujui tells no one twice. With a WhatsApp
-   connected they also hear it with their next reply there, and the bell shows it (D141). The
-   answer the page gets has the code blanked (`without_code`, bug 176): only the person sees
-   it.
+   - **Dikembalikan** (once, after money may have come): money was sent back (D146). The box
+     says the person will be told. It leaves the plan on, so while the plan is on the box also
+     says to press Batalkan if all of the money went back.
+5. **Telling the person.** After each action, `src/web/routes/payments.py: _decided` tells a
+   Telegram person in their language what happened (`bot/telegram_plan_lines.py`), never the
+   code or the reason (D140). A return says the day it was sent
+   (`bot/plan_lines.py: returned_text`). Ava names nobody when there's nothing new, so a
+   second Setujui tells no one twice. With a WhatsApp connected they also hear it with their
+   next reply there, and the bell shows it (D141). The answer the page gets has the code
+   blanked (`without_code`, bug 176): only the person sees it.
 6. **After an action.** While one is sending, every button waits, so nothing is pressed twice;
    Ava does each action once anyway. The list loads again, so a request that moved to another
    list leaves this one, and the menu's count is asked for again. If the request changed meanwhile (Ava's `wrong_state`), the page says
@@ -68,10 +70,9 @@ details are set only on the server; no page can change them.
 ## Income
 
 Above the bank details, Pemasukan (`IncomeCard.vue`, D143) shows this month's sum and how
-many payments made it, what was sent back on its own line ("Dikembalikan", under the month
-it was approved in), the earlier months under it, and "Unduh CSV". The months come from
-`GET /api/admin/payments/income` already summed by Ava: by the day of the approval in WIB,
-without undone or returned payments. `web/src/lib/income.ts: splitIncome` only picks this
+many payments made it, the earlier months under it, and "Unduh CSV". The months come from
+`GET /api/admin/payments/income` already summed by Ava: by the day of the approval in WIB. Only
+Batalkan takes a payment out (D146). `web/src/lib/income.ts: splitIncome` only picks this
 month out, as Rp0 when nothing came in yet. The CSV (`/api/admin/payments/income.csv`) has
 one line per payment, a returned one with the day it went back. Both are admin only and keep
 Ava's no-store, as the file holds names. Each decision reads the income again. A failed load

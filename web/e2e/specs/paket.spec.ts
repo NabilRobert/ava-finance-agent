@@ -3,7 +3,8 @@
 // and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
 // money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
 // Their payment history opens their proof; the plan that now runs is extended after a check,
-// and the admin's Semua filters find it.
+// and the admin's Semua filters find it. Money sent back leaves the income as it was, and the
+// person's bell says so (D146).
 // Each page keeps a way back to More on a phone.
 import type { Page } from '@playwright/test'
 import { test, expect, type Yosan } from '../support/fixtures'
@@ -109,6 +110,20 @@ async function filterPembayaran(page: Page, yosan: Yosan, payerName: string): Pr
   await expect(paid).toBeVisible()
 }
 
+// Dikembalikan asks first, naming the payer, and this month's income keeps the payment.
+async function sendMoneyBack(page: Page, payerName: string): Promise<void> {
+  const income = page.getByTestId('income-this-month')
+  const before = await income.innerText()
+  const paid = page.getByTestId('payment-active').filter({ hasText: payerName })
+  await paid.getByTestId('payment-returned').click()
+  await expect(paid.getByTestId('confirm-who')).toContainText(payerName)
+  await expect(paid.getByTestId('returned-keeps-plan')).toBeVisible()
+  await paid.getByTestId('confirm').click()
+  await expect(page.getByText(say('payments.done.returned'))).toBeVisible()
+  await expect(paid.getByTestId('payment-returned')).toHaveCount(0) // once
+  await expect(income).toHaveText(before, { useInnerText: true })
+}
+
 test('a person pays for Pribadi on the web and the admin approves it', async ({ page, yosan }) => {
   const payer = { ...yosan.newPerson(), name: 'Pembayar' }
   await yosan.emailAccount(payer, PASSWORD)
@@ -128,6 +143,15 @@ test('a person pays for Pribadi on the web and the admin approves it', async ({ 
   await openOwnProof(page)
   await extendByThreeMonths(page)
   await filterPembayaran(page, yosan, payer.name)
+  await sendMoneyBack(page, payer.name)
+
+  await signOutFromSidebar(page)
+  await signInByPassword(page, payer.email)
+  await page.locator('[data-test=bell]:visible').click()
+  await expect(page.getByTestId('bell-notice').first()).toContainText(say('bell.kinds.payment_returned.title'))
+  await page.getByTestId('bell-close').click()
+  await page.goto('/plan')
+  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active')) // still on
 })
 
 test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, yosan }) => {

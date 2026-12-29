@@ -4,7 +4,7 @@ D144).
 On Telegram the bot tells people at once. Yosan never writes first on WhatsApp (W1), so Ava
 keeps what it would have said, and the person's next message brings it, in the bot's own
 words. Someone with Telegram was told there, so Ava gives them only the decision on a plan's
-payment, which every channel tells (D141).
+payment and money sent back, which every channel tells (D141, D146).
 
 Reading them marks nothing. Once every message of the reply was sent, the webhook calls
 `mark_told`, which opens their "bukan saya" and tells Ava (bug 139). A reply that can't be
@@ -23,6 +23,7 @@ from bot.ending_lines import ending_text
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
 from bot.plan_chat import plan_notice
+from bot.plan_lines import returned_text
 from bot.report_lines import reply_notice, report_lines_in
 from bot.sheet_cards import lost_text
 from bot.username_chat import question_text
@@ -63,6 +64,10 @@ async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> Owed
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
     plan = [] if due["plan"] is None else plan_notice(due["plan"], voice.language)
+    plan += [
+        returned_text(voice.language, each["months"], each["returned_on"])
+        for each in due["returned_payments"]
+    ]
     plan += _ending(due, voice)
     urgent = _freeze_lines(due, voice) + plan + _deletion_reminder(due, voice)
     urgent += _announcements(due)

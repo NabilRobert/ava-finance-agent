@@ -2,19 +2,21 @@
 the admin lists and decides payments; the list keeps Ava's no-store, as it holds the bank
 details; a proof opens with a receipt's safe headers; and the list works while plans are
 off, so the bank details can be checked before launch. The account is part P's made-up
-sample. After Setujui, Tolak or Batalkan the payer hears it on Telegram once, with no code
-or reason."""
+sample. After each action the payer hears it on Telegram once, with no code or reason."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
+from ava.payments.admin_filters import admins_day
 from ava.payments.setup import PaymentsSetup
 from ava.payments.vocabulary import RequestState
 from ava_client.payments import DecisionJson, PlanRequestJson
+from bot.plan_lines import returned_text
 from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.payments import told_text
 
@@ -244,18 +246,22 @@ async def test_tolak_tells_the_payer_on_telegram_to_see_why_on_the_web(
     assert payments.console.told == [(TELEGRAM_ID, rejected_text("id"))]
 
 
-async def test_batalkan_tells_the_payer_on_telegram_once_and_dikembalikan_never(
+async def test_batalkan_and_dikembalikan_each_tell_the_payer_on_telegram_once(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with desk(databases, tmp_path) as payments:
         await payments.decide("approve")
         payments.console.told.clear()
-        for action in ("undo", "undo", "returned"):
+        for action in ("undo", "undo", "returned", "returned"):
             await payments.decide(action)
-    assert payments.console.told == [(TELEGRAM_ID, undone_text("id"))]
+    today = admins_day(datetime.now(UTC)).isoformat()
+    assert payments.console.told == [
+        (TELEGRAM_ID, undone_text("id")),
+        (TELEGRAM_ID, returned_text("id", 3, today)),
+    ]
 
 
-def test_dikembalikan_has_no_words_for_the_payer_whoever_ava_names() -> None:
+def test_dikembalikan_is_told_with_the_day_in_jakarta_and_never_without_one() -> None:
     request: PlanRequestJson = {
         "request_id": "request-1",
         "plan": "pribadi",
@@ -274,7 +280,8 @@ def test_dikembalikan_has_no_words_for_the_payer_whoever_ava_names() -> None:
     }
     decided: DecisionJson = {"request": request, "telegram_user_id": TELEGRAM_ID, "language": "id"}
     assert told_text("returned", decided) is None
-    assert told_text("approve", decided) is not None
+    request["returned_at"] = "2027-02-01T18:00:00Z"
+    assert told_text("returned", decided) == returned_text("id", 1, "2027-02-02")
 
 
 @pytest.mark.parametrize("is_approved", [True, False])

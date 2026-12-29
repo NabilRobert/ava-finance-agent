@@ -1,4 +1,4 @@
-"""The admin's income (D143): approved payments per month, less the undone and the returned,
+"""The admin's income (D143): approved payments per month, less the undone,
 and the same payments as a CSV."""
 
 import csv
@@ -56,8 +56,8 @@ async def test_each_month_sums_what_was_approved_in_it(databases: Databases) -> 
     await approved(databases, await add_payer(databases), MARCH, months=3)
     await approved(databases, await add_payer(databases), APRIL)
     assert await _months(databases) == [
-        MonthIncome(date(2027, 4, 1), "IDR", 1, 40_000, 0, 0),
-        MonthIncome(date(2027, 3, 1), "IDR", 2, 160_000, 0, 0),
+        MonthIncome(date(2027, 4, 1), "IDR", 1, 40_000),
+        MonthIncome(date(2027, 3, 1), "IDR", 2, 160_000),
     ]
 
 
@@ -67,18 +67,34 @@ async def test_a_month_turns_at_midnight_in_jakarta(databases: Databases) -> Non
     assert [month.first_day.month for month in await _months(databases)] == [4, 3]
 
 
-async def test_only_money_that_stayed_counts(databases: Databases) -> None:
+async def test_only_an_undo_takes_an_approved_payment_out_of_the_income(
+    databases: Databases,
+) -> None:
     await signed_up(databases, await add_payer(databases), MARCH)
     await with_a_proof(databases, await add_payer(databases), MARCH)
     undone = await approved(databases, await add_payer(databases), MARCH)
     returned = await approved(databases, await add_payer(databases), MARCH)
+    returned_and_undone = await approved(databases, await add_payer(databases), MARCH)
     async with databases.app.begin() as connection:
         await undo(connection, undone.request_id, MARCH, STARTS_ON)
         await mark_returned(connection, returned.request_id, APRIL)
-    assert await _months(databases) == [MonthIncome(date(2027, 3, 1), "IDR", 0, 0, 1, 40_000)]
+        await mark_returned(connection, returned_and_undone.request_id, APRIL)
+        await undo(connection, returned_and_undone.request_id, APRIL, STARTS_ON)
+    assert await _months(databases) == [MonthIncome(date(2027, 3, 1), "IDR", 1, 40_000)]
     async with paying_ava(databases) as client:
         lines = await _file(client)
     assert [line["returned_on"] for line in lines] == ["2027-04-02"]
+
+
+async def test_a_kept_payment_with_an_extra_one_sent_back_stays_in_the_income(
+    databases: Databases,
+) -> None:
+    # Bug 189: transferred twice for one request, one transfer sent back, the plan kept.
+    request = await approved(databases, await add_payer(databases), MARCH)
+    async with databases.app.begin() as connection:
+        await mark_returned(connection, request.request_id, MARCH)
+    [month] = await _months(databases)
+    assert (month.payments, month.amount_minor) == (1, 40_000)
 
 
 async def test_the_file_has_one_line_per_payment(databases: Databases) -> None:

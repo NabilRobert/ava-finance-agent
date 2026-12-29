@@ -10,7 +10,7 @@ from ava.content.chat_tables import chat_messages
 from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.tables import entry_drafts, users
 from ava.payments.activation import activate
-from ava.payments.decisions import approve, reject, undo
+from ava.payments.decisions import approve, mark_returned, reject, undo
 from ava.payments.requests import PlanRequest, newest_request
 
 from ..conftest import Databases
@@ -57,6 +57,10 @@ class PayingPerson:
     async def is_on(self) -> None:
         """Paid, approved and switched on with the web's button."""
         await self.is_approved()
+        await self.switches_on()
+
+    async def switches_on(self) -> None:
+        """Presses Aktifkan on the web, once approved."""
         async with self.databases.app.begin() as connection:
             await activate(connection, self.payer.user_id, None, datetime.now(UTC), STARTS_ON)
 
@@ -70,6 +74,12 @@ class PayingPerson:
         request = await self.newest()
         async with self.databases.app.begin() as connection:
             await undo(connection, request.request_id, datetime.now(UTC), STARTS_ON)
+
+    async def is_returned(self, now: datetime) -> None:
+        """The admin sent money back for the newest request."""
+        request = await self.newest()
+        async with self.databases.app.begin() as connection:
+            await mark_returned(connection, request.request_id, now)
 
     async def is_rejected(self) -> None:
         await self.can_sign_up()

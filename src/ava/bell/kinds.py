@@ -23,6 +23,8 @@ class NoticeKind(StrEnum):
     PAYMENT_APPROVED = "payment_approved"
     PAYMENT_REJECTED = "payment_rejected"
     PAYMENT_UNDONE = "payment_undone"
+    # D146: {"request_id", "plan", "months", "returned_on"}, the day on the admin's calendar.
+    PAYMENT_RETURNED = "payment_returned"
     # D141, to the admin's own bell: {"request_id", "tag", "months", "amount_minor", "currency"}.
     PROOF_WAITING = "proof_waiting"
     # D137, plan reminders (sign-up session): {"plan", "ends_on"}.

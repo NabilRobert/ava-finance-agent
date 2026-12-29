@@ -22,6 +22,7 @@ flowchart LR
    every channel they have (D141): Telegram at once, the web's bell, and WhatsApp with their
    next reply, because Yosan never writes there first (`payments/notices.py` keeps it,
    `whatsapp/due_notices.py` says it). A code or a new proof before that reply clears it.
+   Money sent back is told the same way (D146), and nothing but telling it clears that.
 3. **Code.** The message to send back, "PAKET 48213", stands on its own, so it is easy to
    copy. Below it stands from when until when the plan runs without the code, so nobody
    thinks a renewal needs it.

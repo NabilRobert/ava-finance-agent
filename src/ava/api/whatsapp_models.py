@@ -172,6 +172,13 @@ class PlanNoticeResponse(BaseModel):
     starts_by: date | None  # when it starts without the code; None unless approved
 
 
+class ReturnedPaymentResponse(BaseModel):
+    """Money the admin sent back (D146)."""
+
+    months: int  # of the payment it was for
+    returned_on: date
+
+
 class ToldNotices(BaseModel):
     """What one reply told, as it was read, so marking it touches nothing that came after
     (bug 139). Sent back by the service once every message of the reply went."""
@@ -187,6 +194,7 @@ class ToldNotices(BaseModel):
     lost_sheet_at: datetime | None = None  # the lost sheet told of (D120); None when none was
     terms_version: int | None = None  # the changed terms told of; None when none were
     plan_due_at: datetime | None = None  # the plan notice told of (D134); None when none was
+    returned_request_ids: list[uuid.UUID] = Field(default_factory=list[uuid.UUID])  # D146
     plan_reminder: PlanReminderJson | None = None  # the plan reminder told of (D138); None if none
     announcement_ids: list[uuid.UUID] = Field(default_factory=list[uuid.UUID])  # D142
     is_username_asked: bool = False  # the username question went (D144)
@@ -225,6 +233,10 @@ class WhatsAppNoticesResponse(BaseModel):
     # when no changed-terms notice is owed.
     terms_notice: str | None = None
     plan: PlanNoticeResponse | None = None  # None when nothing about a plan is owed (D134)
+    # Money sent back to them, oldest first (D146).
+    returned_payments: list[ReturnedPaymentResponse] = Field(
+        default_factory=list[ReturnedPaymentResponse]
+    )
     # Their plan is ending (D138); None when none is owed.
     plan_reminder: PlanReminderJson | None = None
     # The admin's big and maintenance announcements, oldest first (D142).

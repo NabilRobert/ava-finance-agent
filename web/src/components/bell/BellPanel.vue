@@ -4,7 +4,7 @@
 // first, then the release, then the person's own notices, each with its icon, its words and when it came, and a dot while
 // unread. A notice opens the page it's about; the release opens What's new. Escape, the scrim
 // and Tutup close it, and focus goes back to the bell.
-import { CalendarClock, CalendarX2, CircleCheck, CircleX, Receipt, Sparkles, Undo2 } from 'lucide-vue-next'
+import { Banknote, CalendarClock, CalendarX2, CircleCheck, CircleX, Receipt, Sparkles, Undo2 } from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -36,6 +36,7 @@ const ICONS: Record<NoticeKind, Component> = {
   payment_approved: CircleCheck,
   payment_rejected: CircleX,
   payment_undone: Undo2,
+  payment_returned: Banknote,
   proof_waiting: Receipt,
   plan_ends_soon: CalendarClock,
   plan_ends_today: CalendarClock,

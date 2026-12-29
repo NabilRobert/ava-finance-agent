@@ -3,9 +3,9 @@
 Each takes the person's turn first, so two screens at once do it once. Pressing the same
 button again changes nothing and names nobody to tell, so no one hears it twice.
 
-An approval, a rejection and an undo are told on every channel the person has (D141): the
-web back end sends Telegram's message, WhatsApp says it with their next reply
-(`whatsapp_notice_due_at`, read by notices.py), and the web's bell shows it.
+Each one is told on every channel the person has (D141, D146): the web back end sends
+Telegram's message, WhatsApp says it with their next reply (notices.py), and the web's bell
+shows it. A return has a WhatsApp mark of its own, so an undo followed by a return tells both.
 """
 
 import secrets
@@ -25,6 +25,7 @@ from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.plan_words import CODE_DIGITS
+from ava.payments.admin_filters import admins_day
 from ava.payments.periods import next_first_day, place_period, take_back_period
 from ava.payments.requests import (
     PlanRequest,
@@ -48,6 +49,8 @@ LOWEST_START: Final = 10 ** (CODE_DIGITS - 2)  # a code without its last digit
 CODES: Final = 9 * LOWEST_START * 9
 # Draws before giving up: with half of all codes used, 20 misses in a row are one in a million.
 CODE_DRAWS: Final = 20
+# Money can only go back once some may have come. Cancelled is here too: people pay, then cancel.
+RETURNABLE_STATES: Final = frozenset(RequestState) - {RequestState.WAITING_PAYMENT}
 
 
 class NoSuchPlanRequestError(LookupError):
@@ -107,15 +110,19 @@ async def undo(
 async def mark_returned(
     connection: AsyncConnection, request_id: uuid.UUID, now: datetime
 ) -> Decision:
-    """An extra payment was sent back. Only a note: the plan isn't touched."""
+    """Money was sent back, and the person is told. The plan and the income stay as they are:
+    after a payment made twice the plan is kept, and only an undo takes it back (D146)."""
     request = await _locked(connection, request_id, now)
-    if request.returned_at is None:
-        await connection.execute(
-            update(payment_requests)
-            .where(payment_requests.c.request_id == request.request_id)
-            .values(returned_at=now)
-        )
-    return await _nothing_new(connection, await reread(connection, request))
+    if request.returned_at is not None:
+        return await _nothing_new(connection, request)
+    _require(request, RETURNABLE_STATES)
+    owes_whatsapp = await has_whatsapp(connection, request.user_id)
+    await connection.execute(
+        update(payment_requests)
+        .where(payment_requests.c.request_id == request.request_id)
+        .values(returned_at=now, whatsapp_return_due_at=now if owes_whatsapp else None)
+    )
+    return await _something_new(connection, request, NoticeKind.PAYMENT_RETURNED)
 
 
 async def _locked(connection: AsyncConnection, request_id: uuid.UUID, now: datetime) -> PlanRequest:
@@ -200,12 +207,19 @@ async def _something_new(
         )
     ).one()
     changed = await reread(connection, request)
-    await add_notice(connection, request.user_id, kind, _bell_values(changed))
+    await add_notice(connection, request.user_id, kind, _bell_values(changed, kind))
     return Decision(changed, person.telegram_user_id, person.language)
 
 
-def _bell_values(request: PlanRequest) -> dict[str, NoticeValue]:
+def _bell_values(request: PlanRequest, kind: NoticeKind) -> dict[str, NoticeValue]:
     """What the bell's words need (bell/kinds.py); the code stays on the Paket page."""
+    if kind == NoticeKind.PAYMENT_RETURNED and request.returned_at is not None:
+        return {
+            "request_id": str(request.request_id),
+            "plan": request.plan,
+            "months": request.months,
+            "returned_on": _iso(admins_day(request.returned_at)),
+        }
     is_waiting_to_start = request.state == RequestState.APPROVED
     values: dict[str, NoticeValue] = {
         "request_id": str(request.request_id),

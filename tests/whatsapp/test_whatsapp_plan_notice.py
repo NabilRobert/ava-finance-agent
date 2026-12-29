@@ -8,7 +8,8 @@ import pytest
 from sqlalchemy import update
 
 from ava.content.tables import users
-from bot.plan_lines import PLAN_LINES, rejected_text
+from ava.payments.admin_filters import admins_day
+from bot.plan_lines import PLAN_LINES, rejected_text, returned_text
 from whatsapp.words import WORDS, Word
 
 from ..conftest import Databases
@@ -18,6 +19,8 @@ from ..support.whatsapp_talk import Talk, talk
 
 ID = PLAN_LINES["id"]
 HELP = WORDS[Word.HELP]["id"][0]
+SENT_BACK_AT = datetime(2027, 4, 1, 18, tzinfo=UTC)  # already 2 April in Jakarta
+SENT_BACK = returned_text("id", 1, "2027-04-02")
 
 
 @pytest.fixture
@@ -108,6 +111,66 @@ async def test_an_undo_is_told_and_how_to_write_to_us(databases: Databases, chat
     assert ID.undone in first
     assert "“lapor”" in ID.undone
     assert ID.undone not in second
+
+
+async def test_a_return_is_told_once_with_the_admins_day(databases: Databases, chat: Talk) -> None:
+    person, lid = await _whatsapp_only(databases)
+    await person.is_on()
+    await person.is_returned(SENT_BACK_AT)
+    first, second = await chat.say(lid, HELP), await chat.say(lid, HELP)
+    assert "2 April 2027" in SENT_BACK
+    assert first.count(SENT_BACK) == 1
+    assert SENT_BACK not in second
+
+
+@pytest.mark.parametrize("is_undone_first", [True, False])
+async def test_an_undo_and_a_return_before_their_next_reply_are_both_told(
+    databases: Databases, chat: Talk, is_undone_first: bool
+) -> None:
+    person, lid = await _whatsapp_only(databases)
+    await person.is_on()
+    if is_undone_first:
+        await person.is_undone()
+    await person.is_returned(SENT_BACK_AT)
+    if not is_undone_first:
+        await person.is_undone()
+    said = await chat.say(lid, HELP)
+    assert said.index(ID.undone) < said.index(SENT_BACK)
+
+
+async def test_a_return_is_still_told_after_they_switch_the_plan_on(
+    databases: Databases, chat: Talk
+) -> None:
+    person, lid = await _whatsapp_only(databases)
+    today = datetime.now(UTC)  # before the plan would begin by itself
+    await person.is_approved()
+    await person.is_returned(today)
+    await person.switches_on()
+    said = await chat.say(lid, HELP)
+    assert returned_text("id", 1, admins_day(today).isoformat()) in said
+    assert ID.approved not in said
+
+
+async def test_a_return_that_could_not_be_sent_stays_owed(databases: Databases, chat: Talk) -> None:
+    person, lid = await _whatsapp_only(databases)
+    await person.is_on()
+    await person.is_returned(SENT_BACK_AT)
+    chat.waha.is_down = True
+    await chat.say(lid, HELP)
+    chat.waha.is_down = False
+    assert SENT_BACK in await chat.say(lid, HELP)
+
+
+async def test_someone_with_telegram_is_told_of_a_return_here_too(
+    databases: Databases, chat: Talk
+) -> None:
+    user_id, lid = await connected_person(databases.app)
+    person = PayingPerson(databases, user_id)
+    await person.is_on()
+    await person.is_returned(SENT_BACK_AT)
+    first, second = await chat.say(lid, HELP), await chat.say(lid, HELP)
+    assert SENT_BACK in first
+    assert SENT_BACK not in second
 
 
 async def test_without_an_email_paket_says_to_add_one(databases: Databases, chat: Talk) -> None:

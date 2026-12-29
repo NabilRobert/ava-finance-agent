@@ -160,7 +160,8 @@ describe('the panel', () => {
   }
 
   it('words every kind there is, with no key left showing', () => {
-    panel(NOTICE_KINDS.map((kind) => notice(kind, { months: 3, ends_on: '2027-01-31', gratis_on: '2027-02-04' })))
+    const values = { months: 3, ends_on: '2027-01-31', gratis_on: '2027-02-04', returned_on: '2027-02-05' }
+    panel(NOTICE_KINDS.map((kind) => notice(kind, values)))
     const text = document.body.textContent ?? ''
     expect(document.querySelectorAll('[data-test=bell-notice]')).toHaveLength(NOTICE_KINDS.length)
     expect(text).not.toContain('bell.kinds')
@@ -190,6 +191,11 @@ describe('the panel', () => {
     panel([notice('payment_approved', { months: 12 }), notice('payment_approved', { months: 3 })])
     expect(document.body.textContent).toContain('Pribadi for 1 year is approved')
     expect(document.body.textContent).toContain('Pribadi for 3 months is approved')
+  })
+
+  it('says on which day money was sent back, and for which length', () => {
+    panel([notice('payment_returned', { months: 3, returned_on: '2027-04-02' })])
+    expect(document.body.textContent).toContain('Pribadi, 3 months, was sent back on 2 April 2027')
   })
 
   it("names the admin's payer by the Pembayaran rule", () => {

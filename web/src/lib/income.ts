@@ -1,8 +1,7 @@
 // The admin's income from the plans on Pembayaran (D143): each month's approved payments and
 // their sum, from Ava through /api/admin/payments/income, and the CSV to download. Ava counts
-// by the day of the approval on the admin's calendar (WIB), leaving out undone and returned
-// payments, and gives what was sent back on its own; this file only splits this month from the
-// earlier ones.
+// by the day of the approval on the admin's calendar (WIB), and only an undo takes a payment
+// out (D146); this file only splits this month from the earlier ones.
 import { computed, ref } from 'vue'
 import { getJson } from './api'
 import { currentMonth } from './month'
@@ -10,10 +9,8 @@ import { currentMonth } from './month'
 export interface MonthIncome {
   first_day: string // the month's first day, "2027-03-01"
   currency: string
-  payments: number // approved that month and kept: not undone, not sent back
+  payments: number // approved that month and not undone
   amount_minor: number
-  returned_payments: number // approved that month and sent back, in neither number above
-  returned_minor: number
 }
 
 export interface Income {

@@ -150,7 +150,7 @@ export default {
     frozen:
       'Your account is paused. You can look at your plan and cancel a sign-up, but you can’t sign up or send a receipt yet.',
     refund:
-      'Your plan is active until its end date. If you stop early, you can still use the remaining days, and they aren’t paid out. If you pay twice by mistake, the extra is sent back.',
+      'Your plan is active until its end date. If you stop early, you can still use the remaining days, and they aren’t paid out. If you pay twice by mistake, the extra is sent back. The money is sent within {days} working days of the operator agreeing and getting your account number, from you directly and not through Yosan.',
     home: 'Back to Home',
     refusals: {
       needs_email: 'Add an email first, then sign up again.',

@@ -149,7 +149,7 @@ export default {
     frozen:
       'Akunmu sedang dihentikan sementara. Kamu bisa melihat paketmu dan membatalkan pendaftaran, tapi belum bisa mendaftar atau mengirim bukti.',
     refund:
-      'Paketmu aktif sampai tanggal berakhir. Kalau berhenti lebih awal, sisa harinya tetap bisa dipakai dan tidak diuangkan. Kalau kamu tidak sengaja membayar dua kali, kelebihannya dikembalikan.',
+      'Paketmu aktif sampai tanggal berakhir. Kalau berhenti lebih awal, sisa harinya tetap bisa dipakai dan tidak diuangkan. Kalau kamu tidak sengaja membayar dua kali, kelebihannya dikembalikan. Uangnya dikirim paling lambat {days} hari kerja setelah pengelola setuju dan menerima nomor rekeningmu, langsung darimu dan bukan lewat Yosan.',
     home: 'Kembali ke Beranda',
     // Ava's refusals by name; any other gets the usual "Yosan menolak".
     refusals: {

@@ -28,10 +28,8 @@ class MonthIncomeResponse(BaseModel):
 
     first_day: date  # of the month, on the admin's calendar (WIB)
     currency: str
-    payments: int  # approved in that month, less the undone and the returned
+    payments: int  # approved in that month and not undone
     amount_minor: int  # whole rupiah
-    returned_payments: int  # approved in that month and sent back, in neither number above
-    returned_minor: int
 
 
 class IncomeResponse(BaseModel):

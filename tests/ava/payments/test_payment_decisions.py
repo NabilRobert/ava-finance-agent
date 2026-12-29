@@ -4,15 +4,17 @@ pressed, with the right person told and nothing private in the log."""
 import asyncio
 import logging
 import uuid
+from datetime import UTC, datetime
 
 import httpx
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import Column, func, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.payments import decisions
+from ava.payments.admin_filters import admins_day
 from ava.payments.vocabulary import RequestState
 
 from ...conftest import Databases
@@ -48,12 +50,14 @@ async def _periods(databases: Databases) -> int:
     return found or 0
 
 
-async def _owes_whatsapp(databases: Databases, payer: Payer) -> bool:
+async def _owes_whatsapp(
+    databases: Databases,
+    payer: Payer,
+    mark: Column[datetime] = payment_requests.c.whatsapp_notice_due_at,
+) -> bool:
     async with databases.owner.connect() as connection:
         due_at = await connection.scalar(
-            select(payment_requests.c.whatsapp_notice_due_at).where(
-                payment_requests.c.user_id == payer.user_id
-            )
+            select(mark).where(payment_requests.c.user_id == payer.user_id)
         )
     return due_at is not None
 
@@ -202,7 +206,7 @@ async def test_nothing_reopens_a_cancelled_request(databases: Databases, action:
     assert (response.status_code, response.json()["reason"]) == (409, "wrong_state")
 
 
-@pytest.mark.parametrize("action", ["reject", "undo"])
+@pytest.mark.parametrize("action", ["reject", "undo", "returned"])
 async def test_an_action_with_nothing_to_act_on_is_refused(
     databases: Databases, action: str
 ) -> None:
@@ -248,6 +252,26 @@ async def test_an_undo_is_told_once_as_the_other_decisions_are(databases: Databa
     assert await _owes_whatsapp(databases, payer)
 
 
+async def test_a_return_is_told_once_on_every_channel(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    await add_whatsapp(databases, payer.user_id)
+    await add_telegram(databases, payer.user_id, "Contoh Orang", CURRENT_VERSION)
+    async with paying_ava(databases) as client:
+        active = await bring_to(client, payer, RequestState.ACTIVE)
+        request_id = str(active["request_id"])
+        done = [(await decide(client, request_id, "returned")).json() for _ in range(2)]
+    assert [each["telegram_user_id"] is not None for each in done] == [True, False]
+    assert await _owes_whatsapp(databases, payer, payment_requests.c.whatsapp_return_due_at)
+
+
+async def test_a_return_with_no_whatsapp_leaves_nothing_owed_there(databases: Databases) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        active = await bring_to(client, payer, RequestState.ACTIVE)
+        await decide(client, str(active["request_id"]), "returned")
+    assert not await _owes_whatsapp(databases, payer, payment_requests.c.whatsapp_return_due_at)
+
+
 async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
     databases: Databases,
 ) -> None:
@@ -257,7 +281,7 @@ async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
         for _ in range(2):
             await decide(client, request_id, "reject", {"reason": REASON})
         approved = (await decide(client, request_id, "approve")).json()["request"]
-        for action in ("approve", "undo", "undo", "returned"):
+        for action in ("approve", "undo", "undo", "returned", "returned"):
             await decide(client, request_id, action)
         response = await client.get(f"/v1/people/{payer.user_id}/bell", headers=headers())
     notices = list(reversed(response.json()["notices"]))
@@ -274,6 +298,7 @@ async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
             },
         ),
         ("payment_undone", {**about, **no_days}),
+        ("payment_returned", {**about, "returned_on": admins_day(datetime.now(UTC)).isoformat()}),
     ]
     assert approved["code"] not in response.text
 

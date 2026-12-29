@@ -15,9 +15,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    # The suite takes about 16 minutes on a runner as of D109-D112 (about 4,350 tests);
-    # 25 leaves headroom. Running it in parallel (xdist) is a follow-up.
-    timeout-minutes: 25
+    # `make check` takes about 25 minutes on a runner as of D146 (about 6,700 tests); 45 leaves
+    # headroom. Running it in parallel (xdist) is a follow-up.
+    timeout-minutes: 45
     services:
       postgres:
         image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f

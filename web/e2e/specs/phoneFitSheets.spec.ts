@@ -43,6 +43,42 @@ async function standInForReceipt(page: Page): Promise<void> {
   )
 }
 
+// A plan that runs, from someone with the longest name, so Dikembalikan's check says all it can.
+async function standInForPayment(page: Page): Promise<void> {
+  const request = {
+    request_id: 'e2e-stand-in-payment',
+    plan: 'pribadi',
+    months: 12,
+    amount_minor: 480_000,
+    currency: 'IDR',
+    state: 'active',
+    created_at: '2027-01-09T08:00:00Z',
+    reject_reason: null,
+    code: null,
+    starts_by: '2027-01-12',
+    first_day: '2027-01-12',
+    active_until: '2028-01-11',
+    returned_at: null,
+    proofs_left: 0,
+  }
+  const item = {
+    request,
+    tag: '3f2a6c',
+    yosan_username: null,
+    display_name: LONG.name,
+    telegram_username: 'contoh_nama_yang_panjang_sekali',
+    channel: 'telegram',
+    plan_now: 'pribadi',
+    proofs: [],
+    ends_on_if_approved: null,
+    standing: 'active',
+  }
+  await page.route(
+    (url) => url.pathname === '/api/admin/payments',
+    (route) => route.fulfill({ json: { items: [item], next: null, pay_to: null } }),
+  )
+}
+
 async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path)
   await settle(page)
@@ -71,6 +107,10 @@ test.describe(`a phone at ${NARROW.width}×${NARROW.height}, text ${Math.round(L
 
     await openPage(page, '/assets')
     await fits('add a holding', () => visible(page, 'add-holding').click())
+
+    await standInForPayment(page)
+    await openPage(page, '/admin/payments')
+    await fits('Dikembalikan, confirm', () => page.getByTestId('payment-returned').click())
 
     await openPage(page, '/account')
     await fits('sign out everywhere, confirm', () => page.getByTestId('sign-out-all').click())

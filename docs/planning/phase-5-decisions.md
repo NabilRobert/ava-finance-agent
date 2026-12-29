@@ -5751,9 +5751,9 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 ## D141: a decision on a payment is told on every channel (settled 2026-12-28)
 
 **Decided.**
-- **Approved, rejected and undone reach every channel the person has:** Telegram at once,
-  WhatsApp with their next reply, also beside Telegram, and the web's bell. Any other notice
-  still goes to one place. Paying happens on WhatsApp or the web, so someone with both chats
+- **Approved, rejected and undone (and returned, D146) reach every channel the person has:**
+  Telegram at once, WhatsApp with their next reply, also beside Telegram, and the web's bell.
+  Any other notice still goes to one place. Paying happens on WhatsApp or the web, so someone with both chats
   needs the code on WhatsApp.
 - **An undo is told too.** Days the person paid for are gone, so the message says so and how
   to write to us ("lapor").
@@ -5808,8 +5808,8 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   WIB, and a CSV with one line per payment.
 - **An undone payment isn't income.** Its days were taken back, so it is in neither. If the
   money came anyway, the admin approves a new request for it.
-- **A returned payment leaves the sum of the month it was approved in,** also when it is sent
-  back later. The CSV keeps its line with the day it went back.
+- **A returned payment** still counts (D146, which replaced the first rule here). The CSV keeps
+  its line with the day it went back.
 - **No chat command,** and nothing of it in a log.
 - **A code that still works stays out of the CSV** (bug 183): its cell is empty while the
   payment is approved and not yet switched on, as the code is the person's own (bugs 170, 176).
@@ -5871,3 +5871,28 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Keeping the payment rows and emptying the person's: every query on people would then have to
   know about half-deleted ones.
 - Writing the record at the approval: an undo and a return would have to change two places.
+
+## D146: returned payments (migration 0084; settled 2026-12-29)
+
+**Decided.**
+- **Money is returned within 7 working days** of the operator agreeing to it and receiving the
+  account number. The person gives that number to the operator directly, never through Yosan.
+  Agreement v11 says so, and the Paket page in short. v11 wasn't published yet, so it changed
+  itself and there is no v12.
+- **Dikembalikan is told on every channel, once,** as the other decisions are (D141): the bell,
+  Telegram at once, WhatsApp with the next reply. It gives the day it was sent (WIB), and says
+  that it can take a while to show.
+- **On WhatsApp a return has a mark of its own** (`whatsapp_return_due_at`), as an undo and a
+  return can both wait for the same reply. Only telling it clears it.
+- **It is refused while a request waits for its transfer,** since nothing can have come yet and
+  the person would be told money is on its way.
+- **A payment is income while it is approved and not undone; only Batalkan removes it** (bug
+  189, replaces D143's rule). Someone who paid twice gets one transfer back and keeps the plan,
+  and the other transfer is still income. The same holds for the records of deleted accounts.
+- **Every button in Pembayaran asks first,** with the amount, the person and the length.
+  Dikembalikan also points to Batalkan while the plan is on.
+
+**Considered and rejected.**
+- One mark for both WhatsApp notices: whichever came last would hide the other.
+- Dikembalikan ending the plan too: after a payment made twice the plan stays.
+- Asking for the account number in Yosan: it would be one more private thing to keep.

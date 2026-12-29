@@ -229,7 +229,7 @@ async def test_income_stays_the_same_after_the_account_is_gone(
         await _delete(databases, payer, tmp_path)
     async with databases.app.connect() as connection:
         lines = await income_lines(connection)
-    assert income_by_month(lines) == [MonthIncome(date(2027, 3, 1), "IDR", 2, 80_000, 1, 40_000)]
+    assert income_by_month(lines) == [MonthIncome(date(2027, 3, 1), "IDR", 3, 120_000)]
     gone = [line for line in income_csv(lines).splitlines() if line.endswith(",2027-05-02")]
     assert len(gone) == 2
     assert all(f",,{USERNAME}" in line and ",Contoh Orang,,pribadi," in line for line in gone)

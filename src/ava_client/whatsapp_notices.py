@@ -51,6 +51,13 @@ class PlanNoticeJson(TypedDict):
     starts_by: str | None  # ISO date it starts without the code; None unless approved
 
 
+class ReturnedPaymentJson(TypedDict):
+    """Money the admin sent back (ReturnedPaymentResponse, D146)."""
+
+    months: int  # of the payment it was for
+    returned_on: str  # ISO date
+
+
 class ToldNoticesJson(TypedDict):
     """What one reply told, as Ava read it (ToldNotices): sent back once the reply went."""
 
@@ -64,6 +71,7 @@ class ToldNoticesJson(TypedDict):
     lost_sheet_at: str | None  # ISO time of the lost sheet told of; None when none was
     terms_version: int | None  # the changed terms told of; None when none were
     plan_due_at: str | None  # ISO time of the plan notice told of; None when none was
+    returned_request_ids: list[str]  # the payments whose return was told (D146)
     plan_reminder: PlanReminderJson | None  # the plan reminder told of (D138); None if none
     announcement_ids: list[str]  # the admin's announcements told of (D142)
     is_username_asked: bool  # the username question went (D144)
@@ -71,7 +79,7 @@ class ToldNoticesJson(TypedDict):
 
 class WhatsAppNoticesJson(TypedDict):
     """What a person is owed with their next reply (WhatsAppNoticesResponse); with Telegram
-    beside WhatsApp, only their plan's payment (D141).
+    beside WhatsApp, only their plan's payment (D141, D146).
     Nothing is marked told until `told` is sent back."""
 
     # The account was paused or unpaused since they last heard (D117); None when they know.
@@ -89,6 +97,7 @@ class WhatsAppNoticesJson(TypedDict):
     # The changed-terms message, whole and in their language (D106); None when none is owed.
     terms_notice: str | None
     plan: PlanNoticeJson | None  # None when nothing about a plan is owed (D134)
+    returned_payments: list[ReturnedPaymentJson]  # oldest first (D146)
     plan_reminder: PlanReminderJson | None  # their plan is ending (D138); None when none is owed
     announcements: list[ChatAnnouncementJson]  # the admin's, oldest first (D142)
     username: UsernameQuestionJson | None  # None when they're not asked (D144)
