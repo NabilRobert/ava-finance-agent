@@ -273,3 +273,33 @@ def test_the_lists_grown_for_d149_place_everyday_names(name: str, category: str)
 )
 def test_a_new_word_does_not_take_over_a_name_it_only_appears_in(name: str, category: str) -> None:
     assert starter_category(name) == category
+
+
+def _phrases_in(file: Path) -> int:
+    lines = file.read_text("utf-8").splitlines()
+    return sum(1 for line in lines if line.strip() and not line.startswith("#"))
+
+
+def test_indonesian_has_the_most_phrases_in_every_category() -> None:
+    # Most people using Yosan write Indonesian, so its lists are the largest.
+    for indonesian in sorted((WORDS_FOLDER / "id").glob("*.txt")):
+        for other in ("en", "ja"):
+            assert _phrases_in(indonesian) > _phrases_in(WORDS_FOLDER / other / indonesian.name)
+
+
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("bensin mtr", "Transport"),
+        ("mkn siang", "Makan"),
+        ("pulsa ortu", "Tagihan"),
+        ("kerak telor", "Makan"),  # was Belanja, from "telor"
+        ("tahu gimbal", "Makan"),  # was Belanja, from "tahu"
+        ("cek gula", "Kesehatan"),  # was Belanja, from "gula"
+        ("sim c", "Transport"),  # a driving licence, as "perpanjang sim"
+        ("pasar malam", "Hiburan"),  # a night fair, not the market
+        ("kondangan", "Lainnya"),
+    ],
+)
+def test_the_indonesian_lists_place_what_people_type(name: str, category: str) -> None:
+    assert starter_category(name) == category

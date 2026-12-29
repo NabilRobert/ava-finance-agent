@@ -97,3 +97,150 @@ gitar
 alat musik
 novel
 buku novel
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+fanmeeting
+lightstick
+album kpop
+photocard
+merchandise
+seaworld
+jungleland
+jatim park
+taman mini
+tmii
+ragunan
+bonbin
+kebun raya
+curug
+air terjun
+tiket candi
+borobudur
+prambanan
+inul vizta
+happy puppy
+karaokean
+fun station
+mabar
+top up mlbb
+mlbb
+weekly diamond
+starlight ml
+genesis crystal
+codm
+voucher google play
+kaset ps
+wayang
+pertunjukan
+teater
+stand up comedy
+tiket teater
+pameran
+tiket pameran
+healing
+jalan jalan
+tamasya
+darmawisata
+outbound
+arung jeram
+paralayang
+shuttlecock
+tiket liga
+gowes
+registrasi lari
+marathon
+pemancingan
+kolam pancing
+joran
+alat pancing
+waterboom
+tiket waterboom
+rumah hantu
+komedi putar
+pasar malam
+catur
+kartu remi
+uno
+layangan
+layang-layang
+kembang api
+petasan
+mercon
+joox
+koin tiktok
+clubbing
+petik strawberry
+petik buah
+agrowisata
+goa
+tiket goa
+spot foto
+sirkus
+tiket sirkus
+pertunjukan lumba-lumba
+akuarium
+hot wheels
+diecast
+tamiya
+tiket motogp
+mandalika
+ngegame
+trampolin
+flying fox
+gokart
+airsoft
+skating
+selancar
+kayak
+sewa kano
+sepeda air
+perahu bebek
+naik kuda
+berkuda
+panahan
+memanah
+taman bunga
+taman bermain
+galeri seni
+kelas melukis
+pottery
+beli diamond
+top up diamond
+beli skin
+ps plus
+stik ps
+joystick
+4dx
+tiket pertunjukan
+musikal
+tiket musikal
+orkestra
+pagelaran
+pentas seni
+pensi
+tiket pensi
+java jazz
+pestapora
+jazz gunung
+meet and greet
+jumpa fans
+fansign
+cosplay
+comifuro
+dangdutan
+organ tunggal
+layar tancap
+kereta gantung
+bianglala
+kincir ria
+roller coaster
+trans snow world
+taman nasional
+bromo
+jeep bromo
+sewa jeep
+kawah ijen
+dieng
+porter gunung
+ban pelampung
+drakor
+langganan drakor

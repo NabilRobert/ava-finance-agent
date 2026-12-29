@@ -271,3 +271,163 @@ jersey
 kapal api
 mesin kopi
 vitamin rambut
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+bumbu
+migor
+softener
+pelembab
+lip tint
+catokan
+peci
+perlengkapan sekolah
+galon
+isi galon
+air galon
+lpg
+gas 3 kg
+isi gas
+beli gas
+gelas
+guling
+seprai
+colokan
+kamper
+toples
+checkout
+cekout
+grosir
+pipa
+keramik
+bahan bangunan
+batu bata
+triplek
+gembok
+boneka
+pupuk
+pakan kucing
+rokok
+beli rokok
+kangkung
+bayam
+kubis
+lengkuas
+serai
+sereh
+daun salam
+kemiri
+ketumbar
+merica
+lada
+micin
+msg
+penyedap
+royco
+masako
+santan
+kelapa parut
+ikan teri
+nugget
+sosis
+susu uht
+susu kotak
+skm
+susu bubuk
+selai
+meses
+sereal
+sarden
+kornet
+cuka
+terasi
+mayones
+pisang
+apel
+jeruk
+semangka
+melon
+pepaya
+mangga
+anggur
+salak
+rambutan
+kelengkeng
+cat rambut
+semir rambut
+ikat rambut
+pembersih kaca
+cairan pembersih
+kain lap
+serbet
+sikat wc
+pengki
+kemoceng
+tempat sampah
+hanger
+jemuran
+tali jemuran
+kardus
+isolasi
+staples
+buku gambar
+crayon
+rautan
+sampul buku
+bh
+singlet
+blazer
+kebaya
+pashmina
+bergo
+ciput
+totebag
+ikat pinggang
+adaptor
+mixer
+teflon
+talenan
+pisau dapur
+cobek
+ulekan
+baskom
+rantang
+tusuk gigi
+sedotan
+lilin
+korek api
+korek gas
+obeng
+tang
+palu
+meteran
+bor
+saklar
+kabel listrik
+regulator gas
+selang gas
+selang air
+kran
+keran
+wastafel
+kloset
+pompa air
+toren
+kuas cat
+thinner
+amplas
+sekrup
+baut
+engsel
+kunci pintu
+tirai
+springbed
+cermin
+jam dinding
+kalender
+vas bunga
+bingkai foto
+balon
+dekorasi
+gendongan bayi
+botol susu
+dot bayi
+minyak bayi

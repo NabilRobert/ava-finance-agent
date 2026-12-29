@@ -2,7 +2,7 @@
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-4,533 phrases in Indonesian, English, Japanese and brand names place most names on their
+5,234 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -159,6 +159,29 @@ script, not by the sealed sets:
 A made-up English set written after the words and scored once placed 92.5% with 1.2%
 wrong (160 names); tuned sets say less. The bug hunter scores the lists on fresh sealed
 sets, and that score decides.
+
+### Indonesian first (29 December)
+
+Most people using Yosan write Indonesian, so its lists are now the largest in every
+category: 1,934 phrases, from 1,233 (Belanja 431, Makan 364, Hiburan 244, Transport 239,
+Kesehatan 228, Lainnya 216, Tagihan 212). A test keeps each Indonesian file bigger than the
+English and Japanese ones. What was added is what people type for an entry: shortenings
+("bensin mtr", "mkn siang", "pulsa ortu"), street and regional food (seblak, cilok, gudeg,
+pempek, kerak telor), Javanese and Sundanese words (madang, sego, liwetan), local apps,
+telcos, paylater and finance companies, bills (PDAM, IPL, iuran RW, SKS), and religious
+and family giving (zakat, kondangan, buwuh, fidyah).
+
+The same script checked them as in D149: no near-copies, each phrase lands in its own file
+and no old phrase moved. Some fix names that were wrong before ("kerak telor" and "tahu
+gimbal" were Belanja, from "telor" and "tahu"; "cek gula" was Belanja; "sim c" was
+Tagihan). Left out: words with two likely homes (mie instan, frozen food, kotak makan,
+durian, kepiting, terminal, arisan outside Lainnya, a bare "ulang tahun", which took
+"kue ulang tahun" from Makan) and D149's doubtful ones (massage, les, helmets, e-money).
+
+A fresh made-up set of 160 Indonesian names, written after the words: 98.8% placed (95.0%
+before), 1.9% wrong, the same three names as before ("mie instan sekardus", "bpjs ke
+puskesmas", "tip ojol"). It was scored before and after removing "ulang tahun", which it
+caught, so it is no longer unseen.
 
 ## How much is answered without the AI (D150)
 

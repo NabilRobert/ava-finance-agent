@@ -184,3 +184,37 @@ jasa angkut barang
 cuci blow
 blow rambut
 hair spa
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+sodaqoh
+shodaqoh
+thr
+bagi thr
+uang ortu
+uang bulanan ortu
+selametan
+nikahan
+lamaran
+seserahan
+mahar
+sunatan
+khitanan
+kirim barang
+tarik tunai
+biaya tarik tunai
+upah tukang
+pengajian
+kas masjid
+ngamplop
+amplop
+parsel lebaran
+ziarah
+ziarah makam
+nyekar
+kembang tabur
+canang
+banten
+ngaben
+nyadran
+buwuh
+uang buwuh
+uang amplop

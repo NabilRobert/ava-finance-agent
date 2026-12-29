@@ -266,3 +266,101 @@ es pisang ijo
 es kacang merah
 es lilin
 es batu
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+baso
+bakmie
+karedok
+lotek
+cuanki
+pisgor
+tahu gimbal
+asinan
+bajigur
+sekoteng
+pukis
+tekwan
+otak-otak
+geprek
+garang asem
+rm padang
+mkn siang
+maksi
+mkn malam
+srapan
+traktir
+traktiran
+nraktir
+telur gulung
+sosis bakar
+jagung bakar
+pentol
+gehu
+combro
+misro
+getuk
+tiwul
+cenil
+lupis
+apem
+bika ambon
+wingko
+lapis legit
+bolu
+tumpeng
+madang
+maem
+mangan
+dahar
+liwetan
+kerak telor
+bir pletok
+semur jengkol
+warkop
+esteh
+ngeteh
+dendeng
+sayur bening
+pindang
+pepes
+pepes ikan
+botok
+tinutuan
+plecing kangkung
+bolu kukus
+pancake
+sosis solo
+arem-arem
+nagasari
+dadar gulung
+nastar
+kastengel
+putri salju
+bukber
+biji salak
+cincau
+matcha
+wedang uwuh
+sop buah
+tahu crispy
+tahu walik
+ote-ote
+cakue
+odading
+topokki
+corndog
+shabu-shabu
+ayce
+ikan goreng
+lele goreng
+gurame bakar
+bandeng presto
+megono
+ngebakso
+ngemie
+nyeblak
+ngewarteg
+ngangkring
+cilor
+cimin
+telur gulung pedas
+sega
