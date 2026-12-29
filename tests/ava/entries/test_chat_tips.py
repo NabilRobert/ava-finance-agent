@@ -2,16 +2,18 @@
 
 import asyncio
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 from sqlalchemy import delete, func, select, update
 
-from ava.content.tables import users
+from ava.content.tables import ledger_entries, users
 from ava.content.tip_tables import chat_tips
 from ava.entries import chat_tips as chat_tips_module
 from ava.entries.chat_tip_kinds import ChatTip
+from ava.entries.chat_tip_uses import tips_in_use
 from ava.entries.chat_tips import SavedMoment, may_show_again, tip_after_save
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import StepKind
@@ -88,6 +90,26 @@ async def test_a_tip_this_ava_doesnt_know_is_left_out_and_the_entry_saved(
         saves = [await _save(client, me, tips=offered) for _ in range(3)]
     assert [saved["status"] for saved in saves] == ["saved"] * 3
     assert saves[2]["tip"] == "web"
+
+
+async def test_an_evening_save_west_of_utc_is_not_dated_another_day(databases: Databases) -> None:
+    """At 23:30 in New York it is already the next day in UTC: the save's day is the
+    person's own, so the entry isn't one dated before its save."""
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await _save(client, me)
+    evening = datetime(2026, 12, 28, 23, 30, tzinfo=ZoneInfo("America/New_York"))
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == me).values(time_zone="America/New_York")
+        )
+        await connection.execute(
+            update(ledger_entries)
+            .where(ledger_entries.c.user_id == me)
+            .values(saved_at=evening, occurred_on=evening.date())
+        )
+        in_use = await tips_in_use(connection, me, datetime.now(UTC))
+    assert ChatTip.ANOTHER_DAY not in in_use
 
 
 async def test_one_tip_a_day_then_the_next_one_on_another_day(databases: Databases) -> None:

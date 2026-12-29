@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Final
 
-from sqlalchemy import Date, Select, cast, exists, select
+from sqlalchemy import Date, Select, cast, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.sheet_tables import SheetStatus, sheet_connections
@@ -22,6 +22,7 @@ from ava.entries.chat_tip_kinds import ChatTip
 from ava.holdings.worth_store import is_switched_on
 from ava.metadata.tables import request_channels, requests
 from ava.metadata.vocabulary import ChatChannel, Feature, OwnerKind, RequestKind, TaughtBy
+from ava.request.owners import person_zone
 
 # How far back a use counts: someone who asked a question in the last month knows they can.
 RECENT_USE: Final = timedelta(days=30)
@@ -72,10 +73,12 @@ async def _changed_a_category(connection: AsyncConnection, user_id: uuid.UUID) -
 
 
 async def _dated_another_day(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    # An entry for a day before it was saved: "kemarin kopi", or a date typed in.
+    # An entry for a day before it was saved: "kemarin kopi", or a date typed in. The save's
+    # day is the person's own: in UTC, west of it a same-day entry looked earlier.
+    zone = (await person_zone(connection, user_id)).key
+    saved_on = cast(func.timezone(zone, ledger_entries.c.saved_at), Date)
     earlier = select(ledger_entries.c.entry_id).where(
-        ledger_entries.c.user_id == user_id,
-        ledger_entries.c.occurred_on < cast(ledger_entries.c.saved_at, Date),
+        ledger_entries.c.user_id == user_id, ledger_entries.c.occurred_on < saved_on
     )
     return await _has(connection, earlier)
 
