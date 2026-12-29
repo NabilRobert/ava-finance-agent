@@ -109,3 +109,13 @@ kira-kira
 kira2
 perkiraan
 prediksi
+# The last seven days, not the calendar week ("minggu lalu" stays the calendar week): no
+# such period yet, so the AI answers.
+seminggu terakhir
+sepekan terakhir
+minggu terakhir
+pekan terakhir
+seminggu belakangan
+seminggu ke belakang
+seminggu kebelakang
+seminggu yang lalu

@@ -145,3 +145,27 @@ def test_the_checks_refuse_a_reading_that_doesn_t_fit_the_words(doctored: Readin
     read = read_recipes("berapa kopi?", ASKED)
 
     assert not passes_checks(read.pieces, doctored)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "berapa kopi seminggu terakhir",
+        "berapa kopi 7 hari terakhir",
+        "pengeluaran sepekan terakhir",
+        "grab minggu terakhir berapa",
+        "how much coffee in the last week",
+        "how much on coffee the past week",
+        "spending over the last 7 days",
+    ],
+)
+def test_the_last_seven_days_go_to_the_ai(question: str) -> None:
+    """People mean the last seven days, and no period reads that yet."""
+    assert _readings(question) == ()
+
+
+@pytest.mark.parametrize("question", ["berapa kopi minggu lalu", "how much coffee last week"])
+def test_last_week_is_the_calendar_week(question: str) -> None:
+    last_week = Period(date(2026, 12, 21), date(2026, 12, 27))  # Monday to Sunday
+
+    assert _only(question).period == last_week

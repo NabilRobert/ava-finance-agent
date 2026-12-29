@@ -6069,6 +6069,9 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   on sentences.
 - **Off until switched on:** `AVA_QUESTION_RECIPES_ON`, off when unset. Code's answers keep the
   route `recipe_question` (migration 0089) and count as code's in the AI report.
+- **The last seven days go to the AI** ("seminggu terakhir", "7 hari terakhir", "in the last
+  week", "the past week"): people mean seven days, and no period reads that yet. "Minggu lalu"
+  and "last week" stay the calendar week.
 - **A follow-up that names no period isn't read:** its period is the earlier turn's. On dev:
   42 right, 0 wrong, 35 left to the AI. The trial's bar (60% of the data questions, at most 2%
   of the answered wrong) is scored by the hunter on sealed sets.
@@ -6099,7 +6102,8 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Matching a name inside a word or at its start: "ngan" would count "Kopi Kenangan", "tol"
   "Tolak Angin" (bug 210). Names match as whole words, and a name that also starts a longer
   word of an entry left out ("grab" and "GrabFood") sends the question to the AI, rather than
-  undercount.
+  undercount. The endings -nya, -ku, -mu and a doubled "2" leave a word the same
+  (`plain_tokens.NAME_ENDINGS`); missing an "Airnya galon" is better than adding a flight.
 - Picking the first of readings that disagree: a wrong answer stated as fact costs more than
   the model call it saves.
 - Asking the model to read the question into a recipe: a call on every question, and a

@@ -100,7 +100,9 @@ twice, too many steps or names.
 
 `run.py: run_recipe` turns a recipe into one `EntryQuery` and one `find_entries` call, on a
 connection scoped to the owner. Several names match as any of them, each as whole words (`EntryQuery.names`): "tol" finds
-"Tol Cipularang", never "Tolak Angin".
+"Tol Cipularang", never "Tolak Angin". The Indonesian endings -nya, -ku, -mu and a doubled
+"2" leave a word the same ("Kopinya", "Kopi2"), from one list,
+`ava/ask/plain_tokens.py: NAME_ENDINGS`.
 `counted.py: counted_line` writes "Dihitung dari pengeluaran 1–29 Desember 2026, nama
 berisi "grab" atau "gojek": 3 catatan.", or "Tidak ada catatan yang cocok: …" when nothing
 is found.
@@ -114,6 +116,10 @@ names the period it used ("Bulan ini (1–29 Desember 2026), …") and offers ev
 over every date (`recipes/answer.py`, words in `words/*/all.txt`). If nothing matches this
 month but something earlier does, it says so ("Sebelumnya ada 1 catatan, yang terakhir
 …") rather than give 0.
+
+**The last seven days** ("seminggu terakhir", "7 hari terakhir", "in the last week", "the past
+week") aren't read: no period says that yet, so the AI answers. "Minggu lalu" and "last
+week" are the calendar week, Monday to Sunday.
 
 **A follow-up that names no period** ("teh?" after "kopi bulan lalu?") isn't read: its
 period is the earlier turn's, which the AI sees and code doesn't.
