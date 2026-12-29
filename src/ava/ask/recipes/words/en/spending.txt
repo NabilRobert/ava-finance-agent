@@ -10,3 +10,6 @@ spend at
 spent at
 buy
 bought
+cost
+costs
+cost me

@@ -48,6 +48,7 @@ SIDE_BY_MEASURE: Final[dict[str, EntryDirection]] = {
     "income": EntryDirection.INCOME,
 }
 ASKING_WORDS: Final[frozenset[Role]] = frozenset({"how_much", "total"})
+MEASURE_ROLES: Final[frozenset[Role]] = frozenset({"measure", "maybe_measure"})
 
 
 @dataclass(frozen=True)
@@ -115,7 +116,7 @@ class _Parts:
 def _parts_of(pieces: Sequence[Token], names: Names) -> _Parts:
     return _Parts(
         roles=Counter(piece.role for piece in pieces),
-        measures=frozenset(str(p.value) for p in pieces if p.role == "measure"),
+        measures=frozenset(str(p.value) for p in pieces if p.role in MEASURE_ROLES),
         categories=tuple(dict.fromkeys(str(p.value) for p in pieces if p.role == "category")),
         counts=tuple(int(p.value) for p in pieces if p.role == "count"),
         periods=tuple(p for p in pieces if p.role in PERIOD_ROLES),
@@ -127,13 +128,16 @@ def _parts_of(pieces: Sequence[Token], names: Names) -> _Parts:
 
 def _is_readable(parts: _Parts, pieces: Sequence[Token], asked: RecipeAsked) -> bool:
     """No word that changes the meaning or names another topic, nothing ambiguous but
-    "belanja", the business named only in its own chat, money only beside what it measures."""
+    "belanja", the business named only in its own chat, a two-meaning word only beside an
+    asking word, money only beside what it measures."""
     if any(parts.roles[role] for role in NEVER_READ):
         return False
     if any(piece.role == "ambiguous" and not piece.value for piece in pieces):
         return False
     if parts.roles["business"] and not asked.is_business:
         return False
+    if parts.roles["maybe_measure"] and not any(parts.roles[role] for role in ASKING_WORDS):
+        return False  # "kopi habis": the coffee ran out, unless "berapa" asks
     has_subject = bool(parts.measures or parts.categories or parts.names.names)
     return has_subject or not parts.roles["money"]
 

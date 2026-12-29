@@ -31,6 +31,7 @@ type Role = Literal[
     "holding", "holdings_word", "owed", "net_worth", "biggest",
     # Only in the recipe reader's own lexicon (ask/recipes/reading_words.py, D155):
     "asks_last", "asks_when", "asks_count", "every_date", "joiner", "changer", "elsewhere",
+    "maybe_measure",  # a measure only beside an asking word: "habis" is also "ran out"
     # Made by pieces_of only: a word no table knows, and a mark between words.
     "unknown", "break",
 ]  # fmt: skip

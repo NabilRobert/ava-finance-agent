@@ -6063,7 +6063,10 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   code doesn't know are names. Every word that carries meaning must be used, or code isn't sure,
   and the AI answers as today. Up to three readings are kept to the end and checked against the
   words; a name the person has never noted drops a reading, and readings that find different
-  entries go to the AI (`ava/ask/recipes/reading.py`, `checks.py`, `answer.py`).
+  entries go to the AI (`ava/ask/recipes/reading.py`, `checks.py`, `answer.py`). Words with
+  two meanings (habis, abis, keluar, masuk) decide nothing alone: they count only beside an
+  asking word ("berapa", "total"). Tested on a generated grid of everyday questions as well as
+  on sentences.
 - **Off until switched on:** `AVA_QUESTION_RECIPES_ON`, off when unset. Code's answers keep the
   route `recipe_question` (migration 0089) and count as code's in the AI report.
 - **A follow-up that names no period isn't read:** its period is the earlier turn's. On dev:

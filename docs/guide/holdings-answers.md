@@ -75,6 +75,9 @@ flowchart LR
    change the meaning (selain, kecuali, belum, lebih dari, rata-rata). Words code doesn't
    know are names (`reading_names.py: names_of`). It keeps up to three readings, such as
    "makan siang" as Makan's entries with "siang" or as one name.
+   Words with two meanings (habis, abis, keluar, masuk: "kopi habis" is the coffee running
+   out) are in `maybe_spending.txt` and `maybe_income.txt`, and count only beside an asking
+   word such as "berapa" or "total". Alone they decide nothing.
 3. `recipes/checks.py: checked` tests each reading against the words: every word used, the
    asking, the period and the count each said. A changer word, a holdings word, a
    business word in a personal chat, or an unread word means no reading at all.
@@ -115,7 +118,10 @@ period is the earlier turn's, which the AI sees and code doesn't.
 **Measured on dev** (`tests/ava/ask/test_recipe_reading_dev.py`, the router's dev
 questions on made-up entries in `evals/question_recipes/`): 42 right, 0 wrong, 35 left to
 the AI, 33 for D125's plain answer, 85 not entries questions. The trial's bar is scored on
-sealed sets, not here.
+sealed sets, not here. A generated grid of about 8,000 everyday questions
+(`tests/ava/ask/test_recipe_reading_grid.py`) checks the totals read right in both
+languages, and that a word that changes the meaning, or a two-meaning word alone, is never
+read.
 
 ## Where to change things
 
@@ -127,7 +133,8 @@ sealed sets, not here.
   `EVERY_DATE_KINDS` in `ava/ask/recipes/unnamed_periods.py`, and nowhere else.
 - **Teach the recipe reader a word:** the file for its role in
   `ava/ask/recipes/words/id/` (Indonesian first), then `en/`. A word that changes the
-  meaning goes in `changer.txt`, so the question goes to the AI. A name's other spellings
+  meaning goes in `changer.txt`, so the question goes to the AI. A word that means money
+  only when something asks ("habis") goes in `maybe_spending.txt` or `maybe_income.txt`. A name's other spellings
   ("kopi", "coffee") go on one line of `names.txt`. Then add a case to
   `tests/ava/ask/test_recipe_reading.py`.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).

@@ -1,0 +1,11 @@
+# Words that mean spending only beside "berapa" or "total": alone they have another
+# meaning ("kopi habis": the coffee ran out; "keluar": went out). They replace D125's
+# meaning for these words in the recipe reader only.
+habis
+abis
+habisin
+ngabisin
+keluar
+keluarin
+ngeluarin
+dikeluarkan

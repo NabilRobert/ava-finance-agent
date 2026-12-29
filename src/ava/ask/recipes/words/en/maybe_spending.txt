@@ -1,0 +1,2 @@
+# Spending only beside "how much" or "total": "went out" is also leaving the house.
+went out

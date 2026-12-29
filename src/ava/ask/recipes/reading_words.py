@@ -31,6 +31,12 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "income": Token("measure", "income"),
     "fillers": Token("filler"),
 }
+# Words with a second meaning ("kopi habis": the coffee ran out). They decide nothing alone,
+# so they replace D125's meaning here, and reading.py counts them only beside an asking word.
+TWO_MEANING_FILES: Final[dict[str, Token]] = {
+    "maybe_spending": Token("maybe_measure", "spending"),
+    "maybe_income": Token("maybe_measure", "income"),
+}
 # "belanja" is D125's ambiguous word: the Belanja category, or any spending. The recipe
 # reader keeps both readings, carried in the token's value, and answers only if they agree.
 SPENDING_OR_CATEGORY: Final[dict[str, Token]] = {
@@ -59,6 +65,10 @@ def _add(lexicon: Lexicon, phrase: str, token: Token, where: str) -> None:
 
 def _lexicon() -> Lexicon:
     lexicon = {**STATIC_LEXICON, **SPENDING_OR_CATEGORY}
+    for language in LANGUAGES:
+        for role, token in TWO_MEANING_FILES.items():
+            for phrase in _lines((language, f"{role}.txt")):
+                lexicon[phrase] = token  # over D125's meaning, on purpose
     for language in LANGUAGES:
         for role, token in ROLE_FILES.items():
             for phrase in _lines((language, f"{role}.txt")):

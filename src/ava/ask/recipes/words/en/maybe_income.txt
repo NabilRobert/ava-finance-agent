@@ -1,0 +1,3 @@
+# Income only beside "how much" or "total": "came in" is also arriving.
+came in
+come in
