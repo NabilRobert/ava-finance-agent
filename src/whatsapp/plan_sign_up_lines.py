@@ -3,9 +3,11 @@ Indonesian, English and Japanese. The amounts come from Ava. The account to pay 
 here: it is on the web's Paket page, which the reply links to.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from ava.people.phone_numbers import NumberProblem
 from bot.language import Language
 from bot.plan_chat import SignUpHere
 
@@ -20,6 +22,10 @@ class PlanSignUpLines:
     not_sold: str  # a length Yosan doesn't sell; the lengths follow
     confirm: str  # {months} {amount} {yes} {cancel}
     price_changed: str  # before `confirm` again, when the price changed before "ya"
+    which_number: str  # asks for a contact number, with none to offer: {cancel}
+    check_number: str  # one to say "ya" to, WhatsApp's or typed: {number} {yes} {cancel}
+    number_problems: Mapping[NumberProblem, str]  # why a typed one can't be used
+    number_again: str  # after it: {cancel}
     made: str  # {months} {amount}; the link to the Paket page follows
     link_failed: str  # in its place: {web}
     not_made: str
@@ -39,6 +45,19 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         not_sold="Pilihan itu tidak tersedia.",
         confirm="Pribadi {months} bulan: {amount}. Balas *{yes}* untuk mendaftar, atau *{cancel}*.",
         price_changed="Harga Pribadi sudah berubah, jadi belum ada permintaan yang dibuat.",
+        which_number="Satu lagi: kirim nomor WhatsApp atau teleponmu, misalnya 0812…, agar "
+        "pengelola bisa menghubungimu jika ada masalah dengan pembayaranmu. Atau balas "
+        "*{cancel}*.",
+        check_number="Satu lagi: nomor yang bisa dihubungi pengelola jika ada masalah dengan "
+        "pembayaranmu. Pakai {number}? Periksa lagi nomornya. Balas *{yes}* kalau sudah benar, "
+        "kirim nomor lain, atau balas *{cancel}*. Nanti bisa diganti di halaman Paket.",
+        number_problems={
+            "not_a_number": "Itu belum bisa dibaca sebagai nomor.",
+            "too_short": "Nomornya terlalu pendek.",
+            "too_long": "Nomornya terlalu panjang.",
+            "no_country": "Awali nomornya dengan 0, atau dengan kode negara seperti +62.",
+        },
+        number_again="Periksa lagi, lalu kirim nomornya sekali lagi, atau balas *{cancel}*.",
         made="Permintaanmu sudah dibuat: Pribadi {months} bulan, {amount}.\n"
         "1. Buka halaman Paket untuk melihat rekening tujuannya, lalu transfer {amount}.\n"
         "2. Kirim foto bukti transfernya ke sini.",
@@ -61,6 +80,19 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         not_sold="That length isn't available.",
         confirm="Pribadi, {months} mo: {amount}. Reply *{yes}* to sign up, or *{cancel}*.",
         price_changed="Pribadi's price has changed, so no request was made yet.",
+        which_number="One more thing: send your WhatsApp or phone number, for example 0812…, so "
+        "the operator can reach you if there is a problem with your payment. Or reply "
+        "*{cancel}*.",
+        check_number="One more thing: a number the operator can reach you on if there is a "
+        "problem with your payment. Use {number}? Check it again. Reply *{yes}* if it's right, "
+        "send another number, or reply *{cancel}*. You can change it later on the Plan page.",
+        number_problems={
+            "not_a_number": "That can't be read as a number.",
+            "too_short": "That number is too short.",
+            "too_long": "That number is too long.",
+            "no_country": "Start the number with 0, or with a country code such as +62.",
+        },
+        number_again="Check it and send the number once more, or reply *{cancel}*.",
         made="Your request is made: Pribadi, {months} mo, {amount}.\n"
         "1. Open the Plan page to see the account to pay to, and transfer {amount}.\n"
         "2. Send a photo of the proof here.",
@@ -84,6 +116,18 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         confirm="Pribadi {months}か月、{amount} です。申し込むには *{yes}*、やめるときは "
         "*{cancel}* と答えてください。",
         price_changed="Pribadi の料金が変わったため、まだ申し込みはしていません。",
+        which_number="あと一つ：お支払いに問題があったときに運営者が連絡できるよう、WhatsApp "
+        "または電話番号を送ってください（例：0812…）。やめるときは *{cancel}*。",
+        check_number="あと一つ：お支払いに問題があったときに運営者が連絡する番号です。{number} "
+        "を使いますか？もう一度番号を確かめてください。正しければ *{yes}*、別の番号ならその番号を"
+        "送ってください。やめるときは *{cancel}*。あとでプランのページで変更できます。",
+        number_problems={
+            "not_a_number": "番号として読み取れませんでした。",
+            "too_short": "番号が短すぎます。",
+            "too_long": "番号が長すぎます。",
+            "no_country": "0 か、+62 のような国番号から始めてください。",
+        },
+        number_again="確かめてからもう一度番号を送るか、*{cancel}* と答えてください。",
         made="お申し込みを受け付けました：Pribadi {months}か月、{amount}。\n"
         "1. プランのページで振込先を確認し、{amount} を振り込んでください。\n"
         "2. 振込の証明の写真をここに送ってください。",

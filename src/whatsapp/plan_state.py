@@ -64,6 +64,7 @@ class SignUpStep(StrEnum):
 
     LENGTH = "length"  # how many months
     CONFIRM = "confirm"  # "ya" to the price
+    NUMBER = "number"  # a contact number, or "ya" to one offered (plan_number_step.py)
     MADE = "made"  # nothing: the request was just made, and a second "ya" may follow
 
 
@@ -71,11 +72,14 @@ class SignUpStep(StrEnum):
 class SignUpQuestion:
     step: SignUpStep
     asked_at: float  # seconds on the service's own clock
-    months: int | None  # the length whose price was said; None at the other steps
+    months: int | None  # the length whose price was said; None while none was
     # That price as it was said, for "ya" to make the request only at it (bug 192); None as
     # `months`.
     amount_minor: int | None
     currency: str | None
+    # The contact number "ya" would save (D153); None at any other step, and while there is
+    # none to offer. Left out of the repr, so it can't reach a log line.
+    offered_number: str | None = field(default=None, repr=False)
 
     def is_old(self, now: float) -> bool:
         return now - self.asked_at >= QUESTION_SECONDS

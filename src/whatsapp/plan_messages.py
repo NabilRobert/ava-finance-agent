@@ -32,9 +32,9 @@ from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
 from whatsapp.name_wait import is_name_asked
-from whatsapp.plan_sign_up import PlanTurn
 from whatsapp.plan_sign_up_lines import sign_up_here
 from whatsapp.plan_state import ProofQuestion
+from whatsapp.plan_turn import PlanTurn
 from whatsapp.words import Typed, Word, is_no
 
 log = logging.getLogger(__name__)

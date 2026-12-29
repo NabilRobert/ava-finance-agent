@@ -4,6 +4,7 @@ price, and "ya". Telegram only guides, as its terms allow no payment there (D140
 1. "perpanjang" or "daftar pribadi" asks how long; "perpanjang 3 bulan" goes to step 2.
 2. The price is said, and only "ya" makes the request, through the route the web uses. If
    the price changed meanwhile, "ya" makes nothing: the new one is said and asked again.
+   Someone who gave no contact number is asked for one first (plan_number_step.py, D153).
 3. The reply links to the Paket page, where the account to pay to is. It is never in a chat.
 
 The question is for the very next message (plan_state.py: SignUpMemory). While it is open
@@ -12,7 +13,6 @@ signs nobody up. Ava checks everything again when the request is made, so a requ
 on the web meanwhile, or a message answered twice, can't make a second one.
 """
 
-from dataclasses import dataclass
 from typing import Final
 
 import httpx
@@ -21,42 +21,18 @@ from ava.parsing.plan_questions import read_plan_length
 from ava.parsing.typed_words import normal_word
 from ava_client.payments import MyPlanRequestJson, PlanChoiceJson, PlanRequestJson, Refused
 from bot import plan_chat
-from bot.plan_chat import PlanChat
 from bot.plan_lines import PLAN_LINES
 from bot.replies import money
+from whatsapp import plan_number_step
 from whatsapp.choice_numbers import read_choice_number
-from whatsapp.context import ChatContext, Voice
-from whatsapp.gateway import IncomingMessage
-from whatsapp.plan_sign_up_lines import PLAN_SIGN_UP_LINES, PlanSignUpLines
 from whatsapp.plan_state import SignUpQuestion, SignUpStep
+from whatsapp.plan_turn import PlanTurn
 from whatsapp.web_link import plan_page_link
 from whatsapp.words import Typed, Word, is_no
 
 # Spellings of "ya" (words.py) that name a draft: they never sign anybody up.
 SAVE_WORDS: Final = frozenset({"simpan", "save", "保存"})
 CONFLICT: Final = 409  # Ava's answer when a request's state, or a missing email, forbids it
-
-
-@dataclass(frozen=True)
-class PlanTurn:
-    """One message from someone let in, as the plan's steps read it."""
-
-    context: ChatContext
-    chat: PlanChat
-    message: IncomingMessage
-    voice: Voice
-
-    @property
-    def lines(self) -> PlanSignUpLines:
-        return PLAN_SIGN_UP_LINES[self.voice.language]
-
-    def ask(self, step: SignUpStep, told: PlanChoiceJson | None = None) -> None:
-        """Opens the question; `told` is the length and price just said, None for none."""
-        months = None if told is None else told["months"]
-        amount = None if told is None else told["amount_minor"]
-        currency = None if told is None else told["currency"]
-        question = SignUpQuestion(step, self.context.state.clock(), months, amount, currency)
-        self.context.state.sign_ups.ask(self.message.chat_id, question)
 
 
 async def start(turn: PlanTurn, months: int | None) -> list[str] | None:
@@ -93,13 +69,20 @@ async def _answer(
     turn: PlanTurn, question: SignUpQuestion, typed: Typed | None
 ) -> list[str] | None:
     text = turn.message.text or ""
+    is_old = question.is_old(turn.context.state.clock())
     if is_no(text, typed):
+        is_cancel = typed is not None and typed.word is Word.CANCEL
+        if question.offered_number is not None and not is_cancel and not is_old:
+            return plan_number_step.ask(turn, question, None)  # "bukan": not that number
         is_made = question.step is SignUpStep.MADE
         web = turn.voice.word(Word.WEB)
         return [turn.lines.to_cancel.format(web=web) if is_made else turn.lines.not_made]
-    is_old = question.is_old(turn.context.state.clock())
     if typed is not None and typed.word is Word.YES and normal_word(text) not in SAVE_WORDS:
         return await _answer_yes(turn, question, is_old)
+    if question.step is SignUpStep.NUMBER:
+        about_number = plan_number_step.read_typed(turn, question, is_old)
+        if about_number is not None:
+            return about_number
     months = None if is_old else _read_length(text, question.step)
     return None if months is None else await start(turn, months)
 
@@ -113,30 +96,42 @@ async def _answer_yes(turn: PlanTurn, question: SignUpQuestion, is_old: bool) ->
         return [turn.lines.too_late]
     if question.months is None:  # "ya" says no length
         return await start(turn, None)
-    changed = await _price_changed(turn, question)
-    if changed is not None:
-        return changed
-    made = await turn.chat.payments.sign_up(turn.chat.user_id, question.months)
+    if question.step is SignUpStep.NUMBER and question.offered_number is not None:
+        refused = await plan_number_step.save(turn, question.offered_number)
+        if refused is not None:
+            return await _refused(turn, question, refused)
+    return await _make_request(turn, question, question.months)
+
+
+async def _make_request(turn: PlanTurn, question: SignUpQuestion, months: int) -> list[str] | None:
+    """Makes the request at the price "ya" answered, once nothing is left to ask."""
+    mine = await turn.chat.payments.mine(turn.chat.user_id)
+    if mine is None:  # plans were switched off meanwhile
+        return [PLAN_LINES[turn.voice.language].not_open_yet]
+    # With something else in the way, such as a request already open, Ava refuses and it is
+    # named: "no request was made" would be untrue, and a number would be asked in vain.
+    if _can_sign_up(mine):
+        changed = await _price_changed(turn, question, mine)
+        if changed is not None:
+            return changed
+        if mine["contact_number"] is None:
+            return plan_number_step.ask(turn, question, mine["suggested_number"])
+    made = await turn.chat.payments.sign_up(turn.chat.user_id, months)
     if isinstance(made, Refused):
         return await _refused(turn, question, made)
     turn.ask(SignUpStep.MADE)
     return await _made_texts(turn, made)
 
 
-async def _price_changed(turn: PlanTurn, question: SignUpQuestion) -> list[str] | None:
+async def _price_changed(
+    turn: PlanTurn, question: SignUpQuestion, mine: MyPlanRequestJson
+) -> list[str] | None:
     """What to say instead of making the request when the length's price is no longer the
     one "ya" answered (bug 192): the new price, asked again, or the lengths when it is no
-    longer sold. None when it is the same, or when something else is in the way, such as a
-    request already open: Ava checks that as it makes the request, and names it."""
-    mine = await turn.chat.payments.mine(turn.chat.user_id)
-    switched_off = [PLAN_LINES[turn.voice.language].not_open_yet]
-    if mine is None:  # plans were switched off meanwhile
-        return switched_off
-    if not _can_sign_up(mine):  # "no request was made" would be untrue with one open
-        return None
+    longer sold. None when it is the same."""
     choice = _choice_of(mine, question.months)
     if choice is None:
-        return await _offer(turn, mine, question.months) or switched_off
+        return await _offer(turn, mine, question.months)
     told = (question.amount_minor, question.currency)
     if (choice["amount_minor"], choice["currency"]) == told:
         return None
@@ -207,6 +202,8 @@ async def _refused(turn: PlanTurn, question: SignUpQuestion, refused: Refused) -
         return [turn.voice.bot.frozen]
     if refused.reason == "rate_limited":
         return [turn.lines.too_many]
+    if refused.reason == "needs_contact_number":  # removed on the web since it was read
+        return await start(turn, question.months)
     if refused.status_code == CONFLICT:
         return await plan_chat.plan_status(turn.chat)
     if refused.status_code == plan_chat.NOT_FOUND:  # plans were switched off meanwhile
