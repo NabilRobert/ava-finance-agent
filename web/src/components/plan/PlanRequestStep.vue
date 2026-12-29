@@ -12,7 +12,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
-import { lengthText, type PayTo, type PlanRequest, type PlanStep, type PlanToday } from '@/lib/plan'
+import { lengthText, type PayTo, type PlanRequest, type PlanStep, type PlanToday, type WorkingDays } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import NoteBox from '../ui/NoteBox.vue'
 import StepList from '../ui/StepList.vue'
@@ -34,6 +34,7 @@ const props = defineProps<{
   request: PlanRequest | null
   payTo: PayTo | null
   today: PlanToday
+  checkDays: WorkingDays // how long a proof's check usually takes, from Ava
   busy: boolean
   problems: StepProblems
   canRetryProof: boolean
@@ -66,7 +67,7 @@ const amount = computed(() => (props.request ? formatMoney(props.request.amount_
 const paySteps = computed(() => [
   { title: t('plan.steps.transfer', { amount: amount.value }) },
   { title: t('plan.steps.proof') },
-  { title: t('plan.steps.check') },
+  { title: t('plan.steps.check', { ...props.checkDays }) },
   { title: t('plan.steps.code') },
 ])
 const canSendProof = computed(
@@ -106,7 +107,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
       <StepList :steps="paySteps" plain />
       <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
-    <NoteBox v-else-if="step === 'proof_sent'" kind="clock" :text="$t('plan.proofSent.note')" />
+    <NoteBox v-else-if="step === 'proof_sent'" kind="clock" :text="$t('plan.proofSent.note', { ...checkDays })" />
     <template v-else-if="step === 'rejected' && request">
       <NoteBox kind="alert" warn :text="$t('plan.rejected.reason', { reason: request.reject_reason ?? '' })" />
       <p class="m-0 text-[15px]">{{ $t('plan.rejected.note') }}</p>

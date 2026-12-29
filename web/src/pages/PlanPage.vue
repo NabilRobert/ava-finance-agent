@@ -86,6 +86,7 @@ onMounted(async () => {
         :request="view.request"
         :pay-to="view.pay_to"
         :today="summary"
+        :check-days="summary.payment_check_working_days"
         :busy="isBusy"
         :problems="problems"
         :can-retry-proof="unsentProof !== null"

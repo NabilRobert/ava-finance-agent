@@ -68,7 +68,7 @@ export default {
     steps: {
       transfer: 'Transfer {amount} ke rekening di bawah.',
       proof: 'Unggah foto bukti bayar di sini, atau kirim ke Yosan di WhatsApp.',
-      check: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja.',
+      check: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja.',
       code: 'Setelah disetujui, aktifkan Pribadi di sini, atau kirim kodenya ke Yosan di WhatsApp.',
     },
     payTo: {
@@ -106,7 +106,7 @@ export default {
     },
     proofSent: {
       title: 'Bukti terkirim',
-      note: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja. Kabarnya muncul di sini dan di chat.',
+      note: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja. Kabarnya muncul di sini dan di chat.',
     },
     rejected: {
       title: 'Bukti belum bisa diterima',

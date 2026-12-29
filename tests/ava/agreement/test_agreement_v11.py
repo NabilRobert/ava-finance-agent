@@ -14,7 +14,7 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.entries.shared_words import MIN_PEOPLE
 from ava.metadata.vocabulary import AgreementChannel
-from ava.plans.catalog import MONEY_BACK_WORKING_DAYS
+from ava.plans.catalog import MONEY_BACK_WORKING_DAYS, PAYMENT_CHECK_WORKING_DAYS
 from ava.signin.email_terms import NOTICE_VERSION
 from bot.tell_terms import counts_lines
 from whatsapp.sign_up_lines import ID
@@ -152,6 +152,13 @@ RETURN_TIME: dict[Language, re.Pattern[str]] = {
     "en": re.compile(r"The money is returned within (\d+) working days of the operator"),
     "ja": re.compile(r"口座番号を受け取ってから(\d+)営業日以内に行います"),
 }
+# How long a proof's check usually takes: v11's words, and the catalog's range the Paket page
+# and the chats read.
+CHECK_TIME: dict[Language, re.Pattern[str]] = {
+    "id": re.compile(r"biasanya dalam (\d+)-(\d+) hari kerja"),
+    "en": re.compile(r"usually within (\d+)-(\d+) working days"),
+    "ja": re.compile(r"通常(\d+)〜(\d+)営業日"),
+}
 WEB_LIB = Path(__file__).parents[3] / "web" / "src" / "lib"
 WHATS_NEW = WEB_LIB / "whatsNew.ts"
 FIRST_RELEASE_ID = re.compile(r"RELEASES: Release\[\] = \[\s*\{\s*id: '(\d{4}-\d{2}-\d{2})")
@@ -191,6 +198,15 @@ def test_the_return_time_is_the_same_in_every_language_and_in_avas_catalog() -> 
         assert found is not None, f"v11.{language}.md: the return time not found"
         promised.append(int(found.group(1)))
     assert promised == [MONEY_BACK_WORKING_DAYS] * len(LANGUAGES)
+
+
+def test_the_check_time_is_the_same_in_every_language_and_in_avas_catalog() -> None:
+    promised: list[tuple[int, int]] = []
+    for language in LANGUAGES:
+        found = CHECK_TIME[language].search(_flat(_text(PUBLISHED, language)))
+        assert found is not None, f"v11.{language}.md: the check time not found"
+        promised.append((int(found.group(1)), int(found.group(2))))
+    assert promised == [PAYMENT_CHECK_WORKING_DAYS] * len(LANGUAGES)
 
 
 def test_the_published_version_is_11_and_asks_everyone_again() -> None:

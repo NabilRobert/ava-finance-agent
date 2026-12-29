@@ -60,6 +60,7 @@ export function summaryWith(plan: PlanToday): PlanSummary {
     plans: CATALOGUE,
     reminder: null,
     money_back_working_days: 7,
+    payment_check_working_days: { fewest: 1, most: 2 },
   }
 }
 

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from ava.plans.admission import next_month
-from ava.plans.catalog import MONEY_BACK_WORKING_DAYS
+from ava.plans.catalog import MONEY_BACK_WORKING_DAYS, PAYMENT_CHECK_WORKING_DAYS
 from ava.plans.plan_on import last_day_of_month_from
 
 from ...conftest import Databases
@@ -77,6 +77,15 @@ async def test_the_money_back_time_is_the_catalogs_for_the_paket_page(
     me = await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=10))
     answer = (await _read(databases, me, TODAY - timedelta(days=30))).json()
     assert answer["money_back_working_days"] == MONEY_BACK_WORKING_DAYS
+
+
+async def test_the_payment_check_time_is_the_catalogs_for_the_paket_page(
+    databases: Databases,
+) -> None:
+    me = await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=10))
+    answer = (await _read(databases, me, TODAY - timedelta(days=30))).json()
+    fewest, most = PAYMENT_CHECK_WORKING_DAYS
+    assert answer["payment_check_working_days"] == {"fewest": fewest, "most": most}
 
 
 async def test_the_plan_says_the_zone_its_days_follow(databases: Databases) -> None:

@@ -119,6 +119,14 @@ describe('the Paket page', () => {
     expect(page.find('[data-test=pay-to]').exists()).toBe(false)
   })
 
+  it('words the check time from Ava, in the pay steps and once a proof is sent', async () => {
+    const slower = { ...GRATIS, payment_check_working_days: { fewest: 3, most: 5 } }
+    const waiting = await pageWith(slower, viewWith(requestIn('waiting_payment')))
+    expect(waiting.text()).toContain('within 3-5 working days')
+    const sent = await pageWith(slower, viewWith(requestIn('proof_sent')))
+    expect(sent.text()).toContain('within 3-5 working days')
+  })
+
   it('stops offering proofs once the try has all it can take', async () => {
     const page = await pageWith(GRATIS, viewWith(requestIn('proof_sent', { proofs_left: 0 })))
     expect(page.find('[data-test=proof-upload]').exists()).toBe(false)

@@ -66,7 +66,7 @@ export default {
     steps: {
       transfer: '下の口座に {amount} を振り込んでください。',
       proof: '振込の控えの写真をここでアップロードするか、WhatsApp で Yosan に送ってください。',
-      check: 'Yosan が 1〜2 営業日以内に支払いを確認します。',
+      check: 'Yosan が {fewest}〜{most} 営業日以内に支払いを確認します。',
       code: '承認されたら、ここで Pribadi を始めるか、コードを WhatsApp で Yosan に送ってください。',
     },
     payTo: {
@@ -104,7 +104,7 @@ export default {
     },
     proofSent: {
       title: '控えを送りました',
-      note: 'Yosan が 1〜2 営業日以内に支払いを確認します。結果はこことチャットでお知らせします。',
+      note: 'Yosan が {fewest}〜{most} 営業日以内に支払いを確認します。結果はこことチャットでお知らせします。',
     },
     rejected: {
       title: '控えを受け付けられませんでした',

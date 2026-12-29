@@ -23,6 +23,7 @@ from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
 from ava.plans.catalog import (
     MONEY_BACK_WORKING_DAYS,
+    PAYMENT_CHECK_WORKING_DAYS,
     PLANS,
     Plan,
     PlanName,
@@ -61,6 +62,11 @@ class UseJson(BaseModel):
     back_on: date  # when the count starts again, in the person's own zone
 
 
+class WorkingDaysJson(BaseModel):
+    fewest: int
+    most: int
+
+
 class PlanResponse(BaseModel):
     plan: PlanName
     reason: PlanReason  # paid, free_month, grace or gratis
@@ -75,6 +81,7 @@ class PlanResponse(BaseModel):
     # The newest plan reminder not closed yet (D138), for the pop-up; None when none is.
     reminder: PlanReminderJson | None
     money_back_working_days: int  # v11's promise (D146), worded by the Paket page and chats
+    payment_check_working_days: WorkingDaysJson  # how long a proof's check usually takes (v11)
 
 
 def _offer(plan: Plan) -> PlanOfferJson:
@@ -116,6 +123,9 @@ async def _plan_response(
         plans=[_offer(each) for each in PLANS.values()],
         reminder=None if reminder is None else PlanReminderJson.of(reminder),
         money_back_working_days=MONEY_BACK_WORKING_DAYS,
+        payment_check_working_days=WorkingDaysJson(
+            fewest=PAYMENT_CHECK_WORKING_DAYS[0], most=PAYMENT_CHECK_WORKING_DAYS[-1]
+        ),
     )
 
 

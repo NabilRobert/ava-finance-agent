@@ -51,6 +51,11 @@ export interface PlanReminder {
   gratis_on: string // the first day on Gratis, after the grace
 }
 
+export interface WorkingDays {
+  fewest: number
+  most: number
+}
+
 export interface PlanSummary extends PlanToday {
   questions: Use // over the plan's window: today on Gratis, this month on Pribadi
   questions_today: Use // within the daily ceiling
@@ -58,6 +63,7 @@ export interface PlanSummary extends PlanToday {
   plans: PlanOffer[]
   reminder: PlanReminder | null // the newest one not closed on the web yet (D138); null: none
   money_back_working_days: number // how soon money is sent back (v11, D146): Ava's one number
+  payment_check_working_days: WorkingDays // a proof's usual check time (v11): Ava's one range
 }
 
 export type RequestState =

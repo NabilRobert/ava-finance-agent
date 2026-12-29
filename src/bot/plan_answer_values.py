@@ -21,7 +21,6 @@ from ava.payments.proof_files import PROOF_RETENTION
 from ava.payments.requests import MAX_PROOFS_PER_TRY
 from ava.plans.catalog import (
     MONEY_BACK_WORKING_DAYS,
-    PAYMENT_CHECK_WORKING_DAYS,
     PLANS,
     SIGN_UP_MONTHS,
     PlanName,
@@ -34,7 +33,7 @@ from ava.plans.reminders import ENDS_SOON_DAYS, OWED_FROM, gratis_on
 from ava.signin.web_signin import SIGNIN_LIFETIME
 from ava_client.payments import MyPlanRequestJson, PlanJson, PlanRequestJson
 from bot.language import Language
-from bot.plan_lines import written_day
+from bot.plan_lines import check_days, written_day
 from bot.plan_texts import PlanTexts
 from bot.replies import money
 
@@ -65,7 +64,7 @@ class AnswerFacts:
 
 
 def placeholder_values(facts: AnswerFacts) -> dict[str, str]:
-    values = _rule_values(facts.language, facts.texts)
+    values = _rule_values(facts.language)
     values |= _plan_values(facts)
     values |= _request_values(facts.mine["request"], facts.language)
     values |= _chat_values(facts)
@@ -73,7 +72,7 @@ def placeholder_values(facts: AnswerFacts) -> dict[str, str]:
     return values
 
 
-def _rule_values(language: Language, texts: PlanTexts) -> dict[str, str]:
+def _rule_values(language: Language) -> dict[str, str]:
     """The catalog's and Ava's rules, the same for everyone."""
     gratis, pribadi = PLANS[PlanName.GRATIS], PLANS[PlanName.PRIBADI]
     return {
@@ -87,7 +86,7 @@ def _rule_values(language: Language, texts: PlanTexts) -> dict[str, str]:
         "grace_days": str(GRACE.days),
         "wait_days": str(WAIT_FOR_THE_CODE.days),
         "proofs_per_try": str(MAX_PROOFS_PER_TRY),
-        "check_days": texts.format.range.join(str(day) for day in PAYMENT_CHECK_WORKING_DAYS),
+        "check_days": check_days(language),
         "days": str(MONEY_BACK_WORKING_DAYS),
         "money_back_days": str(MONEY_BACK_WORKING_DAYS),
         "proof_kept": str(PROOF_RETENTION.days // DAYS_IN_A_YEAR),

@@ -69,7 +69,7 @@ export default {
     steps: {
       transfer: 'Transfer {amount} to the account below.',
       proof: 'Upload a photo of the receipt here, or send it to Yosan on WhatsApp.',
-      check: 'Yosan checks your payment within 1-2 working days.',
+      check: 'Yosan checks your payment within {fewest}-{most} working days.',
       code: 'Once approved, start Pribadi here, or send its code to Yosan on WhatsApp.',
     },
     payTo: {
@@ -107,7 +107,7 @@ export default {
     },
     proofSent: {
       title: 'Receipt sent',
-      note: 'Yosan checks your payment within 1-2 working days. You’ll hear here and in the chat.',
+      note: 'Yosan checks your payment within {fewest}-{most} working days. You’ll hear here and in the chat.',
     },
     rejected: {
       title: 'The receipt wasn’t accepted',
