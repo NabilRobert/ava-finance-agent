@@ -132,18 +132,18 @@ free_month = "Bulan gratismu berlaku sampai {day}. Kalau daftar Pribadi sekarang
 
 [sign_up]
 general = "steps"
-more = "Tanya juga kenapa perlu email dan username, atau soal perjanjiannya."
+more = "Tanya juga kenapa perlu email, username, dan nomor HP, atau soal perjanjiannya."
 
 [sign_up.cases.steps]  # case 4
-text = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan); 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
-telegram = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
+text = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
+telegram = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
 paid = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
 free_month = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
 telegram_paid = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
 telegram_free_month = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
 
 [sign_up.cases.why_email]  # case 30
-text = "Email dipakai untuk kabar pembayaran dan pengingat paket. Username Yosan dipakai agar pengelola bisa mengenali pembayaranmu."
+text = "Email dipakai untuk kabar pembayaran dan pengingat paket. Username Yosan dipakai agar pengelola bisa mengenali pembayaranmu. Nomor WhatsApp atau HP wajib untuk mendaftar, dan hanya dipakai pengelola untuk menghubungimu kalau ada masalah dengan pembayaran, paket, atau akunmu."
 
 [sign_up.cases.agreement]  # case 99
 text = "Pembayaran diatur di perjanjian versi {agreement_version}, yang diminta untuk disetujui semua orang. Tidak ada persetujuan terpisah untuk membayar."
@@ -154,8 +154,8 @@ more = "Tanya juga soal ganti lama paket, atau seberapa awal bisa memperpanjang.
 
 [renew.cases.how]  # case 5
 text = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
-gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan); 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
-telegram_gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
+gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
+telegram_gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
 grace = "Paket Pribadimu sudah berakhir {day}. Daftar lagi di halaman {paket_page} (kirim “{web}”): paketnya langsung mulai begitu pembayaranmu disetujui."
 
 [renew.cases.change_length]  # case 6
@@ -170,8 +170,8 @@ grace = "Paketmu sudah berakhir {day}, jadi tidak ada lama paket yang perlu diub
 
 [renew.cases.longer_mid]  # case 51
 text = "Paket yang sedang berjalan tidak bisa diubah jadi lebih lama, tapi kamu bisa daftar lama lain sekarang. Bulan barunya mulai {next_day}, setelah paketmu sekarang berakhir."
-gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan); 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
-telegram_gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
+gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
+telegram_gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
 grace = "Paket Pribadimu sudah berakhir {day}. Daftar lagi di halaman {paket_page} (kirim “{web}”): paketnya langsung mulai begitu pembayaranmu disetujui."
 
 [renew.cases.how_early]  # case 68
@@ -296,10 +296,10 @@ general = "real_account"
 more = "Tanya juga siapa yang mengelola Yosan."
 
 [safety.cases.real_account]  # case 27
-text = "Bayar hanya ke rekening di halaman {paket_page} di web Yosan: Yosan tidak pernah mengirim nomor rekening lewat chat. Yosan tidak meminta kata sandimu dan tidak butuh PIN atau OTP bankmu."
+text = "Bayar hanya ke rekening di halaman {paket_page} di web Yosan, siapa pun yang menulis: Yosan tidak pernah mengirim nomor rekening lewat chat. Pengelola bisa menghubungimu di nomor kontakmu, tapi tidak pernah meminta kata sandi, PIN, atau OTP."
 
 [safety.cases.money_request]  # case 28
-text = "Jangan bayar. Yosan tidak pernah mengirim nomor rekening lewat chat, dan di WhatsApp Yosan tidak pernah menulis lebih dulu. Kirim “{report}” untuk melaporkannya."
+text = "Jangan bayar. Nomor Yosan tidak pernah menulis lebih dulu; pengelola bisa menghubungimu di nomor kontakmu dari nomornya sendiri. Siapa pun yang menulis, bayar hanya ke rekening di halaman {paket_page}, dan jangan berikan kata sandi, PIN, atau OTP. Kirim “{report}” untuk melaporkannya."
 
 [safety.cases.operator]  # case 106
 text = "Yosan dikelola oleh {operator}. Kontak: {contact}"

@@ -132,18 +132,18 @@ free_month = "Your free month runs until {day}. If you sign up for Pribadi now, 
 
 [sign_up]
 general = "steps"
-more = "You can also ask why an email and a username are needed, or about the agreement."
+more = "You can also ask why an email, a username and a phone number are needed, or about the agreement."
 
 [sign_up.cases.steps]  # case 4
-text = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months); 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
-telegram = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
+text = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
+telegram = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
 paid = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
 free_month = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
 telegram_paid = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
 telegram_free_month = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
 
 [sign_up.cases.why_email]  # case 30
-text = "The email is for news of your payment and plan reminders. The Yosan username lets the operator recognise your payment."
+text = "The email is for news of your payment and plan reminders. The Yosan username lets the operator recognise your payment. A WhatsApp or phone number is needed to sign up, and only the operator uses it, to reach you if something is wrong with your payment, plan or account."
 
 [sign_up.cases.agreement]  # case 99
 text = "Payments are covered by agreement version {agreement_version}, which everyone is asked to accept. There's no separate agreement for paying."
@@ -154,8 +154,8 @@ more = "You can also ask about changing the length, or how early you can renew."
 
 [renew.cases.how]  # case 5
 text = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
-gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months); 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
-telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
+gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
+telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
 grace = "Your Pribadi plan ended on {day}. Sign up again on the {paket_page} page (send “{web}”): it starts as soon as your payment is approved."
 
 [renew.cases.change_length]  # case 6
@@ -170,8 +170,8 @@ grace = "Your plan ended on {day}, so there's no length to change. When you sign
 
 [renew.cases.longer_mid]  # case 51
 text = "A running plan can't be made longer, but you can sign up for another length now. Its months start on {next_day}, after your current plan ends."
-gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months); 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
-telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
+gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
+telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
 grace = "Your Pribadi plan ended on {day}. Sign up again on the {paket_page} page (send “{web}”): it starts as soon as your payment is approved."
 
 [renew.cases.how_early]  # case 68
@@ -296,10 +296,10 @@ general = "real_account"
 more = "You can also ask who runs Yosan."
 
 [safety.cases.real_account]  # case 27
-text = "Pay only to the account on the {paket_page} page of Yosan's web: Yosan never sends an account number in a chat. Yosan doesn't ask for your password and never needs your bank's PIN or OTP."
+text = "Pay only to the account on the {paket_page} page of Yosan's web, whoever writes: Yosan never sends an account number in a chat. The operator may contact you at your contact number, but never asks for a password, PIN or OTP."
 
 [safety.cases.money_request]  # case 28
-text = "Don't pay. Yosan never sends an account number in a chat, and on WhatsApp it never writes first. Send “{report}” to tell us."
+text = "Don't pay. Yosan's own number never writes first; the operator may contact you at your contact number from their own. Whoever writes, pay only to the account on the {paket_page} page, and never give a password, PIN or OTP. Send “{report}” to tell us."
 
 [safety.cases.operator]  # case 106
 text = "Yosan is run by {operator}. Contact: {contact}"
