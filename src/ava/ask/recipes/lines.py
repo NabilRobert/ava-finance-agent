@@ -9,19 +9,6 @@ is a follow-up that changes only the period (answer.py).
 from dataclasses import dataclass
 from typing import Final
 
-# How many, one and many: "1 entry", "2 entries". Indonesian says both alike.
-ENTRY_WORDS: Final[dict[str, tuple[str, str]]] = {
-    "id": ("catatan", "catatan"),
-    "en": ("entry", "entries"),
-}
-TIME_WORDS: Final[dict[str, tuple[str, str]]] = {"id": ("kali", "kali"), "en": ("time", "times")}
-
-
-def how_many(count: int, words: tuple[str, str]) -> str:
-    """ "1 entry" or "3 entries", from a pair of one and many."""
-    one, many = words
-    return f"{count} {one if count == 1 else many}"
-
 
 @dataclass(frozen=True)
 class RecipeLines:

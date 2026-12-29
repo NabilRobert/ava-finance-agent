@@ -146,6 +146,9 @@ read.
   only when something asks ("habis") goes in `maybe_spending.txt` or `maybe_income.txt`. A name's other spellings
   ("kopi", "coffee") go on one line of `names.txt`. Then add a case to
   `tests/ava/ask/test_recipe_reading.py`.
+- **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
+  with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
+  `ava/ask/rolling_periods.py`, which both readers send to the AI.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part
   of the query in `run.py` and its words in `counted.py`.

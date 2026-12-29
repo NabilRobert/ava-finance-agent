@@ -11,11 +11,12 @@ from dataclasses import dataclass
 from datetime import date
 
 from ava.ask.answer_tables import TABLE_MARKER
+from ava.ask.how_many import ENTRY_FORMS, TIME_FORMS, how_many
 from ava.ask.plain_lines import LINES as PLAIN_LINES
 from ava.ask.plain_periods import Period
 from ava.ask.plain_replies import amounts_text, period_text
 from ava.ask.recipes.counted import counted_line
-from ava.ask.recipes.lines import ENTRY_WORDS, LINES, TIME_WORDS, RecipeLines, how_many
+from ava.ask.recipes.lines import LINES, RecipeLines
 from ava.ask.recipes.reading import Reading
 from ava.ask.recipes.run import Counted
 from ava.entries.search import EntrySearch
@@ -59,8 +60,8 @@ def _figures(chosen: Chosen, language: str, when: str, subject: str) -> str:
         "when": when,
         "subject": subject,
         "amounts": amounts,
-        "entries": how_many(count, ENTRY_WORDS[language]),
-        "times": how_many(count, TIME_WORDS[language]),
+        "entries": how_many(count, ENTRY_FORMS[language]),
+        "times": how_many(count, TIME_FORMS[language]),
     }
     match reading.asking:
         case "total" | "count":
@@ -83,7 +84,7 @@ def _nothing(chosen: Chosen, language: str, when: str, subject: str) -> str:
     if earlier is None or not isinstance(day, date):
         return text
     shown = period_text(Period(day, day), language)
-    entries = how_many(earlier.entry_count, ENTRY_WORDS[language])
+    entries = how_many(earlier.entry_count, ENTRY_FORMS[language])
     return f"{text} {lines.earlier.format(entries=entries, day=shown)}"
 
 

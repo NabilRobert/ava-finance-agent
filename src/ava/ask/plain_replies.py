@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ava.ask.answer_tables import TABLE_MARKER, money
+from ava.ask.how_many import how_many
 from ava.ask.plain_lines import LINES, PlainLines
 from ava.ask.plain_periods import Period
 from ava.ask.plain_reader import PlainQuestion
@@ -93,9 +94,9 @@ def _total(question: PlainQuestion, found: Found, lines: PlainLines, period: str
         )
         return empty.format(period=period)
     line = lines.income_total if direction == EntryDirection.INCOME else lines.spending_total
-    text = line.format(
-        period=period, amounts=amounts_text(per_currency, lines), count=found.entry_count
-    )
+    amounts = amounts_text(per_currency, lines)
+    entries = how_many(found.entry_count, lines.entries)
+    text = line.format(period=period, amounts=amounts, entries=entries)
     return _table_after(text, lines.examples, found)
 
 
@@ -110,8 +111,9 @@ def _category(question: PlainQuestion, found: Found, lines: PlainLines, period: 
             continue
         line = lines.category_income if side == EntryDirection.INCOME else lines.category_spending
         amounts = amounts_text(per_currency, lines)
+        entries = how_many(found.entry_count, lines.entries)
         sentences.append(
-            line.format(category=category, period=period, amounts=amounts, count=found.entry_count)
+            line.format(category=category, period=period, amounts=amounts, entries=entries)
         )
     if not sentences:
         return lines.nothing_category.format(category=category, period=period)

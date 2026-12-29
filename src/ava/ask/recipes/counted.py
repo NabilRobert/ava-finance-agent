@@ -9,9 +9,9 @@ entry found it says so in words, never a total of Rp0.
 from dataclasses import dataclass
 from typing import Final
 
+from ava.ask.how_many import ENTRY_FORMS, how_many
 from ava.ask.plain_replies import period_text
 from ava.ask.recipes.blocks import Entries, Only, Top
-from ava.ask.recipes.lines import ENTRY_WORDS, how_many
 from ava.ask.recipes.run import Counted
 from ava.metadata.vocabulary import EntryDirection
 
@@ -96,7 +96,7 @@ def _basis(counted: Counted, language: str) -> str:
 
 def _ending(counted: Counted, lines: CountedLines, language: str) -> str:
     last = counted.recipe[-1]
-    entries = how_many(counted.found.entry_count, ENTRY_WORDS[language])
+    entries = how_many(counted.found.entry_count, ENTRY_FORMS[language])
     if not isinstance(last, Top):
         return lines.total_ending.format(entries=entries)
     if last.count == 1:
