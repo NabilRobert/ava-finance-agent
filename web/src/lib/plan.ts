@@ -5,10 +5,6 @@
 import { i18n } from '@/i18n'
 import { deleteJson, getJson, postForm, postJson } from './api'
 
-// How soon money is sent back once the operator agreed and has the account number. A promise
-// of the agreement (v11), so it changes only with its text; tests/ava/agreement checks both.
-export const RETURN_WORKING_DAYS = 7
-
 export type PlanName = 'gratis' | 'pribadi'
 export type QuestionWindow = 'day' | 'month'
 // Why the person is on their plan today (src/ava/plans/plan_on.py: PlanToday.reason).
@@ -61,6 +57,7 @@ export interface PlanSummary extends PlanToday {
   receipts: Use // this month
   plans: PlanOffer[]
   reminder: PlanReminder | null // the newest one not closed on the web yet (D138); null: none
+  money_back_working_days: number // how soon money is sent back (v11, D146): Ava's one number
 }
 
 export type RequestState =

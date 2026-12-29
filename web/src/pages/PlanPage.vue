@@ -10,7 +10,7 @@ import { useRouter } from 'vue-router'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { dayWithYear } from '@/lib/month'
 import { useOwnPayments } from '@/lib/ownPayments'
-import { RETURN_WORKING_DAYS, planStep } from '@/lib/plan'
+import { planStep } from '@/lib/plan'
 import { usePlanPage } from '@/lib/planPage'
 import type { Lang } from '@/lib/preferences'
 import { usePhoneScreen } from '@/lib/screen'
@@ -113,7 +113,7 @@ onMounted(async () => {
           />
         </template>
       </PlanCompare>
-      <NoteBox kind="info" :text="$t('plan.refund', { days: RETURN_WORKING_DAYS })" />
+      <NoteBox kind="info" :text="$t('plan.refund', { days: summary.money_back_working_days })" />
     </div>
     <PaymentHistory
       class="xl:col-span-2"

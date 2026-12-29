@@ -59,6 +59,7 @@ export function summaryWith(plan: PlanToday): PlanSummary {
     receipts: { used: 4, left: 6, back_on: '2027-02-01' },
     plans: CATALOGUE,
     reminder: null,
+    money_back_working_days: 7,
   }
 }
 

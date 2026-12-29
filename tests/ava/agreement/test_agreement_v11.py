@@ -13,6 +13,7 @@ from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, TEXTS_DIR, Language
 from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.metadata.vocabulary import AgreementChannel
+from ava.plans.catalog import MONEY_BACK_WORKING_DAYS
 from ava.signin.email_terms import NOTICE_VERSION
 from bot.tell_terms import counts_lines
 from whatsapp.sign_up_lines import ID
@@ -119,13 +120,13 @@ MONTHS: dict[Language, tuple[str, ...]] = {
         "December",
     ),
 }
-# How soon money is returned (D146): v11's sentence in each language, and the web's one number.
+# How soon money is returned (D146): v11's sentence in each language, and Ava's one number,
+# which the Paket page and the chats read from Ava.
 RETURN_TIME: dict[Language, re.Pattern[str]] = {
     "id": re.compile(r"Uang dikembalikan paling lambat (\d+) hari kerja setelah pengelola"),
     "en": re.compile(r"The money is returned within (\d+) working days of the operator"),
     "ja": re.compile(r"口座番号を受け取ってから(\d+)営業日以内に行います"),
 }
-WEB_RETURN_TIME = re.compile(r"RETURN_WORKING_DAYS = (\d+)")
 WEB_LIB = Path(__file__).parents[3] / "web" / "src" / "lib"
 WHATS_NEW = WEB_LIB / "whatsNew.ts"
 FIRST_RELEASE_ID = re.compile(r"RELEASES: Release\[\] = \[\s*\{\s*id: '(\d{4}-\d{2}-\d{2})")
@@ -158,15 +159,13 @@ def test_v11s_date_is_the_same_in_every_language_and_in_whats_new() -> None:
     assert dates == dict.fromkeys(LANGUAGES, date.fromisoformat(release.group(1)))
 
 
-def test_the_return_time_is_the_same_in_every_language_and_on_the_paket_page() -> None:
-    on_the_web = WEB_RETURN_TIME.search((WEB_LIB / "plan.ts").read_text())
-    assert on_the_web is not None, "web/src/lib/plan.ts: RETURN_WORKING_DAYS not found"
-    promised: list[str] = []
+def test_the_return_time_is_the_same_in_every_language_and_in_avas_catalog() -> None:
+    promised: list[int] = []
     for language in LANGUAGES:
         found = RETURN_TIME[language].search(_flat(_text(PUBLISHED, language)))
         assert found is not None, f"v11.{language}.md: the return time not found"
-        promised.append(found.group(1))
-    assert promised == [on_the_web.group(1)] * len(LANGUAGES)
+        promised.append(int(found.group(1)))
+    assert promised == [MONEY_BACK_WORKING_DAYS] * len(LANGUAGES)
 
 
 def test_the_published_version_is_11_and_asks_everyone_again() -> None:

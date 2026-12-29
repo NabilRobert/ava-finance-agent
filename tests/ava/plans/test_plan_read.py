@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from ava.plans.admission import next_month
+from ava.plans.catalog import MONEY_BACK_WORKING_DAYS
 from ava.plans.plan_on import last_day_of_month_from
 
 from ...conftest import Databases
@@ -68,6 +69,14 @@ async def test_every_plan_s_numbers_come_from_the_catalogue(databases: Databases
         "ai_questions_a_day_after": 3,
         "receipts_per_month": 100,
     }
+
+
+async def test_the_money_back_time_is_the_catalogs_for_the_paket_page(
+    databases: Databases,
+) -> None:
+    me = await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=10))
+    answer = (await _read(databases, me, TODAY - timedelta(days=30))).json()
+    assert answer["money_back_working_days"] == MONEY_BACK_WORKING_DAYS
 
 
 async def test_someone_from_before_the_start_reads_their_free_month(databases: Databases) -> None:

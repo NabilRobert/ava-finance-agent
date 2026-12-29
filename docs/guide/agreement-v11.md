@@ -15,8 +15,9 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
 - **Paid plans, a new section.** Paid by bank transfer, checked by the operator, never through
   Telegram (D140), never renewed by itself. Money goes back for a double or refused payment,
   and for full months left if Yosan stops for good. It is sent within 7 working days of the
-  operator agreeing and having the account number (D146). The Paket page says the same from
-  `RETURN_WORKING_DAYS` in `web/src/lib/plan.ts`; a test checks that the two agree.
+  operator agreeing and having the account number (D146). Ava holds the one number,
+  `plans/catalog.py: MONEY_BACK_WORKING_DAYS`, and gives it in GET /v1/plan for the Paket
+  page and the chats to word; a test checks that v11 says the same in every language.
 - **What is kept.** The username (D144), the payment and its sealed proof (D133), and the
   bell's notices (D142), each with how long.
 - **Two promises that stopped being true.** The admin page never showed a photo or file: it

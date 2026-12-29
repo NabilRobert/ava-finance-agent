@@ -21,7 +21,14 @@ from ava.api.plan_reminders import PlanReminderJson
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
-from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow, questions_a_day_after
+from ava.plans.catalog import (
+    MONEY_BACK_WORKING_DAYS,
+    PLANS,
+    Plan,
+    PlanName,
+    QuestionWindow,
+    questions_a_day_after,
+)
 from ava.plans.plan_on import PlanReason, PlanToday, plan_on
 from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.usage import month_start, receipts_used
@@ -66,6 +73,7 @@ class PlanResponse(BaseModel):
     plans: list[PlanOfferJson]
     # The newest plan reminder not closed yet (D138), for the pop-up; None when none is.
     reminder: PlanReminderJson | None
+    money_back_working_days: int  # v11's promise (D146), worded by the Paket page and chats
 
 
 def _offer(plan: Plan) -> PlanOfferJson:
@@ -105,6 +113,7 @@ async def _plan_response(
         receipts=_use(receipts, plan.receipts_per_month, next_month(today.today)),
         plans=[_offer(each) for each in PLANS.values()],
         reminder=None if reminder is None else PlanReminderJson.of(reminder),
+        money_back_working_days=MONEY_BACK_WORKING_DAYS,
     )
 
 
