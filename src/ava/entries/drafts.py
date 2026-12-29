@@ -50,6 +50,7 @@ from ava.parsing.message import (
     parse_message,
     read_message,
 )
+from ava.parsing.plan_questions import read_plan_question
 from ava.parsing.sensitive import looks_sensitive
 from ava.request.gates import Admission
 from ava.request.owners import owner_home_currency, owner_now, owner_of
@@ -180,9 +181,15 @@ async def _entry_unless_question(
     connection: AsyncConnection, request: DraftRequest, home: Currency
 ) -> tuple[ParsedEntry | AmbiguousEntry | None, bool]:
     """The parser's reading, and True with no reading when the number it found sits in a
-    plain question ("3 pengeluaran terbesar bulan ini", bug hunt 158): that is asked."""
+    plain question ("3 pengeluaran terbesar bulan ini", bug hunt 158) or a plan question
+    ("extend my plan 3 months", D147): that is asked. A plan question holds no price, so
+    this is never an entry, with plans on or off."""
     parsed = _read_for_owner(request.admission, request.text, home)
-    if parsed is not None and await is_plain_question(connection, request.admission, request.text):
+    if parsed is None:
+        return None, False
+    if read_plan_question(request.text) is not None:
+        return None, True
+    if await is_plain_question(connection, request.admission, request.text):
         return None, True
     return parsed, False
 
