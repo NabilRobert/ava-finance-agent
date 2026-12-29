@@ -65,9 +65,11 @@ flowchart LR
     S --> A[Answer, or the AI]
 ```
 
-1. `ask/routes.py: answer_by_code` tries recipes after D125's plain answer, only when the
+1. `ask/routes.py: _entries_by_code` tries recipes after D125's plain answer, only when the
    router sent the question to the agent, and only with the switch on
-   (`ava/settings.py: AvaSettings.question_recipes_on`).
+   (`ava/settings.py: AvaSettings.question_recipes_on`). Where the money went is the one
+   recipe asked before D125 (`recipes/answer.py: answer_where_went`), since D125 answers its
+   own "where did my money go" by category.
 2. `recipes/reading.py: read_recipes` cuts the question into words with roles
    (`plain_tokens.py: pieces_of`). The roles come from word files in
    `recipes/words/id/` and `en/`: what is asked (berapa, terakhir, kapan, berapa kali), the
@@ -168,7 +170,8 @@ still a changer. "Antara"/"between" before a period is left out only beside a co
 (`compare_between.txt`). "Lebih boros", "lebih hemat" or "spend more"
 (`compare_spending.txt`) compare and mean spending: with no subject, all spending is
 compared, and beside an income word the reader refuses the two. Plain "boros" is not one of
-them: "boros bulan lalu" asks about one month. Then `recipes/reading_compare.py: _split`
+them: "boros bulan lalu" asks about one month. A comparison of two subjects ("kopi sm bensin
+bulan ini dibanding bulan lalu") goes to the AI: one joined total compares neither. Then `recipes/reading_compare.py: _split`
 also takes the period compared with first ("dibanding bulan lalu, kopi bulan ini"), or said
 alone after the comparing word ("kopi naik dari bulan lalu"): the other is this one, and only
 a period before this one implies it. Anywhere else those words stay changers, and the AI
@@ -180,7 +183,10 @@ boros?", "habis ke mana?" and "lebih boros ga?" are read by word roles: a where-
 `compare_spending.txt`, or "naik" beside "kenapa" or a spending word), with "kenapa"
 (`why.txt`) or a yes/no tail around it. Any other word must say nothing more (a filler,
 "uang", "pengeluaran", "bulan ini"); a name, a category, another period or a changer goes to
-the AI. `recipes/where_went.py: find_where_went` then compares this month up to today with
+the AI. "Bulan lalu" may stand only as the base of a word that compares spending ("lebih boros
+dari bulan lalu", "spending more than last month"), the base the answer uses anyway.
+D125's "where did my money go" (`words/en/where_went_d125.txt`) is read here too, with
+recipes on; with them off, or for another period, D125 answers it by category. `recipes/where_went.py: find_where_went` then compares this month up to today with
 the same days last month, and `_shown` picks, per currency, the categories that rose most,
 each with its two biggest entries in that currency. The answer gives the figures and ends
 "Ini menunjukkan ke mana uangnya, bukan kenapa."; it never says why, and never says "boros".
