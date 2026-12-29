@@ -13,7 +13,7 @@ from ava.payments.setup import PaymentsSetup
 from ava.request.gates import RefusedError
 
 from ...conftest import Databases
-from ...support.ava_client import add_person, headers
+from ...support.ava_client import OPERATOR_CONTACT, OPERATOR_NAME, add_person, headers
 from ...support.payments import (
     FAKE_ACCOUNT,
     FAKE_NAME,
@@ -120,6 +120,15 @@ async def test_once_a_username_is_chosen_the_sign_up_goes_on(databases: Database
         mine = (await client.get(payer.path, headers=headers())).json()
     assert (opened.status_code, opened.json()["state"]) == (201, "waiting_payment")
     assert mine["has_username"] is True
+
+
+async def test_the_request_names_who_runs_yosan_and_how_to_reach_them(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases)
+    async with paying_ava(databases) as client:
+        mine = (await client.get(payer.path, headers=headers())).json()
+    assert (mine["operator_name"], mine["operator_contact"]) == (OPERATOR_NAME, OPERATOR_CONTACT)
 
 
 async def test_with_no_bank_details_nobody_can_sign_up(databases: Databases) -> None:

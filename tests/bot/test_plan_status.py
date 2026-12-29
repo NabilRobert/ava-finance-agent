@@ -97,6 +97,7 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "plan": "pribadi",
         "reason": "paid",
         "ends_on": "2027-01-31",
+        "time_zone": "Asia/Jakarta",
         "questions": {"used": 300, "left": 0, "back_on": "2027-01-01"},
         "questions_today": {"used": 1, "left": 2, "back_on": "2026-12-29"},
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},

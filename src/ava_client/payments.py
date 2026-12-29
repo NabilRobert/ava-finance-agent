@@ -63,6 +63,7 @@ class MyPlanRequestJson(TypedDict):
     request: PlanRequestJson | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet (D144)
+    operator_name: str | None  # who runs Yosan (v11); None: not set
     operator_contact: str | None  # whom to ask for money back; None: not set
     can_pay: bool
     pay_to: PayToJson | None  # None unless a request of theirs waits for a payment
@@ -155,6 +156,7 @@ class PlanJson(TypedDict):
     plan: PlanNameText
     reason: Literal["paid", "free_month", "grace", "gratis"]
     ends_on: str | None  # None on Gratis
+    time_zone: str  # the person's own, which their days and limits follow (D43)
     questions: PlanUseJson  # today on Gratis, this month on Pribadi
     questions_today: PlanUseJson  # Pribadi's 3 a day once its month is used, too
     receipts: PlanUseJson  # this month

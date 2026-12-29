@@ -66,6 +66,7 @@ class PlanResponse(BaseModel):
     reason: PlanReason  # paid, free_month, grace or gratis
     ends_on: date | None  # the last day of Pribadi; in grace, the day it ended; None on Gratis
     today: date  # the person's own day
+    time_zone: str  # the zone that day is in (D43), which the plan's days and limits follow
     questions: UseJson  # over the plan's window: today on Gratis, this month on Pribadi
     # Today's: within the day's ceiling, or Pribadi's 3 a day once its 300 are used.
     questions_today: UseJson
@@ -106,6 +107,7 @@ async def _plan_response(
         reason=today.reason,
         ends_on=today.ends_on,
         today=today.today,
+        time_zone=today.zone.key,
         questions=_use(counts.in_window, plan.ai_questions, questions_back_on(plan, today.today)),
         questions_today=UseJson(
             used=counts.today, left=allowed.left_today, back_on=allowed.back_on

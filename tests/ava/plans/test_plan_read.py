@@ -79,6 +79,12 @@ async def test_the_money_back_time_is_the_catalogs_for_the_paket_page(
     assert answer["money_back_working_days"] == MONEY_BACK_WORKING_DAYS
 
 
+async def test_the_plan_says_the_zone_its_days_follow(databases: Databases) -> None:
+    me = await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=10))
+    answer = (await _read(databases, me, TODAY - timedelta(days=30))).json()
+    assert answer["time_zone"] == "Asia/Jakarta"
+
+
 async def test_someone_from_before_the_start_reads_their_free_month(databases: Databases) -> None:
     me = await person_who_joined(databases, datetime.now(UTC) - timedelta(days=90))
     started = TODAY - timedelta(days=3)
