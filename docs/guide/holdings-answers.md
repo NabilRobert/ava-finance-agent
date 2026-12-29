@@ -5,9 +5,10 @@ Two pieces of the "less AI" plan (docs/spikes/question-blocks.md):
 - **Holdings answers.** A holdings question code reads whole ("berapa emasku sekarang?",
   "What is my net worth?") is answered from the holdings lookup with no model. Before, a
   model wrote the sentence from rows code had looked up.
-- **Question recipes.** Four read-only blocks run as one entries search, with a line
-  saying how they counted. Nothing reads a question into a recipe yet: recipes come from
-  tests, and Ask doesn't use them.
+- **Question recipes.** An entries question code is sure of ("berapa kopi?", "kapan
+  terakhir beli bensin?") is read into four read-only blocks, run as one entries search,
+  and answered with no model, with a line saying how it counted. Off until
+  `AVA_QUESTION_RECIPES_ON` is set; while off, the model answers as before.
 
 ## What the person sees
 
@@ -56,7 +57,34 @@ flowchart LR
 
 ## Question recipes
 
-`ava/ask/recipes/` holds four blocks (`blocks.py`):
+```mermaid
+flowchart LR
+    Q[Question] --> R[Read into readings]
+    R --> C[Check each reading]
+    C --> S[Run, pick one]
+    S --> A[Answer, or the AI]
+```
+
+1. `ask/routes.py: answer_by_code` tries recipes after D125's plain answer, only when the
+   router sent the question to the agent, and only with the switch on
+   (`ava/settings.py: AvaSettings.question_recipes_on`).
+2. `recipes/reading.py: read_recipes` cuts the question into words with roles
+   (`plain_tokens.py: pieces_of`). The roles come from word files in
+   `recipes/words/id/` and `en/`: what is asked (berapa, terakhir, kapan, berapa kali), the
+   period, the side (spending, income), the joiners (dan, sama, sm), and the words that
+   change the meaning (selain, kecuali, belum, lebih dari, rata-rata). Words code doesn't
+   know are names (`reading_names.py: names_of`). It keeps up to three readings, such as
+   "makan siang" as Makan's entries with "siang" or as one name.
+3. `recipes/checks.py: checked` tests each reading against the words: every word used, the
+   asking, the period and the count each said. A changer word, a holdings word, a
+   business word in a personal chat, or an unread word means no reading at all.
+4. `recipes/answer.py: choose` runs the readings. A name none of the person's entries hold
+   drops a reading. Readings that find different entries go to the AI: code doesn't guess.
+5. `recipes/replies.py: write_recipe_answer` writes the answer: the period first, the
+   figures, then the line saying how it counted. The route is `recipe_question`
+   (migration 0089), grounded like a model answer.
+
+The blocks (`blocks.py`):
 - `Entries(period, side)`: the owner's entries;
 - `Only("name" | "category", values)`: keeps some of them;
 - `Total()`: the totals;
@@ -74,10 +102,20 @@ is found.
 **When a question names no period,** it means this month, the person's own month in their
 zone. Yosan never asks which period. The one exception is "kapan terakhir …" ("when did I
 last …"), which looks at every date. Both are written once, in
-`recipes/unnamed_periods.py`: `PERIOD_WHEN_NONE_NAMED` and `EVERY_DATE_KINDS`. The answer will
-name the period it used and offer every date ("Kirim 'semua' untuk semuanya"). If nothing
-matches this month but something earlier does, it will say so in words rather than give 0.
-Both come with the reading piece.
+`recipes/unnamed_periods.py`: `PERIOD_WHEN_NONE_NAMED` and `EVERY_DATE_KINDS`. The answer
+names the period it used ("Bulan ini (1–29 Desember 2026), …") and offers every date
+('Kirim "semua" untuk semua tanggal.'). The reply "semua" asks the question before it again
+over every date (`recipes/answer.py`, words in `words/*/all.txt`). If nothing matches this
+month but something earlier does, it says so ("Sebelumnya ada 1 catatan, yang terakhir
+…") rather than give 0.
+
+**A follow-up that names no period** ("teh?" after "kopi bulan lalu?") isn't read: its
+period is the earlier turn's, which the AI sees and code doesn't.
+
+**Measured on dev** (`tests/ava/ask/test_recipe_reading_dev.py`, the router's dev
+questions on made-up entries in `evals/question_recipes/`): 42 right, 0 wrong, 35 left to
+the AI, 33 for D125's plain answer, 85 not entries questions. The trial's bar is scored on
+sealed sets, not here.
 
 ## Where to change things
 
@@ -87,5 +125,11 @@ Both come with the reading piece.
 - **Change a holdings answer's sentence:** `ava/ask/holdings_lines.py`, both languages.
 - **Change the period used when none is named:** `PERIOD_WHEN_NONE_NAMED` and
   `EVERY_DATE_KINDS` in `ava/ask/recipes/unnamed_periods.py`, and nowhere else.
+- **Teach the recipe reader a word:** the file for its role in
+  `ava/ask/recipes/words/id/` (Indonesian first), then `en/`. A word that changes the
+  meaning goes in `changer.txt`, so the question goes to the AI. A name's other spellings
+  ("kopi", "coffee") go on one line of `names.txt`. Then add a case to
+  `tests/ava/ask/test_recipe_reading.py`.
+- **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part
   of the query in `run.py` and its words in `counted.py`.

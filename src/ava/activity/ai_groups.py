@@ -42,6 +42,7 @@ ROUTE_GROUPS: Final[Mapping[Route, AiGroup]] = {
     Route.NET_WORTH: AiGroup.AI,
     Route.PLAIN_QUESTION: AiGroup.PLAIN,
     Route.PLAIN_HOLDINGS: AiGroup.PLAIN,  # a holdings question code answered (D155)
+    Route.RECIPE_QUESTION: AiGroup.PLAIN,  # an entries question code answered by recipe
     Route.ABOUT_WHAT: AiGroup.FIXED,
     Route.ABOUT_HOW: AiGroup.FIXED,
     Route.ABOUT_WHO: AiGroup.FIXED,

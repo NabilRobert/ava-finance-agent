@@ -1,0 +1,100 @@
+"""The recipe reader's lexicon (D155): D125's tables, the word files in ask/recipes/words/,
+and the holdings words, each phrase with one role.
+
+D125's words keep their meaning (a measure, a period, a category, a filler); the word files
+add the roles a recipe needs (the last time, how many times, every date, "and" between two
+names) and the words that change what is asked, which send the question to the AI. A
+holdings word ("emas", "utang") is another topic: holdings are answered by their own
+reader, never as entries named "emas".
+"""
+
+from collections.abc import Iterable
+from importlib.resources import files
+from typing import Final
+
+from ava.ask.holdings_reader import HOLDINGS_LEXICON
+from ava.ask.plain_tokens import STATIC_LEXICON, Lexicon, Role, Token, lexicon_with, normalized
+
+WORDS: Final = files("ava.ask.recipes.words")
+LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
+NOTE_MARK: Final = "#"
+NAME_SEPARATOR: Final = ","
+ROLE_FILES: Final[dict[str, Token]] = {
+    "asks_last": Token("asks_last"),
+    "asks_when": Token("asks_when"),
+    "asks_count": Token("asks_count"),
+    "every_date": Token("every_date"),
+    "joiner": Token("joiner"),
+    "changer": Token("changer"),
+    "elsewhere": Token("elsewhere"),
+    "spending": Token("measure", "spending"),
+    "income": Token("measure", "income"),
+    "fillers": Token("filler"),
+}
+# "belanja" is D125's ambiguous word: the Belanja category, or any spending. The recipe
+# reader keeps both readings, carried in the token's value, and answers only if they agree.
+SPENDING_OR_CATEGORY: Final[dict[str, Token]] = {
+    "belanja": Token("ambiguous", "Belanja"),
+    "belanjaan": Token("ambiguous", "Belanja"),
+}
+# The holdings reader's roles that name another topic; its other words are D125's own.
+HOLDINGS_ROLES: Final[frozenset[Role]] = frozenset(
+    {"holding", "holdings_word", "owed", "net_worth"}
+)
+
+
+def _lines(path_parts: Iterable[str]) -> list[str]:
+    path = WORDS.joinpath(*path_parts)
+    read = (" ".join(normalized(line).split()) for line in path.read_text().splitlines())
+    return [line for line in read if line and not line.startswith(NOTE_MARK)]
+
+
+def _add(lexicon: Lexicon, phrase: str, token: Token, where: str) -> None:
+    """One phrase, one meaning: a phrase given two is a mistake in the word files."""
+    known = lexicon.get(phrase)
+    if known is not None and known != token:
+        raise ValueError(f"{where}: {phrase!r} is already {known}; keep one meaning")
+    lexicon[phrase] = token
+
+
+def _lexicon() -> Lexicon:
+    lexicon = {**STATIC_LEXICON, **SPENDING_OR_CATEGORY}
+    for language in LANGUAGES:
+        for role, token in ROLE_FILES.items():
+            for phrase in _lines((language, f"{role}.txt")):
+                _add(lexicon, phrase, token, f"words/{language}/{role}.txt")
+    for phrase, token in HOLDINGS_LEXICON.items():
+        if token.role in HOLDINGS_ROLES and phrase not in lexicon:
+            lexicon[phrase] = Token("elsewhere")
+    return lexicon
+
+
+def _name_groups() -> dict[str, tuple[str, ...]]:
+    groups: dict[str, tuple[str, ...]] = {}
+    for line in _lines(("names.txt",)):
+        group = tuple(name.strip() for name in line.split(NAME_SEPARATOR) if name.strip())
+        for name in group:
+            if name in groups:
+                raise ValueError(f"words/names.txt: {name!r} is in two groups; keep one")
+            groups[name] = group
+    return groups
+
+
+def _every_date_replies() -> frozenset[str]:
+    return frozenset(line for language in LANGUAGES for line in _lines((language, "all.txt")))
+
+
+RECIPE_LEXICON: Final = _lexicon()
+NAME_GROUPS: Final = _name_groups()
+# The replies to an answer's offer of every date ("semua"), read whole, marks left out.
+EVERY_DATE_REPLIES: Final = _every_date_replies()
+
+
+def recipe_lexicon(own_categories: Iterable[str]) -> Lexicon:
+    """The lexicon with the owner's own categories, as D125 adds them (lexicon_with)."""
+    return lexicon_with(own_categories, RECIPE_LEXICON)
+
+
+def names_for(name: str) -> tuple[str, ...]:
+    """The name and the others of its group: "kopi" gives ("kopi", "coffee")."""
+    return NAME_GROUPS.get(name, (name,))

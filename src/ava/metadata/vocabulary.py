@@ -49,6 +49,9 @@ class Route(StrEnum):
     NET_WORTH = "net_worth"
     # D155: a holdings question code knew every word of and answered whole, no model.
     PLAIN_HOLDINGS = "plain_holdings"
+    # D155: an entries question code read into a recipe and answered, no model; only while
+    # AVA_QUESTION_RECIPES_ON is set.
+    RECIPE_QUESTION = "recipe_question"
 
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
@@ -57,7 +60,7 @@ SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
 # code's own sentence over code's own figures, with no model to check (D125), and a plan
 # question's is one fixed line pointing to Paket (D147), which a judge's call would only cost.
 # Answers code writes from figures it looked up itself, checked like the model's (D125, D155).
-CODE_FIGURE_ROUTES = frozenset({Route.PLAIN_QUESTION, Route.PLAIN_HOLDINGS})
+CODE_FIGURE_ROUTES = frozenset({Route.PLAIN_QUESTION, Route.PLAIN_HOLDINGS, Route.RECIPE_QUESTION})
 UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, *CODE_FIGURE_ROUTES, Route.PLAN_QUESTION})
 # D124: how-to questions with a fixed answer; still counted and judged like any question.
 HELP_ROUTES = frozenset(

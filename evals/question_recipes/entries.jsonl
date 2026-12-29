@@ -1,0 +1,49 @@
+{"day": "2026-03-10", "name": "Toko Kenanga", "amount_minor": 75000, "currency": "IDR", "direction": "spending", "category": "Belanja", "scope": "personal"}
+{"day": "2026-03-25", "name": "Internet bill", "amount_minor": 350000, "currency": "IDR", "direction": "spending", "category": "Tagihan", "scope": "personal"}
+{"day": "2026-09-03", "name": "Coffee Bean", "amount_minor": 45000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-09-10", "name": "App Store", "amount_minor": 30000, "currency": "IDR", "direction": "spending", "category": "Hiburan", "scope": "personal"}
+{"day": "2026-09-15", "name": "Garuda Indonesia", "amount_minor": 1500000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-09-20", "name": "Uniqlo", "amount_minor": 300000, "currency": "IDR", "direction": "spending", "category": "Belanja", "scope": "personal"}
+{"day": "2026-09-25", "name": "Internet bill", "amount_minor": 350000, "currency": "IDR", "direction": "spending", "category": "Tagihan", "scope": "personal"}
+{"day": "2026-10-02", "name": "Coffee Bean", "amount_minor": 50000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-10-05", "name": "App Store", "amount_minor": 30000, "currency": "IDR", "direction": "spending", "category": "Hiburan", "scope": "personal"}
+{"day": "2026-10-08", "name": "Spotify", "amount_minor": 55000, "currency": "IDR", "direction": "spending", "category": "Hiburan", "scope": "personal"}
+{"day": "2026-10-12", "name": "Gojek", "amount_minor": 25000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-10-18", "name": "PLN electricity", "amount_minor": 400000, "currency": "IDR", "direction": "spending", "category": "Tagihan", "scope": "personal"}
+{"day": "2026-10-25", "name": "Internet bill", "amount_minor": 350000, "currency": "IDR", "direction": "spending", "category": "Tagihan", "scope": "personal"}
+{"day": "2026-10-28", "name": "Refund Uniqlo", "amount_minor": 100000, "currency": "IDR", "direction": "income", "category": "Lainnya", "scope": "personal"}
+{"day": "2026-11-01", "name": "Gaji", "amount_minor": 8000000, "currency": "IDR", "direction": "income", "category": "Gaji", "scope": "personal"}
+{"day": "2026-11-03", "name": "Coffee Bean", "amount_minor": 40000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-11-05", "name": "App Store", "amount_minor": 30000, "currency": "IDR", "direction": "spending", "category": "Hiburan", "scope": "personal"}
+{"day": "2026-11-09", "name": "Gojek", "amount_minor": 30000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-11-14", "name": "Grab", "amount_minor": 45000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-11-20", "name": "Internet bill", "amount_minor": 350000, "currency": "IDR", "direction": "spending", "category": "Tagihan", "scope": "personal"}
+{"day": "2026-11-22", "name": "Netflix", "amount_minor": 186000, "currency": "IDR", "direction": "spending", "category": "Hiburan", "scope": "personal"}
+{"day": "2026-11-28", "name": "Uniqlo", "amount_minor": 250000, "currency": "IDR", "direction": "spending", "category": "Belanja", "scope": "personal"}
+{"day": "2026-12-01", "name": "Indomaret", "amount_minor": 85000, "currency": "IDR", "direction": "spending", "category": "Belanja", "scope": "personal"}
+{"day": "2026-12-01", "name": "Kopi Kenangan", "amount_minor": 28000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-02", "name": "Gaji", "amount_minor": 8000000, "currency": "IDR", "direction": "income", "category": "Gaji", "scope": "personal"}
+{"day": "2026-12-03", "name": "Sewa kos", "amount_minor": 1500000, "currency": "IDR", "direction": "spending", "category": "Tagihan", "scope": "personal"}
+{"day": "2026-12-05", "name": "Makan siang warteg", "amount_minor": 25000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-09", "name": "Alfamart", "amount_minor": 60000, "currency": "IDR", "direction": "spending", "category": "Belanja", "scope": "personal"}
+{"day": "2026-12-12", "name": "Bensin Pertamina", "amount_minor": 50000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-12-15", "name": "Skincare Wardah", "amount_minor": 120000, "currency": "IDR", "direction": "spending", "category": "Belanja", "scope": "personal"}
+{"day": "2026-12-18", "name": "Makan siang padang", "amount_minor": 35000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-22", "name": "Boulangerie Pâtisserie", "amount_minor": 90000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-23", "name": "Teh Tarik", "amount_minor": 15000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-24", "name": "Netflix", "amount_minor": 186000, "currency": "IDR", "direction": "spending", "category": "Hiburan", "scope": "personal"}
+{"day": "2026-12-26", "name": "Pharmacy Kimia Farma", "amount_minor": 70000, "currency": "IDR", "direction": "spending", "category": "Lainnya", "scope": "personal"}
+{"day": "2026-12-28", "name": "Kopi Kenangan", "amount_minor": 30000, "currency": "IDR", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-28", "name": "Grab", "amount_minor": 40000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-12-29", "name": "Gojek", "amount_minor": 20000, "currency": "IDR", "direction": "spending", "category": "Transport", "scope": "personal"}
+{"day": "2026-12-20", "name": "Konbini FamilyMart", "amount_minor": 600, "currency": "JPY", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-21", "name": "コーヒー ドトール", "amount_minor": 450, "currency": "JPY", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-21", "name": "ランチ", "amount_minor": 1200, "currency": "JPY", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-27", "name": "コンビニ ローソン", "amount_minor": 800, "currency": "JPY", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-12-27", "name": "ランチ", "amount_minor": 900, "currency": "JPY", "direction": "spending", "category": "Makan", "scope": "personal"}
+{"day": "2026-09-08", "name": "Kardus box", "amount_minor": 200000, "currency": "IDR", "direction": "spending", "category": "Packaging", "scope": "business"}
+{"day": "2026-09-30", "name": "Office rent", "amount_minor": 3000000, "currency": "IDR", "direction": "spending", "category": "Office rent", "scope": "business"}
+{"day": "2026-10-09", "name": "Kardus box", "amount_minor": 150000, "currency": "IDR", "direction": "spending", "category": "Packaging", "scope": "business"}
+{"day": "2026-10-20", "name": "Supplier payment", "amount_minor": 2000000, "currency": "IDR", "direction": "spending", "category": "Supplier payment", "scope": "business"}
+{"day": "2026-11-07", "name": "Kardus box", "amount_minor": 180000, "currency": "IDR", "direction": "spending", "category": "Packaging", "scope": "business"}
+{"day": "2026-11-21", "name": "Supplier payment", "amount_minor": 2500000, "currency": "IDR", "direction": "spending", "category": "Supplier payment", "scope": "business"}

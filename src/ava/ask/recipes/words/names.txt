@@ -1,0 +1,13 @@
+# One group of names for the same thing per line, Indonesian first. A question naming one
+# counts entries named with any. General words only; a brand stays as it is typed.
+kopi, coffee
+teh, tea
+makan siang, lunch
+sarapan, breakfast
+makan malam, dinner
+bensin, petrol, fuel
+listrik, electricity
+parkir, parking
+obat, medicine
+sewa, rent
+pulsa, phone credit

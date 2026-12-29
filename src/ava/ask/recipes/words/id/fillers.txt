@@ -1,0 +1,19 @@
+# Words that change nothing: pronouns, particles, greetings to the bot.
+kamu
+lo
+lu
+gua
+tuh
+toh
+kan
+loh
+lho
+yah
+itu
+ini
+punya
+min
+bang
+bro
+sis
+ka

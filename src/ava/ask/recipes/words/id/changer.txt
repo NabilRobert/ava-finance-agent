@@ -1,0 +1,111 @@
+# Words that change what is asked, and that no block does yet. One of these and the question
+# goes to the AI, as today. A longer phrase holding one ("paling besar", "tiap kategori",
+# "sejak awal") is read as that phrase first.
+# Leaving something out, or "not yet"
+selain
+kecuali
+tanpa
+bukan
+belum
+blm
+tidak
+tdk
+gak
+ga
+nggak
+ngga
+enggak
+engga
+jangan
+# Amounts above or below
+lebih dari
+lebih
+kurang dari
+kurang
+di atas
+diatas
+di bawah
+dibawah
+# Comparing
+dibanding
+dibandingkan
+bandingkan
+banding
+daripada
+drpd
+vs
+versus
+naik
+turun
+# Why, how, if, should, can
+kenapa
+mengapa
+knp
+gimana
+gmn
+bagaimana
+kalau
+kalo
+klo
+jika
+apakah
+harus
+boleh
+bisa
+bisakah
+sebaiknya
+saran
+# Averages, per day or month, each
+rata-rata
+rata rata
+rata2
+rerata
+per hari
+perhari
+sehari
+harian
+per bulan
+perbulan
+sebulan
+bulanan
+tiap
+setiap
+# Smallest, cheapest
+paling
+termurah
+paling murah
+terkecil
+paling kecil
+paling sedikit
+# Spans and periods code doesn't read yet
+bulan terakhir
+minggu terakhir
+hari terakhir
+tahun terakhir
+sampai
+sampe
+hingga
+dari
+sejak
+antara
+sekarang
+nanti
+besok
+depan
+# Again, only, still, ever
+lagi
+cuma
+hanya
+doang
+masih
+pernah
+# Shares, budgets, guesses
+persen
+budget
+anggaran
+limit
+target
+kira-kira
+kira2
+perkiraan
+prediksi

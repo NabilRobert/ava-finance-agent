@@ -1,0 +1,4 @@
+# More words for spending, beside D125's ("pengeluaran", "habis", "bayar").
+beli
+belanjain
+ngeluarin buat

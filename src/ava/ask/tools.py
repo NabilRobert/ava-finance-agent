@@ -36,6 +36,8 @@ class AskDeps:
     recorder: Recorder
     # The person's today, for the instructions (ask/agent.py); set once the gates pass.
     today: date | None = None
+    # Whether code answers entries questions by recipe (D155); set from AskServices.
+    recipes_on: bool = False
     language: str = "en"  # the question's ("en", "id" or "ja"), named in the instructions
     # The router's reading, kept with a refusal too (bug 196); None until the router has read it.
     route: Route | None = None

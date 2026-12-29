@@ -1,0 +1,124 @@
+"""Answers an entries question by recipe (D155), when AVA_QUESTION_RECIPES_ON is set and
+code is sure. ask/routes.py: answer_by_code calls it after D125's plain answer.
+
+1. The question is read (reading.py) and each reading checked (checks.py). A reply of
+   "semua" asks the last question again, over every date, if its period was assumed.
+2. Each reading runs (run.py) on a connection scoped to the owner: own rows only, the
+   business's in its chat, each currency apart. A reading whose names the owner's entries
+   never hold, over every date, is dropped: an unknown word is no name of theirs.
+3. The readings left must find the same entries, or code isn't sure. None left: the AI.
+4. What was found is noted as the entries tool notes it (citations, figures, the count),
+   and the answer is written (replies.py), its table filled with real citations.
+Not sure at any step: None, and the question goes on to the AI, as today.
+"""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import replace
+from typing import Final
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.ask.answer_tables import fill_table
+from ava.ask.chat_memory import RememberedTurn
+from ava.ask.plain_tokens import normalized
+from ava.ask.recipes.blocks import RecipeRefused
+from ava.ask.recipes.checks import checked
+from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
+from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
+from ava.ask.recipes.replies import Chosen, write_recipe_answer
+from ava.ask.recipes.run import Counted, run_recipe
+from ava.ask.tools import AskDeps, note_found
+from ava.database.owner_scope import scope_to
+from ava.entries.custom_categories import custom_names
+from ava.entries.search import EntrySearch
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import EntryDirection, OwnerKind, StepKind
+
+CODE_LANGUAGES: Final = frozenset({"id", "en"})
+REPLY_MARKS: Final = " ?!.,"  # "semua?" and "semua!" are the same reply
+
+
+async def _asked(connection: AsyncConnection, deps: AskDeps, has_earlier: bool) -> RecipeAsked:
+    assert deps.today is not None  # answer_by_recipe returns before this without it
+    spending = await custom_names(connection, deps.owner, EntryDirection.SPENDING)
+    income = await custom_names(connection, deps.owner, EntryDirection.INCOME)
+    is_business = deps.owner.kind == OwnerKind.BUSINESS
+    return RecipeAsked(deps.today, (*spending, *income), income, is_business, has_earlier)
+
+
+def _readings(
+    question: str, asked: RecipeAsked, earlier: Sequence[RememberedTurn]
+) -> tuple[Reading, ...]:
+    """The question's checked readings; for "semua", the last question's over every date."""
+    if not (earlier and normalized(question).strip(REPLY_MARKS) in EVERY_DATE_REPLIES):
+        return checked(read_recipes(question, asked))
+    first_asked = replace(asked, has_earlier_turns=False)
+    last = checked(read_recipes(earlier[-1].question, first_asked))
+    return tuple(reading.over_every_date() for reading in last if reading.is_period_assumed)
+
+
+async def _chosen_for(connection: AsyncConnection, owner: Owner, reading: Reading) -> Chosen | None:
+    """What one reading finds; None when its names are in none of the owner's entries."""
+    newest_ever = replace(reading.over_every_date(), asking="last", count=1)
+    try:
+        ever = await run_recipe(connection, owner, newest_ever.recipe())
+        if ever.found.entry_count == 0 and (reading.names or reading.category):
+            return None
+        counted = await run_recipe(connection, owner, reading.recipe())
+    except RecipeRefused:
+        return None  # too many names once grouped, say: not a recipe code may run
+    earlier = ever.found if counted.found.entry_count == 0 else None
+    return Chosen(reading, counted, earlier)
+
+
+def _same_entries(one: Counted, other: Counted) -> bool:
+    def ids(found: EntrySearch) -> list[object]:
+        return [row["entry_id"] for row in found.rows]
+
+    return (
+        one.found.totals == other.found.totals
+        and one.found.entry_count == other.found.entry_count
+        and ids(one.found) == ids(other.found)
+    )
+
+
+async def choose(
+    connection: AsyncConnection, owner: Owner, readings: Sequence[Reading]
+) -> Chosen | None:
+    """The first reading, when every reading left finds the same entries; else None."""
+    found: list[Chosen] = []
+    for reading in readings:
+        chosen = await _chosen_for(connection, owner, reading)
+        if chosen is not None:
+            found.append(chosen)
+    if not found or any(not _same_entries(found[0].counted, c.counted) for c in found[1:]):
+        return None
+    return found[0]
+
+
+def _note(deps: AskDeps, found: EntrySearch) -> None:
+    """Kept as the entries tool keeps it, so citations and figures are checked the same."""
+    deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
+    note_found(deps, found)
+
+
+async def answer_by_recipe(
+    deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
+) -> str | None:
+    """The answer with its entries table filled in; None when code isn't sure."""
+    if not deps.recipes_on or deps.today is None or deps.language not in CODE_LANGUAGES:
+        return None
+    async with deps.engine.connect() as connection:
+        await scope_to(connection, deps.owner)
+        asked = await _asked(connection, deps, bool(earlier))
+        readings = _readings(question, asked, earlier)
+        if not readings:
+            return None
+        with deps.recorder.step(StepKind.FIND_ENTRIES):
+            chosen = await choose(connection, deps.owner, readings)
+    if chosen is None:
+        return None
+    _note(deps, chosen.counted.found)
+    written = write_recipe_answer(chosen, deps.language)
+    return fill_table(written, chosen.counted.found.rows, deps.today)

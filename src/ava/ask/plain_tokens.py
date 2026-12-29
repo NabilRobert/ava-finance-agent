@@ -29,6 +29,10 @@ type Role = Literal[
     "plan_thing", "plan_asking",
     # Only in the holdings reader's own lexicon (ask/holdings_reader.py, D155):
     "holding", "holdings_word", "owed", "net_worth", "biggest",
+    # Only in the recipe reader's own lexicon (ask/recipes/reading_words.py, D155):
+    "asks_last", "asks_when", "asks_count", "every_date", "joiner", "changer", "elsewhere",
+    # Made by pieces_of only: a word no table knows, and a mark between words.
+    "unknown", "break",
 ]  # fmt: skip
 
 
@@ -70,10 +74,11 @@ def _static_lexicon() -> Lexicon:
 STATIC_LEXICON = _static_lexicon()
 
 
-def lexicon_with(own_categories: Iterable[str]) -> Lexicon:
-    """The tables plus the person's own category names. A name that is already a word of
-    another role ("Bulan" as a category) becomes ambiguous: no answer rather than a guess."""
-    lexicon = dict(STATIC_LEXICON)
+def lexicon_with(own_categories: Iterable[str], base: Lexicon = STATIC_LEXICON) -> Lexicon:
+    """The tables (or another reader's `base`) plus the person's own category names. A name
+    that is already a word of another role ("Bulan" as a category) becomes ambiguous: no
+    answer rather than a guess."""
+    lexicon = dict(base)
     for name in own_categories:
         phrase = " ".join(normalized(name).split())
         if not phrase:
@@ -165,19 +170,39 @@ def _number_at(text: str, start: int) -> tuple[Token, int] | None:
     return _japanese_date_part(number, text, end) or _year_or_count(number, text, end)
 
 
-def tokens_of(question: str, lexicon: Lexicon = STATIC_LEXICON) -> list[Token] | None:
-    """Every piece of the question as a known token; None if any piece is unknown."""
+def _unknown_at(text: str, start: int) -> tuple[Token, int]:
+    """The word no table knows at `start`: a Latin word whole, or one other character."""
+    end = start + 1
+    if _is_latin(text[start]):
+        while end < len(text) and (_is_latin(text[end]) or text[end] == "'"):
+            end += 1
+    return Token("unknown", text[start:end]), end
+
+
+def pieces_of(question: str, lexicon: Lexicon = STATIC_LEXICON) -> list[Token]:
+    """Every piece of the question in order, fillers too. A word no table knows is an
+    "unknown" token holding the word, and a punctuation mark a "break", so a reader can
+    take unknown words as a name and tell "grab, gojek" from "grab gojek"."""
     text = " ".join(normalized(question).split())
     found: list[Token] = []
     position = 0
     while position < len(text):
-        if _is_gap(text[position]):
+        character = text[position]
+        if _is_gap(character):
+            if unicodedata.category(character)[0] == "P":
+                found.append(Token("break"))
             position += 1
             continue
         read = _number_at(text, position) or _phrase_at(text, position, lexicon)
-        if read is None:
-            return None
-        token, position = read
-        if token.role != "filler":
-            found.append(token)
+        token, position = read or _unknown_at(text, position)
+        found.append(token)
     return found
+
+
+def tokens_of(question: str, lexicon: Lexicon = STATIC_LEXICON) -> list[Token] | None:
+    """Every piece of the question as a known token, fillers left out; None if any piece is
+    unknown."""
+    pieces = pieces_of(question, lexicon)
+    if any(piece.role == "unknown" for piece in pieces):
+        return None
+    return [piece for piece in pieces if piece.role not in ("filler", "break")]

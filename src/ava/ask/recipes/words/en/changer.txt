@@ -1,0 +1,58 @@
+# As id/changer.txt.
+except
+besides
+other than
+without
+not
+no
+yet
+never
+more than
+less than
+over
+under
+above
+below
+compared
+compare
+than
+why
+how come
+if
+should
+can
+could
+would
+will
+per day
+a day
+daily
+per month
+monthly
+each
+every
+average
+avg
+mean
+cheapest
+smallest
+lowest
+least
+most
+again
+only
+just
+still
+between
+from
+since
+until
+till
+to
+last
+past
+next
+budget
+limit
+percent
+share
