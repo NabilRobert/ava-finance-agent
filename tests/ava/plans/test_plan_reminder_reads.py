@@ -1,11 +1,12 @@
 """Which written reminders each channel still owes (src/ava/plans/reminder_reads.py, D138):
-the chats only the newest, on the day it was owed; the web the newest not closed for a week;
-none once a renewal was paid or waits for the admin."""
+the chats only the newest, on the day it was owed; the web the newest not closed for a week,
+but one about the end only up to the end; none once a renewal was paid or waits for the admin."""
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import pytest
 from sqlalchemy import update
 
 from ava.content.reminder_tables import plan_reminders
@@ -23,12 +24,14 @@ from ava.plans.reminder_reads import (
 )
 
 from ...conftest import Databases
-from ...support.plans import add_paid_period, ask_for_a_renewal, person_who_joined
+from ...support.plans import JAKARTA, add_paid_period, ask_for_a_renewal, person_who_joined
 
 ENDS_ON = date(2027, 3, 20)
 GRATIS_ON = date(2027, 3, 24)  # after the 3 days' grace
 WIB = ZoneInfo("Asia/Jakarta")
 TELEGRAM_ID = 555_001
+TOKYO = "Asia/Tokyo"  # two hours ahead of Jakarta
+ABOUT_THE_END = [ReminderKind.ENDS_SOON, ReminderKind.LAST_DAY]
 
 
 def _at(day: date, hour: int = 9) -> datetime:
@@ -38,8 +41,10 @@ def _at(day: date, hour: int = 9) -> datetime:
 NOW = _at(ENDS_ON, 10)
 
 
-async def _person(databases: Databases, telegram_user_id: int | None = TELEGRAM_ID) -> uuid.UUID:
-    user_id = await person_who_joined(databases, datetime(2027, 2, 10, tzinfo=UTC))
+async def _person(
+    databases: Databases, telegram_user_id: int | None = TELEGRAM_ID, zone: str = JAKARTA
+) -> uuid.UUID:
+    user_id = await person_who_joined(databases, datetime(2027, 2, 10, tzinfo=UTC), zone)
     async with databases.owner.begin() as connection:
         await connection.execute(
             update(users)
@@ -147,7 +152,7 @@ async def test_the_web_shows_the_newest_until_it_is_closed(databases: Databases)
     user_id = await _person(databases)
     await _owed(databases, user_id, ReminderKind.ENDS_SOON, _at(date(2027, 3, 17)))
     await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
-    shown = await _web(databases, user_id, NOW + timedelta(days=2))
+    shown = await _web(databases, user_id, NOW)
     async with databases.app.begin() as connection:
         await mark_seen_on_web(connection, _for(user_id), NOW)
     assert (shown, await _web(databases, user_id)) == (_for(user_id), None)
@@ -155,5 +160,53 @@ async def test_the_web_shows_the_newest_until_it_is_closed(databases: Databases)
 
 async def test_the_web_stops_showing_it_after_a_week(databases: Databases) -> None:
     user_id = await _person(databases)
-    await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON))
-    assert await _web(databases, user_id, _at(ENDS_ON) + timedelta(days=8)) is None
+    await _owed(databases, user_id, ReminderKind.ON_GRATIS, _at(GRATIS_ON))
+    assert await _web(databases, user_id, _at(GRATIS_ON) + timedelta(days=8)) is None
+
+
+def _owed_on(kind: ReminderKind) -> date:
+    return ENDS_ON - timedelta(days=3) if kind == ReminderKind.ENDS_SOON else ENDS_ON
+
+
+def _local(day: date, hour: int, minute: int, zone: str) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, minute, tzinfo=ZoneInfo(zone))
+
+
+@pytest.mark.parametrize("kind", ABOUT_THE_END)
+@pytest.mark.parametrize("zone", [JAKARTA, TOKYO])
+async def test_the_web_still_shows_a_reminder_of_the_end_late_on_the_last_day(
+    databases: Databases, kind: ReminderKind, zone: str
+) -> None:
+    user_id = await _person(databases, zone=zone)
+    await _owed(databases, user_id, kind, _at(_owed_on(kind), 8))
+    shown = await _web(databases, user_id, _local(ENDS_ON, 23, 30, zone))
+    assert shown == _for(user_id, kind)
+
+
+@pytest.mark.parametrize("kind", ABOUT_THE_END)
+@pytest.mark.parametrize("zone", [JAKARTA, TOKYO])
+async def test_the_web_stops_showing_a_reminder_of_the_end_the_day_after_it(
+    databases: Databases, kind: ReminderKind, zone: str
+) -> None:
+    # In the grace its words ("runs until", "ends on") would name a day gone (bug 191).
+    user_id = await _person(databases, zone=zone)
+    await _owed(databases, user_id, kind, _at(_owed_on(kind), 8))
+    assert await _web(databases, user_id, _local(ENDS_ON + timedelta(days=1), 0, 30, zone)) is None
+
+
+async def test_the_last_day_is_the_persons_own(databases: Databases) -> None:
+    # 00:30 on the 21st in Tokyo is 22:30 on the 20th, the last day, in Jakarta.
+    in_jakarta = await _person(databases, telegram_user_id=None, zone=JAKARTA)
+    in_tokyo = await _person(databases, zone=TOKYO)
+    for user_id in (in_jakarta, in_tokyo):
+        await _owed(databases, user_id, ReminderKind.LAST_DAY, _at(ENDS_ON, 8))
+    moment = _local(ENDS_ON + timedelta(days=1), 0, 30, TOKYO)
+    shown = (await _web(databases, in_jakarta, moment), await _web(databases, in_tokyo, moment))
+    assert shown == (_for(in_jakarta), None)
+
+
+async def test_the_web_shows_plan_ended_on_the_first_gratis_day(databases: Databases) -> None:
+    user_id = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.ON_GRATIS, _at(GRATIS_ON, 8))
+    shown = await _web(databases, user_id, _at(GRATIS_ON, 10))
+    assert shown == _for(user_id, ReminderKind.ON_GRATIS)

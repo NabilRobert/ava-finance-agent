@@ -130,7 +130,8 @@ flowchart LR
 3. WhatsApp: the newest one owed today rides on the next reply, for someone without
    Telegram (`whatsapp/due_notices.py`, `plans/reminder_reads.py: owed_whatsapp_reminder`).
 4. The web: `GET /v1/plan` carries `reminder` for a week; closing the pop-up says
-   `POST /v1/plan/reminder-seen`.
+   `POST /v1/plan/reminder-seen`. "Ends soon" and "last day" stop after the person's last
+   day, so the grace never shows an end still to come (bug 191).
 5. Email: after writing, the loop calls `plans/plan_emails.py: send_plan_emails`. It emails
    the approved payments, then the reminders owed today, to people who accepted agreement
    v11, at most 50 in 24 hours. Each email is claimed (its `emailed_at` set) before it goes.
