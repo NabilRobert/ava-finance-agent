@@ -19,15 +19,18 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
   `plans/catalog.py: MONEY_BACK_WORKING_DAYS`, and gives it in GET /v1/plan for the Paket
   page and the chats to word; a test checks that v11 says the same in every language.
 - **What is kept.** The username (D144), the payment and its sealed proof (D133), and the
-  bell's notices (D142), each with how long.
+  bell's notices (D142), each with how long. Also a contact number from people who sign up
+  for a paid plan, so the operator can reach them when something goes wrong (D153). Asking
+  for it isn't built yet.
 - **What Yosan learns from words.** From an entry's name and from a question, it may keep a
   word and its meaning, for that person until they delete the account. Three people who
   agree on a word give it to everyone, without a name (D81, `MIN_PEOPLE` in
   `src/ava/entries/shared_words.py`; a test keeps the texts and the number together).
   Learning from entry names works today. Learning from questions isn't built yet.
-- **Two promises that stopped being true.** The admin page never showed a photo or file: it
+- **Three promises that stopped being true.** The admin page never showed a photo or file: it
   now shows proofs of transfer. An email was only for codes and the welcome: it now also
-  carries payment news and the plan's reminders.
+  carries payment news and the plan's reminders. The operator never saw a phone number: now
+  they see the one a person gives as their contact number.
 - **After an account is deleted.** The record of each approved payment stays 10 years, with
   the username and name, for the bookkeeping (D145). The proof goes.
 

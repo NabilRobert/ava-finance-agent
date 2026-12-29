@@ -41,8 +41,9 @@ SUMMARY = {
         "Yosan. Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, "
         "dan transaksi Anda di halaman admin. Foto struk dan berkas lain tidak.\n"
         "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
-        "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola. Catatan "
-        "pembayaran yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
+        "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola, dan nomor "
+        "kontak Anda agar pengelola bisa menghubungi Anda jika ada masalah. Catatan pembayaran "
+        "yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
         "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
         "menghapusnya), dan Anda diberi tahu di sini.\n"
         "• Yosan bukan nasihat keuangan dan bisa keliru.\n"
@@ -63,7 +64,8 @@ SUMMARY = {
         "fix problems, they can see your messages, Yosan's replies and your entries on the "
         "admin page. Not your receipt photos or other files.\n"
         "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
-        "Yosan keeps the payment and its proof of transfer for the operator to check. The "
+        "Yosan keeps the payment and its proof of transfer for the operator to check, and your "
+        "contact number so they can reach you if something goes wrong. The "
         "record of an approved payment is kept for 10 years, also after the account is "
         "deleted.\n"
         "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
@@ -87,7 +89,8 @@ SUMMARY = {
         "表示されます。問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、"
         "記録を見ることがあります。レシートの写真とほかのファイルは含まれません。\n"
         "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
-        "Yosan はお支払いと振込の控えを保管し、運営者が確認します。承認されたお支払いの記録は、"
+        "Yosan はお支払いと振込の控えを保管し、運営者が確認します。問題があるときに運営者が"
+        "連絡できるよう、連絡先の電話番号も保管します。承認されたお支払いの記録は、"
         "アカウントを削除したあとも含めて10年間保管します。\n"
         "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
         "修正はここでお知らせします。\n"
@@ -111,14 +114,15 @@ CHANGES: dict[int, dict[Language, str]] = {
     11: {
         "id": "Baru: Yosan punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. "
         "Yosan kini menyimpan username yang Anda pilih dan, jika Anda membayar paket, "
-        "pembayaran dan bukti transfernya. Email Anda, jika ada, juga dipakai untuk kabar "
-        "pembayaran dan pengingat paket.",
+        "pembayaran, bukti transfernya, dan nomor kontak Anda. Email Anda, jika "
+        "ada, juga dipakai untuk kabar pembayaran dan pengingat paket.",
         "en": "New: Yosan has a free plan and paid plans, and recording stays free. Yosan now "
-        "keeps the username you choose and, if you pay for a plan, the payment and its proof "
-        "of transfer. Your email, if you have one, is also used for payment news and plan "
-        "reminders.",
+        "keeps the username you choose and, if you pay for a plan, the payment, its proof "
+        "of transfer and your contact number. Your email, if you have one, is also "
+        "used for payment news and plan reminders.",
         "ja": "新しい点：Yosan に無料プランと有料プランができました。記録は無料のままです。"
-        "あなたが選ぶユーザー名と、プランの料金を支払った場合はお支払いと振込の控えを保管します。"
+        "あなたが選ぶユーザー名と、プランの料金を支払った場合はお支払い、振込の控え、"
+        "連絡先の電話番号を保管します。"
         "メールアドレスがある場合は、お支払いとプランのお知らせにも使います。",
     },
     5: {

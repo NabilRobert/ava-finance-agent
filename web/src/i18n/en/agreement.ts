@@ -32,7 +32,7 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'What Yosan keeps',
-        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator never sees the number); the username you choose, your time zone, transactions, encrypted receipt photos and your chat with Yosan for 90 days; a record of what Yosan did with each message, never what you wrote. An email if you sign up with one or add one, used for sign-in codes, one welcome email, payment news and plan reminders; a web sign-up that connects no chat within 7 days is deleted. If you pay for a plan: the payment and its proof of transfer, which the operator sees and which is deleted one year after it’s decided. Reports you send, until 90 days after they’re dealt with. A password only as a hash. Never sold or used for ads.',
+        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator doesn’t see the number, unless you give it as your contact number for a plan); the username you choose, your time zone, transactions, encrypted receipt photos and your chat with Yosan for 90 days; a record of what Yosan did with each message, never what you wrote. An email if you sign up with one or add one, used for sign-in codes, one welcome email, payment news and plan reminders; a web sign-up that connects no chat within 7 days is deleted. If you pay for a plan: the payment and its proof of transfer, which the operator sees and which is deleted one year after it’s decided, and your contact number, so the operator can reach you if something goes wrong. Reports you send, until 90 days after they’re dealt with. A password only as a hash. Never sold or used for ads.',
       },
       others: {
         title: 'Who else handles it',
