@@ -56,12 +56,19 @@ async function giveNumberAtDaftar(page: Page): Promise<void> {
   await expect(page.getByTestId('contact-number-shown')).toHaveText(CONTACT)
 }
 
+// The check time is Ava's (catalog.py: PAYMENT_CHECK_WORKING_DAYS), so it is read from the plan
+// answer rather than typed here. It is asked apart from the page, with the same signed-in
+// session: the page's own answer can be gone from the browser once the page moves on
+// ("Network.getResponseBody: No resource with given identifier", once in CI).
+async function readCheckDays(page: Page): Promise<PlanCheckTime['payment_check_working_days']> {
+  const answer = await page.request.get('/api/plan')
+  expect(answer.status()).toBe(200)
+  return ((await answer.json()) as PlanCheckTime).payment_check_working_days
+}
+
 async function signUpAndSendProof(page: Page): Promise<void> {
-  // The check time is Ava's (catalog.py: PAYMENT_CHECK_WORKING_DAYS), so it is read from the
-  // page's own plan answer rather than typed here.
-  const planAnswer = page.waitForResponse((response) => response.url().endsWith('/api/plan'))
   await page.goto('/plan')
-  const checkDays = ((await (await planAnswer).json()) as PlanCheckTime).payment_check_working_days
+  const checkDays = await readCheckDays(page)
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
   await expect(page.getByTestId('contact-number-form')).toHaveCount(0) // the prices come first
   await giveNumberAtDaftar(page)
