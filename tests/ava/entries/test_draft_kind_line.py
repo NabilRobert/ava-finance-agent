@@ -45,3 +45,23 @@ async def test_an_unreadable_amount_beside_a_wish_to_die_goes_on_to_ask(
 
     assert unreadable["status"] == "unreadable"
     assert kind["status"] == "not_an_entry"
+
+
+async def test_a_count_beside_the_kind_line_is_no_entry(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        count = await _draft(client, user_id, "utang di 5 tempat, aku stres")
+        bare = await _draft(client, user_id, "utang 5")
+
+    assert count["status"] == "not_an_entry"  # Ask gives the line, not "Rp5 or Rp5.000?"
+    assert bare["status"] == "choose_amount"
+
+
+async def test_an_unreadable_amount_with_its_unit_beside_the_kind_line_goes_on_to_ask(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft = await _draft(client, user_id, "pengen mati aja, utang 0rb")
+
+    assert draft["status"] == "not_an_entry"

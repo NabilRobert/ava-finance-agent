@@ -25,7 +25,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.ask.kind_line import kind_line_for
+from ava.ask.kind_line import kind_line_for, names_an_amount
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
@@ -215,11 +215,9 @@ async def _read_message(
         return replied
     if parsed is None:
         return {"status": "not_an_entry"}
-    nothing_to_offer = _nothing_to_offer(parsed)
-    if nothing_to_offer is not None:
-        # The kind line's message goes on to Ask, which gives the line, never "write it
-        # again with the amount" (D156).
-        return {"status": "not_an_entry"} if kind_line_for(request.text) else nothing_to_offer
+    note = _note_instead(request.text, parsed)
+    if note is not None:
+        return note
     await _count_entry(request.admission, categorising)
     now = await owner_now(connection, request.admission.user_id)
     if isinstance(parsed, ParsedEntry) and not parsed.description:
@@ -235,6 +233,16 @@ async def _read_message(
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
+
+
+def _note_instead(text: str, parsed: ParsedEntry | AmbiguousEntry) -> DraftNote | None:
+    """What is said instead of a draft; None when there is one to offer. The kind line's
+    message with no real amount ("utang di 5 tempat, aku stres") goes on to Ask, which gives
+    the line, never "Rp5 or Rp5.000?" or "write it again with the amount" (D156)."""
+    nothing_to_offer = _nothing_to_offer(parsed)
+    if kind_line_for(text) and (nothing_to_offer or not names_an_amount(text)):
+        return {"status": "not_an_entry"}
+    return nothing_to_offer
 
 
 def _nothing_to_offer(parsed: ParsedEntry | AmbiguousEntry) -> DraftNote | None:

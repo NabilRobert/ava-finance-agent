@@ -1,9 +1,10 @@
 """The kind line (D156): someone who says they want to die or hurt themselves gets one fixed,
 kind reply, by code, before every other route and in a follow-up too. So does heavy stress or
 despair ("aku stres banget sama utang") when the message asks nothing about money; with a
-money question beside it ("stres, pengeluaran aku bulan ini berapa") the figures come as
-today. Yosan doesn't counsel: the line says sorry, says she can't help with this, and lists
-who can. When the message is about debt or a lender, OJK's number is added.
+money question or an amount beside it ("stres, pengeluaran aku bulan ini berapa") the figures
+or the entry come as ever. A count is no amount: "utang di 5 tempat, aku stres" gets the
+line. Yosan doesn't counsel: the line says sorry, says she can't help with this, and lists who
+can. When the message is about debt or a lender, OJK's number is added.
 
 Nothing marks the person. The question is recorded as an ordinary off_topic one, and the
 request, its grades and its logs read like any off_topic refusal's. Whether a message gets the
@@ -14,7 +15,6 @@ Words and texts are data in ask/kind_line_words/. The model's own rule (ask/prom
 gives the same line, for words these lists don't know.
 """
 
-import re
 import tomllib
 from importlib.resources import files
 from typing import Final, Literal
@@ -26,6 +26,7 @@ from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
 from ava.languages import detected_language
 from ava.offered_languages import is_offered
+from ava.parsing.amount import clean_text, find_amounts
 
 type KindRole = Literal["harm", "despair", "hounded", "debt", "money_asks"]
 # Which kind line a message gets: the plain one, or the one ending with OJK's number.
@@ -34,8 +35,6 @@ type KindLine = Literal["plain", "about_debt"]
 WORDS: Final = files("ava.ask.kind_line_words")
 LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 ROLES: Final[tuple[KindRole, ...]] = ("harm", "despair", "hounded", "debt", "money_asks")
-# A number is an amount or a day: an entry or a figure asked, so stress gets its figures.
-DIGIT: Final = re.compile(r"\d")
 NOT_HARM: Final = load_phrases(
     WORDS, [RoleFile((language, "not_harm.txt"), "not_harm") for language in LANGUAGES]
 )
@@ -80,11 +79,19 @@ def kind_line_for(text: str) -> KindLine | None:
     for phrase in NOT_HARM:  # first, so "hp mati aja terus" is a phone, not harm
         rest = phrase.pattern.sub(BLANK, rest)
     roles, rest = read_roles(rest, PHRASES)
-    asks_about_money = "money_asks" in roles or DIGIT.search(rest) is not None
+    asks_about_money = "money_asks" in roles or names_an_amount(rest)
     is_in_despair = bool(roles & {"despair", "hounded"}) and not asks_about_money
     if "harm" not in roles and not is_in_despair:
         return None
     return "about_debt" if roles & {"debt", "hounded"} else "plain"
+
+
+def names_an_amount(text: str) -> bool:
+    """Whether `text` holds an amount: one with a unit or a mark ("20rb", "Rp50.000"), or
+    digits too big to be a count ("50000"). A count or a day is none: "utang di 5 tempat",
+    "tgl 25" and "3 bulan" leave stress its line (fix 3)."""
+    found = find_amounts(clean_text(text))
+    return any(not amount.is_bare or isinstance(amount.value, int) for amount in found)
 
 
 def kind_line_text(text: str, own_language: str) -> str | None:

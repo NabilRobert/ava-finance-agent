@@ -6273,6 +6273,13 @@ before Ask.
   Bare "capek banget", "nangis" and "panik" are no stress; their stronger forms are.
 - 84 sentences of my own in `tests/ava/ask/test_kind_line_kinds.py`, besides 39 everyday ones.
 
+**Decided, fix 3: a digit alone no longer switches STRESS off.** Only an amount or a money
+question does (`kind_line.py: names_an_amount`): one with a unit or a mark ("50rb", "Rp50.000"),
+or digits too big to be a count. "aku capek hidup, utang di 5 tempat" and "udah 2 minggu nangis
+terus" get the line. A kind-line message whose only number is a count is no entry either: the
+draft route sends it on to Ask, never "Rp5 or Rp5.000?". An amount beside the line is still an
+entry, offered after it.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

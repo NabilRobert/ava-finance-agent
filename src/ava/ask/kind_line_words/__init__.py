@@ -18,7 +18,7 @@ Each <language>/<role>.txt lists phrases for one role, one per line, as people t
   utang"); like despair, and it is about debt;
 - debt: debt or a lender ("utang", "pinjol"); adds the OJK line to the kind line;
 - money_asks: asks about money ("berapa", "pengeluaran"); with it, despair gets the figures.
-  A number counts too.
+  An amount counts too ("50rb"), but a count or a day does not ("5 tempat", "tgl 25").
 
 lines.toml holds the line itself in each language: its opening, the places to turn to, and
 the OJK item shown only when the message is about debt. The numbers were checked on the

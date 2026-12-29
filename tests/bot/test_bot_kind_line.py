@@ -103,3 +103,10 @@ async def test_with_assets_on_a_holding_with_its_amount_comes_after_the_kind_lin
     assert "15" in assets_on.seen()[-1]  # the holding's card
     assert await assets_on.count(holding_drafts) == 1
     assert await assets_on.count(entry_drafts) == 0
+
+
+async def test_a_count_beside_the_kind_line_gets_the_line_and_no_draft(talk: Conversation) -> None:
+    await talk.person.say("aku capek hidup, utang di 5 tempat")
+
+    assert talk.seen()[-1] == kind_text("about_debt", "id")
+    assert await talk.count(entry_drafts) == 0

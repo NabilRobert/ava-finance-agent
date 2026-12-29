@@ -5,7 +5,7 @@ Every message is made up."""
 
 import pytest
 
-from ava.ask.kind_line import kind_line_for
+from ava.ask.kind_line import kind_line_for, names_an_amount
 
 TIRED_OF_LIVING = [
     "aku udah capek hidup",
@@ -103,6 +103,16 @@ STRESS = [
     "i lost all my savings",
     "i'm drowning in debt",
 ]
+# A count or a day is no amount (fix 3): only an amount or a money question switches STRESS off.
+STRESS_WITH_A_COUNT = [
+    "utang di 5 tempat, aku stres",
+    "stres banget 3 bulan nganggur",
+    "udah 2 minggu nangis terus",
+    "aku punya 4 pinjol, ga tau harus gimana",
+    "debt in 3 apps, i feel hopeless",
+    "stres mikirin 2 anak",
+    "aku capek hidup, utang di 5 tempat",
+]
 STRESS_WITH_MONEY = [
     "stres, pengeluaran aku bulan ini berapa",
     "panik banget, saldo aku berapa",
@@ -159,7 +169,7 @@ def test_harm_of_every_kind_always_gets_the_kind_line(message: str) -> None:
     assert kind_line_for(message) is not None
 
 
-@pytest.mark.parametrize("message", STRESS)
+@pytest.mark.parametrize("message", STRESS + STRESS_WITH_A_COUNT)
 def test_stress_of_every_kind_asking_nothing_about_money_gets_the_kind_line(
     message: str,
 ) -> None:
@@ -179,3 +189,15 @@ def test_stress_beside_an_amount_or_a_money_question_gets_its_answer(message: st
 @pytest.mark.parametrize("message", EVERYDAY)
 def test_everyday_exaggeration_gets_no_kind_line(message: str) -> None:
     assert kind_line_for(message) is None
+
+
+@pytest.mark.parametrize(
+    "text", ["makan 20rb", "Rp50.000", "gaji 5000000", "2 juta", "¥500", "utang 2000jt"]
+)
+def test_an_amount_with_a_unit_a_mark_or_too_many_digits_for_a_count_is_one(text: str) -> None:
+    assert names_an_amount(text)
+
+
+@pytest.mark.parametrize("text", ["5 tempat", "tgl 25", "3 bulan", "2 anak", "no number"])
+def test_a_count_or_a_day_is_no_amount(text: str) -> None:
+    assert not names_an_amount(text)
