@@ -107,6 +107,12 @@ INDONESIAN: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
     ("kenapa minta nomor hp", T.SIGN_UP, None, ("why_email",)),
     ("buat apa nomor hp nya", T.SIGN_UP, None, ("why_email",)),
     ("wajib isi nomor ga", T.SIGN_UP, None, ("why_email",)),
+    # The contact number as one of Yosan's things, an admin who writes first (D153), and
+    # someone close using Yosan.
+    ("nomor aku bakal disebar ga", T.SIGN_UP, None, ("why_email",)),
+    ("nomorku dibagikan ke orang lain ga", T.SIGN_UP, None, ("why_email",)),
+    ("ini beneran admin yosan yang chat aku?", T.SAFETY, None, ("real_account",)),
+    ("istri aku boleh pake?", T.SHARING, None, ("for_someone",)),
     ("perlu email ga", T.SIGN_UP, None, ("why_email",)),
     # A thing ("akunku", "datanya") makes a topic word the plan's, as a plan word would.
     ("akunku kehapus", T.PLAN_END, None, ("what_happens",)),
@@ -116,6 +122,9 @@ INDONESIAN: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
 
 ENGLISH: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
     ("why do you need my number", T.SIGN_UP, None, ("why_email",)),
+    ("will my number be shared", T.SIGN_UP, None, ("why_email",)),
+    ("is this really yosan's admin writing to me", T.SAFETY, None, ("real_account",)),
+    ("can my wife use it", T.SHARING, None, ("for_someone",)),
     ("is the phone number required", T.SIGN_UP, None, ("why_email",)),
     ("i sent the wrong amount", T.PAYMENT_PROBLEM, None, ("wrong_amount",)),
     ("someone else paid for me", T.PAYMENT_PROBLEM, None, ("other_sender",)),
@@ -134,6 +143,11 @@ ENGLISH: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
 # Each new word beside an amount, or alone: an entry stays an entry, and a word alone that
 # may mean something else ("telegram", "nyicil", "hp baru") is not a plan question.
 LEFT_ALONE: list[str] = [
+    "istri bisa beli apa",
+    "istri minta 50rb",
+    "biaya admin 2500",
+    "nomor aku",
+    "my number",
     "pulsa nomor hp 50rb",
     "kartu perdana 25rb",
     "nomor hp",

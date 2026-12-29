@@ -21,18 +21,18 @@
 +kado
 +teman
 +temen
-+istri
-+suami
-+anak
+?istri
+?suami
+?anak
 +ibu
 +ayah
-+ortu
-+orang tua
-+pacar
-+adik
+?ortu
+?orang tua
+?pacar
+?adik
 +kakak
-+mama
-+papa
+?mama
+?papa
 +orang lain
 bayar untuk orang lain
 bayar buat orang lain

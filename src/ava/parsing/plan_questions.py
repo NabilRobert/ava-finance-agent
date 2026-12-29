@@ -245,13 +245,23 @@ def _questions(tokens: list[Token], is_asked: bool) -> PlanMessage | None:
     has_plan_word = (
         names_the_plan
         or any(token.role == "plan_thing" for token in tokens)
-        or any(stands_on_its_own(phrase, is_asking) for phrase in phrases)
+        or any(stands_on_its_own(phrase, is_asking=False) for phrase in phrases)
         or has_a_topic_said_twice(phrases)
     )
+    # A "?" word asked vouches for the actions beside it and its own topic's words ("ada
+    # promo natal?"), not another topic's: "istri bisa beli apa" is a purchase (bug 207).
+    asked_topics = {
+        phrase.topic for phrase in phrases if phrase.needs_plan_word_or_asking and is_asking
+    }
     stands_alone = sum(token.role not in FILLER_ROLES for token in tokens) == 1
-    if any(wants_a_plan_word(phrase, is_asking) for phrase in phrases) and not has_plan_word:
+    if not has_plan_word and any(
+        wants_a_plan_word(phrase, is_asking) and phrase.topic not in asked_topics
+        for phrase in phrases
+    ):
         return None
-    if any(phrase.needs_company for phrase in phrases) and not (has_plan_word or stands_alone):
+    if any(phrase.needs_company for phrase in phrases) and not (
+        has_plan_word or asked_topics or stands_alone
+    ):
         return None
     asked = [phrase for phrase in phrases if not phrase.is_action]
     # "gak mau daftar" turns an action away; a case of one is asked ("wajib isi nomor ga").
