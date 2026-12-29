@@ -1,0 +1,11 @@
+# Words that can only mean Yosan's plan beside a money word (bug 207): see id/own_words.txt.
+quota
+allowance
+limit
+limits
+active period
+plan days
+questions
+activated
+yosan
+bot

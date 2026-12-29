@@ -82,3 +82,25 @@ def test_thanks_after_a_plan_answer_is_thanks(text: str) -> None:
 @pytest.mark.parametrize("text", ["kopi 20rb", "6", "kalau 50rb", "halo"])
 def test_anything_else_after_a_plan_answer_goes_on_as_usual(text: str) -> None:
     assert read_after_plan(PRICE_ANSWERED, text, texts_for("id").menu) is None
+
+
+# Right after a plan answer a money word may mean the plan (bug 207); at any other time it is
+# about spending, and the message goes on to the model.
+MONEY_WORD_AFTER_AN_ANSWER: list[tuple[str, PlanTopic]] = [
+    ("kalo udah abis?", T.PLAN_END),
+    ("udah abis terus gimana", T.PLAN_END),
+    ("nanti diingetin ga kalo mau abis", T.REMINDERS),
+]
+
+
+@pytest.mark.parametrize(("text", "topic"), MONEY_WORD_AFTER_AN_ANSWER)
+def test_right_after_an_answer_a_money_word_may_ask_about_the_plan(
+    text: str, topic: PlanTopic
+) -> None:
+    after = read_after_plan(PRICE_ANSWERED, text, texts_for("id").menu)
+    assert after is not None and after.question is not None
+    assert after.question.topic is topic
+
+
+def test_after_an_answer_spending_with_two_readings_goes_on_as_before() -> None:
+    assert read_after_plan(PRICE_ANSWERED, "abis berapa bulan ini", texts_for("id").menu) is None
