@@ -49,22 +49,24 @@ ACTIONS: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.STOP})
 # A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
 TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
 MONTHS_IN_A_YEAR: Final = 12
-# A unit after a number: how many months one of it is.
-UNITS: Final[dict[str, int]] = {
-    "bulan": 1, "bln": 1, "month": 1, "months": 1, "mo": 1, "ヶ月": 1, "か月": 1, "カ月": 1,
-    "ヵ月": 1, "tahun": 12, "thn": 12, "year": 12, "years": 12, "yr": 12,
-}  # fmt: skip
-# Lengths said without a number.
-LENGTHS: Final[dict[str, int]] = {
-    "sebulan": 1, "setahun": 12, "setengah tahun": 6, "a month": 1, "one month": 1,
-    "a year": 12, "one year": 12, "half a year": 6, "半年": 6, "一年": 12, "一ヶ月": 1,
-}  # fmt: skip
+MONTHS_MARK: Final = "="  # "setahun = 12" in units.txt and lengths.txt
 
 
 def word_lines(language: str, name: str) -> list[str]:
     path = WORDS.joinpath(language, f"{name}.txt")
     read = (" ".join(normalized(line).split()) for line in path.read_text().splitlines())
     return [line for line in read if line and not line.startswith(NOTE_MARK)]
+
+
+def months_words(lines: list[str], where: str) -> list[tuple[str, int]]:
+    """ "setahun = 12": each word and the months it means. `where` names the file."""
+    found: list[tuple[str, int]] = []
+    for line in lines:
+        word, mark, months = line.rpartition(MONTHS_MARK)
+        if not mark or not months.strip().isdecimal():
+            raise ValueError(f"{where}: {line!r} must read 'word = months'")
+        found.append((word.strip(), int(months)))
+    return found
 
 
 def add_word(lexicon: Lexicon, phrase: str, token: Token) -> None:
@@ -90,11 +92,13 @@ def _build_lexicon() -> Lexicon:
     lexicon: Lexicon = {}
     for name, number in plain_words.COUNT_WORDS.items():
         add_word(lexicon, name, Token("count", number))
-    for unit, months in UNITS.items():
-        add_word(lexicon, unit, Token("plan_unit", months))
-    for phrase, months in LENGTHS.items():
-        add_word(lexicon, phrase, Token("plan_length", months))
     for language in LANGUAGES:
+        for unit, months in months_words(word_lines(language, "units"), f"{language}/units.txt"):
+            add_word(lexicon, unit, Token("plan_unit", months))
+        for phrase, months in months_words(
+            word_lines(language, "lengths"), f"{language}/lengths.txt"
+        ):
+            add_word(lexicon, phrase, Token("plan_length", months))
         for line in word_lines(language, "plan"):
             add_word(lexicon, line, Token("plan_word"))
         for line in word_lines(language, "fillers"):

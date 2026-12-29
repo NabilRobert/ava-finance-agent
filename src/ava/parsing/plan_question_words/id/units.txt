@@ -1,0 +1,5 @@
+# A unit after a number, and how many months one of it is: "3 bulan", "2 tahun".
+bulan = 1
+bln = 1
+tahun = 12
+thn = 12

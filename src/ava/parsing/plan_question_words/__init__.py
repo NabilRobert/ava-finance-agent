@@ -6,7 +6,8 @@ in a chat ("perpanjng", "brp harga"); a line starting with "#" is a note. A line
 "!" is an action word ("perpanjang", "refund"): it counts only beside a plan word ("paket",
 "langganan") or as the whole message, since "perpanjang stnk" is not about Yosan.
 plan.txt holds the plan words and fillers.txt the words that only carry a question ("dong",
-"gimana", "my"). A phrase may sit in one file only: loading fails otherwise, and
+"gimana", "my"). units.txt and lengths.txt give months: "bulan = 1" is a unit after a number
+("3 bulan"), "setahun = 12" a length said alone. A phrase may sit in one file only: loading fails otherwise, and
 tests/ava/parsing/test_plan_questions.py says which.
 
 Leave a phrase out when it is also a spending ("langganan netflix" is an entry), and never put a

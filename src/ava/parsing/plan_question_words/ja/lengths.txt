@@ -1,0 +1,4 @@
+# A length said without a number, in months.
+半年 = 6
+一年 = 12
+一ヶ月 = 1

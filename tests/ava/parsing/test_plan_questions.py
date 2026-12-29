@@ -1,6 +1,8 @@
 """Plan questions read by code (D147): every word must be known, a price is always an entry,
 and an action word alone counts only as the whole message, but for a length."""
 
+import re
+
 import pytest
 
 from ava.ask.plain_tokens import Token
@@ -9,6 +11,7 @@ from ava.parsing.plan_questions import (
     PlanQuestion,
     PlanTopic,
     add_word,
+    months_words,
     read_plan_length,
     read_plan_question,
     word_lines,
@@ -142,3 +145,10 @@ def test_a_phrase_with_two_meanings_fails_loading_and_names_it() -> None:
     lexicon = {"harga": Token("plan_topic", PlanTopic.PRICE)}
     with pytest.raises(ValueError, match="'harga'"):
         add_word(lexicon, "harga", Token("plan_topic", PlanTopic.CODE))
+
+
+def test_a_length_line_without_its_months_fails_loading_and_says_how_to_write_it() -> None:
+    with pytest.raises(
+        ValueError, match=re.escape("id/lengths.txt: 'setahun' must read 'word = months'")
+    ):
+        months_words(["setahun"], "id/lengths.txt")
