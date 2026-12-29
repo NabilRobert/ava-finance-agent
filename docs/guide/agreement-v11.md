@@ -26,6 +26,12 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
   agree on a word give it to everyone, without a name (D81, `MIN_PEOPLE` in
   `src/ava/entries/shared_words.py`; a test keeps the texts and the number together).
   Learning from entry names works today. Learning from questions isn't built yet.
+- **What Yosan learns from the pattern of a question.** "When did I last buy [item]" may be
+  kept, with a blank for anything that isn't one of Yosan's own words, so never a name, an
+  amount or a date. Three people who use a pattern give it to everyone. Not built yet: it is
+  in v11 so that building it later doesn't ask everyone to accept again.
+  The Indonesian and English texts say this, the Japanese one doesn't, so nothing may be
+  learned this way from someone who reads Yosan in Japanese.
 - **Three promises that stopped being true.** The admin page never showed a photo or file: it
   now shows proofs of transfer. An email was only for codes and the welcome: it now also
   carries payment news and the plan's reminders. The operator never saw a phone number: now
