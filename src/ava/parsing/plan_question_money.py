@@ -31,14 +31,15 @@ COUNTING_CASES: Final = frozenset({"how_long", "how_many"})
 PAID_TOPICS: Final = frozenset({PlanTopic.PAYMENT_CHECK, PlanTopic.PAYMENT_PROBLEM})
 
 
-def _phrases(name: str) -> frozenset[tuple[str, ...]]:
+def phrases_of(name: str) -> frozenset[tuple[str, ...]]:
+    """Every phrase of the word file `name` in every language, as its words."""
     return frozenset(
         tuple(line.split()) for language in LANGUAGES for line in word_lines(language, name)
     )
 
 
-MONEY_WORDS: Final = _phrases("money")
-OWN_WORDS: Final = _phrases("own_words")
+MONEY_WORDS: Final = phrases_of("money")
+OWN_WORDS: Final = phrases_of("own_words")
 
 
 def is_money_talk(text: str, tokens: list[Token] | None) -> bool:
