@@ -141,6 +141,9 @@ the person's entries know: "kpoi" is read as "kopi", and the answer ends "Dibaca
 (kamu tulis: kpoi)." Two different words to choose from, a word of three letters or fewer,
 or a slip near a word that changes the meaning ("tnapa" near "tanpa") means code isn't
 sure, and the AI answers. A second look that finds no entries goes to the AI, never Rp0.
+A question with no word the reader doesn't know (`recipes/second_look.py: may_look_again`)
+gets no second look, and costs no query; a step is recorded only for a search code runs,
+the second look's as attempt 2.
 Its answers keep the route `recipe_second_look` (migration 0090), so the routes alone count
 how each question ended: `recipe_question` (first look), `recipe_second_look`, or `agent`.
 "Yosan at work" counts both recipe routes as code's (`activity/ai_groups.py`).

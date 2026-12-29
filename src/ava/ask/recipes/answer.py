@@ -42,7 +42,7 @@ from ava.ask.recipes.reading_where import is_where_went
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
-from ava.ask.recipes.second_look import SecondLook, own_words, second_look
+from ava.ask.recipes.second_look import SecondLook, may_look_again, own_words, second_look
 from ava.ask.recipes.where_went import WhereWent, find_where_went, write_where_went
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
@@ -201,10 +201,7 @@ async def answer_by_recipe(
             with deps.recorder.step(StepKind.FIND_ENTRIES):
                 where = await find_where_went(connection, deps.owner, asked.today)
             return None if where is None else ByRecipe(_where_went_answer(deps, where), False)
-        with deps.recorder.step(StepKind.FIND_ENTRIES):
-            chosen, look = await _chosen_by_looking(
-                connection, deps.owner, (question, asked), earlier
-            )
+        chosen, look = await _chosen_by_looking(connection, deps, (question, asked), earlier)
     if chosen is None or (look is not None and _found_nothing(chosen)):
         return None  # a second look that finds nothing is no answer, never "Rp0"
     _note(deps, chosen.counted.found)
@@ -220,22 +217,28 @@ async def answer_by_recipe(
 
 async def _chosen_by_looking(
     connection: AsyncConnection,
-    owner: Owner,
+    deps: AskDeps,
     asking: tuple[str, RecipeAsked],
     earlier: Sequence[RememberedTurn],
 ) -> tuple[Chosen | None, SecondLook | None]:
     """What the first look finds; when it leaves nothing to answer (no reading, or none
-    whose names the owner ever noted), what the second look finds, once."""
+    whose names the owner ever noted), what the second look finds, once. A step is recorded
+    only for a search code runs: a question it can't read costs no query and no step."""
     question, asked = asking
     first = readings_of(question, asked, earlier)
-    chosen = await choose(connection, owner, first) if first else None
-    if chosen is not None:
-        return chosen, None
-    look = second_look(question, asked, await own_words(connection, owner))
+    if first:
+        with deps.recorder.step(StepKind.FIND_ENTRIES):
+            chosen = await choose(connection, deps.owner, first)
+        if chosen is not None:
+            return chosen, None
+    if not may_look_again(question, asked):
+        return None, None
+    look = second_look(question, asked, await own_words(connection, deps.owner))
     readings = () if look is None else readings_of(look.question, asked, earlier)
     if look is None or not readings:
         return None, None
-    return await choose(connection, owner, readings), look
+    with deps.recorder.step(StepKind.FIND_ENTRIES, attempt=2):
+        return await choose(connection, deps.owner, readings), look
 
 
 def _where_went_answer(deps: AskDeps, where: WhereWent) -> str:

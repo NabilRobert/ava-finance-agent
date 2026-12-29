@@ -126,6 +126,18 @@ def _read_as(word: str, reader: ReaderWords, own: frozenset[str]) -> str | None:
     return _one_sense(candidates, reader, own) if candidates else None
 
 
+def may_look_again(question: str, asked: RecipeAsked) -> bool:
+    """Whether a second look could see anything: a word the reader doesn't know. Read with
+    no query, so a question with none costs none. Small talk needs no check of its own: it
+    holds no word with a meaning (a test keeps it so), so it is fillers the first look
+    already read, or it holds an unknown word."""
+    reader = _reader_words(tuple(asked.own_categories))
+    return any(
+        piece.role == "unknown" and str(piece.value) not in NAME_GROUPS
+        for piece in pieces_of(" ".join(normalized(question).split()), reader.lexicon)
+    )
+
+
 def second_look(question: str, asked: RecipeAsked, words: frozenset[str]) -> SecondLook | None:
     """The question rewritten for a second reading; None when nothing new can be seen or a
     word is still unknown."""
