@@ -5970,3 +5970,26 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   message, and no draft or request is touched meanwhile.
 - "batal" cancelling a request already made: it also drops drafts, so it only says where to
   cancel.
+
+## D153: a contact number for people who pay (settled 2026-12-29)
+
+**Decided.**
+- **Signing up for a paid plan needs a WhatsApp or phone number.** Without one, the operator
+  has no way to reach a payer who doesn't write first. Agreement v11 says what it is for.
+- **The person gives it.** The number WhatsApp gave Yosan is offered, and kept only once they
+  say so, as v11 says the operator sees only what they give.
+- **A table of its own** (`contact_numbers`, migration 0087), so nothing that reads people
+  brings the number along. Like `account_emails`, it has no row-level security: the admin's
+  list reads it for every payer, and each person's route reads only their own.
+- **One form, E.164.** Only the shape is checked, and the person is asked to look again.
+- **It stays while a paid plan needs it,** the grace after it included; then it can be removed.
+- **On WhatsApp it is asked after "ya" to the price,** so someone only asking what it costs is
+  asked for nothing. A typed number is shown back before it is kept.
+
+**Considered and rejected.**
+- The `phonenumbers` library: it carries tables for every country, to check more than is needed
+  for a number a person reads and dials. About 60 lines do the shape.
+- A code sent to the number: it costs money or a message Yosan would start, which WhatsApp's
+  rules for us don't allow (v11: "never writes first").
+- Copying WhatsApp's number over by itself: v11 promises it isn't.
+- Asking everyone, at sign-up to Yosan: only paying needs it.

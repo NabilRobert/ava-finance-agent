@@ -83,6 +83,7 @@ at each step.
 | [Tips under a saved entry](guide/save-tips.md) | Now and then one line under a saved entry on Telegram and WhatsApp: from the 3rd save, one a day, each tip at most twice (D152) |
 | [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
 | [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
+| [A payer's contact number](guide/contact-number.md) | From the box on Paket, or the question on WhatsApp, to the admin's payment card: who is asked, what counts as a number, and when it can be removed (D153) |
 | [A plan in the chats](guide/plan-chats.md) | From a photo of the transfer to "PAKET 48213" on WhatsApp: which photo is the proof, which text is a code, and "paket"; and why Telegram takes no payment (D133, D134, D140) |
 | [Signing up for Pribadi in WhatsApp](guide/plan-sign-up-whatsapp.md) | From "perpanjang 3 bulan" to a request waiting for payment, and what "ya" means on the way (D148) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |

@@ -21,7 +21,9 @@ flowchart LR
    "3 bulan" picks one. The prices come from Ava's catalogue with every request.
 3. **The price.** Only "ya" makes the request (`plan_sign_up.py: _answer_yes`), through
    `POST /v1/people/{user_id}/plan-request`, the route the web uses.
-4. **What to do next.** The reply names the amount and links to the Paket page, where the
+4. **The contact number,** only for someone who gave none (D153): "ya" to WhatsApp's own, or a
+   number typed and then checked ([a payer's contact number](contact-number.md)).
+5. **What to do next.** The reply names the amount and links to the Paket page, where the
    account is. The proof is then sent in the chat ([a plan in the chats](plan-chats.md)).
 
 ## What "ya" means
