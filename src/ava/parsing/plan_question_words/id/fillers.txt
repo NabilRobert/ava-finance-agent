@@ -25,13 +25,10 @@ pengen
 cara
 ?bisa
 kak
-min
-admin
 ke
 ?kapan
 $berapa
 $brp
-kamu
 donk
 deh
 ?kok
@@ -73,7 +70,6 @@ mengenai
 terkait
 seputar
 perihal
-?kenapa
 ?knp
 mengapa
 napa
@@ -91,6 +87,8 @@ nnt
 itu
 harus
 perlu
+butuh
+butuhnya
 sudah
 udah
 udh
@@ -288,3 +286,4 @@ bakal
 bakalan
 akan
 langsung
+kamu

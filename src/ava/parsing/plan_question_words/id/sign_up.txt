@@ -57,22 +57,8 @@ mau ambil
 +urutan
 +urutannya
 [why_email]
-?disebar
-?disebarin
-?disebarkan
-?dibagikan
-?dibagiin
-?dijual
-?bocor
-?dikasih ke orang lain
-?dibagikan ke orang lain
-?kenapa butuh nomor
-?kenapa perlu nomor
 ?butuh nomor
 ?perlu nomor
-nomorku buat apa
-nomor aku buat apa
-nomor saya untuk apa
 +email
 +username
 +alamat email
@@ -113,14 +99,7 @@ tidak punya email
 gak punya username
 ga punya username
 tidak punya username
-+nomor hp
-+no hp
-+nomor wa
-+no wa
-+nomor telepon
 +nomor telp
-+nomor kontak
-+nomer hp
 nomor hp buat apa
 nomor hp untuk apa
 nomor hp nya buat apa

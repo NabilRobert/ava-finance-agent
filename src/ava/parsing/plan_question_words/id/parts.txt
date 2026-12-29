@@ -1,0 +1,80 @@
+# Parts of a question, said in any order: two parts together ask one case
+# (src/ava/parsing/plan_question_parts.py: PAIRS). "admin" with "beneran" asks whether the
+# account is real; "nomorku" with "buat apa" asks why the number is needed. A part alone is
+# a small word, so "pulsa admin 2rb" stays an entry. Each word has one part.
+[who]
+chat
+ngechat
+admin
+min
+mimin
+operator
+pengelola
+pengelolanya
+yang chat
+yang ngechat
+yang chat aku
+yang ngechat aku
+yang wa
+yang wa aku
+yang nelpon
+yang telpon
+yang hubungi
+yang hubungi aku
+yang menghubungi
+yang menghubungi aku
+yang kirim pesan
+[doubt]
+beneran
+asli
+resmi
+palsu
+hoax
+hoaks
+abal abal
+[number]
+nomor
+nomer
+nomor ini
+nomornya
+nomor hp
+no hp
+nomer hp
+nomor wa
+no wa
+nomor whatsapp
+nomor telepon
+nomor kontak
+nomorku
+nomor aku
+nomor saya
+nomor hp aku
+nomor hpku
+nomor wa aku
+wa ini
+akun ini
+[why]
+buat apa
+untuk apa
+utk apa
+dipake buat apa
+dipakai untuk apa
+kenapa
+siapa yang lihat
+siapa yg lihat
+siapa yang liat
+siapa yg liat
+dilihat siapa
+diliat siapa
+siapa yang bisa lihat
+siapa yang tahu
+[shared]
+disebar
+disebarin
+disebarkan
+dibagikan
+dibagiin
+dijual
+bocor
+dikasih ke orang lain
+dibagikan ke orang lain

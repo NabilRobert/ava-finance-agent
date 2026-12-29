@@ -76,7 +76,6 @@ ss bukti transfer
 [who_sees]
 siapa yg lihat bukti
 siapa yang lihat bukti tf
-siapa yg lihat
 siapa aja yang lihat
 dilihat siapa aja
 yang lihat bukti transfer
@@ -105,9 +104,6 @@ bukti dibaca ai
 ?privasi
 ?privasinya
 ?disimpan berapa lama
-?dilihat siapa
-?siapa yang lihat
-?siapa yang bisa lihat
 [replace]
 salah kirim foto bukti
 salah foto bukti

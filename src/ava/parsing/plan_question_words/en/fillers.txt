@@ -25,7 +25,6 @@ of
 it
 yet
 already
-you
 your
 ?will
 want
@@ -39,7 +38,6 @@ again
 has
 date
 # Chat words that carry nothing of their own (2026-12-29).
-?why
 this
 that
 about
@@ -105,3 +103,4 @@ later
 ?how long
 ?when do i
 ?anything
+you

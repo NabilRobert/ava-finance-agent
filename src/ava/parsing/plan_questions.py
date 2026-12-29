@@ -27,6 +27,7 @@ from ava.parsing.plan_question_lexicon import (
     meaning_of,
 )
 from ava.parsing.plan_question_money import is_money_talk
+from ava.parsing.plan_question_parts import asks_by_its_part, paired_phrases
 from ava.parsing.plan_question_vouching import (
     has_a_topic_said_twice,
     stands_on_its_own,
@@ -57,7 +58,8 @@ QUESTION_MARKS: Final = ("?", "？")
 # and so are the words that ask: "bisa", "ada", and "berapa", which also asks a length's
 # price ("brp 3 bln").
 ASKING_ROLES: Final = frozenset({"plan_asking", "how_much"})
-FILLER_ROLES: Final = frozenset({"filler", "plan_follow_up"}) | ASKING_ROLES
+# A part alone is a small word: "pulsa admin 2rb" (plan_question_parts.py).
+FILLER_ROLES: Final = frozenset({"filler", "plan_follow_up", "plan_part"}) | ASKING_ROLES
 
 
 @dataclass(frozen=True)
@@ -239,6 +241,7 @@ def _questions(tokens: list[Token], is_asked: bool) -> PlanMessage | None:
     may be an entry's ("nyicil")."""
     is_asking = is_asked or _is_asking(tokens)
     phrases = [meaning_of(token) for token in tokens if token.role == "plan_topic"]
+    phrases += paired_phrases(tokens)
     names_the_plan = any(token.role == "plan_word" for token in tokens) or any(
         phrase.names_the_plan for phrase in phrases
     )
@@ -276,9 +279,13 @@ def _questions(tokens: list[Token], is_asked: bool) -> PlanMessage | None:
 def _is_asking(tokens: list[Token]) -> bool:
     """A word that asks ("gimana", "bisa", "ada", "berapa"), or a "no" that ends the
     message, Indonesian's question tag: "kode promo ada ga", "refund gak"."""
-    if any(_asks(token) or token.role in ASKING_ROLES for token in tokens):
+    if any(
+        _asks(token) or token.role in ASKING_ROLES or asks_by_its_part(token) for token in tokens
+    ):
         return True
-    return bool(tokens) and tokens[-1].role == "plan_no"
+    # A part is a small word: "ada promo ga min" still ends on its "ga".
+    said = [token for token in tokens if token.role != "plan_part"]
+    return bool(said) and said[-1].role == "plan_no"
 
 
 def _asks(token: Token) -> bool:
