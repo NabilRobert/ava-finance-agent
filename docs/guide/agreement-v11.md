@@ -20,6 +20,11 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
   page and the chats to word; a test checks that v11 says the same in every language.
 - **What is kept.** The username (D144), the payment and its sealed proof (D133), and the
   bell's notices (D142), each with how long.
+- **What Yosan learns from words.** From an entry's name and from a question, it may keep a
+  word and its meaning, for that person until they delete the account. Three people who
+  agree on a word give it to everyone, without a name (D81, `MIN_PEOPLE` in
+  `src/ava/entries/shared_words.py`; a test keeps the texts and the number together).
+  Learning from entry names works today. Learning from questions isn't built yet.
 - **Two promises that stopped being true.** The admin page never showed a photo or file: it
   now shows proofs of transfer. An email was only for codes and the welcome: it now also
   carries payment news and the plan's reminders.
