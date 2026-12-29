@@ -82,7 +82,9 @@ flowchart LR
    asking, the period and the count each said. A changer word, a holdings word, a
    business word in a personal chat, or an unread word means no reading at all.
 4. `recipes/answer.py: choose` runs the readings. A name none of the person's entries hold
-   drops a reading. Readings that find different entries go to the AI: code doesn't guess.
+   drops a reading. So does a name that also starts a longer word of an entry the count left
+   out ("tol" and a "Tolak Angin", "grab" and a "GrabFood": `_leaves_out_longer_words`).
+   Readings that find different entries go to the AI: code doesn't guess.
 5. `recipes/replies.py: write_recipe_answer` writes the answer: the period first, the
    figures, then the line saying how it counted. The route is `recipe_question`
    (migration 0089), grounded like a model answer.
@@ -97,7 +99,8 @@ The blocks (`blocks.py`):
 twice, too many steps or names.
 
 `run.py: run_recipe` turns a recipe into one `EntryQuery` and one `find_entries` call, on a
-connection scoped to the owner. Several names match as any of them (`EntryQuery.names`).
+connection scoped to the owner. Several names match as any of them, each as whole words (`EntryQuery.names`): "tol" finds
+"Tol Cipularang", never "Tolak Angin".
 `counted.py: counted_line` writes "Dihitung dari pengeluaran 1–29 Desember 2026, nama
 berisi "grab" atau "gojek": 3 catatan.", or "Tidak ada catatan yang cocok: …" when nothing
 is found.

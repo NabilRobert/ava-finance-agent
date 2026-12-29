@@ -47,10 +47,12 @@ ENTRIES = (
 )
 
 
-async def _person_with_entries(databases: Databases) -> uuid.UUID:
+async def _person_with_entries(
+    databases: Databases, entries: tuple[Noted, ...] = ENTRIES
+) -> uuid.UUID:
     user_id = await add_person(databases.app)
     async with databases.owner.begin() as connection:
-        for noted in ENTRIES:
+        for noted in entries:
             await connection.execute(
                 ledger_entries.insert().values(
                     entry_id=uuid.uuid4(), user_id=user_id, transaction_name=noted.name,
@@ -155,15 +157,37 @@ async def test_a_recipe_sees_only_its_owner_s_entries(databases: Databases) -> N
     assert stranger != user_id
 
 
-async def test_a_name_matches_at_the_start_of_a_word_not_inside_one(
-    databases: Databases,
-) -> None:
+async def test_a_name_matches_a_whole_word_not_part_of_one(databases: Databases) -> None:
     user_id = await _person_with_entries(databases)
     inside: Recipe = (Entries(None), Only("name", ("ngan",)), Top(5, "newest"))  # Kenangan
     start: Recipe = (Entries(None), Only("name", ("kant",)), Top(5, "newest"))  # kantor
+    whole: Recipe = (Entries(None), Only("name", ("kantor",)), Top(5, "newest"))
 
     assert _names(await _run(databases, user_id, inside)) == []
-    assert _names(await _run(databases, user_id, start)) == ["Grab ke kantor"]
+    assert _names(await _run(databases, user_id, start)) == []
+    assert _names(await _run(databases, user_id, whole)) == ["Grab ke kantor"]
+
+
+@pytest.mark.parametrize(
+    ("word", "kept", "left_out"),
+    [
+        ("air", "Air galon", "AirAsia ke Bali"),
+        ("tol", "Tol Cipularang", "Tolak Angin"),
+        ("tea", "Iced tea", "Team lunch"),
+        ("kopi", "Kopi susu", "Kopiko"),
+        ("rent", "Rent December", "Rental mobil"),
+    ],
+)
+async def test_a_name_never_counts_a_longer_word_it_starts(
+    databases: Databases, word: str, kept: str, left_out: str
+) -> None:
+    """Bug 210: "air" counted "AirAsia", "tol" "Tolak Angin"."""
+    day = date(2026, 12, 10)
+    entries = (Noted(day, kept, 20_000), Noted(day, left_out, 1_500_000))
+    user_id = await _person_with_entries(databases, entries)
+    recipe: Recipe = (Entries(DECEMBER), Only("name", (word,)), Top(5, "newest"))
+
+    assert _names(await _run(databases, user_id, recipe)) == [kept]
 
 
 async def test_a_name_with_a_percent_sign_matches_no_other_name(databases: Databases) -> None:

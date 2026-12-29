@@ -27,11 +27,11 @@ from ava.ask.recipes.checks import checked
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
-from ava.ask.recipes.run import Counted, run_recipe
+from ava.ask.recipes.run import Counted, query_of, run_recipe
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
 from ava.entries.custom_categories import custom_names
-from ava.entries.search import EntrySearch
+from ava.entries.search import EntrySearch, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind, StepKind
 
@@ -66,10 +66,26 @@ async def _chosen_for(connection: AsyncConnection, owner: Owner, reading: Readin
         if ever.found.entry_count == 0 and (reading.names or reading.category):
             return None
         counted = await run_recipe(connection, owner, reading.recipe())
+        if await _leaves_out_longer_words(connection, owner, reading, counted):
+            return None
     except RecipeRefused:
         return None  # too many names once grouped, say: not a recipe code may run
     earlier = ever.found if counted.found.entry_count == 0 else None
     return Chosen(reading, counted, earlier)
+
+
+async def _leaves_out_longer_words(
+    connection: AsyncConnection, owner: Owner, reading: Reading, counted: Counted
+) -> bool:
+    """Whether a name also starts a longer word of an entry the count left out: "grab" and a
+    "GrabFood", "air" and an "AirAsia". Code can't tell whether the person meant it, so the
+    reading is dropped and the AI answers (bug 210)."""
+    if not reading.names:
+        return False
+    query, _ = query_of(reading.recipe())
+    starts = replace(query, names_match_word_starts=True)
+    wider = await find_entries(connection, owner, starts, limit=1)
+    return wider.entry_count > counted.found.entry_count
 
 
 def _same_entries(one: Counted, other: Counted) -> bool:

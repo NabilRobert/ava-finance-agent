@@ -6096,8 +6096,10 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   and the counts in one place.
 - Several `name_contains` searches added up in Python: an entry matching two names would be
   counted twice.
-- Matching a name anywhere inside a word: "ngan" would count "Kopi Kenangan", so names match
-  at the start of a word.
+- Matching a name inside a word or at its start: "ngan" would count "Kopi Kenangan", "tol"
+  "Tolak Angin" (bug 210). Names match as whole words, and a name that also starts a longer
+  word of an entry left out ("grab" and "GrabFood") sends the question to the AI, rather than
+  undercount.
 - Picking the first of readings that disagree: a wrong answer stated as fact costs more than
   the model call it saves.
 - Asking the model to read the question into a recipe: a call on every question, and a

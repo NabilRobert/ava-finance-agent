@@ -51,9 +51,12 @@ class EntryQuery:
     date_from: date | None = None
     date_to: date | None = None
     name_contains: str | None = None
-    # Any of these at the start of a word of the name, in any case ("grab" finds "GrabFood"
-    # and "Naik grab", not "Kegrabak"): a recipe's names (ask/recipes, D155).
+    # Any of these as whole words of the name, in any case ("tol" finds "Tol Cipularang",
+    # not "Tolak Angin", bug 210): a recipe's names (ask/recipes, D155).
     names: tuple[str, ...] = ()
+    # True: at the start of a word instead ("grab" also finds "GrabFood"). Only to see
+    # whether whole words left an entry out, so the recipe isn't sure (ask/recipes/answer.py).
+    names_match_word_starts: bool = False
     # One category's entries, built-in or the owner's own (D60), named in any case: "makan".
     category: str | None = None
     direction: EntryDirection | None = None
@@ -130,7 +133,7 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
             ledger_entries.c.transaction_name.icontains(query.name_contains, autoescape=True)
         )
     if any(query.names):
-        conditions.append(_any_name(query.names))
+        conditions.append(_any_name(query.names, not query.names_match_word_starts))
     if query.category:
         conditions.append(func.lower(FILED_UNDER) == query.category.strip().lower())
     if query.direction is not None:
@@ -138,17 +141,20 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def _word_start_pattern(word: str) -> str:
-    r"""A Postgres pattern for `word` at the start of a word: "\mkopi". Every mark in the
-    word is escaped, so "c++" or "50%" match as written, never as pattern signs."""
+def _name_pattern(word: str, is_whole_word: bool) -> str:
+    r"""A Postgres pattern for `word` as whole words: "\mtol\M" finds "Tol Cipularang", never
+    "Tolak Angin" (bug 210); or at the start of a word, "\mtol". Every mark in the word is
+    escaped, so "c++" or "50%" match as written, never as pattern signs; a word ending in a
+    mark gets no end of word, which a mark never has."""
     escaped = "".join(c if c.isalnum() or c == " " else f"\\{c}" for c in word)
-    return f"\\m{escaped}"
+    word_end = "\\M" if is_whole_word and word[-1:].isalnum() else ""
+    return f"\\m{escaped}{word_end}"
 
 
-def _any_name(names: Iterable[str]) -> ColumnElement[bool]:
-    """A name with any of the words at the start of one of its words, in any case."""
+def _any_name(names: Iterable[str], is_whole_word: bool) -> ColumnElement[bool]:
+    """A name holding any of the words, as whole words or word starts, in any case."""
     name = ledger_entries.c.transaction_name
-    patterns = (_word_start_pattern(word) for word in names if word)
+    patterns = (_name_pattern(word, is_whole_word) for word in names if word)
     return or_(*(name.regexp_match(pattern, flags="i") for pattern in patterns))
 
 

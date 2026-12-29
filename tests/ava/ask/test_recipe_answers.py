@@ -191,3 +191,31 @@ async def test_a_frozen_person_gets_no_recipe_answer(databases: Databases) -> No
         response = await client.post("/v1/questions", json=asked, headers=headers())
 
     assert json.loads(response.text.splitlines()[-1]).get("reason") == "frozen"
+
+
+async def test_a_name_that_also_starts_a_longer_word_goes_to_the_ai(
+    databases: Databases,
+) -> None:
+    """Bug 210: "tol" with a "Tolak Angin" noted may not mean only the toll road."""
+    user_id, today = await _person(databases)
+    await _note(
+        databases, user_id,
+        (today, "Tol Cipularang", 20_000, "Transport"),
+        (today, "Tolak Angin", 15_000, "Kesehatan"),
+    )  # fmt: skip
+
+    answered = await _ask(databases, user_id, "berapa tol bulan ini")
+
+    assert answered.model_calls != []
+
+
+async def test_a_name_only_ever_noted_as_a_whole_word_is_answered_by_code(
+    databases: Databases,
+) -> None:
+    user_id, today = await _person(databases)
+    await _note(databases, user_id, (today, "Tol Cipularang", 20_000, "Transport"))
+
+    answered = await _ask(databases, user_id, "berapa tol bulan ini")
+
+    assert answered.model_calls == []
+    assert 'pengeluaran untuk "tol": Rp20.000, dari 1 catatan.' in answered.text
