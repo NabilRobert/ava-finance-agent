@@ -17,9 +17,8 @@ interface CardProps {
   suggestion: string | null
   canRemove: boolean
   waitingFor: string | null
-  isFrozen: boolean
 }
-const GIVEN: CardProps = { number: NUMBER, suggestion: null, canRemove: true, waitingFor: null, isFrozen: false }
+const GIVEN: CardProps = { number: NUMBER, suggestion: null, canRemove: true, waitingFor: null }
 const ASKED: CardProps = { ...GIVEN, number: null, canRemove: false }
 
 const card = (props: Partial<CardProps>) =>
@@ -106,10 +105,6 @@ describe('a number that was given', () => {
     await flushPromises()
     expect(given.text()).toContain('You can remove it once your paid plan is over.')
     expect(given.emitted('changed')).toBeUndefined()
-  })
-
-  it('cannot be changed by someone frozen', () => {
-    expect(card({ isFrozen: true }).find('[data-test=contact-number-change]').exists()).toBe(false)
   })
 })
 

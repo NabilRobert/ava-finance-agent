@@ -5983,6 +5983,8 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   list reads it for every payer, and each person's route reads only their own.
 - **One form, E.164.** Only the shape is checked, and the person is asked to look again.
 - **It stays while a paid plan needs it,** the grace after it included; then it can be removed.
+- **A frozen person may change or remove it,** as v11 promises, but not give a first one: that
+  is new data (D102).
 - **It is asked only once someone signs up:** on Paket after Daftar, on WhatsApp after "ya" to
   the price. Someone only looking at what it costs is asked for nothing. On Paket, saving it
   makes the request; in the chat a typed number is shown back before it is kept.

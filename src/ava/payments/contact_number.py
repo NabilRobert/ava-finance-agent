@@ -43,6 +43,13 @@ async def number_of(connection: AsyncConnection, user_id: uuid.UUID) -> str | No
     )
 
 
+async def has_number_held(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Whether they have given one, held until this transaction ends: a removal going on is
+    waited for, and a later one waits. So a change can't bring back a number just removed."""
+    held = select(contact_numbers.c.user_id).where(contact_numbers.c.user_id == user_id)
+    return await connection.scalar(held.with_for_update()) is not None
+
+
 async def contact_number_of(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
 ) -> ContactNumber:

@@ -3,8 +3,8 @@
 // for it (`waitingFor`), it stands where Daftar was: saving goes on with that sign-up, which
 // the card names, and a button leads back to the prices. Someone who paid or signed up before
 // it was asked gets the same box, and nothing of theirs waits for it. With a number it shows
-// it, Ubah at any time, and Hapus only while no paid plan needs it. A frozen person can't save
-// one, so they only see it. The page reads Ava again on `changed`.
+// it, Ubah at any time, and Hapus only while no paid plan needs it, someone frozen included.
+// The page reads Ava again on `changed`.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
@@ -20,7 +20,6 @@ const props = defineProps<{
   suggestion: string | null // WhatsApp's number to offer; null: none to offer
   canRemove: boolean
   waitingFor: string | null // the sign-up that goes on once it is saved; null: none waits
-  isFrozen: boolean
 }>()
 const emit = defineEmits<{ changed: []; back: [] }>()
 const isChanging = ref(false)
@@ -87,13 +86,7 @@ async function remove(): Promise<void> {
         @cancel="isAsking = false"
       />
       <div v-else class="flex flex-wrap items-center gap-2.5">
-        <button
-          v-if="!isFrozen"
-          type="button"
-          class="btn btn-quiet"
-          data-test="contact-number-change"
-          @click="isChanging = true"
-        >
+        <button type="button" class="btn btn-quiet" data-test="contact-number-change" @click="isChanging = true">
           {{ $t('common.change') }}
         </button>
         <button

@@ -168,8 +168,8 @@ export type PlanStep = 'needs_email' | 'needs_username' | 'cannot_pay' | 'choose
 
 // Paket's card for the contact number (D153): there for whoever has given one, and to ask
 // someone who has paid or has a request open from before it was asked. Anyone else meets the
-// question only once they press Daftar (PlanPage). Never for someone frozen without one, who
-// can't save it.
+// question only once they press Daftar (PlanPage). Never for someone frozen without one: a
+// Freeze refuses a first number, and still lets them change or remove the one they gave.
 export function showsContactNumber(view: PlanRequestView, step: PlanStep, today: PlanToday): boolean {
   if (view.contact_number !== null) return true
   const isPaying = today.reason === 'paid' || today.reason === 'grace'

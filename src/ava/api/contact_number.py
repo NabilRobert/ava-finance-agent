@@ -4,8 +4,9 @@ GET /v1/people/{user_id}/plan-request, for the pages and chats that ask for it.
 PUT    /v1/people/{user_id}/contact-number  what was typed; a bad one is a 200 with why
 DELETE /v1/people/{user_id}/contact-number  a 409 "still_paying" while a paid plan needs it
 
-Saving is refused while plans are off (404), as only people who sign up are asked. Never log
-a body of these.
+Saving is refused while plans are off (404), as only people who sign up are asked. While
+frozen (D102), changing or removing a number goes on, as the agreement promises both; giving a
+first one is new, and is refused. Never log a body of these.
 """
 
 import uuid
@@ -18,10 +19,10 @@ from pydantic import BaseModel, Field
 
 from ava.api.payments import NO_STORE, require_plans_on
 from ava.api.shared import CallerKey, refusal_of, state_of
-from ava.payments.contact_number import remove_number, save_number
+from ava.payments.contact_number import has_number_held, remove_number, save_number
 from ava.payments.vocabulary import PlanRequestError, RequestProblem
 from ava.people.phone_numbers import NumberProblem
-from ava.request.gates import Admission
+from ava.request.gates import Admission, Use
 
 router = APIRouter(prefix="/v1/people/{user_id}/contact-number")
 TYPED_MAX_CHARS: Final = 100  # far over any number: what was typed is read, not stored
@@ -48,7 +49,8 @@ async def save_contact_number(
     admission = Admission(caller_key, None, user_id, None)
     async with state_of(request).engine.begin() as connection:
         await require_plans_on(request, connection, user_id)
-        refusal = await refusal_of(connection, admission, use="record")
+        use: Use = "correct" if await has_number_held(connection, user_id) else "record"
+        refusal = await refusal_of(connection, admission, use)
         if refusal is not None:
             return refusal
         saved = await save_number(connection, user_id, body.number, datetime.now(UTC))
@@ -62,7 +64,7 @@ async def remove_contact_number(
     admission = Admission(caller_key, None, user_id, None)
     starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, use="correct")
+        refusal = await refusal_of(connection, admission, "correct")
         if refusal is not None:
             return refusal
         if not await remove_number(connection, user_id, datetime.now(UTC), starts_on):

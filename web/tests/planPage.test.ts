@@ -258,6 +258,22 @@ describe('the Paket page off its happy path', () => {
     expect(page.find('[data-test=plan-cancel]').exists()).toBe(true)
   })
 
+  it('lets a frozen person change or remove the number they gave (D153)', async () => {
+    session.me = { ...ME, is_frozen: true }
+    const page = await pageWith(GRATIS, viewWith(null))
+    expect(page.find('[data-test=contact-number-remove]').exists()).toBe(true)
+    await page.get('[data-test=contact-number-change]').trigger('click')
+    expect(page.find('[data-test=contact-number-input]').exists()).toBe(true)
+  })
+
+  it('asks a frozen person without a number for none, even beside an open request', async () => {
+    session.me = { ...ME, is_frozen: true }
+    const without = { contact_number: null, can_remove_number: false }
+    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment'), without))
+    expect(page.find('[data-test=contact-number]').exists()).toBe(false)
+    expect(page.find('[data-test=contact-number-input]').exists()).toBe(false)
+  })
+
   it('goes home when Ava says plans are off', async () => {
     await pageWith(new api.ApiError(NOT_FOUND, 'Not Found'), viewWith(null))
     expect(routerReplace).toHaveBeenCalledWith('/')

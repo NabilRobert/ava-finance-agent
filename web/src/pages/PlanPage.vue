@@ -131,7 +131,6 @@ onMounted(async () => {
         :suggestion="view.suggested_number"
         :can-remove="view.can_remove_number"
         :waiting-for="null"
-        :is-frozen="step === 'frozen'"
         @changed="page.load"
       />
     </div>
@@ -144,7 +143,6 @@ onMounted(async () => {
             :suggestion="view.suggested_number"
             :can-remove="false"
             :waiting-for="waitingFor"
-            :is-frozen="false"
             @changed="goOn"
             @back="waitingMonths = null"
           />
