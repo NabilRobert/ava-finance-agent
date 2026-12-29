@@ -103,3 +103,9 @@ real Yosan for synthetic people ([docs/real-runs.md](docs/real-runs.md)).
   `type(scope): subject`, lower case, imperative, at most 72 characters, with the
   Co-Authored-By footer. The commit-msg hook (`make hooks`, once per clone) and CI check it.
 - `make check` passes before every push, and pull requests merge with a merge commit.
+
+## Licence
+
+Source available, not open source: [PolyForm Noncommercial 1.0.0](LICENSE). You may read, run
+and change it for any noncommercial purpose, such as study or a hobby project. Commercial use
+needs permission. Versions published before this licence was added stay under MIT.

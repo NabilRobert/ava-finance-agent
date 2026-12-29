@@ -3,7 +3,7 @@ name = "ava-finance-agent"
 version = "0.0.0"
 description = "Ava, a document and question agent for money, and the metadata-only pipeline that watches it"
 readme = "README.md"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "aiogram==3.34.0",
