@@ -1,6 +1,6 @@
 """Japanese switched off, not deleted (D154): only the offered languages may be chosen or
 answered in, a saved Japanese reads English and stays saved, a Japanese question is still
-answered, and putting "ja" back in the list brings it all back.
+answered, and AVA_JAPANESE_ON, off when unset, brings it all back.
 
 Every person here is made up for the test.
 """
@@ -12,12 +12,21 @@ from sqlalchemy import select, update
 
 from ava.agreement.chat_notice import language_of
 from ava.content.tables import users
-from ava.offered_languages import OFFERED_LANGUAGES, offered_or_fallback
+from ava.offered_languages import (
+    BASE_LANGUAGES,
+    offered_languages,
+    offered_or_fallback,
+    switch_japanese,
+)
 from ava.people.setup import reach_of, setup_state
 from ava.request.owners import question_language, saved_language
+from ava.settings import AvaSettings
+from ava_client import AvaClient
+from bot.language import ask_ava_for_languages, take_offered
 
 from ..conftest import Databases
-from ..support.ava_client import add_person, ava_client, headers
+from ..support.ava_client import CALLER_KEY, add_person, ava_client, headers
+from ..support.offered_choices import JAPANESE_NAME, labels_on_each_channel
 
 JAPANESE_QUESTION = "今月の支出はいくらですか？"
 
@@ -34,7 +43,7 @@ async def _saved_as(databases: Databases, language: str) -> uuid.UUID:
 
 
 def test_indonesian_and_english_are_offered_and_japanese_is_not() -> None:
-    assert OFFERED_LANGUAGES == ("id", "en")
+    assert offered_languages() == ("id", "en")
     assert [offered_or_fallback(code) for code in ("id", "en", "ja", None)] == [
         "id",
         "en",
@@ -77,14 +86,32 @@ async def test_japanese_cant_be_chosen_in_the_setup(databases: Databases) -> Non
     assert "isn't offered now" in refused.text
 
 
-@pytest.mark.usefixtures("japanese_on")
-async def test_putting_japanese_back_in_the_list_brings_it_back(databases: Databases) -> None:
-    user_id = await _saved_as(databases, "ja")
-    async with databases.owner.connect() as connection:
-        state = await setup_state(connection, user_id)
-        asked = await question_language(connection, user_id, JAPANESE_QUESTION)
-    async with ava_client(databases.app) as client:
-        chosen = await client.put(
+async def _offered_by_an_ava_with(databases: Databases, user_id: uuid.UUID) -> tuple[str, int]:
+    """Starts an Ava as the server's .env sets it and lets the chats and the web ask it for its
+    languages, as they do when they start. Then the language the person reads, by what they
+    saved before, and Ava's answer when they choose Japanese."""
+    async with ava_client(databases.app) as http:
+        await ask_ava_for_languages(AvaClient(http, CALLER_KEY, "telegram"))
+        async with databases.owner.connect() as connection:
+            state = await setup_state(connection, user_id)
+        chosen = await http.put(
             f"/v1/people/{user_id}/setup", json={"language": "ja"}, headers=headers()
         )
-    assert (state["chosen_language"], asked, chosen.status_code) == ("ja", "ja", 200)
+    return str(state["chosen_language"]), chosen.status_code
+
+
+async def test_japanese_is_off_until_the_setting_turns_it_on_everywhere(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert AvaSettings(_env_file=None).japanese_on is False  # pyright: ignore[reportCallIssue] -- pydantic-settings' own init argument
+    user_id = await _saved_as(databases, "ja")
+    try:
+        assert await _offered_by_an_ava_with(databases, user_id) == ("en", 422)
+        assert JAPANESE_NAME not in " ".join(labels_on_each_channel())
+        monkeypatch.setenv("AVA_JAPANESE_ON", "true")
+        assert await _offered_by_an_ava_with(databases, user_id) == ("ja", 200)
+        labels = labels_on_each_channel()
+        assert (sum(JAPANESE_NAME in label for label in labels), "ja" in labels) == (3, True)
+    finally:
+        switch_japanese(False)
+        take_offered(BASE_LANGUAGES)

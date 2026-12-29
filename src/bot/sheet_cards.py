@@ -10,9 +10,9 @@ from zoneinfo import ZoneInfo
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.formatting import Text
 
-from ava import offered_languages
 from ava_client.sheet import SheetConnectionResponse
 from bot import replies
+from bot.language import offered
 from bot.layout import day_label
 from bot.sheet_button_data import (
     DisconnectSheet,
@@ -146,7 +146,7 @@ def language_buttons() -> InlineKeyboardMarkup:
     row = [
         _button(SHEET_LANGUAGE_NAMES[code], SheetLanguage(language=code).pack())
         for code in SHEET_LANGUAGE_NAMES
-        if offered_languages.is_offered(code)
+        if code in offered()
     ]
     return InlineKeyboardMarkup(inline_keyboard=[row])
 

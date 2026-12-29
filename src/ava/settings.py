@@ -116,6 +116,9 @@ class AvaSettings(BaseSettings):
     # Whether people may send reports and ideas (D98). Off by default until agreement v8,
     # which names them, is live; the web, the bot and WhatsApp read the same REPORTS_ON.
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # Whether Japanese is offered (D154): off when unset, as it is switched off, not deleted.
+    # Only Ava reads it; Telegram, WhatsApp and the web ask Ava (GET /v1/languages).
+    japanese_on: bool = False
     # The deployed commit, stamped on each report (D98); the deploy sets it.
     app_version: str = Field(default="dev", validation_alias="APP_VERSION", max_length=40)
 

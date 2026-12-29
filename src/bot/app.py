@@ -25,7 +25,7 @@ from bot.announcements import run_announcements
 from bot.daily_summary import run_daily_summaries
 from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
-from bot.language import Language, offered
+from bot.language import Language, ask_ava_for_languages, offered
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
 from bot.plan_messages import plan_router
@@ -146,6 +146,7 @@ async def _run(settings: BotSettings) -> None:
         usernames = asyncio.create_task(run_username_notices(bot, context.client))  # D144
         counts = _newcomer_counts(bot, context, settings)  # D78
         try:
+            await ask_ava_for_languages(context.client)  # D154, before the menus
             dispatcher = build_dispatcher(context, settings.reports_on)
             await publish_commands(bot, settings.reports_on)
             await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely

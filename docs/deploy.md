@@ -536,6 +536,21 @@ the day was empty still count toward that month once it is back; questions asked
 don't (bug 175, left as it is: the off switch is for emergencies).
 Restart both after a change: `docker compose -f compose.prod.yaml up -d --no-deps ava web`.
 
+## Languages
+
+Yosan offers Indonesian and English. Japanese is switched off, not deleted (D154): it is
+offered again with `AVA_JAPANESE_ON=true` in `.env`, read by Yosan's API alone. Missing is
+off. Nobody's saved language changes either way: someone saved as Japanese reads English
+while it is off, and Japanese again once it is on.
+
+The bot, WhatsApp and the web ask Yosan's API for its languages once, when they start, so
+restart them after it:
+
+    docker compose -f compose.prod.yaml up -d --no-deps ava
+    docker compose -f compose.prod.yaml up -d --no-deps bot whatsapp web
+
+One that starts while the API is down offers Indonesian and English until its next restart.
+
 ## When something is wrong
 
 - **The web app says Yosan can't be reached:** `docker compose -f

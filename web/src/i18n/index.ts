@@ -6,7 +6,7 @@
 // and the pickers offer only the languages /api/me names, from Ava's one list.
 import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
-import { saveLang, savedLang, type Lang } from '@/lib/preferences'
+import { LANGS, saveLang, savedLang, type Lang } from '@/lib/preferences'
 import id from './id'
 
 // The locale is a Lang everywhere (useI18n().locale too), not any string. vue-i18n's t()
@@ -66,9 +66,9 @@ export async function showSavedLanguage(): Promise<void> {
 // shows a language that is no longer offered, not even for a moment.
 export const offeredLangs = ref<readonly Lang[]>([])
 
-// Takes /api/me's list. A page showing a language no longer offered (a browser that saved
+// Takes /api/me's list, in the page's own order (Indonesian first). A page showing a language no longer offered (a browser that saved
 // Japanese) shows the fallback instead; the saved choice stays, for when it comes back.
 export function takeOfferedLangs(langs: readonly Lang[], fallback: Lang): void {
-  offeredLangs.value = langs
+  offeredLangs.value = LANGS.filter((lang) => langs.includes(lang))
   if (!langs.includes(i18n.global.locale.value)) showLang(fallback)
 }

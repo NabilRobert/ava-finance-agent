@@ -54,6 +54,7 @@ from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
 from ava.api.holding_kinds import router as holding_kinds_router
 from ava.api.holdings import router as holdings_router
+from ava.api.languages import router as languages_router
 from ava.api.own_payments import router as own_payments_router
 from ava.api.payments import router as payments_router
 from ava.api.payments_admin import router as payments_admin_router
@@ -103,6 +104,7 @@ from ava.database.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.offered_languages import switch_japanese
 from ava.payments.setup import payments_setup
 from ava.plans.reminder_loop import reminders_running
 from ava.request.channel import note_channel
@@ -164,6 +166,7 @@ async def ask_question(
 
 ROUTERS = (
     router,
+    languages_router,
     deletions_router,
     people_telegram_router,
     entries_router,
@@ -227,6 +230,7 @@ def create_app(
     ask_services: AskServices | None = None,
 ) -> FastAPI:
     """The app. Tests pass their own engine and model; otherwise both come from settings."""
+    switch_japanese(settings.japanese_on)  # D154: only Ava reads the setting
     keys = AttachKeys(
         settings.require(settings.caller_key, "AVA_CALLER_KEY"), settings.master_key_bytes()
     )
