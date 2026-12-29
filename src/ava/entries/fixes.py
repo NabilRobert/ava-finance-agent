@@ -23,6 +23,7 @@ from ava.content.tables import users
 from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, saved_entry
 from ava.ids import uuid7
 from ava.metadata.tables import requests
+from ava.offered_languages import handed_out_language
 from ava.request.gates import Admission, check_people
 from ava.request.owners import owner_of
 from ava.whatsapp.notices import is_whatsapp_only
@@ -121,7 +122,7 @@ async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> EntryFixedRes
         await _record_fix(connection, fix, admission, changed)
     person = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language).where(
+            select(users.c.telegram_user_id, handed_out_language()).where(
                 users.c.user_id == admission.user_id
             )
         )

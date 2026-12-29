@@ -26,6 +26,7 @@ from ava.content.tables import users
 from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 
@@ -55,7 +56,7 @@ async def lost_to_tell(connection: AsyncConnection) -> list[LostSheet]:
     if not losses:
         return []
     reachable = await connection.execute(
-        select(users.c.user_id, users.c.telegram_user_id, users.c.language).where(
+        select(users.c.user_id, users.c.telegram_user_id, handed_out_language()).where(
             users.c.user_id.in_([loss.user_id for loss in losses]),
             users.c.approval_status == ApprovalStatus.APPROVED,
             users.c.telegram_user_id.is_not(None),

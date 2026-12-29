@@ -8,6 +8,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 from sqlalchemy import select, update
 
 from ava.ask.chat import Exchange, Thread, keep_exchange
@@ -151,6 +152,7 @@ async def test_a_frozen_person_still_reads_downloads_and_sees_the_pause(
     assert account.json()["is_frozen"] is True
 
 
+@pytest.mark.usefixtures("japanese_on")  # the saved Japanese is passed on (D154)
 async def test_freezing_and_unfreezing_say_whom_to_tell(databases: Databases) -> None:
     person = await add_person(databases.app)
     async with databases.owner.begin() as connection:

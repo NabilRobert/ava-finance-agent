@@ -21,6 +21,7 @@ from ava.agreement import USERNAMES_ASKED_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.people.username_service import suggested_username
 from ava.request.gates import not_pending
 
@@ -65,7 +66,7 @@ async def due_on_telegram(
 ) -> list[TelegramUsernameNotice]:
     query = (
         _owed_query(now)
-        .add_columns(users.c.telegram_user_id, users.c.language, users.c.username_asked_at)
+        .add_columns(users.c.telegram_user_id, handed_out_language(), users.c.username_asked_at)
         .where(users.c.telegram_user_id.is_not(None))
         .order_by(users.c.created_at)
     )

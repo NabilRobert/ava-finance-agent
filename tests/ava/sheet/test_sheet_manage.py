@@ -262,3 +262,22 @@ async def test_someone_else_cant_refresh_or_retry_my_sheet(databases: Databases)
             select(sheet_connections.c.status).where(sheet_connections.c.user_id == me)
         )
     assert (retry.status_code, status) == (409, "lost")
+
+
+@pytest.mark.parametrize(("switch", "told_in"), [("off", "en"), ("on", "ja")])
+async def test_a_lost_sheet_tells_a_saved_japanese_as_the_switch_says(
+    databases: Databases, request: pytest.FixtureRequest, switch: str, told_in: str
+) -> None:
+    # D154, bug 203: the bot is told English while Japanese is off; the sheet keeps its own.
+    if switch == "on":
+        request.getfixturevalue("japanese_on")
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await _connected(databases, client, sheets)
+        async with databases.owner.begin() as connection:
+            await connection.execute(
+                update(users).where(users.c.user_id == user_id).values(language="ja")
+            )
+        await _lose(databases, sheets, user_id, None)
+        lost = await _lost_for(client, user_id)
+    assert [loss["language"] for loss in lost] == [told_in]

@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
+import pytest
 from sqlalchemy import RowMapping, delete, select, update
 
 from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
@@ -20,13 +21,15 @@ from ...support.ava_client import add_person, admin_headers, ava_client, headers
 TELEGRAM_ID = 777000111
 
 
-async def _join_telegram(databases: Databases, user_id: uuid.UUID, version: int) -> None:
-    """The person links Telegram, writing in Indonesian, on this agreement version."""
+async def _join_telegram(
+    databases: Databases, user_id: uuid.UUID, version: int, language: str = "id"
+) -> None:
+    """The person links Telegram, writing in `language`, on this agreement version."""
     async with databases.owner.begin() as connection:
         await connection.execute(
             update(users)
             .where(users.c.user_id == user_id)
-            .values(telegram_user_id=TELEGRAM_ID, language="id")
+            .values(telegram_user_id=TELEGRAM_ID, language=language)
         )
         await record_acceptance(
             connection, user_id, version, AgreementChannel.WEB, datetime.now(UTC)
@@ -136,3 +139,18 @@ async def test_an_admin_fix_with_a_card_number_in_the_name_is_refused(
     assert response.status_code == 422, response.text
     assert response.json()["status"] == "sensitive_number"  # bug 124
     assert await _fixes(databases) == []
+
+
+@pytest.mark.parametrize(("switch", "told_in"), [("off", "en"), ("on", "ja")])
+async def test_a_fix_tells_a_saved_japanese_as_the_switch_says(
+    databases: Databases, request: pytest.FixtureRequest, switch: str, told_in: str
+) -> None:
+    # D154, bug 203: the chat that tells the fix is told English while Japanese is off.
+    if switch == "on":
+        request.getfixturevalue("japanese_on")
+    someone = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        request_id, entry_id = await _saved(client, someone)
+        await _join_telegram(databases, someone, CURRENT_VERSION, language="ja")
+        response = await _fix(client, entry_id, request_id, category="Hiburan")
+    assert response.json()["language"] == told_in

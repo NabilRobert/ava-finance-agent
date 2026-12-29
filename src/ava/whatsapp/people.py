@@ -18,6 +18,7 @@ from ava.agreement.acceptance import has_accepted
 from ava.content.tables import users
 from ava.entries.daily_summary import DaySummary, summary_of
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.offered_languages import handed_out_language
 from ava.parsing.amount import Currency
 from ava.people.setup import TIME_ZONES, TimeZoneCode, is_zone_code
 from ava.request.gates import is_pending_deletion
@@ -45,7 +46,7 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         await connection.execute(
             select(
                 users.c.approval_status,
-                users.c.language,
+                handed_out_language(),
                 users.c.home_currency,
                 users.c.time_zone,
             ).where(users.c.user_id == user_id)
@@ -83,7 +84,7 @@ async def first_message_summary(
             select(
                 users.c.user_id,
                 users.c.telegram_user_id,
-                users.c.language,
+                handed_out_language(),
                 users.c.time_zone,
                 users.c.summary_time,
                 users.c.summary_sent_for,

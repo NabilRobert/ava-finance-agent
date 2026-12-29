@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 from sqlalchemy import func, select, update
 
 from ava.content.tables import business_invites, join_requests, users
@@ -130,6 +131,7 @@ async def test_a_joining_member_waits_for_the_owner(databases: Databases) -> Non
         assert (await _draft_status(client, joiner_id, business_id))[0] == 200
 
 
+@pytest.mark.usefixtures("japanese_on")  # the saved Japanese is passed on (D154)
 async def test_a_join_request_says_where_to_tell_the_owner(databases: Databases) -> None:
     owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
     async with ava_client(databases.app) as client:
