@@ -6109,7 +6109,7 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Asking the model to read the question into a recipe: a call on every question, and a
   reading code can't check word by word.
 
-## D156: advice questions answered by code (part 1 settled 2026-12-30)
+## D156: advice questions answered by code (parts 0 and 1 settled 2026-12-30)
 
 **Decided.**
 - **A money-choice question gets the fixed no-advice line from code** when it is clearly one:
@@ -6146,7 +6146,39 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **Japanese keeps the router's own advice phrases;** its words are off (D154).
 - **The model's rule and the `no_advice` grader stay** as the second and third guard.
 
+**Decided, part 0: the kind line.**
+- **Someone who wants to die or to hurt themselves always gets one fixed kind line;** heavy
+  stress or despair ("stres", "putus asa", "capek hidup"), or being hounded by a lender
+  ("pinjol nagih terus", "diteror debt collector"), gets it when the message asks nothing
+  about money (no money question word and no number). "stres, pengeluaran aku bulan ini
+  berapa" gets its figures, "bayar pinjol 200rb" is an entry, "utang aku berapa" a question.
+- **Everyday phrases are read first and set aside:** "mati lampu", "hp mati", "ngakak sampe
+  mati" (`kind_line_words/*/not_harm.txt`), so their "mati" is no harm word.
+- **The line names who can help:** Healing119 (119, then 8, or healing119.id, the Ministry of
+  Health's line), someone close or the emergency room, and OJK's 157 last when the message is
+  about debt or a lender. Neither "free" nor "24 hours" is claimed: the sites don't say so.
+  The texts are in `kind_line_words/lines.toml`; Japanese gets the English line (D154).
+- **One fixed reply, never a conversation:** it is read before every other route, in a
+  follow-up too (`router.py: route_question`), and other feelings questions get part 3's
+  refusal.
+- **No mark of any kind:** it is recorded as an off_topic refusal, with the same grades and
+  status, and nothing in the request, its route, the logs or the traces says which line was
+  sent. Code decides it again from the words wherever it is needed, never from anything
+  stored: it is sent past the day's and the burst's limits, never judged, kept from later
+  turns' memory (`chat_memory.py`), and keeps no copy for a repeat (`record.py: conclude`), so
+  a retried message is read afresh.
+- **The chats send it as plain numbered lines,** never in Telegram's figures box, with no
+  thumbs, quick questions or rating line under it. An entry in the same message ("pengen mati
+  aja, makan 20rb") is offered as ever, and the line follows it. The web shows its numbered
+  list and, as for every refusal, its thumbs.
+- **The model's rule says the same,** word for word from the same texts, in both prompts
+  (`prompts.py: RULES`), for a message code misses.
+
 **Considered and rejected.**
+- A mark on the request ("kind_line" as its own route or refusal reason): it would say who
+  was in distress. Off_topic says nothing more than any refusal does.
+- A conversation, or advice on how to cope: Yosan is no counsellor, and a fixed line can be
+  checked.
 - More phrases in `router_phrases.ADVICE`: each new wording needs one, and the 18 missed
   questions had 18 shapes.
 - Refusing on a danger word alone: "beli saham ANTM 20jt" is an entry, "saham aku berapa" a

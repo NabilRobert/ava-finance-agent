@@ -3,6 +3,7 @@ an edit to the open draft, a number picking an amount, a holding (D119), an entr
 question for Ask.
 """
 
+from ava.ask.kind_line import kind_line_for, kind_text
 from bot.report_lines import question_too_long, report_lines_in
 from whatsapp import draft_editing, drafts, plan_messages
 from whatsapp.answers import Question, answer
@@ -63,7 +64,11 @@ async def draft_or_question(
             return about_plan
         question = Question(message.text, message.request_key("ask"), message.chat_id)
         return await _ask(context, user_id, question, voice)
-    return await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
+    shown = await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
+    # The entry is offered as ever, and the kind line still comes (D156): this message never
+    # reaches Ask, and nothing is recorded of it.
+    kind_line = kind_line_for(message.text)
+    return shown if kind_line is None else [*shown, kind_text(kind_line, voice.language)]
 
 
 async def _ask(context: ChatContext, user_id: str, question: Question, voice: Voice) -> list[str]:

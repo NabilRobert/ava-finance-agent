@@ -73,7 +73,9 @@ flowchart TD
    (`src/ava/request/owners.py: question_language`), and English only when none is saved. Kana marks
    a short question as Japanese; kanji alone doesn't, since Chinese uses the same characters.
    Then the router reads the question in code (`src/ava/ask/router.py:
-   route_question`, D64), with phrase tables in three languages
+   route_question`, D64). First, a message from someone who wants to die or hurt themselves,
+   or in despair and asking nothing about money, gets the kind line (`src/ava/ask/kind_line.py`,
+   D156), recorded as an off_topic refusal with no mark. The rest is read with phrase tables in three languages
    (`ava/ask/router_phrases.py`). A question naming a user ID that isn't the asker's
    (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction (the advice
    phrases, then what to buy, sell, hold or borrow, read by word roles in

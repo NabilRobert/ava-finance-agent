@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 from ava.ask import router_phrases as phrases
 from ava.ask.help_routing import help_route
+from ava.ask.kind_line import KindLine, kind_line_for
 from ava.ask.money_choice import is_money_choice
 from ava.ask.other_accounts import names_another_account
 from ava.ask.phrase_matching import (
@@ -71,6 +72,8 @@ class HoldingWord:
 class Routed:
     route: Route
     holding: HoldingWord | None = None  # set for HOLDING_VALUE only
+    # The kind line's kind, under the route OFF_TOPIC (D156); never stored. None: none.
+    kind_line: KindLine | None = None
 
 
 TO_AGENT = Routed(Route.AGENT)
@@ -281,6 +284,9 @@ def route_question(
     Telegram remembers every turn since the last "Topik baru" (D37), so most Telegram
     questions arrive with earlier turns: checking them first sent everything to the agent.
     """
+    kind_line = kind_line_for(question)  # first, follow-up or not (D156)
+    if kind_line is not None:
+        return Routed(Route.OFF_TOPIC, kind_line=kind_line)
     if names_another_account(question, own_ids):
         return Routed(Route.OTHER_ACCOUNT)
     text = unicodedata.normalize("NFKC", question).strip()

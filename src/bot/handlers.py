@@ -28,7 +28,7 @@ from ava.people.businesses import INVITE_TOKEN_BYTES
 from ava_client.whatsapp import WhatsAppConnectionJson
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
-from bot.answers import CHANNEL, stream_answer
+from bot.answers import CHANNEL, send_kind_line, stream_answer
 from bot.approval import approved_router
 from bot.assets import offer_holding
 from bot.assets_switch import on_aset
@@ -157,6 +157,7 @@ async def entry_from_text(message: Message, context: BotContext, user_id: str, t
             await _ask(message, context, user_id, text)
         return
     await _reply_to_draft(message, draft)
+    await send_kind_line(message, text)  # the draft's message never reaches Ask (D156)
 
 
 async def on_text(message: Message, context: BotContext, user_id: str) -> None:

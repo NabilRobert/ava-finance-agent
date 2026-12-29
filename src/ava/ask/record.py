@@ -100,7 +100,10 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
         "language": deps.language,
     }
     status = RequestStatus.SUCCEEDED if is_tied else RequestStatus.FAILED
-    await finish_request(engine, prepared, status, done, grade_answer(answer, grounding, pulled))
+    # No copy of the kind line is kept for a repeat: stored, its words would say which line
+    # was sent (D156). A repeat simply reads the message again and sends the same line.
+    kept = None if prepared.routed.kind_line is not None else done
+    await finish_request(engine, prepared, status, kept, grade_answer(answer, grounding, pulled))
     return [*events, done]
 
 

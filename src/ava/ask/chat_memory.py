@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.chat import Thread, in_thread, open_body, person_key, scope_to_thread
 from ava.ask.grounding import CITATION
+from ava.ask.kind_line import kind_line_for
 from ava.content.chat_tables import ChatKind, chat_messages
 from ava.content.tables import users
 from ava.limits.pricing import estimate_tokens
@@ -88,12 +89,12 @@ async def remembered_turns(
         return []
     key = await person_key(connection, master_key, thread.user_id)
     zone = await _zone(connection, thread.user_id)
-    return within_budget(
-        [
-            _turn(open_body(key, row.message_id, row.sealed_body), row.created_at, zone)
-            for row in rows
-        ]
-    )
+    turns = [
+        _turn(open_body(key, row.message_id, row.sealed_body), row.created_at, zone) for row in rows
+    ]
+    # A turn the kind line answered never reaches a model again (D156); its words say so,
+    # as nothing stored marks it.
+    return within_budget([turn for turn in turns if kind_line_for(turn.question) is None])
 
 
 def _turn(body: dict[str, JsonValue], created_at: datetime, zone: ZoneInfo) -> RememberedTurn:

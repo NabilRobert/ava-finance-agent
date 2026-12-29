@@ -370,6 +370,7 @@ them, it reports what it finds.
 | Left over (D122) | What the entries tool works out for an un-narrowed search: income less spending per currency, so the model quotes it for "sisa" or "how much is left" instead of subtracting | `src/ava/entries/left_over.py` |
 | holdings_worth | Ask's tool for what a person owns and owes: each holding's value and the totals, worked out by Yosan, so the model only quotes (A4) | `src/ava/ask/holdings.py`, `src/ava/ask/tools.py` |
 | No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56) | `src/ava/ask/advice.py` |
+| Kind line | The fixed reply to someone who wants to die or hurt themselves, or is in heavy stress or despair and asks nothing about money: who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_words/` |
 | Money-choice question | A question asking what to buy, sell, hold or borrow, where to put money, which is better or safe, or what a price will do; code reads it by word roles and sends the no-advice line, follow-up or not (D156) | `src/ava/ask/money_choice.py`, `src/ava/ask/money_choice_words/` |
 | Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
@@ -816,6 +817,9 @@ them, it reports what it finds.
   To catch another wording of a money-choice question, add its word to the right role file in
   `src/ava/ask/money_choice_words/` (the roles are listed in its `__init__.py`), and a row to
   `tests/ava/ask/test_money_choice.py`.
+- **Change when the kind line is sent, or its text:** the word files by role in
+  `src/ava/ask/kind_line_words/` (everyday phrases such as "hp mati" go in `not_harm.txt`),
+  its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
 - **Change what a bare amount is asked, or add a greeting:** see
   [Fewer model calls](guide/fewer-model-calls.md#where-to-change-things).
 - **Change which questions code answers before the agent:** the phrase tables in

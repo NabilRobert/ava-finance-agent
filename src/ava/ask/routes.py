@@ -29,6 +29,7 @@ from ava.ask.help_answers import AskContext, help_answer
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
 from ava.ask.holdings_answer import answer_holdings
 from ava.ask.holdings_reader import held_lines
+from ava.ask.kind_line import kind_text
 from ava.ask.plain_answer import answer_plainly
 from ava.ask.plan_answer import plan_answer
 from ava.ask.prompts import (
@@ -61,7 +62,10 @@ FIXED_LINES: dict[Route, dict[str, str]] = {
 def fixed_line(
     routed: Routed, language: str, context: AskContext, channel: ChatChannel | None
 ) -> str | None:
-    """The route's fixed line in the question's language; None for any other route."""
+    """The route's fixed line in the question's language; None for any other route. The kind
+    line, under OFF_TOPIC, is its own (D156)."""
+    if routed.kind_line is not None:
+        return kind_text(routed.kind_line, language)
     lines = FIXED_LINES.get(routed.route)
     if lines is not None:
         return lines[language]
@@ -78,11 +82,11 @@ async def answer_by_code(
     """Code's own answer, if it has one, and the route it took; None for the model's."""
     is_follow_up = bool(earlier)
     channel = current_channel()
-    if plans_apply:
+    fixed = fixed_line(routed, deps.language, deps.context, channel)
+    if plans_apply and routed.kind_line is None:  # the kind line comes first (D156)
         line = plan_answer(asked, deps.language, channel)
         if line is not None:
             return line, Routed(Route.PLAN_QUESTION)
-    fixed = fixed_line(routed, deps.language, deps.context, channel)
     if fixed is not None:
         return fixed, routed
     if routed.route == Route.AGENT:

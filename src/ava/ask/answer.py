@@ -19,6 +19,7 @@ question gets its rows from code, then one model call with no tools writes the a
 """
 
 import asyncio
+import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, aclosing, nullcontext
 from dataclasses import dataclass, field
@@ -38,6 +39,7 @@ from ava.ask.answer_tables import TableFiller
 from ava.ask.chat_memory import RememberedTurn, as_message_history
 from ava.ask.deadline import Deadline
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
+from ava.ask.kind_line import kind_line_for
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
@@ -146,7 +148,7 @@ async def prepare(
             with recorder.step(StepKind.GATE):
                 repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
                 if repeat is None:
-                    await services.limits.admit_question(admission.user_id)
+                    await _admit_unless_kind(services, admission.user_id, question.text)
                     _check_language(question.text)
             if repeat is not None:
                 return repeat
@@ -158,6 +160,12 @@ async def prepare(
         # turned away, not as a question with none.
         return await refused(engine, recorder, refusal, deps.route)
     return prepared
+
+
+async def _admit_unless_kind(services: AskServices, user_id: uuid.UUID, text: str) -> None:
+    """The per-minute limit, which no message for the kind line waits on (D156)."""
+    if kind_line_for(text) is None:
+        await services.limits.admit_question(user_id)
 
 
 def _check_language(text: str) -> None:
@@ -221,7 +229,7 @@ async def _meet_daily_rule(
         return plan_ask
     # Small talk costs nothing, so it is answered past the day's limit and isn't counted
     # (D112). Every other question counts, fixed refusals too: they are still judged.
-    if routed.route not in SMALL_TALK_ROUTES:
+    if routed.route not in SMALL_TALK_ROUTES and routed.kind_line is None:  # D156
         now = datetime.now(UTC)
         await services.limits.admit_daily_question(connection, recorder.user_id, now)
     return None
@@ -393,8 +401,10 @@ async def _answer_in_turn(
     closing.is_done = True
     for event in concluded:
         yield event
-    if prepared.routed.route in UNJUDGED_ROUTES:
-        return  # small talk answers nothing (D112); a plain answer has no model to check (D125)
+    if prepared.routed.route in UNJUDGED_ROUTES or prepared.routed.kind_line is not None:
+        # Small talk answers nothing (D112), a plain answer has no model to check (D125), and
+        # the kind line's message is never sent to a model (D156).
+        return
     entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
     question = question_to_judge(prepared.earlier, text, prepared.fixed_answer is not None)
     judged = AnswerToJudge(prepared.deps.recorder, question, entries, whole)
