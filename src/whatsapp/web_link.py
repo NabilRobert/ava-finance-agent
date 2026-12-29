@@ -16,6 +16,11 @@ async def sheet_page_link(context: ChatContext, user_id: str, voice: Voice) -> l
     return await _link_to(context, user_id, voice, WebPage.SHEET, Word.SHEET)
 
 
+async def plan_page_link(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    """The same, opening the Paket page, where the account to pay to is (D148)."""
+    return await _link_to(context, user_id, voice, WebPage.PLAN, Word.WEB)
+
+
 async def _link_to(
     context: ChatContext, user_id: str, voice: Voice, page: WebPage, ask_again: Word
 ) -> list[str]:

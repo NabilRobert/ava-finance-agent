@@ -74,6 +74,7 @@ class WebPage(StrEnum):
 
     HOME = "/"
     SHEET = "/sheet"
+    PLAN = "/plan"
 
 
 def signin_address(web_url: str, link: SigninLink, page: WebPage = WebPage.HOME) -> str:

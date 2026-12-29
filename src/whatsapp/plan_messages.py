@@ -11,24 +11,26 @@ from typing import Final
 import httpx
 
 from ava.parsing.payment_words import read_caption
-from ava.parsing.typed_words import normal_word
+from ava.parsing.plan_questions import PlanTopic, read_plan_question
 from ava_client import Upload
 from bot import plan_chat
 from bot.plan_chat import PlanChat
-from whatsapp import drafts
+from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
-from whatsapp.words import Typed, Word
+from whatsapp.plan_sign_up import PlanTurn
+from whatsapp.plan_sign_up_lines import sign_up_here
+from whatsapp.plan_state import ProofQuestion
+from whatsapp.words import Typed, Word, is_no
 
 log = logging.getLogger(__name__)
-# The answers that mean "not the proof", beside "batal" (words.py).
-NO_WORDS: Final = frozenset(
-    {"bukan", "tidak", "nggak", "gak", "enggak", "no", "nope", "いいえ", "違います"}
-)
+# Answered by signing up here in the chat (D148); any other topic in bot/plan_chat.py.
+SIGN_UP_TOPICS: Final = (PlanTopic.SIGN_UP, PlanTopic.RENEW)
 
 
 def _chat(context: ChatContext, user_id: str, voice: Voice) -> PlanChat:
-    return PlanChat(context.client, user_id, voice.language, voice.word(Word.WEB))
+    here = sign_up_here(voice.language)
+    return PlanChat(context.client, user_id, voice.language, voice.word(Word.WEB), here)
 
 
 async def is_plans_on(context: ChatContext, user_id: str, voice: Voice) -> bool:
@@ -36,10 +38,15 @@ async def is_plans_on(context: ChatContext, user_id: str, voice: Voice) -> bool:
 
 
 async def reply_about_plan(
-    context: ChatContext, user_id: str, text: str, voice: Voice
+    context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str] | None:
-    """ "paket" or "sudah transfer", where it would have become a question; None otherwise."""
-    return await plan_chat.reply_to_words(_chat(context, user_id, voice), text)
+    """ "paket", "sudah transfer" or "perpanjang", where it would have become a question;
+    None otherwise."""
+    text, chat = message.text or "", _chat(context, user_id, voice)
+    asked = read_plan_question(text)
+    if asked is not None and asked.topic in SIGN_UP_TOPICS:
+        return await plan_sign_up.start(PlanTurn(context, chat, message, voice), asked.months)
+    return await plan_chat.reply_to_words(chat, text)
 
 
 async def reply_first(
@@ -49,21 +56,36 @@ async def reply_first(
     typed: Typed | None,
     voice: Voice,
 ) -> list[str] | None:
-    """The answer to a code, or to "is this the proof?"; None for any other message, which
-    closes that question, so a later "ya" saves a draft as usual. A photo leaves it open:
-    it may be the same album's (take_as_proof)."""
-    if message.has_media or message.text is None:
+    """The answer to a code, to "is this the proof?" or to a sign-up's question (D148); None
+    for any other message, which closes them, so a later "ya" saves a draft as usual. A
+    photo leaves the proof's open: it may be the same album's (take_as_proof). A sticker,
+    which gets no reply, leaves both."""
+    if message.has_media:
+        context.state.sign_ups.take(message)
         return None
-    asked = context.state.proofs.take_question(user_id, context.state.clock())
-    code = await plan_chat.reply_to_code(_chat(context, user_id, voice), message.text)
-    if code is not None or asked is None:
+    if message.text is None:
+        return None
+    turn = PlanTurn(context, _chat(context, user_id, voice), message, voice)
+    sign_up_asked = context.state.sign_ups.take(message)
+    proof_asked = context.state.proofs.take_question(user_id, context.state.clock())
+    code = await plan_chat.reply_to_code(turn.chat, message.text)
+    if code is not None:
         return code
+    if sign_up_asked is not None:
+        return await plan_sign_up.answer(turn, sign_up_asked, typed)
+    return None if proof_asked is None else await _answer_proof(turn, proof_asked, typed)
+
+
+async def _answer_proof(
+    turn: PlanTurn, asked: ProofQuestion, typed: Typed | None
+) -> list[str] | None:
+    """ "ya" keeps the photos as the proof. "bukan" makes them what they would have been
+    without the question; None for any other message."""
+    context, user_id, voice = turn.context, turn.chat.user_id, turn.voice
     if typed is not None and typed.word is Word.YES:
         return await _keep_proofs(context, user_id, asked.messages, voice)
-    is_no = typed is not None and typed.word is Word.CANCEL
-    if not is_no and normal_word(message.text) not in NO_WORDS:
+    if not is_no(turn.message.text or "", typed):
         return None
-    # Not a proof: what the photo would have been without the question.
     return await drafts.photo_entry(context, user_id, asked.messages[0], voice)
 
 

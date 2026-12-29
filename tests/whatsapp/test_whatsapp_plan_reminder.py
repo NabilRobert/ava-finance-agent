@@ -1,5 +1,6 @@
-"""A WhatsApp-only person hears their plan is ending with their next reply (D138): once, in
-Telegram's words, and never when they have Telegram, where the bot told them already."""
+"""A WhatsApp-only person hears their plan is ending with their next reply (D138): once, and
+never when they have Telegram, where the bot told them already. The words are Telegram's, but
+the way on is in the chat (D148)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -7,7 +8,9 @@ from zoneinfo import ZoneInfo
 
 from ava.content.reminder_tables import plan_reminders
 from ava.plans.reminder_kinds import ReminderKind
+from ava_client.plan_reminders import PlanReminderJson
 from bot.ending_lines import ending_text
+from whatsapp.plan_sign_up_lines import sign_up_here
 
 from ..conftest import Databases
 from ..support.plans import JAKARTA
@@ -26,7 +29,14 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
             )
         )
     gratis_on = (today + timedelta(days=4)).isoformat()
-    return ending_text("last_day", today.isoformat(), gratis_on, "id", "web")
+    reminder: PlanReminderJson = {
+        "kind": "last_day",
+        "ends_on": today.isoformat(),
+        "gratis_on": gratis_on,
+    }
+    said = ending_text(reminder, "id", "web", sign_up_here("id"))
+    assert "Kirim “perpanjang”" in said
+    return said
 
 
 async def test_the_next_reply_tells_the_reminder_once(databases: Databases) -> None:

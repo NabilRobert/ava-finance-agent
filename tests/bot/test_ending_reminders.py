@@ -28,33 +28,37 @@ FIRST_CHAT, SECOND_CHAT = 1, 2
 ENDS_ON, GRATIS_ON = "2027-03-20", "2027-03-24"
 
 
+def _reminder(kind: ReminderKindName) -> PlanReminderJson:
+    return {"kind": kind, "ends_on": ENDS_ON, "gratis_on": GRATIS_ON}
+
+
 def test_ends_soon_names_the_last_day_and_how_to_renew() -> None:
-    assert ending_text("ends_soon", ENDS_ON, GRATIS_ON, "en", "/web") == (
+    assert ending_text(_reminder("ends_soon"), "en", "/web") == (
         "Your Pribadi plan ends on 20 March 2027. Want to renew? Open the web's Plan page "
         "(send “/web”). Days you've paid for aren't lost."
     )
 
 
 def test_the_last_day_names_the_first_day_on_gratis() -> None:
-    text = ending_text("last_day", ENDS_ON, GRATIS_ON, "id", "web")
+    text = ending_text(_reminder("last_day"), "id", "web")
     assert text.startswith("Hari ini hari terakhir paket Pribadimu. Mulai 24 Maret 2027 ")
 
 
 def test_gratis_says_its_numbers_and_how_to_sign_up_again() -> None:
-    assert ending_text("on_gratis", ENDS_ON, GRATIS_ON, "en", "web") == (
+    assert ending_text(_reminder("on_gratis"), "en", "web") == (
         "You're on Gratis now: 3 AI questions a day and 10 receipt photos a month. "
         "Want Pribadi? Sign up on the web's Plan page. Send “web” for the link."
     )
 
 
 def test_japanese_puts_no_space_between_its_sentences() -> None:
-    assert "終了します。延長" in ending_text("ends_soon", ENDS_ON, GRATIS_ON, "ja", "/web")
+    assert "終了します。延長" in ending_text(_reminder("ends_soon"), "ja", "/web")
 
 
 @pytest.mark.parametrize("kind", get_args(ReminderKindName.__value__))
 def test_every_language_fills_every_reminder(kind: ReminderKindName) -> None:
     for language in ENDING_LINES:
-        text = ending_text(kind, ENDS_ON, GRATIS_ON, language, "/web")
+        text = ending_text(_reminder(kind), language, "/web")
         assert "{" not in text and "/web" in text
 
 

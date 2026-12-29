@@ -39,6 +39,14 @@ OPEN_STATES = frozenset({"waiting_payment", "proof_sent", "rejected", "approved"
 
 
 @dataclass(frozen=True)
+class SignUpHere:
+    """How to sign up and renew in the chat itself (WhatsApp, D148)."""
+
+    to_sign_up: str
+    to_renew: str
+
+
+@dataclass(frozen=True)
 class PlanChat:
     """One person's chat about their plan."""
 
@@ -46,6 +54,7 @@ class PlanChat:
     user_id: str
     language: Language
     web_word: str  # what brings the web's sign-in link in this chat
+    sign_up_here: SignUpHere | None = None  # None: this chat only points to the web (D140)
 
     @property
     def lines(self) -> PlanLines:
@@ -193,7 +202,8 @@ def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> 
         return chat.lines.needs_email.format(web=chat.web_word)
     if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
         return chat.lines.needs_username
-    line = chat.lines.to_sign_up if plan["plan"] == "gratis" else chat.lines.to_renew
+    lines = chat.lines if chat.sign_up_here is None else chat.sign_up_here
+    line = lines.to_sign_up if plan["plan"] == "gratis" else lines.to_renew
     return line.format(web=chat.web_word)
 
 

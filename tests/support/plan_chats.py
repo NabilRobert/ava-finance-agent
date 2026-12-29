@@ -11,7 +11,7 @@ from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.tables import entry_drafts, users
 from ava.payments.activation import activate
 from ava.payments.decisions import approve, mark_returned, reject, undo
-from ava.payments.requests import PlanRequest, newest_request
+from ava.payments.requests import PlanRequest, cancel, newest_request
 
 from ..conftest import Databases
 from .payments import STARTS_ON, Payer, approved, signed_up, with_a_proof
@@ -23,10 +23,13 @@ REASON = "Nominalnya kurang Rp1.000 {cek}"  # braces, which must come through as
 class PayingPerson:
     def __init__(self, databases: Databases, user_id: uuid.UUID) -> None:
         self.databases, self.payer = databases, Payer(user_id)
+        self.is_email_set = False
 
     async def has_email(self) -> None:
-        """Signing up needs one on the account."""
-        user_id = self.payer.user_id
+        """Signing up needs one on the account. Asked again, the first one stays."""
+        if self.is_email_set:
+            return
+        self.is_email_set, user_id = True, self.payer.user_id
         await add_email(self.databases.app, user_id, f"{user_id.hex}@example.test")
 
     async def has_username(self, username: str | None) -> None:
@@ -46,6 +49,17 @@ class PayingPerson:
     async def signs_up(self) -> PlanRequest:
         await self.can_sign_up()
         return await signed_up(self.databases, self.payer, datetime.now(UTC))
+
+    async def signs_up_and_cancels(self) -> None:
+        now = datetime.now(UTC)
+        await signed_up(self.databases, self.payer, now)
+        async with self.databases.app.begin() as connection:
+            await cancel(connection, self.payer.user_id, now)
+
+    async def requests(self) -> int:
+        """How many sign-ups they ever made, cancelled ones too."""
+        async with self.databases.owner.connect() as connection:
+            return await connection.scalar(select(func.count()).select_from(payment_requests)) or 0
 
     async def is_approved(self) -> str:
         """Paid and approved: the code they were given."""

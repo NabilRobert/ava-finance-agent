@@ -58,7 +58,7 @@ async def draft_or_question(
     assert message.text is not None  # the caller checked
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
-        about_plan = await plan_messages.reply_about_plan(context, user_id, message.text, voice)
+        about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
         if about_plan is not None:  # "paket", "sudah transfer" (D134)
             return about_plan
         question = Question(message.text, message.request_key("ask"), message.chat_id)

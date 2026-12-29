@@ -187,6 +187,12 @@ class PlanPayments:
         response = await self._client.call("GET", f"/v1/people/{user_id}/plan-request")
         return response.json() if response.is_success else None
 
+    async def sign_up(self, user_id: str, months: int) -> PlanRequestJson | Refused:
+        """The request for `months` of Pribadi, as made."""
+        path = f"/v1/people/{user_id}/plan-request"
+        response = await self._client.call("POST", path, body={"plan": "pribadi", "months": months})
+        return response.json() if response.is_success else _refused(response)
+
     async def send_proof(self, user_id: str, upload: Upload) -> Refused | None:
         """None once it is kept."""
         path = f"/v1/people/{user_id}/plan-request/proofs"

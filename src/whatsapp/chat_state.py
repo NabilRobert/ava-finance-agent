@@ -30,7 +30,7 @@ from bot.people import keep_newest
 from bot.waiting_photos import WaitingPhotos
 from whatsapp.asset_state import AssetMemory, OpenHolding
 from whatsapp.not_me_questions import NotMeQuestions
-from whatsapp.plan_state import ProofMemory
+from whatsapp.plan_state import ProofMemory, SignUpMemory
 from whatsapp.rating_line import RatingInvitations
 from whatsapp.recent_answers import RecentAnswers
 
@@ -156,6 +156,7 @@ class ChatState:
     names_asked: dict[str, float] = field(default_factory=dict[str, float])
     assets: AssetMemory = field(default_factory=AssetMemory)  # holding drafts (D119)
     proofs: ProofMemory = field(default_factory=ProofMemory)  # a plan's proof photos (D133)
+    sign_ups: SignUpMemory = field(default_factory=SignUpMemory)  # by chat id (D148)
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         self.assets.holdings.pop(user_id, None)

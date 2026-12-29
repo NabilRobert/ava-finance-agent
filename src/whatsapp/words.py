@@ -154,6 +154,10 @@ FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in 
 # Numbered choices (amounts, setup answers) go up to 9, so a bare number up to 9 is a choice,
 # never an amount: "5" off a list of three gets the list again, while "35000" is an entry.
 LARGEST_CHOICE_NUMBER: Final = 9
+# The answers that mean no to a yes-or-no question, beside "batal".
+NO_WORDS: Final = frozenset(
+    {"bukan", "tidak", "nggak", "gak", "enggak", "no", "nope", "いいえ", "違います"}
+)
 
 
 @dataclass(frozen=True)
@@ -248,6 +252,11 @@ def without_edit_filler(spaced: str) -> str:
         if spaced.endswith(filler) and len(spaced) > len(filler):
             return spaced[: -len(filler)].strip()
     return spaced
+
+
+def is_no(text: str, typed: Typed | None) -> bool:
+    """Whether a message, read as `typed`, says no to a yes-or-no question."""
+    return (typed is not None and typed.word is Word.CANCEL) or normal_word(text) in NO_WORDS
 
 
 def shown(word: Word, language: Language) -> str:
