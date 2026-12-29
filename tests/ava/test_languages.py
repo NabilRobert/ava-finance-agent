@@ -85,6 +85,14 @@ UNSUPPORTED = (
     "Magkano ang nagastos ko sa pagkain ngayong buwan?",
 )
 GERMAN = UNSUPPORTED[0]
+# A slip or two in a question's words made lingua read it as another language (bug 214): Yosan's
+# own everyday words still tell its language (ava/language_words/).
+WITH_SLIPS = (
+    "top 3 epxenses this month",
+    "brp kpoi bulan ini",
+    "how mcuh did i spedn",
+    "brp lsitrik bln lalu",
+)
 
 
 @pytest.mark.parametrize("question", SUPPORTED)
@@ -95,6 +103,11 @@ def test_everyday_questions_in_the_three_languages_are_answered(question: str) -
 @pytest.mark.parametrize("question", UNSUPPORTED)
 def test_a_question_clearly_in_another_language_is_not(question: str) -> None:
     assert not is_answer_language(question)
+
+
+@pytest.mark.parametrize("question", WITH_SLIPS)
+def test_a_question_with_slips_in_its_words_is_still_answered(question: str) -> None:
+    assert is_answer_language(question)
 
 
 def test_words_with_digits_are_not_counted_as_letters() -> None:
