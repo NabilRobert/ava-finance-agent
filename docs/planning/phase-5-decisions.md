@@ -6109,7 +6109,7 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Asking the model to read the question into a recipe: a call on every question, and a
   reading code can't check word by word.
 
-## D156: advice questions answered by code (parts 0, 1, 1b and 3 settled 2026-12-30)
+## D156: advice questions answered by code (parts 0, 1, 1b, 3 and 2 settled 2026-12-30)
 
 **Decided.**
 - **A money-choice question gets the fixed no-advice line from code** when it is clearly one:
@@ -6214,6 +6214,31 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **The kind line still comes first,** and an entry in the same message is drafted as ever.
 - **False flags are the hard zero;** a miss ("film gratis di mana", where "gratis" is a money
   word) goes to the model, whose own rule refuses what isn't finance.
+
+**Decided, part 2: saving tips.**
+- **"Gimana biar hemat", "aku harus kurangin apa", "saran biar ga boros", "how can i save
+  more" are answered by code** (route `saving_tips`, `ava/ask/saving_tips.py`), from the
+  plain answers' own entries search: this month's spending totals by category. No model.
+- **Only a message read whole gets the tips:** every word must be a saving word, a cut word,
+  an ask or a filler (`saving_tips_words/`). A goal, an amount or a date ("biar bisa nabung
+  5jt buat nikah", "gimana biar hemat bulan depan") goes to the model; "tips hemat baterai"
+  is no money question. "Kenapa aku boros" and "habis ke mana" are left to the why answers.
+- **The answer:** per currency, the three biggest categories that can be cut, numbered, each
+  with its amount and its own "cut back" line (Makan, Transport, Belanja, Hiburan have three
+  each, in Indonesian and English; a person's own category reads "Coba kurangi {category}
+  dulu"). Needs (Tagihan, Kesehatan, and an own category named rent, school, debt, giving or
+  worship) are never numbered; when one is the biggest, one line above says so. Lainnya is
+  said, with up to three of its entries' names, never numbered. Fewer than three: only those;
+  none: said plainly. Under five entries this month, last month's, said so. Nothing noted:
+  said, with where to start.
+- **Never the same twice in a row, with nothing stored:** each category's line starts from the
+  day's place in its list and skips the line the person was shown in the last remembered turn,
+  and any line already in the answer. Code answers are never cached.
+- **Checked like the plain answers:** the totals are noted for the answer's check, no entry
+  is listed or cited, and a Lainnya name with a digit is left out (its number would read as a
+  figure the check can't find). No judge.
+- **Never "kamu boros",** a promised saving, a product, bank, app or investment: the texts
+  hold none, and a test reads them for "boros" and for any figure.
 
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.

@@ -1,0 +1,19 @@
+# Words in a category's name that make it a need: never a category to cut.
+rent
+bills
+utilities
+health
+medicine
+doctor
+school
+tuition
+education
+loan
+debt
+installment
+charity
+tithe
+donation
+family
+parents
+insurance

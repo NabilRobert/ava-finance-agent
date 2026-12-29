@@ -1,0 +1,14 @@
+# Words that change nothing: the message is read whole, and only these may be left.
+i
+me
+my
+can
+should
+do
+to
+more
+the
+on
+give
+please
+first

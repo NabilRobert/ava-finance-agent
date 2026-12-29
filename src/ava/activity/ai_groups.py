@@ -44,6 +44,7 @@ ROUTE_GROUPS: Final[Mapping[Route, AiGroup]] = {
     Route.PLAIN_HOLDINGS: AiGroup.PLAIN,  # a holdings question code answered (D155)
     Route.RECIPE_QUESTION: AiGroup.PLAIN,  # an entries question code answered by recipe
     Route.RECIPE_SECOND_LOOK: AiGroup.PLAIN,  # the same, after the second look
+    Route.SAVING_TIPS: AiGroup.PLAIN,  # saving tips code wrote from the month's totals (D156)
     Route.ABOUT_WHAT: AiGroup.FIXED,
     Route.ABOUT_HOW: AiGroup.FIXED,
     Route.ABOUT_WHO: AiGroup.FIXED,

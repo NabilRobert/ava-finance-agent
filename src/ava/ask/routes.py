@@ -41,6 +41,7 @@ from ava.ask.prompts import (
 )
 from ava.ask.recipes.answer import answer_by_recipe
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
+from ava.ask.saving_tips import answer_saving_tips
 from ava.ask.tools import AskDeps, look_up_holdings
 from ava.metadata.vocabulary import ChatChannel
 from ava.request.channel import current_channel
@@ -89,19 +90,32 @@ async def answer_by_code(
             return line, Routed(Route.PLAN_QUESTION)
     if fixed is not None:
         return fixed, routed
-    if routed.route == Route.AGENT:
-        plain = await answer_plainly(deps, asked, is_follow_up)
-        if plain is not None:
-            return plain, Routed(Route.PLAIN_QUESTION)
-        by_recipe = await answer_by_recipe(deps, asked, earlier)
-        if by_recipe is not None:
-            route = Route.RECIPE_SECOND_LOOK if by_recipe.is_second_look else Route.RECIPE_QUESTION
-            return by_recipe.text, Routed(route)
+    if routed.route == Route.SAVING_TIPS and deps.today is not None:  # today: set by the gates
+        return await answer_saving_tips(deps, earlier, deps.today), routed
+    by_entries = (
+        await _answer_from_entries(deps, asked, earlier) if routed.route == Route.AGENT else None
+    )
+    if by_entries is not None:
+        return by_entries
     if routed.route in {Route.AGENT, *HOLDINGS_ROUTES}:
         holdings = await answer_holdings(deps, asked, is_follow_up)
         if holdings is not None:
             return holdings, Routed(Route.PLAIN_HOLDINGS)
     return None, routed
+
+
+async def _answer_from_entries(
+    deps: AskDeps, asked: str, earlier: Sequence[RememberedTurn]
+) -> tuple[str, Routed] | None:
+    """A plain answer (D125), else a recipe's (D155); None when code knows neither."""
+    plain = await answer_plainly(deps, asked, bool(earlier))
+    if plain is not None:
+        return plain, Routed(Route.PLAIN_QUESTION)
+    by_recipe = await answer_by_recipe(deps, asked, earlier)
+    if by_recipe is None:
+        return None
+    route = Route.RECIPE_SECOND_LOOK if by_recipe.is_second_look else Route.RECIPE_QUESTION
+    return by_recipe.text, Routed(route)
 
 
 def is_held(holding: HoldingWord, lines: Sequence[Mapping[str, object]]) -> bool:

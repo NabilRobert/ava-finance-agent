@@ -36,6 +36,7 @@ from ava.ask.phrase_matching import (
     has_phrase,
     phrase_table,
 )
+from ava.ask.saving_tips import asks_for_saving_tips
 from ava.metadata.vocabulary import HELP_ROUTES, SMALL_TALK_ROUTES, HoldingKind, Route
 from ava.parsing.holding_words import CURRENCY_WORDS, HOLDING_KINDS, YEN_WORDS
 
@@ -220,12 +221,23 @@ def _fixed_route(text: str, has_earlier_turns: bool, own_names: Iterable[str]) -
     return _later_fixed_route(text, asks_about_money, own_names)
 
 
-def _later_fixed_route(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
-    """After small talk and questions about Yosan: a question about something other than money
-    (D156; before help, so "gimana cara masak" is no how-to about Yosan), help answers, then
-    the other tables."""
+def _read_by_roles(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
+    """D156's readers, before help so "gimana cara masak" is no how-to about Yosan: saving
+    tips (read whole, so nothing else in the message is left unanswered), then a question
+    about something other than money."""
+    if asks_for_saving_tips(text):
+        return Route.SAVING_TIPS
     if is_off_topic(text, own_names) and not asks_about_money:
         return Route.OFF_TOPIC
+    return None
+
+
+def _later_fixed_route(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
+    """After small talk and questions about Yosan: D156's readers, help answers, then the
+    other tables."""
+    read = _read_by_roles(text, asks_about_money, own_names)
+    if read is not None:
+        return read
     helped = help_route(text)
     if helped is not None:
         return helped

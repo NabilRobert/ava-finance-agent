@@ -68,7 +68,8 @@ def _japanese_period(period: Period) -> str:
     return f"{first_text}〜{last.day}日"
 
 
-def _in_order(currencies: Iterable[str]) -> list[str]:
+def in_currency_order(currencies: Iterable[str]) -> list[str]:
+    """Rupiah first, then yen, then any other, so each answer lists them alike."""
     present = set(currencies)
     known = [currency for currency in CURRENCY_ORDER if currency in present]
     return known + sorted(present - set(known))
@@ -76,7 +77,9 @@ def _in_order(currencies: Iterable[str]) -> list[str]:
 
 def amounts_text(per_currency: Mapping[str, int], lines: PlainLines) -> str:
     """ "Rp1.250.000 dan ¥3,000": each currency apart, never added together."""
-    shown = [money(per_currency[currency], currency) for currency in _in_order(per_currency)]
+    shown = [
+        money(per_currency[currency], currency) for currency in in_currency_order(per_currency)
+    ]
     return lines.amounts_joined.join(shown)
 
 
@@ -134,7 +137,7 @@ def _categories(question: PlainQuestion, found: Found, lines: PlainLines, period
         lines.categories_income if direction == EntryDirection.INCOME else lines.categories_spending
     )
     rows = [heading.format(period=period)]
-    for currency in _in_order(per_currency):
+    for currency in in_currency_order(per_currency):
         for category, total in per_currency[currency].items():
             rows.append(f"- {category}: {money(total, currency)}")
     return _table_after("\n".join(rows), lines.examples, found)
@@ -160,7 +163,7 @@ def _left(found: Found, lines: PlainLines, period: str) -> str:
     income = found.totals.get(EntryDirection.INCOME, {})
     spending = found.totals.get(EntryDirection.SPENDING, {})
     sentences: list[str] = []
-    for currency in _in_order(found.left):
+    for currency in in_currency_order(found.left):
         left = found.left[currency]
         line = lines.left if left >= 0 else lines.left_below_zero
         sentences.append(
