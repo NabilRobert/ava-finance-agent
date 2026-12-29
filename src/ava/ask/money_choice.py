@@ -39,7 +39,7 @@ from ava.metadata.vocabulary import EntryDirection
 
 type ChoiceRole = Literal[
     "things", "codes", "invest", "acts", "places", "money", "advising", "choosing", "timing",
-    "safety", "second_meaning", "facts",
+    "safety", "second_meaning", "facts", "changes",
 ]  # fmt: skip
 
 WORDS: Final = files("ava.ask.money_choice_words")
@@ -48,7 +48,7 @@ LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 CODES_FILE: Final = "codes.txt"
 ROLES: Final[tuple[ChoiceRole, ...]] = (
     "things", "invest", "acts", "places", "money", "advising", "choosing", "timing",
-    "safety", "second_meaning", "facts",
+    "safety", "second_meaning", "facts", "changes",
 )  # fmt: skip
 # What is done with a thing or money, and the words that ask a choice only beside it.
 DOING: Final[frozenset[ChoiceRole]] = frozenset({"acts", "invest", "places"})
@@ -92,6 +92,8 @@ def is_money_choice(text: str, own_names: Iterable[str] = ()) -> bool:
     moves_money = "invest" in roles or {"places", "money"} <= roles
     if not (has_thing or moves_money) or "facts" in roles:
         return False
+    if "changes" in roles:  # "sahamku turun, jual aja?" asks what to do about it; a choice
+        return "advising" in roles  # word does not ("saham mana yang naik")
     beside_an_act = bool(roles & BESIDE_AN_ACT) and bool(roles & DOING)
     return bool(roles & {"advising", "choosing"}) or beside_an_act
 

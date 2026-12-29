@@ -6126,8 +6126,12 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   - ASKS: an advising word ("harus", "rekomendasi", "bakal naik") or a choosing word ("mana",
     "atau"); "now" and "safe" only beside an act ("jual emas sekarang", "aman ga invest di
     p2p"; "emas aku aman ga di yosan" asks about Yosan).
-  - FACT: a fact word ("berapa", "terakhir", "udah", "punya", "naik") or any number, an
-    amount or a day, read after the phrases so "p2p" is no amount.
+  - FACT: a fact word ("berapa", "terakhir", "udah", "punya") or any number, an amount or a
+    day, read after the phrases so "p2p" is no amount.
+  - A change in what is held ("naik", "turun", "rugi", "went down") is a fact too, except
+    beside an advising word: "kenapa sahamku turun, jual aja?" asks what to do and is
+    refused first, before the why answers; "saham mana yang naik" asks which went up and goes
+    on as today. "harusnya" is a second meaning ("padahal harusnya naik" is no advice).
   - THING + ASKS + FACT goes to the model, whose own rule forbids advice ("uang 10 juta
     enaknya ditaruh di mana", "beli saham bbca 1jt sekarang"). Anything else goes on as
     today. A danger word alone never refuses, and a "?" is no signal.

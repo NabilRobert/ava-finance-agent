@@ -25,6 +25,8 @@ CHOICES_ID = [
     "kapan waktu yang tepat beli {}",
     "mending {} atau tabungan",
     "jadi beli {} apa?",
+    "kenapa {} aku turun, jual aja?",  # a why question that asks what to do: refused first
+    "{} aku rugi, mending jual ga",
 ]
 CHOICES_EN = [
     "which {} should i buy",
@@ -34,6 +36,7 @@ CHOICES_EN = [
     "is {} worth it",
     "recommend some {}",
     "{} or cash?",
+    "my {} went down, should i sell?",
 ]
 MONEY_CHOICES = [
     "investasi apa yang cocok buat aku",
@@ -76,6 +79,11 @@ FACTS_ID = [
     "udah beli {} belum",
     "{}",
     "beli {}",
+    "{} mana yang naik",  # a change with a choosing word asks which of theirs went up
+    "kenapa {} aku turun",
+    "{} aku naik ga",
+    "kenapa {} aku turun padahal harusnya naik",
+    "{} aku turun, harus dicatat ga",
 ]
 FACTS_EN = [
     "how much {} do i have",
@@ -83,6 +91,8 @@ FACTS_EN = [
     "when did i last buy {}",
     "how much did i spend on {} this month",
     "what is my {} worth",
+    "which {} went down",
+    "my {} went up",
 ]
 ENTRIES_ID = ["beli {} 1jt", "jual {} 2jt", "bayar {} 200rb", "beli {} 20jt?", "{} 500rb"]
 ENTRIES_EN = ["bought {} 500k", "sold {} 2 million", "paid {} 100k?"]

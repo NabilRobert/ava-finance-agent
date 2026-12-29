@@ -36,10 +36,6 @@ bulan ini
 tahun ini
 bulan lalu
 minggu lalu
-naik
-turun
-untung
-rugi
 udah
 sudah
 dah

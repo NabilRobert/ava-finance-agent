@@ -18,8 +18,10 @@ chat (slang and typos too); a line starting with "#" is a note. The roles:
 - safety: whether it is safe ("aman"); only beside an act, investing or a place too;
 - second_meaning: asking words with a second meaning ("bisa", "bagus", "untung ga", "akan");
   only beside an act, investing or a place too;
-- facts: asks what was or is ("berapa", "terakhir", "punya", "udah", "naik"). Any digit
-  counts as one too. A fact beside an asking word leaves the question to the model.
+- facts: asks what was or is ("berapa", "terakhir", "punya", "udah"). Any digit counts as
+  one too. A fact beside an asking word leaves the question to the model;
+- changes: a change in what is held ("naik", "rugi", "went down"): a fact too, except beside
+  an advising word, which asks what to do about it ("kenapa sahamku turun, jual aja?").
 
 A phrase sits in one role only: loading fails otherwise. Words are made up or general
 knowledge, never taken from anyone's messages.
