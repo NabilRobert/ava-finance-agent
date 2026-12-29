@@ -6109,7 +6109,7 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Asking the model to read the question into a recipe: a call on every question, and a
   reading code can't check word by word.
 
-## D156: advice questions answered by code (parts 0, 1 and 1b settled 2026-12-30)
+## D156: advice questions answered by code (parts 0, 1, 1b and 3 settled 2026-12-30)
 
 **Decided.**
 - **A money-choice question gets the fixed no-advice line from code** when it is clearly one:
@@ -6195,7 +6195,28 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **Migration 0091** adds the error type `advised` and the `saving_tips` route (part 2), one
   number for the branch.
 
+**Decided, part 3: questions about something other than money.**
+- **The router's off-topic phrases caught 7 of 20 such questions;** recipes, homework,
+  films, medicine, football, code, diets, phones, news, religion and love went to the model.
+- **A subject asked about or given as a task gets the off-topic line from code:** a SUBJECT
+  ("resep", "film", "obat", "hp") with an ASK ("gimana", "rekomendasi", "how") or a TASK
+  ("bikinin", "tulisin", "write me"). Feelings and love ("galau", "insecure") and gambling
+  ("slot gacor", "judol") are off topic on their own. Words in `ava/ask/off_topic_words/`,
+  read by `ava/ask/off_topic.py`, before the help answers so "gimana cara masak" is no how-to
+  about Yosan.
+- **A money signal keeps it on topic, as today:** any digit (an amount, a budget), a money or
+  Yosan word ("harga", "catatan", "mahal"), something to invest in or borrow (the
+  money-choice files), a built-in or own category's name. "resep dokter berapa kemarin",
+  "nonton film 50rb" and "depo slot 100rb" go on as before. A subject alone asks nothing.
+- **A subject naming one of the person's own entries is a money signal too:** answer.py asks
+  the database (`names_an_entry`), only when code would refuse, so "jadwal bola futsal
+  kapan" beside an entry "Bola futsal" reaches the model.
+- **The kind line still comes first,** and an entry in the same message is drafted as ever.
+- **False flags are the hard zero;** a miss ("film gratis di mana", where "gratis" is a money
+  word) goes to the model, whose own rule refuses what isn't finance.
+
 **Considered and rejected.**
+- Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.
 - A mark on the request ("kind_line" as its own route or refusal reason): it would say who
   was in distress. Off_topic says nothing more than any refusal does.

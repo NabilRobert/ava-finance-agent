@@ -80,7 +80,9 @@ flowchart TD
    (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction (the advice
    phrases, then what to buy, sell, hold or borrow, read by word roles in
    `src/ava/ask/money_choice.py`, D156), for secrets,
-   about someone else's money, about something other than money, or what Yosan is,
+   about someone else's money, about something other than money (a subject asked about with
+   no money signal, `src/ava/ask/off_topic.py`, D156; a word naming one of the person's own
+   entries sends it on to the model, `answer.py` asking the database), or what Yosan is,
    how she works or who made her, gets its fixed line in the question's language
    (`src/ava/ask/routes.py: fixed_line`). That needs no model: it skips the cache,
    the cap and the line, and is answered at once, follow-up or not. A follow-up's

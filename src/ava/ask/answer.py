@@ -44,6 +44,7 @@ from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
 from ava.ask.money_choice import own_category_names
+from ava.ask.off_topic import names_an_entry
 from ava.ask.plan_counts import count_plan_route
 from ava.ask.plan_gate import PlanAsk, admit_model_answer, plans_apply
 from ava.ask.provider_alert import ProviderLimitAlert
@@ -62,6 +63,7 @@ from ava.metadata.vocabulary import (
     RefusalReason,
     RequestKind,
     RequestStatus,
+    Route,
     StepKind,
 )
 from ava.metadata.writer import record_route
@@ -188,6 +190,8 @@ async def _look_up_or_line_up(
     own_ids = (admission.user_id, admission.business_id)
     own_names = await own_category_names(connection, deps.owner)
     routed = route_question(asked, bool(earlier), own_ids, own_names)
+    if routed.route == Route.OFF_TOPIC and routed.kind_line is None:  # D156: their own entry?
+        routed = TO_AGENT if await names_an_entry(connection, deps.owner, asked) else routed
     deps.route = routed.route
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     plans_on = plan_ask is not None

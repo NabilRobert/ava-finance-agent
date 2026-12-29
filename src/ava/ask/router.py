@@ -28,6 +28,7 @@ from ava.ask import router_phrases as phrases
 from ava.ask.help_routing import help_route
 from ava.ask.kind_line import KindLine, kind_line_for
 from ava.ask.money_choice import is_money_choice
+from ava.ask.off_topic import is_off_topic
 from ava.ask.other_accounts import names_another_account
 from ava.ask.phrase_matching import (
     FIRST_JAPANESE_CODE_POINT,
@@ -220,7 +221,11 @@ def _fixed_route(text: str, has_earlier_turns: bool, own_names: Iterable[str]) -
 
 
 def _later_fixed_route(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
-    """After small talk and questions about Yosan: help answers, then the other tables."""
+    """After small talk and questions about Yosan: a question about something other than money
+    (D156; before help, so "gimana cara masak" is no how-to about Yosan), help answers, then
+    the other tables."""
+    if is_off_topic(text, own_names) and not asks_about_money:
+        return Route.OFF_TOPIC
     helped = help_route(text)
     if helped is not None:
         return helped
