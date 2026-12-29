@@ -99,11 +99,12 @@ def _currency_of(word: str) -> str | None:
     return None
 
 
-def _is_of_kind(holding: HoldingWord, line: Mapping[str, object]) -> bool:
-    """Whether the line is of the kind the word names. A currency word is one currency:
-    "my dollars" is no yen (bug 209). A foreign currency line's own amount starts with its
-    currency ("USD 500.00", holdings.py: own_amount)."""
-    if holding.kind is None or str(line["kind"]).casefold() != holding.kind.value:
+def _is_counted(holding: HoldingWord, line: Mapping[str, object]) -> bool:
+    """Whether the line may count at all: only what is owned (a debt named "Pinjaman emas"
+    is no gold, bug 208), and, when the word names one currency, only lines in it, whatever
+    matched them ("Dolar Singapura" holds SGD, no dollars, bug 209). A line's own amount
+    starts with its unit ("USD 500.00", holdings.py: own_amount)."""
+    if line["side"] != HoldingSide.OWNED:
         return False
     currency = _currency_of(holding.word.casefold())
     if holding.kind != HoldingKind.FOREIGN_CURRENCY or currency is None:
@@ -116,18 +117,14 @@ def held_lines[Line: Mapping[str, object]](
 ) -> list[Line]:
     """The person's own holdings the question names: by kind, by the person's own kind's
     name (D61), or by a word of the holding's name. "stocks" finds no "Saham": none, and
-    the question goes to the model, which can tell. Only what is owned: a debt named
-    "Pinjaman emas" is no gold (bug 208)."""
+    the question goes to the model, which can tell."""
     word = holding.word.casefold()
     found: list[Line] = []
     for line in lines:
-        if line["side"] != HoldingSide.OWNED:
+        if not _is_counted(holding, line):
             continue
         kind = str(line["kind"]).casefold()
-        if (
-            _is_of_kind(holding, line)
-            or kind == word
-            or word in str(line["name"]).casefold().split()
-        ):
+        is_kind = holding.kind is not None and kind == holding.kind.value
+        if is_kind or kind == word or word in str(line["name"]).casefold().split():
             found.append(line)
     return found

@@ -130,3 +130,16 @@ def test_dollars_asked_for_count_only_us_dollars(word: str, language: str) -> No
 
     assert answer is not None
     assert "Tabungan luar" in answer and "Uang jalan" not in answer
+
+
+def test_a_holding_named_after_the_currency_but_in_another_counts_for_neither() -> None:
+    """Bug 209, continued: "Dolar Singapura" holds SGD, so "dolar" (USD) leaves it out."""
+    dollars = _line("Tabungan dolar", "foreign_currency", 8_000_000, own_amount="USD 500.00")
+    singapore = _line("Dolar Singapura", "foreign_currency", 1_200_000, own_amount="SGD 100")
+    asked = HoldingsAsked("value", HoldingWord("dolar", HoldingKind.FOREIGN_CURRENCY))
+
+    answer = write_holdings(asked, _worth(dollars, singapore), "id")
+
+    assert answer is not None
+    assert "Tabungan dolar" in answer and "Singapura" not in answer
+    assert "Jumlahnya" not in answer
