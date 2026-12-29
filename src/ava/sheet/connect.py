@@ -45,6 +45,7 @@ from ava.content.sheet_tables import (
 )
 from ava.content.tables import users
 from ava.lists.own_lists import take_turn
+from ava.offered_languages import offered_or_fallback
 from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind, Tab
@@ -266,7 +267,9 @@ async def _undo_copies(services: SheetServices, sheet_id: str, empty_tab: Tab) -
 async def _person_language(connection: AsyncConnection, user_id: uuid.UUID) -> SheetLanguage:
     stored = await connection.scalar(select(users.c.language).where(users.c.user_id == user_id))
     known = {language.value for language in SheetLanguage}
-    return SheetLanguage(stored) if stored in known else FALLBACK_LANGUAGE
+    if stored not in known:
+        return FALLBACK_LANGUAGE
+    return SheetLanguage(offered_or_fallback(stored))  # a saved Japanese writes English (D154)
 
 
 async def _save(

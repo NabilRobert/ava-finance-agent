@@ -34,6 +34,7 @@ async def test_a_short_question_is_answered_in_the_person_s_own_language(
     assert await _language_for(databases, "id", question) == "id"
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_short_question_in_japanese_script_is_answered_in_japanese(
     databases: Databases,
 ) -> None:

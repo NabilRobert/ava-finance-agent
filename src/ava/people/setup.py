@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.offered_languages import offered_or_fallback
 from ava.parsing.amount import Currency
 
 type TimeZoneCode = Literal["WIB", "WITA", "WIT", "JST"]  # the keys of TIME_ZONES
@@ -87,7 +88,8 @@ async def setup_state(connection: AsyncConnection, user_id: uuid.UUID) -> SetupS
     is_approved = row.approval_status == ApprovalStatus.APPROVED
     return {
         "needs_setup": is_approved and row.setup_done_at is None,
-        "chosen_language": row.language if row.language_chosen else None,
+        # A saved language no longer offered reads as English; the saved value stays (D154).
+        "chosen_language": offered_or_fallback(row.language) if row.language_chosen else None,
     }
 
 
@@ -132,6 +134,6 @@ async def reach_of(connection: AsyncConnection, user_id: uuid.UUID) -> PersonRea
         return {"telegram_user_id": None, "language": None, "time_zone": None}
     return {
         "telegram_user_id": row.telegram_user_id,
-        "language": row.language,
+        "language": None if row.language is None else offered_or_fallback(row.language),
         "time_zone": row.time_zone,
     }

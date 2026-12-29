@@ -64,6 +64,7 @@ async def _answer(databases: Databases, services: AskServices, question: str) ->
     return "".join(event.get("text", "") for event in events if event["type"] == "text")
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize(("question", "language", "lines"), QUESTIONS)
 async def test_a_fixed_kind_gets_its_line_in_the_question_s_language_with_no_model_call(
     databases: Databases, question: str, language: str, lines: dict[str, str]

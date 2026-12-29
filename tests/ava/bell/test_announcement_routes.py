@@ -184,6 +184,7 @@ async def test_a_maintenance_one_past_its_end_cant_be_published(databases: Datab
     assert (refused.status_code, refused.json()) == (422, {"reason": "ends_at_past"})
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_the_preview_says_who_reads_which_language(databases: Databases) -> None:
     admin = await owed_person(databases)
     await owed_person(databases, "whatsapp", language="ja")

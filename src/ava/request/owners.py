@@ -10,8 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.database.owner_scope import owner_for
-from ava.languages import DEFAULT_MESSAGE_LANGUAGE, MESSAGE_LANGUAGE_CODES, detected_language
+from ava.languages import detected_language
 from ava.metadata.records import Owner
+from ava.offered_languages import is_offered, offered_or_fallback
 from ava.parsing.amount import Currency
 from ava.request.gates import Admission
 
@@ -22,18 +23,19 @@ def owner_of(admission: Admission) -> Owner:
 
 async def question_language(connection: AsyncConnection, user_id: uuid.UUID, question: str) -> str:
     """The question's language, or the person's own when it is too short to tell
-    ("aset saya?"); English only when neither is known."""
-    if found := detected_language(question):
-        return found
+    ("aset saya?") or in a language no longer offered: a Japanese question is still read,
+    and answered in the person's language (D154). English only when neither is known."""
+    found = detected_language(question)
+    if is_offered(found):
+        return str(found)
     return await saved_language(connection, user_id)
 
 
 async def saved_language(connection: AsyncConnection, user_id: uuid.UUID) -> str:
-    """The person's own language; English when it isn't one Yosan answers in."""
+    """The person's own language; English when it isn't one Yosan offers (D154), though it
+    stays saved."""
     saved = await connection.scalar(select(users.c.language).where(users.c.user_id == user_id))
-    if saved in MESSAGE_LANGUAGE_CODES:
-        return str(saved)
-    return DEFAULT_MESSAGE_LANGUAGE
+    return offered_or_fallback(saved)
 
 
 async def person_zone(connection: AsyncConnection, user_id: uuid.UUID) -> ZoneInfo:

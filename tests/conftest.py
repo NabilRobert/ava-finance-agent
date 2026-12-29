@@ -26,6 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava import offered_languages
 from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
 
@@ -73,6 +74,14 @@ def environment_as_at_start() -> Iterator[None]:
     restore_environment(ENVIRONMENT_AT_START)
     yield
     restore_environment(ENVIRONMENT_AT_START)
+
+
+@pytest.fixture
+def japanese_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Japanese offered again, for the tests of Japanese: it is switched off, not deleted
+    (D154), and these tests keep it working for the day it comes back."""
+    with_japanese = (*offered_languages.OFFERED_LANGUAGES, "ja")
+    monkeypatch.setattr(offered_languages, "OFFERED_LANGUAGES", with_japanese)
 
 
 @pytest.fixture

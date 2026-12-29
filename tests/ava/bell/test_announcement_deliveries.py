@@ -6,6 +6,7 @@ when they joined, except for a maintenance still running; old deliveries are pur
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import select, update
 
 from ava.bell.deliveries import telegram_due, whatsapp_owed
@@ -48,6 +49,7 @@ async def test_someone_frozen_since_publishing_cant_be_claimed(databases: Databa
     assert is_claimed is False
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_reader_gets_their_language_or_the_fallback(databases: Databases) -> None:
     admin = await owed_person(databases, language="ja")
     english_reader = await owed_person(databases, language="en")

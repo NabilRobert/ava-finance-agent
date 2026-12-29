@@ -31,6 +31,7 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.notices import read_notice
+from ava.offered_languages import offered_or_fallback
 from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 
@@ -60,11 +61,9 @@ type LanguageCounts = dict[Language, int]
 
 
 def language_of(stored: str | None) -> Language:
-    """The person's language as Ava keeps it; English for none or one Yosan doesn't speak."""
-    for known in LANGUAGES:
-        if stored == known:
-            return known
-    return FALLBACK_LANGUAGE
+    """The person's language as Ava keeps it; English for none, or one Yosan doesn't speak
+    or no longer offers (D154). LANGUAGES stays all three: the counts keep a key for each."""
+    return offered_or_fallback(stored)
 
 
 def notice_text(language: Language, web_url: str, version: int = TOLD_VERSION) -> str:

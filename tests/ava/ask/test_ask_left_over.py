@@ -10,6 +10,7 @@ import uuid
 from datetime import date
 from typing import NotRequired, TypedDict
 
+import pytest
 from pydantic import TypeAdapter
 from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import func, select
@@ -163,6 +164,7 @@ async def test_a_made_up_figure_citing_a_real_entry_is_warned_about_and_never_ke
         assert await connection.scalar(select(func.count()).select_from(answer_cache)) == 0
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_the_warning_speaks_the_question_s_language_under_a_bare_figure(
     databases: Databases,
 ) -> None:
