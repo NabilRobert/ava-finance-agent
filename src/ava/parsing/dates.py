@@ -7,7 +7,11 @@ wrong amount (P3):
 - a day and month in digits after "tgl"/"tanggal" ("tgl 16/12"), or with a year ("16/12/2026").
   A bare "1/2" stays out: it is as likely half a kilo;
 - a day alone after "tgl"/"tanggal": "tgl 16";
-- "kemarin" (yesterday) and "hari ini" (today).
+- a day word: "kemarin" (yesterday), "kemarin lusa" (the day before), "tadi malam" (last
+  night), "hari ini" (today), and 昨日, おととい and 今日 in Japanese. "semalam" is left out:
+  it also means "one night" ("hotel semalam 500rb"). A Japanese word counts only standing
+  alone, since Japanese has no spaces: "今日のおすすめ" is a dish's name. 昨日 and おととい
+  may take の ("昨日のランチ"), and the の, or a 、 after the word, goes with them.
 
 The message only says the day; the person's own today decides the year (or the month), so
 reading and resolving are apart: find_date reads, SaidDate.on(today) resolves, taking the
@@ -38,12 +42,28 @@ MONTHS: Final = {
     **dict.fromkeys(("des", "desember", "dec", "december"), 12),
 }
 DAYS_BACK: Final = {
+    "kemarin lusa": 2,
+    "kemaren lusa": 2,
+    "kmrn lusa": 2,
     "kemarin": 1,
     "kemaren": 1,
     "kmrn": 1,
+    "tadi malam": 1,
+    "tadi malem": 1,
+    "td malam": 1,
+    "td malem": 1,
+    "day before yesterday": 2,
     "yesterday": 1,
     "hari ini": 0,
     "today": 0,
+}
+JAPANESE_DAYS_BACK: Final = {
+    "一昨日": 2,
+    "おととい": 2,
+    "昨日": 1,
+    "きのう": 1,
+    "今日": 0,
+    "きょう": 0,
 }
 
 _LABEL: Final = r"(?:(?<![a-z])(?:tgl|tanggal)\.?\s*)"
@@ -59,8 +79,17 @@ _DIGITS_WITH_YEAR: Final = re.compile(
     r"(?<![\d/])(?P<day>\d{1,2})/(?P<month>\d{1,2})/(?P<year>\d{4})(?![\d/])"
 )
 _DAY_ALONE: Final = re.compile(rf"{_LABEL}(?P<day>\d{{1,2}})(?![\d/])")
-_RELATIVE: Final = re.compile(
-    rf"(?<![a-z])(?P<words>{'|'.join(DAYS_BACK).replace(' ', r'\s')})(?![a-z])"
+# Longest first, so "kemarin lusa" is read whole and not as "kemarin".
+_DAY_WORDS: Final = "|".join(sorted(DAYS_BACK, key=len, reverse=True)).replace(" ", r"\s")
+_RELATIVE: Final = re.compile(rf"(?<![a-z])(?P<words>{_DAY_WORDS})(?![a-z])")
+_KANA_OR_KANJI: Final = "\u3040-\u30ff\u4e00-\u9fff"
+_JAPANESE_DAYS_AGO: Final = "|".join(
+    sorted((word for word, back in JAPANESE_DAYS_BACK.items() if back > 0), key=len, reverse=True)
+)
+_JAPANESE_DAY_WORDS: Final = "|".join(sorted(JAPANESE_DAYS_BACK, key=len, reverse=True))
+_JAPANESE_RELATIVE: Final = re.compile(
+    rf"(?<![{_KANA_OR_KANJI}])"
+    rf"(?:(?P<before>{_JAPANESE_DAYS_AGO})の|(?P<words>{_JAPANESE_DAY_WORDS})(?![{_KANA_OR_KANJI}])、?)"
 )
 MAX_DAY: Final = 31
 MONTHS_IN_YEAR: Final = 12
@@ -78,7 +107,7 @@ class SaidDate:
     day: int | None = None
     month: int | None = None
     year: int | None = None
-    days_back: int | None = None  # kemarin, hari ini
+    days_back: int | None = None  # kemarin, hari ini, 昨日
 
     def on(self, today: date) -> date | None:
         """The day meant, nearest to today; None for a day no month has (31 Feb)."""
@@ -146,8 +175,17 @@ def find_date(cleaned: str) -> SaidDate | None:
         match = pattern.search(cleaned)
         if match is not None:
             return _from_match(match)
+    return _day_word(cleaned)
+
+
+def _day_word(cleaned: str) -> SaidDate | None:
+    """A day word ("kemarin", 昨日), or None for none."""
     relative = _RELATIVE.search(cleaned)
-    if relative is None:
+    if relative is not None:
+        words = " ".join(relative["words"].split())
+        return SaidDate(relative.start(), relative.end(), days_back=DAYS_BACK[words])
+    japanese = _JAPANESE_RELATIVE.search(cleaned)
+    if japanese is None:
         return None
-    words = " ".join(relative["words"].split())
-    return SaidDate(relative.start(), relative.end(), days_back=DAYS_BACK[words])
+    word = japanese["before"] or japanese["words"]
+    return SaidDate(japanese.start(), japanese.end(), days_back=JAPANESE_DAYS_BACK[word])

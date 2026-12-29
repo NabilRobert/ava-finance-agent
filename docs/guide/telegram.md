@@ -180,8 +180,10 @@ flowchart TD
    (`api/receipts.py: AttachForm`).
 2. **The date and time come out first** (`parsing/when.py: take_out_when`, P6): a
    day with a month's name ("16 dec", "16 desember"), digits after "tgl" ("tgl 16/12")
-   or with a year ("16/12/2026"), "tgl 16" alone, "kemarin" or "hari ini"
-   (`dates.py: find_date`); and a time after "jam"/"pukul", with a colon, or with am/pm,
+   or with a year ("16/12/2026"), "tgl 16" alone, or a day word: "kemarin",
+   "kemarin lusa", "tadi malam", "hari ini", or 昨日, おととい and 今日 standing alone
+   ("今日のおすすめ" stays a name). "semalam" isn't read: it is also "one night"
+   (`dates.py: find_date`, `_day_word`); and a time after "jam"/"pukul", with a colon, or with am/pm,
    pagi/siang/sore/malam saying which half of the day (`times.py: find_time`). Only
    forms that can't be money are read: a bare "1/2" or "19.30" stays in the text. The
    message has no year or month, so `SaidDate.on(today)` picks the nearest such day

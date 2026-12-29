@@ -49,6 +49,44 @@ def test_each_written_form_means_its_day(text: str, meant: date) -> None:
     assert said is not None and said.on(EIGHTH_OF_DECEMBER) == meant
 
 
+@pytest.mark.parametrize(
+    ("text", "meant"),
+    [
+        ("kemarin lusa kopi 25rb", date(2026, 12, 6)),
+        ("kmrn lusa kopi 25rb", date(2026, 12, 6)),
+        ("td malem nasi goreng 20rb", date(2026, 12, 7)),
+        ("tadi malam bakso 15rb", date(2026, 12, 7)),
+        ("昨日 コーヒー 300円", date(2026, 12, 7)),
+        ("きのう ランチ 900円", date(2026, 12, 7)),
+        ("昨日のランチ 900円", date(2026, 12, 7)),
+        ("一昨日 本 1500円", date(2026, 12, 6)),
+        ("おととい 本 1500円", date(2026, 12, 6)),
+        ("今日 パン 200円", EIGHTH_OF_DECEMBER),
+    ],
+)
+def test_a_day_word_means_its_day_and_leaves_the_name(text: str, meant: date) -> None:
+    """Bug 197: "kemarin lusa" was read as yesterday, and the Japanese words not at all."""
+    entry = _read(text)
+    assert entry.said_date is not None and entry.said_date.on(EIGHTH_OF_DECEMBER) == meant
+    assert all(word not in entry.description for word in ("lusa", "malem", "malam", "日", "のう"))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "今日のおすすめ 800円",
+        "きょうだい プレゼント 3000円",
+        "hotel semalam 500rb",
+        "昨日コーヒー 300円",
+    ],
+)
+def test_a_name_with_a_day_word_inside_keeps_it_and_names_no_day(text: str) -> None:
+    """A Japanese day word counts only standing alone; "semalam" is also "one night"."""
+    entry = _read(text)
+    assert entry.said_date is None
+    assert entry.description == text.rsplit(" ", 1)[0]
+
+
 def test_a_day_without_a_year_is_the_nearest_one_to_today() -> None:
     said = find_date("30 dec")
     assert said is not None and said.on(date(2027, 1, 5)) == date(2026, 12, 30)
