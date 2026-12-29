@@ -2,3 +2,6 @@
 beli
 belanjain
 ngeluarin buat
+# Filling up or topping up: "isi bensin", "isi pulsa", "ngisi saldo".
+isi
+ngisi

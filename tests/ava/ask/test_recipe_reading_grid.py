@@ -30,6 +30,7 @@ ID_ASKING: Final = (
     "habis berapa buat {name}{period}",
     "{name} abis berapa{period}",
     "berapa yang keluar buat {name}{period}",
+    "isi {name}{period} berapa",
 )
 EN_ASKING: Final = (
     "how much did i spend on {name}{period}",
