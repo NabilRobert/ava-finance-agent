@@ -32,6 +32,13 @@ since
 before
 after
 prior to
+# Part of a period, as id/changer.txt: "coffee early this month", never a name "coffee early".
+early
+late
+end
+start
+beginning
+mid
 until
 till
 to

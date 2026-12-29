@@ -57,6 +57,12 @@ sebelumnya
 sesudah
 setelah
 sehabis
+# Part of a period: "kopi awal bulan ini" asks the first days, never a name "kopi awal". Phrases
+# holding one ("sejak awal") are read whole first. A name with one ("RS Awal Bros") goes to the
+# AI too.
+awal
+akhir
+pertengahan
 sekarang
 nanti
 besok

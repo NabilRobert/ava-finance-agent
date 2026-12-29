@@ -61,6 +61,12 @@ EN_TURNED: Final = (
     "{question} except starbucks", "{question} more than 50", "average {question}",
     "why {question}", "{question} before april", "{question} after payday",
 )  # fmt: skip
+# Part of a period before the period word: the first or last days, never a name "kopi awal".
+PARTS_OF_A_PERIOD: Final = (
+    "awal {period}", "akhir {period}", "pertengahan {period}", "early {period}",
+    "late {period}", "the end of {period}", "the start of {period}",
+    "the beginning of {period}", "mid {period}",
+)  # fmt: skip
 TWO_MEANINGS_ALONE: Final = (
     "{name} habis{period}", "{name} abis{period}", "{name} keluar{period}",
     "uang masuk{period}", "{name} went out{period}", "{name} came in{period}",
@@ -146,4 +152,16 @@ def test_a_two_meaning_word_with_no_asking_word_decides_nothing() -> None:
     count, failures = _read_anyway(alone)
 
     assert count > 1_000
+    assert failures == [], failures[:SHOWN_FAILURES]
+
+
+def test_a_part_of_a_period_is_never_read_into_a_name() -> None:
+    asked = (
+        f"{name} {part.format(period=period)}"
+        for name, part, period in product(NAMES, PARTS_OF_A_PERIOD, ("bulan ini", "last month"))
+    )
+
+    count, failures = _read_anyway(asked)
+
+    assert count > 100
     assert failures == [], failures[:SHOWN_FAILURES]
