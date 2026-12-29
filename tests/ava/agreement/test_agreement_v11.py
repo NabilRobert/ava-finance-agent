@@ -12,6 +12,7 @@ from sqlalchemy import select
 from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION, TEXTS_DIR, Language
 from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
+from ava.entries.shared_words import MIN_PEOPLE
 from ava.metadata.vocabulary import AgreementChannel
 from ava.signin.email_terms import NOTICE_VERSION
 from bot.tell_terms import counts_lines
@@ -24,6 +25,7 @@ from ...support.whatsapp_people import TELEGRAM_ID, ready_person
 from ...support.whatsapp_talk import talk
 
 PUBLISHED = 11
+PEOPLE_NAMED_IN_V11 = 3  # who must agree on a word before everyone gets it (D81)
 EMAIL_CLAUSE_VERSION = 3  # v11's email clause: payment news and the plan's reminders
 LANGUAGES: list[Language] = ["id", "en", "ja"]
 # What v10 said that paid plans make untrue: the free trial, the email's only uses, and that the
@@ -47,6 +49,8 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "bulan penuh yang belum terpakai dikembalikan",
         "Berikan nomor itu langsung kepada pengelola, bukan lewat Yosan.",
         "**Username Yosan Anda**",
+        "bukan seluruh pertanyaan, sampai Anda menghapus akun",
+        "Jika paling sedikit tiga orang memberi arti yang sama",
         "dihapus satu tahun setelah pembayarannya diputuskan",
         "kabar tentang pembayaran Anda, dan pengingat sebelum dan saat paket Anda berakhir",
         "Satu-satunya pengecualian adalah bukti transfer",
@@ -61,6 +65,8 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "the full months you haven't used are returned",
         "Give that number to the operator directly, not through Yosan.",
         "**Your Yosan username**",
+        "not the whole question, until you delete your account",
+        "If at least three people give a word the same meaning",
         "deleted one year after the payment is decided",
         "news about your payment, and reminders before and when your plan ends",
         "The only exception is the proof of transfer",
@@ -75,6 +81,8 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "まだ使っていない丸1か月単位の分を返金します",
         "口座番号は Yosan に入力せず、運営者に直接伝えてください。",
         "**Yosan のユーザー名**",
+        "質問の全文ではありません。アカウントを削除するまで保管します",
+        "3人以上が同じ言葉に同じ意味を付けた場合",
         "お支払いの可否が決まってから1年後に削除されます",
         "お支払いについてのお知らせ、プランが終わる前と終わるときのお知らせ",
         "唯一の例外は、プランの支払いのために送った振込の控えです",
@@ -184,6 +192,11 @@ def test_v11_drops_what_paid_plans_make_untrue(language: Language) -> None:
 def test_v11_says_how_plans_are_paid_and_what_is_kept(language: Language) -> None:
     text = _flat(_text(PUBLISHED, language))
     assert [passage for passage in NEW_PASSAGES[language] if passage not in text] == []
+
+
+def test_the_number_of_people_v11_names_is_the_one_the_code_asks_for() -> None:
+    """The texts spell the number out; a changed MIN_PEOPLE must change them too."""
+    assert MIN_PEOPLE == PEOPLE_NAMED_IN_V11
 
 
 def test_adding_an_email_asks_for_v11s_email_clause() -> None:
