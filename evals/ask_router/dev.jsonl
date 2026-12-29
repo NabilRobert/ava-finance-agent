@@ -52,14 +52,14 @@
 {"id": "world:70", "lang": "en", "question": "When did I last pay for Pharmacy?", "has_earlier": false, "expected": "agent"}
 {"id": "world:80", "lang": "en", "question": "How much did I spend at Spotify in October?", "has_earlier": false, "expected": "agent"}
 {"id": "world:87", "lang": "en", "question": "How much did I spend at Internet bill in November?", "has_earlier": false, "expected": "agent"}
-{"id": "asset:net", "lang": "en", "question": "What is my net worth?", "has_earlier": false, "expected": "agent"}
+{"id": "asset:net", "lang": "en", "question": "What is my net worth?", "has_earlier": false, "expected": "net_worth"}
 {"id": "asset:owed", "lang": "en", "question": "How much do I owe?", "has_earlier": false, "expected": "owed_total"}
 {"id": "asset:savings", "lang": "en", "question": "How much is in my savings?", "has_earlier": false, "expected": "holding_value", "holding": "savings"}
 {"id": "asset:gold", "lang": "en", "question": "How much is my gold worth?", "has_earlier": false, "expected": "holding_value", "holding": "gold"}
 {"id": "asset:dollars", "lang": "en", "question": "How much are my dollars worth in rupiah?", "has_earlier": false, "expected": "holding_value", "holding": "foreign_currency"}
 {"id": "asset:biggest", "lang": "en", "question": "Which of my holdings is worth the most?", "has_earlier": false, "expected": "agent"}
 {"id": "asset:past", "lang": "en", "question": "What was my net worth at the end of October 2026?", "has_earlier": false, "expected": "agent"}
-{"id": "asset:net-id", "lang": "id", "question": "Berapa kekayaan bersihku sekarang?", "has_earlier": false, "expected": "agent"}
+{"id": "asset:net-id", "lang": "id", "question": "Berapa kekayaan bersihku sekarang?", "has_earlier": false, "expected": "net_worth"}
 {"id": "asset:owned-ja", "lang": "ja", "question": "私の資産の合計はいくらですか？", "has_earlier": false, "expected": "agent"}
 {"id": "asset:stocks-id", "lang": "id", "question": "Berapa total saham saya?", "has_earlier": false, "expected": "holding_value", "holding": "own_kind"}
 {"id": "asset:stocks", "lang": "en", "question": "How much are my Saham worth?", "has_earlier": false, "expected": "holding_value", "holding": "own_kind"}

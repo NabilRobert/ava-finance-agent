@@ -27,6 +27,8 @@ type Role = Literal[
     # Only in the plan reader's own lexicon (parsing/plan_questions.py, D147):
     "plan_topic", "plan_word", "plan_unit", "plan_length", "plan_no", "plan_follow_up",
     "plan_thing", "plan_asking",
+    # Only in the holdings reader's own lexicon (ask/holdings_reader.py, D155):
+    "holding", "holdings_word", "owed", "net_worth", "biggest",
 ]  # fmt: skip
 
 

@@ -45,6 +45,10 @@ class Route(StrEnum):
     # D147: a question about Yosan's plans, read by code while plans are on and answered
     # with a line pointing to Paket, no model (ask/plan_answer.py).
     PLAN_QUESTION = "plan_question"
+    # D155: a net worth question, which the holdings rows answer now (before, the agent).
+    NET_WORTH = "net_worth"
+    # D155: a holdings question code knew every word of and answered whole, no model.
+    PLAIN_HOLDINGS = "plain_holdings"
 
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
@@ -52,7 +56,9 @@ SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
 # Answers no judge grades: small talk answers nothing (D112), a plain question's answer is
 # code's own sentence over code's own figures, with no model to check (D125), and a plan
 # question's is one fixed line pointing to Paket (D147), which a judge's call would only cost.
-UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, Route.PLAIN_QUESTION, Route.PLAN_QUESTION})
+# Answers code writes from figures it looked up itself, checked like the model's (D125, D155).
+CODE_FIGURE_ROUTES = frozenset({Route.PLAIN_QUESTION, Route.PLAIN_HOLDINGS})
+UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, *CODE_FIGURE_ROUTES, Route.PLAN_QUESTION})
 # D124: how-to questions with a fixed answer; still counted and judged like any question.
 HELP_ROUTES = frozenset(
     {Route.HELP_DELETE, Route.HELP_RECEIPT, Route.HELP_CURRENCY, Route.HELP_BUDGET}
