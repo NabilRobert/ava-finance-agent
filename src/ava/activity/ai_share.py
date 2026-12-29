@@ -5,6 +5,7 @@ activity/ai_groups.py; this module reads them from the database for the page's w
 person and channel: the counts by group, how many drafts needed a model for their
 category (a `categorise` step runs only when one was called, entries/categories.py), the
 route of each listed question, and the filter that keeps only questions that used the AI.
+The plan questions' line comes from its own counts (plan_question_share.py).
 """
 
 import uuid
@@ -16,7 +17,7 @@ from sqlalchemy import ColumnElement, Exists, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity.ai_groups import MODEL_ROUTES, OUTSIDE_THE_SHARE, AiGroup, group_of
-from ava.api.activity_models import AiGroupCountResponse, AiShareResponse
+from ava.api.activity_models import AiGroupCountResponse, AiShareResponse, PlanQuestionsResponse
 from ava.metadata.tables import request_channels, request_routes, requests, steps
 from ava.metadata.vocabulary import ChatChannel, RequestKind, RequestStatus, Route, StepKind
 
@@ -99,8 +100,14 @@ async def _draft_counts(connection: AsyncConnection, share_filter: ShareFilter) 
     return drafts, drafts_with_ai
 
 
-async def ai_share(connection: AsyncConnection, share_filter: ShareFilter) -> AiShareResponse:
-    """Every group's count in the window, zeros included, and the drafts' line."""
+async def ai_share(
+    connection: AsyncConnection,
+    share_filter: ShareFilter,
+    plan_questions: PlanQuestionsResponse | None,
+) -> AiShareResponse:
+    """Every group's count in the window, zeros included, the drafts' line and the plan
+    questions' line, which the route reads (plan_question_share.py imports admin_filters,
+    which imports this module through activity/overview.py)."""
     counts = await _group_counts(connection, share_filter)
     drafts, drafts_with_ai = await _draft_counts(connection, share_filter)
     groups = [
@@ -109,7 +116,12 @@ async def ai_share(connection: AsyncConnection, share_filter: ShareFilter) -> Ai
         )
         for group in AiGroup
     ]
-    return AiShareResponse(groups=groups, drafts=drafts, drafts_with_ai=drafts_with_ai)
+    return AiShareResponse(
+        groups=groups,
+        drafts=drafts,
+        drafts_with_ai=drafts_with_ai,
+        plan_questions=plan_questions,
+    )
 
 
 async def routes_of(

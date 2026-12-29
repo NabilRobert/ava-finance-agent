@@ -42,7 +42,8 @@ async def _asked_and_counted(
         response = await client.post("/v1/questions", json=body, headers=headers())
     assert response.json()["status"] == "refused", response.text
     async with databases.owner.connect() as connection:
-        share = await ai_share(connection, ShareFilter(datetime.now(UTC) - timedelta(hours=1)))
+        hour = ShareFilter(datetime.now(UTC) - timedelta(hours=1))
+        share = await ai_share(connection, hour, plan_questions=None)  # not what this reads
     return {row.group.value: row.count for row in share.groups if row.count}
 
 

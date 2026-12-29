@@ -94,12 +94,29 @@ class AiGroupCountJson(TypedDict):
     in_share: bool
 
 
+class PlanTopicCountJson(TypedDict):
+    """One plan topic's counts (PlanTopicCountResponse)."""
+
+    topic: str
+    answered: int
+    picked: int
+    to_model: int
+
+
+class PlanQuestionsJson(TypedDict):
+    """How plan messages were answered (PlanQuestionsResponse)."""
+
+    since_day: str
+    topics: list[PlanTopicCountJson]
+
+
 class AiShareJson(TypedDict):
     """The questions that needed the AI, by group, and the drafts' line (AiShareResponse)."""
 
     groups: list[AiGroupCountJson]
     drafts: int
     drafts_with_ai: int
+    plan_questions: PlanQuestionsJson | None  # None: a person or a channel is picked
 
 
 class ActivityJson(TypedDict):

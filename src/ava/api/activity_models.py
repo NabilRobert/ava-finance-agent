@@ -7,7 +7,7 @@ Pydantic's own form, ending in "Z", as the activity route always wrote them.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field, JsonValue
 
@@ -191,12 +191,30 @@ class AiGroupCountResponse(BaseModel):
     in_share: bool  # small talk and unknown are shown but left out of the share (D150)
 
 
+class PlanTopicCountResponse(BaseModel):
+    # A PlanTopic value, "menu" (the menu was shown) or "unread" (a plan word went to the
+    # model). A string, not the enum: days counted under a topic since renamed still show.
+    topic: str
+    answered: int  # read and answered by code at once
+    picked: int  # picked from the menu
+    to_model: int
+
+
+class PlanQuestionsResponse(BaseModel):
+    """How plan messages were answered (activity/plan_question_share.py): whole days on
+    the admin's clock from since_day, with no person or channel to filter by."""
+
+    since_day: date
+    topics: list[PlanTopicCountResponse]  # most first; empty when none was counted
+
+
 class AiShareResponse(BaseModel):
     """How many of the window's questions needed the AI, by group (activity/ai_share.py)."""
 
     groups: list[AiGroupCountResponse]  # every group, zeros included
     drafts: int
     drafts_with_ai: int  # drafts whose category a model was asked for
+    plan_questions: PlanQuestionsResponse | None  # None: a person or a channel is picked
 
 
 class ActivityResponse(BaseModel):

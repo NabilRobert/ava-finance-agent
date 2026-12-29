@@ -22,6 +22,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from ava.activity.ai_share import ShareFilter, ai_share
 from ava.activity.overview import ActivityQuery, AdminViewer, page_of, recent
 from ava.activity.people import people_summary
+from ava.activity.plan_question_share import plan_questions
 from ava.activity.summary import summary
 from ava.api.activity_models import ActivityHistoryResponse, ActivityResponse, RunCursor
 from ava.api.people import admin_only
@@ -105,7 +106,9 @@ async def activity(
             since=since,
             monthly_budget_usd=state.services.monthly_budget_usd,
             summary=await summary(connection, since),
-            ai_share=await ai_share(connection, share_filter),
+            ai_share=await ai_share(
+                connection, share_filter, await plan_questions(connection, share_filter)
+            ),
             people=await people_summary(connection, since, activity_filter.viewer_user_id),
             requests=await recent(connection, query, _viewer(state, activity_filter)),
         )
