@@ -188,7 +188,6 @@ konsultasi online
 lahiran
 biaya lahiran
 melahirkan
-caesar
 sunat
 khitan
 biaya sunat
@@ -228,3 +227,7 @@ demam
 flu
 batuk pilek
 masuk angin
+operasi caesar
+operasi sesar
+lahiran caesar
+sesar

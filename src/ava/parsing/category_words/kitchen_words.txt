@@ -1,5 +1,5 @@
 # Words that, said first, make a name a thing for food (Belanja), not the food (Makan):
-# "bumbu rendang", "gelas jus", "tusuk sate". Read by ava/parsing/dish_words.py. Only the
+# "bumbu rendang", "gelas jus", "tusuk sate". Read by ava/parsing/kind_words.py. Only the
 # first word counts, since Indonesian names the thing first: "nasi kotak" and "nasi bumbu"
 # stay Makan. Only a Makan name moves: "kotak amal" stays Lainnya. One word per line.
 bumbu

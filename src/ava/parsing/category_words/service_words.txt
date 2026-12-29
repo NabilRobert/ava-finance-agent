@@ -1,0 +1,15 @@
+# Words that, said first, make a name a service on clothes or shoes (Lainnya, where laundry
+# goes), not the garment (Belanja): "jahit celana", "sol sepatu". Read by
+# ava/parsing/kind_words.py. Only the first word counts, and only a Belanja name moves:
+# "cuci motor" stays Transport. "setrika" isn't here: alone it is the iron ("setrika uap"),
+# so "setrika baju" is a listed phrase instead. One word per line.
+jahit
+permak
+vermak
+obras
+bordir
+sablon
+reparasi
+servis
+sol
+cuci

@@ -384,3 +384,64 @@ def test_a_kitchen_word_moves_only_food_names() -> None:
 @pytest.mark.parametrize("name", ["bawang goreng", "es batu", "kerupuk mentah", "saos sambal"])
 def test_ready_to_cook_groceries_are_belanja(name: str) -> None:
     assert starter_category(name) == "Belanja"
+
+
+def test_a_caesar_salad_is_food_and_a_caesarean_is_health() -> None:
+    assert starter_category("caesar salad ayam") == "Makan"
+    assert starter_category("biaya sesar") == "Kesehatan"
+    assert starter_category("operasi caesar rs") == "Kesehatan"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "jahit rok",
+        "permak kemeja",
+        "vermak jaket",
+        "bordir jilbab",
+        "sablon tas",
+        "reparasi tas",
+        "sol sandal",
+        "cuci jaket",
+        "setrika baju kiloan",
+    ],
+)
+def test_a_service_on_clothes_or_shoes_goes_where_laundry_goes(name: str) -> None:
+    assert starter_category(name) == "Lainnya"
+
+
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("mesin jahit portable", "Belanja"),
+        ("benang jahit hitam", "Belanja"),
+        ("setrika listrik", "Belanja"),
+        ("semir rambut", "Belanja"),
+        ("cuci motor", "Transport"),
+    ],
+)
+def test_a_service_word_moves_only_a_service(name: str, category: str) -> None:
+    assert starter_category(name) == category
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "mangga latte",
+        "jeruk mojito",
+        "apel squash",
+        "nanas lemonade",
+        "stroberi frappe",
+        "alpukat float",
+        "pisang milkshake",
+    ],
+)
+def test_a_drink_with_a_loanword_name_beats_the_fruit_in_it(name: str) -> None:
+    assert starter_category(name) == "Makan"
+
+
+@pytest.mark.parametrize(
+    "name", ["ayam bumbu rujak", "ikan bumbu kuning", "tahu bumbu kacang", "bebek bumbu hitam"]
+)
+def test_a_dish_in_its_seasoning_is_food(name: str) -> None:
+    assert starter_category(name) == "Makan"

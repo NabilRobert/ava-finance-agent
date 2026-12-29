@@ -16,6 +16,7 @@ marketplaces are places too ("@indomaret"). A place people travel to is one as w
 ("@bromo"), so "ongkos ke bromo" is the trip.
 
 dish_words.txt, beside the folders, lists the words that make a name a dish or a drink:
-"jus semangka" is Makan though "semangka" is Belanja (dish_words.py).
-kitchen_words.txt lists the first words of things for food: "gelas jus" is Belanja.
+"jus semangka" is Makan though "semangka" is Belanja. kitchen_words.txt lists the first
+words of things for food ("gelas jus" is Belanja), service_words.txt those of services on
+clothes or shoes ("jahit celana" is Lainnya). kind_words.py reads all three.
 """

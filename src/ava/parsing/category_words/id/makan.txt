@@ -368,3 +368,7 @@ sapi lada hitam
 sayur bayam
 sayur kangkung
 santan durian
+ayam bumbu
+bebek bumbu
+tahu bumbu
+ikan bumbu

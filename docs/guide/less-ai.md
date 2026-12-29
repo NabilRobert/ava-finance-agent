@@ -2,7 +2,7 @@
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-5,249 phrases in Indonesian, English, Japanese and brand names place most names on their
+5,259 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -54,7 +54,7 @@ flowchart LR
      or "for", or a time word ("after", "habis", "setelah"), or after a Japanese の with
      a word after it. So "taksi ke rumah sakit" is
      Transport, and "映画館のポップコーン" and "映画館までのバス" find the thing after の.
-   - A dish or drink beats the groceries in it (`parsing/dish_words.py`). The longest
+   - A dish or drink beats the groceries in it (`parsing/kind_words.py: category_by_kind`). The longest
      phrase would make "jus semangka" and "tumis kangkung" Belanja, from the fruit and
      the vegetable. So when a Belanja name also has a word from
      `category_words/dish_words.txt` outside the phrase that won (jus, es, tumis, rujak,
@@ -65,6 +65,10 @@ flowchart LR
      (`category_words/kitchen_words.txt`: bumbu, gelas, sendok, panci, tusuk…) is
      Belanja when the lists found Makan. Indonesian says the thing first, so "tusuk
      sate" and "gelas jus" are Belanja, while "nasi kotak" and "nasi bumbu" stay Makan.
+   - A service said first (`category_words/service_words.txt`: jahit, permak, bordir,
+     sablon, reparasi, sol, cuci…) makes a Belanja name Lainnya, where laundry goes:
+     "jahit celana", "sol sepatu". "mesin jahit" and "benang jahit" are listed Belanja
+     phrases, and "cuci motor" stays Transport, since only Belanja names move.
      "犬のおやつ" stays whole, as hiragana follows its の.
 5. "ランチ" is in `category_words/ja/makan.txt`, so the draft is Makan and no model is
    asked. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names skip

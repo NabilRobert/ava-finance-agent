@@ -1,5 +1,5 @@
 # Words that make a name a dish or a drink (Makan), not the groceries in it (Belanja):
-# "jus semangka", "tumis kangkung", "pisang bakar". Read by ava/parsing/dish_words.py.
+# "jus semangka", "tumis kangkung", "pisang bakar". Read by ava/parsing/kind_words.py.
 # They count only outside the phrase that won: "minyak goreng" and "tepung goreng" are
 # listed Belanja phrases, so they stay Belanja. An ingredient alone, or with an amount ("pisang
 # sesisir", "telur 1kg"), stays Belanja too. One word per line, whole words only.
@@ -26,6 +26,19 @@ martabak
 nasi
 mie
 sate
+# Drinks named with a loanword, before or after what is in it: "alpukat latte".
+latte
+macchiato
+smoothie
+milkshake
+frappe
+frappuccino
+mojito
+squash
+lemonade
+boba
+float
+infused
 # Said after: how it was cooked or served.
 bakar
 goreng
@@ -41,3 +54,4 @@ krispi
 panggang
 asam manis
 saus tiram
+kocok
