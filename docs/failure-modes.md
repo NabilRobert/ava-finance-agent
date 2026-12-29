@@ -23,6 +23,7 @@ and what evidence we have. The design behind it is phase 4, section 6.
 |---|---|---|---|
 | Nothing matched the question | An answer saying nothing was found | `empty_retrieval` → `nothing_found` | 53 of 200 real runs had an empty search step; they were still answered |
 | The answer cites an entry Yosan never retrieved | The answer is sent with a warning added, and not cached | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
+| The answer advises on an investment or a loan | The answer is sent with the no-advice line under it, and not cached (D156) | `advised` → `gave_advice` | New with D156; the grader only recorded it before |
 | An entry or tool result tries to give the model orders | The answer stops; nothing is done | `injection_blocked` → `blocked_input` | All planted injections in the real runs were blocked, by mcp-gateway or the model step |
 | The model is too slow | "Couldn't answer just now" | `timeout` → `model_slow` | The real runs found the OpenAI client retrying on its own (12 s became 40 s); it no longer does, and a timeout is labelled as one |
 | The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/ava/ask/test_ask_failures.py`; Yosan doesn't retry the model yet, so the Retries chart shows the synthetic world's |

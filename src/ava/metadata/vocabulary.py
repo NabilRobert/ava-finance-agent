@@ -180,6 +180,9 @@ class ErrorType(StrEnum):
     DATABASE_ERROR = "database_error"
     EMPTY_RETRIEVAL = "empty_retrieval"
     UNGROUNDED = "ungrounded"
+    # The model's answer advised on an investment or a loan (D156): shown with the no-advice
+    # line under it, failed, never cached.
+    ADVISED = "advised"
     INJECTION_BLOCKED = "injection_blocked"
     # The work stopped before it finished, e.g. the caller disconnected mid-answer.
     CANCELLED = "cancelled"

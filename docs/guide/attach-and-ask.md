@@ -99,8 +99,10 @@ flowchart TD
    that are locked to the asking owner, streams the words, then checks the
    citations (`src/ava/ask/grounding.py`) and every figure against what the tools
    returned (`src/ava/ask/graders.py: answer_is_tied`, D122): an answer that isn't tied
-   gets the warning in the question's language and is failed. It then writes the final
-   row and the spend, and keeps a tied answer in the cache (`keep_answer`); that last part
+   gets the warning in the question's language and is failed. An answer that advises on an
+   investment or a loan (`src/ava/ask/money_choice.py: advises_on_money`, D156) gets the
+   no-advice line under it and is failed too, as `advised`. It then writes the final
+   row and the spend, and keeps a passed answer in the cache (`keep_answer`); that last part
    is in `src/ava/ask/record.py: conclude, finish_request`. A caller who leaves, while
    waiting for a slot or mid-answer, still gets their request closed as failed.
    The tools run in-process (`src/ava/ask/tools.py`) or, when

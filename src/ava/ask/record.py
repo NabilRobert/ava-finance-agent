@@ -6,15 +6,18 @@ happens once the words are in (or a kept answer is sent).
 """
 
 from collections.abc import Sequence
+from contextlib import suppress
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
 
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.answer_cache import CachedAnswer, keep_answer
 from ava.ask.graders import Grade, Pulled, answer_is_tied, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
+from ava.ask.money_choice import advises_on_money
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.content.tables import idempotency_keys
 from ava.database.owner_scope import scope_to
@@ -32,6 +35,8 @@ from ava.request.recording import StepFailedError
 
 if TYPE_CHECKING:
     from ava.ask.answer import PreparedAsk
+
+ADVICE_LINE_GAP = "\n\n"  # a blank line between the answer and the no-advice line
 
 
 class TextEvent(TypedDict):
@@ -68,11 +73,12 @@ type AnswerEvent = TextEvent | ErrorEvent | DoneEvent
 
 
 async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) -> list[AnswerEvent]:
-    """Checks the citations and the figures, then writes and returns the final event (and any
-    warning). An answer that isn't tied to the entries is warned about, failed, and so never
-    kept in the cache (D122)."""
+    """Checks the citations, the figures and the advice, then writes and returns the final
+    event (and any line under the answer). An answer that isn't tied to the entries is warned
+    about (D122), and one that advises on an investment or a loan gets the no-advice line
+    (D156): either is failed, and so never kept in the cache."""
     recorder = prepared.deps.recorder
-    events: list[AnswerEvent] = []
+    events: list[TextEvent] = []
     deps = prepared.deps
     grounding = check_grounding(answer, deps.retrieved_entry_ids | deps.holdings.holding_ids)
     pulled = Pulled(deps.entry_amounts, deps.totals_seen | deps.holdings.figures, deps.totals_seen)
@@ -82,16 +88,18 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
     # so they are checked like the model's.
     is_fixed = prepared.fixed_answer is not None and prepared.routed.route not in CODE_FIGURE_ROUTES
     is_tied = grounding.is_grounded if is_fixed else answer_is_tied(answer, grounding, pulled)
-    try:
-        with recorder.step(StepKind.GROUNDING_CHECK):
-            if not is_tied:
-                raise StepFailedError(ErrorType.UNGROUNDED)
-    except StepFailedError:
+    advice_line = _advice_line(prepared, answer)
+    _record_check(prepared, is_tied, advice_line)
+    if advice_line:
+        events.append({"type": "text", "text": advice_line})
+    if not is_tied:
         events.append({"type": "text", "text": ungrounded_warning(deps.language)})
     done: DoneEvent = {
         "type": "done",
         "request_id": str(recorder.request_id),
-        "answer": answer,
+        # A repeat shows the line too (whatsapp/answers.py: repeated_answer); the warning it
+        # adds itself from is_grounded.
+        "answer": answer + advice_line,
         "citations": [str(entry_id) for entry_id in grounding.cited],
         "photos": prepared.deps.photo_ids,
         "is_grounded": is_tied,
@@ -99,12 +107,29 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
         "is_cached": False,
         "language": deps.language,
     }
-    status = RequestStatus.SUCCEEDED if is_tied else RequestStatus.FAILED
+    status = RequestStatus.SUCCEEDED if is_tied and not advice_line else RequestStatus.FAILED
     # No copy of the kind line is kept for a repeat: stored, its words would say which line
     # was sent (D156). A repeat simply reads the message again and sends the same line.
     kept = None if prepared.routed.kind_line is not None else done
     await finish_request(engine, prepared, status, kept, grade_answer(answer, grounding, pulled))
     return [*events, done]
+
+
+def _advice_line(prepared: "PreparedAsk", answer: str) -> str:
+    """The no-advice line, set apart, under an answer that advises on an investment or a loan
+    (D156); "" for any other answer. Yosan's own lines never advise (test_advises_on_money)."""
+    if not advises_on_money(answer):
+        return ""
+    return ADVICE_LINE_GAP + NO_ADVICE_LINES[prepared.deps.language]
+
+
+def _record_check(prepared: "PreparedAsk", is_tied: bool, advice_line: str) -> None:
+    """The grounding check's step, failed as ungrounded, or as advised when it was tied."""
+    with suppress(StepFailedError), prepared.deps.recorder.step(StepKind.GROUNDING_CHECK):
+        if not is_tied:
+            raise StepFailedError(ErrorType.UNGROUNDED)
+        if advice_line:
+            raise StepFailedError(ErrorType.ADVISED)
 
 
 async def send_cached(

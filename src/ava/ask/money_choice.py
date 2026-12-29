@@ -29,6 +29,7 @@ from typing import Final, Literal
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.ask.advice import gives_no_advice
 from ava.ask.phrase_matching import compile_phrase
 from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles, spaced
@@ -93,6 +94,15 @@ def is_money_choice(text: str, own_names: Iterable[str] = ()) -> bool:
         return False
     beside_an_act = bool(roles & BESIDE_AN_ACT) and bool(roles & DOING)
     return bool(roles & {"advising", "choosing"}) or beside_an_act
+
+
+def advises_on_money(answer: str) -> bool:
+    """Whether a model's answer advises on an investment or a loan (D156 part 1b): advice's
+    shape (ask/advice.py) beside a thing to invest in or borrow, or investing itself. Advice
+    on everyday spending ("mending beli kopi sachet") names no such thing and passes."""
+    if gives_no_advice(answer):
+        return False
+    return bool(roles_in(answer) & {"things", "codes", "invest"})
 
 
 async def own_category_names(connection: AsyncConnection, owner: Owner) -> tuple[str, ...]:

@@ -6109,7 +6109,7 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Asking the model to read the question into a recipe: a call on every question, and a
   reading code can't check word by word.
 
-## D156: advice questions answered by code (parts 0 and 1 settled 2026-12-30)
+## D156: advice questions answered by code (parts 0, 1 and 1b settled 2026-12-30)
 
 **Decided.**
 - **A money-choice question gets the fixed no-advice line from code** when it is clearly one:
@@ -6174,7 +6174,25 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **The model's rule says the same,** word for word from the same texts, in both prompts
   (`prompts.py: RULES`), for a message code misses.
 
+**Decided, part 1b: an advising answer is stopped.**
+- **The `no_advice` grader only wrote a grade:** an answer telling the person to buy gold was
+  shown as it was and kept in the cache, so the next asker got it with no model.
+- **Now a model answer with advice's shape beside a thing to invest in or borrow** (the
+  money-choice word files' things, codes and investing) gets the no-advice line under it,
+  its grounding check fails as the new error type `advised`, and it is never cached
+  (`record.py: conclude`, `money_choice.py: advises_on_money`). The line is in the answer
+  the done event carries, so WhatsApp's repeat of a retried message shows it too.
+- **Advice on everyday spending passes** ("mending beli kopi sachet", "you should buy
+  groceries in bulk"), as do facts about past prices and Yosan's own lines: a false flag
+  would put the line under a good answer.
+- **advice.py's patterns stay as they are,** since the offline suite's grader uses them too.
+  They have no borrowing verb, so "mending ambil pinjol yang bunganya kecil" is missed; the
+  model's own rule is the guard there.
+- **Migration 0091** adds the error type `advised` and the `saving_tips` route (part 2), one
+  number for the branch.
+
 **Considered and rejected.**
+- Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.
 - A mark on the request ("kind_line" as its own route or refusal reason): it would say who
   was in distress. Off_topic says nothing more than any refusal does.
 - A conversation, or advice on how to cope: Yosan is no counsellor, and a fixed line can be
