@@ -51,6 +51,12 @@ sampai
 sampe
 hingga
 sejak
+semenjak
+sebelum
+sebelumnya
+sesudah
+setelah
+sehabis
 sekarang
 nanti
 besok

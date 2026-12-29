@@ -55,10 +55,11 @@ EN_ENDINGS: Final = ("", "?")
 ID_TURNED: Final = (
     "{question} selain starbucks", "{question} kecuali starbucks", "{question} lebih dari 50rb",
     "rata-rata {question}", "{question} yang belum", "{question} dibanding bulan lalu",
+    "{question} sebelum april", "{question} setelah gajian", "{question} sesudah tanggal 5",
 )  # fmt: skip
 EN_TURNED: Final = (
     "{question} except starbucks", "{question} more than 50", "average {question}",
-    "why {question}",
+    "why {question}", "{question} before april", "{question} after payday",
 )  # fmt: skip
 TWO_MEANINGS_ALONE: Final = (
     "{name} habis{period}", "{name} abis{period}", "{name} keluar{period}",
