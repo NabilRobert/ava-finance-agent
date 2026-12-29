@@ -173,6 +173,8 @@ def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     second = period_of_tokens(second_tokens, asked.today)
     if reading is None or reading.period is None or second is None:
         return ()
+    if len(reading.names) > 1:
+        return ()  # "kopi sm bensin": one joined total compares neither, so the AI answers
     periods = same_days(reading.period, second, asked.today, unit)
     if periods is None:
         return ()

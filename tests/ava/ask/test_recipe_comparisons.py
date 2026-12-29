@@ -5,6 +5,8 @@ the first day of each month, so the same-days cut never leaves one out."""
 import uuid
 from datetime import date, timedelta
 
+import pytest
+
 from ...conftest import Databases
 from ...support.ava_client import add_person
 from ...support.recipe_people import ask, note, today_of
@@ -79,3 +81,26 @@ async def test_one_period_after_naik_is_compared_with_this_one(databases: Databa
 
     assert answered.model_calls == []
     assert ": Rp43.000 lebih banyak." in answered.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["kopi sm bensin bulan ini dibanding bulan lalu", "coffee and fuel this month vs last month"],
+)
+async def test_a_comparison_of_two_subjects_goes_to_the_ai(
+    databases: Databases, question: str
+) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, question)
+
+    assert answered.model_calls != []  # one joined total compares neither of them
+
+
+async def test_a_plain_total_of_two_subjects_is_still_answered(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "kopi sm bensin bulan lalu")
+
+    assert answered.model_calls == []
+    assert "Rp62.000" in answered.text
