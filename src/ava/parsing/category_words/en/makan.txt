@@ -231,3 +231,46 @@ nasi box
 meal box
 chicken wrap
 tortilla wrap
+# More everyday English names, from general knowledge (D149).
+milkshake
+coke
+room service
+kombucha
+biscuit
+cracker
+corn dog
+pretzel
+spring rolls
+bao
+biryani
+naan
+samosa
+gyro
+acai bowl
+quesadilla
+enchiladas
+carbonara
+chicken nuggets
+nuggets
+tiramisu
+cupcake
+macarons
+cinnamon roll
+scone
+hoagie
+panini
+blt
+teriyaki
+happy hour
+pint
+cider
+whisky
+whiskey
+vodka
+rum
+sake
+soju
+drive-through
+all you can eat
+chewing gum
+mints

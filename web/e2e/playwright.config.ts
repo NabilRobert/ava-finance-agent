@@ -25,7 +25,13 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 8_000 },
   reporter: isCi ? [['list'], ['github']] : 'list',
-  use: { trace: 'retain-on-failure', testIdAttribute: 'data-test' }, // the attribute the vitests use
+  use: {
+    trace: 'retain-on-failure',
+    testIdAttribute: 'data-test', // the attribute the vitests use
+    // A click or read that waits on something that never comes fails at its own step, rather
+    // than using up the whole journey's time and naming none (bug 195).
+    actionTimeout: 10_000,
+  },
   projects: BROWSERS.filter((browser) => isEveryBrowser || browser.name === 'chromium').map((browser) => ({
     name: browser.name,
     use: { ...browser.device },

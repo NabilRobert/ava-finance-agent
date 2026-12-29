@@ -26,6 +26,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.offered_languages import BASE_LANGUAGES, switch_japanese
+from bot.language import LANGUAGES, take_offered
 from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
 
@@ -73,6 +75,19 @@ def environment_as_at_start() -> Iterator[None]:
     restore_environment(ENVIRONMENT_AT_START)
     yield
     restore_environment(ENVIRONMENT_AT_START)
+
+
+@pytest.fixture
+def japanese_on(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """AVA_JAPANESE_ON set, for the tests of Japanese: it is switched off, not deleted (D154),
+    and these tests keep it working for the day it comes back. Ava reads the setting when an
+    app is made; the bot, WhatsApp and the web hold what Ava said, here all three."""
+    monkeypatch.setenv("AVA_JAPANESE_ON", "true")
+    switch_japanese(True)
+    take_offered(LANGUAGES)
+    yield
+    switch_japanese(False)
+    take_offered(BASE_LANGUAGES)
 
 
 @pytest.fixture

@@ -6,6 +6,8 @@
 - `holdings.py`: the holdings tool; `help_pages.py` and `help/`: Yosan's own help pages;
   `help_routing.py`, `help_phrases.py` and `help_answers.py`: how-to questions answered
   with no model (D124).
+- `plan_answer.py`, `plan_lines.py`: plan questions answered with a line pointing to Paket,
+  once plans are on (D147).
 - `answer_cache.py`, `deadline.py`, `load_shedding.py`: speed and cost limits.
 - `grounding.py`, `record.py`, `graders.py`, `judge.py`: checking and grading an answer.
 - `chat.py`, `chat_read.py`, `chat_memory.py`: the Ask thread, reading it back, and what

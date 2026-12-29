@@ -1,0 +1,119 @@
+# web_access: reaching the Paket page (D147). "+web": "web" alone is the chats' command word.
++web
++website
++situs
++link
++linknya
++tautan
++halaman
+halaman paket
+menu paket
+halaman pembayaran
+halaman langganan
+[find_page]
+halaman paket dimana
+halaman paket di mana
+dimana halaman paket
+di mana halaman paket
+halaman paket gak bisa dibuka
+gak bisa buka halaman
+tidak bisa buka halaman
+ga bisa buka halaman
++gak bisa dibuka
++ga bisa dibuka
++tidak bisa dibuka
++nggak bisa dibuka
++gabisa dibuka
++gak kebuka
++ga kebuka
++tidak terbuka
++gak ketemu
++ga ketemu
++tidak ketemu
++gak nemu
++ga nemu
++nggak nemu
+gak bisa buka web
+web gak bisa dibuka
+web error
+webnya error
+halaman error
+menu paket dimana
+cari halaman paket
+paketnya dimana
+menu langganan dimana
+[link_expired]
+link login kadaluarsa
+link login expired
+link masuk kadaluarsa
+link login gak bisa
+link login error
+link kadaluarsa
+link kedaluwarsa
+link expired
+linknya expired
+link gak bisa
+link ga bisa
+link tidak bisa
+linknya gak bisa
+linknya ga bisa
+link mati
+link error
+link invalid
+link basi
+link gak berlaku
+link tidak berlaku
+link sudah tidak berlaku
+tautan kadaluarsa
+tautan tidak berlaku
+link login
+link masuk
+gak bisa login
+ga bisa login
+gk bisa login
+tidak bisa login
+nggak bisa login
+gabisa login
+gagal login
+gak bisa masuk
+ga bisa masuk
+tidak bisa masuk
+gabisa masuk
+gagal masuk
+[not_open]
+pembayaran belum dibuka
+pembayaran belum buka
++belum dibuka
++belum buka
+belum bisa bayar
+gak bisa bayar
+ga bisa bayar
+gk bisa bayar
+tidak bisa bayar
+nggak bisa bayar
+gabisa bayar
+gbs bayar
+gak bisa daftar
+ga bisa daftar
+gk bisa daftar
+tidak bisa daftar
+nggak bisa daftar
+gabisa daftar
+belum bisa daftar
+tombol bayar gak ada
+tidak ada tombol bayar
+gak ada tombol bayar
+tombol daftar gak ada
+pembayaran ditutup
+[change_email]
+ganti email
+ubah email
+email salah
+salah email
+tambah email
+masukin email
+isi email
+update email
+ganti alamat email
+emailnya salah
+email baru

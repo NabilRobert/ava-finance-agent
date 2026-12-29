@@ -8,12 +8,16 @@ import { headingId, outlineOf, readAgreement, spansOf } from '@/lib/agreement'
 import App from '@/App.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import { createAvaRouter } from '@/router'
-import { i18n } from '@/i18n'
+import { i18n, takeOfferedLangs } from '@/i18n'
 import type { Me } from '@/lib/types'
-import { DEFAULT_STYLE } from '@/lib/preferences'
+import { DEFAULT_STYLE, LANGS } from '@/lib/preferences'
 import agreementEn from '@/i18n/en/agreement'
 import agreementId from '@/i18n/id/agreement'
 import agreementJa from '@/i18n/ja/agreement'
+
+// Japanese switched on for these tests: it is off, not deleted (D154), and they keep it
+// working for the day it comes back.
+beforeEach(() => takeOfferedLangs(LANGS, 'en'))
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),

@@ -1,0 +1,56 @@
+# business: a plan for a business (D147). "+": only beside a plan word.
++bisnis
++usaha
++toko
++umkm
++warung
++kantor
++jualan
++olshop
+[plan]
+paket bisnis
+paket usaha
+langganan bisnis
+langganan usaha
+paket toko
+paket umkm
+paket perusahaan
+paket kantor
+paket tim
+paket karyawan
+paket untuk usaha
+paket buat usaha
+paket untuk bisnis
+paket buat bisnis
+paket buat toko
+paket olshop
+[covered]
+untuk usaha
+buat usaha
+untuk bisnis
+buat bisnis
+untuk toko
+buat toko
+untuk jualan
+buat jualan
+usaha saya termasuk
+bisnis saya termasuk
+usahaku termasuk
+dipakai untuk usaha
+dipakai buat usaha
+dipake buat usaha
+dipakai untuk bisnis
+untuk usaha juga
+buat usaha juga
+catatan usaha
+catatan bisnis
+usaha ikut
+bisnis ikut
+usaha saya ikut
++termasuk usaha
++anggota
++anggota usaha
++undang anggota
++karyawan
++pegawai
++tim

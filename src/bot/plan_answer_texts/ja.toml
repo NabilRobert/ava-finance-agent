@@ -1,0 +1,568 @@
+# Japanese: Yosan's fixed answers to plan questions (D147).
+# The format is in __init__.py. Every number, price, date and page name is a placeholder;
+# bank details never appear here.
+
+[format]
+list_comma = "・"  # between items of a list
+list_or = "・"  # before the last item of a list
+range = "〜"  # between two numbers of a range
+
+[names]
+# key = value; the comment names the web i18n key it must equal (a test checks it)
+paket_page = "プラン"  # web/src/i18n/ja/plan.ts plan.title
+more_menu = "その他"  # web/src/i18n/ja/app.ts nav.more
+account_page = "アカウント"  # web/src/i18n/ja/app.ts nav.account
+history_title = "支払い履歴"  # web/src/i18n/ja/plan.ts plan.history.title
+payto_name = "口座名義"  # web/src/i18n/ja/plan.ts plan.payTo.name
+activate_button = "今すぐ始める"  # web/src/i18n/ja/plan.ts plan.approved.activate
+cancel_button = "申し込みを取り消す"  # web/src/i18n/ja/plan.ts plan.cancel.button
+delete_button = "データを削除"  # web/src/i18n/ja/pages.ts account.deleteTitle
+export_button = "データを書き出す"  # web/src/i18n/ja/pages.ts account.export
+change_number_button = "番号を変更"  # web/src/i18n/ja/whatsapp.ts whatsapp.changeNumber
+
+[menu]
+intro = "プランについて何を知りたいですか？番号か言葉で返信してください："
+outro = "または、そのまま質問を書いてください。"
+
+[[menu.items]]
+topic = "price"
+label = "料金"
+
+[[menu.items]]
+topic = "sign_up"
+label = "申し込み・延長"
+
+[[menu.items]]
+topic = "status"
+label = "わたしのプラン"
+
+[[menu.items]]
+topic = "how_to_pay"
+label = "支払い方法"
+
+[[menu.items]]
+topic = "payment_check"
+label = "支払いの確認"
+
+[[menu.items]]
+topic = "limits"
+label = "質問の上限"
+
+[[menu.items]]
+topic = "money_back"
+label = "返金"
+
+[[menu.items]]
+topic = "talk_to_us"
+label = "運営者に聞く"
+
+[chat]
+thanks = "どういたしまして！プランは「{plan_word}」と送るといつでも確認できます。"
+
+[about]
+general = "compare"
+more = "Pribadi に上限があるか、AI がよくなるかも聞けます。"
+
+[about.cases.compare]  # case 1
+text = "Yosan のプランは Gratis と Pribadi です。Gratis：AIへの質問は日に{gratis_questions}回、レシート写真は月に{gratis_receipts}枚。Pribadi（月{monthly}）：AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回）、レシート写真は月に{pribadi_receipts}枚。記録はどちらも無料です。"
+telegram = "Yosan のプランは Gratis と Pribadi です。Gratis：AIへの質問は日に{gratis_questions}回、レシート写真は月に{gratis_receipts}枚。Pribadi：AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回）、レシート写真は月に{pribadi_receipts}枚。記録は無料です。料金はウェブの{paket_page}のページにあります（「{web}」と送る）。"
+
+[about.cases.unlimited]  # case 61
+text = "いいえ、Pribadi にも上限があります。AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回、使い切ると月が替わるまで日に{after_month}回）、レシート写真は月に{pribadi_receipts}枚です。記録はプランで制限されません。"
+
+[about.cases.better_ai]  # case 91
+text = "AI は Gratis でも Pribadi でも同じです。違うのは AI への質問とレシート写真の数だけです。"
+
+[free_stuff]
+general = "recording"
+more = "以前のレシートや Gratis の機能についても聞けます。"
+
+[free_stuff.cases.recording]  # case 50
+text = "はい、収入と支出の記録は、どのプランでも無料です。"
+
+[free_stuff.cases.old_receipts]  # case 92
+text = "はい。プランが終わっても、記録と以前のレシート写真はすべて残ります。Gratis の上限は新しい写真にだけかかります。"
+
+[free_stuff.cases.features]  # case 93
+text = "はい。資産、Google スプレッドシート、ダウンロードは Gratis でも Pribadi でも同じです。違うのは AI への質問とレシート写真の数だけです。"
+
+[price]
+general = "per_length"
+more = "期間の選び方、手数料、料金の変更についても聞けます。"
+
+[price.cases.per_length]  # case 2
+text = "Pribadi は月{monthly}で、{lengths}か月単位で購入できます。月あたりの料金は同じなので、長くても割引はありません。"
+telegram = "Pribadi の料金はウェブの{paket_page}のページにあります。「{web}」と送るとリンクが届きます。どの期間でも月あたりの料金は同じです。"
+with_length = "Pribadi {months}か月：{amount}（月{monthly}）。"
+
+[price.cases.price_change]  # case 25
+text = "料金は変わることがあります。変わるときは事前にお知らせし、支払い済みの月には影響しません。"
+
+[price.cases.best_length]  # case 59
+text = "月あたりの料金は同じなので、合う期間を選んでください。途中でやめても残りの日数は使えますが、返金はありません。"
+
+[price.cases.other_unit]  # case 60
+text = "Pribadi は月単位だけで、{lengths}か月から選べます（月{monthly}）。日単位、週単位、買い切りのプランはありません。"
+telegram = "Pribadi は月単位だけで、日単位、週単位、買い切りのプランはありません。料金はウェブの{paket_page}のページにあります（「{web}」と送る）。"
+
+[price.cases.fees]  # case 65
+text = "Yosan が上乗せする料金はなく、{paket_page}のページに表示された金額をそのまま振り込みます。銀行の振込手数料はご負担いただき、届く金額がちょうどその額になるようにしてください。"
+
+[price.cases.not_sold]  # case 102
+text = "Pribadi は{months}か月では購入できません。{lengths}か月から選べて、月{monthly}です。"
+telegram = "Pribadi は{lengths}か月から選べ、{months}か月はありません。料金はウェブの{paket_page}のページにあります（「{web}」と送る）。"
+
+[promo]
+general = "code"
+more = "友だち紹介の特典についても聞けます。"
+
+[promo.cases.code]  # case 63
+text = "現在、Yosan にはプロモーションコードもクーポンもなく、Pribadi の料金は全員同じです。Yosan のクーポンを売ると言われても支払わず、{paket_page}のページの口座にだけ振り込んでください。"
+
+[promo.cases.invite]  # case 64
+text = "現在、友だち紹介の特典はありません。Pribadi の料金は全員同じです。"
+
+[free_month]
+general = "trial"
+more = ""
+
+[free_month.cases.trial]  # case 3
+text = "無料の一か月は、有料プランの開始前から Yosan を使っていた方に一度だけ提供されました。ほかのお試しはありませんが、Gratis はずっと無料です。"
+free_month = "無料の一か月は{day}までです。いま Pribadi に申し込むと、支払った月は{next_day}から始まるので、日数が無駄になりません。"
+
+[sign_up]
+general = "steps"
+more = "メールとユーザー名が必要な理由や、規約についても聞けます。"
+
+[sign_up.cases.steps]  # case 4
+text = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。"
+telegram = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。"
+paid = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
+free_month = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
+telegram_paid = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
+telegram_free_month = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
+
+[sign_up.cases.why_email]  # case 30
+text = "メールアドレスは、お支払いのお知らせとプランのリマインダーに使います。Yosan のユーザー名は、運営者がお支払いを確認するために使います。"
+
+[sign_up.cases.agreement]  # case 99
+text = "お支払いについては、全員に同意をお願いしている規約のバージョン{agreement_version}に書かれています。支払うための別の同意はありません。"
+
+[renew]
+general = "how"
+more = "期間の変更や、いつから延長できるかについても聞けます。"
+
+[renew.cases.how]  # case 5
+text = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
+gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。"
+telegram_gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。"
+grace = "Pribadi プランは{day}に終了しました。{paket_page}のページでもう一度申し込むと（「{web}」と送る）、承認され次第すぐに始まります。"
+
+[renew.cases.change_length]  # case 6
+text = "まだ申し込みはありません。期間は{paket_page}のページで申し込むときに選びます。"
+waiting_payment = "期間を変えたい場合は、{paket_page}のページで「{cancel_button}」を押してから、もう一度申し込んでください。振り込み済みなら取り消さず、控えを送ってください。"
+proof_sent = "期間を変えたい場合は、{paket_page}のページで「{cancel_button}」を押してから、もう一度申し込んでください。振り込み済みなら取り消さず、控えを送ってください。"
+rejected = "期間を変えたい場合は、{paket_page}のページで「{cancel_button}」を押してから、もう一度申し込んでください。振り込み済みなら取り消さず、控えを送ってください。"
+approved = "承認された期間は変えられませんが、別の期間をいつでも追加できます。日数は今のプランのあとに続きます。"
+paid = "承認された期間は変えられませんが、別の期間をいつでも追加できます。日数は今のプランのあとに続きます。"
+free_month = "承認された期間は変えられませんが、別の期間をいつでも追加できます。日数は今のプランのあとに続きます。"
+grace = "プランは{day}に終了したので、変える期間はありません。{paket_page}のページでもう一度申し込むときに、好きな期間を選んでください。承認され次第すぐに始まります。"
+
+[renew.cases.longer_mid]  # case 51
+text = "使用中のプランを長くすることはできませんが、いま別の期間を申し込めます。その月は今のプランが終わったあとの{next_day}から始まります。"
+gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。"
+telegram_gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。"
+grace = "Pribadi プランは{day}に終了しました。{paket_page}のページでもう一度申し込むと（「{web}」と送る）、承認され次第すぐに始まります。"
+
+[renew.cases.how_early]  # case 68
+text = "ほかの申し込みが手続き中でなければ、いつでもできます。新しい月は今のプランのあとに続くので、日数は無駄になりません。"
+
+[status]
+general = "my_plan"
+more = "お支払いの履歴や、おかしいと思う日付についても聞けます。"
+
+[status.cases.my_plan]  # case 7
+text = "プラン：Gratis"
+paid = "プラン：Pribadi（{day} まで）"
+free_month = "プラン：Pribadi（{day} まで無料）"
+grace = "Pribadi プランは{day}に終了しましたが、{grace_end}までは Pribadi の上限で使えます。"
+
+[status.cases.history]  # case 62
+text = "お支払いは、ウェブの{paket_page}のページの「{history_title}」にあります。日付、期間、金額、状態を確認できます。リンクは「{web}」と送ると届きます。"
+
+[status.cases.end_date]  # case 86
+text = "プランは{day}に終わります。プランの月は、あなたのタイムゾーン（{zone}）のカレンダーで数え、早めに払った分はそのあとに続きます。それでもおかしいと思ったら「{report}」と送ってください。"
+gratis = "Gratis をお使いなので、終了日はありません。おかしいと思ったら「{report}」と送ってください。"
+grace = "プランは{day}に終了し、{grace_end}までは Pribadi の上限で使え、{gratis_on}から Gratis に戻ります。プランの月は、あなたのタイムゾーン（{zone}）のカレンダーで数えます。それでもおかしいと思ったら「{report}」と送ってください。"
+
+[limits]
+general = "why_limited"
+more = "何が数えられるか、いつ戻るか、追加についても聞けます。"
+
+[limits.cases.why_limited]  # case 8
+text = "Gratis では、AI が毎日{gratis_questions}回まで質問に答え、レシート写真は毎月{gratis_receipts}枚まで保存できます。今日の残りは{questions_left}回です。質問は日付が変わると戻り（{zone}）、記録はそのまま使えます。"
+paid = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
+free_month = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
+grace = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
+
+[limits.cases.extra]  # case 48
+text = "質問や写真の追加購入はできません。Pribadi なら、AIへの質問が月に{pribadi_questions}回、レシート写真が{pribadi_receipts}枚です。"
+
+[limits.cases.what_counts]  # case 49
+text = "数えるのは AI が答えた質問だけです。このような決まった返事、簡単な集計、雑談、同じ質問への繰り返しの答えは数えません。"
+
+[limits.cases.reset_time]  # case 87
+text = "質問は毎日、日付が変わると戻り、レシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
+paid = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
+free_month = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
+grace = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
+
+[limits.cases.count_wrong]  # case 88
+text = "今日は AI への質問を{questions_used}回使い、残りは{questions_left}回です。数えるのは AI が答えた質問だけです。それでもおかしいと思ったら「{report}」と送ってください。"
+
+[limits.cases.carry_over]  # case 89
+text = "いいえ。残った質問や写真は繰り越されず、毎日または毎月はじめに数え直します。"
+
+[limits.cases.failed]  # case 90
+text = "Yosan 側の問題で答えられなかった質問は数えません。答えた質問は、答えが間違っていた場合や途中で離れた場合も数えます。"
+
+[limits.cases.time_zone]  # case 103
+text = "プランの終了日と上限が戻る時刻は、Yosan に設定したタイムゾーン（{zone}）で決まります。タイムゾーンは設定で変更できます。"
+
+[plan_end]
+general = "what_happens"
+more = "自動更新、終了後の数日間、いますぐ Gratis に戻ることについても聞けます。"
+
+[plan_end.cases.what_happens]  # case 9
+text = "Pribadi が終わると、{grace_days}日間を経て Gratis に戻ります。記録はすべて残ります。"
+paid = "プランは{day}に終わります。その後{grace_days}日間を経て、{gratis_on}から Gratis に戻ります。記録はすべて残ります。"
+free_month = "プランは{day}に終わります。その後{grace_days}日間を経て、{gratis_on}から Gratis に戻ります。記録はすべて残ります。"
+grace = "プランは{day}に終了し、{gratis_on}から Gratis に戻ります。記録はすべて残ります。"
+
+[plan_end.cases.auto_renew]  # case 10
+text = "いいえ。プランは自動で更新されず、自動で請求されることもありません。延長しなければ Gratis に戻ります。"
+
+[plan_end.cases.grace]  # case 47
+text = "プランの最終日のあと{grace_days}日間は、Pribadi の上限のまま使えます。その後 Gratis に戻ります。"
+grace = "プランは{day}に終了し、いまはその後の{grace_days}日間です。{grace_end}までは Pribadi の上限で使え、{gratis_on}から Gratis になります。"
+
+[plan_end.cases.to_gratis_now]  # case 95
+text = "プランを途中で終わらせることはできません。使うのをやめても残りの日数は使えますが、返金はありません。"
+
+[start_day]
+general = "when"
+more = "ふたつのプランを同時に使うことについても聞けます。"
+
+[start_day.cases.when]  # case 46
+text = "プランは、コードをここに送るか{paket_page}のページで「{activate_button}」を押すと始まり、何もしなくても承認から{wait_days}日後に始まります。ほかの日は選べません。"
+telegram = "プランは{paket_page}のページで「{activate_button}」を押すと始まり、何もしなくても承認から{wait_days}日後に始まります。ほかの日は選べません。"
+approved = "お支払いは承認されました。コードをここに送るか{paket_page}のページで「{activate_button}」を押すと始まり、何もしなければ{starts_by}から{last_day}まで自動で有効になります。"
+telegram_approved = "お支払いは承認されました。{paket_page}のページで「{activate_button}」を押すと始まり、何もしなければ{starts_by}から{last_day}まで自動で有効になります。"
+paid = "いま支払う月は、今のプランが終わった翌日の{next_day}から始まります。"
+free_month = "いま支払う月は、今のプランが終わった翌日の{next_day}から始まります。"
+grace = "いま支払うと、承認され次第すぐにプランが始まります。"
+telegram_paid = "いま支払う月は、今のプランが終わった翌日の{next_day}から始まります。"
+telegram_free_month = "いま支払う月は、今のプランが終わった翌日の{next_day}から始まります。"
+telegram_grace = "いま支払うと、承認され次第すぐにプランが始まります。"
+
+[start_day.cases.two_plans]  # case 67
+text = "手続き中の申し込みは一度にひとつだけです。支払った月は順番につながり、同時に進むことはありません。"
+
+[how_to_pay]
+general = "where"
+more = "QRIS、振込のメモ、海外からの支払いについても聞けます。"
+
+[how_to_pay.cases.where]  # case 11
+text = "ウェブの{paket_page}のページに表示される口座に銀行振込でお支払いください（「{web}」と送る）。口座番号と金額はそこにあり、チャットには載せません。振り込んだら控えの写真をここに送ってください。"
+telegram = "ウェブの{paket_page}のページに表示される口座に銀行振込でお支払いください（「{web}」と送る）。口座番号と金額はそこにあり、チャットには載せません。振り込んだら、そのページで控えをアップロードしてください。"
+
+[how_to_pay.cases.methods]  # case 12
+text = "現在は銀行振込だけで、QRIS、電子マネー、カード、現金、バーチャル口座は使えません。Telegram では、Stars を含めお支払いを受け付けません。"
+
+[how_to_pay.cases.abroad]  # case 38
+text = "海外からも振り込めます。{paket_page}のページの口座に、表示された金額がちょうど届くようにしてください。振込手数料は送金者のご負担です。"
+
+[how_to_pay.cases.note]  # case 74
+text = "振込のメモは必要ありません。書く場合は Yosan のユーザー名にしてください。大切なのは金額ちょうどを振り込み、控えを送ることです。"
+
+[how_to_pay.cases.account_name]  # case 76
+text = "口座の名義は{paket_page}のページの「{payto_name}」にあります。その口座にだけ振り込んでください。Yosan がチャットで口座番号を送ることはありません。"
+
+[how_to_pay.cases.bank_fee]  # case 78
+text = "BI-FAST を含む他行からの振込で、{paket_page}のページの口座に振り込めます。バーチャル口座はありません。銀行の手数料はご負担いただき、表示された金額がちょうど届くようにしてください。"
+
+[safety]
+general = "real_account"
+more = "Yosan の運営者についても聞けます。"
+
+[safety.cases.real_account]  # case 27
+text = "お支払いは Yosan のウェブの{paket_page}のページの口座にだけしてください。Yosan がチャットで口座番号を送ることはありません。パスワードを聞くことはなく、銀行の PIN や OTP も必要としません。"
+
+[safety.cases.money_request]  # case 28
+text = "支払わないでください。Yosan がチャットで口座番号を送ることはなく、WhatsApp で自分から送ることもありません。「{report}」と送ってお知らせください。"
+
+[safety.cases.operator]  # case 106
+text = "Yosan の運営者は{operator}です。連絡先：{contact}"
+no_contact = "Yosan の運営者は{operator}です。運営者への連絡は「{report}」と送ってください。"
+
+[proof]
+general = "how_to_send"
+more = "控えに必要なこと、PDF、誰が見るかについても聞けます。"
+
+[proof.cases.how_to_send]  # case 13
+text = "振込の控えの写真を「振込済み」などの言葉と一緒にここに送るか、ウェブの{paket_page}のページでアップロードしてください（「{web}」と送る）。"
+telegram = "Telegram では控えを送れません。ウェブの{paket_page}のページでアップロードしてください。「{web}」と送るとリンクが届きます。"
+proof_sent = "控えを受け取り、確認しています（通常{check_days}営業日）。あと{proofs_left}枚追加できます。"
+
+[proof.cases.who_sees]  # case 29
+text = "控えは暗号化して保存され、あなたと運営者だけが見られ、AI には送られません。お支払いの可否が決まってから{proof_kept}後に削除されます。"
+
+[proof.cases.replace]  # case 40
+text = "送った控えは削除できませんが、正しいものを追加できます（お支払いごとに{proofs_per_try}枚まで）。運営者はすべて確認します。"
+
+[proof.cases.pdf]  # case 41
+text = "WhatsApp ではファイルが Yosan に届かないため、PDF はウェブの{paket_page}のページでだけアップロードできます（「{web}」と送る）。ここでは写真かスクリーンショットを送ってください。"
+telegram = "控えは PDF も含め、ウェブの{paket_page}のページでアップロードします。リンクは「{web}」と送ると届きます。"
+
+[proof.cases.telegram]  # case 79
+text = "Telegram で送った控えは保存されません。写真をここに送るか、{paket_page}のページでアップロードしてください。"
+telegram = "Telegram では控えを送れません。ウェブの{paket_page}のページでアップロードしてください。「{web}」と送るとリンクが届きます。"
+
+[proof.cases.must_show]  # case 80
+text = "控えには、金額、日付、送金者の名前が見えている必要があります。読めない場合は運営者が理由をつけて却下し、新しい控えを送れます。"
+
+[proof.cases.lost]  # case 81
+text = "銀行アプリの振込履歴のスクリーンショットも控えとして使えます。それもない場合は「{report}」と送ってください。"
+
+[proof.cases.cover_balance]  # case 82
+text = "はい。残高や口座番号など、金額、日付、送金者の名前以外は隠してかまいません。"
+
+[payment_check]
+general = "how_long"
+more = "土日、保留中の振込、お支払いのメールについても聞けます。"
+
+[payment_check.cases.how_long]  # case 14
+text = "確認待ちの支払いはありません。プランは「{plan_word}」と送ると見られます。"
+waiting_payment = "控えはまだ届いていません。振り込んだら、写真をここに送ってください。"
+telegram_waiting_payment = "控えはまだ届いていません。振り込んだら、{paket_page}のページで控えをアップロードしてください（「{web}」と送る）。"
+proof_sent = "控えを確認しています（通常{check_days}営業日）。結果はこのチャットと{paket_page}のページでお知らせします。"
+
+[payment_check.cases.pending_transfer]  # case 37
+text = "Yosan はあなたの銀行口座を見られず、確認するのは送っていただいた控えです。振込が保留中か失敗した場合は、銀行で完了してから控えを送ってください。"
+
+[payment_check.cases.weekend]  # case 42
+text = "確認は営業日で数えるため、土日祝日は含みません。通常{check_days}営業日です。"
+
+[payment_check.cases.email]  # case 72
+text = "お支払いのお知らせは、必ずこのチャットと{paket_page}のページに届きます。メールはアドレスがある場合だけ送られ、遅れて届くことがあります。"
+
+[rejected]
+general = "why"
+more = "承認が取り消された場合についても聞けます。"
+
+[rejected.cases.why]  # case 15
+text = "却下されたお支払いはありません。状況は「{plan_word}」と送ると確認できます。"
+
+[rejected.cases.undone]  # case 44
+text = "取り消された承認はありません。状況は「{plan_word}」と送ると確認できます。"
+undone = "運営者がお支払いの承認を取り消し、その分の日数がなくなりました。理由は Yosan に記録されていないため、「{report}」と送って聞いてください。"
+
+[payment_problem]
+general = "wrong_amount"
+more = "申し込まずに払った場合、分割、振込先の間違いについても聞けます。"
+
+[payment_problem.cases.wrong_amount]  # case 16
+text = "振込は{paket_page}のページの金額ちょうどである必要があります。足りない場合は残りを振り込み、両方の控えを送ってください。多すぎた場合は、差額を{money_back_days}営業日以内に返金します。"
+
+[payment_problem.cases.no_sign_up]  # case 18
+text = "お支払いは申し込みと照合します。まず{paket_page}のページで振込額に合う期間を申し込み、そのあと控えを送ってください。"
+
+[payment_problem.cases.in_parts]  # case 39
+text = "一度の振込でお支払いください。すでに分けて振り込んだ場合は、控えをすべて送ってください（{proofs_per_try}枚まで）。運営者が合計を確認します。"
+
+[payment_problem.cases.other_sender]  # case 75
+text = "問題ありません。控えには送金者の名前が必要です。控えと一緒に、送金した口座の名義を書いてください。"
+
+[payment_problem.cases.wrong_account]  # case 77
+text = "プランのお支払いは{paket_page}のページの口座にだけできます。別の口座への振込を Yosan が取り戻すことはできないので、銀行にご相談ください。"
+
+[money_back]
+general = "how"
+more = "二重払いや途中でやめる場合についても聞けます。"
+
+[money_back.cases.how]  # case 19
+text = "二重払いの場合とお支払いが承認されなかった場合は、運営者が承諾し口座番号を受け取ってから{money_back_days}営業日以内に返金します。口座番号は Yosan を通さず運営者に直接伝えてください：{contact}"
+no_contact = "二重払いの場合とお支払いが承認されなかった場合は、運営者が承諾し口座番号を受け取ってから{money_back_days}営業日以内に返金します。「{report}」と送って運営者にお知らせください。口座番号はそこに書かないでください。"
+
+[money_back.cases.paid_twice]  # case 17
+text = "二重に支払った場合、プランはそのままで、振込の片方を返金します。運営者が承諾し、口座番号を直接受け取ってから{money_back_days}営業日以内です：{contact}"
+no_contact = "二重に支払った場合、プランはそのままで、振込の片方を返金します。運営者が承諾し口座番号を受け取ってから{money_back_days}営業日以内です。「{report}」と送ってお知らせください。口座番号はそこに書かないでください。"
+
+[money_back.cases.stop_early]  # case 101
+text = "いいえ。途中でやめても残りの日数は使えますが、返金はありません。"
+
+[code]
+general = "where"
+more = "コードが使えない、二度届いた場合についても聞けます。"
+
+[code.cases.where]  # case 20
+text = "プランのコードは、お支払いが承認されてからここに届きます。送らなくても、決まった日に自動で始まります。状況は「{plan_word}」と送ると確認できます。"
+telegram = "Telegram ではコードを使いません。承認されたら{paket_page}のページで「{activate_button}」を押してください（「{web}」と送る）。押さなくても、決まった日に自動で始まります。"
+
+[code.cases.twice]  # case 83
+text = "お支払いのお知らせは、お使いのチャットそれぞれに一度ずつ届くので、Telegram と WhatsApp の両方に届くことがあります。コードはひとつなので、一度送れば十分です。"
+telegram = "お支払いのお知らせは、お使いのチャットそれぞれに一度ずつ届くので、Telegram と WhatsApp の両方に届くことがあります。それで何かが変わることはありません。"
+
+[code.cases.someone_else]  # case 84
+text = "コードは申し込んだアカウントでだけ使えるので、ほかのアカウントでは使えません。"
+
+[code.cases.too_old]  # case 85
+text = "プランのコードは、お支払いが承認されてからここに届きます。送らなくても、決まった日に自動で始まります。状況は「{plan_word}」と送ると確認できます。"
+telegram = "Telegram ではコードを使いません。承認されたら{paket_page}のページで「{activate_button}」を押してください（「{web}」と送る）。押さなくても、決まった日に自動で始まります。"
+approved = "コードはまだ使えます。送らなくても、{starts_by}に自動で始まります。"
+telegram_approved = "{paket_page}のページで「{activate_button}」を押すか、{starts_by}に自動で始まるのをお待ちください。"
+paid = "プランはすでに{day}まで有効なので、コードを送る必要はありません。"
+telegram_paid = "プランはすでに{day}まで有効なので、コードを送る必要はありません。"
+
+[stop]
+general = "cancel"
+more = "未払いの申し込みや、プランの一時停止についても聞けます。"
+
+[stop.cases.cancel]  # case 21
+text = "Gratis をお使いなので、止める必要のあるものはありません。"
+waiting_payment = "承認前の申し込みは、{paket_page}のページの「{cancel_button}」で取り消せます（「{web}」と送る）。振り込み済みなら取り消さず、控えを送ってください。"
+proof_sent = "承認前の申し込みは、{paket_page}のページの「{cancel_button}」で取り消せます（「{web}」と送る）。振り込み済みなら取り消さず、控えを送ってください。"
+rejected = "承認前の申し込みは、{paket_page}のページの「{cancel_button}」で取り消せます（「{web}」と送る）。振り込み済みなら取り消さず、控えを送ってください。"
+approved = "お支払いはすでに承認されているため、申し込みは取り消せません。残りの日数の返金はありません。"
+paid = "プランは自動で更新されないので、解約の手続きはいりません。プランは{day}に終わり、{gratis_on}から Gratis に戻ります。"
+free_month = "プランは自動で更新されないので、解約の手続きはいりません。プランは{day}に終わり、{gratis_on}から Gratis に戻ります。"
+grace = "プランは自動で更新されないので、解約の手続きはいりません。{gratis_on}から Gratis に戻り、記録はすべて残ります。"
+
+[stop.cases.expire]  # case 43
+text = "お支払い待ちの申し込みはありません。"
+waiting_payment = "いいえ。未払いの申し込みは、支払うか{paket_page}のページで取り消すまで残ります。"
+proof_sent = "いいえ。未払いの申し込みは、支払うか{paket_page}のページで取り消すまで残ります。"
+rejected = "いいえ。未払いの申し込みは、支払うか{paket_page}のページで取り消すまで残ります。"
+
+[stop.cases.by_accident]  # case 66
+text = "まだ振り込んでいなければ、{paket_page}のページの「{cancel_button}」で取り消してください。すでに振り込んだ場合、そのお支払いは承認されず、{money_back_days}営業日以内に返金します。"
+approved = "お支払いはすでに承認されています。間違いだった場合は「{report}」と送って、何があったかお知らせください。"
+paid = "お支払いはすでに承認されています。間違いだった場合は「{report}」と送って、何があったかお知らせください。"
+
+[stop.cases.pause]  # case 96
+text = "プランは一時停止できません。日数はカレンダーどおりに進み、残りの返金はありません。"
+
+[sharing]
+general = "how_many"
+more = "ほかの人の分を払うことや、プランの移動についても聞けます。"
+
+[sharing.cases.for_someone]  # case 22
+text = "できます。Pribadi は申し込んだアカウント用です。アカウントの持ち主が申し込み、あなたが振り込み、持ち主が控えを送ってください。"
+
+[sharing.cases.move]  # case 34
+text = "プランはご自身では移せません。運営者だけが、あなたの別のアカウントへ移せます。「{report}」と送ってください。"
+
+[sharing.cases.how_many]  # case 52
+text = "Pribadi はひとつのアカウント用で、そのアカウントにつながったウェブ、Telegram、WhatsApp で使えます。ほかの人は自分のプランが必要です。"
+
+[sharing.cases.payer_sees]  # case 104
+text = "いいえ。代わりに払っても、その人があなたの記録を見られるようにはなりません。プランはあなたのアカウントにだけつながっています。"
+
+[receipt]
+general = "invoice"
+more = ""
+
+[receipt.cases.invoice]  # case 23
+text = "Yosan はまだ正式な請求書を発行していません。記録としては、{paket_page}のページの「{history_title}」と、{account_page}のページの「{export_button}」で書き出すデータをお使いください。"
+
+[business]
+general = "plan"
+more = "事業が Pribadi に含まれるかについても聞けます。"
+
+[business.cases.plan]  # case 24
+text = "Yosan の有料プランは Pribadi だけです。"
+
+[business.cases.covered]  # case 94
+text = "有料プランの開始以降に作った事業で送った質問とレシート写真は、あなた自身のプランで数えます。そうした事業は当面メンバーを招待できません。"
+
+[one_account]
+general = "still_gratis"
+more = "すべてのチャットでのプランや、新しい番号についても聞けます。"
+
+[one_account.cases.still_gratis]  # case 31
+text = "このアカウントには Pribadi のお支払いがありません。つながっていない別のチャットなど、別のアカウントから申し込んだのかもしれません。「{report}」と送ってください。運営者が確認します。"
+proof_sent = "控えを確認しています（通常{check_days}営業日）。結果はこのチャットと{paket_page}のページでお知らせします。"
+approved = "お支払いは承認されています。有効にすると始まり、何もしなければ{starts_by}に自動で始まります。"
+
+[one_account.cases.all_chats]  # case 32
+text = "はい。プランはアカウントのものなので、同じアカウントにつながったウェブ、Telegram、WhatsApp で使えます。"
+
+[one_account.cases.new_number]  # case 33
+text = "WhatsApp の番号は、ウェブの{account_page}のページの「{change_number_button}」で変更できます。新しい Telegram アカウントの場合は、以前のチャットか WhatsApp から「{report}」と送ってください。運営者がお手伝いします。"
+
+[web_access]
+general = "find_page"
+more = "期限切れのリンクや、メールアドレスの変更についても聞けます。"
+
+[web_access.cases.find_page]  # case 69
+text = "「{web}」と送るとサインインのリンクが届きます。{paket_page}のページはウェブのサイドメニュー、スマートフォンでは「{more_menu}」の中にあります。"
+
+[web_access.cases.link_expired]  # case 70
+text = "サインインのリンクは一度だけ、{link_minutes}分間使えます。もう一度「{web}」と送ると新しいリンクが届きます。"
+
+[web_access.cases.not_open]  # case 71
+text = "お支払いは受付中です。{paket_page}のページで申し込んでください（「{web}」と送る）。"
+not_open = "プランのお支払いはまだ始まっていません。後でもう一度お試しください。"
+
+[web_access.cases.change_email]  # case 73
+text = "メールアドレスは、ウェブの{account_page}のページで追加・変更できます。リンクは「{web}」と送ると届きます。"
+
+[delete_account]
+general = "with_plan"
+more = ""
+
+[delete_account.cases.with_plan]  # case 35
+text = "アカウントはいつでも削除できます。「{delete_word}」と送るか、{account_page}のページの「{delete_button}」を使ってください。{undo_days}日以内なら「{undo_word}」で取り消せます。プランの残りの日数の返金はなく、振込の控えも削除されます。承認されたお支払いがある場合は、その記録（ユーザー名、名前、日付、金額、期間、コード、返金の有無）を{record_years}年間、運営者だけのために保管します。"
+
+[paused]
+general = "paid_while_paused"
+more = ""
+
+[paused.cases.paid_while_paused]  # case 36
+text = "アカウントは停止されていません。プランは「{plan_word}」と送ると確認できます。"
+
+[reminders]
+general = "when"
+more = "リマインダーをオフにすることや、支払い後に届いたリマインダーについても聞けます。"
+
+[reminders.cases.when]  # case 105
+text = "リマインダーは、プランの最終日の{reminder_days}日前、最終日、Gratis に戻ったときに、{reminder_hour}（{zone}）以降に届きます。チャット、ウェブ、メールアドレスがあればメールで届きます。オンにする必要はありません。"
+
+[reminders.cases.off]  # case 53
+text = "プランのリマインダーはオフにできません。プランの終わりごとに{reminder_count}回だけです。"
+
+[reminders.cases.after_paying]  # case 45
+text = "延長の控えを送ると、リマインダーは止まります。振り込んだのに控えをまだ送っていない場合は、いま送ってください。"
+proof_sent = "延長の控えはすでに届いているので、このプランの終わりについてのリマインダーはもう届きません。届いたものは、その前に作られたものです。"
+approved = "延長の控えはすでに届いているので、このプランの終わりについてのリマインダーはもう届きません。届いたものは、その前に作られたものです。"
+
+[downtime]
+general = "closes"
+more = "Yosan に不具合があった場合についても聞けます。"
+
+[downtime.cases.was_down]  # case 97
+text = "Yosan の不具合が長く続いた場合は、運営者がプランの日数を足すことがあります。「{report}」と送ってください。"
+
+[downtime.cases.closes]  # case 98
+text = "Yosan が完全に終了する場合は、運営者が事前にお知らせし、データを削除する時間を設けます。まだ使っていない丸ひと月単位の分は返金します。"
+
+[talk_to_us]
+general = "admin"
+more = "苦情も同じ方法で送れます。"
+
+[talk_to_us.cases.complaint]  # case 54
+text = "お知らせありがとうございます。「{report}」と送って、運営者にご意見をお送りください。運営者が読み、このチャットで返信することがあります。"
+
+[talk_to_us.cases.admin]  # case 55
+text = "「{report}」と送ると運営者に届きます。運営者が読み、このチャットで返信することがあります。直接の連絡先：{contact}"
+no_contact = "「{report}」と送ると運営者に届きます。運営者が読み、このチャットで返信することがあります。"

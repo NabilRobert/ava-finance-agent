@@ -105,6 +105,9 @@ async def test_signed_out_requests_are_refused(web: Web) -> None:
         "turnstile_site_key": None,
         "email_signin": False,
         "web_signup": False,
+        # Ava's offered languages, Japanese off (D154); the page puts them in its own order.
+        "languages": ["en", "id"],
+        "fallback_language": "en",
     }
     assert me == {"signed_in": False, **bot}
     assert entries.status_code == 401

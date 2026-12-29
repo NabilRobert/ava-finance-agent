@@ -5,7 +5,6 @@ test_whatsapp_replaced_draft_truth.py. All data made up."""
 
 from collections.abc import Iterator
 
-import httpx
 import pytest
 from sqlalchemy import update
 
@@ -165,7 +164,7 @@ async def test_a_yen_draft_is_named_in_yen(databases: Databases) -> None:
 def summary_fails_once(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Something after the card fails once, so the webhook answers 500 and WAHA retries."""
     real = WhatsApp.first_summary
-    failures = [httpx.ConnectError("Ava blipped")]
+    failures = [RuntimeError("unexpected")]
 
     async def failing_once(self: WhatsApp, user_id: str) -> object:
         if failures:

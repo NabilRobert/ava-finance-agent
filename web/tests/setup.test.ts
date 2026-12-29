@@ -7,12 +7,16 @@ import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
 import SetupScreen from '@/components/setup/SetupScreen.vue'
 import SetupSteps from '@/components/setup/SetupSteps.vue'
-import { switchLang } from '@/i18n'
+import { switchLang, takeOfferedLangs } from '@/i18n'
 import * as api from '@/lib/api'
-import { savedLang } from '@/lib/preferences'
+import { LANGS, savedLang } from '@/lib/preferences'
 import { loadMe, session } from '@/lib/session'
 import type { Me } from '@/lib/types'
 import { createAvaRouter } from '@/router'
+
+// Japanese switched on for these tests: it is off, not deleted (D154), and they keep it
+// working for the day it comes back.
+beforeEach(() => takeOfferedLangs(LANGS, 'en'))
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),

@@ -32,6 +32,7 @@ from ava.content.asset_tables import (
 from ava.content.tables import users
 from ava.deletion.owners import GRACE_PERIOD, MAX_DELETIONS_PER_DAY
 from ava.metadata.tables import deletions
+from ava.offered_languages import handed_out_language
 
 REMIND_BEFORE = timedelta(days=1)  # the reminder goes the day before (D57, step 5)
 OnHoldingsDeleted = Callable[[uuid.UUID, int], None]  # the person, and how many still wait
@@ -205,7 +206,7 @@ async def due_reminders(connection: AsyncConnection, now: datetime) -> list[DueR
         select(
             holding_deletions.c.user_id,
             users.c.telegram_user_id,
-            users.c.language,
+            handed_out_language(),
             users.c.time_zone,
             holding_deletions.c.delete_after,
         )

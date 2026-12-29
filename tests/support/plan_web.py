@@ -14,7 +14,7 @@ from ava.content.account_tables import account_emails
 from ava.payments.setup import PaymentsSetup
 
 from ..conftest import Databases
-from .payments import PLANS_ON, Payer
+from .payments import FAKE_CONTACT, PLANS_ON, Payer, set_contact_number
 from .web_harness import Web, ava_http, web_for
 from .whatsapp_people import ready_person
 
@@ -48,7 +48,8 @@ async def plan_page(
 
 
 async def _payer_on_telegram(databases: Databases) -> Payer:
-    """Someone with Telegram, the newest agreement and an email: all a sign-up needs."""
+    """Someone with Telegram, the newest agreement, an email and a contact number (D153): all
+    a sign-up needs."""
     user_id = await ready_person(databases.owner, TELEGRAM_ID)
     address = f"{user_id.hex}@example.test"
     async with databases.owner.begin() as connection:
@@ -57,4 +58,5 @@ async def _payer_on_telegram(databases: Databases) -> Payer:
                 user_id=user_id, email=address, email_key=address, verified_at=datetime.now(UTC)
             )
         )
+    await set_contact_number(databases, user_id, FAKE_CONTACT)
     return Payer(user_id)

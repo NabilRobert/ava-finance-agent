@@ -1,0 +1,37 @@
+# Parts of a question, said in any order: see id/parts.txt.
+[who]
+admin
+the admin
+an admin
+yosan admin
+the yosan admin
+yosan's admin
+whoever
+the person
+[doubt]
+really
+real
+genuine
+official
+fake
+[number]
+number
+my number
+my phone number
+my whatsapp number
+my contact number
+this number
+the number
+phone number
+contact number
+[why]
+why
+what for
+who sees
+who can see
+who sees it
+[shared]
+be shared
+shared with anyone
+sold
+given to anyone

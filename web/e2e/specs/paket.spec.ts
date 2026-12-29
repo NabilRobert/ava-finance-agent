@@ -1,4 +1,5 @@
-// Paying for Pribadi on the web, end to end (D135, D136): a person signs up on Paket, sees
+// Paying for Pribadi on the web, end to end (D135, D136): a person gives a contact number (D153)
+// and signs up on Paket, sees
 // where to pay (part P's made-up account), sends a proof after checking it's the right one,
 // and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
 // money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
@@ -9,21 +10,68 @@
 import type { Page } from '@playwright/test'
 import { test, expect, type Yosan } from '../support/fixtures'
 import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
+import { phoneContext } from '../support/phone'
 import { signOutFromSidebar } from '../support/steps'
 import { say } from '../support/words'
 
+// The longest journey: five sign-ins, four sign-outs and a dozen pages. It takes 15-18s on a
+// laptop, in WebKit and Chromium alike, and 44s with the CPU 6 times slower, every step growing
+// evenly: CI's shared runners went past the default 45s (bug 195).
+const PAY_JOURNEY_TIMEOUT_MS = 90_000
+const TYPED_CONTACT = '0812-0000-0001' // made up
+const CONTACT = '+6281200000001'
 const PHONE = { width: 390, height: 844 }
+const SMALL_PHONE = { width: 360, height: 640 }
+const LARGEST_TEXT = 1.3 // Android's largest usual font size
+// Daftar's foot this far from the screen's. A browser moves a field that opens off the screen,
+// but not one that opens at its very edge, under the bar.
+const DAFTAR_HEIGHTS_PX = [90, 130, 170, 210]
+const INSIDE_PX = 3 // a tap this far inside the field's lower edge
 const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
 // A 1×1 PNG: the smallest photo Ava takes as a proof.
+// The one part of GET /api/plan read here (src/lib/plan.ts: PlanSummary, which imports what
+// the e2e build doesn't resolve).
+interface PlanCheckTime {
+  payment_check_working_days: { fewest: number; most: number }
+}
 const PROOF_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 )
 
+// Daftar asks for the number the operator may reach them on (D153): the way back keeps the
+// length, a bad number says why, and saving a good one makes the request by itself.
+async function giveNumberAtDaftar(page: Page): Promise<void> {
+  const box = page.getByTestId('contact-number-step')
+  await page.getByTestId('plan-sign-up-button').click()
+  await expect(page.getByTestId('contact-number-input')).toBeFocused()
+  await page.getByTestId('contact-number-keep').click()
+  await expect(page.getByTestId('plan-total')).toBeVisible()
+  await page.getByTestId('plan-sign-up-button').click()
+  await box.getByTestId('contact-number-input').fill('812 0000 0001')
+  await box.getByTestId('contact-number-save').click()
+  await expect(box.getByTestId('contact-number-problem')).toHaveText(say('plan.contactNumber.problems.no_country'))
+  await box.getByTestId('contact-number-input').fill(TYPED_CONTACT)
+  await box.getByTestId('contact-number-save').click()
+  await expect(page.getByTestId('contact-number-shown')).toHaveText(CONTACT)
+}
+
+// The check time is Ava's (catalog.py: PAYMENT_CHECK_WORKING_DAYS), so it is read from the plan
+// answer rather than typed here. It is asked apart from the page, with the same signed-in
+// session: the page's own answer can be gone from the browser once the page moves on
+// ("Network.getResponseBody: No resource with given identifier", once in CI).
+async function readCheckDays(page: Page): Promise<PlanCheckTime['payment_check_working_days']> {
+  const answer = await page.request.get('/api/plan')
+  expect(answer.status()).toBe(200)
+  return ((await answer.json()) as PlanCheckTime).payment_check_working_days
+}
+
 async function signUpAndSendProof(page: Page): Promise<void> {
   await page.goto('/plan')
+  const checkDays = await readCheckDays(page)
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
-  await page.getByTestId('plan-sign-up-button').click()
+  await expect(page.getByTestId('contact-number-form')).toHaveCount(0) // the prices come first
+  await giveNumberAtDaftar(page)
   await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
   await page.getByTestId('proof-pick').locator('input[type=file]').setInputFiles({
     name: 'bukti.png',
@@ -33,7 +81,7 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   await expect(page.getByTestId('proof-check-question')).toHaveText(say('plan.proof.check.question'))
   await expect(page.getByTestId('proof-check-photo')).toBeVisible() // the slip itself, before it goes
   await page.getByTestId('proof-send').click()
-  await expect(page.getByText(say('plan.proofSent.note'))).toBeVisible()
+  await expect(page.getByText(say('plan.proofSent.note', { ...checkDays }))).toBeVisible()
 }
 
 async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Promise<void> {
@@ -42,6 +90,7 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
   await page.goto('/admin/payments')
   const card = page.getByTestId('payment-proof_sent').filter({ hasText: payerName })
   await expect(card.getByTestId('payment-proof')).toHaveCount(1)
+  await expect(card.getByTestId('payer-number')).toHaveText(CONTACT)
   // The menu counts this proof among those that wait (others' may wait too), and one fewer after.
   const badge = page.getByTestId('badge-payments')
   const waiting = Number(await badge.textContent())
@@ -124,34 +173,38 @@ async function sendMoneyBack(page: Page, payerName: string): Promise<void> {
   await expect(income).toHaveText(before, { useInnerText: true })
 }
 
+// Each part is a named step, so a journey that runs out of time says where (bug 195).
 test('a person pays for Pribadi on the web and the admin approves it', async ({ page, yosan }) => {
+  test.setTimeout(PAY_JOURNEY_TIMEOUT_MS)
   const payer = { ...yosan.newPerson(), name: 'Pembayar' }
-  await yosan.emailAccount(payer, PASSWORD)
-  await signInByPassword(page, payer.email)
-  await signUpAndSendProof(page)
-
-  await approveAsAdmin(page, yosan, payer.name)
-
-  await signInByPassword(page, payer.email)
-  await page.goto('/plan')
-  // An email payer has no WhatsApp connected, and Telegram takes no code (D140): only Aktifkan.
-  await expect(page.getByTestId('plan-step-approved')).toBeVisible()
-  await expect(page.getByTestId('plan-code-whatsapp')).toHaveCount(0)
-  await page.getByTestId('plan-activate').click()
-  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
-
-  await openOwnProof(page)
-  await extendByThreeMonths(page)
-  await filterPembayaran(page, yosan, payer.name)
-  await sendMoneyBack(page, payer.name)
-
-  await signOutFromSidebar(page)
-  await signInByPassword(page, payer.email)
-  await page.locator('[data-test=bell]:visible').click()
-  await expect(page.getByTestId('bell-notice').first()).toContainText(say('bell.kinds.payment_returned.title'))
-  await page.getByTestId('bell-close').click()
-  await page.goto('/plan')
-  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active')) // still on
+  await test.step('the person signs up and sends a proof', async () => {
+    await yosan.emailAccount(payer, PASSWORD)
+    await signInByPassword(page, payer.email)
+    await signUpAndSendProof(page)
+  })
+  await test.step('the admin approves it', () => approveAsAdmin(page, yosan, payer.name))
+  await test.step('the person switches Pribadi on', async () => {
+    await signInByPassword(page, payer.email)
+    await page.goto('/plan')
+    // An email payer has no WhatsApp connected, and Telegram takes no code (D140): only Aktifkan.
+    await expect(page.getByTestId('plan-step-approved')).toBeVisible()
+    await expect(page.getByTestId('plan-code-whatsapp')).toHaveCount(0)
+    await page.getByTestId('plan-activate').click()
+    await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
+  })
+  await test.step('the person opens their own proof', () => openOwnProof(page))
+  await test.step('the person extends by three months', () => extendByThreeMonths(page))
+  await test.step("the admin's filters find it", () => filterPembayaran(page, yosan, payer.name))
+  await test.step('the admin sends the money back', () => sendMoneyBack(page, payer.name))
+  await test.step("the person's bell says so", async () => {
+    await signOutFromSidebar(page)
+    await signInByPassword(page, payer.email)
+    await page.locator('[data-test=bell]:visible').click()
+    await expect(page.getByTestId('bell-notice').first()).toContainText(say('bell.kinds.payment_returned.title'))
+    await page.getByTestId('bell-close').click()
+    await page.goto('/plan')
+    await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active')) // still on
+  })
 })
 
 test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, yosan }) => {
@@ -163,4 +216,30 @@ test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, y
     await page.getByTestId('back-to-more').click()
     await expect(page).toHaveURL(/\/more$/)
   }
+})
+
+test('with large text, the number box opens clear of the bottom bar', async ({ browser, stack, yosan }) => {
+  const context = await phoneContext(browser, stack.web, SMALL_PHONE, LARGEST_TEXT)
+  const page = await context.newPage()
+  const person = yosan.newPerson()
+  await yosan.emailAccount(person, PASSWORD)
+  await signInByPassword(page, person.email)
+  // Indonesian: its longer lines push the field furthest down.
+  await context.addInitScript(() => window.localStorage.setItem('ava-lang', 'id'))
+  await page.goto('/plan')
+  for (const height of DAFTAR_HEIGHTS_PX) {
+    await page.getByTestId('plan-sign-up-button').evaluate((button, fromFoot) => {
+      window.scrollBy(0, button.getBoundingClientRect().bottom - (window.innerHeight - fromFoot))
+      if (button instanceof HTMLElement) button.click()
+    }, height)
+    const field = page.getByTestId('contact-number-input')
+    await expect(field).toBeFocused()
+    const isOnTop = await field.evaluate((element, inside) => {
+      const { left, bottom, width } = element.getBoundingClientRect()
+      return document.elementFromPoint(left + width / 2, bottom - inside) === element
+    }, INSIDE_PX)
+    expect.soft(isOnTop, `the bar covers the field, Daftar at ${height}px`).toBe(true)
+    await page.getByTestId('contact-number-keep').click()
+  }
+  await context.close()
 })

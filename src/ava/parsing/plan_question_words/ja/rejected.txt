@@ -1,0 +1,18 @@
+# rejected: a payment that wasn't approved (D147). "+": only beside a plan word.
+却下
+却下された
+拒否
+拒否された
+否認
+承認されなかった
+通らなかった
+[why]
+却下の理由
+拒否の理由
++理由
+なぜ却下
+[undone]
+承認が取り消
+取り消された
+承認取り消し
+承認の取り消し

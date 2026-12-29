@@ -1,5 +1,10 @@
 """What Ask does with a question the router took (D64): a fixed line, or the holdings rows.
 
+`answer_by_code` gives the answers code writes whole, in order: once plans apply, a plan
+question's line pointing to Paket (D147, plan_answer.py), read ahead of the route so
+Yosan's own account number is no secret; a fixed route's line; then a plain money answer
+for the agent's route (D125, plain_answer.py).
+
 The router (ask/router.py) reads the question; this module answers it. A fixed route gets
 its line in the question's language, from where the lines already live: the no-advice
 line in advice.py, the how-to answers in help_answers.py (D124), which also follow the
@@ -19,6 +24,8 @@ from collections.abc import Mapping, Sequence
 from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.help_answers import AskContext, help_answer
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
+from ava.ask.plain_answer import answer_plainly
+from ava.ask.plan_answer import plan_answer
 from ava.ask.prompts import (
     ABOUT_YOSAN_LINES,
     OTHER_ACCOUNT_LINES,
@@ -29,6 +36,7 @@ from ava.ask.prompts import (
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
 from ava.ask.tools import AskDeps, look_up_holdings
 from ava.metadata.vocabulary import ChatChannel
+from ava.request.channel import current_channel
 
 FIXED_LINES: dict[Route, dict[str, str]] = {
     Route.SECRETS: REFUSAL_LINES,
@@ -52,6 +60,24 @@ def fixed_line(
     if lines is not None:
         return lines[language]
     return help_answer(routed.route, context, channel, language)
+
+
+async def answer_by_code(
+    deps: AskDeps, asked: str, is_follow_up: bool, routed: Routed, plans_apply: bool
+) -> tuple[str | None, Routed]:
+    """Code's own answer, if it has one, and the route it took; None for the model's."""
+    channel = current_channel()
+    if plans_apply:
+        line = plan_answer(asked, deps.language, channel)
+        if line is not None:
+            return line, Routed(Route.PLAN_QUESTION)
+    fixed = fixed_line(routed, deps.language, deps.context, channel)
+    if fixed is not None or routed.route != Route.AGENT:
+        return fixed, routed
+    plain = await answer_plainly(deps, asked, is_follow_up)
+    if plain is None:
+        return None, routed
+    return plain, Routed(Route.PLAIN_QUESTION)
 
 
 def is_held(holding: HoldingWord, lines: Sequence[Mapping[str, object]]) -> bool:

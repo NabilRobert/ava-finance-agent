@@ -1,0 +1,119 @@
+# promo: promo codes and invite rewards (D147). "+": only beside a plan word, since "diskon"
+# and "voucher" are also about shopping.
+?promosi
+?lagi promo
+?ada promo
+?promo apa
+[code]
+?promo
+?promonya
+?kode promo
+?voucher
+?vocer
+?voucer
+?kupon
+?diskon
+?disc
+?diskonan
+?kode diskon
+?kode voucher
+?potongan harga
++potongan
++cashback
+?harga promo
+?harga diskon
+?promo akhir tahun
+?promo tahun baru
+pelajar
+buat pelajar
+untuk pelajar
+mahasiswa
+buat mahasiswa
+untuk mahasiswa
+siswa
+anak sekolah
+anak kuliah
+mahasiswi
++guru
++dosen
++pensiunan
++komunitas
++rombongan
++grup
++group
++banyakan
++beli banyak
+diskon pelajar
+diskon mahasiswa
+harga pelajar
+harga mahasiswa
++harga khusus
++diskon khusus
+diskon buat pelajar
+diskon untuk pelajar
+diskon buat mahasiswa
+diskon untuk mahasiswa
+diskon siswa
+diskon anak sekolah
+diskon anak kuliah
+promo pelajar
+promo mahasiswa
+potongan pelajar
+potongan mahasiswa
+harga khusus pelajar
+harga khusus mahasiswa
+?tahun baru
++natal
++imlek
++ramadan
++ramadhan
++puasa
+?akhir tahun
+?awal tahun
+?harbolnas
+?black friday
++ulang tahun
++kemerdekaan
++agustusan
++gajian
+?promo apa aja
+?lagi ada promo
+?ada diskon
+diskon lebaran
+promo lebaran
+voucher lebaran
+diskon natal
+promo natal
+diskon ramadan
+promo ramadan
+promo puasa
+diskon puasa
+promo imlek
+diskon imlek
+[invite]
+ajak teman dapet bonus
+ajak teman dapat bonus
+ajak temen dapet bonus
++ajak
+kode undangan
+kode ajak teman
+?ajak teman
+?ajak temen
+?ngajak teman
+?ngajak temen
+?undang teman
+?undang temen
++ajak orang
+?referral
+?referal
+?refferal
+?kode referral
+?kode referal
++reward
++bonus
+?bonus ajak teman
+?hadiah ajak teman
++komisi
+?affiliate
+?afiliasi
++rekomendasiin

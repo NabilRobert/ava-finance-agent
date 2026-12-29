@@ -78,10 +78,14 @@ at each step.
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
+| [Plan questions](guide/plan-questions.md) | From "brp harga paket 3 bulan" to the approved answer, the menu and a follow-up, with no model (D147) |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
+| [Tips under a saved entry](guide/save-tips.md) | Now and then one line under a saved entry on Telegram and WhatsApp: from the 3rd save, one a day, each tip at most twice (D152) |
 | [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
 | [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
+| [A payer's contact number](guide/contact-number.md) | From the box on Paket, or the question on WhatsApp, to the admin's payment card: who is asked, what counts as a number, and when it can be removed (D153) |
 | [A plan in the chats](guide/plan-chats.md) | From a photo of the transfer to "PAKET 48213" on WhatsApp: which photo is the proof, which text is a code, and "paket"; and why Telegram takes no payment (D133, D134, D140) |
+| [Signing up for Pribadi in WhatsApp](guide/plan-sign-up-whatsapp.md) | From "perpanjang 3 bulan" to a request waiting for payment, and what "ya" means on the way (D148) |
 | [The channel tag](guide/channel-tag.md) | From the front end's `X-Ava-Channel` to the Telegram, WhatsApp or Web tag on each request |
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
@@ -301,7 +305,7 @@ them, it reports what it finds.
 | Freeze | The admin's pause of an approved person's data at their request, as agreement v8 offers: nothing new is recorded and nothing answered (G3 refuses a `record` use as `frozen`), while reading, the export, corrections and deletion still work; the daily jobs skip them. Unfreeze clears it (D102) | `src/ava/people/freezing.py`, `src/ava/request/gates.py: Use` |
 | actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api/people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/entries/drafts.py`, `confirm.py`, `recorded.py`, `ava/api/entries.py` |
-| Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/entries/draft_changes.py`, `confirm.py: Corrections.over` |
+| Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/entries/draft_changes.py`, `corrections.py: Corrections.over` |
 | Entry time | The time of day an entry happened, on the person's clock: written in the message ("jam 19.30"), typed on the form (it starts at the moment the form opened; "Pakai waktu sekarang" sets it again), or the moment the message came in. Entries from before migration 0028 have none | `ledger_entries.occurred_time`, `parsing/times.py`, `drafts.py: _when` |
 | Home period | This month, last month or three months on Home, each in whole calendar months on the device's clock, so an entry dated later this month counts in it, as Catatan shows it | `web/src/lib/month.ts: periodRange` |
 | Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/insights/MonthCard.vue` |
@@ -375,6 +379,9 @@ them, it reports what it finds.
 | Plain question | A money question whose every word code knows (a total, what is left, one category, every category, the biggest N, for one period). Code answers it with no model or judge, and the route is `plain_question` (D125) | `src/ava/ask/plain_reader.py`, `src/ava/ask/plain_answer.py`, [Plain money questions](guide/plain-questions.md) |
 | Plan | Gratis or Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the grace, never switched on (D129) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
 | Free month | Pribadi for a month from the start, for everyone who joined before plans started; worked out, not stored (D129) | `src/ava/plans/plan_on.py: plan_on` |
+| Plan question (Tanya) | A message about the plans whose every word code knows (`read_plan_message`: one or two plan questions, or the plan named alone). Once plans apply, Tanya answers it with one fixed line pointing to Paket (the chats' plan word on Telegram and WhatsApp), with no model or judge and none of the person's AI questions; the route is `plan_question`. Yosan's own account number ("nomor rekening yosan") is such a question, not a secret. Before plans start it goes where it always went (D147) | `src/ava/parsing/plan_questions.py`, `src/ava/ask/plan_answer.py`, `src/ava/ask/plan_lines.py`, `src/ava/ask/routes.py: answer_by_code` |
+| Plan follow-up | The message right after a plan answer, within ten minutes: a menu pick ("4"), a length ("kalau 6 bulan?"), "terus gimana?" or thanks. The chat keeps only the last topic, in memory; any other message ends it, and a waiting draft comes first (R22, D147). See [Plan questions](guide/plan-questions.md) | `src/bot/plan_follow_ups.py`, `src/bot/plan_memory.py` |
+| Plan count | How many plan messages were answered, per day, topic and outcome (answered, picked, to_model), with no text and no person. The chats send theirs after the reply; Tanya counts in-process (D147) | `src/ava/plans/plan_question_counts.py`, `src/ava/ask/plan_counts.py` |
 | Model question | A question a model answers, the only kind a plan counts; marked by a `model_questions` row when it gets a place in the model's line (D129) | `src/ava/ask/plan_gate.py`, `src/ava/plans/usage.py` |
 | Gratis half | Everyone on Gratis together spends at most half of today's AI budget, so Pribadi keeps room (D130) | `src/ava/plans/gratis_share.py` |
 | Plan reminder | One of three notes that a plan is ending, written once in `plan_reminders` and told by each channel: 3 days before the end, on the last day, and on Gratis (D137, D138) | `src/ava/plans/reminders.py`, `src/ava/plans/reminder_reads.py`, [Plans](guide/plans.md) |
@@ -423,12 +430,20 @@ them, it reports what it finds.
 | Quiet load | Loading a new filter or span while the old figures stay on screen, dimmed, so the page never looks reloaded | `web/src/lib/spanChart.ts`, `web/src/pages/EntriesPage.vue: load` |
 | Contrast check | The test that every text pairing in every theme and mode meets WCAG AA | `web/tests/contrast.test.ts` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
-| Answer languages | English, Indonesian and Japanese, the only languages Yosan answers in; a question clearly in another is refused as `unsupported_language` before the model runs (D41) | `src/ava/languages.py` |
+| Answer languages | English, Indonesian and Japanese, the languages Yosan reads a question in; a question clearly in another is refused as `unsupported_language` before the model runs (D41). A Japanese question is still read, and answered in the person's own language while Japanese is off (D154) | `src/ava/languages.py`, `src/ava/request/owners.py: question_language` |
+| Offered languages | The languages a person may choose and is answered in: Indonesian and English, and Japanese while `AVA_JAPANESE_ON` is set (D154). Japanese is switched off, not deleted: its texts, words and tests stay. A saved Japanese is kept but read as English. Only Ava reads the setting; Telegram, WhatsApp and the web ask `GET /v1/languages` when they start, and the web's pickers get it through `/api/me` | `src/ava/offered_languages.py`, `src/ava/api/languages.py`, `src/bot/language.py: ask_ava_for_languages`, `web/src/i18n/index.ts: offeredLangs` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
 | Language detector | lingua, which scores how likely a text is in each of the languages it was built with; Yosan sums the three answer languages' scores | `src/ava/languages.py: _detector` |
 
 ## Where to change things
 
+- **Turn Japanese on or off (D154):** `AVA_JAPANESE_ON=true` in the server's `.env`, then
+  restart Ava and after it the bot, WhatsApp and the web ([how](deploy.md#languages)).
+  Tests of Japanese switch it on with the `japanese_on` fixture (pytest) or
+  `takeOfferedLangs(LANGS, 'en')` (vitest).
+- **Add a word or text while Japanese is off (D154):** write it in Indonesian and English.
+  Where a test or the build needs every language (the web's `i18n/ja/`, the bot's
+  `lines_ja.py`), put the English text in the Japanese file.
 - **Add a browser journey:** a spec in `web/e2e/specs/`, using `test` from
   `web/e2e/support/fixtures.ts`; run it with `cd web && npm run e2e` ([how](guide/e2e.md)).
 - **Change the Sign in / Create choice (D107):** the words are `email.way` in

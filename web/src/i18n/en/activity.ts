@@ -133,6 +133,37 @@ const activity: typeof activityId = {
       emptyProblems: 'Nothing went wrong on these days.',
       loadFailed: 'The logs couldn’t be loaded.',
     },
+    // How many questions needed the AI, and which (D150): AiShareCard, AiTag, the filter.
+    ai: {
+      title: 'How questions were answered',
+      withoutAi: 'Answered without AI',
+      usedNote: '{ai} of {questions} used the AI',
+      entriesWithoutAi: 'Entries without AI',
+      entriesNote: '{withAi} of {drafts} needed the AI for their category',
+      note: 'Answers from the cache count as without AI. The AI judge isn’t counted: its cost is already in Spent today. Small talk and questions from before their route was stored are left out of the share.',
+      notCounted: 'not counted',
+      onlyAi: 'AI only',
+      tagAi: 'AI',
+      tagWithout: 'No AI · {group}',
+      groups: {
+        ai: 'AI',
+        plain: 'Plain money question',
+        fixed: 'Fixed answer',
+        small_talk: 'Small talk',
+        refused: 'Refused',
+        cache: 'From the cache',
+        unknown: 'Unknown',
+      },
+      plans: {
+        title: 'Plan questions since {day}',
+        sums: '{answered} answered at once · {picked} picked from the menu · {toModel} went to the AI',
+        menuShown: 'Menu shown {count} times',
+        topicCounts: '{answered} at once · {picked} picked · {toModel} to the AI',
+        unread: 'Not read',
+        none: 'No plan questions in these days.',
+        note: 'Whole days, everyone on every chat: these counts keep no person or chat, so they hide when one is picked.',
+      },
+    },
   },
 }
 

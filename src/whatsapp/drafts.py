@@ -29,6 +29,7 @@ from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
 from whatsapp.name_wait import Sent
+from whatsapp.save_tips import has_news_waiting, offered_tips, whatsapp_tip
 from whatsapp.words import Word
 
 log = logging.getLogger(__name__)
@@ -203,16 +204,19 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     open_draft = context.state.take_draft(user_id)
     if open_draft is None:
         return [voice.own.nothing_open]
-    entry = await context.client.confirm(user_id, open_draft.draft_id)
+    has_news = await has_news_waiting(context, user_id, voice)
+    offered = [] if has_news else offered_tips(context)
+    entry = await context.client.confirm(user_id, open_draft.draft_id, offered)
     if entry.get("status") != "saved":
         return [as_whatsapp(layout.gone_card(entry, voice.bot))]
+    tip = whatsapp_tip(entry.get("tip"), voice)  # D152; none under a photo notice
     if open_draft.photo is None:
-        return [as_whatsapp(layout.saved_card(entry, False, voice.bot))]
+        return [as_whatsapp(layout.saved_card(entry, False, voice.bot)), *tip]
     attached = await _attach(context, user_id, entry, open_draft.photo)
     is_attached = attached is not None and attached.is_success
     card = as_whatsapp(layout.saved_card(entry, is_attached, voice.bot))
     if is_attached:
-        return [card]
+        return [card, *tip]
     # The plan's photos for the month are used (D129): say when they're back, not "add it
     # on the web", where it would be refused too.
     refused = photo_refused_line(refusal_of(attached), voice.bot, voice.language)

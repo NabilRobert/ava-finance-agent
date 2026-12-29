@@ -1,0 +1,152 @@
+# How to pay. "!": beside a plan word or alone.
+how to pay
+pay how
+where do i pay
+where to pay
+where to transfer
+yosan account number
+yosan bank account
+!pay
+payment method
+payment methods
+how to transfer
+your account number
+your bank account
+pay with
+pay by
+pay using
+pay via
+pay through
+[where]
+where can i pay
+where should i pay
+where to send the money
+where do i send the money
+where do i transfer
+where should i transfer
+which account
+which bank
+what bank
+[methods]
+pay with credit card
+pay by credit card
+pay using credit card
+pay via credit card
+use credit card
+accept credit card
+pay with debit card
+pay by debit card
+pay using debit card
+pay via debit card
+use debit card
+accept debit card
+pay with card
+pay by card
+pay using card
+pay via card
+use card
+accept card
+pay with apple pay
+pay by apple pay
+pay using apple pay
+pay via apple pay
+use apple pay
+accept apple pay
+pay with google pay
+pay by google pay
+pay using google pay
+pay via google pay
+use google pay
+accept google pay
+pay with a credit card
+pay by a credit card
+pay using a credit card
+pay via a credit card
+use a credit card
+accept a credit card
+pay with a debit card
+pay by a debit card
+pay using a debit card
+pay via a debit card
+use a debit card
+accept a debit card
+pay with a card
+pay by a card
+pay using a card
+pay via a card
+use a card
+accept a card
+pay with paypal
+pay by paypal
+pay using paypal
+pay via paypal
+use paypal
+accept paypal
++credit card
++debit card
++card
++apple pay
++google pay
++crypto
++bitcoin
+other methods
+other payment methods
+only bank transfer
+bank transfer only
+[abroad]
+pay from japan
+pay from abroad
+pay from overseas
+pay from another country
+transfer from japan
+transfer from abroad
+pay from outside indonesia
+japan
+abroad
+from abroad
+overseas
+from overseas
+from japan
+in japan
+in yen
+pay in yen
+japanese yen
+international transfer
+foreign card
+foreign bank
+from another country
+outside indonesia
+[note]
+transfer note
+payment note
++note
++memo
++reference
++description
+what to write
+what should i write
+what do i write
+[account_name]
+account name
+name on the account
+account holder
+account holder name
+personal account
+whose account
+whose name
+in whose name
+a person's name
+not a company account
+company account
+recipient name
+[bank_fee]
++bank fee
++bank fees
++transfer fee
++transfer fees
++fee from my bank
++interbank
++different bank
++another bank
++other bank
++from another bank

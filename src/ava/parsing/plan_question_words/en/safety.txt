@@ -1,0 +1,75 @@
+# safety: scams and who runs Yosan (D147). "+": only beside a plan word; "!": or alone.
+!safe
+is it safe
+is this safe
+safe to pay
+is it legit
+is this legit
++trust
++trustworthy
+can i trust
+is this real
+is this a scam
++fraud
++scammer
+[real_account]
+?writing to me
+?messaging me
+?texting me
+?contacting me
+?wrote to me
+?messaged me
+real account
+official account
+is this the real yosan
+the real yosan
+real yosan
+official yosan
+is this yosan
+is this really yosan
+the right account
+correct account
+real account number
+is it safe to transfer here
+safe to transfer here
+is it safe to pay here
+safe to pay here
+safe to transfer
+is it safe to transfer
+is it safe to pay
++transfer here
++pay here
++send money here
++this account
+is this account real
+[money_request]
+someone asked me for money
+asked me for money
+asked me to pay
+asked me to transfer
+someone asked me to pay
+someone asked me to transfer
+pretending to be yosan
+claims to be yosan
+claiming to be yosan
+someone messaged me
+someone called me
+message from yosan
+said they were yosan
+fake yosan
+[operator]
+who runs yosan
+who owns yosan
+who made yosan
+who is behind yosan
+who's behind yosan
+who built yosan
++company
++registered
++registered company
++licensed
++license
++who runs
++who owns
++legal entity
+is it registered

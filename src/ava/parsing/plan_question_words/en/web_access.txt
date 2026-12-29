@@ -1,0 +1,66 @@
+# web_access: reaching the Paket page (D147). "+": only beside a plan word ("web" alone is the
+# chats' command word).
++website
++site
++page
+the plan page
+plan page
+pribadi page
+[find_page]
+can't find the page
+cant find the page
+can't find the plan page
+can't open the page
+cant open the page
+can't open the website
+where is the page
+where is the plan page
+where's the plan page
+page won't open
+page wont open
+page not loading
+page doesn't load
+website not opening
+website won't open
+site won't open
+[link_expired]
+link expired
+expired link
+link doesn't work
+link doesnt work
+link not working
+link is dead
+dead link
+can't log in
+cant log in
+cannot log in
+can't sign in
+cant sign in
+cannot sign in
+login link
+sign-in link
+sign in link
+login failed
+[not_open]
+can't pay
+cant pay
+cannot pay
+can't pay yet
+payment not open
+payment isn't open
+payment not available
+no pay button
+no payment button
+can't sign up
+cant sign up
+cannot sign up
+[change_email]
+change my email
+change email
+change the email
+update my email
+add an email
+add my email
+wrong email
+new email
+change email address

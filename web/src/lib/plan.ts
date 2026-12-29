@@ -5,10 +5,6 @@
 import { i18n } from '@/i18n'
 import { deleteJson, getJson, postForm, postJson } from './api'
 
-// How soon money is sent back once the operator agreed and has the account number. A promise
-// of the agreement (v11), so it changes only with its text; tests/ava/agreement checks both.
-export const RETURN_WORKING_DAYS = 7
-
 export type PlanName = 'gratis' | 'pribadi'
 export type QuestionWindow = 'day' | 'month'
 // Why the person is on their plan today (src/ava/plans/plan_on.py: PlanToday.reason).
@@ -55,12 +51,19 @@ export interface PlanReminder {
   gratis_on: string // the first day on Gratis, after the grace
 }
 
+export interface WorkingDays {
+  fewest: number
+  most: number
+}
+
 export interface PlanSummary extends PlanToday {
   questions: Use // over the plan's window: today on Gratis, this month on Pribadi
   questions_today: Use // within the daily ceiling
   receipts: Use // this month
   plans: PlanOffer[]
   reminder: PlanReminder | null // the newest one not closed on the web yet (D138); null: none
+  money_back_working_days: number // how soon money is sent back (v11, D146): Ava's one number
+  payment_check_working_days: WorkingDays // a proof's usual check time (v11): Ava's one range
 }
 
 export type RequestState =
@@ -105,6 +108,9 @@ export interface PlanRequestView {
   request: PlanRequest | null // the open request; null when there is none
   has_email: boolean
   has_username: boolean // false: no Yosan username yet, so it's asked for before a sign-up (D144)
+  contact_number: string | null // as +62…; null: none given, so Daftar asks for one (D153)
+  suggested_number: string | null // WhatsApp's, to confirm; null: it gave none, or one is given
+  can_remove_number: boolean // false while they use or pay for a paid plan, or have none
   can_pay: boolean // false: bank details missing on the server, so no sign-up yet
   pay_to: PayTo | null // only with an open, unpaid request
   choices: LengthChoice[] // Ava's lengths, in order; the web keeps no list of its own
@@ -159,6 +165,16 @@ export function codeMessage(code: string): string {
 // closed request (active, cancelled, undone) is no step at all.
 export type OpenState = 'waiting_payment' | 'proof_sent' | 'rejected' | 'approved'
 export type PlanStep = 'needs_email' | 'needs_username' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
+
+// Paket's card for the contact number (D153): there for whoever has given one, and to ask
+// someone who has paid or has a request open from before it was asked. Anyone else meets the
+// question only once they press Daftar (PlanPage). Never for someone frozen without one: a
+// Freeze refuses a first number, and still lets them change or remove the one they gave.
+export function showsContactNumber(view: PlanRequestView, step: PlanStep, today: PlanToday): boolean {
+  if (view.contact_number !== null) return true
+  const isPaying = today.reason === 'paid' || today.reason === 'grace'
+  return step !== 'frozen' && (isPaying || (view.request !== null && isOpen(view.request.state)))
+}
 
 function isOpen(state: RequestState): state is OpenState {
   return OPEN_STATES.includes(state)

@@ -5,7 +5,9 @@
   that was down never says "today is the last day" on the wrong day. Telegram reads every
   such row at once (`due_telegram_reminders`); WhatsApp reads one person's with their next
   reply (`owed_whatsapp_reminder`), since Yosan never writes first there;
-- the web shows the newest one not closed yet for a week, since its words carry dates.
+- the web shows the newest one not closed yet for a week, since its words carry dates. Not
+  one that says the end is still to come once the person's day is past it (bug 191): the
+  grace is explained on the Paket page, and on_gratis follows on the first Gratis day.
 
 Every read leaves out a reminder that stopped being true after it was written: a renewal
 was paid (a later paid period) or now waits for the admin. A person paused or waiting to
@@ -17,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import ColumnElement, Date, Select, cast, exists, func, select, update
+from sqlalchemy import ColumnElement, Date, Select, cast, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -26,6 +28,7 @@ from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
 from ava.plans.reminder_kinds import ReminderKind
@@ -33,6 +36,8 @@ from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on
 from ava.request.gates import not_pending
 
 SHOWN_ON_THE_WEB_FOR: Final = timedelta(days=7)
+# The reminders whose words say the plan's end is still to come.
+BEFORE_THE_END: Final = (ReminderKind.ENDS_SOON, ReminderKind.LAST_DAY)
 
 
 @dataclass(frozen=True)
@@ -56,7 +61,7 @@ async def due_telegram_reminders(
     """The newest untold reminder of everyone on Telegram, owed today on their clock."""
     query = (
         _chat_reminders(now)
-        .add_columns(users.c.telegram_user_id, users.c.language)
+        .add_columns(users.c.telegram_user_id, handed_out_language())
         .where(users.c.telegram_user_id.is_not(None))
     )
     rows = await connection.execute(query)
@@ -88,6 +93,7 @@ async def owed_web_reminder(
             users.c.user_id == user_id,
             plan_reminders.c.seen_on_web_at.is_(None),
             plan_reminders.c.owed_at >= now - SHOWN_ON_THE_WEB_FOR,
+            _end_still_to_come(now),
         )
         .order_by(plan_reminders.c.owed_at.desc())
         .limit(1)
@@ -125,9 +131,21 @@ async def mark_seen_on_web(
 def owed_today(now: datetime) -> ColumnElement[bool]:
     """The reminder was owed on the person's today: its words, "today is the last day" among
     them, are still true. For the chats and the emails."""
+    return _day_of_person(plan_reminders.c.owed_at) == _day_of_person(now)
+
+
+def _end_still_to_come(now: datetime) -> ColumnElement[bool]:
+    """A reminder about the end only up to the end itself, on the person's own day."""
+    return or_(
+        plan_reminders.c.kind.not_in(BEFORE_THE_END),
+        plan_reminders.c.ends_on >= _day_of_person(now),
+    )
+
+
+def _day_of_person(moment: datetime | ColumnElement[datetime]) -> ColumnElement[date]:
+    """The day `moment` falls on in the person's own time zone (D43)."""
     zone = func.coalesce(users.c.time_zone, DEFAULT_TIME_ZONE)
-    owed_day = cast(func.timezone(zone, plan_reminders.c.owed_at), Date)
-    return owed_day == cast(func.timezone(zone, now), Date)
+    return cast(func.timezone(zone, moment), Date)
 
 
 def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:

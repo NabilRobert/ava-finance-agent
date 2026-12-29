@@ -50,6 +50,7 @@ def test_every_language_has_the_same_commands_in_the_same_order() -> None:
     assert [name for name, _ in JA.commands] == names
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_japanese_telegram_is_welcomed_and_helped_in_japanese(talk: Conversation) -> None:
     await _approved_in(talk, "ja")
     await talk.person.say("/start")
@@ -80,6 +81,7 @@ def test_a_question_in_another_language_gets_the_fixed_line_in_the_person_s() ->
     assert _final_text(streamed, refusal, EN, "en").as_kwargs()["text"] == EN.other_language
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_german_question_on_telegram_gets_the_fixed_line(talk: Conversation) -> None:
     await _approved_in(talk, "ja")
     await talk.person.say("Wie viel habe ich diesen Monat für Kaffee ausgegeben?")

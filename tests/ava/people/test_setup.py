@@ -5,6 +5,7 @@ import uuid
 from typing import TypedDict
 
 import httpx
+import pytest
 from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION
@@ -56,6 +57,7 @@ async def _person(
     return found.json()
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_an_approved_person_is_offered_the_setup_until_they_answer_it(
     databases: Databases,
 ) -> None:

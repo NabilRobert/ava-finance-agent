@@ -106,11 +106,12 @@ SECRET_THINGS = phrase_table(phrases.SECRET_THINGS)
 # A message with no letter or digit: nothing to read, in any language.
 NO_WORDS = (re.compile(r"^[\W_]+$"),)
 TIME_OF_DAY_GREETING = _whole_message(phrases.TIME_OF_DAY_GREETINGS)
+THANKS = _whole_message(phrases.THANKS)
 SMALL_TALK_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     (Route.NO_WORDS, NO_WORDS),
     (Route.GREETING, _whole_message(phrases.GREETINGS)),
     (Route.GREETING, TIME_OF_DAY_GREETING),
-    (Route.THANKS, _whole_message(phrases.THANKS)),
+    (Route.THANKS, THANKS),
 )
 FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     *SMALL_TALK_TABLES,
@@ -236,6 +237,13 @@ def _holdings_route(text: str) -> Routed:
     if is_generic and not holdings:
         return Routed(Route.HOLDINGS_LIST)
     return TO_AGENT  # none named, or two at once ("gold and silver together")
+
+
+def is_thanks(text: str) -> bool:
+    """A message that is only thanks or "ok" (D112): "makasih ya 🙏", "oke sip". Read as
+    route_question reads it, so "ok" typed in full-width letters is thanks here too."""
+    said = unicodedata.normalize("NFKC", text).strip()
+    return any(pattern.search(said) for pattern in THANKS)
 
 
 def route_question(

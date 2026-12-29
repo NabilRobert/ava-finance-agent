@@ -163,6 +163,7 @@ def test_each_language_tells_that_asset_questions_show_on_the_admin_page(
     assert ADMIN_PAGE_BULLET[language] in notice_text(language, DEFAULT_WEB_URL)
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_telegram_person_let_in_before_v10_is_owed_it_in_their_words(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:
@@ -261,6 +262,7 @@ async def test_someone_waiting_to_be_deleted_is_left_out(
     assert await _due_ids(client) == set()
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_the_counts_split_the_chats_by_language(
     databases: Databases, client: httpx.AsyncClient
 ) -> None:

@@ -1,0 +1,69 @@
+# Signing up for Pribadi. "!": beside a plan word or alone; "+": only beside a plan word.
+!subscribe
+!upgrade
+!sign up
+!sign-up
+upgrade to pribadi
+get pribadi
+buy a plan
+sign up for pribadi
+!signup
+upgrade my account
+switch to pribadi
+get a plan
+from free to pribadi
+sign up or renew
++buy
++register
++registration
++enroll
+how do i join
+[steps]
++steps
++step by step
++process
++procedure
++how it works
+[why_email]
+?share my number
+?sell my number
++e-mail
+need an email
+need email
+need my email
+need a username
+need username
+need my username
+email required
+username required
+why email
+why an email
+why username
+why a username
+email for
+username for
+don't have an email
+dont have an email
+no email address
+why a phone number
+why my phone number
+why my number
+phone number for
+need a phone number
+need my phone number
+need my number
+phone number required
+is the phone number required
+do i have to give my number
+why do you need my number
+what is my number for
+what's my number for
+[agreement]
++agreement
++terms and conditions
++accept the terms
++new agreement
++accept
++consent
++t&c
++tos

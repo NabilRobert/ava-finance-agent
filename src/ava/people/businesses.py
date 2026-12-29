@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import business_invites, businesses, join_requests, memberships, users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.request.gates import not_pending
 
 INVITE_LIFETIME = timedelta(days=7)
@@ -186,7 +187,7 @@ async def _new_request(connection: AsyncConnection, business_id: uuid.UUID) -> J
     """A new join request, with where to tell the business's owner."""
     owner = (
         await connection.execute(
-            select(businesses.c.name, users.c.telegram_user_id, users.c.language)
+            select(businesses.c.name, users.c.telegram_user_id, handed_out_language())
             .join(memberships, memberships.c.business_id == businesses.c.business_id)
             .join(users, users.c.user_id == memberships.c.user_id)
             .where(businesses.c.business_id == business_id, memberships.c.role == OWNER)

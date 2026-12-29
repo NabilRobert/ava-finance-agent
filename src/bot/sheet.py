@@ -21,6 +21,7 @@ from ava_client.sheet import Sheet, SheetConnectionResponse, SheetStateAnswer
 from bot.approval import Tapped, approved_router
 from bot.asset_cards import notice_message
 from bot.cell import sendable
+from bot.commands import TelegramCommand
 from bot.frozen import is_frozen
 from bot.language import language_of
 from bot.people import BotContext
@@ -149,7 +150,7 @@ def sheet_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
     approved = approved_router("approved sheet")
-    approved.message(Command("sheet"))(on_sheet)
+    approved.message(Command(TelegramCommand.SHEET))(on_sheet)
     approved.callback_query(SwitchSheet.filter())(on_switch)
     approved.callback_query(RecheckLink.filter())(on_recheck)
     approved.callback_query(WalkTo.filter())(on_walk)

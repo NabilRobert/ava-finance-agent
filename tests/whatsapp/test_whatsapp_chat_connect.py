@@ -67,6 +67,7 @@ async def test_the_question_is_asked_in_the_language_the_connect_word_was_typed_
     assert question.startswith(EN.connect_ask.split("{")[0])
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_connected_is_said_in_the_accounts_own_language(databases: Databases) -> None:
     user_id, lid = await ready_person(databases.app, language="ja"), new_lid()
     async with talk(databases.app) as chat:

@@ -1,0 +1,112 @@
+# free_stuff: what stays free on Gratis (D147). "+": only beside a plan word.
+yang gratis
+yg gratis
+gratisnya apa
+gratisnya apa aja
+dapat apa di gratis
+dapet apa di gratis
+kalau balik ke paket gratis
+kalo balik ke paket gratis
+klo balik ke paket gratis
+kalau balik ke gratis
+kalo balik ke gratis
+kalau kembali ke gratis
+kalau kembali ke paket gratis
+kalau turun ke gratis
+kalo turun ke gratis
+di paket gratis
++tetap ada
++tetep ada
+fitur yang gratis
+fitur yg gratis
+gratis bisa apa
+gratis bisa apa aja
+gratis dapet apa
+gratis dapat apa
+gratis dapet apa aja
+pake gratis aja
+pakai gratis aja
+gratis aja cukup
+gratis aja bisa
+cuma gratis
+pake yang gratis
+pakai yang gratis
+versi gratis
+yang gratis apa aja
+yang gratis dapet apa
+isi paket gratis
+gratisnya dapet apa
+gratisan dapet apa
+gratisan dapat apa
+gratisan bisa apa
+gratisan bisa apa aja
+gratisan dapet apa aja
+free dapet apa
+free bisa apa
+[recording]
++catat
++nyatat
++mencatat
++nyatet
++catet
++pencatatan
++catat pengeluaran
++catat pemasukan
++catat transaksi
++catat keuangan
++mencatat pengeluaran
++mencatat pemasukan
++nyatat pengeluaran
++nyatet pengeluaran
++input pengeluaran
++input transaksi
++masukin pengeluaran
+mencatat tetap gratis
+catat tetap gratis
+nyatat tetap gratis
+pencatatan tetap gratis
+catat masih gratis
+nyatat masih gratis
+mencatat masih gratis
+[old_receipts]
++struk lama
++struk lama ilang
++struk lama hilang
++struk ilang
++foto struk ilang
++struk lama masih ada
++struk yang lama
++struk yg lama
++struk lamaku
++foto struk lama
++foto lama
++struk sebelumnya
++struk yang dulu
++struk dulu
++struk yang sudah ada
++struk yg udah ada
++struk tersimpan
++struk saya hilang
++struk hilang
++strukku hilang
++foto struk hilang
+[features]
++fitur
++fiturnya
+?fitur gratis
++aset
++fitur aset
++catat aset
++google sheet
++google sheets
++sheet
++gsheet
++spreadsheet
++ekspor
++export
++ekspor data
++export data
++unduh data
++download data
++laporan
++grafik

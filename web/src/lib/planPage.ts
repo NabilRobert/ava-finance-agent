@@ -25,6 +25,7 @@ export type PlanDone = 'proof' | 'activated' | 'cancelled' | null
 const PLAN_REFUSALS = [
   'needs_email',
   'needs_username',
+  'needs_contact_number',
   'already_open',
   'payment_unavailable',
   'no_open_request',
@@ -32,7 +33,7 @@ const PLAN_REFUSALS = [
   'too_many_files',
   'rate_limited',
 ]
-const BEHIND_REFUSALS = ['already_open', 'no_open_request', 'already_approved']
+const BEHIND_REFUSALS = ['already_open', 'no_open_request', 'already_approved', 'needs_contact_number']
 const NOT_FOUND = 404 // Ava's person routes while plans are off for everyone
 
 function reasonOf(error: unknown): string {

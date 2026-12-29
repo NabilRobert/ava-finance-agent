@@ -37,7 +37,6 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.agreement import Language
 from ava.api.code_emails import CodeToSend, code_email
 from ava.api.email import (
     CODE_GONE,
@@ -59,6 +58,7 @@ from ava.deletion.blocked_list import is_blocked_email
 from ava.deletion.owners import owner_exists
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.offered_languages import OfferedOrFallback
 from ava.signin.email_accounts import (
     account_of,
     has_chat,
@@ -93,7 +93,7 @@ class AddEmailCodeBody(BaseModel):
     """An address a signed-in person adds, with the email clause's version they were shown."""
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
-    language: Language = "id"
+    language: OfferedOrFallback = "id"
     style: str = Field(default="", max_length=MAX_THEME_TYPED)  # the email's look (D96)
     accepted_notice_version: int  # the email clause's version the page showed
 

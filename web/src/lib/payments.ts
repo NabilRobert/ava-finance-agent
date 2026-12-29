@@ -33,6 +33,7 @@ export interface Proof {
 // agreement says.
 export interface PaymentItem extends ShownName {
   request: PlanRequest // its code is always null, here and after an action (bugs 170, 176)
+  contact_number: string | null // as +62…, to reach them about this payment (D153); null: none
   channel: PaymentChannel
   plan_now: PlanName | null // null while plans are off
   proofs: Proof[]

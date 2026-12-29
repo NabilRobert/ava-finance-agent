@@ -15,6 +15,7 @@ is parking, though the place is the longer phrase.
 
 English names the thing last, so when every phrase found is English the last one wins:
 "airport sandwich" is food. Otherwise the longest wins, then the first ("sabun mobil").
+A dish, a thing for food or a service then corrects it (kind_words.py).
 """
 
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from importlib.resources.abc import Traversable
 from typing import Final
 
 from ava.parsing.keywords import SPENDING_CATEGORIES
+from ava.parsing.kind_words import category_by_kind
 from ava.parsing.name_matching import fold_name, phrase_in_name
 
 WORD_FOLDERS: Final = ("id", "en", "ja", "brands")
@@ -111,4 +113,6 @@ def starter_category(name: str) -> str | None:
         name, _THING_PHRASES, outside=STARTER_PLACES, last_wins=_ENGLISH_PHRASES
     )
     phrase = things or phrase_in_name(name, STARTER_PLACES)
-    return None if phrase is None else STARTER_PHRASES[phrase]
+    if phrase is None:
+        return None
+    return category_by_kind(name, phrase, STARTER_PHRASES[phrase])

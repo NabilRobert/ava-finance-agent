@@ -29,6 +29,7 @@ function request(channel: Channel | null): ActivityRequest {
     trace_id: null,
     who: '3f2a6c',
     for_business: false,
+    ai_group: null,
     channel,
     steps: [],
     grades: [],
@@ -51,6 +52,7 @@ function activityWith(requests: ActivityRequest[]): Activity {
       grades: [],
       feedback: {},
     },
+    ai_share: { groups: [], drafts: 0, drafts_with_ai: 0, plan_questions: null },
     people: [],
     requests,
   }

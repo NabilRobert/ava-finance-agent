@@ -35,6 +35,10 @@ class Plan:
 PLAN_CURRENCY: Final = "IDR"
 # The lengths a paid plan is sold in, in months. Few, so a payment is easy to check.
 SIGN_UP_MONTHS: Final = (1, 3, 6, 12)
+# Money is returned within this many working days of the operator agreeing (D146, v11).
+MONEY_BACK_WORKING_DAYS: Final = 7
+# A proof is usually checked within this many working days, the first to the last (v11).
+PAYMENT_CHECK_WORKING_DAYS: Final = (1, 2)
 PLANS: Final[dict[PlanName, Plan]] = {
     PlanName.GRATIS: Plan(
         name=PlanName.GRATIS,

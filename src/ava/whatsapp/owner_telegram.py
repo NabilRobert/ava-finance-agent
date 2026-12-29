@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
+from ava.offered_languages import handed_out_language
 from ava.signin.web_sessions import end_sessions, session_cut_off
 
 log = logging.getLogger(__name__)
@@ -54,7 +55,9 @@ async def owner_telegram(
     """The owner's Telegram for a WhatsApp connected at `connected_at`; None without one."""
     row = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language).where(users.c.user_id == user_id)
+            select(users.c.telegram_user_id, handed_out_language()).where(
+                users.c.user_id == user_id
+            )
         )
     ).one_or_none()
     if row is None or row.telegram_user_id is None:

@@ -1,0 +1,7 @@
+# A unit after a number, and how many months one of it is: "3 months".
+month = 1
+months = 1
+mo = 1
+year = 12
+years = 12
+yr = 12

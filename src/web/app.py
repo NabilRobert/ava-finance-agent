@@ -33,6 +33,7 @@ from ava.telemetry import (
     instrument_app,
 )
 from ava_client import AvaClient
+from bot.language import ask_ava_for_languages
 from web.messengers import (
     NO_MESSENGERS,
     Messengers,
@@ -178,6 +179,7 @@ def create_web_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+        await ask_ava_for_languages(web.state.web.ava)  # D154: for /api/me's pickers
         # The web back end is healthy while Ava's API answers it (ava/telemetry.py).
         async with heartbeat(ava_answers(http)):
             yield

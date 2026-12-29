@@ -1,0 +1,9 @@
+# Names of things of their own: see id/names.txt.
+christmas
+new year
+apple pay
+google pay
+google play
+paypal
+netflix
+spotify

@@ -10,7 +10,7 @@ import type { Option } from '@/lib/options'
 import { Download, Flag, LogOut } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { switchLang } from '@/i18n'
+import { offeredLangs, switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { failureMessage } from '@/lib/failure'
@@ -18,7 +18,7 @@ import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
 import { CONNECTED_THROUGH, handle, mainChat, type MainChat } from '@/lib/person'
 import { openReportForm } from '@/lib/reports'
-import { LANG_NAMES, LANGS, applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
+import { LANG_NAMES, applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
 import AssetsAccountSection from '@/components/assets/AssetsAccountSection.vue'
@@ -38,7 +38,7 @@ const emit = defineEmits<{ 'signed-out': [] }>()
 const { t, locale } = useI18n()
 const theme = ref<Theme>(savedTheme())
 const lang = computed<Lang>({ get: () => locale.value, set: switchLang })
-const langs: Option<Lang>[] = LANGS.map((value) => ({ value, label: LANG_NAMES[value] }))
+const langs = computed<Option<Lang>[]>(() => offeredLangs.value.map((value) => ({ value, label: LANG_NAMES[value] })))
 const themes = computed(() =>
   (['device', 'light', 'dark'] as Theme[]).map((value) => ({ value, label: t(`account.themes.${value}`) })),
 )

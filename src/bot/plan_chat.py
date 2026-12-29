@@ -14,11 +14,13 @@ other day.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 import httpx
 
 from ava.parsing.payment_words import read_payment_text
 from ava.parsing.plan_words import is_plan_word, read_bare_code, read_plan_code
+from ava.plans.plan_on import GRACE
 from ava_client import AvaClient, Upload
 from ava_client.payments import (
     MyPlanRequestJson,
@@ -39,6 +41,14 @@ OPEN_STATES = frozenset({"waiting_payment", "proof_sent", "rejected", "approved"
 
 
 @dataclass(frozen=True)
+class SignUpHere:
+    """How to sign up and renew in the chat itself (WhatsApp, D148)."""
+
+    to_sign_up: str
+    to_renew: str
+
+
+@dataclass(frozen=True)
 class PlanChat:
     """One person's chat about their plan."""
 
@@ -46,6 +56,7 @@ class PlanChat:
     user_id: str
     language: Language
     web_word: str  # what brings the web's sign-in link in this chat
+    sign_up_here: SignUpHere | None = None  # None: this chat only points to the web (D140)
 
     @property
     def lines(self) -> PlanLines:
@@ -161,7 +172,7 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     first = "\n".join([_plan_line(chat, plan), *what_is_left(chat.lines, plan)])
     request = mine["request"]
     if request is None or request["state"] not in OPEN_STATES:
-        return [f"{first}\n\n{_way_to_pribadi(chat, plan, mine)}"]
+        return [f"{first}\n\n{way_to_pribadi(chat, plan, mine)}"]
     return [first, *step(chat, request)]
 
 
@@ -172,7 +183,9 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
         "grace": chat.lines.on_grace,
         "gratis": chat.lines.on_gratis,
     }[plan["reason"]]
-    return line.format(day=chat.day(plan["ends_on"]))
+    ends_on = plan["ends_on"]
+    grace_end = None if ends_on is None else (date.fromisoformat(ends_on) + GRACE).isoformat()
+    return line.format(day=chat.day(ends_on), grace_end=chat.day(grace_end))
 
 
 def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
@@ -185,7 +198,7 @@ def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
     ]
 
 
-def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
+def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
     """With no request open: how to sign up or renew."""
     if not mine["can_pay"]:
         return chat.lines.not_open_yet
@@ -193,7 +206,8 @@ def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> 
         return chat.lines.needs_email.format(web=chat.web_word)
     if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
         return chat.lines.needs_username
-    line = chat.lines.to_sign_up if plan["plan"] == "gratis" else chat.lines.to_renew
+    lines = chat.lines if chat.sign_up_here is None else chat.sign_up_here
+    line = lines.to_sign_up if plan["plan"] == "gratis" else lines.to_renew
     return line.format(web=chat.web_word)
 
 

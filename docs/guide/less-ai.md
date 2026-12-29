@@ -1,8 +1,8 @@
-# Less AI: categories from words (D123) and help without search (D124)
+# Less AI: categories from words (D123), help without search (D124) and the AI share (D150)
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-3,650 phrases in Indonesian, English, Japanese and brand names place most names on their
+5,259 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -54,6 +54,21 @@ flowchart LR
      or "for", or a time word ("after", "habis", "setelah"), or after a Japanese の with
      a word after it. So "taksi ke rumah sakit" is
      Transport, and "映画館のポップコーン" and "映画館までのバス" find the thing after の.
+   - A dish or drink beats the groceries in it (`parsing/kind_words.py: category_by_kind`). The longest
+     phrase would make "jus semangka" and "tumis kangkung" Belanja, from the fruit and
+     the vegetable. So when a Belanja name also has a word from
+     `category_words/dish_words.txt` outside the phrase that won (jus, es, tumis, rujak,
+     sayur before; bakar, goreng, peras, balado after), it is Makan. Inside that phrase
+     the word changes nothing: "minyak goreng" stays Belanja, and so do "pisang
+     sesisir" and "telur 1kg".
+   - And the other way: a name whose first word is a thing for food or a seasoning
+     (`category_words/kitchen_words.txt`: bumbu, gelas, sendok, panci, tusuk…) is
+     Belanja when the lists found Makan. Indonesian says the thing first, so "tusuk
+     sate" and "gelas jus" are Belanja, while "nasi kotak" and "nasi bumbu" stay Makan.
+   - A service said first (`category_words/service_words.txt`: jahit, permak, bordir,
+     sablon, reparasi, sol, cuci…) makes a Belanja name Lainnya, where laundry goes:
+     "jahit celana", "sol sepatu". "mesin jahit" and "benang jahit" are listed Belanja
+     phrases, and "cuci motor" stays Transport, since only Belanja names move.
      "犬のおやつ" stays whole, as hiragana follows its の.
 5. "ランチ" is in `category_words/ja/makan.txt`, so the draft is Makan and no model is
    asked. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names skip
@@ -127,6 +142,121 @@ and two more blind sets were tuned on. The last blind set was scored once before
 the 3.4% Japanese wrong was 4 names, fixed afterwards (coffee beans, a park "passport",
 a photo exhibition, ネイル).
 
+### Grown to about 500 a category (D149)
+
+Tagihan, Lainnya, Transport, Hiburan and Kesehatan had 282 to 467 phrases, against more
+than 870 for Belanja and Makan. Each now has about 500 or more (493, 555, 502, 527, 571),
+and Makan and Belanja grew too (925, 960). Most of it is English, which scored lowest; the
+aim is 95% placed in every language with at most 2% wrong. The words were checked by a
+script, not by the sealed sets:
+
+- A word the lists already placed right (a near-copy: "monthly water bill") was left out.
+- Each new phrase, on its own, lands in its own file, and no old phrase moved.
+- Made-up trap names were tried, and the words that took them over were dropped or tied to
+  a phrase. "emi" is also a name ("lunch with emi"), so only "emi payment" is listed.
+  "retribusi" alone would beat "parkir", so only "retribusi sampah" is. Japanese matches
+  inside a word, so "地代" (would catch 生地代, fabric) is out. "ballet flats" and
+  "blu-ray player" went into Belanja so the shows and discs don't claim them.
+- Left out as doubtful: gym, spa, massage, the vet, lottery tickets, helmets, e-wallet
+  top-ups, school "les", and daycare (Lainnya in English; nursery fees are split today).
+
+- A three-letter word takes no plural ("toy" doesn't find "toys"), so both are listed.
+- English Belanja gained everyday things by kind (skin care, bathroom, storage, kitchen,
+  bedding, cleaning, the home), not by one test set's misses. Some fixed names the lists
+  placed wrongly: "laundry basket" (was Lainnya), "cling film" (was Hiburan, from "film").
+  "lunch box" stays Makan, a boxed meal; "iron" and "wok" are left out, having other meanings.
+- A word file may hold 600 lines: it is data, not code, so the 300-line limit for code
+  doesn't apply (`MAX_LINES_PER_FILE` in `tests/ava/parsing/test_starter_words.py`).
+- A car's yearly tax and registration are Tagihan in every language ("stnk", "car
+  registration", "自動車税"); its inspection ("smog check", "車検") and its number plates are
+  Transport.
+
+A made-up English set written after the words and scored once placed 92.5% with 1.2%
+wrong (160 names); tuned sets say less. The bug hunter scores the lists on fresh sealed
+sets, and that score decides.
+
+### Indonesian first (29 December)
+
+Most people using Yosan write Indonesian, so its lists are now the largest in every
+category: 1,934 phrases (1,946 after the fixes below), from 1,233 (Belanja 431, Makan 364, Hiburan 244, Transport 239,
+Kesehatan 228, Lainnya 216, Tagihan 212). A test keeps each Indonesian file bigger than the
+English and Japanese ones. What was added is what people type for an entry: shortenings
+("bensin mtr", "mkn siang", "pulsa ortu"), street and regional food (seblak, cilok, gudeg,
+pempek, kerak telor), Javanese and Sundanese words (madang, sego, liwetan), local apps,
+telcos, paylater and finance companies, bills (PDAM, IPL, iuran RW, SKS), and religious
+and family giving (zakat, kondangan, buwuh, fidyah).
+
+The same script checked them as in D149: no near-copies, each phrase lands in its own file
+and no old phrase moved. Some fix names that were wrong before ("kerak telor" and "tahu
+gimbal" were Belanja, from "telor" and "tahu"; "cek gula" was Belanja; "sim c" was
+Tagihan). Left out: words with two likely homes (mie instan, frozen food, kotak makan,
+durian, kepiting, terminal, arisan outside Lainnya, a bare "ulang tahun", which took
+"kue ulang tahun" from Makan) and D149's doubtful ones (massage, les, helmets, e-money).
+
+A fresh made-up set of 160 Indonesian names, written after the words: 98.8% placed (95.0%
+before), 1.9% wrong, the same three names as before ("mie instan sekardus", "bpjs ke
+puskesmas", "tip ojol"). It was scored before and after removing "ulang tahun", which it
+caught, so it is no longer unseen.
+
+A second fresh set, of 143 names, found the flaw the dish rule fixes: 19 dishes and drinks
+had become Belanja from an ingredient word, where the model used to get them. With the
+rule, all 19 are Makan. Hiburan's places to visit now carry "@" (Bromo, Dieng,
+Borobudur, Ragunan, Curug and 25 more), so "ongkos ke bromo" is Transport; "banten" is gone from
+Lainnya, since the province is far more common than the offering. A third fresh set of 118
+names, heavy on dishes, drinks and trips: 98.3% placed, 0.8% wrong (7 wrong before the
+rule). The one left is "roti tawar", listed as Makan before this work.
+
+## How much is answered without the AI (D150)
+
+"Yosan at work" (Proses Yosan) shows the share of the window's questions answered without a
+model, how the rest were answered, and how many entries needed the model for their category.
+It follows the page's window, person and channel. Admin only, counts only: a question's text
+still shows only where it did before (the admin's own, terms v3 or later).
+
+```mermaid
+flowchart LR
+  A[Question stored] --> B[Group from route, cache and steps]
+  B --> C[Counts for the window]
+  C --> D[Card and tags]
+```
+
+1. Each question's route is stored in `request_routes` (since migration 0070).
+2. `src/ava/activity/ai_groups.py: group_of` puts it in one group. The route says where it
+   was headed (`ROUTE_GROUPS`, which covers every `Route`); a cached answer goes to "cache",
+   and a question on a model route that never reached a `generate` step (cap, day's limit)
+   to "refused". A fixed line also records a `generate` step, but no model runs for it, so
+   the step only counts on a model route.
+3. `src/ava/activity/ai_share.py: ai_share` counts the groups, and the drafts with a
+   `categorise` step (that step is recorded only when the model was asked,
+   `entries/categories.py`). `used_the_ai` is the same rule as SQL, for the "AI only" filter.
+4. `GET /v1/admin/activity` returns them as `ai_share`; each listed question has `ai_group`
+   (`activity/overview.py: _response_of`). The web passes `only_ai` through
+   (`src/web/routes/business.py`).
+5. `web/src/components/admin/AiShareCard.vue` shows the figures; `lib/aiShare.ts` does the
+   sums. `AiTag.vue` labels each row on Proses Yosan and the Logs page; `FilterToggle.vue` is
+   the "AI only" switch beside "Problems only".
+6. Under them, the plan questions' own line (`PlanQuestionsLine.vue`, sums in
+   `lib/planQuestions.ts`): how plan messages were answered at once, picked from the menu
+   or sent to the AI, then each topic. Ava reads D147's `plan_question_counts`
+   (`src/ava/activity/plan_question_share.py: plan_questions`, called by the route, since
+   `admin_filters.py` already imports `ai_share` through `overview.py`). Those counts are
+   whole days on the admin's clock with no person, request or chat, so the line starts at
+   the window's first day, stays apart from the share (whose window starts at an hour), and
+   is left out (`null`) when a person or a channel is picked. Topics show as Ava names them
+   (`how_to_pay`), since they grow with the word files; "menu" (the menu shown) is a sum of
+   its own, and "unread" (a plan word the reader couldn't read) has words of its own.
+
+What counts:
+- **Used the AI:** a model wrote or tried to write the answer: the agent, and the holdings
+  answers, whose sentence the rows agent writes. A failed model call still counts.
+- **Refused:** a fixed refusal, or a question a limit turned away before any answer (the
+  day's limit, the cap, the plan, the line). Its route is stored with the refusal
+  (`request/recorded.py: refused`), and `group_of` counts it as refused on every route but
+  small talk, so a plain money question turned away is never "answered by code" (bug 196).
+- **Left out of the share:** small talk, and questions with no stored route ("unknown").
+  A window with no counted question shows "—", never 0% or 100%.
+- **Not counted at all:** the AI judge that grades a sample; its cost is in "Spent today".
+
 ## Help without the model (D124)
 
 "How do I delete my data?" used to go to the model, which called the help tool, which
@@ -182,6 +312,8 @@ help.jsonl's 48 how-to questions answered fixed.
 
 ## Where to change things
 
+- **Which group a new route belongs to (D150):** `ROUTE_GROUPS` in
+  `src/ava/activity/ai_groups.py`; `test_every_route_belongs_to_one_group` fails until it has one.
 - **Add a word:** the file of its language and category in
   `src/ava/parsing/category_words/` (see that folder's `__init__.py`).
 - **Add a place word:** `PLACE_WORDS` in `src/ava/parsing/name_matching.py`.
@@ -208,3 +340,6 @@ help.jsonl's 48 how-to questions answered fixed.
 | Leftover word | A word in a how-to question that isn't the topic's thing or action, a how-to word or filler; any one sends the question to the model | `help_routing.py: _has_word_left`, `help_phrases.py: FILLER` |
 | Fixed help answer | The line for a help route, by context, channel and language | `src/ava/ask/help_answers.py`, `help_answers.toml` |
 | Whole help page | What the model's help tool returns since D124, instead of searched sections | `src/ava/ask/help_pages.py: help_page` |
+| AI group | How a question was answered: by the AI, a plain money question, a fixed answer, small talk, refused, the cache, or unknown | `src/ava/activity/ai_groups.py: AiGroup` |
+| Share without AI | Questions not answered by a model, out of all but small talk and unknown | `ai_share.py: ai_share`, `web/src/lib/aiShare.ts: shareSums` |
+| Plan questions' line | How plan messages were answered per topic, over whole days, with no person or chat | `src/ava/activity/plan_question_share.py`, `web/src/lib/planQuestions.ts` |

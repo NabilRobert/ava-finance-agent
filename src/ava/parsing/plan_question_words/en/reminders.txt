@@ -1,0 +1,37 @@
+# reminders: the plan reminders (D147). "+": only beside a plan word.
+?reminder
++reminders
++notification
++notifications
++remind
+[when]
+when do reminders come
+when will i be reminded
+when do i get reminders
+when do i get a reminder
+will i get a reminder
+will i be reminded
+remind me before
+turn on reminders
+any reminders
+remind me
+will you remind me
+[off]
+turn off reminders
+turn off notifications
+stop reminders
+stop the reminders
+stop reminding me
+disable reminders
+no more reminders
+mute reminders
++mute
+unsubscribe from reminders
+[after_paying]
+still getting reminders
+still get reminders
+reminder after paying
+got a reminder
+reminded but i paid
+why a reminder
+why am i getting reminders

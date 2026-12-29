@@ -11,11 +11,12 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI
 from pydantic import SecretStr
-from sqlalchemy import select, update
+from sqlalchemy import delete, insert, select, update
 
 from ava.api.shared import AvaState
 from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
+from ava.content.contact_tables import contact_numbers
 from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
@@ -33,6 +34,7 @@ from .plans import JAKARTA, person_who_joined
 FAKE_NUMBER = "0012003400"  # made up; starts with zeros, which must stay
 FAKE_NAME = "Contoh Pemilik Rekening"
 FAKE_PROVIDER = "Bank Contoh"
+FAKE_CONTACT = "+6281200000001"  # made up
 FAKE_ACCOUNT = BankAccount(SecretStr(FAKE_NUMBER), SecretStr(FAKE_NAME), SecretStr(FAKE_PROVIDER))
 STARTS_ON = date(2026, 12, 1)  # plans have started for every test that needs them on
 PLANS_ON = PaymentsSetup(STARTS_ON, FAKE_ACCOUNT)
@@ -69,8 +71,8 @@ async def paying_ava(
 async def add_payer(
     databases: Databases, *, joined: datetime | None = None, zone: str = JAKARTA
 ) -> Payer:
-    """Someone with an email and a made-up Yosan username (D144), both of which a sign-up
-    needs; they joined after plans started unless told."""
+    """Someone with an email, a made-up Yosan username (D144) and contact number (D153), all
+    of which a sign-up needs; they joined after plans started unless told."""
     user_id = await person_who_joined(databases, joined or datetime(2026, 12, 2, tzinfo=UTC), zone)
     async with databases.owner.begin() as connection:
         address = f"{user_id.hex}@example.test"
@@ -80,7 +82,22 @@ async def add_payer(
             )
         )
     await add_yosan_username(databases, user_id, f"p{user_id.hex[:12]}")
+    await set_contact_number(databases, user_id, FAKE_CONTACT)
     return Payer(user_id)
+
+
+async def set_contact_number(databases: Databases, user_id: uuid.UUID, number: str | None) -> None:
+    """None takes it away, as for someone who paid before it was asked."""
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            delete(contact_numbers).where(contact_numbers.c.user_id == user_id)
+        )
+        if number is not None:
+            await connection.execute(
+                insert(contact_numbers).values(
+                    user_id=user_id, number=number, saved_at=datetime.now(UTC)
+                )
+            )
 
 
 async def add_telegram(databases: Databases, user_id: uuid.UUID, name: str, version: int) -> None:

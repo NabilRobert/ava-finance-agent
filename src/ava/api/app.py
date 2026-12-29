@@ -39,6 +39,7 @@ from ava.api.chat import kept_answer, recall_for
 from ava.api.chat import router as chat_router
 from ava.api.chat_connect import router as chat_connect_router
 from ava.api.code_reports import router as code_reports_router
+from ava.api.contact_number import router as contact_number_router
 from ava.api.currency import router as currency_router
 from ava.api.deletions import router as deletions_router
 from ava.api.email import router as email_router
@@ -53,6 +54,7 @@ from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
 from ava.api.holding_kinds import router as holding_kinds_router
 from ava.api.holdings import router as holdings_router
+from ava.api.languages import router as languages_router
 from ava.api.own_payments import router as own_payments_router
 from ava.api.payments import router as payments_router
 from ava.api.payments_admin import router as payments_admin_router
@@ -62,6 +64,7 @@ from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
 from ava.api.people_telegram import router as people_telegram_router
 from ava.api.plan import router as plan_router
+from ava.api.plan_question_counts import router as plan_question_counts_router
 from ava.api.plan_reminders import router as plan_reminders_router
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
@@ -101,6 +104,7 @@ from ava.database.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.limits.upload_limit import refuse_oversized_uploads
+from ava.offered_languages import switch_japanese
 from ava.payments.setup import payments_setup
 from ava.plans.reminder_loop import reminders_running
 from ava.request.channel import note_channel
@@ -162,6 +166,7 @@ async def ask_question(
 
 ROUTERS = (
     router,
+    languages_router,
     deletions_router,
     people_telegram_router,
     entries_router,
@@ -173,7 +178,9 @@ ROUTERS = (
     people_router,
     plan_router,
     plan_reminders_router,
+    plan_question_counts_router,
     usernames_router,
+    contact_number_router,
     username_notices_router,
     people_list_router,
     admin_router,
@@ -223,6 +230,7 @@ def create_app(
     ask_services: AskServices | None = None,
 ) -> FastAPI:
     """The app. Tests pass their own engine and model; otherwise both come from settings."""
+    switch_japanese(settings.japanese_on)  # D154: only Ava reads the setting
     keys = AttachKeys(
         settings.require(settings.caller_key, "AVA_CALLER_KEY"), settings.master_key_bytes()
     )

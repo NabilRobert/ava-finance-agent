@@ -137,7 +137,7 @@ export default {
       daily_limit:
         'untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; catatanmu tetap tersimpan.',
       question_limit:
-        'pertanyaanmu sudah habis untuk sekarang, bisa lagi mulai {day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap dijawab.',
+        'pertanyaanmu sudah habis untuk sekarang, bisa lagi mulai {day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap dijawab. Lihat paketmu dan pilihan paket lainnya di halaman Paket.',
       rate_limited: 'banyak sekali sekaligus. Tunggu beberapa menit, lalu coba lagi.',
       overloaded: 'sedang sibuk. Coba lagi sebentar lagi.',
       awaiting_approval: 'kamu belum diverifikasi.',

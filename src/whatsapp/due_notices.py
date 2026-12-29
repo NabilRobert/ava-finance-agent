@@ -32,6 +32,7 @@ from whatsapp.asset_lines import WHATSAPP_ASSET_LINES
 from whatsapp.context import ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
 from whatsapp.not_me_questions import NotMeKind
+from whatsapp.plan_sign_up_lines import sign_up_here
 from whatsapp.sheet_lines import SHEET_LINES
 from whatsapp.words import Word
 
@@ -114,8 +115,8 @@ def _ending(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
     reminder = due["plan_reminder"]
     if reminder is None:
         return []
-    kind, ends_on, gratis_on = reminder["kind"], reminder["ends_on"], reminder["gratis_on"]
-    return [ending_text(kind, ends_on, gratis_on, voice.language, voice.word(Word.WEB))]
+    here = sign_up_here(voice.language)
+    return [ending_text(reminder, voice.language, voice.word(Word.WEB), here)]
 
 
 def _announcements(due: WhatsAppNoticesJson) -> list[str]:

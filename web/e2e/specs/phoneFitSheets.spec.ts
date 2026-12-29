@@ -67,6 +67,7 @@ async function standInForPayment(page: Page): Promise<void> {
     yosan_username: null,
     display_name: LONG.name,
     telegram_username: 'contoh_nama_yang_panjang_sekali',
+    contact_number: '+447700900123', // made up: the UK keeps these for stories
     channel: 'telegram',
     plan_now: 'pribadi',
     proofs: [],

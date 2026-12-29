@@ -40,7 +40,7 @@ PROVEN_AT = int(time.time())
 
 
 async def _accept(
-    client: httpx.AsyncClient, style: str | None = "dun", language: str = "ja"
+    client: httpx.AsyncClient, style: str | None = "dun", language: str = "id"
 ) -> httpx.Response:
     body: dict[str, str | int] = {
         "email": NEWCOMER,
@@ -76,7 +76,7 @@ async def test_opening_an_account_sends_one_welcome_in_the_pages_look(
     ava: httpx.AsyncClient, sender: FakeEmailSender
 ) -> None:
     assert (await _accept(ava)).status_code == 200
-    assert sender.welcomed == [WelcomeEmail(NEWCOMER, "ja", SheetTheme.DUN, is_whatsapp_on=False)]
+    assert sender.welcomed == [WelcomeEmail(NEWCOMER, "id", SheetTheme.DUN, is_whatsapp_on=False)]
 
 
 async def test_a_retried_accept_sends_no_second_welcome(

@@ -1,0 +1,53 @@
+# Which plan they have and until when.
+which plan
+what plan
+until when
+valid until
+expires
+expiry
+days left
+plan status
+!expire
+!status
+expired
+how many days left
+am i on
+still active
+my plan status
+which plan am i on
+what is my current plan
+what's my current plan
+when does my plan end
+when will my plan end
+when does it end
+when does it expire
+end date
+my end date
+time left
++active
+plan details
+[history]
+payment history
+my payments
+past payments
+previous payments
+all my payments
+billing history
+payment records
+what have i paid
++history
++payments
+[end_date]
++wrong date
++wrong end date
++end date is wrong
++date is wrong
++the date is wrong
++date looks wrong
++wrong expiry
++missing days
++days missing
++ends too early
++ended too early
++ends early
++fewer days

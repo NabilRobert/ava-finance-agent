@@ -1,21 +1,23 @@
 <script setup lang="ts">
 // Paket (D135): the person's plan and what it has used, their request for Pribadi one step at
 // a time, Gratis beside Pribadi with Pribadi's lengths and Daftar (or Perpanjang) right under
-// them, the refund line, and their own payments (Riwayat pembayaran), read again with the
+// them, the number the operator may reach them on (D153), the refund line, and their own payments (Riwayat pembayaran), read again with the
 // rest. It is in the menu only while plans are on (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
 // comes from Ava (lib/planPage.ts), and each action reads it again.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
+import { formatMoney } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
 import { useOwnPayments } from '@/lib/ownPayments'
-import { RETURN_WORKING_DAYS, planStep } from '@/lib/plan'
+import { lengthText, planStep, showsContactNumber } from '@/lib/plan'
 import { usePlanPage } from '@/lib/planPage'
 import type { Lang } from '@/lib/preferences'
 import { usePhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
 import { readWhatsApp } from '@/lib/whatsapp'
+import ContactNumberCard from '@/components/plan/ContactNumberCard.vue'
 import PaymentHistory from '@/components/plan/PaymentHistory.vue'
 import PlanCompare from '@/components/plan/PlanCompare.vue'
 import PlanRequestStep from '@/components/plan/PlanRequestStep.vue'
@@ -54,6 +56,29 @@ const doneText = computed(() => {
   return ''
 })
 
+// Daftar without a contact number asks for one first (D153), where Daftar was. PlanSignUp stays
+// mounted behind it, so the way back finds the same length picked.
+const waitingMonths = ref<number | null>(null) // the length pressed; null: no sign-up waits
+const waitingFor = computed(() => {
+  const choice = view.value?.choices.find((offered) => offered.months === waitingMonths.value)
+  if (!choice) return ''
+  const amount = formatMoney(choice.amount_minor, choice.currency)
+  return t('plan.contactNumber.waitingFor', { length: lengthText(choice.months), amount })
+})
+
+function signUp(months: number): void {
+  if (view.value?.contact_number === null) waitingMonths.value = months
+  else void page.signUp(months)
+}
+
+// The number is saved: on with the length they had pressed. A sign-up that fails says why
+// beside Daftar, and the page reads Ava again, so it knows the number is there.
+async function goOn(): Promise<void> {
+  const months = waitingMonths.value
+  waitingMonths.value = null
+  if (months !== null && !(await page.signUp(months))) await page.load()
+}
+
 // Each action reads Ava again (a new view), and the history with it: a proof sent shows there.
 watch(view, () => void history.load())
 
@@ -86,6 +111,7 @@ onMounted(async () => {
         :request="view.request"
         :pay-to="view.pay_to"
         :today="summary"
+        :check-days="summary.payment_check_working_days"
         :busy="isBusy"
         :problems="problems"
         :can-retry-proof="unsentProof !== null"
@@ -99,21 +125,39 @@ onMounted(async () => {
         @email-saved="page.load"
         @username-saved="page.load"
       />
+      <ContactNumberCard
+        v-if="waitingMonths === null && showsContactNumber(view, step, summary)"
+        :number="view.contact_number"
+        :suggestion="view.suggested_number"
+        :can-remove="view.can_remove_number"
+        :waiting-for="null"
+        @changed="page.load"
+      />
     </div>
     <div class="flex flex-col gap-[18px] md:gap-7">
       <PlanCompare :plans="summary.plans" :current="summary.plan">
         <template #offer>
+          <ContactNumberCard
+            v-if="step === 'choose' && waitingMonths !== null"
+            :number="null"
+            :suggestion="view.suggested_number"
+            :can-remove="false"
+            :waiting-for="waitingFor"
+            @changed="goOn"
+            @back="waitingMonths = null"
+          />
           <PlanSignUp
             v-if="step === 'choose' && view.choices.length"
+            v-show="waitingMonths === null"
             :choices="view.choices"
             :today="summary"
             :busy="isBusy"
             :problem="page.problemFor('sign-up')"
-            @sign-up="page.signUp"
+            @sign-up="signUp"
           />
         </template>
       </PlanCompare>
-      <NoteBox kind="info" :text="$t('plan.refund', { days: RETURN_WORKING_DAYS })" />
+      <NoteBox kind="info" :text="$t('plan.refund', { days: summary.money_back_working_days })" />
     </div>
     <PaymentHistory
       class="xl:col-span-2"

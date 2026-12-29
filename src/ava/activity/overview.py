@@ -16,6 +16,8 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, Table, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.activity.ai_groups import question_group
+from ava.activity.ai_share import routes_of, used_the_ai
 from ava.activity.category import CATEGORY_SCAN, category_of, everyone_shown
 from ava.activity.details import (
     RequestRow,
@@ -35,7 +37,7 @@ from ava.api.activity_models import (
     ThreadDetailsResponse,
 )
 from ava.metadata.tables import grades, request_channels, requests, steps
-from ava.metadata.vocabulary import ChatChannel
+from ava.metadata.vocabulary import ChatChannel, Route
 
 TAG_LENGTH = 6  # "3f2a6c": tells requests apart without naming anyone
 
@@ -52,6 +54,7 @@ class ActivityQuery:
     until: datetime | None = None  # started before this only; None: up to now
     before: RunCursor | None = None  # older than this request only; None: from the newest
     channel: ChatChannel | None = None  # one channel's requests only; None: every channel
+    only_ai: bool = False  # questions a model wrote or tried to write (D150)
 
     @property
     def is_by_category(self) -> bool:
@@ -108,6 +111,8 @@ async def _request_rows(
         conditions.append(request_channels.c.channel == query.channel)
     if query.only_problems:
         conditions.append(_problem())
+    if query.only_ai:
+        conditions.append(used_the_ai())
     statement = (
         listed_requests()
         .where(*conditions)
@@ -237,7 +242,11 @@ def _response_of(
     found: Found,
     step_rows: dict[uuid.UUID, list[StepResponse]],
     grade_rows: dict[uuid.UUID, list[GradeResponse]],
+    routes: dict[uuid.UUID, Route],
 ) -> RequestActivityResponse:
+    request_steps = step_rows.get(row.request_id, [])
+    step_kinds = [step.step_kind for step in request_steps]
+    route = routes.get(row.request_id)
     return RequestActivityResponse(
         request_id=row.request_id,
         kind=row.kind,
@@ -252,9 +261,10 @@ def _response_of(
         # Name and id, and the details, only where they may show (activity/details.py).
         person=found.people.get(row.user_id) if row.user_id else None,
         for_business=row.business_id is not None,
-        steps=step_rows.get(row.request_id, []),
+        steps=request_steps,
         grades=grade_rows.get(row.request_id, []),
         details=found.details.get(row.request_id),
+        ai_group=question_group(row.kind, route, row.cache_hit, row.status, step_kinds),
     )
 
 
@@ -269,8 +279,9 @@ async def page_of(
     request_ids = [row.request_id for row in rows]
     step_rows = await _children(connection, steps, StepResponse, request_ids)
     grade_rows = await _children(connection, grades, GradeResponse, request_ids)
+    routes = await routes_of(connection, request_ids)
     return ActivityHistoryResponse(
-        requests=[_response_of(row, found, step_rows, grade_rows) for row in rows],
+        requests=[_response_of(row, found, step_rows, grade_rows, routes) for row in rows],
         next_cursor=found.next_cursor,
     )
 

@@ -133,6 +133,37 @@ const activity: typeof activityId = {
       emptyProblems: 'この期間に問題はありませんでした。',
       loadFailed: 'ログを読み込めませんでした。',
     },
+    // How many questions needed the AI, and which (D150): AiShareCard, AiTag, the filter.
+    ai: {
+      title: '質問への答え方',
+      withoutAi: 'AIなしの回答',
+      usedNote: '{questions} 件中 {ai} 件がAIを使用',
+      entriesWithoutAi: 'AIなしの記録',
+      entriesNote: '{drafts} 件中 {withAi} 件がカテゴリにAIを使用',
+      note: 'キャッシュからの回答はAIなしとして数えます。AIの採点は数えません（費用は「今日の費用」に入っています）。雑談と、ルートを保存する前の質問は割合に入れません。',
+      notCounted: '対象外',
+      onlyAi: 'AIのみ',
+      tagAi: 'AI',
+      tagWithout: 'AIなし・{group}',
+      groups: {
+        ai: 'AI',
+        plain: 'お金の簡単な質問',
+        fixed: '決まった答え',
+        small_talk: '雑談',
+        refused: '断った質問',
+        cache: 'キャッシュから',
+        unknown: '不明',
+      },
+      plans: {
+        title: '{day}からのプランの質問',
+        sums: 'すぐに回答 {answered} · メニューから選択 {picked} · AIへ {toModel}',
+        menuShown: 'メニュー表示 {count}回',
+        topicCounts: 'すぐに {answered} · 選択 {picked} · AIへ {toModel}',
+        unread: '読み取れず',
+        none: 'この期間のプランの質問はありません。',
+        note: '日単位で、全員・全チャットの合計です。人やチャットの情報は残らないため、どちらかを選ぶと表示されません。',
+      },
+    },
   },
 }
 

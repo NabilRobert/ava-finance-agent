@@ -59,6 +59,8 @@ export function summaryWith(plan: PlanToday): PlanSummary {
     receipts: { used: 4, left: 6, back_on: '2027-02-01' },
     plans: CATALOGUE,
     reminder: null,
+    money_back_working_days: 7,
+    payment_check_working_days: { fewest: 1, most: 2 },
   }
 }
 
@@ -88,6 +90,9 @@ export function viewWith(request: PlanRequest | null, changes: Partial<PlanReque
     request,
     has_email: true,
     has_username: true,
+    contact_number: '+6281200000001', // made up
+    suggested_number: null,
+    can_remove_number: request === null,
     can_pay: true,
     pay_to: isUnpaid ? FAKE_PAY_TO : null,
     choices: CHOICES,

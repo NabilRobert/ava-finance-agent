@@ -119,6 +119,14 @@ describe('the Paket page', () => {
     expect(page.find('[data-test=pay-to]').exists()).toBe(false)
   })
 
+  it('words the check time from Ava, in the pay steps and once a proof is sent', async () => {
+    const slower = { ...GRATIS, payment_check_working_days: { fewest: 3, most: 5 } }
+    const waiting = await pageWith(slower, viewWith(requestIn('waiting_payment')))
+    expect(waiting.text()).toContain('within 3-5 working days')
+    const sent = await pageWith(slower, viewWith(requestIn('proof_sent')))
+    expect(sent.text()).toContain('within 3-5 working days')
+  })
+
   it('stops offering proofs once the try has all it can take', async () => {
     const page = await pageWith(GRATIS, viewWith(requestIn('proof_sent', { proofs_left: 0 })))
     expect(page.find('[data-test=proof-upload]').exists()).toBe(false)
@@ -248,6 +256,22 @@ describe('the Paket page off its happy path', () => {
     expect(page.find('[data-test=proof-upload]').exists()).toBe(false)
     expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
     expect(page.find('[data-test=plan-cancel]').exists()).toBe(true)
+  })
+
+  it('lets a frozen person change or remove the number they gave (D153)', async () => {
+    session.me = { ...ME, is_frozen: true }
+    const page = await pageWith(GRATIS, viewWith(null))
+    expect(page.find('[data-test=contact-number-remove]').exists()).toBe(true)
+    await page.get('[data-test=contact-number-change]').trigger('click')
+    expect(page.find('[data-test=contact-number-input]').exists()).toBe(true)
+  })
+
+  it('asks a frozen person without a number for none, even beside an open request', async () => {
+    session.me = { ...ME, is_frozen: true }
+    const without = { contact_number: null, can_remove_number: false }
+    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment'), without))
+    expect(page.find('[data-test=contact-number]').exists()).toBe(false)
+    expect(page.find('[data-test=contact-number-input]').exists()).toBe(false)
   })
 
   it('goes home when Ava says plans are off', async () => {

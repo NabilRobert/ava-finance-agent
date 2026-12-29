@@ -1,0 +1,20 @@
+# Money words first (bug 207): spending and what is left of it. A message with one is a plan
+# question only beside a word that can only mean the plan: a plan word (plan.txt), one of
+# Yosan's things (things.txt) or an own word (own_words.txt). "abis berapa bulan ini",
+# "sisa brp hari ini" and "udah abis brp" are about money; "paketku udah abis" is not.
+habis
+abis
+abisin
+ngabisin
+menghabiskan
+dihabiskan
+kehabisan
+sisa
+keluar
+pengeluaran
+kepake
+kepakai
+terpakai
+total
+boros
+kebuang

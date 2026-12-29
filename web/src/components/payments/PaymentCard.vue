@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// One plan request in the admin's Pembayaran (D136): who, by which chat, the plan, months and
+// One plan request in the admin's Pembayaran (D136): who, by which chat, how to
+// reach them (D153), the plan, months and
 // amount, its state and dates, the reason, the proofs, then the actions its state
 // allows. An active request's badge says where its paid days stand (Aktif, Mulai {date},
 // Berakhir), so Semua's list reads at a glance. The proofs are ProofLinks, shared with the
@@ -12,6 +13,7 @@ import { formatMoney } from '@/lib/money'
 import { adminProofsBase, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
 import { lengthText, planTitle, type RequestState } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
+import PayerContact from './PayerContact.vue'
 import PaymentActions from './PaymentActions.vue'
 import ProofLinks from './ProofLinks.vue'
 
@@ -72,6 +74,7 @@ const details = computed<string[]>(() => {
       <span class="flex min-w-0 flex-col">
         <span class="font-semibold break-words" data-test="payment-who">{{ shownNameLine(item) }}</span>
         <span class="text-[13px] text-muted">{{ $t(`payments.channels.${item.channel}`) }}</span>
+        <PayerContact class="mt-1.5" :number="item.contact_number" />
       </span>
       <span class="chip h-auto py-1 text-[13px]" :class="badge.colours" data-test="payment-badge">{{
         badge.text

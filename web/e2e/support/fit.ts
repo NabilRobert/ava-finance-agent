@@ -136,7 +136,12 @@ export async function readFoot(page: Page): Promise<Foot> {
 }
 
 const openRequests = new WeakMap<Page, Set<Request>>()
+const startedRequests = new WeakMap<Page, { count: number }>()
 const QUIET_MS = 300 // no request for this long: the page has what it asked for
+// Then nothing moving and no request for this long. A busy runner can act on an answer
+// 400ms after it came, and its block's entrance only then starts (bug 193).
+const HOLD_MS = 500
+const SETTLE_TIMEOUT_MS = 20_000
 const POLL_MS = 50 // how often settle looks again
 const REQUESTS_TIMEOUT_MS = 10_000
 const ANIMATIONS_TIMEOUT_MS = 5_000
@@ -145,8 +150,13 @@ const ANIMATIONS_TIMEOUT_MS = 5_000
  * so the browser's own "network idle" was reached at the first load and says nothing later. */
 export function watchRequests(page: Page): void {
   const open = new Set<Request>()
+  const started = { count: 0 }
   openRequests.set(page, open)
-  page.on('request', (request) => open.add(request))
+  startedRequests.set(page, started)
+  page.on('request', (request) => {
+    open.add(request)
+    started.count += 1
+  })
   page.on('requestfinished', (request) => open.delete(request))
   page.on('requestfailed', (request) => open.delete(request))
 }
@@ -187,15 +197,47 @@ function runningAnimations(): string[] {
     })
 }
 
-/** Waits until the page has its answers and its animations have finished (the page's
- * arrival, a sheet's rise). Endless ones (the patterns' drift, a pulsing dot) are left out.
- * Fails, saying what it waited on, when either never ends. */
-export async function settle(page: Page): Promise<void> {
-  await untilQuiet(page)
+// In the page: whether nothing finite moves for `holdMs`, looked at on every frame.
+function holdsStill(holdMs: number): Promise<boolean> {
+  const isMoving = (): boolean =>
+    document
+      .getAnimations()
+      .some(
+        (animation) =>
+          animation.effect?.getComputedTiming().iterations !== Infinity && animation.playState === 'running',
+      )
+  const end = performance.now() + holdMs
+  return new Promise((done) => {
+    const look = (): void => {
+      if (isMoving()) done(false)
+      else if (performance.now() >= end) done(true)
+      else requestAnimationFrame(look)
+    }
+    look()
+  })
+}
+
+async function untilStill(page: Page): Promise<void> {
   try {
     await page.waitForFunction(isStill, null, { timeout: ANIMATIONS_TIMEOUT_MS })
   } catch {
     const still = await page.evaluate(runningAnimations)
     throw new Error(`settle: animations still running after ${ANIMATIONS_TIMEOUT_MS}ms: ${still.join(' | ')}`)
+  }
+}
+
+/** Waits until the page has its answers and its animations have finished (the page's
+ * arrival, a sheet's rise), and stays so for HOLD_MS, so a block drawn late from an answer
+ * is waited for too. Endless ones (the patterns' drift, a pulsing dot) are left out. Fails,
+ * saying what it waited on, when either never ends. */
+export async function settle(page: Page): Promise<void> {
+  const started = startedRequests.get(page) ?? { count: 0 }
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS
+  for (;;) {
+    await untilQuiet(page)
+    await untilStill(page)
+    const before = started.count
+    if ((await page.evaluate(holdsStill, HOLD_MS)) && started.count === before) return
+    if (Date.now() > deadline) throw new Error(`settle: the page kept changing for ${SETTLE_TIMEOUT_MS}ms`)
   }
 }

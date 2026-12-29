@@ -1,0 +1,30 @@
+# A "no": it turns an action away ("gak mau upgrade", "jangan perpanjang"), never into the
+# act. Beside a question it changes nothing ("udah masuk belum?").
+gak
+nggak
+ga
+gk
+tidak
+tdk
+belum
+blm
+jangan
+jgn
+enggak
+engga
+ngga
+nda
+ndak
+tak
+gamau
+gakmau
+gausah
+gajadi
+gk jadi
+gbs
+gabisa
+ogah
+males
+malas
+belom
+bukan

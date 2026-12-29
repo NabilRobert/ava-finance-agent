@@ -6,9 +6,9 @@ purpose: reading is "read", and a change is "record" unless it corrects or delet
 person already has. Routes behind admit() always record (request/gates.py).
 
 The routes come from Ava's own routers (api/app.py: ROUTERS), so paths built from
-constants read as served. The uses come from the code: a literal at the guard, a local name
-set to a literal (or to one of two, for an on/off switch), or a helper's `use` parameter,
-which every caller passes by keyword.
+constants read as served. The uses come from the code: the guard's third argument, given by
+position, as a literal or a local name set to one (or to one of two, for a route with two
+uses), or a helper's `use` parameter, which every caller passes by keyword.
 """
 
 import ast
@@ -30,7 +30,7 @@ type ServedMap = dict[tuple[str, str], list[Route]]
 # The person's rights while frozen: changing or deleting what they have, their settings,
 # a report to the operator, and unlinking a chat. Everything else that changes is refused.
 # The assets switch is a correction both ways: on records nothing and sends nothing out,
-# and it can cancel a pending holdings deletion. The sheet's "on" is a SWITCHES "record"
+# and it can cancel a pending holdings deletion. The sheet's "on" is a TWO_USES "record"
 # instead, because it starts writes to Google, the use a Freeze pauses (D102).
 CORRECTIONS: set[Route] = {
     ("POST", "/v1/people/{user_id}/assets"),  # switching assets on or off
@@ -53,13 +53,16 @@ CORRECTIONS: set[Route] = {
     ("DELETE", "/v1/attachments/{attachment_id}"),
     ("PATCH", "/v1/people/{user_id}/sheet"),  # the sheet's settings, its disconnect
     ("DELETE", "/v1/people/{user_id}/plan-request"),  # cancelling an unpaid sign-up (D132)
+    ("DELETE", "/v1/people/{user_id}/contact-number"),  # taking back what they gave (D153)
     ("POST", "/v1/people/{user_id}/whatsapp/codes"),  # connecting a chat records nothing
     ("POST", "/v1/people/{user_id}/bell/seen"),  # clearing the bell keeps nothing new (D142)
 }
-# Switches whose "on" records and whose "off" withdraws a use, which a Freeze allows.
-SWITCHES: set[Route] = {
+# Routes with two uses, one a Freeze refuses and one it allows: a switch whose "on" records
+# and whose "off" withdraws a use, and a number whose first is new and whose change corrects.
+TWO_USES: set[Route] = {
     ("POST", "/v1/people/{user_id}/sheet/choice"),
     ("POST", "/v1/people/{user_id}/sheet/entries"),
+    ("PUT", "/v1/people/{user_id}/contact-number"),  # the agreement: changed at any time (D153)
 }
 # Helpers that show what admit() just saved: a read, as the save itself was gated.
 READS_AFTER_SAVE = {("holding_edits", "_saved")}
@@ -162,7 +165,7 @@ def _guard_calls() -> list[GuardCall]:
 def _expected(route: Route) -> frozenset[str]:
     if route[0] == "GET":
         return frozenset({"read"})
-    if route in SWITCHES:
+    if route in TWO_USES:
         return frozenset({"record", "correct"})
     return frozenset({"correct" if route in CORRECTIONS else "record"})
 
@@ -195,6 +198,6 @@ def test_reads_read_and_only_the_known_corrections_correct() -> None:
     assert wrong == []
 
 
-def test_every_listed_correction_and_switch_is_still_a_route() -> None:
+def test_every_listed_correction_and_two_use_route_is_still_a_route() -> None:
     routes = {route for call in _guard_calls() for route in call.routes}
-    assert (CORRECTIONS | SWITCHES) - routes == set()
+    assert (CORRECTIONS | TWO_USES) - routes == set()

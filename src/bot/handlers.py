@@ -33,6 +33,7 @@ from bot.approval import approved_router
 from bot.assets import offer_holding
 from bot.assets_switch import on_aset
 from bot.cell import sendable
+from bot.commands import TelegramCommand
 from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
@@ -41,7 +42,13 @@ from bot.holding_deletion import undo_holdings_deletion
 from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
-from bot.plan_messages import is_about_a_payment, plan_help, reply_about_plan
+from bot.plan_messages import (
+    end_plan_turn,
+    is_about_a_payment,
+    plan_help,
+    reply_about_plan,
+    reply_after_plan,
+)
 from bot.report_lines import question_too_long, report_lines_for
 from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.typed_waits import end_typed_wait
@@ -155,6 +162,8 @@ async def entry_from_text(message: Message, context: BotContext, user_id: str, t
 async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     if message.text is None:
         return
+    if await reply_after_plan(message, context, user_id):  # a menu's "2" is no amount (D147)
+        return
     if context.assets_open and is_assets_word(message.text):  # "aset" alone is /aset (D119)
         await on_aset(message, context, user_id)
         return
@@ -168,6 +177,7 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     if not message.photo:
         return
     file_id = message.photo[-1].file_id  # the largest size
+    end_plan_turn(context, user_id)
     if await is_about_a_payment(message, context, user_id):  # not paid for here (D140)
         return
     if not message.caption:
@@ -288,10 +298,10 @@ def messages_router() -> Router:
     router.message(Command("undo"))(on_undo)
     # The rest only for approved people (bot/approval.py), who arrive with their user_id.
     approved = approved_router("approved messages")
-    approved.message(Command("help"))(on_help)
-    approved.message(Command("web"))(on_web)
+    approved.message(Command(TelegramCommand.HELP))(on_help)
+    approved.message(Command(TelegramCommand.WEB))(on_web)
     approved.message(Command("new"))(on_new_topic)
-    approved.message(Command("summary"))(on_summary)
+    approved.message(Command(TelegramCommand.SUMMARY))(on_summary)
     # Typed text is answered while a report waits for Send, which keeps waiting (bug 135).
     idle = IDLE_OR_REPORT_WAITING
     approved.message(F.text.func(_is_help_word), idle)(on_help)

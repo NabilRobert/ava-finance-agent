@@ -1,0 +1,37 @@
+# start_day: when a plan starts (D147). "+": only beside a plan word.
+[when]
+when does it start
+when does my plan start
+when will it start
+when will my plan start
+when does pribadi start
+when can i start
+when is it active
+when will it be active
+when does it become active
+start date
+starting date
++start
++starts
+choose the start date
+pick the start date
+choose the start day
+choose a start date
+start tomorrow
+start today
+start next month
+start right away
+start immediately
+starts immediately
+active right away
+active immediately
+[two_plans]
+two plans
+two subscriptions
+both plans
+two at once
++at the same time
++at once
++double
++another plan
++second plan

@@ -13,6 +13,10 @@ question (D125) write none, so only what a model answers counts. A question whos
 then fails still has its row; the count leaves it out by its request's status. Rows go
 with the person or the business.
 
+`plan_question_counts`: how plan messages were answered, a number per day, topic and
+outcome (D147), so the topics people pick from the menu, or that reach the model, show
+which words are missing, without keeping anybody's message. No person, request or text.
+
 Kept apart from tables.py, which is already at its size limit.
 """
 
@@ -24,6 +28,8 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
+    String,
     Table,
     Uuid,
 )
@@ -70,4 +76,17 @@ model_questions = Table(
     ),
     Column("asked_at", DateTime(timezone=True), nullable=False),
     Index("model_questions_person", "user_id", "asked_at"),
+)
+
+plan_question_counts = Table(
+    "plan_question_counts",
+    metadata,
+    Column("day", Date, primary_key=True),  # the admin's day (payments/admin_filters.py)
+    # A PlanTopic value, "menu" for the menu shown, or "unread" for a plan word that went
+    # on to the model. Not a CHECK: a new topic is a new words file, not a migration.
+    Column("topic", String(40), primary_key=True),
+    Column("outcome", String(20), primary_key=True),
+    Column("count", Integer, nullable=False),
+    CheckConstraint("outcome IN ('answered', 'picked', 'to_model')", name="plan_question_outcome"),
+    CheckConstraint("count > 0", name="plan_question_count"),
 )

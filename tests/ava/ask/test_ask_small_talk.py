@@ -67,6 +67,7 @@ async def _answer(databases: Databases, judge: CountingJudge, message: str, lang
     return "".join(event.get("text", "") for event in events if event["type"] == "text")
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize(("message", "language", "kind"), SMALL_TALK)
 async def test_small_talk_gets_its_fixed_line_with_no_model_and_no_judge(
     databases: Databases, message: str, language: str, kind: str

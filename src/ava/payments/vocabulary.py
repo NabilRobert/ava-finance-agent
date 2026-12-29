@@ -44,6 +44,8 @@ class RequestProblem(StrEnum):
     PAYMENT_UNAVAILABLE = "payment_unavailable"  # no bank details on the server
     NEEDS_EMAIL = "needs_email"  # the account has no email yet
     NEEDS_USERNAME = "needs_username"  # no Yosan username chosen yet (D144)
+    NEEDS_CONTACT_NUMBER = "needs_contact_number"  # nowhere to reach them yet (D153)
+    STILL_PAYING = "still_paying"  # the contact number stays while a paid plan needs it
     ALREADY_OPEN = "already_open"  # one request at a time
     NO_OPEN_REQUEST = "no_open_request"
     ALREADY_APPROVED = "already_approved"  # too late to cancel, or to send a proof

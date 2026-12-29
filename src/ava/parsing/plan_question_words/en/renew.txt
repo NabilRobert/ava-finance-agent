@@ -1,0 +1,59 @@
+# Renewing a paid plan. "!": beside a plan word or alone.
+!renew
+!extend
+renew my plan
+extend my plan
+keep my plan
+!renewal
+!resubscribe
+continue my plan
+keep my subscription
+subscribe again
++continue
++keep
+[how]
+where to renew
+where do i renew
+where can i renew
++lose days
++lose my days
++days lost
++lose the days left
+[change_length]
+change the length
+change length
+change my length
+change the duration
+change duration
+change to
+switch to
+wrong length
+picked the wrong length
+chose the wrong length
+chose wrong length
+different length
+[longer_mid]
++longer
++make it longer
++make my plan longer
++add months
++add more months
++in the middle
++midway
++mid plan
++mid-plan
++while it's running
++while it is running
+[how_early]
+how early
+how early can i renew
+renew early
+renew before it ends
+renew before it expires
+renew in advance
++early
++in advance
++ahead of time
++before it ends
++before it expires
++before the end

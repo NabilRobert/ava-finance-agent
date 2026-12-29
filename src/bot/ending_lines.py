@@ -10,8 +10,9 @@ from dataclasses import dataclass
 from typing import Final
 
 from ava.plans.catalog import PLANS, PlanName
-from ava_client.plan_reminders import ReminderKindName
+from ava_client.plan_reminders import PlanReminderJson
 from bot.language import Language
+from bot.plan_chat import SignUpHere
 from bot.plan_lines import PLAN_LINES, written_day
 
 
@@ -56,14 +57,16 @@ def kept_language(language: str | None) -> Language:
 
 
 def ending_text(
-    kind: ReminderKindName, ends_on: str, gratis_on: str, language: Language, web: str
+    reminder: PlanReminderJson, language: Language, web: str, here: SignUpHere | None = None
 ) -> str:
-    """One reminder in a message: what is happening, then what to do. Days are ISO dates."""
-    lines, plan_lines = ENDING_LINES[language], PLAN_LINES[language]
+    """One reminder in a message: what is happening, then what to do: in the chat itself
+    (`here`, WhatsApp's), or on the web when that is None. Days are ISO dates."""
+    lines, plan_lines = ENDING_LINES[language], here or PLAN_LINES[language]
+    kind = reminder["kind"]
     if kind == "ends_soon":
-        said = lines.ends_soon.format(day=written_day(ends_on, language))
+        said = lines.ends_soon.format(day=written_day(reminder["ends_on"], language))
     elif kind == "last_day":
-        said = lines.last_day.format(day=written_day(gratis_on, language))
+        said = lines.last_day.format(day=written_day(reminder["gratis_on"], language))
     else:
         gratis = PLANS[PlanName.GRATIS]
         said = lines.on_gratis.format(

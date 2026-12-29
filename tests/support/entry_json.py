@@ -50,6 +50,7 @@ class SavedEntryJson(TypedDict):
     direction: str
     category: str | None
     saved_at: str
+    tip: str | None  # a tip the chat adds under the save (D152)
 
 
 class ReceiptJson(TypedDict):

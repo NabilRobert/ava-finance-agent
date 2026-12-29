@@ -1,0 +1,11 @@
+# free_month: the free month (D147). One case, so its phrases are under [trial].
+[trial]
+無料期間
+お試し
+お試し期間
+無料体験
+無料トライアル
+トライアル
+一ヶ月無料
+初月無料
+無料の一ヶ月

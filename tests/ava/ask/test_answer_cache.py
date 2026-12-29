@@ -5,6 +5,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import pytest
 from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import func, select, update
 
@@ -219,6 +220,7 @@ async def test_an_expired_answer_is_asked_again(databases: Databases) -> None:
     assert (answers.calls, again["is_cached"]) == (2, False)
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_short_question_is_asked_again_after_the_person_changes_language(
     databases: Databases,
 ) -> None:

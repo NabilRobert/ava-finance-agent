@@ -36,7 +36,7 @@ import httpx
 
 from ava.parsing.amount import Currency
 from bot import replies
-from bot.language import LANGUAGES, Language
+from bot.language import Language, offered
 from bot.lines import Lines
 from bot.setup import CURRENCIES, LANGUAGE_NAMES, TIME_ZONE_CODES, answers
 from whatsapp.chat_state import SetupQuestion
@@ -196,13 +196,13 @@ def _heading(question: SetupQuestion) -> str:
 
 def options_of(question: SetupQuestion) -> tuple[str, ...]:
     """The codes this question's answers stand for, in the list's order."""
-    return (LANGUAGES, CURRENCIES, TIME_ZONE_CODES)[len(question.choices)]
+    return (offered(), CURRENCIES, TIME_ZONE_CODES)[len(question.choices)]
 
 
 def labels_of(question: SetupQuestion) -> tuple[str, ...]:
     """The choices as the list shows them, in the order of `_options`."""
     if not question.choices:
-        return tuple(LANGUAGE_NAMES[code] for code in LANGUAGES)
+        return tuple(LANGUAGE_NAMES[code] for code in offered())
     if len(question.choices) == 1:
         bot_lines = replies.LINES[question.language]
         return tuple(currency_label(code, bot_lines) for code in CURRENCIES)
@@ -247,7 +247,7 @@ def _answered(question: SetupQuestion, number: int, now: float) -> SetupQuestion
     """The setup with answer `number` added, asked at `now`; a language answer becomes the
     language of the questions after it."""
     if not question.choices:
-        language = LANGUAGES[number - 1]
+        language = offered()[number - 1]
         return SetupQuestion(now, language, (language,))
     choice = options_of(question)[number - 1]
     return SetupQuestion(now, question.language, (*question.choices, choice))

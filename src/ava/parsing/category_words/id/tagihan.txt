@@ -69,3 +69,149 @@ pam
 sewa kos
 sewa bulanan
 bayar sewa
+# Added to bring each category near 500 phrases (D149).
+rekening air
+isi token
+masa aktif
+perpanjang masa aktif
+pascabayar
+sewa ruko
+sewa toko
+sewa kantor
+sewa gudang
+sewa tanah
+sewa lahan
+kredit rumah
+kredit hp
+bayar paylater
+pinjol
+bayar pinjol
+asuransi kesehatan
+uang sekolah
+spp
+bayar spp
+spp sekolah
+spp kuliah
+ukt
+uang kuliah
+biaya kuliah
+uang pangkal
+biaya sekolah
+uang gedung
+kas rt
+uang kas rt
+tv berlangganan
+bayar kpr
+paket telepon
+paket nelpon
+paket sms
+kredit elektronik
+premi bulanan
+bayar premi
+spp tk
+uang semester
+biaya semester
+bayar semester
+uang komite
+leasing
+bayar leasing
+retribusi sampah
+biaya bulanan rumah
+kartu halo
+bayar kartu kredit
+bayar uang sekolah
+bayar uang kuliah
+bayar ukt
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+air bulanan
+byu
+jkn
+samsat
+bayar samsat
+uang ronda
+sampah bulanan
+bayar sampah
+kas rw
+uang rt
+bayar cc
+bayar fif
+langganan koran
+koran langganan
+icloud
+langganan icloud
+google one
+langganan google one
+canva pro
+langganan canva
+hosting
+bayar hosting
+perpanjang domain
+k vision
+nex parabola
+langganan tv
+admin bulanan
+biaya kartu atm
+kreditan
+bayar kreditan
+nyicil
+nyicil motor
+bbnkb
+pkb
+swdkllj
+jasa raharja
+biaya keanggotaan
+uang ujian
+biaya ujian
+uang wisuda
+biaya wisuda
+uang praktikum
+uang kegiatan
+biaya pendaftaran
+uang pendaftaran
+daftar ulang
+biaya daftar ulang
+uang asrama
+biaya asrama
+uang pondok
+syahriah
+biaya pesantren
+uang deposit
+sewa lapak
+sewa kios
+abonemen
+aetra
+palyja
+air bersih
+bunga kartu kredit
+bunga pinjaman
+pinjaman bank
+tebus gadai
+bunga gadai
+pinjaman online
+bayar pinjaman
+bfi
+atome
+indodana
+kredit pintar
+easycash
+kreditplus
+sks
+biaya sks
+bayar sks
+langganan aplikasi
+langganan bulanan
+langganan tahunan
+langganan premium
+biaya langganan
+microsoft 365
+office 365
+zoom pro
+dropbox
+langganan vpn
+token air
+angkut sampah
+uang angkut sampah
+uang kas
+kas kelas
+jasa keamanan
+air rumah

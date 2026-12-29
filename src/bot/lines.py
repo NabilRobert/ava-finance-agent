@@ -28,8 +28,8 @@ class Lines:
     slow_down: str  # rate_limited (D38)
     other_language: str  # unsupported_language: a question in another language (D41)
     questions_tomorrow: str  # budget_exhausted: today's slice of the month is used (D65)
-    # The plan's AI questions are used (D129): {day} they come back. Never a word on paying
-    # until the plans page exists.
+    # The plan's AI questions are used (D129): {day} they come back, and the plan word shows
+    # the plan and the others (D147). Never a word on paying: the plan's answer says that.
     question_limit: str  # {day}
     photo_limit: str  # {day}: the entry saved, its photo not kept, as the month's are used
     signin_link: str  # {link} {code}

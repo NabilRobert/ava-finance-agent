@@ -15,6 +15,7 @@ from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.account_tables import account_emails
+from ava.content.contact_tables import contact_numbers
 from ava.content.payment_tables import payment_proofs, payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
@@ -182,6 +183,12 @@ async def has_username(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
     return chosen is not None
 
 
+async def has_contact_number(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Whether the operator can reach them if something goes wrong (D153)."""
+    found = await connection.scalar(select(exists().where(contact_numbers.c.user_id == user_id)))
+    return bool(found)
+
+
 async def sign_up(
     connection: AsyncConnection,
     user_id: uuid.UUID,
@@ -202,6 +209,8 @@ async def sign_up(
     await settle_started(connection, now, user_id)
     if await newest_request(connection, user_id, OPEN_STATES) is not None:
         raise PlanRequestError(RequestProblem.ALREADY_OPEN)
+    if not await has_contact_number(connection, user_id):  # in the turn: removing takes it too
+        raise PlanRequestError(RequestProblem.NEEDS_CONTACT_NUMBER)
     await _check_sign_ups(connection, user_id, now)
     name, months = choice
     plan, request_id = PLANS[name], uuid.uuid4()

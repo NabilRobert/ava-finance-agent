@@ -51,6 +51,7 @@ from ava.api.whatsapp_models import (
 )
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.offered_languages import offered_or_fallback
 from ava.request.gates import Admission
 from ava.whatsapp.confirm import (
     Disconnected,
@@ -280,7 +281,11 @@ async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
     connects it with a code instead), no_lid (WAHA knows no LID for the chat yet: nothing
     is kept) or blocked (D91: nothing is kept)."""
     signing = Signing(
-        body.chat(), body.accepted_version, body.terms_version, body.language, body.is_terms_only
+        body.chat(),
+        body.accepted_version,
+        body.terms_version,
+        offered_or_fallback(body.language),  # an old summary in Japanese saves English (D154)
+        body.is_terms_only,
     )
     try:
         async with state_of(request).engine.begin() as connection:

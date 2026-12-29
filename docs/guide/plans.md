@@ -47,7 +47,9 @@ flowchart LR
    Before the start, or in a business made before it, the old 30-a-day rule counts every
    question, as before.
 2. **Free answers.** Fixed lines, plain answers (D125), small talk and cached answers never
-   count and never stop.
+   count and never stop. A question about the plans themselves ("berapa harga paket?",
+   "nomor rekening yosan") gets one fixed line pointing to Paket, read by code ahead of the
+   router (`ask/routes.py: answer_by_code`, `ask/plan_answer.py`, D147).
 3. **The plan check.** Just before a model runs, `ask/answer.py: _admit_to_model` calls
    `plan_gate.py: admit_model_answer`. It reads the plan (`plans/plan_on.py: plan_on`),
    takes the person's lock, counts (`plans/usage.py: ai_questions_used`), and asks
@@ -93,6 +95,8 @@ new people yet. Deleting a business gives none of its use back.
 - A price or a limit: `src/ava/plans/catalog.py`, and nothing else.
 - The words of a refusal: `src/bot/lines_*.py` (`question_limit`, `photo_limit`) and the web's
   `i18n/*/pages.ts` (`ask.refusals.question_limit`) and `records.ts` (`receipt.monthUsed`).
+- Tanya's line for a plan question: `src/ava/ask/plan_lines.py` (web, chats, no known channel).
+- What the model reads about plans: the "Plans" part of `src/ava/ask/help/personal.md`.
 - How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
 - The Gratis half: `GRATIS_SHARE` in `src/ava/plans/gratis_share.py`.
@@ -130,7 +134,8 @@ flowchart LR
 3. WhatsApp: the newest one owed today rides on the next reply, for someone without
    Telegram (`whatsapp/due_notices.py`, `plans/reminder_reads.py: owed_whatsapp_reminder`).
 4. The web: `GET /v1/plan` carries `reminder` for a week; closing the pop-up says
-   `POST /v1/plan/reminder-seen`.
+   `POST /v1/plan/reminder-seen`. "Ends soon" and "last day" stop after the person's last
+   day, so the grace never shows an end still to come (bug 191).
 5. Email: after writing, the loop calls `plans/plan_emails.py: send_plan_emails`. It emails
    the approved payments, then the reminders owed today, to people who accepted agreement
    v11, at most 50 in 24 hours. Each email is claimed (its `emailed_at` set) before it goes.

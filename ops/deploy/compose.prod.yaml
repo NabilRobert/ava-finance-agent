@@ -113,7 +113,10 @@ services:
   ava:
     <<: *app
     command: ["ava", "serve", "--host", "0.0.0.0", "--port", "8000"]
-    environment: {}  # not the blanks above: the one service that reads the bank details
+    environment:  # not the blanks above: the one service that reads the bank details
+      # Japanese is offered only while this is true (D154). Ava alone reads it; the bot,
+      # WhatsApp and the web ask Ava when they start. Unset is off.
+      AVA_JAPANESE_ON: ${AVA_JAPANESE_ON:-false}
     # The Google Sheet's key (D62), for Yosan's API alone: the bot and the web never see
     # the file. It appears at /run/secrets/google-sheets-key (docs/deploy.md, Google Sheet).
     secrets:

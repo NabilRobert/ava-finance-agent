@@ -1,0 +1,111 @@
+# status: which plan they have and until when (D147).
+paket saya apa
+paketku apa
+paket gw apa
+paket gue apa
+paket aku apa
+pakai paket apa
+pake paket apa
+sampai kapan
+sampe kapan
+smp kapan
+smp kpn
+sampai kpn
+sampe kpn
+ampe kapan
+ampe kpn
+aktif sampai
+aktif sampe
+aktif smp
+masa aktif
+masa aktifnya
+sisa berapa hari
+sisa brp hari
+status paket
+status langganan
+berlaku sampai
+berlaku sampe
+masa berlaku
+masih aktif
+habis kapan
+abis kapan
+kapan habis
+kapan abis
+kapan berakhir
+kapan expired
+kapan expire
+expired kapan
+kadaluarsa
+kedaluwarsa
+kadaluwarsa
+berapa hari lagi
+brp hari lagi
+berapa lama lagi
+brp lama lagi
+cek paket
+cek langganan
+cek status
+tanggal berakhir
+tanggal habis
+tgl habis
+tgl berakhir
+sisa hari
+sisa hari paket
+sisa hari paket berapa
+sisa hari langganan
+sisa paket
+sisa paket berapa
+sisa hari berapa
+sisa harinya
+sisa masa aktif
+[history]
+riwayat tf
+riwayat paket
+riwayat pembayaran
+riwayat bayar
+riwayat transfer
+riwayat langganan
+histori pembayaran
+history pembayaran
+history bayar
++riwayat
++histori
++history
+pembayaran sebelumnya
+pembayaran saya selama ini
+sudah bayar berapa kali
+udah bayar berapa kali
+udh bayar brp kali
++total bayar
++total pembayaran
++udah bayar berapa
++sudah bayar berapa
+[end_date]
+tanggal berakhirnya salah
+tanggal berakhir paket salah
+tanggal habisnya salah
+tanggal berakhir beda
+tanggalnya beda
++tanggal salah
++tanggalnya salah
++salah tanggal
++tgl salah
++tanggal tidak sesuai
++tanggal gak sesuai
++tanggal ga sesuai
++tanggal aneh
++tanggalnya aneh
++kurang hari
++harinya kurang
++hari kurang
++kok cepat habis
++cepat habis
++cepet abis
++kecepetan habis
++tanggal berakhir salah
++tanggal habis salah
+masa aktif salah
+masa aktif kurang
+masa aktifnya salah
+masa aktifnya kurang
+masa aktif aneh

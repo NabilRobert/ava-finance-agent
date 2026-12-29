@@ -43,6 +43,7 @@ from ava.entries.files import MAX_FILE_BYTES, FileRefusedError
 from ava.metadata.vocabulary import RefusalReason
 from ava.payments.activation import CODE_LIMIT, activate
 from ava.payments.choices import choices_for
+from ava.payments.contact_number import contact_number_of
 from ava.payments.proof_alert import tell_admin
 from ava.payments.proof_files import proof_store
 from ava.payments.proofs import ProofKeeper, add_proof
@@ -109,12 +110,18 @@ async def my_request(
         newest = await newest_request(connection, user_id)
         is_email_set = await has_email(connection, user_id)
         is_username_set = await has_username(connection, user_id)
+        contact = await contact_number_of(connection, user_id, now, starts_on)
         choices = await choices_for(connection, user_id, now, starts_on)
     is_to_be_paid = newest is not None and newest.state in TO_BE_PAID
     return MyPlanRequestResponse(
         request=None if newest is None else request_response(newest),
         has_email=is_email_set,
         has_username=is_username_set,
+        contact_number=contact.number,
+        suggested_number=contact.suggestion,
+        can_remove_number=contact.can_remove,
+        operator_name=state_of(request).operator.name,
+        operator_contact=state_of(request).operator.contact,
         can_pay=account is not None,
         pay_to=account.shown() if account is not None and is_to_be_paid else None,
         choices=[choice_response(choice) for choice in choices],

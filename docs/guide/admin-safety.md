@@ -217,7 +217,8 @@ sequenceDiagram
     Refused as `frozen` (403).
 - **The sweep test.** `tests/ava/request/test_freeze_sweep.py` reads every route in
   `api/app.py: ROUTERS` and fails if a changing route isn't `record`, a listed
-  `CORRECTIONS` entry, or an on/off switch. A new route can't quietly stay open.
+  `CORRECTIONS` entry, or a listed route with two uses (`TWO_USES`): an on/off switch, or a
+  payer's number, whose first is `record` and whose change is `correct` (D153). A new route can't quietly stay open.
 - **Order of the G3 checks.** Pending gives `awaiting_approval`, then not approved gives
   `unknown_user`, then a missing agreement gives `agreement_needed`, and only then
   `frozen`. A frozen person who still owes a new agreement sees the agreement first.

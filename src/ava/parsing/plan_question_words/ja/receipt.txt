@@ -1,0 +1,11 @@
+# receipt: an invoice for a payment (D147). One case. "+": a 領収書 photo is also an entry.
+[invoice]
++領収書
++請求書
++インボイス
++明細書
++支払い証明書
+領収書がほしい
+領収書をください
+領収書を発行
+請求書を発行

@@ -1,0 +1,99 @@
+# Stopping a plan. A "no" (no.txt) beside renewing turns the renewal away, never into a stop,
+# so "gak mau perpanjang" isn't one of these. "+unsubscribe": WhatsApp's opt-out word alone.
+berhenti langganan
+stop langganan
+berhenti paket
+!berhenti
+!brenti
++unsubscribe
++unsub
+berhenti berlangganan
+stop berlangganan
+batal berlangganan
+stop paket
+batalkan langganan
+batalin langganan
+batal langganan
+batalin paket
+batalkan paket
+cancel langganan
+cancel paket
+hentikan langganan
+hentikan paket
+balik ke gratis
+kembali ke gratis
+pindah ke gratis
+putus langganan
+putusin langganan
+cabut langganan
+udahan langganan
+berhenti pribadi
+stop pribadi
+[cancel]
+batalkan pendaftaran
+batalin pendaftaran
+batal daftar
+batalkan daftar
+batalin daftar
+cancel pendaftaran
+cancel daftar
+batalkan permintaan
+batalin permintaan
+batal pendaftaran
+batalkan pesanan
+batalin pesanan
+[expire]
+pendaftaran kadaluarsa
+daftar kadaluarsa
+pendaftaran hangus
+kalau gak bayar
+kalau tidak bayar
+kalau belum bayar
+kalo gak bayar
+kalo ga bayar
+kalau ga bayar
+kalau nggak bayar
+kalau gak dibayar
+kalau tidak dibayar
+kalo gak dibayar
+kalo blm bayar
+gak jadi bayar
+ga jadi bayar
+gk jadi bayar
+tidak jadi bayar
+nggak jadi bayar
+batal otomatis
+otomatis batal
+dibatalkan otomatis
++belum dibayar
+[by_accident]
+tidak sengaja daftar
+gak sengaja daftar
+ga sengaja daftar
+gk sengaja daftar
+nggak sengaja daftar
++gak sengaja
++ga sengaja
++gk sengaja
++tidak sengaja
++nggak sengaja
++kepencet
+kepencet daftar
++salah pencet
++salah klik
+keliru daftar
+salah daftar
+kesalahan daftar
+iseng daftar
+[pause]
++jeda
++dijeda
+berhenti sementara
+stop sementara
++tunda
++ditunda
++cuti
++bekukan
++istirahat
++libur dulu
++pause

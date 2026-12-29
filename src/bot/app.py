@@ -25,7 +25,7 @@ from bot.announcements import run_announcements
 from bot.daily_summary import run_daily_summaries
 from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
-from bot.language import Language
+from bot.language import Language, ask_ava_for_languages, offered
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
 from bot.plan_messages import plan_router
@@ -66,6 +66,8 @@ async def publish_commands(bot: Bot, is_reports_on: bool = False) -> None:
     """
     await bot.set_my_commands(_commands("en", is_reports_on))
     for language in OTHER_LANGUAGES:
+        if language not in offered():  # Japanese is switched off (D154)
+            continue
         await bot.set_my_commands(_commands(language, is_reports_on), language_code=language)
 
 
@@ -129,6 +131,7 @@ async def _run(settings: BotSettings) -> None:
             admin_key=settings.admin_key,
             web_url=settings.web_url,
             assets_open=settings.assets_open,
+            reports_on=settings.reports_on,
         )
         bot = Bot(token)
         # At most 1 new message a second in one chat and 25 a second in total (D67).
@@ -143,6 +146,7 @@ async def _run(settings: BotSettings) -> None:
         usernames = asyncio.create_task(run_username_notices(bot, context.client))  # D144
         counts = _newcomer_counts(bot, context, settings)  # D78
         try:
+            await ask_ava_for_languages(context.client)  # D154, before the menus
             dispatcher = build_dispatcher(context, settings.reports_on)
             await publish_commands(bot, settings.reports_on)
             await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely

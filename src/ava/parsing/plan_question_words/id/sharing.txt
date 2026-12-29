@@ -1,0 +1,168 @@
+# sharing: paying for or sharing with someone else (D147). People words count only beside a
+# plan word ("tf ke mama" is not ours).
++berbagi
++bagi
++share
++sharing
+?bareng
+?bersama
+?dipakai bersama
+?dipakai bareng
+?pakai bareng
+?pake bareng
+?pakai bersama
+?barengan
+[for_someone]
++bayarin
++bayarkan
++beliin
++belikan
++hadiah
++kado
++teman
++temen
+?istri
+?suami
+?anak
++ibu
++ayah
+?ortu
+?orang tua
+?pacar
+?adik
++kakak
+?mama
+?papa
++orang lain
+bayar untuk orang lain
+bayar buat orang lain
+bayar buat teman
+bayar untuk teman
+bayarin orang lain
+bayarin teman
+bayarin temen
+bayarin istri
+bayarin suami
+bayarin ortu
+untuk orang lain
+buat orang lain
+[move]
+pindah akun
+pindahkan paket
+pindahin paket
+pindahkan langganan
+pindahin langganan
+pindah paket ke akun lain
+pindahkan ke akun lain
+pindahin ke akun lain
+pindah ke akun lain
+alihkan paket
+alihkan langganan
++akun lain
++pindahkan
++pindahin
++dialihkan
+[how_many]
+berapa orang
+brp orang
+berapa akun
+brp akun
+berapa user
+berapa pengguna
+berapa perangkat
+berapa hp
+brp hp
+berapa device
+dipakai berdua
+dipake berdua
+dipakai keluarga
+dipake keluarga
+dipakai rame rame
+dipakai ramai ramai
+satu paket berapa orang
+satu paket
+satu akun berapa orang
+?keluarga
+paket keluarga
+akun keluarga
+akun bersama
+share akun
+bagi akun
+?berdua
+?bertiga
+satu akun bisa dipake berdua
+satu akun bisa dipakai berdua
+satu akun dipake berdua
+satu akun dipakai berdua
+satu akun berdua
+satu akun buat berdua
+satu akun untuk berdua
+satu akun bisa berdua
+satu akun dua orang
+satu akun bareng
+satu akun bersama
+satu akun dipake bareng
+satu akun dipakai bersama
+satu akun buat keluarga
+satu akun sekeluarga
+satu akun bisa dipake bareng
+akun dipake berdua
+akun dipakai berdua
+akun berdua
+akun bareng
+pake berdua
+?sama istri
+?sama suami
+?sama pacar
+?sama keluarga
+?sama ortu
+?sama adik
+?sama kakak
+?sama teman
+?sama temen
+?bareng istri
+?bareng suami
+?bareng keluarga
+?sekeluarga
+?berempat
+?rame rame
+?ramean
+?bareng bareng
+?satu keluarga
+?anak istri
+?suami istri
+?keluargaku
+?sama anak
+?lebih dari satu orang
+[payer_sees]
+yang bayarin bisa lihat
+yang bayarin bisa liat
+yang bayar bisa lihat
+yang bayar bisa liat
+pembayar bisa lihat
+orang yang bayar
+dia bisa lihat
+dia bisa liat
+orang lain bisa lihat
+orang lain bisa liat
+yang bayarin bisa lihat data
+yang bayarin bisa lihat catatan
+yang bayarin bisa lihat pengeluaran
+yang bayar bisa lihat data
+yang bayar bisa lihat catatan
+orang lain bisa lihat data
+orang lain bisa lihat catatan
+dia bisa lihat data
+dia bisa lihat catatan
+bisa lihat catatan saya
+bisa lihat data saya
+bisa lihat pengeluaran saya
+bisa lihat catatanku
+bisa lihat dataku
++lihat data
++lihat catatan
++lihat pengeluaran
+data saya kelihatan
+catatan saya kelihatan
+data kelihatan
+catatan kelihatan

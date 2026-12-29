@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.report_tables import reports
 from ava.content.tables import users
+from ava.offered_languages import handed_out_language
 from ava.reports.vocabulary import (
     OPEN_AFTER_REPLY,
     REASONED_REPLIES,
@@ -259,7 +260,7 @@ async def answer_report(
         await lift_pause(connection, found.address_hash, now)
     person = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language).where(
+            select(users.c.telegram_user_id, handed_out_language()).where(
                 users.c.user_id == found.user_id
             )
         )

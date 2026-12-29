@@ -1,0 +1,5 @@
+# A unit after a number, and how many months one of it is: "6ヶ月".
+ヶ月 = 1
+か月 = 1
+カ月 = 1
+ヵ月 = 1

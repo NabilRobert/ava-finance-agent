@@ -129,3 +129,105 @@ periksa lab
 periksa darah
 sakit gigi
 gigi berlubang
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+antangin
+procold
+decolgen
+oskadon
+komix
+obh
+obh combi
+siladex
+woods
+laserin
+norit
+new diatabs
+bisolvon
+proris
+visine
+rivanol
+hansaplas
+kasa
+perban
+alkohol 70
+geliga
+minyak gpu
+minyak tawon
+jamu
+jamu gendong
+beras kencur
+kunyit asam
+temulawak
+habbatussauda
+scotts emulsion
+stimuno
+blackmores
+holisticare
+ester c
+zinc
+minyak ikan
+omega 3
+kalsium
+allopurinol
+ambeven
+albothyl
+kalpanax
+caladine
+bedak gatal
+kontrol rutin
+cek up
+cek urine
+tes urine
+cek hb
+swab
+swab antigen
+antigen
+rapid test
+posyandu
+konsultasi online
+lahiran
+biaya lahiran
+melahirkan
+sunat
+khitan
+biaya sunat
+gigi bungsu
+bleaching gigi
+retainer
+ganti lensa
+alat bantu dengar
+kruk
+gips
+bekam
+akupuntur
+akupunktur
+psikoterapi
+rehabilitasi
+cuci darah
+hemodialisa
+kemoterapi
+kemo
+endoskopi
+tes alergi
+cek mata
+cek gula
+tes gula darah
+strip gula darah
+glukometer
+oksimeter
+tabung oksigen
+isi oksigen
+asam folat
+kontrol kehamilan
+periksa hamil
+cek kandungan
+pasang spiral
+iud
+demam
+flu
+batuk pilek
+masuk angin
+operasi caesar
+operasi sesar
+lahiran caesar
+sesar

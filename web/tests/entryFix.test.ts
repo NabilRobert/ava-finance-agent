@@ -40,6 +40,7 @@ const STORY: ActivityRequest = {
   trace_id: null,
   who: 'a9617e',
   for_business: false,
+  ai_group: null,
   channel: 'telegram',
   steps: [],
   grades: [],
@@ -61,6 +62,7 @@ const ACTIVITY: Activity = {
     grades: [],
     feedback: {},
   } as unknown as Activity['summary'],
+  ai_share: { groups: [], drafts: 0, drafts_with_ai: 0, plan_questions: null },
   people: [],
   requests: [STORY],
 }

@@ -7,11 +7,11 @@
 import { ArrowRight } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { switchLang } from '@/i18n'
+import { offeredLangs, switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
-import { LANG_NAMES, LANGS, type Lang } from '@/lib/preferences'
+import { LANG_NAMES, type Lang } from '@/lib/preferences'
 import { mainChat } from '@/lib/person'
 import { session } from '@/lib/session'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
@@ -39,7 +39,7 @@ const problem = ref('')
 const isSaving = ref(false)
 const isSaved = ref(false)
 
-const languages = LANGS.map((value) => ({ value, label: LANG_NAMES[value] }))
+const languages = computed(() => offeredLangs.value.map((value) => ({ value, label: LANG_NAMES[value] })))
 const currencies = computed(() => CURRENCIES.map((value) => ({ value, label: t(`setup.currencies.${value}`) })))
 const summaryStates = computed(() =>
   (['on', 'off'] as SummaryState[]).map((value) => ({ value, label: t(`setup.summaryStates.${value}`) })),

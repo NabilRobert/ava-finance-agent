@@ -13,7 +13,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.entries.files import FileRefusedError
-from ava.metadata.vocabulary import RequestStatus, StepKind
+from ava.metadata.vocabulary import RequestStatus, Route, StepKind
+from ava.metadata.writer import record_route
 from ava.request.gates import Admission, RefusedError, admit, first_result, remember_result
 from ava.request.json_types import JsonBody, JsonObject, json_fields
 from ava.request.recording import Recorder
@@ -68,12 +69,19 @@ async def failed(engine: AsyncEngine, recorder: Recorder, detail: str) -> JsonOb
 
 
 async def refused(
-    engine: AsyncEngine, recorder: Recorder, refusal: RefusedError | FileRefusedError
+    engine: AsyncEngine,
+    recorder: Recorder,
+    refusal: RefusedError | FileRefusedError,
+    route: Route | None = None,
 ) -> JsonObject:
+    """Records the refusal, with the question's route when the router had read it (None:
+    it hadn't, or this is no question)."""
     async with engine.begin() as connection:
         await recorder.save(
             connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
         )
+        if route is not None:
+            await record_route(connection, recorder.request_id, route)
     response: JsonObject = {
         "request_id": str(recorder.request_id),
         "status": "refused",

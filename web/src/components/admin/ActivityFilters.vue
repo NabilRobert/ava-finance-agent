@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // Proses Yosan's filters (boards DesktopActivity, Activity), and the Logs page's (D101): the
 // span (#span: Proses Yosan's window, the Logs page's days), the kind of request, the channel
-// it came from, one person, one category, only problems, and reloading. On a desktop they sit
+// it came from, one person, one category, only problems, only the AI's questions (D150), and
+// reloading. On a desktop they sit
 // in a card, with the request lookup under a line. On a phone: the window beside the person,
-// then the kind, the channel, the category and the problems switch as chips, wrapping rather
+// then the kind, the channel, the category and the two switches as chips, wrapping rather
 // than scrolling so their menus stay whole; the lookup shows when the header's search opens it.
 import { RefreshCw } from 'lucide-vue-next'
 import type { Channel } from '@/lib/activity'
 import type { PickerOption } from '@/components/ui/PickerMenu.vue'
 import PickerMenu from '@/components/ui/PickerMenu.vue'
-import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
+import FilterToggle from './FilterToggle.vue'
 import RequestLookup from './RequestLookup.vue'
 
 defineProps<{
@@ -25,6 +26,7 @@ const channel = defineModel<Channel | ''>('channel', { required: true })
 const person = defineModel<string>('person', { required: true })
 const category = defineModel<string>('category', { required: true })
 const onlyProblems = defineModel<boolean>('onlyProblems', { required: true })
+const onlyAi = defineModel<boolean>('onlyAi', { required: true })
 const lookedUp = defineModel<string>('lookedUp', { required: true })
 const emit = defineEmits<{ refresh: [] }>()
 </script>
@@ -55,12 +57,8 @@ const emit = defineEmits<{ refresh: [] }>()
         :label="$t('common.category')"
         chip-on-phone
       />
-      <label
-        class="flex h-[34px] items-center gap-2 rounded-xl border border-line bg-card pr-3 pl-1.5 font-semibold md:order-4 md:ml-1.5 md:h-auto md:border-0 md:bg-transparent md:p-0"
-      >
-        <ToggleSwitch v-model="onlyProblems" :label="$t('activity.onlyProblems')" small-on-phone />
-        {{ $t('activity.onlyProblems') }}
-      </label>
+      <FilterToggle v-model="onlyProblems" class="md:order-4" :label="$t('activity.onlyProblems')" />
+      <FilterToggle v-model="onlyAi" class="md:order-4" :label="$t('activity.ai.onlyAi')" data-test="only-ai" />
       <button
         class="btn btn-sm btn-quiet h-[42px] max-md:hidden md:order-5 md:ml-auto"
         :disabled="isLoading"

@@ -1,0 +1,19 @@
+# A "no": it turns an action away ("don't renew"), never into the act.
+not
+don't
+dont
+do not
+never
+no
+won't
+wont
+didn't
+didnt
+doesn't
+doesnt
+can't
+cant
+cannot
+isn't
+isnt
+nope

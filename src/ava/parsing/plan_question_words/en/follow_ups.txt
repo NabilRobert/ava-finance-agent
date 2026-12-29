@@ -1,0 +1,17 @@
+# Words that follow up the last plan answer (R22): "what about 6 months?", "and then?".
+# "?": a word that asks, so a payment problem beside it is a question (bug 202).
+# Read as fillers in a question; alone, or with one length, they ask the last topic again.
+what about
+how about
+and
+and then
+then
+so
+what if
+and if
+ok and
+?what now
+?now what
+?what do i do
+?what should i do
+?what can i do

@@ -40,6 +40,11 @@ describe("a question past the plan's limit", () => {
     expect(text).toContain('entries still save')
     expect(text).not.toMatch(/pay|price|Rp/i)
   })
+
+  it('points to the Plan page (D147)', () => {
+    const turn: ChatTurnData = { ...newTurn(1, 'kenapa boros?', []), refusal: 'question_limit', backOn: '2027-03-11' }
+    expect(mount(ChatTurn, { props: { turn, businessId: null } }).text()).toContain('on the Plan page')
+  })
 })
 
 describe("a receipt past the month's photos", () => {

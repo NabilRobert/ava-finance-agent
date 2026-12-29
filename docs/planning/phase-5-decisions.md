@@ -5896,3 +5896,139 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - One mark for both WhatsApp notices: whichever came last would hide the other.
 - Dikembalikan ending the plan too: after a payment made twice the plan stays.
 - Asking for the account number in Yosan: it would be one more private thing to keep.
+
+## D147: plan questions are read by code in every chat (settled 2026-12-29)
+
+**Decided.**
+- **One reader for plan questions,** `parsing/plan_questions.py: read_plan_question`, used by
+  both chats and the web's Tanya. It gives one of nine topics (renew, sign up, price, status,
+  how to pay, payment check, code, money back, stop) and the length in months as said.
+- **Every word must be known,** with D125's way (`ask/plain_tokens.py: tokens_of`) and a
+  lexicon of its own, so there is no second matcher. Anything unknown ("perpanjang stnk",
+  "langganan netflix") is not a plan question, and the message goes on as today.
+- **A number counts only before a unit** ("3 bulan", "6ヶ月"); any other number is an amount,
+  so a message with a price is an entry, always.
+- **An action word alone** ("perpanjang", "refund") **counts only as the whole message,** or
+  beside a plan word. A question beats an action ("cara bayar perpanjang paket" asks how to
+  pay); two questions or two actions get no answer rather than a guess.
+- **The words are data,** one file per topic and language in `parsing/plan_question_words/`.
+  A phrase with two meanings fails loading.
+
+**Considered and rejected.**
+- A model reading plan questions: the point is that fewer messages need one.
+- A second, regex-based matcher: it would drift from D125's and read words differently.
+- Words in Python tuples: files per topic are easier to grow and review, as the category
+  lists are (D123).
+
+**Extended (2026-12-29), with the answers approved the same day.**
+- **30 topics, each with its cases.** The first nine grew to 30 (about, price, renew, money
+  back, sharing…), each with narrower cases ("price/not_sold", "proof/telegram"). 106 kinds
+  of question are covered; `docs/guide/plan-questions.md` has the flow.
+- **The answers are approved texts,** one TOML file per language in
+  `bot/plan_answer_texts/`, with a variant per state (Gratis, paid, free month, grace, an
+  open request) and per chat. Numbers and names are placeholders, filled from the catalog
+  and the web's i18n. Telegram names no price, amount or code (D140).
+- **Rules R1 to R20 and R23** are the approved answers' rules, as the review lists them.
+- **At most two answers to one message (R21).** Three or more topics get the menu.
+- **The plan named alone gets the menu:** eight topics, numbered on WhatsApp and buttons on
+  Telegram. A number is a pick only right after the menu; at any other time it is an amount.
+- **Follow-ups (R22).** For ten minutes after an answer, a message of follow-up words with
+  at most one length ("kalau 6 bulan?", "terus gimana?") asks again. The chat keeps only the
+  last topic, in memory, and any other message ends it. Thanks gets one line. Nothing waiting
+  (a draft, a bare amount, a proof or sign-up question) is ever answered in its place.
+- **A length in a plan question is no draft.** "perpanjang 3 bulan" was drafted as an
+  amount; the entry reader now leaves a message the plan reader reads.
+- **Counts, never text.** Each answer adds one to `plan_question_counts` by day, topic and
+  outcome (answered, picked, to_model). The chats send them after the reply, so a slow Ava
+  never delays it; Tanya counts in-process. A plan word headed to the model is "unread":
+  the misses worth adding to the word lists.
+
+**Also considered and rejected.**
+- Storing the last topic in the database: a restart forgets a follow-up, which costs one
+  message, and nothing about a person's question is kept.
+- Answering every topic of a long message: a wall of text helps less than the menu.
+- Counting by sentence: the counts would hold what people wrote.
+
+## D148: signing up for Pribadi inside WhatsApp (settled 2026-12-29)
+
+**Decided.**
+- **Signing up and renewing happen in the WhatsApp chat:** the length, the price, "ya". It is
+  the web's own route, so the rules and limits are the same. No migration.
+- **The account to pay to stays on the Paket page.** The reply to "ya" brings the one-time link
+  that opens it. A chat is kept on two phones and passed on easily; the page is not.
+- **"ya" answers the newest question, and never two things.** With a draft waiting it makes the
+  request and leaves the draft. "simpan" names the draft, so it saves that instead.
+- **The question is for the next message only.** An old one is remembered just to answer a late
+  "ya": without that, "ya" would save a draft the person had forgotten.
+- **A second "ya" is told where the request stands,** for the same reason.
+- **Telegram stays as it is** (D140).
+
+**Considered and rejected.**
+- Making the request at "perpanjang 3 bulan" without asking: one word read wrongly would open a
+  request nobody meant.
+- Keeping the open question in the database: a restart loses it, but asking again takes one
+  message, and no draft or request is touched meanwhile.
+- "batal" cancelling a request already made: it also drops drafts, so it only says where to
+  cancel.
+
+## D153: a contact number for people who pay (settled 2026-12-29)
+
+**Decided.**
+- **Signing up for a paid plan needs a WhatsApp or phone number.** Without one, the operator
+  has no way to reach a payer who doesn't write first. Agreement v11 says what it is for.
+- **The person gives it.** The number WhatsApp gave Yosan is offered, and kept only once they
+  say so, as v11 says the operator sees only what they give.
+- **A table of its own** (`contact_numbers`, migration 0087), so nothing that reads people
+  brings the number along. Like `account_emails`, it has no row-level security: the admin's
+  list reads it for every payer, and each person's route reads only their own.
+- **One form, E.164.** Only the shape is checked, and the person is asked to look again.
+- **It stays while a paid plan needs it,** the grace after it included; then it can be removed.
+- **A frozen person may change or remove it,** as v11 promises, but not give a first one: that
+  is new data (D102).
+- **It is asked only once someone signs up:** on Paket after Daftar, on WhatsApp after "ya" to
+  the price. Someone only looking at what it costs is asked for nothing. On Paket, saving it
+  makes the request; in the chat a typed number is shown back before it is kept.
+
+**Considered and rejected.**
+- The `phonenumbers` library: it carries tables for every country, to check more than is needed
+  for a number a person reads and dials. About 60 lines do the shape.
+- A code sent to the number: it costs money or a message Yosan would start, which WhatsApp's
+  rules for us don't allow (v11: "never writes first").
+- Copying WhatsApp's number over by itself: v11 promises it isn't.
+- Asking everyone, at sign-up to Yosan: only paying needs it.
+
+## D154: Japanese switched off, not deleted (settled 2026-12-29)
+
+**Decided.**
+- **A switch in the environment decides it:** `AVA_JAPANESE_ON`, a yes/no in Ava's settings,
+  off when it isn't set. So the server needs no change to have Japanese off, and turning it
+  back on is one line in `.env` and a restart. Ava offers Indonesian and English, plus
+  Japanese while it is on (`src/ava/offered_languages.py`).
+- **Only Ava reads it.** Telegram, WhatsApp and the web ask Ava (`GET /v1/languages`) when
+  they start; the web's page gets the list through `/api/me`. No other service has a setting
+  of its own. One test proves it is off by default, and that on brings the choice back on all
+  three channels, a saved Japanese too.
+- **Nothing Japanese is deleted.** Its texts, words, agreement and tests stay, and the types
+  still name three languages. Tests of Japanese switch it on.
+- **Nothing saved changes.** Someone saved as Japanese reads English, on every channel and in a
+  new sheet, and has Japanese again the day it comes back. Telegram's own language code still
+  goes to Ava as it is.
+- **No choice offers it:** the setup on all three channels, the sheet's language, the web's
+  language switch, Account and the notice dialog. Ava's setup and sheet routes refuse it with
+  a 422 that says why, for a page or button from before.
+- **A Japanese message is still read.** An entry ("コーヒー 500円") is saved as before; a
+  question is answered in the person's own language. A Japanese word or greeting on WhatsApp
+  names no language.
+- **The yen stays:** it is a currency, not a language.
+- **From now on** new words and texts are Indonesian and English. Where a test or the build
+  needs the Japanese key, it gets the English text.
+
+**Considered and rejected.**
+- Deleting the Japanese files: the switch is meant to be undone.
+- Narrowing the `Language` types to two: every text keyed by "ja" would fail to type-check,
+  and old rows (a sheet in Japanese, a saved "ja") could no longer be read.
+- Rewriting saved "ja" to "en" with a migration: it would lose the choice, and touch every
+  such person's data for a switch that may come back.
+- A list in the code: turning Japanese back on would need a release, not a setting.
+- A setting read by every service: they could disagree; asking Ava keeps one answer.
+- A second list in the web: it would drift from Ava's.

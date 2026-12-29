@@ -1,0 +1,252 @@
+# payment_check: whether a payment or its proof was seen (D147).
+sudah dicek
+udah dicek
+udh dicek
+sdh dicek
+dah dicek
+sudah masuk
+udah masuk
+udh masuk
+sdh masuk
+dah masuk
+bukti transfer
+bukti bayar
+bukti byr
+bukti tf
+bukti trf
+bukti pembayaran
+sudah saya transfer
+udah transfer
+udah trf
+pembayaran saya
+pembayaranku
+pembayaran gw
+pembayaran
+sudah diterima
+udah diterima
+udh diterima
+sudah transfer
+udh transfer
+sdh transfer
+dah transfer
+sudah tf
+udah tf
+udh tf
+sdh tf
+dah tf
+sudah bayar
+udah bayar
+udh bayar
+sdh bayar
+dah bayar
+udah byr
+udh byr
+sudah byr
+barusan transfer
+barusan tf
+barusan bayar
+tadi transfer
+tadi tf
+tadi bayar
+bukti tf
+udah kirim bukti
+sudah kirim bukti
+udh kirim bukti
+sdh kirim bukti
+udah upload bukti
+sudah upload bukti
+status pembayaran
+status bayar
+status transfer
+cek pembayaran
+cek transfer
+cek tf
+cek bayar
+cek bukti
+tolong cek
+tolong dicek
+mohon dicek
+minta dicek
+belum aktif
+blm aktif
+belom aktif
+belum masuk
+blm masuk
+kapan aktif
+kpn aktif
+sudah aktif
+udah aktif
+udh aktif
+dicek
+dicek dong
+transfer saya
+tf saya
+tf gw
+transferan saya
+transferan
+sudah disetujui
+udah disetujui
+disetujui
+di approve
+diapprove
+sudah di approve
+udah di approve
+udah diapprove
+sudah dikonfirmasi
+udah dikonfirmasi
+dikonfirmasi
+konfirmasi pembayaran
+konfirmasi transfer
+pembayaran diterima
+kok belum aktif
+kok blm aktif
+[how_long]
+lama dicek
+lama verifikasi
+lama prosesnya
+proses berapa lama
+proses brp lama
+berapa lama proses
+berapa lama prosesnya
+brp lama prosesnya
+lama proses
+lama banget
+lama bgt
+lama bngt
+kok lama
+lama sekali
+lama amat
+kok lama ya
+kapan dicek
+kpn dicek
+kapan diverifikasi
+kapan disetujui
+kapan di approve
+kapan diapprove
+kapan diproses
+kapan dikonfirmasi
+masih nunggu
+masih menunggu
+nunggu lama
+udah lama nunggu
+belum diproses
+belum diverifikasi
+belum disetujui
+belum di approve
+belum dikonfirmasi
++verifikasi
+berapa hari dicek
+brp hari dicek
+dicek berapa lama
+dicek brp lama
+diverifikasi berapa lama
++berapa jam
++brp jam
+berapa hari kerja
+brp hari kerja
+[pending_transfer]
++saldo udah kepotong
++saldo sudah terpotong
++saldo udh kepotong
++uang udah kepotong
++duit udah kepotong
++saldo udah berkurang
++saldo berkurang
++transfer pending
++tf pending
+!pending
++transfer gagal
++tf gagal
++gagal transfer
++gagal tf
++transfer nyangkut
++tf nyangkut
++transfer tertunda
++transfer belum sampai
++tf belum sampai
++saldo kepotong
++saldo terpotong
++uang kepotong
++uang terpotong
+saldo sudah kepotong
++transaksi gagal
++transfer error
++tf error
++transfer ditolak bank
+[weekend]
++pas tanggal merah
++pas weekend
++pas libur
++pas hari libur
++pas sabtu
++pas hari minggu
+transfer pas weekend
+transfer pas tanggal merah
+transfer pas libur
+transfer pas hari libur
+tf pas weekend
+tf pas libur
+tf pas tanggal merah
+bayar pas weekend
+bayar pas libur
++weekend
++akhir pekan
++hari sabtu
++hari minggu
++sabtu
++sabtu minggu
++hari libur
++libur
++tanggal merah
++tgl merah
++libur nasional
++lebaran
++hari kerja
+transfer weekend
+transfer hari libur
+transfer hari sabtu
+transfer hari minggu
+transfer malam
+tf weekend
+tf hari libur
+tf malam
+bayar weekend
+bayar hari libur
+dicek weekend
+[email]
+email konfirmasi gak masuk
+email konfirmasi belum masuk
+email konfirmasi tidak masuk
+email konfirmasi ga masuk
+email konfirmasinya belum masuk
+email konfirmasinya gak masuk
+email konfirmasi gak ada
+email konfirmasi belum datang
+email konfirmasi
+email pembayaran
+email gak masuk
+email ga masuk
+email gk masuk
+email belum masuk
+email tidak masuk
+email nggak masuk
+email belum datang
+email gak datang
+email tidak datang
+emailnya gak masuk
+emailnya belum masuk
+emailnya ga masuk
+gak dapat email
+ga dapat email
+belum dapat email
+tidak dapat email
+gak dapet email
+ga dapet email
+belum dapet email
+belum terima email
+tidak menerima email
+gak terima email
+cek email
+email masuk spam
++spam
+folder spam

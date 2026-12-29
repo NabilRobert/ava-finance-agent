@@ -68,7 +68,7 @@ export default {
     steps: {
       transfer: 'Transfer {amount} ke rekening di bawah.',
       proof: 'Unggah foto bukti bayar di sini, atau kirim ke Yosan di WhatsApp.',
-      check: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja.',
+      check: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja.',
       code: 'Setelah disetujui, aktifkan Pribadi di sini, atau kirim kodenya ke Yosan di WhatsApp.',
     },
     payTo: {
@@ -106,7 +106,7 @@ export default {
     },
     proofSent: {
       title: 'Bukti terkirim',
-      note: 'Yosan memeriksa pembayaranmu dalam 1-2 hari kerja. Kabarnya muncul di sini dan di chat.',
+      note: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja. Kabarnya muncul di sini dan di chat.',
     },
     rejected: {
       title: 'Bukti belum bisa diterima',
@@ -142,6 +142,30 @@ export default {
       title: 'Pilih username Yosan-mu dulu',
       note: 'Paket berbayar butuh username Yosan, agar admin bisa mengenali pembayaranmu. Pilih di sini, lalu daftar.',
     },
+    contactNumber: {
+      stepTitle: 'Tulis nomormu dulu',
+      title: 'Nomor yang bisa dihubungi',
+      why: 'Agar pengelola bisa menghubungimu jika ada masalah dengan pembayaranmu.',
+      label: 'Nomor WhatsApp atau telepon',
+      hint: 'Contoh: 0812… atau +62812… Nomor luar negeri pakai kode negaranya, misalnya +81. Yosan tidak mengirim kode ke nomor ini, jadi periksa lagi nomornya.',
+      useSuggestion: 'Pakai nomor WhatsApp-mu: {number}',
+      save: 'Simpan nomor',
+      saveAndGoOn: 'Simpan dan lanjut',
+      back: 'Kembali ke pilihan harga',
+      waitingFor: 'Setelah nomornya disimpan, pendaftaranmu langsung dibuat: Pribadi {length}, {amount}.',
+      saving: 'Menyimpan…',
+      remove: 'Hapus',
+      removeQuestion:
+        'Hapus nomor ini? Pengelola tidak bisa menghubungimu lagi, dan kamu perlu mengisinya lagi kalau mendaftar paket berbayar.',
+      removeYes: 'Ya, hapus',
+      keptWhilePaying: 'Bisa dihapus setelah paket berbayarmu selesai.',
+      problems: {
+        not_a_number: 'Isi angkanya saja, tanpa huruf.',
+        too_short: 'Nomornya terlalu pendek. Periksa lagi nomornya.',
+        too_long: 'Nomornya terlalu panjang. Periksa lagi nomornya.',
+        no_country: 'Awali nomornya dengan 0, atau dengan kode negara seperti +62.',
+      },
+    },
     cannotPay: {
       title: 'Pembayaran belum tersedia',
       note: 'Pendaftaran Pribadi belum bisa dibuka. Coba lagi nanti, atau tanya Yosan di chat.',
@@ -155,6 +179,7 @@ export default {
     refusals: {
       needs_email: 'Tambahkan email dulu, lalu daftar lagi.',
       needs_username: 'Pilih username Yosan dulu, lalu daftar lagi.',
+      needs_contact_number: 'Tulis nomor WhatsApp atau teleponmu dulu, lalu daftar lagi.',
       already_open: 'Kamu sudah punya pendaftaran yang berjalan. Halaman ini sudah diperbarui.',
       payment_unavailable: 'Pembayaran belum tersedia. Coba lagi nanti.',
       no_open_request: 'Pendaftaran ini sudah tidak berjalan. Halaman ini sudah diperbarui.',

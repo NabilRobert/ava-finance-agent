@@ -1,8 +1,8 @@
 // Japanese, the third interface language (D41): its messages, its dates and numbers,
 // the language switch, and the fixed line for a question in another language.
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { i18n, switchLang } from '@/i18n'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n, switchLang, takeOfferedLangs } from '@/i18n'
 import DemoChat from '@/components/signin/DemoChat.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
 import AccountPage from '@/pages/AccountPage.vue'
@@ -11,8 +11,12 @@ import { ApiError } from '@/lib/api'
 import { monthName, rangeLabel } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
 import { shortDate } from '@/lib/month'
-import { savedLang } from '@/lib/preferences'
+import { LANGS, savedLang } from '@/lib/preferences'
 import { fileSize } from '@/lib/receipts'
+
+// Japanese switched on for these tests: it is off, not deleted (D154), and they keep it
+// working for the day it comes back.
+beforeEach(() => takeOfferedLangs(LANGS, 'en'))
 
 afterEach(() => {
   switchLang('en') // the other tests read English (setup.ts)

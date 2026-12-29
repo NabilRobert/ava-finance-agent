@@ -1,0 +1,6 @@
+# A length said without a number, in months.
+a month = 1
+one month = 1
+a year = 12
+one year = 12
+half a year = 6

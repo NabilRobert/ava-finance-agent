@@ -34,6 +34,7 @@ async def test_accepting_on_the_web_sends_the_setup_on_telegram(web: Web) -> Non
     assert PERSON_ID in {telegram_user_id for telegram_user_id, _language in web.setups_sent}
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_the_setup_is_offered_until_it_is_answered(web: Web) -> None:
     await _signed_in(web)
     before = (await web.browser.get("/api/me")).json()
@@ -70,6 +71,7 @@ async def test_saving_the_setup_needs_the_csrf_token(web: Web) -> None:
     assert (await web.browser.post("/api/setup", json={})).status_code == 403
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_the_setup_message_is_the_bots_first_question_in_their_language() -> None:
     session = FakeSession()
     starter = telegram_setup_starter(Bot(FAKE_TOKEN, session=session))

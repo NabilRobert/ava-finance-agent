@@ -21,7 +21,15 @@ from ava.api.plan_reminders import PlanReminderJson
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
-from ava.plans.catalog import PLANS, Plan, PlanName, QuestionWindow, questions_a_day_after
+from ava.plans.catalog import (
+    MONEY_BACK_WORKING_DAYS,
+    PAYMENT_CHECK_WORKING_DAYS,
+    PLANS,
+    Plan,
+    PlanName,
+    QuestionWindow,
+    questions_a_day_after,
+)
 from ava.plans.plan_on import PlanReason, PlanToday, plan_on
 from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.usage import month_start, receipts_used
@@ -54,11 +62,17 @@ class UseJson(BaseModel):
     back_on: date  # when the count starts again, in the person's own zone
 
 
+class WorkingDaysJson(BaseModel):
+    fewest: int
+    most: int
+
+
 class PlanResponse(BaseModel):
     plan: PlanName
     reason: PlanReason  # paid, free_month, grace or gratis
-    ends_on: date | None  # the last day of Pribadi (or of its grace); None on Gratis
+    ends_on: date | None  # the last day of Pribadi; in grace, the day it ended; None on Gratis
     today: date  # the person's own day
+    time_zone: str  # the zone that day is in (D43), which the plan's days and limits follow
     questions: UseJson  # over the plan's window: today on Gratis, this month on Pribadi
     # Today's: within the day's ceiling, or Pribadi's 3 a day once its 300 are used.
     questions_today: UseJson
@@ -66,6 +80,8 @@ class PlanResponse(BaseModel):
     plans: list[PlanOfferJson]
     # The newest plan reminder not closed yet (D138), for the pop-up; None when none is.
     reminder: PlanReminderJson | None
+    money_back_working_days: int  # v11's promise (D146), worded by the Paket page and chats
+    payment_check_working_days: WorkingDaysJson  # how long a proof's check usually takes (v11)
 
 
 def _offer(plan: Plan) -> PlanOfferJson:
@@ -98,6 +114,7 @@ async def _plan_response(
         reason=today.reason,
         ends_on=today.ends_on,
         today=today.today,
+        time_zone=today.zone.key,
         questions=_use(counts.in_window, plan.ai_questions, questions_back_on(plan, today.today)),
         questions_today=UseJson(
             used=counts.today, left=allowed.left_today, back_on=allowed.back_on
@@ -105,6 +122,10 @@ async def _plan_response(
         receipts=_use(receipts, plan.receipts_per_month, next_month(today.today)),
         plans=[_offer(each) for each in PLANS.values()],
         reminder=None if reminder is None else PlanReminderJson.of(reminder),
+        money_back_working_days=MONEY_BACK_WORKING_DAYS,
+        payment_check_working_days=WorkingDaysJson(
+            fewest=PAYMENT_CHECK_WORKING_DAYS[0], most=PAYMENT_CHECK_WORKING_DAYS[-1]
+        ),
     )
 
 

@@ -24,6 +24,9 @@ JAPANESE_YEAR = "年"
 type Role = Literal[
     "measure", "period", "month", "year", "count", "category", "category_word", "business",
     "how_much", "money", "list", "total", "filler", "ambiguous",
+    # Only in the plan reader's own lexicon (parsing/plan_questions.py, D147):
+    "plan_topic", "plan_word", "plan_unit", "plan_length", "plan_no", "plan_follow_up",
+    "plan_thing", "plan_asking", "plan_part",
 ]  # fmt: skip
 
 

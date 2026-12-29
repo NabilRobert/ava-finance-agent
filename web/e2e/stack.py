@@ -23,7 +23,6 @@ import asyncio
 import json
 import os
 import signal
-import socket
 import sys
 import tempfile
 import uuid
@@ -47,6 +46,7 @@ from tests.conftest import (
     run_as_admin,
 )
 from tests.support.payments import PLANS_ON
+from tests.support.ports import bound_socket, port_of
 from tests.support.web_harness import ava_http, passing_turnstile, web_settings
 from web.app import create_web_app
 from web.messengers import Messengers
@@ -58,12 +58,6 @@ TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA"
 READY = "E2E READY"
 # The journeys' stack has web sign-up on; the sign-in fit spec asks for it off, as live.
 IS_WEB_SIGNUP_ON = os.environ.get("E2E_WEB_SIGNUP", "on") != "off"
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind((HOST, 0))
-        return int(probe.getsockname()[1])
 
 
 async def create_database() -> str:
@@ -135,9 +129,10 @@ class SharedSignalsServer(uvicorn.Server):
 async def serve(apps: dict[str, FastAPI]) -> None:
     """Every app on its own port until SIGTERM or SIGINT (the fixture stops the worker's
     stack so), or until one stops on its own; then all stop."""
+    sockets = {name: bound_socket(HOST) for name in apps}  # kept open: bug 194
     servers = {
         name: SharedSignalsServer(
-            uvicorn.Config(app, host=HOST, port=free_port(), log_level="warning")
+            uvicorn.Config(app, host=HOST, port=port_of(sockets[name]), log_level="warning")
         )
         for name, app in apps.items()
     }
@@ -149,7 +144,7 @@ async def serve(apps: dict[str, FastAPI]) -> None:
     loop = asyncio.get_running_loop()
     for stop_signal in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(stop_signal, stop_all)
-    tasks = [asyncio.create_task(server.serve()) for server in servers.values()]
+    tasks = [asyncio.create_task(servers[name].serve([sockets[name]])) for name in servers]
     while not all(server.started for server in servers.values()):
         if any(task.done() for task in tasks):
             break  # one failed to start: fall through, so its error shows
@@ -159,6 +154,8 @@ async def serve(apps: dict[str, FastAPI]) -> None:
     await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     stop_all()
     await asyncio.gather(*tasks, return_exceptions=True)
+    for listening in sockets.values():
+        listening.close()
 
 
 # Made up (an Indonesian mobile prefix and zeros), so Account shows its WhatsApp row.

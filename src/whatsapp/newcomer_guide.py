@@ -25,7 +25,7 @@ from typing import Final
 
 from ava.parsing.message import read_message
 from ava.parsing.typed_words import normal_word
-from bot.language import Language
+from bot.language import Language, offered
 from bot.newcomer_limit import PER_PERSON
 from whatsapp.chat_state import ChatState
 from whatsapp.context import Voice
@@ -77,14 +77,18 @@ def stranger_language(
 ) -> Language:
     """The language of a word they typed, else of the web's greeting, else of the summary
     they were shown, else Indonesian: free text ("kopi 35rb") and Telegram's commands
-    ("/help") name none. The greeting wins over a summary shown before, as a word does."""
-    if typed is not None and typed.names_language:
+    ("/help") name none. The greeting wins over a summary shown before, as a word does.
+    A language no longer offered names none (D154): "はい" or "こんにちは Yosan" is read as
+    the word or greeting it is, and the chat goes on in Indonesian."""
+    if typed is not None and typed.names_language and typed.language in offered():
         return typed.language
     greeted_in = greeting_language(text)
-    if greeted_in is not None:
+    if greeted_in is not None and greeted_in in offered():
         return greeted_in
     shown = state.agreement_shown_to(whatsapp_id)
-    return shown.language if shown is not None else FALLBACK_LANGUAGE
+    if shown is not None and shown.language in offered():
+        return shown.language
+    return FALLBACK_LANGUAGE
 
 
 def is_reminder_due(state: ChatState, whatsapp_id: str, language: Language) -> bool:

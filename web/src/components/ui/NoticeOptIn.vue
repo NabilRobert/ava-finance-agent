@@ -7,10 +7,10 @@
 // with a retry. `words` is the feature's own messages (`assets.optIn`, `sheet.optIn`), all
 // with the same keys; `load` and `choose` are its calls.
 import { Power } from 'lucide-vue-next'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadLanguage } from '@/i18n'
-import { LANGS, type Lang } from '@/lib/preferences'
+import { loadLanguage, offeredLangs } from '@/i18n'
+import type { Lang } from '@/lib/preferences'
 import AgreementText from '@/components/agreement/AgreementText.vue'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -39,7 +39,7 @@ const notice = ref<Notice | null>(null)
 const hasLoadFailed = ref(false)
 const isSaving = ref(false)
 const hasSaveFailed = ref(false)
-const langs = LANGS.map((value) => ({ value, label: value.toUpperCase() }))
+const langs = computed(() => offeredLangs.value.map((value) => ({ value, label: value.toUpperCase() })))
 
 // The dialog's own words in the notice's language, not only the interface's.
 const said = (key: string, params: Record<string, unknown> = {}): string =>

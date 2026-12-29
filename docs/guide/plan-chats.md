@@ -1,8 +1,9 @@
 # A plan in the chats (D133, D134, D140)
 
-WhatsApp takes three things about a plan: the code, the photo of a proof, and the word
-"paket". Telegram takes only "paket": its bot terms allow no payment for a digital service
-but its own Stars. Code decides all of it: no model reads a proof, a code or a payment message.
+WhatsApp takes the code, the photo of a proof and the word "paket", and a person can
+[sign up or renew there](plan-sign-up-whatsapp.md) (D148). Telegram takes only "paket": its
+bot terms allow no payment for a digital service but its own Stars. Code decides all of it:
+no model reads a proof, a code or a payment message.
 
 While plans are off (`AVA_PLANS_START_ON`), Ava answers 404 and every message is what it was
 before.

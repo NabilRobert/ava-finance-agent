@@ -1,0 +1,18 @@
+# delete_account: deleting an account while a plan is on (D147). One case. "+": "hapus data"
+# is the chats' own command word, so alone it stays one.
+[with_plan]
++hapus akun
++hapus akun saya
++menghapus akun
++hapus data
++hapus semua data
++delete akun
++tutup akun
++hapus akunku
+kalau hapus akun
+kalo hapus akun
+klo hapus akun
+kalau akun dihapus
+kalo akun dihapus
+akun dihapus
+akunnya dihapus

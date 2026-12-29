@@ -70,6 +70,7 @@ def _welcome(lines: SignUpLines, edit: str, help_word: str) -> str:
     return lines.welcome.format(edit=edit, help=help_word)
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_setuju_asks_the_language_in_the_same_message(databases: Databases) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
@@ -199,6 +200,7 @@ async def test_nanti_keeps_the_defaults_and_ends_with_the_welcome(
     assert person.setup_done_at is not None  # skipped, as Telegram's "Later": not asked again
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_later_after_the_language_keeps_the_language_chosen(databases: Databases) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
@@ -216,6 +218,7 @@ async def test_later_after_the_language_keeps_the_language_chosen(databases: Dat
     )
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_an_off_list_number_gets_the_list_again(databases: Databases) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:

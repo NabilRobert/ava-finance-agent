@@ -1,0 +1,36 @@
+# paused: an account paused by the admin (D147). One case.
+[paid_while_paused]
+akun saya dibekukan
+akunku dibekukan
+akun saya diblokir
+akun saya dijeda
+akun saya di freeze
+akun saya disuspend
+akun saya dinonaktifkan
+akun saya ditangguhkan
+akun dihentikan
+akun saya dihentikan
+akun dibekukan
+akun beku
+akun diblokir
+akun dijeda
+akun ditangguhkan
+akun disuspend
+akun suspend
+akun di freeze
+akun freeze
+akun dinonaktifkan
+akun nonaktif
+akun dihentikan sementara
+?dibekukan
+?diblokir
+?disuspend
+?ditangguhkan
+?di pause
+?dipause
+?dihentikan sementara
+?hari paketnya nambah
+?hari paket nambah
+?harinya nambah
+?harinya ditambah
+?hari paket ditambah

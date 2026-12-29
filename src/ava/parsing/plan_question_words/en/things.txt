@@ -1,0 +1,11 @@
+# Yosan's own things (D147): beside a topic word they make it the plan's, like a plan word
+# ("will my data be deleted"), but alone they are not the plan's menu.
+account
+my account
+the account
+the data
+records
+my records
+my history
+whatsapp
+telegram

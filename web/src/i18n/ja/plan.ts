@@ -66,7 +66,7 @@ export default {
     steps: {
       transfer: '下の口座に {amount} を振り込んでください。',
       proof: '振込の控えの写真をここでアップロードするか、WhatsApp で Yosan に送ってください。',
-      check: 'Yosan が 1〜2 営業日以内に支払いを確認します。',
+      check: 'Yosan が {fewest}〜{most} 営業日以内に支払いを確認します。',
       code: '承認されたら、ここで Pribadi を始めるか、コードを WhatsApp で Yosan に送ってください。',
     },
     payTo: {
@@ -104,7 +104,7 @@ export default {
     },
     proofSent: {
       title: '控えを送りました',
-      note: 'Yosan が 1〜2 営業日以内に支払いを確認します。結果はこことチャットでお知らせします。',
+      note: 'Yosan が {fewest}〜{most} 営業日以内に支払いを確認します。結果はこことチャットでお知らせします。',
     },
     rejected: {
       title: '控えを受け付けられませんでした',
@@ -140,6 +140,30 @@ export default {
       title: 'まずユーザー名を決めてください',
       note: '有料プランには Yosan のユーザー名が必要です。管理者がお支払いを確認するときに使います。ここで決めてから申し込んでください。',
     },
+    contactNumber: {
+      stepTitle: 'まず電話番号を入力してください',
+      title: '連絡先の電話番号',
+      why: 'お支払いに問題があったときに、運営者が連絡するために使います。',
+      label: 'WhatsApp または電話番号',
+      hint: '例：0812… または +62812… インドネシア以外の番号は +81 のように国番号から入力してください。この番号に確認コードは送らないので、もう一度番号を確かめてください。',
+      useSuggestion: 'WhatsApp の番号を使う：{number}',
+      save: '番号を保存',
+      saveAndGoOn: '保存して進む',
+      back: '料金の選択に戻る',
+      waitingFor: '番号を保存すると、そのまま申し込みます：Pribadi {length}、{amount}。',
+      saving: '保存中…',
+      remove: '削除',
+      removeQuestion:
+        'この番号を削除しますか？運営者から連絡できなくなり、有料プランに申し込むときはもう一度入力が必要です。',
+      removeYes: 'はい、削除します',
+      keptWhilePaying: '有料プランが終わると削除できます。',
+      problems: {
+        not_a_number: '文字を入れずに、数字だけで入力してください。',
+        too_short: '番号が短すぎます。もう一度確かめてください。',
+        too_long: '番号が長すぎます。もう一度確かめてください。',
+        no_country: '0 か、+62 のような国番号から始めてください。',
+      },
+    },
     cannotPay: {
       title: 'まだ支払いができません',
       note: 'Pribadi の申し込みはまだ受け付けていません。後でもう一度お試しいただくか、チャットで Yosan に聞いてください。',
@@ -152,6 +176,7 @@ export default {
     refusals: {
       needs_email: 'まずメールを追加してから、もう一度申し込んでください。',
       needs_username: 'まずユーザー名を決めてから、もう一度申し込んでください。',
+      needs_contact_number: 'まず WhatsApp または電話番号を入力してから、もう一度申し込んでください。',
       already_open: 'すでに進行中の申し込みがあります。このページを更新しました。',
       payment_unavailable: 'まだ支払いができません。後でもう一度お試しください。',
       no_open_request: 'その申し込みはもう進行していません。このページを更新しました。',

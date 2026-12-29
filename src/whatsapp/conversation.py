@@ -58,6 +58,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     ratings.forget_unless_rating(context, message)
     answered = await _answer_to_a_question(context, typed, sender)
     if answered is not None:
+        context.state.sign_ups.take(message)  # "ya" answered something newer
         return Reply(answered)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
@@ -70,9 +71,11 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     if left is not None:
         context.state.take_agreement(sender.whatsapp_id)  # "ya" now answers this (bug 70)
         context.state.assets.forget_question(user_id)
+        context.state.sign_ups.take(message)
         return Reply(left)
     held_back = await _held_back(context, sender, person, voice)
     if held_back is not None:
+        context.state.sign_ups.take(message)
         return Reply(held_back)
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
     # Read before the reply, since the setup's last answer closes it (bug 155).

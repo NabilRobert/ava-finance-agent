@@ -1,0 +1,12 @@
+# free_month: the free month (D147). One case, so its phrases are under [trial].
+[trial]
+free month
+free trial
+!trial
+trial period
+first month free
+month free
+free for a month
+one free month
+free first month
++try for free

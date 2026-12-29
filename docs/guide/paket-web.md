@@ -24,8 +24,8 @@ flowchart LR
    whether paying is possible, and where to pay. Both pass straight through to Ava:
    `src/web/routes/plan.py`. If Ava answers 404, plans are off, and the page goes home.
 3. **Which step shows.** `web/src/lib/plan.ts: planStep` picks one step from Ava's answer:
-   frozen first, then the open request's state, then no email, then paying not
-   available, else the sign-up. `PlanRequestStep.vue` shows that step and its one next
+   frozen first, then the open request's state, then no email, no
+   username, paying not available, else the sign-up. `PlanRequestStep.vue` shows that step and its one next
    action.
 4. **Signing up.** Right under Pilihan paket's two plans (`PlanCompare.vue`'s `offer` slot,
    filled by `PlanPage.vue`), not in a card of its own beside them: a plan's column is too
@@ -86,6 +86,7 @@ flowchart LR
 
 | State | What the page shows | The way on |
 |---|---|---|
+| Daftar pressed with no contact number | why the operator needs one, and WhatsApp's to use ([D153](contact-number.md)) | type it and save, which signs up (`ContactNumberCard.vue`), or go back to the prices |
 | No email | why a paid plan needs one | add it right here (`PlanNeedsEmail.vue` uses Account's `EmailChange`), or home while email sign-in is off |
 | Paying not available | that it isn't yet | home, or ask in the chat |
 | Sign-up | the four lengths and the total; with Pribadi on, when the new months start | Daftar Pribadi, or Perpanjang after a check |

@@ -22,7 +22,7 @@ from typing import Final
 from fastapi import Request
 from fastapi.responses import PlainTextResponse, Response
 
-from whatsapp import conversation, due_notices
+from whatsapp import conversation, due_notices, plan_messages
 from whatsapp.ban_watch import BanWatch
 from whatsapp.context import ChatContext
 from whatsapp.gateway import (
@@ -72,6 +72,7 @@ async def _reply_to(context: ChatContext, message: IncomingMessage) -> None:
             is_sent = await send_replies(context, sender, reply.texts)
             if is_sent and reply.owed is not None:
                 await due_notices.mark_told(context, reply.owed)
+            await plan_messages.send_plan_counts(context)
     except BaseException:  # cancelled too: it wasn't answered, so the retry must be
         context.state.forget_seen(message.message_id)
         raise

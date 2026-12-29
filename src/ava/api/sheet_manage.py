@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from limits import RateLimitItemPerMinute
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -34,6 +34,7 @@ from ava.api.sheet_models import (
     SheetToldResponse,
 )
 from ava.content.sheet_tables import SheetLanguage, SheetStatus, SheetTheme, sheet_connections
+from ava.offered_languages import offered_choice
 from ava.sheet.due import make_due
 from ava.sheet.notices import lost_to_tell, mark_told
 from ava.sheet.render import render_parts
@@ -68,6 +69,12 @@ REFRESH_LIMIT = RefreshLimit()
 class SettingsBody(BaseModel):
     language: SheetLanguage | None = None
     theme: SheetTheme | None = None
+
+    @field_validator("language")
+    @classmethod
+    def _offered(cls, language: SheetLanguage | None) -> SheetLanguage | None:
+        """Only an offered language may be chosen (D154); the enum keeps all three."""
+        return offered_choice(language)
 
 
 class ToldBody(BaseModel):

@@ -27,6 +27,8 @@ describe('the step the Paket page shows', () => {
   it('asks for a Yosan username once there is an email, before anything about paying', () => {
     const view = viewWith(null, { has_username: false, can_pay: false })
     expect(planStep(view, false)).toBe('needs_username')
+    const noNumber = { contact_number: null }
+    expect(planStep(viewWith(null, noNumber), false)).toBe('choose') // asked at Daftar, not before
     expect(planStep({ ...view, has_email: false }, false)).toBe('needs_email')
   })
 

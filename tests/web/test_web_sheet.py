@@ -72,6 +72,7 @@ async def test_a_refusal_comes_back_with_its_problem(agreed: Web) -> None:
     assert checked.json() == {"status": "problem", "problem": "not_a_sheets_link"}
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_refresh_language_and_disconnect_pass_through(
     agreed: Web, sheets: FakeSheets
 ) -> None:

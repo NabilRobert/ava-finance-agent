@@ -33,7 +33,8 @@ flowchart LR
    admin, adds the admin key, and passes Ava's no-store on, because the answer holds the bank
    details.
 3. **One request.** `PaymentCard.vue` shows who (the name and @username only where their
-   agreement shows them, and always the tag), the chat they use, the amount and months, the
+   agreement shows them, and always the tag), the number they gave to be reached on
+   ([D153](contact-number.md)), the chat they use, the amount and months, the
    state, the dates, the reason, and the proofs (never the code: it is the person's own). An
    active request's badge follows Ava's `standing`: Aktif, Mulai {date} or Berakhir. A photo
    proof opens in a new tab. A PDF downloads. Both come through `GET /api/admin/payments/{id}/proofs/{proof_id}`

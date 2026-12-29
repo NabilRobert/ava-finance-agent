@@ -134,3 +134,93 @@ prescription glasses
 bp monitor
 wheelchair
 wheel chair
+# Added to bring each category near 500 phrases (D149).
+cold and flu
+decongestant
+acetaminophen
+antifungal cream
+anti-itch cream
+hydrocortisone
+burn cream
+rash cream
+oral rehydration salts
+rehydration salts
+saline solution
+pulse oximeter
+oximeter
+glucose meter
+test strips
+blood sugar test
+cholesterol test
+glucose test
+hiv test
+std test
+eye test
+hearing test
+vision test
+dentures
+tooth extraction
+wisdom tooth
+wisdom tooth removal
+teeth whitening
+rehab
+rehabilitation
+midwife
+c-section
+childbirth
+fertility treatment
+ivf
+colonoscopy
+endoscopy
+mammogram
+pap smear
+biopsy
+ecg
+ekg
+stitches
+wound dressing
+knee brace
+back brace
+wrist brace
+compression socks
+pain relief patch
+muscle rub
+surgical mask
+n95
+kn95
+rabies shot
+tetanus shot
+malaria tablets
+inpatient
+outpatient
+icu
+sick note
+telemedicine
+telehealth
+online consultation
+# More everyday English names, from general knowledge (D149).
+optometrist
+er visit
+check up
+copay
+co-pay
+lab work
+bloodwork
+allergy shots
+allergy test
+skin check
+mole removal
+dermatology
+orthopedic
+orthopaedic
+cardiologist
+neurologist
+urologist
+oncologist
+chemo
+chemotherapy
+dialysis
+toothache
+hay fever
+hay fever tablets
+covid booster

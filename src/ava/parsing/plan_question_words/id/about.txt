@@ -1,0 +1,120 @@
+# about: what Pribadi is and how it differs from Gratis (D147). Lines before a "[case]" are
+# the topic in general; "!": beside a plan word or alone; "+": only beside a plan word.
+apa itu pribadi
+pribadi itu apa
+pribadi apa
+apa itu paket pribadi
+paket pribadi itu apa
+paket pribadi apa
+apa itu langganan pribadi
+langganan pribadi itu apa
+paket apa aja
+paket apa saja
+paketnya apa aja
+ada paket apa
+ada paket apa aja
+paket yg ada apa aja
+pilihan paketnya apa
+jenis paket
+macam paket
+[compare]
+mending gratis atau pribadi
+mending pribadi atau gratis
+gratis atau pribadi
+pribadi atau gratis
+gratis apa pribadi
+pribadi apa gratis
+gratis vs pribadi
+pribadi vs gratis
+gratis sama pribadi
+pribadi sama gratis
+gratis dan pribadi
+pribadi dan gratis
++mending yang mana
++mending yg mana
++beda
++bedanya
++bedanya apa
++bedany
++perbedaan
++perbedaannya
++dapat apa
++dapet apa
++dpt apa
++dapetnya apa
++isinya apa
++isi paketnya
++keuntungan
++keuntungannya
++untungnya apa
++kelebihannya
++kelebihan apa
++manfaat
++manfaatnya
++benefit
++benefitnya
++dibanding
++dibandingkan
++dibandingin
++bandingin
++bandingkan
++perbandingan
++vs
++versus
++mending mana
++mendingan mana
++lebih bagus mana
++bagusan mana
++pilih mana
++worth it
++worth it gak
++layak
+[unlimited]
++unlimited
++unlimited gak
++tanpa batas
++tidak terbatas
++tak terbatas
++gak terbatas
++ga terbatas
++gk terbatas
++sepuasnya
++bebas tanya
++tanya sepuasnya
++nanya sepuasnya
++bebas nanya
++tanpa limit
++no limit
++gak ada limit
++ga ada limit
++gak ada batas
++ga ada batas
++tidak ada batas
++bebas sepuasnya
+[better_ai]
++ai lebih pintar
++ainya lebih pintar
++ai nya lebih pintar
++ai lebih pinter
++ainya lebih pinter
++ai lebih bagus
++ainya lebih bagus
++ai nya lebih bagus
++ai lebih canggih
++ainya lebih canggih
++ai lebih cerdas
++ai beda
++ainya beda
++ai nya beda
++ai sama
++ainya sama
++ai nya sama
++ai nya sama aja
++lebih pintar
++lebih pinter
++lebih canggih
++lebih cerdas
++jawaban lebih bagus
++jawabannya lebih bagus
++jawaban lebih akurat
++lebih akurat

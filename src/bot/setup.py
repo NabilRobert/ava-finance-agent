@@ -15,7 +15,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from bot import replies
 from bot.button_data import SetupStep
-from bot.language import LANGUAGES, language_of, remember_chosen
+from bot.language import language_of, offered, remember_chosen
 from bot.lines import Lines
 
 if TYPE_CHECKING:
@@ -55,7 +55,7 @@ def step(choices: list[str], lines: Lines) -> tuple[str, InlineKeyboardMarkup]:
         return SetupStep(answers=SEPARATOR.join([*choices, code])).pack()
 
     if len(choices) == 0:
-        buttons = [(LANGUAGE_NAMES[code], then(code)) for code in LANGUAGES]
+        buttons = [(LANGUAGE_NAMES[code], then(code)) for code in offered()]
         return lines.setup_language_question, _keyboard(buttons, choices, lines)
     if len(choices) == 1:
         currency_labels = {"IDR": lines.rupiah_button, "JPY": lines.yen_button}
@@ -84,7 +84,7 @@ def answers(choices: list[str]) -> dict[str, object]:
 
 def _is_valid(choices: list[str]) -> bool:
     """Only data this bot sent: each answer one of its step's choices."""
-    allowed = (LANGUAGES, CURRENCIES, SUMMARY_TIMES, TIME_ZONE_CODES)
+    allowed = (offered(), CURRENCIES, SUMMARY_TIMES, TIME_ZONE_CODES)
     if not 0 < len(choices) <= STEP_COUNT:
         return False
     return all(choice in options for choice, options in zip(choices, allowed, strict=False))

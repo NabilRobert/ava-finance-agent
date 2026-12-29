@@ -1,0 +1,45 @@
+# about: what Pribadi is and how it differs from Gratis (D147). Lines before a "[case]" are
+# the topic in general; "!": beside a plan word or alone; "+": only beside a plan word.
+what is pribadi
+what's pribadi
+whats pribadi
+what is the pribadi plan
+what's the pribadi plan
+tell me about pribadi
+which plans
+what plans are there
+what plans do you have
+[compare]
++difference
++differences
++different
++compare
++comparison
++better than
++what do i get
++what's included
++whats included
++included
++benefits
++perks
+what's the difference
+what is the difference
+whats the difference
+[unlimited]
++no limits
++limitless
++as many as i want
++any limit
+[better_ai]
++smarter ai
++better ai
++ai smarter
++ai better
++is the ai better
++is the ai smarter
++same ai
++the ai is the same
++ai the same
++different ai
++better answers
++smarter

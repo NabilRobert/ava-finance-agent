@@ -1,0 +1,14 @@
+# Money words first (bug 207): see id/money.txt. "spent how much this month" and "how much
+# is left" are about money; "how many days are left on my plan" is not.
+spent
+spend
+spending
+left
+ran out
+run out
+running out
+used
+used up
+use up
+total
+went out

@@ -1,0 +1,15 @@
+# Words that can only mean Yosan's plan beside a money word (bug 207), beyond the plan words
+# (plan.txt) and Yosan's things (things.txt): "sisa kuota tanya berapa".
+kuota
+jatah
+limit
+masa aktif
+masa berlaku
+pertanyaan
+aktif
+diaktifkan
+aktifkan
+yosan
+bot
+batas tanya
+batas pertanyaan

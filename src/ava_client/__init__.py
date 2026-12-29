@@ -167,10 +167,14 @@ class AvaClient:
         response = await self._http.post("/v1/entries/drafts", json=body, headers=headers)
         return response.json()
 
-    async def confirm(self, user_id: str, draft_id: str) -> JsonObject:
-        """Saves the draft as it reads, with any changes made to it first."""
+    async def confirm(
+        self, user_id: str, draft_id: str, tips: list[str] | None = None
+    ) -> JsonObject:
+        """Saves the draft as it reads, with any changes made to it first. `tips` are the
+        tips the chat can show under it (D152); the answer's "tip" is one of them, or None."""
         path = f"/v1/entries/drafts/{draft_id}/confirm"
-        response = await self._http.post(path, json={"user_id": user_id}, headers=self._headers())
+        body = {"user_id": user_id, "tips": tips or []}
+        response = await self._http.post(path, json=body, headers=self._headers())
         return response.json()
 
     async def change_draft(self, user_id: str, draft_id: str, changes: DraftChanges) -> JsonObject:

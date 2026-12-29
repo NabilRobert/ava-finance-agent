@@ -1,0 +1,121 @@
+# one_account: the web and the chats are one account (D147).
+satu akun
+web sama telegram
+web sama wa
+web sama whatsapp
+?telegram sama wa
+telegram sama web
+?wa sama telegram
+wa sama web
+akun web
+?akun telegram
+?akun wa
+?akun whatsapp
+akun sama
+akun yang sama
+akun yg sama
+akun yang beda
+beda akun
+akun berbeda
+akun nyambung
+akun terhubung
+sudah terhubung
+udah terhubung
+akun terpisah
+[still_gratis]
+statusnya masih gratis
+status masih gratis
+status saya masih gratis
+statusku masih gratis
+masih gratis
+kok masih gratis
+tetap gratis
+tetep gratis
+kok tetap gratis
+masih paket gratis
+masih di gratis
+masih di paket gratis
+masih tertulis gratis
+tertulis gratis
+kok gratis
+statusnya gratis
+status gratis
+masih muncul gratis
+muncul gratis
+belum berubah
+blm berubah
+belum pribadi
+kok belum pribadi
+belum jadi pribadi
+bayar tapi masih gratis
+sudah bayar tapi masih gratis
+udah bayar tapi masih gratis
+udh bayar tapi masih gratis
+udah tf tapi masih gratis
+udh tf tapi masih gratis
+sudah transfer tapi masih gratis
+udah transfer tapi masih gratis
+udah bayar kok masih gratis
+udah tf kok masih gratis
+[all_chats]
+telegram juga
+whatsapp juga
+wa juga
+web juga
+di web juga
+di telegram juga
+di whatsapp juga
+di wa juga
+semua chat
+semua aplikasi
+semua platform
+web dan telegram
+web dan whatsapp
+web dan wa
+?telegram dan whatsapp
+?telegram dan wa
+?whatsapp dan telegram
+wa dan telegram
+berlaku di telegram
+berlaku di whatsapp
+berlaku di wa
+berlaku di web
+bisa di telegram
+bisa di wa
+bisa di whatsapp
+bisa di web
+dipakai di telegram
+dipakai di wa
+dipakai di whatsapp
+dipake di wa
+?telegram sama whatsapp
+?whatsapp sama telegram
+?di wa sama di telegram
+?di telegram sama di wa
+[new_number]
+ganti nomor
+ganti no
+nomor baru
+no baru
+ganti hp
+?hp baru
+ganti nomor wa
+ganti no wa
+nomor wa baru
+ganti nomor hp
+telegram baru
+akun telegram baru
+ganti telegram
+ganti akun telegram
+pindah nomor
+nomor hilang
+hp hilang
+ganti whatsapp
+whatsapp baru
+wa baru
+?akun ilang
+?akunnya ilang
+?akun hilang
+?akunnya hilang
+?ganti nomer
+?hp ganti

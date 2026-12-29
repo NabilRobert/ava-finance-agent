@@ -28,6 +28,7 @@ async def _language_of_the_one_account(databases: Databases) -> str | None:
         return (await connection.execute(select(users.c.language))).scalar_one()
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize("language", LANGUAGES)
 async def test_the_webs_greeting_gets_the_guide_in_the_pages_language(
     databases: Databases, language: Language

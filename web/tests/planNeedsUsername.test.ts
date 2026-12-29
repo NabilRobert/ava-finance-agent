@@ -29,6 +29,7 @@ async function usernameStep() {
       request: null,
       payTo: null,
       today: planToday('gratis', null),
+      checkDays: { fewest: 1, most: 2 },
       busy: false,
       problems: PROBLEMS,
       canRetryProof: false,

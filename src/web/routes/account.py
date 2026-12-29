@@ -22,10 +22,13 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava.agreement import Language
 from ava.limits.budget import spend_day
+from ava.offered_languages import FALLBACK_LANGUAGE
 from ava.plans.plan_on import plans_are_on
 from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
+from bot.language import offered
 from bot.replies import LINES
 from web.login import LoginRefusedError, TelegramLogin, verify_login
 from web.routes.agreement import NewcomerJson, unaccepted_newcomer
@@ -84,6 +87,10 @@ class BotSettingsResponse(BaseModel):
     turnstile_site_key: str | None  # public, for the page's widget; None while unset
     email_signin: bool  # EMAIL_SIGNIN_ON and a Turnstile key: the page offers email
     web_signup: bool  # and WEB_SIGNUP_ON: an email on no account may open one (D94)
+    # The languages the page's pickers offer, and the one a page in another shows (D154):
+    # Ava's list, asked for when the web back end starts (bot/language.py: offered).
+    languages: list[Language]
+    fallback_language: Language
 
 
 class SignedOutResponse(BotSettingsResponse):
@@ -212,6 +219,8 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         turnstile_site_key=settings.turnstile_site_key,
         email_signin=email_signin,
         web_signup=email_signin and settings.web_signup_on,
+        languages=list(offered()),
+        fallback_language=FALLBACK_LANGUAGE,
     )
     person = await _signed_in_person(request)
     if person is None:

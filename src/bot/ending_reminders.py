@@ -44,9 +44,7 @@ async def send_ending_reminders(
             await sleep(SECONDS_BETWEEN_SENDS)
         reminder = due["reminder"]
         language = kept_language(due["language"])
-        text = ending_text(
-            reminder["kind"], reminder["ends_on"], reminder["gratis_on"], language, WEB_COMMAND
-        )
+        text = ending_text(reminder, language, WEB_COMMAND)
         outcome = await deliver(bot.send_message(due["telegram_user_id"], text), "a plan reminder")
         if outcome in ENDS_ROUND:
             break

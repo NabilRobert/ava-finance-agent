@@ -1,0 +1,57 @@
+# one_account: the web and the chats are one account (D147).
+one account
+same account
+the same account
+different accounts
+linked accounts
+connected accounts
+[still_gratis]
+still on free
+still on gratis
+still gratis
+still shows free
+still shows gratis
+still says free
+still says gratis
+still on the free plan
+paid but still free
+paid but still gratis
+shows gratis
+says gratis
+still not pribadi
+not pribadi yet
+[all_chats]
+work on whatsapp
+work on telegram
+work on the web
+work on both
+on telegram too
+on whatsapp too
+on the web too
+telegram too
+whatsapp too
+web too
+all chats
+every chat
+all apps
+web and telegram
+web and whatsapp
+?telegram and whatsapp
+?whatsapp and telegram
+both chats
+works on telegram
+works on whatsapp
+works on the web
+?on whatsapp
+?on telegram
+[new_number]
+new number
+change my number
+changed my number
+new phone number
+new phone
+new telegram
+new telegram account
+changed my telegram
+lost my phone
+change number

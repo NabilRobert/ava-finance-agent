@@ -1,0 +1,11 @@
+# delete_account: deleting an account while a plan is on (D147). One case. "+": "delete my
+# data" is close to the chats' own command, so alone it stays one.
+[with_plan]
++delete my account
++delete account
++delete my data
++close my account
++remove my account
++delete everything
+if i delete my account
+what if i delete my account

@@ -30,6 +30,7 @@ from ava.telemetry import (
     instrument_app,
 )
 from ava_client import AvaClient
+from bot.language import ask_ava_for_languages
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
 from whatsapp import webhook
@@ -142,6 +143,7 @@ def create_whatsapp_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         await require_locked_waha(gateway)
+        await ask_ava_for_languages(context.client)  # D154: Ava's offered languages
         # In the background: replies never wait for the clean-up (startup_rekey.py).
         rekey = asyncio.create_task(rekey_at_startup(gateway, context.whatsapp, admin_alerts))
         async with heartbeat(session_check(gateway)):  # W2: stops while WAHA isn't WORKING

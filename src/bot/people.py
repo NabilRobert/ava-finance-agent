@@ -15,9 +15,13 @@ from aiogram.types import Message, User
 from ava_client import AvaClient
 from bot import replies
 from bot.agreement import AgreementPrompt, show_agreement
+
+# Re-exported: the bot's modules keep from here, and bot/kept.py holds it so the plan memory can.
+from bot.kept import keep_newest as keep_newest
 from bot.known_kinds import KnownKinds
 from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
+from bot.plan_memory import PlanMemory
 from bot.setup import offer_setup
 from bot.waiting_photos import WaitingPhotos
 
@@ -39,6 +43,7 @@ class BotContext:
     # and the holdings a draft may update when several share its name, by draft id.
     waiting_texts: dict[str, str] = field(default_factory=dict[str, str])
     assets_open: bool = False  # /aset switches assets on only once they open (BOT_ASSETS_OPEN)
+    reports_on: bool = False  # /lapor is there (REPORTS_ON, D98); a tip may name it (D152)
     holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # A draft's own categories as its 🏷️ buttons list them, by draft id (D60).
     category_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
@@ -52,15 +57,7 @@ class BotContext:
     # Telegram ids offered the first setup since the bot started, so it isn't offered again
     # with every message; after a restart it is offered once more if still open.
     offered_setup: set[int] = field(default_factory=set[int])
-
-
-def keep_newest[Value](kept: dict[str, Value], key: str, value: Value, limit: int) -> None:
-    """Keeps `value` under `key`, then drops the oldest past `limit`: the bot's kept lists
-    (waiting messages, a draft's own categories and kinds, people's kinds) stay bounded.
-    A key kept again holds its place, so "oldest" is the first kept."""
-    kept[key] = value
-    while len(kept) > limit:
-        kept.pop(next(iter(kept)))
+    plan_answers: PlanMemory = field(default_factory=PlanMemory)  # the last one's topic (R22)
 
 
 async def approved_user(who: User, reply_to: Message, context: BotContext) -> str | None:

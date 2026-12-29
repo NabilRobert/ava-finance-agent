@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from ava.entries.chat_tip_kinds import ChatTip
 from ava.entries.draft_changes import DraftProblem
 
 
@@ -90,6 +91,7 @@ class SavedEntryResponse(ResponseModel):
     direction: str
     category: str | None
     saved_at: str  # in the person's own time zone, to the minute
+    tip: ChatTip | None = None  # a tip the chat adds under the save (D152); None for most
 
 
 class GoneEntry(ResponseModel):

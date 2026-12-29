@@ -23,7 +23,7 @@ import httpx
 
 from ava_client.whatsapp import ChatPersonJson
 from bot import replies
-from bot.language import LANGUAGES, Language
+from bot.language import Language, offered
 from bot.setup import LANGUAGE_NAMES
 from whatsapp.chat_state import SetupQuestion
 from whatsapp.context import ChatContext, Voice
@@ -79,7 +79,7 @@ def _language_before(question: SetupQuestion) -> Language:
     """The language the person had. Nothing was changed when the questions close early, so
     that is the language to say it in, not one picked on the way: a "batal" after choosing
     Japanese is answered in Indonesian."""
-    for language in LANGUAGES:
+    for language in offered():
         if language == question.current[0]:
             return language
     return question.language
@@ -119,7 +119,7 @@ async def reply_in_settings(
 def _answered(question: SetupQuestion, number: int, now: float) -> SetupQuestion:
     """The question with answer `number` added; a language becomes the next questions'."""
     if not question.choices:
-        language = LANGUAGES[number - 1]
+        language = offered()[number - 1]
         return replace(question, asked_at=now, language=language, choices=(language,))
     choice = options_of(question)[number - 1]
     return replace(question, asked_at=now, choices=(*question.choices, choice))

@@ -50,6 +50,13 @@ export default {
     },
     standing: { active: '有効', upcoming: '{date} 開始', ended: '終了' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
+    contact: {
+      none: '番号はまだありません',
+      whatsApp: 'WhatsApp でチャット',
+      copy: 'コピー',
+      copied: 'コピーしました',
+      copyLabel: '番号をコピー',
+    },
     signedUp: '{date} に申し込み',
     activeUntil: 'Pribadi は {date} まで',
     startsBy: '遅くとも {date} に自動で開始',

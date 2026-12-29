@@ -1,0 +1,39 @@
+# talk_to_us: a complaint, or the operator (D147). "+": only beside a plan word.
++support
++customer support
++help me
+[complaint]
++expensive
++too expensive
++so expensive
++very expensive
++complaint
++complain
++not happy
++unhappy
++disappointed
++rip off
++ripoff
++rip-off
++waste of money
++overpriced
+i want to complain
+[admin]
+talk to admin
+talk to the admin
+talk to an admin
+contact admin
+contact the admin
+talk to a human
+talk to someone
+talk to a person
+speak to a human
+speak to someone
+speak to a person
+real person
++human
+contact you
+contact the operator
+talk to the operator
+ask the operator
++contact

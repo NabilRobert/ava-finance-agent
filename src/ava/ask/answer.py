@@ -12,7 +12,8 @@ language Yosan doesn't answer in is refused at the gate step (D41, languages.py)
 
 The router reads each question first (D64, ask/router.py). A fixed reply (advice,
 secrets, someone else's money, off topic, about Yosan, small talk) is sent with no model:
-it skips the cache, the cap and the line; only small talk skips the day's limit (D112). A holdings
+it skips the cache, the cap and the line; only small talk skips the day's limit (D112). Once
+plans apply, a question about the plans gets a fixed line pointing to Paket (D147). A holdings
 question gets its rows from code, then one model call with no tools writes the answer
 (ask/routes.py). Everything else, follow-ups included, goes to the agent as before.
 """
@@ -40,13 +41,13 @@ from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
-from ava.ask.plain_answer import answer_plainly
+from ava.ask.plan_counts import count_plan_route
 from ava.ask.plan_gate import PlanAsk, admit_model_answer, plans_apply
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.ask.quick_questions import asked_as_typed
 from ava.ask.record import AnswerEvent, conclude, failed_event, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
-from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
+from ava.ask.routes import answer_by_code, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
 from ava.entries.categoriser import Categoriser
 from ava.languages import is_answer_language
@@ -58,12 +59,10 @@ from ava.metadata.vocabulary import (
     RefusalReason,
     RequestKind,
     RequestStatus,
-    Route,
     StepKind,
 )
 from ava.metadata.writer import record_route
 from ava.plans.gratis_share import ShareCheck, ensure_shares
-from ava.request.channel import current_channel
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
@@ -152,7 +151,9 @@ async def prepare(
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
             await record_route(connection, recorder.request_id, prepared.routed.route)
     except RefusedError as refusal:
-        return await refused(engine, recorder, refusal)
+        # The route, once read, stays with the refusal (bug 196): the share counts it as
+        # turned away, not as a question with none.
+        return await refused(engine, recorder, refusal, deps.route)
     return prepared
 
 
@@ -175,13 +176,13 @@ async def _look_up_or_line_up(
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
     routed = route_question(asked, bool(earlier), own_ids)
+    deps.route = routed.route
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
-    fixed = fixed_line(routed, deps.language, deps.context, current_channel())
-    if fixed is None and routed.route == Route.AGENT:
-        # D125: a money question code knows every word of is answered by code, no model.
-        fixed = await answer_plainly(deps, asked, bool(earlier))
-        if fixed is not None:
-            routed = Routed(Route.PLAIN_QUESTION)
+    plans_on = plan_ask is not None
+    fixed, routed = await answer_by_code(deps, asked, bool(earlier), routed, plans_on)
+    deps.route = routed.route  # a plan or plain answer took another route than the router's
+    if plans_on:
+        await count_plan_route(connection, asked, routed.route)
     if fixed is not None:
         return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
     key, cached = None, None

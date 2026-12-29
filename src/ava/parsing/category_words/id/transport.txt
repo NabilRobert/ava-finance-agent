@@ -130,3 +130,114 @@ filter udara
 tune up
 lampu motor
 lampu mobil
+# Added to bring each category near 500 phrases (D149).
+railink
+kartu flazz
+flazz
+top up flazz
+jaklingko
+mikrolet
+tiket travel
+sepeda listrik
+motor listrik
+spklu
+jukir
+servis rem
+minyak rem
+air radiator
+ganti kampas
+gear set
+gearset
+v-belt
+vbelt
+plat nomor
+ganti plat
+uji kir
+perpanjang sim
+bikin sim
+kursus mengemudi
+kursus nyetir
+isi nitrogen
+angin ban
+ongkos travel
+ganti rantai
+ganti gir
+sewa supir
+# Indonesian first: everyday words, shortenings and local names people type (29 December).
+brizzi
+tapcash
+tiket kai
+tije
+pelni
+penyeberangan
+tiket penyeberangan
+asdp
+delman
+andong
+ongkos pulang
+mudik
+tiket mudik
+balik kampung
+pulang kampung
+sewa sopir
+sim a
+sim c
+derek
+kaca film
+bagasi
+tambah bagasi
+pertamini
+knalpot
+stang
+lampu sein
+klakson
+radiator
+laher
+pelek
+ban tubeless
+ban serep
+dongkrak
+wiper
+ganti wiper
+sarung jok
+bpkb
+urus bpkb
+mutasi kendaraan
+opang
+prameks
+stasiun
+retribusi terminal
+angkutan umum
+angkutan kota
+metromini
+kopaja
+trans jogja
+akap
+xtrans
+cititrans
+daytrans
+nyarter
+jemputan
+bentor
+pelabuhan
+bakauheni
+gilimanuk
+porter
+wings air
+nebeng
+servis berkala
+service berkala
+spare part
+onderdil
+aksesoris motor
+ketok magic
+body repair
+las knalpot
+ahass
+servis ahass
+angin nitrogen
+nitrogen
+ongkos ke kantor
+ongkos sekolah
+ongkos kerja
+ongkos

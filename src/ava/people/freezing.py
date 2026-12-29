@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.offered_languages import handed_out_language
 from ava.people.freeze_notices import flip_freeze_notice
 
 
@@ -45,7 +46,7 @@ async def freeze_person(
             users.c.frozen_at.is_(None),
         )
         .values(frozen_at=now, frozen_reason=reason)
-        .returning(users.c.telegram_user_id, users.c.language)
+        .returning(users.c.telegram_user_id, handed_out_language())
     )
     row = frozen.first()
     if row is None:
@@ -62,7 +63,7 @@ async def unfreeze_person(
         update(users)
         .where(users.c.user_id == user_id, users.c.frozen_at.is_not(None))
         .values(frozen_at=None, frozen_reason=None)
-        .returning(users.c.telegram_user_id, users.c.language)
+        .returning(users.c.telegram_user_id, handed_out_language())
     )
     row = unfrozen.first()
     if row is None:

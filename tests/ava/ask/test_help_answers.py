@@ -123,6 +123,7 @@ async def _ask(
     return answer, calls, routes
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize(
     ("question", "language", "channel", "route"),
     [

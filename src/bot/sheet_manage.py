@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery
 
 from ava_client.sheet import Sheet
 from bot.approval import Tapped, approved_router
-from bot.language import language_of
+from bot.language import language_of, offered
 from bot.people import BotContext
 from bot.replies import lines_for
 from bot.sheet_answers import disconnect_reply, refresh_reply, retry_text
@@ -38,10 +38,11 @@ async def on_refresh(callback: CallbackQuery, context: BotContext, tapped: Tappe
 async def on_language(
     callback: CallbackQuery, context: BotContext, callback_data: SheetLanguage, tapped: Tapped
 ) -> None:
-    """🌐 shows the three; a pick sets the sheet's language, which only changes on purpose."""
+    """🌐 shows the languages offered; a pick sets the sheet's language, which only changes
+    on purpose. An old button for one no longer offered (D154) shows the choice again."""
     lines = sheet_lines_for(callback.from_user)
     await callback.answer()
-    if not callback_data.language:
+    if callback_data.language not in offered():
         await tapped.shown.answer(lines.pick_language, reply_markup=language_buttons())
         return
     answer = await Sheet(context.client).set_language(tapped.user_id, callback_data.language)

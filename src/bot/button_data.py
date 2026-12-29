@@ -16,6 +16,7 @@ from typing import Literal
 from aiogram.filters.callback_data import CallbackData
 
 from ava.parsing.amount import Currency
+from ava.parsing.plan_questions import PlanTopic
 
 
 class SaveDraft(CallbackData, prefix="save"):
@@ -119,3 +120,9 @@ class UseUsername(CallbackData, prefix="uname"):
     """The suggested Yosan username under the question (D144): set only while they have none."""
 
     name: str  # at most 20 characters (ava/people/usernames.py: MAX_LENGTH)
+
+
+class PickPlanTopic(CallbackData, prefix="ptopic"):
+    """One of the plan menu's topics (D147): its general answer, counted as picked."""
+
+    topic: PlanTopic

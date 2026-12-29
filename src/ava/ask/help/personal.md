@@ -36,3 +36,14 @@ You can ask to delete everything Yosan keeps about you. Yosan stops using it at
 once, you can change your mind for 3 days, and after that it is deleted from
 Yosan. Encrypted backups made before then may hold a copy for up to 7 days, and
 only the operator can open them.
+
+## Plans: Gratis and Pribadi
+Once Yosan's plans have started, everyone is on one of two. Gratis is free, with a few AI
+questions a day and some receipts a month. Pribadi is paid by the month and gives far
+more of both. On either plan your entries still save, and totals such as
+"this month" are answered without using an AI question. To see your plan, what you have
+used, the prices and how to pay, open Plan (Paket) in the web app's menu, or send "paket"
+("plan" in English) on Telegram or WhatsApp. If the operator agrees to return a payment,
+the money is sent back within 7 working days of the operator receiving your account
+number, which you give the operator directly, never through Yosan. If Plan isn't in the
+web app's menu, plans haven't started yet and nothing has changed.

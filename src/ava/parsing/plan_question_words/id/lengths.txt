@@ -1,0 +1,4 @@
+# A length said without a number, in months.
+sebulan = 1
+setahun = 12
+setengah tahun = 6

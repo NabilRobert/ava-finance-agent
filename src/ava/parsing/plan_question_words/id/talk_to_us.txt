@@ -1,0 +1,62 @@
+# talk_to_us: a complaint, or the admin (D147). "admin" alone only carries a question (fillers.txt:
+# "min, harga paket?"), so asking for one needs a phrase. "+": only beside a plan word.
++cs
+customer service
+layanan pelanggan
++bantuan
++butuh bantuan
++minta bantuan
++bantu
+[complaint]
++mahal
++mahal banget
++mahal bgt
++kemahalan
++terlalu mahal
++kok mahal
++komplain
++keluhan
++kecewa
++protes
++gak puas
++tidak puas
++ga puas
++jelek
++parah
++nyesel
++menyesal
++rugi
+mau komplain
+mau protes
+[admin]
+hubungi admin
+kontak admin
+chat admin
+nomor admin
+no admin
+wa admin
+bicara dengan admin
+bicara sama admin
+ngobrol dengan admin
+ngobrol sama admin
+ngomong sama admin
+sambungkan ke admin
+sambungkan admin
+hubungi pengelola
+kontak pengelola
+tanya pengelola
+chat pengelola
+nomor pengelola
+bicara dengan pengelola
+hubungi cs
+kontak cs
+chat cs
+nomor cs
+hubungi yosan
+kontak yosan
+bicara dengan manusia
+ngobrol sama orang
+orang asli
++manusia
++kontak
++hubungi

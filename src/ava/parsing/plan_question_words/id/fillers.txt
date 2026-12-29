@@ -1,0 +1,289 @@
+# Words that only carry the question. "$": also asks how much, so a length beside it asks the price. "?": asks, which a "?" phrase waits for ("bisa nyicil?").
+aku
+saya
+gue
+gw
+ku
+ya
+dong
+sih
+nih
+?kah
+di
+untuk
+buat
+?apa
+aja
+saja
+?ada
+tolong
+mau
+mau tau
+mau tahu
+ingin
+pengen
+cara
+?bisa
+kak
+ke
+?kapan
+$berapa
+$brp
+donk
+deh
+?kok
+gan
+sis
+?apakah
+gmana
+$brapa
+kpn
+?boleh
+bisa gk
+utk
+dgn
+tlg
+minta
+info
+tanya
+halo
+sekarang
+skrg
+lagi
+masih
+lama
+cek
+ini
+pakai
+pake
+via
+?mana
+tp
+tapi
+?kemana
+kmn
+# Chat words that carry nothing of their own (2026-12-29).
+nya
+soal
+tentang
+mengenai
+terkait
+seputar
+perihal
+?knp
+mengapa
+napa
+juga
+jg
+dan
+atau
+sama
+sm
+dengan
+dulu
+nanti
+nnt
+?kan
+itu
+harus
+perlu
+butuh
+butuhnya
+sudah
+udah
+udh
+sdh
+dah
+jadi
+usah
+dari
+banget
+bgt
+bngt
+tadi
+?dimana
+dmn
+pun
+?emang
+memang
+cr
+lo
+lu
+sy
+ak
+aq
+kk
+ka
+bang
+bg
+mas
+mba
+mbak
+bro
+sist
+om
+aj
+ae
+doang
+dunk
+tuh
+koq
+loh
+lho
+yaa
+y
+yah
+dg
+bs
+bsa
+tpi
+skg
+lg
+mw
+pgn
+pingin
+pengin
+bgmn
+infonya
+nanya
+mau nanya
+numpang tanya
+permisi
+hai
+hallo
+pagi
+siang
+sore
+malam
+malem
+punya
+# "bisa gak X" asks whether X can be done: the "no" in it turns nothing away.
+?bisa gak
+?bisa ga
+?bisa nggak
+?bisa tidak
+bisa ngga
+bisa gak sih
+?boleh gak
+?boleh ga
+?boleh nggak
+?boleh tidak
+?ada gak
+?ada ga
+?ada nggak
+?ada tidak
+apa gak
+apa ga
+apa tidak
+# "X padahal sudah bayar": X is the question, the payment only its background.
+padahal sudah bayar
+padahal udah bayar
+padahal udh bayar
+padahal sdh bayar
+padahal sudah transfer
+padahal udah transfer
+padahal sudah tf
+padahal udah tf
+padahal udh tf
+padahal
+tapi sudah bayar
+tapi udah bayar
+tapi udah tf
+tp udah tf
+tp udah bayar
+biar
+supaya
+tetap
+tetep
+tahun depan
+thn depan
+bulan depan
+bln depan
+?gapapa
+?gpp
+?ga papa
+?gak papa
+nggak apa apa
+?gak apa apa
+?tidak apa apa
+tidak apa-apa
+apa apa
+udah tf tapi
+udah transfer tapi
+sudah transfer tapi
+udh tf tapi
+sudah tf tapi
+udh transfer tapi
+pertanyaan
+lihat
+liat
+kayaknya
+kayak
+sepertinya
+kyknya
+langsung
+abis bayar
+habis bayar
+setelah bayar
+sesudah bayar
+abis transfer
+habis transfer
+setelah transfer
+abis tf
+habis tf
+setelah tf
+kemarin
+kmrn
+kemaren
+sekaligus
+$brpa
+$berapa sih
+$brp sih
+$jadi berapa
+$jd brp
+$jadinya berapa
+dipake
+dipakai
+dipakein
+digunakan
+make
+makai
+pakenya
+pakainya
+nanti
+ntar
+entar
+nanti nya
+tiba tiba
+ambil
+ngambil
+beli yang
+kalo ambil
+kalau ambil
+klo ambil
+?apa aja
+?apa saja
+?di mana
+?ke mana
+?siapa
+?emangnya
+?bisakah
+?bolehkah
+?adakah
+?gimana caranya
+?gmn caranya
+?caranya gimana
+?dapet ga
+?dapat ga
+?bener ga
+?ya kan
+?nggak papa
+?ngga papa
+?ga apa apa
+dikit
+sedikit
+bakal
+bakalan
+akan
+langsung
+kamu

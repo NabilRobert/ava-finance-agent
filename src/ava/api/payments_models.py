@@ -110,6 +110,13 @@ class MyPlanRequestResponse(BaseModel):
     request: PlanRequestResponse | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet, so a sign-up asks for one (D144)
+    contact_number: str | None  # E.164; None: a sign-up asks for one (D153)
+    suggested_number: str | None  # WhatsApp's, to confirm; None: it gave none, or one is given
+    can_remove_number: bool  # False while they use or pay for a paid plan, or have none
+    # Who runs Yosan and whom to ask for money back (v11, D146, D147); None: the server has
+    # none set, so the chats leave the name out and say /lapor instead of a contact.
+    operator_name: str | None
+    operator_contact: str | None
     can_pay: bool  # False: the server has no bank details yet
     pay_to: PayToResponse | None  # None unless a request of theirs waits for a payment
     choices: list[ChoiceResponse]  # shortest first
@@ -133,6 +140,7 @@ class PaymentItemResponse(BaseModel):
     yosan_username: str | None  # None when the agreement they accepted hides it, or not set yet
     display_name: str | None  # None when hidden, or they have none
     telegram_username: str | None  # None when hidden, or their Telegram has no @name
+    contact_number: str | None  # E.164, to reach them about this payment; None: none given
     channel: PaymentChannel
     # Whether its paid days cover today, are still to come, or are over; None unless active.
     standing: PaymentStanding | None
@@ -200,6 +208,7 @@ def item_response(item: PaymentItem) -> PaymentItemResponse:
         yosan_username=item.payer.yosan_username,
         display_name=item.payer.display_name,
         telegram_username=item.payer.telegram_username,
+        contact_number=item.contact_number,
         channel=item.channel,
         standing=item.standing,
         plan_now=item.plan_now,

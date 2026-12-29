@@ -1,0 +1,146 @@
+# Signing up for Pribadi from Gratis. "+daftar": "daftar" is also a list ("daftar pengeluaran"),
+# so it counts only beside a plan word.
++daftar
+!upgrade
+!upgrade dong
+daftar pribadi
+upgrade ke pribadi
+pindah ke pribadi
+beli paket
+!berlangganan
+!subscribe
+!subs
+# "langganan" alone is a plan word, so wanting one needs a phrase of its own.
+mau langganan
+mo langganan
+mw langganan
+pengen langganan
+pgn langganan
+pingin langganan
+pengin langganan
+ingin langganan
+cara langganan
+cr langganan
+beli pribadi
+ganti ke pribadi
+upgrade akun
+dari gratis ke pribadi
+daftar atau perpanjang
++pendaftaran
++beli
++join
++gabung
++ikut
+mau upgrade
+mo upgrade
+mau premium
+upgrade premium
+jadi premium
+jadi pribadi
+naik ke pribadi
+ambil paket
+ambil pribadi
+mau ambil
+[steps]
++langkah
++langkahnya
++langkah langkah
++langkah-langkah
++tahapan
++tahapannya
++prosedur
++prosedurnya
++alur
++alurnya
++step
++stepnya
++urutan
++urutannya
+[why_email]
+?butuh nomor
+?perlu nomor
++email
++username
++alamat email
++nama pengguna
++user name
+perlu email
+butuh email
+harus email
+harus pakai email
+harus pake email
+harus punya email
+harus ada email
+wajib email
+wajib pakai email
+minta email
+email buat apa
+email untuk apa
+email utk apa
+emailnya buat apa
+emailnya untuk apa
+perlu username
+butuh username
+harus username
+harus pakai username
+harus pake username
+harus punya username
+harus ada username
+wajib username
+minta username
+username buat apa
+username untuk apa
+username utk apa
+usernamenya buat apa
+gak punya email
+ga punya email
+gk punya email
+tidak punya email
+gak punya username
+ga punya username
+tidak punya username
++nomor telp
+nomor hp buat apa
+nomor hp untuk apa
+nomor hp nya buat apa
+nomor hpnya buat apa
+buat apa nomor hp
+buat apa nomor hp nya
+buat apa nomor hpnya
+untuk apa nomor hp
+buat apa no hp
+no hp buat apa
+nomor wa buat apa
+buat apa nomor wa
+kenapa minta nomor hp
+kenapa minta nomor
+kenapa minta no hp
+kenapa minta nomor wa
+kenapa perlu nomor hp
+kenapa harus isi nomor
+wajib isi nomor
+wajib isi nomor hp
+harus isi nomor
+harus isi nomor hp
+wajib nomor hp
+harus ada nomor hp
+minta nomor hp
+perlu nomor hp
+butuh nomor hp
+gak mau kasih nomor
+ga mau kasih nomor
+nomornya buat apa
+nomornya dipake buat apa
+[agreement]
++perjanjian
++perjanjiannya
++persetujuan
++syarat dan ketentuan
++syarat
++ketentuan
++s&k
++snk
++harus setuju
++setuju
++perjanjian baru
++terms

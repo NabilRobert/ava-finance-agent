@@ -11,6 +11,7 @@ from aiogram.filters.callback_data import CallbackData
 
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, Currency
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+from ava.parsing.plan_questions import PlanTopic
 from ava.people.businesses import INVITE_TOKEN_BYTES
 from bot.button_data import (
     AcceptTerms,
@@ -22,6 +23,7 @@ from bot.button_data import (
     EditRupiahAmount,
     PickAmount,
     PickCategory,
+    PickPlanTopic,
     RateAnswer,
     RenameDraft,
     SaveDraft,
@@ -65,6 +67,7 @@ LONGEST: list[CallbackData] = [
     DeclineTerms(answer="no"),
     SetupStep(answers=_longest_setup_answers()),
     RateAnswer(request_id=DRAFT, rating="down"),
+    PickPlanTopic(topic=max(PlanTopic, key=lambda topic: len(topic.value))),
 ]
 
 

@@ -1,0 +1,106 @@
+# Words that only carry the question. "$": also asks how much, so a length beside it asks the price. "?": asks, which a "?" phrase waits for ("bisa nyicil?").
+i
+my
+me
+the
+a
+an
+to
+?do
+?does
+?can
+?could
+?how
+?what
+what's
+whats
+?is
+?are
+please
+pls
+i'd like to
+?when
+for
+of
+it
+yet
+already
+your
+?will
+want
+wanna
+need to
+plz
+hi
+on
+now
+again
+has
+date
+# Chat words that carry nothing of their own (2026-12-29).
+this
+that
+about
+regarding
+question
+questions
+a question
+quick question
+?any
+there
+still
+also
+too
+or
+if
+just
+with
+in
+at
+from
+by
+be
+?should
+?would
+get
+hello
+hey
+tell me
+know
+i want to know
+explain
+u
+ur
+pls help
+# "X but i paid": X is the question, the payment only its background.
+but i paid
+but i already paid
+even though i paid
+even though i already paid
+though i paid
+although i paid
+i paid but
+between
+can i have
+use
+using
+$what does it cost
+used
+use
+later
+?where
+?who
+?can i
+?could i
+?do i
+?is it
+?will it
+?does it
+?is there
+?are there
+?will you
+?how do i
+?how long
+?when do i
+?anything
+you

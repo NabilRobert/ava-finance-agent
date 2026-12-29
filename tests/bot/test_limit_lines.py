@@ -7,6 +7,7 @@ from collections.abc import Mapping
 import httpx
 import pytest
 
+from ava.parsing.plan_words import PLAN_WORDS
 from bot.answers import refusal_line
 from bot.language import Language
 from bot.limit_lines import back_on_text, photo_refused_line, refusal_of
@@ -35,6 +36,14 @@ def test_no_plan_refusal_speaks_of_paying(language: Language) -> None:
     )
     for word in ("Rp", "bayar", "pay", "price", "harga", "支払", "料金"):
         assert word not in said
+
+
+@pytest.mark.parametrize("language", ["en", "id", "ja"])
+def test_a_question_refusal_tells_the_chat_s_plan_word(language: Language) -> None:
+    """D147: the plan word shows the plan and the others; it says nothing about paying."""
+    word = PLAN_WORDS[language][0]
+    said = refusal_line(QUESTIONS_USED, LINES[language], language)
+    assert f"“{word}”" in said or f"「{word}」" in said  # quoted, as a word to send
 
 
 def test_a_question_refusal_says_entries_still_save() -> None:

@@ -1,0 +1,116 @@
+# Renewing a paid plan, or a free month's end. "!": beside a plan word or alone.
+!perpanjang
+!perpanjng
+!perpnjang
+!prpanjang
+!perpanjan
+!panjangin
+!perpanjangin
++lanjutkan
+!lanjutin
+!perpanjangan
+!memperpanjang
+!diperpanjang
+!renew
+!extend
+perpanjang paket
+perpanjang langganan
+lanjut langganan
+# "lanjut" alone answers other questions in the chats, so it comes only with a plan word.
++lanjutkan langganan
++lanjut
+lanjutin langganan
+lanjut paket
+langganan lagi
+mau perpanjang
+mo perpanjang
+mw perpanjang
+pengen perpanjang
+mau lanjut langganan
+nambah bulan lagi
+[how]
+perpanjang sekarang
+perpanjang sekarang aja
+hari hilang
+harinya hilang
+hari tidak hilang
+hari gak hilang
+sisa hari hilang
+harinya ilang
+hari ilang
+rugi hari
+harinya hangus
+hari hangus
+sisa hari hangus
+harinya hangus gak
+sisa harinya hangus
+perpanjang dimana
+perpanjang di mana
+perpanjangnya dimana
+perpanjangnya gimana
+perpanjang lewat mana
+perpanjang lewat apa
+perpanjang caranya
+[change_length]
+ganti durasi
+ubah durasi
+ganti lama
+ubah lama
+ganti lamanya
+ubah lamanya
+ganti durasinya
+ubah durasinya
++ganti bulan
++ubah bulan
+salah pilih
+salah pilih bulan
+salah pilih durasi
+salah pilih lama
+salah pilih paket
+ganti jadi
+ubah jadi
+ganti ke
+[longer_mid]
+tambah bulan
+nambah bulan
+nambahin bulan
+tambah durasi
+nambah durasi
+tengah jalan
+di tengah jalan
+nambah bulan di tengah jalan
++ditambah
++tambahin
++nambah
++nambahin
++tambah lama
++masih jalan
++lagi jalan
++sedang berjalan
++yang sedang jalan
++jadi lebih lama
++dari sebulan jadi setahun
++dari sebulan ke setahun
+[how_early]
+perpanjang dari kapan
+perpanjang mulai kapan
+bisa perpanjang kapan
+kapan bisa perpanjang
+kapan boleh perpanjang
+kapan perpanjang
+perpanjang sebelum habis
+perpanjang sebelum abis
+perpanjang sebelum berakhir
+perpanjang lebih awal
+perpanjang dari sekarang
+perpanjang jauh hari
+perpanjang duluan
+perpanjang dari awal
++sebelum habis
++sebelum abis
++sebelum berakhir
++sebelum masa aktif habis
++lebih awal
++dari jauh hari
++jauh hari
++duluan

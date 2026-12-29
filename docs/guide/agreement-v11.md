@@ -15,12 +15,13 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
 - **Paid plans, a new section.** Paid by bank transfer, checked by the operator, never through
   Telegram (D140), never renewed by itself. Money goes back for a double or refused payment,
   and for full months left if Yosan stops for good. It is sent within 7 working days of the
-  operator agreeing and having the account number (D146). The Paket page says the same from
-  `RETURN_WORKING_DAYS` in `web/src/lib/plan.ts`; a test checks that the two agree.
+  operator agreeing and having the account number (D146). Ava holds the one number,
+  `plans/catalog.py: MONEY_BACK_WORKING_DAYS`, and gives it in GET /v1/plan for the Paket
+  page and the chats to word; a test checks that v11 says the same in every language.
 - **What is kept.** The username (D144), the payment and its sealed proof (D133), and the
   bell's notices (D142), each with how long. Also a contact number from people who sign up
-  for a paid plan, so the operator can reach them when something goes wrong (D153). Asking
-  for it isn't built yet.
+  for a paid plan, so the operator can reach them when something goes wrong (D153): see
+  [the contact number](contact-number.md).
 - **What Yosan learns from words.** From an entry's name and from a question, it may keep a
   word and its meaning, for that person until they delete the account. Three people who
   agree on a word give it to everyone, without a name (D81, `MIN_PEOPLE` in

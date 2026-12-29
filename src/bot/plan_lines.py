@@ -16,7 +16,9 @@ from typing import Final
 from ava.ask.plain_periods import Period
 from ava.ask.plain_replies import period_text
 from ava.parsing.plan_words import CODE_MESSAGE
+from ava.plans.catalog import PAYMENT_CHECK_WORKING_DAYS
 from bot.language import Language
+from bot.plan_texts import load_texts
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ class PlanLines:
     # "paket": the plan, what is left, and what to do next
     on_paid: str  # {day}
     on_free_month: str  # {day}
-    on_grace: str  # {day}
+    on_grace: str  # {grace_end}: the grace's last day; the day Pribadi ended is past (bug 190)
     on_gratis: str
     left_today: str  # {questions}
     left_month: str  # {questions} {receipts}
@@ -60,6 +62,12 @@ class PlanLines:
     checking: str
     starts_by_itself: str  # {day} {last_day}
     help: str
+
+
+def check_days(language: Language) -> str:
+    """A proof's usual check time (v11) as `language` writes a range: "1-2", "1〜2"."""
+    separator = load_texts(language).format.range
+    return separator.join(str(day) for day in PAYMENT_CHECK_WORKING_DAYS)
 
 
 PLAN_LINES: Final[dict[Language, PlanLines]] = {
@@ -83,7 +91,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         too_many_codes="Terlalu banyak kode dicoba. Coba lagi satu jam lagi, atau tekan "
         "Aktifkan di halaman Paket di web ({web}).",
         code_failed="Kodenya belum bisa dicek. Coba kirim lagi sebentar lagi.",
-        proof_kept="Bukti pembayaranmu sudah diterima dan akan dicek, biasanya 1-2 hari kerja. "
+        proof_kept="Bukti pembayaranmu sudah diterima dan akan dicek, biasanya "
+        f"{check_days('id')} hari kerja. "
         "Kirim “paket” kapan saja untuk melihat statusnya.",
         proof_question="Ini bukti pembayaran paketmu?",
         proof_answer="Balas *ya* atau *bukan*.",
@@ -100,7 +109,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "halaman Paket di web ({web}).",
         on_paid="Paketmu: Pribadi, sampai {day}.",
         on_free_month="Paketmu: Pribadi, gratis sampai {day}.",
-        on_grace="Paket Pribadimu sudah berakhir, tapi masih bisa dipakai sampai {day}.",
+        on_grace="Paket Pribadimu sudah berakhir, tapi batas Pribadi masih berlaku sampai "
+        "{grace_end}.",
         on_gratis="Paketmu: Gratis.",
         left_today="Sisa hari ini: {questions} pertanyaan AI.",
         left_month="Sisa bulan ini: {questions} pertanyaan AI dan {receipts} foto struk.",
@@ -116,7 +126,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         to_pay="Permintaan Pribadimu ({months} bulan, {amount}) menunggu pembayaran. Cara "
         "bayarnya ada di halaman Paket di web: kirim “{web}” untuk tautannya. Setelah "
         "transfer, kirim foto buktinya ke sini.",
-        checking="Bukti pembayaranmu sedang dicek, biasanya 1-2 hari kerja.",
+        checking=f"Bukti pembayaranmu sedang dicek, biasanya {check_days('id')} hari kerja.",
         starts_by_itself="Tanpa kode pun, paketmu berjalan sendiri mulai {day} sampai {last_day}.",
         help="Kirim “paket” untuk melihat paketmu, sisanya, dan langkah berikutnya.",
     ),
@@ -139,8 +149,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         too_many_codes="Too many codes tried. Try again in an hour, or press Start now on the "
         "web's Plan page ({web}).",
         code_failed="The code couldn't be checked. Send it again in a moment.",
-        proof_kept="Your proof of payment has arrived and will be checked, usually within 1-2 "
-        "working days. Send “plan” any time to see where it is.",
+        proof_kept="Your proof of payment has arrived and will be checked, usually within "
+        f"{check_days('en')} working days. Send “plan” any time to see where it is.",
         proof_question="Is this the proof of payment for your plan?",
         proof_answer="Reply *yes* or *no*.",
         question_gone="This question has passed. Please send the photo once more.",
@@ -156,7 +166,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "web's Plan page ({web}).",
         on_paid="Your plan: Pribadi, until {day}.",
         on_free_month="Your plan: Pribadi, free until {day}.",
-        on_grace="Your Pribadi plan has ended, but you can still use it until {day}.",
+        on_grace="Your Pribadi plan has ended, but Pribadi's limits still apply until {grace_end}.",
         on_gratis="Your plan: Gratis.",
         left_today="Left today: {questions} AI questions.",
         left_month="Left this month: {questions} AI questions and {receipts} receipt photos.",
@@ -172,7 +182,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         to_pay="Your Pribadi request (months: {months}, {amount}) is waiting for payment. How "
         "to pay is on the web's Plan page: send “{web}” for the link. After the transfer, "
         "send a photo of the proof here.",
-        checking="Your proof of payment is being checked, usually within 1-2 working days.",
+        checking="Your proof of payment is being checked, usually within "
+        f"{check_days('en')} working days.",
         starts_by_itself="Even without it, your plan runs by itself from {day} to {last_day}.",
         help="Send “plan” to see your plan, what is left, and what to do next.",
     ),
@@ -198,7 +209,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         too_many_codes="コードの入力回数が多すぎます。1時間後にもう一度試すか、"
         "ウェブのプランのページで有効にしてください（{web}）。",
         code_failed="コードを確認できませんでした。少し後でもう一度送ってください。",
-        proof_kept="お支払いの証明を受け取りました。通常1〜2営業日で確認します。"
+        proof_kept=f"お支払いの証明を受け取りました。通常{check_days('ja')}営業日で確認します。"
         "「プラン」と送ると、いつでも状況を確認できます。",
         proof_question="これはプランのお支払いの証明ですか？",
         proof_answer="*はい* か *いいえ* で答えてください。",
@@ -215,7 +226,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "ウェブのプランのページからアップロードしてください（{web}）。",
         on_paid="プラン：Pribadi（{day} まで）",
         on_free_month="プラン：Pribadi（{day} まで無料）",
-        on_grace="Pribadi プランは終了しましたが、{day} まで使えます。",
+        on_grace="Pribadi プランは終了しましたが、{grace_end}までは Pribadi の上限で使えます。",
         on_gratis="プラン：Gratis",
         left_today="今日の残り：AIへの質問 {questions} 回",
         left_month="今月の残り：AIへの質問 {questions} 回、レシート写真 {receipts} 枚",
@@ -232,7 +243,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         to_pay="Pribadi のお申し込み（{months}か月、{amount}）はお支払い待ちです。"
         "お支払い方法はウェブのプランのページにあります。「{web}」と送るとリンクが届きます。"
         "振込後、証明の写真をここに送ってください。",
-        checking="お支払いの証明を確認しています。通常1〜2営業日かかります。",
+        checking=f"お支払いの証明を確認しています。通常{check_days('ja')}営業日かかります。",
         starts_by_itself="送らなくても、{day} から {last_day} まで自動で使えます。",
         help="「プラン」と送ると、プラン、残り、次にすることを確認できます。",
     ),

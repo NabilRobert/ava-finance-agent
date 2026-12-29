@@ -69,6 +69,7 @@ async def test_a_question_sends_its_context_s_instructions_unchanged(
     assert sent == f"{SYSTEM_PROMPTS[context]} {RULES.format(today=today)} {named}"
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize(
     ("text", "language"),
     [
