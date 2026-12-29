@@ -189,7 +189,8 @@ class ByRecipe:
 
 
 def _may_answer(deps: AskDeps) -> bool:
-    return deps.recipes_on and deps.today is not None and deps.language in CODE_LANGUAGES
+    """The switch and the language; each caller checks deps.today itself, so pyright narrows it."""
+    return deps.recipes_on and deps.language in CODE_LANGUAGES
 
 
 async def answer_where_went(
@@ -198,7 +199,7 @@ async def answer_where_went(
     """Where this month's money went, when the question asks that; None otherwise, or when
     nothing was spent. Asked before D125's plain answers (routes.py), which answer their own
     "where did my money go" by category, never against last month (bug 216)."""
-    if not _may_answer(deps):
+    if not _may_answer(deps) or deps.today is None:
         return None
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
@@ -215,7 +216,7 @@ async def answer_by_recipe(
 ) -> ByRecipe | None:
     """The answer, and which look found it; None when code isn't sure. Where the money went
     is answer_where_went's, asked first."""
-    if not _may_answer(deps):
+    if not _may_answer(deps) or deps.today is None:
         return None
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
