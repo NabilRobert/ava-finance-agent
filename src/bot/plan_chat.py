@@ -170,7 +170,7 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     first = "\n".join([_plan_line(chat, plan), *what_is_left(chat.lines, plan)])
     request = mine["request"]
     if request is None or request["state"] not in OPEN_STATES:
-        return [f"{first}\n\n{_way_to_pribadi(chat, plan, mine)}"]
+        return [f"{first}\n\n{way_to_pribadi(chat, plan, mine)}"]
     return [first, *step(chat, request)]
 
 
@@ -194,7 +194,7 @@ def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
     ]
 
 
-def _way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
+def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
     """With no request open: how to sign up or renew."""
     if not mine["can_pay"]:
         return chat.lines.not_open_yet

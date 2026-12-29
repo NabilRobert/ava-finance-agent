@@ -14,6 +14,7 @@ from ava.parsing.payment_words import read_caption
 from ava.parsing.plan_questions import PlanTopic, read_plan_question
 from ava_client import Upload
 from bot import plan_chat
+from bot.plan_answers import AnswerRules, answer_plan_question
 from bot.plan_chat import PlanChat
 from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
@@ -40,13 +41,19 @@ async def is_plans_on(context: ChatContext, user_id: str, voice: Voice) -> bool:
 async def reply_about_plan(
     context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str] | None:
-    """ "paket", "sudah transfer" or "perpanjang", where it would have become a question;
-    None otherwise."""
+    """ "paket", "sudah transfer", "perpanjang" or a plan question (D147), where it would
+    have become a question for the model; None otherwise."""
     text, chat = message.text or "", _chat(context, user_id, voice)
     asked = read_plan_question(text)
     if asked is not None and asked.topic in SIGN_UP_TOPICS:
         return await plan_sign_up.start(PlanTurn(context, chat, message, voice), asked.months)
-    return await plan_chat.reply_to_words(chat, text)
+    answered = await plan_chat.reply_to_words(chat, text)
+    if answered is not None or asked is None:
+        return answered
+    rules = AnswerRules(
+        plan_chat.next_step, may_name_prices=True, report_word=voice.word(Word.REPORT)
+    )
+    return await answer_plan_question(chat, asked, rules)
 
 
 async def reply_first(

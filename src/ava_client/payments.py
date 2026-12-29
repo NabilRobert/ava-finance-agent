@@ -63,6 +63,7 @@ class MyPlanRequestJson(TypedDict):
     request: PlanRequestJson | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet (D144)
+    operator_contact: str | None  # whom to ask for money back; None: not set
     can_pay: bool
     pay_to: PayToJson | None  # None unless a request of theirs waits for a payment
     choices: list[PlanChoiceJson]  # shortest first

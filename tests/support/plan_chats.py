@@ -95,6 +95,10 @@ class PayingPerson:
         async with self.databases.app.begin() as connection:
             await mark_returned(connection, request.request_id, now)
 
+    async def has_sent_a_proof(self) -> None:
+        await self.can_sign_up()
+        await with_a_proof(self.databases, self.payer, datetime.now(UTC))
+
     async def is_rejected(self) -> None:
         await self.can_sign_up()
         now = datetime.now(UTC)

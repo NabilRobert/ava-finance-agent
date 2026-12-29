@@ -115,6 +115,7 @@ async def my_request(
         request=None if newest is None else request_response(newest),
         has_email=is_email_set,
         has_username=is_username_set,
+        operator_contact=state_of(request).operator.contact,
         can_pay=account is not None,
         pay_to=account.shown() if account is not None and is_to_be_paid else None,
         choices=[choice_response(choice) for choice in choices],

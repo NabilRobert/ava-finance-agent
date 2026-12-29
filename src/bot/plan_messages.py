@@ -16,13 +16,16 @@ from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.types import Message, User
 
 from ava.parsing.payment_words import read_caption, read_payment_text
+from ava.parsing.plan_questions import read_plan_question
 from ava.parsing.plan_words import is_plan_word, may_hold_a_code, read_plan_code
 from ava_client.payments import PlanRequestJson
 from bot import plan_chat
 from bot.approval import approved_router
 from bot.language import language_of
 from bot.people import BotContext
+from bot.plan_answers import AnswerRules, answer_plan_question
 from bot.plan_chat import PlanChat
+from bot.reports import COMMAND as REPORT_COMMAND
 from bot.telegram_plan_lines import (
     TELEGRAM_PLAN_LINES,
     WEB_COMMAND,
@@ -60,14 +63,29 @@ async def on_code(message: Message, context: BotContext, user_id: str) -> None:
 
 
 async def reply_about_plan(message: Message, context: BotContext, user_id: str, text: str) -> bool:
-    """ "paket" or "sudah transfer", where it would have become a question. True if answered."""
+    """ "paket", "sudah transfer" or a plan question (D147), where it would have become a
+    question. True if answered."""
     chat = _chat(context, user_id, message.from_user)
     if is_plan_word(text):
-        answered = await plan_chat.plan_status(chat, _next_step)
-        for each in answered or []:
-            await message.answer(each, parse_mode=None)
-        return answered is not None
-    return read_payment_text(text) == "only" and await _answer_payment(message, context, chat)
+        return await _say(message, await plan_chat.plan_status(chat, _next_step))
+    if read_payment_text(text) == "only" and await _answer_payment(message, context, chat):
+        return True
+    question = read_plan_question(text)
+    if question is None:
+        return False
+    rules = AnswerRules(
+        _next_step,
+        may_name_prices=False,  # D140: Telegram names no price, amount or code
+        report_word=f"/{REPORT_COMMAND}",
+        pay_elsewhere=lambda: _pay_elsewhere(context, chat),
+    )
+    return await _say(message, await answer_plan_question(chat, question, rules))
+
+
+async def _say(message: Message, answered: list[str] | None) -> bool:
+    for each in answered or []:
+        await message.answer(each, parse_mode=None)
+    return answered is not None
 
 
 async def is_about_a_payment(message: Message, context: BotContext, user_id: str) -> bool:

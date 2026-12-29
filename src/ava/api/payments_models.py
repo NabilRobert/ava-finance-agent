@@ -110,6 +110,8 @@ class MyPlanRequestResponse(BaseModel):
     request: PlanRequestResponse | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet, so a sign-up asks for one (D144)
+    # Whom to ask for money back (D146, D147); None: the server has none, so the chats say /lapor
+    operator_contact: str | None
     can_pay: bool  # False: the server has no bank details yet
     pay_to: PayToResponse | None  # None unless a request of theirs waits for a payment
     choices: list[ChoiceResponse]  # shortest first
