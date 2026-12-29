@@ -27,9 +27,12 @@ from ava.parsing.plan_question_lexicon import (
 )
 
 __all__ = [
+    "TAKES_A_LENGTH",
+    "FollowUp",
     "PlanMessage",
     "PlanQuestion",
     "PlanTopic",
+    "read_follow_up",
     "read_plan_length",
     "read_plan_message",
     "read_plan_question",
@@ -62,6 +65,13 @@ class PlanMessage:
 
 
 MENU: Final = PlanMessage(())
+# Roles that only carry a question; a follow-up word is one too, inside a question (R22).
+FILLER_ROLES: Final = frozenset({"filler", "plan_follow_up"})
+
+
+@dataclass(frozen=True)
+class FollowUp:
+    months: int | None  # the length asked about; None: the last topic again ("terus gimana?")
 
 
 def read_plan_message(text: str) -> PlanMessage | None:
@@ -102,6 +112,24 @@ def read_plan_length(text: str) -> int | None:
         return None
     lengths, rest = split
     return lengths[0] if len(lengths) == 1 and not rest else None
+
+
+def read_follow_up(text: str) -> FollowUp | None:
+    """A message that only follows up the last plan answer (R22): follow-up words and
+    fillers, with at most one length ("kalau 6 bulan?", "terus gimana?", "yang 1 tahun?").
+    None for anything else; a number with no unit is still an amount."""
+    tokens = tokens_of(text, PLAN_LEXICON)
+    split = None if tokens is None else _without_lengths(tokens)
+    if split is None:
+        return None
+    lengths, rest = split
+    if len(lengths) > 1 or any(token.role not in FILLER_ROLES for token in rest):
+        return None
+    if lengths:
+        return FollowUp(lengths[0])
+    if any(token.role == "plan_follow_up" for token in rest):
+        return FollowUp(None)
+    return None
 
 
 def _names_the_plan_clearly(text: str) -> bool:
@@ -158,7 +186,7 @@ def _questions(tokens: list[Token]) -> PlanMessage | None:
     has_plan_word = any(token.role == "plan_word" for token in tokens) or any(
         phrase.names_the_plan for phrase in phrases
     )
-    stands_alone = sum(token.role != "filler" for token in tokens) == 1
+    stands_alone = sum(token.role not in FILLER_ROLES for token in tokens) == 1
     if any(phrase.needs_plan_word for phrase in phrases) and not has_plan_word:
         return None
     if any(phrase.needs_company for phrase in phrases) and not (has_plan_word or stands_alone):

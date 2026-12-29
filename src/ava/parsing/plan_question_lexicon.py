@@ -178,6 +178,8 @@ def _add_language(loading: _Loading, language: str) -> None:
         add_word(loading.lexicon, line, Token("filler"))
     for line in word_lines(language, "no"):
         add_word(loading.lexicon, line, Token("plan_no"))
+    for line in word_lines(language, "follow_ups"):
+        add_word(loading.lexicon, line, Token("plan_follow_up"))
     for topic in PlanTopic:
         _add_topic(loading, language, topic, frozenset(plan_words))
 

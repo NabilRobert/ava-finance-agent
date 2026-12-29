@@ -21,6 +21,7 @@ from bot.kept import keep_newest as keep_newest
 from bot.known_kinds import KnownKinds
 from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
+from bot.plan_memory import PlanMemory
 from bot.setup import offer_setup
 from bot.waiting_photos import WaitingPhotos
 
@@ -56,6 +57,7 @@ class BotContext:
     # Telegram ids offered the first setup since the bot started, so it isn't offered again
     # with every message; after a restart it is offered once more if still open.
     offered_setup: set[int] = field(default_factory=set[int])
+    plan_answers: PlanMemory = field(default_factory=PlanMemory)  # the last one's topic (R22)
 
 
 async def approved_user(who: User, reply_to: Message, context: BotContext) -> str | None:

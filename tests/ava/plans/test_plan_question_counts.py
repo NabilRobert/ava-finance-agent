@@ -7,7 +7,8 @@ from sqlalchemy import select
 
 from ava.content.plan_tables import plan_question_counts
 from ava.parsing.plan_questions import PlanTopic
-from ava.plans.plan_question_counts import count_plan_answer
+from ava.plans.plan_question_counts import MENU_TOPIC, count_plan_answer
+from ava_client.payments import MENU_COUNTED_AS
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, ava_client, headers
@@ -71,3 +72,7 @@ async def test_an_unknown_topic_or_outcome_or_caller_counts_nothing(
         )
     assert answered.status_code == status
     assert await _counts(databases) == []
+
+
+def test_the_chats_count_the_menu_under_avas_own_name_for_it() -> None:
+    assert MENU_COUNTED_AS == MENU_TOPIC

@@ -27,6 +27,8 @@ from ava.whatsapp.connect import CONNECT_CODE_LIFETIME
 from ava_client.reports import ReportKindName
 from bot.language import Language
 from bot.people import keep_newest
+from bot.plan_follow_ups import PlanCount
+from bot.plan_memory import PlanMemory
 from bot.waiting_photos import WaitingPhotos
 from whatsapp.asset_state import AssetMemory, OpenHolding
 from whatsapp.not_me_questions import NotMeQuestions
@@ -157,6 +159,9 @@ class ChatState:
     assets: AssetMemory = field(default_factory=AssetMemory)  # holding drafts (D119)
     proofs: ProofMemory = field(default_factory=ProofMemory)  # a plan's proof photos (D133)
     sign_ups: SignUpMemory = field(default_factory=SignUpMemory)  # by chat id (D148)
+    plan_answers: PlanMemory = field(default_factory=PlanMemory)  # the last one's topic (R22)
+    # Plan counts held until the reply is sent (webhook.py), so Ava is never waited on first.
+    plan_counts: list[PlanCount] = field(default_factory=list[PlanCount])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         self.assets.holdings.pop(user_id, None)

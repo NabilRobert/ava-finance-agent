@@ -13,14 +13,25 @@ import httpx
 from ava.parsing.payment_words import read_caption
 from ava.parsing.plan_questions import PlanMessage, PlanQuestion, PlanTopic, read_plan_message
 from ava_client import Upload
+from ava_client.payments import CountedOutcomeName, PlanPayments
 from bot import plan_chat
 from bot.plan_answer_values import ChatWords
-from bot.plan_answers import AnswerRules, answer_plan_message
+from bot.plan_answers import AnswerRules, answer_plan_message, texts_for
 from bot.plan_chat import PlanChat
+from bot.plan_follow_ups import (
+    PlanCount,
+    answer_after_plan,
+    counts_of,
+    read_after_plan,
+    remember_plan_reply,
+    send_counts,
+)
+from bot.plan_memory import LastPlanAnswer
 from bot.plan_menu import reply_texts
 from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
+from whatsapp.name_wait import is_name_asked
 from whatsapp.plan_sign_up import PlanTurn
 from whatsapp.plan_sign_up_lines import sign_up_here
 from whatsapp.plan_state import ProofQuestion
@@ -54,7 +65,19 @@ async def reply_about_plan(
     if answered is not None or asked is None:
         return answered
     reply = await answer_plan_message(chat, asked, _rules(voice))
-    return None if reply is None else reply_texts(reply)
+    if reply is None:
+        return None
+    remember_plan_reply(context.state.plan_answers, user_id, asked, context.state.clock())
+    context.state.plan_counts.extend(counts_of(asked, "answered"))
+    return reply_texts(reply)
+
+
+async def send_plan_counts(context: ChatContext) -> None:
+    """The plan counts this reply held, once it is sent (D147), so a slow Ava never delays
+    it. Taken before the first await: another chat's reply may send its own meanwhile."""
+    counts = list(context.state.plan_counts)
+    context.state.plan_counts.clear()
+    await send_counts(PlanPayments(context.client), counts)
 
 
 def _sign_up_asked(asked: PlanMessage | None) -> PlanQuestion | None:
@@ -85,10 +108,12 @@ async def reply_first(
     typed: Typed | None,
     voice: Voice,
 ) -> list[str] | None:
-    """The answer to a code, to "is this the proof?" or to a sign-up's question (D148); None
-    for any other message, which closes them, so a later "ya" saves a draft as usual. A
-    photo leaves the proof's open: it may be the same album's (take_as_proof). A sticker,
-    which gets no reply, leaves both."""
+    """The answer to a code, to "is this the proof?", to a sign-up's question (D148), or to
+    the last plan answer (a pick, a follow-up or thanks, D147); None for any other message,
+    which closes them, so a later "ya" saves a draft as usual. A photo leaves the proof's
+    open: it may be the same album's (take_as_proof). A sticker, which gets no reply, leaves
+    the proof's and the sign-up's. Every message ends the last plan answer's turn."""
+    last_plan = context.state.plan_answers.take(user_id, context.state.clock())
     if message.has_media:
         context.state.sign_ups.take(message)
         return None
@@ -102,7 +127,38 @@ async def reply_first(
         return code
     if sign_up_asked is not None:
         return await plan_sign_up.answer(turn, sign_up_asked, typed)
-    return None if proof_asked is None else await _answer_proof(turn, proof_asked, typed)
+    if proof_asked is not None:
+        return await _answer_proof(turn, proof_asked, typed)
+    return await _reply_after_plan(turn, last_plan)
+
+
+def _is_waiting(context: ChatContext, user_id: str) -> bool:
+    """A draft, or a bare amount's name: a follow-up never answers in their place (R22)."""
+    return context.state.newest_draft(user_id) is not None or is_name_asked(context, user_id)
+
+
+async def _reply_after_plan(turn: PlanTurn, last: LastPlanAnswer | None) -> list[str] | None:
+    """A pick from the menu, a follow-up or thanks (D147); a sign-up picked or followed up
+    starts here, as one asked for (D148). None for any other message, with no plan answer
+    just before (`last` None) or with something else waiting."""
+    if last is None or _is_waiting(turn.context, turn.chat.user_id):
+        return None
+    menu = texts_for(turn.voice.language).menu
+    after = read_after_plan(last, turn.message.text or "", menu)
+    if after is None:
+        return None
+    sign_up = None if after.question is None else _sign_up_asked(PlanMessage((after.question,)))
+    state = turn.context.state
+    if sign_up is not None:
+        outcome: CountedOutcomeName = "picked" if after.is_picked else "answered"
+        state.plan_counts.append(PlanCount(sign_up.topic.value, outcome))
+        return await plan_sign_up.start(turn, sign_up.months)
+    memory, now = state.plan_answers, state.clock()
+    answered = await answer_after_plan(turn.chat, after, _rules(turn.voice), memory, now)
+    if answered is None:
+        return None
+    state.plan_counts.extend(answered.counts)
+    return reply_texts(answered.reply)
 
 
 async def _answer_proof(

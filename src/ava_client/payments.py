@@ -3,7 +3,7 @@
 (`PlanPayments`). Dates and times are ISO text."""
 
 from dataclasses import dataclass
-from typing import Literal, TypedDict
+from typing import Final, Literal, TypedDict
 
 import httpx
 
@@ -19,6 +19,7 @@ type PlanNameText = Literal["gratis", "pribadi"]
 
 # How a plan message was answered (ava/plans/plan_question_counts.py: CountedOutcome).
 type CountedOutcomeName = Literal["answered", "picked", "to_model"]
+MENU_COUNTED_AS: Final = "menu"  # the topic a menu shown is counted under (MENU_TOPIC there)
 
 
 class PlanRequestJson(TypedDict):
