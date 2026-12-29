@@ -103,6 +103,8 @@ TURNED: Final = (
     "{name} {a} naik dibanding", "{name} sama teh {a} naik ga", "{name} {a} naik berapa persen",
     "{name} {a} naik dari 50rb", "{name} {a} lebih banyak dari teh", "{name} {a} apa {b}",
     "gede mana {name} {a}", "{name} {a} banyakan mana",
+    # A rise before its subject is another verb: riding, an engine overhaul (bug 218).
+    "naik {name} {a}", "berapa naik {name} {a}", "ongkos naik {name} {a}", "turun {name} {a}",
 )  # fmt: skip
 
 

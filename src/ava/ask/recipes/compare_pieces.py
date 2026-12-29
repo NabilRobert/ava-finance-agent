@@ -27,6 +27,11 @@ MARK: Final = Token("changer", COMPARING)
 SPENDING: Final = Token("measure", "spending")
 # What may follow a tail at the question's end: "naik ga sih", "naik ga brp".
 AFTER_A_TAIL: Final[frozenset[Role]] = frozenset({"filler", "how_much", "break"})
+# What a rise may follow: "kopi naik", "pengeluaran naik". Before them it is another verb:
+# "naik grab" is riding Grab, "turun mesin" an engine overhaul (bug 218).
+SUBJECT_ROLES: Final[frozenset[Role]] = frozenset(
+    {"unknown", "category", "category_word", "measure", "maybe_measure", "business"}
+)
 
 
 def _is(piece: Token, value: str) -> bool:
@@ -37,15 +42,32 @@ def is_mark(piece: Token) -> bool:
     return _is(piece, COMPARING) or _is(piece, COMPARE_RISE) or _is(piece, COMPARE_SPENDING)
 
 
+def _is_at_the_end(pieces: Sequence[Token], at: int) -> bool:
+    """Only a tail and fillers after it: "bulan ini naik ga?"."""
+    rest = pieces[at + 1 :]
+    return all(piece.role in AFTER_A_TAIL or _is(piece, COMPARE_TAIL) for piece in rest)
+
+
+def _is_rise_in_place(pieces: Sequence[Token], at: int) -> bool:
+    """A rise after its subject ("kopi naik ga bulan ini") or at the end ("bulan ini naik
+    ga"), never before the subject ("naik grab bulan ini")."""
+    has_subject = any(piece.role in SUBJECT_ROLES for piece in pieces[:at])
+    return has_subject or _is_at_the_end(pieces, at)
+
+
 def is_only_rising(pieces: Sequence[Token]) -> bool:
     """Whether the question compares only with words that an amount rose ("kopi bulan ini
-    naik ga"), with no word naming what it is compared with ("dari", "vs", "than")."""
+    naik ga"), each in place, with no word naming what it is compared with ("dari", "vs",
+    "than")."""
     linking = {COMPARING, COMPARE_SPENDING, COMPARE_FROM, COMPARE_LINK, COMPARE_BETWEEN}
     has_rise = False
-    for piece in pieces:
+    for at, piece in enumerate(pieces):
         if piece.role == "changer" and (piece.value in linking or piece.value == "share_of"):
             return False
-        has_rise = has_rise or _is(piece, COMPARE_RISE)
+        if _is(piece, COMPARE_RISE):
+            if not _is_rise_in_place(pieces, at):
+                return False
+            has_rise = True
     return has_rise
 
 

@@ -143,3 +143,17 @@ async def test_an_ending_on_a_word_never_noted_goes_to_the_ai(databases: Databas
     answered = await ask(databases, user_id, "tehnya bulan ini vs bulan lalu")
 
     assert answered.model_calls != []
+
+
+async def test_naik_before_a_name_is_riding_and_goes_to_the_ai(databases: Databases) -> None:
+    user_id, today = await _person_with_two_months(databases)
+    last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+    await note(
+        databases, user_id,
+        (today.replace(day=1), "Grab ke kantor", 40_000, "Transport"),
+        (last_month, "Grab", 90_000, "Transport"),
+    )  # fmt: skip
+
+    answered = await ask(databases, user_id, "naik grab bulan ini")
+
+    assert answered.model_calls != []  # "naik grab" is riding Grab, not a rise
