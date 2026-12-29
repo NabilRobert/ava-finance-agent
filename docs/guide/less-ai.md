@@ -235,6 +235,16 @@ flowchart LR
 5. `web/src/components/admin/AiShareCard.vue` shows the figures; `lib/aiShare.ts` does the
    sums. `AiTag.vue` labels each row on Proses Yosan and the Logs page; `FilterToggle.vue` is
    the "AI only" switch beside "Problems only".
+6. Under them, the plan questions' own line (`PlanQuestionsLine.vue`, sums in
+   `lib/planQuestions.ts`): how plan messages were answered at once, picked from the menu
+   or sent to the AI, then each topic. Ava reads D147's `plan_question_counts`
+   (`src/ava/activity/plan_question_share.py: plan_questions`, called by the route, since
+   `admin_filters.py` already imports `ai_share` through `overview.py`). Those counts are
+   whole days on the admin's clock with no person, request or chat, so the line starts at
+   the window's first day, stays apart from the share (whose window starts at an hour), and
+   is left out (`null`) when a person or a channel is picked. Topics show as Ava names them
+   (`how_to_pay`), since they grow with the word files; "menu" (the menu shown) is a sum of
+   its own, and "unread" (a plan word the reader couldn't read) has words of its own.
 
 What counts:
 - **Used the AI:** a model wrote or tried to write the answer: the agent, and the holdings
@@ -332,3 +342,4 @@ help.jsonl's 48 how-to questions answered fixed.
 | Whole help page | What the model's help tool returns since D124, instead of searched sections | `src/ava/ask/help_pages.py: help_page` |
 | AI group | How a question was answered: by the AI, a plain money question, a fixed answer, small talk, refused, the cache, or unknown | `src/ava/activity/ai_groups.py: AiGroup` |
 | Share without AI | Questions not answered by a model, out of all but small talk and unknown | `ai_share.py: ai_share`, `web/src/lib/aiShare.ts: shareSums` |
+| Plan questions' line | How plan messages were answered per topic, over whole days, with no person or chat | `src/ava/activity/plan_question_share.py`, `web/src/lib/planQuestions.ts` |

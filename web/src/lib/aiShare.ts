@@ -4,6 +4,7 @@
 // shows, so the card and its tests read one rule. Percents follow shares.ts: only nothing
 // reads 0%, only all reads 100%, and a part under 1% reads "<1%", so one AI answer in 300 never
 // shows as "100% without AI". The groups' parts may then not add up to exactly 100.
+import type { PlanQuestions } from './planQuestions'
 import { ratioPercent, type ShownPercent } from './shares'
 
 export const AI_GROUPS = ['ai', 'plain', 'fixed', 'small_talk', 'refused', 'cache', 'unknown'] as const
@@ -19,6 +20,7 @@ export interface AiShare {
   groups: AiGroupCount[] // every group, zeros included
   drafts: number
   drafts_with_ai: number // drafts whose category a model was asked for
+  plan_questions: PlanQuestions | null // null: a person or a chat is picked (planQuestions.ts)
 }
 
 export interface ShareSums {

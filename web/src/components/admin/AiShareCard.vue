@@ -4,12 +4,14 @@
 // entries' (a model chose the category only when the word lists didn't), then each group's
 // count and part, and a note on what is left out. The figures follow the page's window,
 // person and channel; Ava counts them (src/ava/activity/ai_share.py) and lib/aiShare.ts
-// does the sums. A window with no question counted shows "—", never 0% or 100%.
+// does the sums. A window with no question counted shows "—", never 0% or 100%. Under them,
+// the plan questions' own line, left out when a person or a chat is picked (PlanQuestionsLine).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { groupPercent, percentWithoutAi, shareSums, type AiGroupCount, type AiShare } from '@/lib/aiShare'
 import { percentText as shownPercentText, type ShownPercent } from '@/lib/shares'
 import StatTiles, { type StatTile } from '@/components/ui/StatTiles.vue'
+import PlanQuestionsLine from '@/components/admin/PlanQuestionsLine.vue'
 
 const NO_VALUE = '—'
 
@@ -72,5 +74,6 @@ const rows = computed(() =>
       </li>
     </ul>
     <p class="m-0 text-[13px] leading-normal text-muted">{{ $t('activity.ai.note') }}</p>
+    <PlanQuestionsLine v-if="share.plan_questions" :plans="share.plan_questions" />
   </section>
 </template>

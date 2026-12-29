@@ -52,7 +52,7 @@ function activityWith(requests: ActivityRequest[]): Activity {
       grades: [],
       feedback: {},
     },
-    ai_share: { groups: [], drafts: 0, drafts_with_ai: 0 },
+    ai_share: { groups: [], drafts: 0, drafts_with_ai: 0, plan_questions: null },
     people: [],
     requests,
   }

@@ -154,6 +154,15 @@ const activity: typeof activityId = {
         cache: 'From the cache',
         unknown: 'Unknown',
       },
+      plans: {
+        title: 'Plan questions since {day}',
+        sums: '{answered} answered at once · {picked} picked from the menu · {toModel} went to the AI',
+        menuShown: 'Menu shown {count} times',
+        topicCounts: '{answered} at once · {picked} picked · {toModel} to the AI',
+        unread: 'Not read',
+        none: 'No plan questions in these days.',
+        note: 'Whole days, everyone on every chat: these counts keep no person or chat, so they hide when one is picked.',
+      },
     },
   },
 }

@@ -152,6 +152,15 @@ export default {
         cache: 'Dari cache',
         unknown: 'Tidak diketahui',
       },
+      plans: {
+        title: 'Pertanyaan paket sejak {day}',
+        sums: '{answered} langsung dijawab · {picked} dipilih dari menu · {toModel} ke AI',
+        menuShown: 'Menu ditampilkan {count} kali',
+        topicCounts: '{answered} langsung · {picked} dipilih · {toModel} ke AI',
+        unread: 'Tak terbaca',
+        none: 'Belum ada pertanyaan paket di hari-hari ini.',
+        note: 'Hari penuh, semua orang di semua chat: hitungan ini tidak menyimpan orang atau chat, jadi disembunyikan saat salah satunya dipilih.',
+      },
     },
   },
 }

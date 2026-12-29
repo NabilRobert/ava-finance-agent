@@ -62,7 +62,7 @@ const ACTIVITY: Activity = {
     grades: [],
     feedback: {},
   } as unknown as Activity['summary'],
-  ai_share: { groups: [], drafts: 0, drafts_with_ai: 0 },
+  ai_share: { groups: [], drafts: 0, drafts_with_ai: 0, plan_questions: null },
   people: [],
   requests: [STORY],
 }

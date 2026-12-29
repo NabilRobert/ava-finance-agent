@@ -27,7 +27,7 @@ function shareOf(counts: Partial<Record<AiGroup, number>>, drafts = 0, draftsWit
     count: counts[group] ?? 0,
     in_share: !OUTSIDE_THE_SHARE.includes(group),
   }))
-  return { groups, drafts, drafts_with_ai: draftsWithAi }
+  return { groups, drafts, drafts_with_ai: draftsWithAi, plan_questions: null }
 }
 
 function question(group: AiGroup | null): ActivityRequest {

@@ -154,6 +154,15 @@ const activity: typeof activityId = {
         cache: 'キャッシュから',
         unknown: '不明',
       },
+      plans: {
+        title: '{day}からのプランの質問',
+        sums: 'すぐに回答 {answered} · メニューから選択 {picked} · AIへ {toModel}',
+        menuShown: 'メニュー表示 {count}回',
+        topicCounts: 'すぐに {answered} · 選択 {picked} · AIへ {toModel}',
+        unread: '読み取れず',
+        none: 'この期間のプランの質問はありません。',
+        note: '日単位で、全員・全チャットの合計です。人やチャットの情報は残らないため、どちらかを選ぶと表示されません。',
+      },
     },
   },
 }

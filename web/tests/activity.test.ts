@@ -27,7 +27,7 @@ const ACTIVITY: Activity = {
     grades: [{ grader: 'numbers_from_tools', graded: 4, passed: 3, average_score: null }],
     feedback: { up: 2 },
   },
-  ai_share: { groups: [], drafts: 0, drafts_with_ai: 0 },
+  ai_share: { groups: [], drafts: 0, drafts_with_ai: 0, plan_questions: null },
   people: [],
   requests: [
     {
