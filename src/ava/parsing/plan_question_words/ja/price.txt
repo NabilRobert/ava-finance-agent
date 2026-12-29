@@ -4,3 +4,8 @@
 価格
 月額
 費用
+# いくら only carries a question; with は or って before it, it asks what the plan costs.
+はいくら
+っていくら
+おいくら
+年額

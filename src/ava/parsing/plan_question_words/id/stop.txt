@@ -6,3 +6,35 @@ berhenti paket
 !unsubscribe
 tidak mau perpanjang
 gak mau perpanjang
+!brenti
+berhenti berlangganan
+stop paket
+batalkan langganan
+batalin langganan
+batal langganan
+batalin paket
+cancel langganan
+cancel paket
+hentikan langganan
+# "gak", "ga" and "nggak" are fillers ("bisa gak"), so with one of them an action word would
+# read as the action it turns down: each "no" form is a phrase of its own.
+ga mau perpanjang
+nggak mau perpanjang
+gak perpanjang
+ga perpanjang
+nggak perpanjang
+tidak perpanjang
+gak usah perpanjang
+gak jadi perpanjang
+jangan perpanjang
+gak lanjut langganan
+ga lanjut langganan
+gak mau langganan
+ga mau langganan
+nggak mau langganan
+tidak mau langganan
+gak jadi langganan
+ga jadi langganan
+balik ke gratis
+kembali ke gratis
+pindah ke gratis

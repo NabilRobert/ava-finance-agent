@@ -8,3 +8,5 @@ pribadi
 pribadi plan
 free plan
 membership
+plans
+paid plan

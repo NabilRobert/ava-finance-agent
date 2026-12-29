@@ -26,11 +26,8 @@ pengen
 gimana
 gmn
 bagaimana
-caranya
 cara
 bisa
-bisa gak
-bisa nggak
 gak
 nggak
 ga
@@ -44,3 +41,39 @@ kapan
 berapa
 brp
 belum
+kamu
+donk
+deh
+kok
+gan
+sis
+apakah
+gmana
+brapa
+kpn
+boleh
+bisa gk
+yg
+utk
+dgn
+tlg
+minta
+info
+tanya
+halo
+sekarang
+skrg
+lagi
+masih
+blm
+lama
+cek
+ini
+pakai
+pake
+via
+mana
+tp
+tapi
+kemana
+kmn

@@ -1,10 +1,24 @@
 # What a plan costs.
 harga
-harganya
 biaya
-biayanya
 tarif
 harga paket
 harga langganan
 berapa harga
 brp harga
+hrg
+harga nya
+berapaan
+per bulan
+perbulan
+per tahun
+# "berapa" and "brp" only carry a question, so beside a plan word they need a phrase.
+paket berapa
+paketnya berapa
+paket brp
+pribadi berapa
+berapa paket
+brp paket
+bayar berapa
+berapa bayar
+brp bayar

@@ -8,3 +8,14 @@ transfer kemana
 nomor rekening yosan
 rekening yosan
 !bayar
+!byr
+!transfer
+!tf
+!trf
+cara transfer
+cara tf
+metode pembayaran
+rekening mana
+bank apa
+norek yosan
+rekening tujuan

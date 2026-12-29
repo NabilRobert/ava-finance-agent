@@ -4,9 +4,14 @@ paket yosan
 langganan
 langganan yosan
 lngganan
-langganannya
 pribadi
 paket pribadi
 paket gratis
 gratis
 yosan
+pkt
+lgganan
+paket langganan
+gratisan
+# A plan word, not a sign-up phrase, so "perpanjang langganan pribadi" still has its plan word.
+langganan pribadi

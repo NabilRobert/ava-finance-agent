@@ -3,4 +3,11 @@ kode paket
 kode pembayaran
 kode bayar
 kode saya
-kodenya
+!kode
+kode langganan
+kode transfer
+berita transfer
+isi berita
+dapat kode
+lupa kode
+isi berita transfer

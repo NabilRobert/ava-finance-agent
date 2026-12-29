@@ -1,8 +1,17 @@
 # Signing up for Pribadi from Gratis.
 !daftar
 !upgrade
-langganan pribadi
 daftar pribadi
 upgrade ke pribadi
 pindah ke pribadi
 beli paket
+!berlangganan
+# "langganan" alone is a plan word, so wanting one needs a phrase of its own.
+mau langganan
+pengen langganan
+ingin langganan
+cara langganan
+beli pribadi
+ganti ke pribadi
+upgrade akun
+dari gratis ke pribadi

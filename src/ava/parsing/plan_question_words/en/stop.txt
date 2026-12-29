@@ -6,3 +6,14 @@ stop my subscription
 !unsubscribe
 don't renew
 do not renew
+!unsub
+!downgrade
+cancel plan
+cancel subscription
+cancel the plan
+cancel pribadi
+end my subscription
+dont renew
+don't want to renew
+back to free
+cancel my pribadi

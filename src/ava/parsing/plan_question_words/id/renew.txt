@@ -6,3 +6,11 @@
 perpanjang paket
 perpanjang langganan
 lanjut langganan
+!perpanjangan
+!memperpanjang
+!diperpanjang
+# "lanjut" alone answers other questions in the chats, so it comes only with a plan word.
+lanjutkan langganan
+lanjutin langganan
+lanjut paket
+langganan lagi

@@ -4,6 +4,9 @@ prices
 cost
 costs
 how much
-how much is
 pricing
 fee
+how much's
+price list
+monthly fee
+per month

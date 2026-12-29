@@ -7,3 +7,10 @@ expires
 expiry
 days left
 plan status
+!expire
+!status
+expired
+how many days left
+current plan
+am i on
+still active

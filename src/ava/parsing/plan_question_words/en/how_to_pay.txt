@@ -7,3 +7,8 @@ where to transfer
 yosan account number
 yosan bank account
 !pay
+payment method
+payment methods
+how to transfer
+your account number
+your bank account

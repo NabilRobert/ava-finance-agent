@@ -4,3 +4,8 @@
 renew my plan
 extend my plan
 keep my plan
+!renewal
+!resubscribe
+continue my plan
+keep my subscription
+subscribe again
