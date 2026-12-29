@@ -51,6 +51,13 @@ export default {
     },
     standing: { active: 'Active', upcoming: 'Starts {date}', ended: 'Ended' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
+    contact: {
+      none: 'No number yet',
+      whatsApp: 'Chat on WhatsApp',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyLabel: 'Copy the number',
+    },
     signedUp: 'Signed up {date}',
     activeUntil: 'Pribadi until {date}',
     startsBy: 'Starts by itself by {date}',

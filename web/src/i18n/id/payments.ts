@@ -50,6 +50,13 @@ export default {
     },
     standing: { active: 'Aktif', upcoming: 'Mulai {date}', ended: 'Berakhir' },
     channels: { telegram: 'Telegram', whatsapp: 'WhatsApp', web: 'Web' },
+    contact: {
+      none: 'Belum ada nomor',
+      whatsApp: 'Chat di WhatsApp',
+      copy: 'Salin',
+      copied: 'Tersalin',
+      copyLabel: 'Salin nomornya',
+    },
     signedUp: 'Daftar {date}',
     activeUntil: 'Pribadi sampai {date}',
     startsBy: 'Mulai sendiri paling lambat {date}',

@@ -23,6 +23,7 @@ const WAITING: PaymentItem = {
   display_name: 'Contoh Orang',
   yosan_username: null,
   telegram_username: 'contoh',
+  contact_number: null,
   channel: 'telegram',
   plan_now: 'gratis',
   proofs: [{ proof_id: 'proof-1', media_type: 'image/webp' }],

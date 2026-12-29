@@ -147,7 +147,7 @@ export default {
       title: 'Nomor yang bisa dihubungi',
       why: 'Agar pengelola bisa menghubungimu jika ada masalah dengan pembayaranmu.',
       label: 'Nomor WhatsApp atau telepon',
-      hint: 'Contoh: 0812… atau +62812…. Nomor luar negeri pakai kode negaranya, misalnya +81…. Yosan tidak mengirim kode ke nomor ini, jadi periksa lagi nomornya.',
+      hint: 'Contoh: 0812… atau +62812… Nomor luar negeri pakai kode negaranya, misalnya +81. Yosan tidak mengirim kode ke nomor ini, jadi periksa lagi nomornya.',
       useSuggestion: 'Pakai nomor WhatsApp-mu: {number}',
       save: 'Simpan nomor',
       saving: 'Menyimpan…',

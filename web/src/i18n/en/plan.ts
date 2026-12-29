@@ -148,7 +148,7 @@ export default {
       title: 'A number to reach you on',
       why: 'So the operator can reach you if there is a problem with your payment.',
       label: 'WhatsApp or phone number',
-      hint: 'For example 0812… or +62812…. A number from another country needs its country code, such as +81…. Yosan sends no code to this number, so check it again.',
+      hint: 'For example 0812… or +62812… A number from another country needs its country code, such as +81. Yosan sends no code to this number, so check it again.',
       useSuggestion: 'Use your WhatsApp number: {number}',
       save: 'Save number',
       saving: 'Saving…',

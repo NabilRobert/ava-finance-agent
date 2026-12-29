@@ -65,6 +65,7 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
   await page.goto('/admin/payments')
   const card = page.getByTestId('payment-proof_sent').filter({ hasText: payerName })
   await expect(card.getByTestId('payment-proof')).toHaveCount(1)
+  await expect(card.getByTestId('payer-number')).toHaveText(CONTACT)
   // The menu counts this proof among those that wait (others' may wait too), and one fewer after.
   const badge = page.getByTestId('badge-payments')
   const waiting = Number(await badge.textContent())
