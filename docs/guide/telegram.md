@@ -84,7 +84,7 @@ for it. A question Yosan won't answer because of its language gets
    never saves** (`draft_edits.py: changed_draft`): it goes to `PATCH /v1/entries/drafts/{id}`,
    which keeps it in the draft's `changes` beside the reading
    (`src/ava/entries/draft_changes.py: change_draft`), and the card comes back as it now reads,
-   with ✅ again. ✅ then saves the changes (`confirm.py: Corrections.over`); a category
+   with ✅ again. ✅ then saves the changes (`corrections.py: Corrections.over`); a category
    chosen is remembered for the owner's next entries (`confirm.py: _final_category` →
    `taught_words.py: remember_category`; a kept model guess is learned too, D123); Don't
    save drops the draft. The card then
