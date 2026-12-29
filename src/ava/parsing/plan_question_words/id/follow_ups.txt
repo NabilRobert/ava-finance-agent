@@ -1,4 +1,5 @@
 # Words that follow up the last plan answer (R22): "kalau 6 bulan?", "terus gimana?".
+# "?": a word that asks, so a payment problem beside it is a question (bug 202).
 # Read as fillers in a question; alone, or with one length, they ask the last topic again.
 kalau
 klo
@@ -10,17 +11,17 @@ kalo yang
 terus
 trus
 trs
-terus gimana
-trus gimana
-trs gmn
+?terus gimana
+?trus gimana
+?trs gmn
 lalu
-gimana
-gmn
-gmna
-gimana kalau
-gmn klo
-bagaimana
-bagaimana kalau
+?gimana
+?gmn
+?gmna
+?gimana kalau
+?gmn klo
+?bagaimana
+?bagaimana kalau
 yang
 yg
 nah
@@ -28,3 +29,10 @@ nah kalau
 kalau gitu
 klo gitu
 terus yang
+?gimana dong
+?gmn dong
+?harus gimana
+?hrs gmn
+?gimana nih
+?gmn nih
+?trus gmn

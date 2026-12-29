@@ -55,6 +55,15 @@ async def test_renewing_while_paid_says_how_and_is_no_entry(
     assert "Rp" not in said
 
 
+async def test_a_short_payment_asked_about_is_answered_and_is_no_entry(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await person.is_on()
+    said = await _asks(talk, "I paid 5k less, what now")  # a draft of 5,000 (bug 202)
+    assert opening("en", "payment_problem/wrong_amount") in said
+    assert "Rp" not in said
+
+
 async def test_signing_up_from_gratis_says_the_way_to_pribadi(
     talk: Conversation, person: PayingPerson
 ) -> None:

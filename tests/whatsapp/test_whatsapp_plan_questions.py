@@ -133,6 +133,16 @@ async def test_a_question_about_renewing_is_answered_and_signs_nobody_up(
     assert "Balas *ya*" not in said
 
 
+async def test_a_short_payment_asked_about_is_answered_and_drafts_nothing(
+    databases: Databases, chat: Talk
+) -> None:
+    person, lid = await _person(databases)
+    await person.is_on()
+    said = await _asks(chat, lid, "transfer kurang 10rb gimana")  # a draft of 10.000 (bug 202)
+    assert opening("id", "payment_problem/wrong_amount") in said
+    assert "Balas *ya*" not in said
+
+
 async def test_while_plans_are_off_a_plan_question_gets_no_plan_answer(
     databases: Databases,
 ) -> None:

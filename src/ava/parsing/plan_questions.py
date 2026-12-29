@@ -20,6 +20,7 @@ from ava.ask import plain_words
 from ava.ask.plain_tokens import Token, normalized, tokens_of
 from ava.parsing.amount import clean_text, find_amounts
 from ava.parsing.plan_question_lexicon import (
+    ASKING,
     CLEAR_NAMES,
     PLAN_LEXICON,
     PlanPhrase,
@@ -227,7 +228,8 @@ def _questions(tokens: list[Token]) -> PlanMessage | None:
         or any(_stands_on_its_own(phrase) for phrase in phrases)
     )
     stands_alone = sum(token.role not in FILLER_ROLES for token in tokens) == 1
-    if any(phrase.needs_plan_word for phrase in phrases) and not has_plan_word:
+    is_asking = any(_asks(token) for token in tokens)
+    if any(_wants_a_plan_word(phrase, is_asking) for phrase in phrases) and not has_plan_word:
         return None
     if any(phrase.needs_company for phrase in phrases) and not (has_plan_word or stands_alone):
         return None
@@ -239,10 +241,21 @@ def _questions(tokens: list[Token]) -> PlanMessage | None:
     return _grouped(asked or phrases)
 
 
+def _asks(token: Token) -> bool:
+    return token.role == "plan_follow_up" and token.value == ASKING
+
+
+def _wants_a_plan_word(phrase: PlanPhrase, is_asking: bool) -> bool:
+    """Whether `phrase` still lacks the plan word it needs: "bayar kurang 5rb" is an entry,
+    "bayar kurang 5rb gimana" asks about a payment (bug 202)."""
+    return phrase.needs_plan_word or (phrase.needs_plan_word_or_asking and not is_asking)
+
+
 def _stands_on_its_own(phrase: PlanPhrase) -> bool:
     """A question that needs no plan word. Actions never vouch: "gak mau upgrade" is turned
     away, not a plan message."""
-    return not (phrase.is_action or phrase.needs_plan_word or phrase.needs_company)
+    needs_one = phrase.needs_plan_word or phrase.needs_plan_word_or_asking
+    return not (phrase.is_action or needs_one or phrase.needs_company)
 
 
 def _grouped(phrases: list[PlanPhrase]) -> PlanMessage:

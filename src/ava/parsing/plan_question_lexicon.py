@@ -60,6 +60,8 @@ class PlanPhrase:
     detail: str | None  # the case it names ("discount"); None: the topic in general
     needs_company: bool  # "perpanjang", "bayar": beside a plan word, or the whole message
     needs_plan_word: bool  # "daftar", "diskon": only beside a plan word, even alone
+    # "transfer kurang": beside a plan word, or beside a word that asks ("gimana", bug 202)
+    needs_plan_word_or_asking: bool
     names_the_plan: bool  # "harga paket": holds a plan word itself
 
     @property
@@ -75,6 +77,10 @@ WORDS: Final = files("ava.parsing.plan_question_words")
 NOTE_MARK: Final = "#"
 ACTION_MARK: Final = "!"  # an action: only beside a plan word, or as the whole message
 PLAN_ONLY_MARK: Final = "+"  # only beside a plan word, even as the whole message
+# In a topic file: "+", or beside a word that asks. In follow_ups.txt: a word that asks ("gimana", "what now"), so "transfer kurang 10rb gimana" is a question, not an entry.
+ASKING_MARK: Final = "?"
+ASKING: Final = "asks"  # the value of a follow-up token marked "?"
+TOPIC_MARKS: Final = ACTION_MARK + PLAN_ONLY_MARK + ASKING_MARK
 CLEAR_NAME_MARK: Final = "*"  # in plan.txt: names Yosan's plan beyond doubt ("paket pribadi")
 MONTHS_MARK: Final = "="  # "setahun = 12" in units.txt, lengths.txt and counts.txt
 # The files of numbers, and the role each word in them gets: "bulan = 1" is a unit after a
@@ -147,13 +153,14 @@ def _add_topic(
     loading: _Loading, language: str, topic: PlanTopic, plan_words: frozenset[str]
 ) -> None:
     for detail, line in _topic_lines(language, topic):
-        phrase = line.lstrip(ACTION_MARK + PLAN_ONLY_MARK).strip()
-        marks = line[: len(line) - len(line.lstrip(ACTION_MARK + PLAN_ONLY_MARK))]
+        phrase = line.lstrip(TOPIC_MARKS).strip()
+        marks = line[: len(line) - len(line.lstrip(TOPIC_MARKS))]
         meaning = PlanPhrase(
             topic,
             detail,
             needs_company=ACTION_MARK in marks,
             needs_plan_word=PLAN_ONLY_MARK in marks,
+            needs_plan_word_or_asking=ASKING_MARK in marks,
             names_the_plan=holds_a_plan_word(phrase, plan_words, language),
         )
         loading.add_phrase(phrase, meaning)
@@ -163,6 +170,12 @@ def _add_numbers(lexicon: Lexicon, language: str) -> None:
     for name, role in NUMBER_FILES.items():
         for word, number in months_words(word_lines(language, name), f"{language}/{name}.txt"):
             add_word(lexicon, word, Token(role, number))
+
+
+def _add_follow_up(lexicon: Lexicon, line: str) -> None:
+    """A follow-up word; one marked "?" also says the message asks (bug 202)."""
+    word = line.removeprefix(ASKING_MARK).strip()
+    add_word(lexicon, word, Token("plan_follow_up", ASKING if line.startswith(ASKING_MARK) else ""))
 
 
 def _add_language(loading: _Loading, language: str) -> None:
@@ -179,7 +192,7 @@ def _add_language(loading: _Loading, language: str) -> None:
     for line in word_lines(language, "no"):
         add_word(loading.lexicon, line, Token("plan_no"))
     for line in word_lines(language, "follow_ups"):
-        add_word(loading.lexicon, line, Token("plan_follow_up"))
+        _add_follow_up(loading.lexicon, line)
     for topic in PlanTopic:
         _add_topic(loading, language, topic, frozenset(plan_words))
 

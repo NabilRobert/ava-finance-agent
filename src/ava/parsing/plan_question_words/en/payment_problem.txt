@@ -1,4 +1,4 @@
-# payment_problem: a wrong or a split payment (D147). "+": only beside a plan word.
+# payment_problem: a wrong or a split payment (D147). "+": only beside a plan word. "?": beside a plan word or a word that asks (bug 202).
 payment problem
 payment problems
 problem with my payment
@@ -18,10 +18,18 @@ i paid less
 paid the wrong amount
 transferred the wrong amount
 sent the wrong amount
-+paid too little
-+paid less
-+underpaid
-+transferred too little
+?paid too little
+?paid less
+?transferred less
+?sent less
+?i transferred less
+?i sent less
+?i paid less than the price
+?i transferred less than the price
+?paid less than the price
+?transferred less than the price
+?underpaid
+?transferred too little
 +not enough
 +paid too much
 transferred too much

@@ -1,4 +1,4 @@
-# payment_problem: a wrong or a split payment (D147). "+": only beside a plan word.
+# payment_problem: a wrong or a split payment (D147). "+": only beside a plan word. "?": beside a plan word or a word that asks (bug 202).
 masalah pembayaran
 pembayaran bermasalah
 masalah transfer
@@ -21,15 +21,15 @@ transfer nominal salah
 +salah jumlah
 +jumlah salah
 jumlah transfer salah
-+kurang bayar
-+kurang transfer
-+kurang tf
-+transfer kurang
-+tf kurang
-+bayar kurang
-+transfernya kurang
-+kekurangan bayar
-+kekurangan transfer
+?kurang bayar
+?kurang transfer
+?kurang tf
+?transfer kurang
+?tf kurang
+?bayar kurang
+?transfernya kurang
+?kekurangan bayar
+?kekurangan transfer
 +nominal beda
 +nominalnya beda
 +jumlahnya beda
@@ -42,7 +42,7 @@ salah ketik nominal
 +lebih transfer
 +kelebihan nominal
 +nominal lebih
-+nominal kurang
+?nominal kurang
 salah transfer kelebihan
 salah tf kelebihan
 transfer kelebihan
