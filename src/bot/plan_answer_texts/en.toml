@@ -1,0 +1,568 @@
+# English: Yosan's fixed answers to plan questions (D147).
+# The format is in __init__.py. Every number, price, date and page name is a placeholder;
+# bank details never appear here.
+
+[format]
+list_comma = ", "  # between items of a list
+list_or = " or "  # before the last item of a list
+range = "-"  # between two numbers of a range
+
+[names]
+# key = value; the comment names the web i18n key it must equal (a test checks it)
+paket_page = "Plan"  # web/src/i18n/en/plan.ts plan.title
+more_menu = "More"  # web/src/i18n/en/app.ts nav.more
+account_page = "Account"  # web/src/i18n/en/app.ts nav.account
+history_title = "Payment history"  # web/src/i18n/en/plan.ts plan.history.title
+payto_name = "Account name"  # web/src/i18n/en/plan.ts plan.payTo.name
+activate_button = "Start now"  # web/src/i18n/en/plan.ts plan.approved.activate
+cancel_button = "Cancel the sign-up"  # web/src/i18n/en/plan.ts plan.cancel.button
+delete_button = "Delete my data"  # web/src/i18n/en/pages.ts account.deleteTitle
+export_button = "Export data"  # web/src/i18n/en/pages.ts account.export
+change_number_button = "Change number"  # web/src/i18n/en/whatsapp.ts whatsapp.changeNumber
+
+[menu]
+intro = "What would you like to know about plans? Reply with a number or the words:"
+outro = "Or just write your question."
+
+[[menu.items]]
+topic = "price"
+label = "Price"
+
+[[menu.items]]
+topic = "sign_up"
+label = "Sign up or renew"
+
+[[menu.items]]
+topic = "status"
+label = "My plan"
+
+[[menu.items]]
+topic = "how_to_pay"
+label = "How to pay"
+
+[[menu.items]]
+topic = "payment_check"
+label = "Payment check"
+
+[[menu.items]]
+topic = "limits"
+label = "Question limits"
+
+[[menu.items]]
+topic = "money_back"
+label = "Money back"
+
+[[menu.items]]
+topic = "talk_to_us"
+label = "Ask the operator"
+
+[chat]
+thanks = "You're welcome! Send “{plan_word}” any time to see your plan."
+
+[about]
+general = "compare"
+more = "You can also ask whether Pribadi is unlimited, or whether its AI is better."
+
+[about.cases.compare]  # case 1
+text = "Yosan has Gratis and Pribadi. Gratis: {gratis_questions} AI questions a day and {gratis_receipts} receipt photos a month. Pribadi, {monthly} a month: {pribadi_questions} AI questions a month (at most {pribadi_per_day} a day) and {pribadi_receipts} receipt photos a month. Recording stays free on both."
+telegram = "Yosan has Gratis and Pribadi. Gratis: {gratis_questions} AI questions a day and {gratis_receipts} receipt photos a month. Pribadi: {pribadi_questions} AI questions a month (at most {pribadi_per_day} a day) and {pribadi_receipts} receipt photos a month. Recording stays free. The price is on the web's {paket_page} page (send “{web}”)."
+
+[about.cases.unlimited]  # case 61
+text = "No, Pribadi has limits too: {pribadi_questions} AI questions a month, at most {pribadi_per_day} a day, then {after_month} a day until the month turns, and {pribadi_receipts} receipt photos a month. Recording isn't limited by any plan."
+
+[about.cases.better_ai]  # case 91
+text = "The AI is the same on Gratis and Pribadi. Only the number of AI questions and receipt photos differs."
+
+[free_stuff]
+general = "recording"
+more = "You can also ask about old receipts or features on Gratis."
+
+[free_stuff.cases.recording]  # case 50
+text = "Yes, recording income and spending stays free, on any plan."
+
+[free_stuff.cases.old_receipts]  # case 92
+text = "Yes. When a plan ends, all your entries and old receipt photos stay. Gratis's limit only applies to new photos."
+
+[free_stuff.cases.features]  # case 93
+text = "Yes. Assets, the Google Sheet and downloads are the same on Gratis and Pribadi. Only the number of AI questions and receipt photos differs."
+
+[price]
+general = "per_length"
+more = "You can also ask which length suits you, about fees, or about price changes."
+
+[price.cases.per_length]  # case 2
+text = "Pribadi is {monthly} a month, bought for {lengths} months. Each month costs the same, so longer is no cheaper."
+telegram = "Pribadi's price is on the web's {paket_page} page: send “{web}” for the link. Every length costs the same per month."
+with_length = "Pribadi for {months} months: {amount} ({monthly} a month)."
+
+[price.cases.price_change]  # case 25
+text = "Prices may change. If they do, you're told first, and months you've already paid for don't change."
+
+[price.cases.best_length]  # case 59
+text = "Every month costs the same, so pick what suits you. If you stop early, the days left stay usable but aren't paid out."
+
+[price.cases.other_unit]  # case 60
+text = "Pribadi is sold by the month only: {lengths} months, at {monthly} a month. There's no daily, weekly or lifetime plan."
+telegram = "Pribadi is sold by the month only. There's no daily, weekly or lifetime plan. The price is on the web's {paket_page} page (send “{web}”)."
+
+[price.cases.fees]  # case 65
+text = "Yosan adds nothing on top: you transfer exactly the amount on the {paket_page} page. Your bank's transfer fee is yours to pay, and what arrives must be exactly that amount."
+
+[price.cases.not_sold]  # case 102
+text = "Pribadi isn't sold for {months} months. It comes in {lengths} months, at {monthly} a month."
+telegram = "Pribadi comes in {lengths} months, not {months} months. The price is on the web's {paket_page} page (send “{web}”)."
+
+[promo]
+general = "code"
+more = "You can also ask about invite rewards."
+
+[promo.cases.code]  # case 63
+text = "Yosan has no promo codes or vouchers right now; Pribadi costs the same for everyone. If someone offers you a Yosan voucher, don't pay: pay only to the account on the {paket_page} page."
+
+[promo.cases.invite]  # case 64
+text = "There's no reward for inviting a friend right now. Pribadi costs the same for everyone."
+
+[free_month]
+general = "trial"
+more = ""
+
+[free_month.cases.trial]  # case 3
+text = "The free month was given once, to everyone who used Yosan before paid plans began. There's no other trial, but Gratis stays free."
+free_month = "Your free month runs until {day}. If you sign up for Pribadi now, the paid months start on {next_day}, so no day is lost."
+
+[sign_up]
+general = "steps"
+more = "You can also ask why an email and a username are needed, or about the agreement."
+
+[sign_up.cases.steps]  # case 4
+text = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months); 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
+telegram = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
+paid = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
+free_month = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
+telegram_paid = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
+telegram_free_month = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
+
+[sign_up.cases.why_email]  # case 30
+text = "The email is for news of your payment and plan reminders. The Yosan username lets the operator recognise your payment."
+
+[sign_up.cases.agreement]  # case 99
+text = "Payments are covered by agreement version {agreement_version}, which everyone is asked to accept. There's no separate agreement for paying."
+
+[renew]
+general = "how"
+more = "You can also ask about changing the length, or how early you can renew."
+
+[renew.cases.how]  # case 5
+text = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
+gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months); 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
+telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
+grace = "Your Pribadi plan ended on {day}. Sign up again on the {paket_page} page (send “{web}”): it starts as soon as your payment is approved."
+
+[renew.cases.change_length]  # case 6
+text = "You haven't signed up yet. The length is chosen when you sign up on the {paket_page} page."
+waiting_payment = "Want another length? Press “{cancel_button}” on the {paket_page} page, then sign up again. If you've already transferred, don't cancel: just send the proof."
+proof_sent = "Want another length? Press “{cancel_button}” on the {paket_page} page, then sign up again. If you've already transferred, don't cancel: just send the proof."
+rejected = "Want another length? Press “{cancel_button}” on the {paket_page} page, then sign up again. If you've already transferred, don't cancel: just send the proof."
+approved = "An approved length can't be changed, but you can add another length any time. Its days follow on after your current plan."
+paid = "An approved length can't be changed, but you can add another length any time. Its days follow on after your current plan."
+free_month = "An approved length can't be changed, but you can add another length any time. Its days follow on after your current plan."
+grace = "Your plan ended on {day}, so there's no length to change. When you sign up again on the {paket_page} page, choose the length you want: it starts as soon as your payment is approved."
+
+[renew.cases.longer_mid]  # case 51
+text = "A running plan can't be made longer, but you can sign up for another length now. Its months start on {next_day}, after your current plan ends."
+gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months); 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
+telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
+grace = "Your Pribadi plan ended on {day}. Sign up again on the {paket_page} page (send “{web}”): it starts as soon as your payment is approved."
+
+[renew.cases.how_early]  # case 68
+text = "Any time, as long as no other sign-up is still open. The new months follow on after your current plan ends, so no day is lost."
+
+[status]
+general = "my_plan"
+more = "You can also ask about your payment history, or a date that looks wrong."
+
+[status.cases.my_plan]  # case 7
+text = "Your plan: Gratis."
+paid = "Your plan: Pribadi, until {day}."
+free_month = "Your plan: Pribadi, free until {day}."
+grace = "Your Pribadi plan ended on {day}, but Pribadi's limits still apply until {grace_end}."
+
+[status.cases.history]  # case 62
+text = "Your payments are on the web's {paket_page} page, under “{history_title}”: the dates, length, amount and where each stands. Send “{web}” for the link."
+
+[status.cases.end_date]  # case 86
+text = "Your plan ends on {day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
+gratis = "You're on Gratis, so your plan has no end date. If something looks wrong, send “{report}”."
+grace = "Your plan ended on {day}; Pribadi's limits still apply until {grace_end}, and from {gratis_on} you're back on Gratis. Plan months follow the calendar in your time zone ({zone}). If it still looks wrong, send “{report}”."
+
+[limits]
+general = "why_limited"
+more = "You can also ask what counts, when it comes back, or about extras."
+
+[limits.cases.why_limited]  # case 8
+text = "On Gratis, the AI answers {gratis_questions} questions a day, and you can keep {gratis_receipts} receipt photos a month. Left today: {questions_left} AI questions. Questions come back at midnight ({zone}), and recording still works."
+paid = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
+free_month = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
+grace = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
+
+[limits.cases.extra]  # case 48
+text = "Extra questions or photos aren't sold. Pribadi gives more: {pribadi_questions} AI questions and {pribadi_receipts} receipt photos a month."
+
+[limits.cases.what_counts]  # case 49
+text = "Only questions the AI answers count. Fixed answers like this one, simple sums, small talk and repeat answers to the same question don't."
+
+[limits.cases.reset_time]  # case 87
+text = "Questions come back each midnight, and receipt photos at the start of each month, in your time zone ({zone})."
+paid = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
+free_month = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
+grace = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
+
+[limits.cases.count_wrong]  # case 88
+text = "Today you've used {questions_used} AI questions, with {questions_left} left. Only questions the AI answers count. If it still looks wrong, send “{report}”."
+
+[limits.cases.carry_over]  # case 89
+text = "No. Unused questions and photos don't carry over: the count starts again each day or at the start of each month."
+
+[limits.cases.failed]  # case 90
+text = "A question that fails because of a problem on Yosan's side doesn't count. One that was answered does, even if the answer was wrong or you left before it finished."
+
+[limits.cases.time_zone]  # case 103
+text = "Your plan's end date and when limits come back use your time zone in Yosan: {zone}. You can change it in the settings."
+
+[plan_end]
+general = "what_happens"
+more = "You can also ask about renewing by itself, the extra days, or going to Gratis now."
+
+[plan_end.cases.what_happens]  # case 9
+text = "When Pribadi ends, you go back to Gratis after {grace_days} extra days. All your entries stay."
+paid = "Your plan ends on {day}. After {grace_days} extra days, from {gratis_on} you're back on Gratis. All your entries stay."
+free_month = "Your plan ends on {day}. After {grace_days} extra days, from {gratis_on} you're back on Gratis. All your entries stay."
+grace = "Your plan ended on {day}; from {gratis_on} you're back on Gratis. All your entries stay."
+
+[plan_end.cases.auto_renew]  # case 10
+text = "No. A plan doesn't renew by itself, and nothing is charged automatically. If you don't renew, you go back to Gratis."
+
+[plan_end.cases.grace]  # case 47
+text = "After a plan's last day, you get {grace_days} extra days with Pribadi's limits. Then you're back on Gratis."
+grace = "Your plan ended on {day}, and you're in its {grace_days} extra days: Pribadi's limits still apply until {grace_end}, then from {gratis_on} you're on Gratis."
+
+[plan_end.cases.to_gratis_now]  # case 95
+text = "A plan can't be ended early. If you stop using it, the days left stay usable but aren't paid out."
+
+[start_day]
+general = "when"
+more = "You can also ask about two plans at once."
+
+[start_day.cases.when]  # case 46
+text = "The plan starts when you send its code here or press “{activate_button}” on the {paket_page} page, or by itself {wait_days} days after approval. Another day can't be chosen."
+telegram = "The plan starts when you press “{activate_button}” on the {paket_page} page, or by itself {wait_days} days after approval. Another day can't be chosen."
+approved = "Your payment is approved. The plan starts when you send its code here or press “{activate_button}” on the {paket_page} page, or by itself from {starts_by} until {last_day}."
+telegram_approved = "Your payment is approved. The plan starts when you press “{activate_button}” on the {paket_page} page, or by itself from {starts_by} until {last_day}."
+paid = "Months you pay for now start on {next_day}, the day after your current plan ends."
+free_month = "Months you pay for now start on {next_day}, the day after your current plan ends."
+grace = "If you pay now, the plan starts as soon as your payment is approved."
+telegram_paid = "Months you pay for now start on {next_day}, the day after your current plan ends."
+telegram_free_month = "Months you pay for now start on {next_day}, the day after your current plan ends."
+telegram_grace = "If you pay now, the plan starts as soon as your payment is approved."
+
+[start_day.cases.two_plans]  # case 67
+text = "Only one sign-up can be open at a time. Paid months follow one after another and never run at the same time."
+
+[how_to_pay]
+general = "where"
+more = "You can also ask about QRIS, the transfer note, or paying from abroad."
+
+[how_to_pay.cases.where]  # case 11
+text = "Pay by bank transfer to the account shown on the web's {paket_page} page (send “{web}”). The account number and amount are there, never in a chat. After the transfer, send a photo of the proof here."
+telegram = "Pay by bank transfer to the account shown on the web's {paket_page} page (send “{web}”). The account number and amount are there, never in a chat. After the transfer, upload the proof on that page."
+
+[how_to_pay.cases.methods]  # case 12
+text = "Bank transfer only for now: no QRIS, e-wallet, card, cash or virtual account. Telegram takes no payment, Stars included."
+
+[how_to_pay.cases.abroad]  # case 38
+text = "Yes, from abroad too, as long as exactly the amount shown on the {paket_page} page arrives in that account. The sender pays the transfer fees."
+
+[how_to_pay.cases.note]  # case 74
+text = "A transfer note isn't needed; if you like, write your Yosan username. What matters is the exact amount and sending the proof."
+
+[how_to_pay.cases.account_name]  # case 76
+text = "The account holder's name is on the {paket_page} page, under “{payto_name}”. Pay only to that account: Yosan never sends an account number in a chat."
+
+[how_to_pay.cases.bank_fee]  # case 78
+text = "Transfers between banks, BI-FAST included, work to the account on the {paket_page} page; there's no virtual account. Your bank's fee is yours, and what arrives must be exactly the amount shown."
+
+[safety]
+general = "real_account"
+more = "You can also ask who runs Yosan."
+
+[safety.cases.real_account]  # case 27
+text = "Pay only to the account on the {paket_page} page of Yosan's web: Yosan never sends an account number in a chat. Yosan doesn't ask for your password and never needs your bank's PIN or OTP."
+
+[safety.cases.money_request]  # case 28
+text = "Don't pay. Yosan never sends an account number in a chat, and on WhatsApp it never writes first. Send “{report}” to tell us."
+
+[safety.cases.operator]  # case 106
+text = "Yosan is run by {operator}. Contact: {contact}"
+no_contact = "Yosan is run by {operator}. To reach the operator, send “{report}”."
+
+[proof]
+general = "how_to_send"
+more = "You can also ask what the proof must show, about PDFs, or who sees it."
+
+[proof.cases.how_to_send]  # case 13
+text = "Send a photo of the transfer here with words like “transferred”, or upload it on the web's {paket_page} page (send “{web}”)."
+telegram = "A proof can't be sent on Telegram. Upload it on the web's {paket_page} page: send “{web}” for the link."
+proof_sent = "Your proof has arrived and is being checked, usually within {check_days} working days. You can still add {proofs_left} more."
+
+[proof.cases.who_sees]  # case 29
+text = "Proofs are kept encrypted, seen only by you and the operator, and never sent to an AI. They're deleted {proof_kept} after the payment is decided."
+
+[proof.cases.replace]  # case 40
+text = "A proof you've sent can't be removed, but you can add the right one, up to {proofs_per_try} for one payment. The operator sees them all."
+
+[proof.cases.pdf]  # case 41
+text = "WhatsApp doesn't pass files on to Yosan, so a PDF can only be uploaded on the web's {paket_page} page (send “{web}”). Here, send a photo or a screenshot."
+telegram = "Proofs, PDFs included, are uploaded on the web's {paket_page} page: send “{web}” for the link."
+
+[proof.cases.telegram]  # case 79
+text = "A proof sent on Telegram isn't kept. Send the photo here, or upload it on the {paket_page} page."
+telegram = "A proof can't be sent on Telegram. Upload it on the web's {paket_page} page: send “{web}” for the link."
+
+[proof.cases.must_show]  # case 80
+text = "The proof must show the amount, the date and the sender's name. If it can't be read, the operator rejects it with a reason, and you can send a new one."
+
+[proof.cases.lost]  # case 81
+text = "A screenshot of the transfer in your bank app's history works as proof too. If you don't have that either, send “{report}”."
+
+[proof.cases.cover_balance]  # case 82
+text = "Yes. You may cover the balance, your account number and anything else except the amount, the date and the sender's name."
+
+[payment_check]
+general = "how_long"
+more = "You can also ask about weekends, a pending transfer, or the payment email."
+
+[payment_check.cases.how_long]  # case 14
+text = "No payment is waiting to be checked. Send “{plan_word}” to see your plan."
+waiting_payment = "No proof has come in yet. After the transfer, send a photo of it here."
+telegram_waiting_payment = "No proof has come in yet. After the transfer, upload the proof on the {paket_page} page (send “{web}”)."
+proof_sent = "Your proof is being checked, usually within {check_days} working days. The news comes in this chat and on the {paket_page} page."
+
+[payment_check.cases.pending_transfer]  # case 37
+text = "Yosan can't see your bank account: what's checked is the proof you send. If the transfer is pending or failed, wait until it goes through at your bank, then send the proof."
+
+[payment_check.cases.weekend]  # case 42
+text = "The check is counted in working days, so weekends and holidays don't count. It's usually {check_days} working days."
+
+[payment_check.cases.email]  # case 72
+text = "News of your payment always comes in this chat and on the {paket_page} page. An email goes only if your account has one, and sometimes comes later."
+
+[rejected]
+general = "why"
+more = "You can also ask about an approval that was taken back."
+
+[rejected.cases.why]  # case 15
+text = "None of your payments was rejected. Send “{plan_word}” to see where things are."
+
+[rejected.cases.undone]  # case 44
+text = "No approval of yours was taken back. Send “{plan_word}” to see where things are."
+undone = "The operator took back the approval of your payment, and its plan days were removed. The reason isn't kept in Yosan: send “{report}” to ask."
+
+[payment_problem]
+general = "wrong_amount"
+more = "You can also ask about paying without signing up, in parts, or to the wrong account."
+
+[payment_problem.cases.wrong_amount]  # case 16
+text = "The transfer must be exactly the amount on the {paket_page} page. If you paid too little, transfer the rest and send both proofs. If you paid too much, the extra is returned within {money_back_days} working days."
+
+[payment_problem.cases.no_sign_up]  # case 18
+text = "A payment is matched with a sign-up. Sign up first on the {paket_page} page for the length that matches your transfer, then send the proof."
+
+[payment_problem.cases.in_parts]  # case 39
+text = "Pay in one transfer. If you've already paid in parts, send all the proofs (up to {proofs_per_try}); the operator checks the total."
+
+[payment_problem.cases.other_sender]  # case 75
+text = "That's fine. The proof must show the sender's name; write the sending account holder's name with the proof."
+
+[payment_problem.cases.wrong_account]  # case 77
+text = "A plan can only be paid to the account on the {paket_page} page. Yosan can't pull back a transfer to another account; contact your bank."
+
+[money_back]
+general = "how"
+more = "You can also ask about paying twice or stopping early."
+
+[money_back.cases.how]  # case 19
+text = "Money is returned if you paid twice or your payment isn't approved, within {money_back_days} working days of the operator agreeing and receiving your account number. Give it to the operator directly, not through Yosan: {contact}"
+no_contact = "Money is returned if you paid twice or your payment isn't approved, within {money_back_days} working days of the operator agreeing and receiving your account number. Send “{report}” to write to the operator, without putting your account number in it."
+
+[money_back.cases.paid_twice]  # case 17
+text = "If you paid twice, your plan stays and one transfer is returned, within {money_back_days} working days of the operator agreeing and receiving your account number from you directly: {contact}"
+no_contact = "If you paid twice, your plan stays and one transfer is returned, within {money_back_days} working days of the operator agreeing and receiving your account number. Send “{report}” to write to the operator, without putting your account number in it."
+
+[money_back.cases.stop_early]  # case 101
+text = "No. If you stop early, the days left stay usable but aren't paid out."
+
+[code]
+general = "where"
+more = "You can also ask about a code that doesn't work or came twice."
+
+[code.cases.where]  # case 20
+text = "The plan code comes here once your payment is approved. Even without it, your plan starts by itself on its day. Send “{plan_word}” to see where things are."
+telegram = "There's no code on Telegram. Once your payment is approved, press “{activate_button}” on the {paket_page} page (send “{web}”); even without it, your plan starts by itself on its day."
+
+[code.cases.twice]  # case 83
+text = "News of a payment is sent once in each chat you use, so it can come on Telegram and WhatsApp. It's still one code; send it once."
+telegram = "News of a payment is sent once in each chat you use, so it can come on Telegram and WhatsApp. Nothing changes because of it."
+
+[code.cases.someone_else]  # case 84
+text = "A code only works on the account that signed up for the plan, so it can't be used on another account."
+
+[code.cases.too_old]  # case 85
+text = "The plan code comes here once your payment is approved. Even without it, your plan starts by itself on its day. Send “{plan_word}” to see where things are."
+telegram = "There's no code on Telegram. Once your payment is approved, press “{activate_button}” on the {paket_page} page (send “{web}”); even without it, your plan starts by itself on its day."
+approved = "Your code still works. Even without it, your plan starts by itself on {starts_by}."
+telegram_approved = "Press “{activate_button}” on the {paket_page} page, or your plan starts by itself on {starts_by}."
+paid = "Your plan is already on until {day}, so the code isn't needed any more."
+telegram_paid = "Your plan is already on until {day}, so the code isn't needed any more."
+
+[stop]
+general = "cancel"
+more = "You can also ask about an unpaid sign-up, or pausing a plan."
+
+[stop.cases.cancel]  # case 21
+text = "You're on Gratis, so there's nothing to stop."
+waiting_payment = "A sign-up that isn't approved yet can be cancelled with “{cancel_button}” on the {paket_page} page (send “{web}”). If you've transferred, don't cancel: just send the proof."
+proof_sent = "A sign-up that isn't approved yet can be cancelled with “{cancel_button}” on the {paket_page} page (send “{web}”). If you've transferred, don't cancel: just send the proof."
+rejected = "A sign-up that isn't approved yet can be cancelled with “{cancel_button}” on the {paket_page} page (send “{web}”). If you've transferred, don't cancel: just send the proof."
+approved = "Your payment is already approved, so the sign-up can't be cancelled any more. The days left aren't paid out."
+paid = "Plans don't renew by themselves, so there's nothing to cancel. Your plan ends on {day}, and from {gratis_on} you're back on Gratis."
+free_month = "Plans don't renew by themselves, so there's nothing to cancel. Your plan ends on {day}, and from {gratis_on} you're back on Gratis."
+grace = "Plans don't renew by themselves, so there's nothing to cancel. From {gratis_on} you're back on Gratis, and all your entries stay."
+
+[stop.cases.expire]  # case 43
+text = "You have no sign-up waiting for payment."
+waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
+proof_sent = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
+rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
+
+[stop.cases.by_accident]  # case 66
+text = "If you haven't transferred yet, just cancel with “{cancel_button}” on the {paket_page} page. If you already have, that payment isn't approved and the money is returned within {money_back_days} working days."
+approved = "Your payment is already approved. If it was by accident, send “{report}” and say what happened."
+paid = "Your payment is already approved. If it was by accident, send “{report}” and say what happened."
+
+[stop.cases.pause]  # case 96
+text = "A plan can't be paused: its days keep running by the calendar, and the days left aren't paid out."
+
+[sharing]
+general = "how_many"
+more = "You can also ask about paying for someone else or moving a plan."
+
+[sharing.cases.for_someone]  # case 22
+text = "Yes. Pribadi is for the account that signs up: the account's owner signs up, you transfer, then the owner sends the proof."
+
+[sharing.cases.move]  # case 34
+text = "You can't move a plan yourself; only the operator can, to another account of yours. Send “{report}”."
+
+[sharing.cases.how_many]  # case 52
+text = "Pribadi is for one account: yours, on the web and on the Telegram or WhatsApp connected to it. Someone else needs their own plan."
+
+[sharing.cases.payer_sees]  # case 104
+text = "No. Paying for you gives nobody access to your records; the plan is tied to your account only."
+
+[receipt]
+general = "invoice"
+more = ""
+
+[receipt.cases.invoice]  # case 23
+text = "Yosan doesn't make formal invoices yet. Your record is the payment history under “{history_title}” on the {paket_page} page, and your data download from “{export_button}” on the {account_page} page."
+
+[business]
+general = "plan"
+more = "You can also ask whether your business is covered by Pribadi."
+
+[business.cases.plan]  # case 24
+text = "Pribadi is Yosan's only paid plan."
+
+[business.cases.covered]  # case 94
+text = "Questions and receipt photos you send in a business made since plans began count on your own plan. Such a business can't invite members for the time being."
+
+[one_account]
+general = "still_gratis"
+more = "You can also ask about the plan on every chat, or a new number."
+
+[one_account.cases.still_gratis]  # case 31
+text = "This account has no Pribadi payment. You may have signed up from another account, such as a chat not connected to this one: send “{report}” so the operator can look."
+proof_sent = "Your proof is being checked, usually within {check_days} working days. The news comes in this chat and on the {paket_page} page."
+approved = "Your payment is approved; your plan starts when you switch it on, or by itself on {starts_by}."
+
+[one_account.cases.all_chats]  # case 32
+text = "Yes. The plan belongs to your account, so it works on the web, Telegram and WhatsApp connected to that account."
+
+[one_account.cases.new_number]  # case 33
+text = "You can change your WhatsApp number with “{change_number_button}” on the web's {account_page} page. For a new Telegram account, send “{report}” from the old chat or from WhatsApp; the operator will help."
+
+[web_access]
+general = "find_page"
+more = "You can also ask about an expired link, or changing your email."
+
+[web_access.cases.find_page]  # case 69
+text = "Send “{web}” for a sign-in link. The {paket_page} page is in the web's side menu, or under “{more_menu}” on a phone."
+
+[web_access.cases.link_expired]  # case 70
+text = "A sign-in link works once and only for {link_minutes} minutes. Send “{web}” again for a new one."
+
+[web_access.cases.not_open]  # case 71
+text = "Payment is open: sign up on the {paket_page} page (send “{web}”)."
+not_open = "Paying for a plan isn't open yet. Try again later."
+
+[web_access.cases.change_email]  # case 73
+text = "You can add or change your email on the web's {account_page} page. Send “{web}” for the link."
+
+[delete_account]
+general = "with_plan"
+more = ""
+
+[delete_account.cases.with_plan]  # case 35
+text = "You can delete your account any time: send “{delete_word}”, or use “{delete_button}” on the {account_page} page. You have {undo_days} days to change your mind with “{undo_word}”. The plan's days left aren't paid out, and your proofs are deleted too. If a payment of yours was ever approved, Yosan keeps its record (username, name, date, amount, length, code, any return) for {record_years} years, only for the operator."
+
+[paused]
+general = "paid_while_paused"
+more = ""
+
+[paused.cases.paid_while_paused]  # case 36
+text = "Your account isn't paused. Send “{plan_word}” to see your plan."
+
+[reminders]
+general = "when"
+more = "You can also ask about switching reminders off, or one that came after paying."
+
+[reminders.cases.when]  # case 105
+text = "Reminders come {reminder_days} days before your plan's last day, on the last day, and when you're back on Gratis, from {reminder_hour} ({zone}). They come in the chat, on the web and by email if you have one. Nothing to switch on."
+
+[reminders.cases.off]  # case 53
+text = "Plan reminders can't be switched off; there are only {reminder_count} for each plan end."
+
+[reminders.cases.after_paying]  # case 45
+text = "Reminders stop once the proof of your renewal is sent. If you've transferred but not sent the proof yet, send it now."
+proof_sent = "Your renewal's proof is already in, so no more reminders come for this plan end. The one you got was made before that."
+approved = "Your renewal's proof is already in, so no more reminders come for this plan end. The one you got was made before that."
+
+[downtime]
+general = "closes"
+more = "You can also ask about a time Yosan was down."
+
+[downtime.cases.was_down]  # case 97
+text = "If Yosan was down for long enough, the operator can add days to your plan. Send “{report}”."
+
+[downtime.cases.closes]  # case 98
+text = "If Yosan stops for good, the operator tells you first and gives you time to delete your data. The full months you haven't used are returned."
+
+[talk_to_us]
+general = "admin"
+more = "A complaint goes the same way."
+
+[talk_to_us.cases.complaint]  # case 54
+text = "Thanks for telling us. Send “{report}” to write your complaint to the operator; the operator reads it and may answer in this chat."
+
+[talk_to_us.cases.admin]  # case 55
+text = "Send “{report}” to write to the operator; the operator reads it and may answer in this chat. Direct contact: {contact}"
+no_contact = "Send “{report}” to write to the operator; the operator reads it and may answer in this chat."

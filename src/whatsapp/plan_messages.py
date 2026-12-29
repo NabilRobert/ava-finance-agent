@@ -11,11 +11,13 @@ from typing import Final
 import httpx
 
 from ava.parsing.payment_words import read_caption
-from ava.parsing.plan_questions import PlanTopic, read_plan_question
+from ava.parsing.plan_questions import PlanMessage, PlanQuestion, PlanTopic, read_plan_message
 from ava_client import Upload
 from bot import plan_chat
-from bot.plan_answers import AnswerRules, answer_plan_question
+from bot.plan_answer_values import ChatWords
+from bot.plan_answers import AnswerRules, answer_plan_message
 from bot.plan_chat import PlanChat
+from bot.plan_menu import reply_texts
 from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
@@ -44,16 +46,36 @@ async def reply_about_plan(
     """ "paket", "sudah transfer", "perpanjang" or a plan question (D147), where it would
     have become a question for the model; None otherwise."""
     text, chat = message.text or "", _chat(context, user_id, voice)
-    asked = read_plan_question(text)
-    if asked is not None and asked.topic in SIGN_UP_TOPICS:
-        return await plan_sign_up.start(PlanTurn(context, chat, message, voice), asked.months)
+    asked = read_plan_message(text)
+    sign_up = _sign_up_asked(asked)
+    if sign_up is not None:
+        return await plan_sign_up.start(PlanTurn(context, chat, message, voice), sign_up.months)
     answered = await plan_chat.reply_to_words(chat, text)
     if answered is not None or asked is None:
         return answered
-    rules = AnswerRules(
-        plan_chat.next_step, may_name_prices=True, report_word=voice.word(Word.REPORT)
+    reply = await answer_plan_message(chat, asked, _rules(voice))
+    return None if reply is None else reply_texts(reply)
+
+
+def _sign_up_asked(asked: PlanMessage | None) -> PlanQuestion | None:
+    """Signing up or renewing asked alone, which starts the sign-up here (D148); None for any
+    other message. A question with a case ("how early can I renew") is answered instead."""
+    if asked is None or len(asked.questions) != 1:
+        return None
+    question = asked.questions[0]
+    if question.topic not in SIGN_UP_TOPICS or question.details:
+        return None
+    return question
+
+
+def _rules(voice: Voice) -> AnswerRules:
+    words = ChatWords(
+        voice.word(Word.WEB),
+        voice.word(Word.REPORT),
+        voice.word(Word.DELETE),
+        voice.word(Word.UNDO),
     )
-    return await answer_plan_question(chat, asked, rules)
+    return AnswerRules(plan_chat.next_step, "whatsapp", words)
 
 
 async def reply_first(

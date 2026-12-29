@@ -11,20 +11,24 @@ one answer that points to the web's Paket page (bot/telegram_plan_lines.py).
   any other day, and nobody is asked whether it is a proof.
 """
 
+from typing import Final
+
 from aiogram import F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.types import Message, User
 
 from ava.parsing.payment_words import read_caption, read_payment_text
-from ava.parsing.plan_questions import read_plan_question
+from ava.parsing.plan_questions import read_plan_message
 from ava.parsing.plan_words import is_plan_word, may_hold_a_code, read_plan_code
 from ava_client.payments import PlanRequestJson
 from bot import plan_chat
 from bot.approval import approved_router
 from bot.language import language_of
 from bot.people import BotContext
-from bot.plan_answers import AnswerRules, answer_plan_question
+from bot.plan_answer_values import ChatWords
+from bot.plan_answers import AnswerRules, answer_plan_message
 from bot.plan_chat import PlanChat
+from bot.plan_menu import reply_texts
 from bot.reports import COMMAND as REPORT_COMMAND
 from bot.telegram_plan_lines import (
     TELEGRAM_PLAN_LINES,
@@ -34,6 +38,10 @@ from bot.telegram_plan_lines import (
     rejected_text,
 )
 from bot.whatsapp_connect import read_connection
+
+# How plan answers name the commands handlers.py registers for deleting and undoing it.
+DELETE_COMMAND: Final = "/delete"
+UNDO_COMMAND: Final = "/undo"
 
 
 def _chat(context: BotContext, user_id: str, who: User | None) -> PlanChat:
@@ -70,16 +78,18 @@ async def reply_about_plan(message: Message, context: BotContext, user_id: str, 
         return await _say(message, await plan_chat.plan_status(chat, _next_step))
     if read_payment_text(text) == "only" and await _answer_payment(message, context, chat):
         return True
-    question = read_plan_question(text)
-    if question is None:
+    asked = read_plan_message(text)
+    if asked is None:
         return False
+    words = ChatWords(WEB_COMMAND, f"/{REPORT_COMMAND}", DELETE_COMMAND, UNDO_COMMAND)
     rules = AnswerRules(
         _next_step,
-        may_name_prices=False,  # D140: Telegram names no price, amount or code
-        report_word=f"/{REPORT_COMMAND}",
+        "telegram",  # D140: Telegram names no price, amount or code
+        words,
         pay_elsewhere=lambda: _pay_elsewhere(context, chat),
     )
-    return await _say(message, await answer_plan_question(chat, question, rules))
+    reply = await answer_plan_message(chat, asked, rules)
+    return await _say(message, None if reply is None else reply_texts(reply))
 
 
 async def _say(message: Message, answered: list[str] | None) -> bool:
