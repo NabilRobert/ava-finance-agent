@@ -13,6 +13,7 @@ import pytest
 from ava.ask.plain_periods import Period, period_of_word
 from ava.ask.plain_words import PeriodWord
 from ava.ask.recipes.checks import checked
+from ava.ask.recipes.compared import changes
 from ava.ask.recipes.reading import RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
 
@@ -106,3 +107,17 @@ def test_a_cut_period_is_said_to_be_the_same_days() -> None:
 
     assert reading.compared_with == Period(date(2026, 11, 1), date(2026, 11, 15))
     assert reading.is_same_days is True
+
+
+def test_the_change_per_category_counts_a_category_one_period_lacks_as_nothing() -> None:
+    this_month = {("Makan", "IDR"): 495_000, ("Transport", "IDR"): 1_708_000}
+    last_month = {("Makan", "IDR"): 60_000, ("Belanja", "IDR"): 29_000}
+    keys = [("Makan", "IDR"), ("Transport", "IDR"), ("Belanja", "IDR")]
+
+    found = changes(this_month, last_month, keys)
+
+    assert found == {
+        ("Makan", "IDR"): 435_000,
+        ("Transport", "IDR"): 1_708_000,
+        ("Belanja", "IDR"): -29_000,
+    }

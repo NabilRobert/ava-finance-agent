@@ -8,7 +8,7 @@ the two totals it found, so answer.py notes it as a figure the answer may state,
 left-over is.
 """
 
-from collections.abc import Mapping
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -55,12 +55,20 @@ LINES: Final[dict[str, ComparedLines]] = {
 }
 
 
+def changes[Key: Hashable](
+    first: Mapping[Key, int], second: Mapping[Key, int], keys: Sequence[Key]
+) -> dict[Key, int]:
+    """The first totals less the second, for each key, in the keys' order; a key one side
+    lacks counts as nothing there. The comparing block: keyed by currency here, and by
+    category and currency for a change per category."""
+    return {key: first.get(key, 0) - second.get(key, 0) for key in keys}
+
+
 def differences(reading: Reading, first: EntrySearch, second: EntrySearch) -> dict[str, int]:
     """The first period's total less the second's, per currency either period holds."""
     ours = first.totals.get(reading.side, {})
     theirs = second.totals.get(reading.side, {})
-    currencies = sorted({*ours, *theirs}, key=_currency_order)
-    return {currency: ours.get(currency, 0) - theirs.get(currency, 0) for currency in currencies}
+    return changes(ours, theirs, sorted({*ours, *theirs}, key=_currency_order))
 
 
 def _currency_order(currency: str) -> tuple[int, str]:
