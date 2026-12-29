@@ -123,13 +123,24 @@ month but something earlier does, it says so ("Sebelumnya ada 1 catatan, yang te
 **Follow-ups** (`recipes/follow_ups.py`). After an answer, a question code can't read alone
 may change one part of the last one: the period ("kalo bulan lalu?"), the name or category
 ("kalo bensin?"), the side, what is asked ("yg paling besar?", "terakhir kapan?") or how
-many ("kalo 5?"). Nothing is stored. `recipes/answer.py: _readings` reads the remembered
+many ("kalo 5?"). Nothing is stored. `recipes/answer.py: readings_of` reads the remembered
 previous question again, as code read it then (with the turns before it), so a chain of
 follow-ups works and a question code didn't read leaves its follow-up to the AI. Every word
 of the follow-up must change a part, after an opener (`words/*/follow_up_openers.txt`). A
 bare name ("bensin?") needs an opener, and a new side after a name ("kalo pemasukan?" after
 coffee) is unclear, so both go to the AI. After earlier turns, a question naming no
 subject ("yg terakhir kapan?") is never read alone, since it leans on the last turn's name.
+
+**The second look** (`recipes/second_look.py`, `recipes/spelling.py`). When the first
+reading leaves nothing to answer, `recipes/answer.py: _chosen_by_looking` looks once more,
+seeing more than the first time. Small talk that carries nothing ("eh min mau nanya dong",
+"btw", from `words/*/small_talk.txt`) is left out. A word the reader doesn't know is kept
+if it is in the person's own entry names or categories. Any other unknown word must be one
+slip (a letter wrong, missing, extra, or two swapped) from exactly one word the reader or
+the person's entries know: "kpoi" is read as "kopi", and the answer ends "Dibaca: kopi
+(kamu tulis: kpoi)." Two different words to choose from, a word of three letters or fewer,
+or a slip near a word that changes the meaning ("tnapa" near "tanpa") means code isn't
+sure, and the AI answers. A second look that finds no entries goes to the AI, never Rp0.
 
 **Comparing two periods** (`recipes/reading_compare.py`, `recipes/compared.py`). "Bensin
 bulan ini vs bulan lalu" is the same total for two periods: two period words or months of
@@ -184,6 +195,8 @@ read.
 - **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
   with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
   `ava/ask/rolling_periods.py`, which both readers send to the AI.
+- **Teach small talk the second look leaves out** ("numpang tanya"):
+  `words/*/small_talk.txt`. Never a word that changes the meaning; a test checks it.
 - **Teach a share or average word** ("persentase", "rerata", "per pekan"):
   `words/*/share.txt`, `average.txt`, `per_day.txt`, `per_week.txt`, `per_month.txt`.
 - **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`.

@@ -29,6 +29,8 @@ class RecipeLines:
     earlier: str  # {entries}, {day}
     offer: str
     examples: str
+    read_as: str  # {words}: how the second look read words (second_look.py)
+    wrote: str  # {read}, {written}
 
 
 LINES: Final[dict[str, RecipeLines]] = {
@@ -50,6 +52,8 @@ LINES: Final[dict[str, RecipeLines]] = {
         earlier="Sebelumnya ada {entries}, yang terakhir {day}.",
         offer='Kirim "semua" untuk semua tanggal.',
         examples="Yang terbesar:",
+        read_as="Dibaca: {words}.",
+        wrote="{read} (kamu tulis: {written})",
     ),
     "en": RecipeLines(
         this_month="This month ({dates})",
@@ -69,5 +73,7 @@ LINES: Final[dict[str, RecipeLines]] = {
         earlier="Earlier: {entries}, the last on {day}.",
         offer='Send "all" for every date.',
         examples="The biggest:",
+        read_as="Read as: {words}.",
+        wrote="{read} (you wrote: {written})",
     ),
 }

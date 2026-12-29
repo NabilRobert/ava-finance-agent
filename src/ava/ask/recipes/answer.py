@@ -8,7 +8,10 @@ code is sure. ask/routes.py: answer_by_code calls it after D125's plain answer.
 2. Each reading runs (run.py) on a connection scoped to the owner: own rows only, the
    business's in its chat, each currency apart. A reading whose names the owner's entries
    never hold, over every date, is dropped: an unknown word is no name of theirs.
-3. The readings left must find the same entries, or code isn't sure. None left: the AI.
+3. The readings left must find the same entries, or code isn't sure. None left: the
+   second look (second_look.py), once: small talk left out, a slip read as the one word it
+   is near, and read again. It answers only if it finds entries, and says how it read a
+   word. Still nothing: the AI.
 4. What was found is noted as the entries tool notes it (citations, figures, the count),
    and the answer is written (replies.py), its table filled with real citations.
 Not sure at any step: None, and the question goes on to the AI, as today.
@@ -28,6 +31,7 @@ from ava.ask.recipes.blocks import RecipeRefused
 from ava.ask.recipes.checks import checked
 from ava.ask.recipes.compared import differences
 from ava.ask.recipes.follow_ups import follow_up_readings
+from ava.ask.recipes.lines import LINES
 from ava.ask.recipes.ratios import averages, shares
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
@@ -35,6 +39,7 @@ from ava.ask.recipes.reading_ratio import read_ratio
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
+from ava.ask.recipes.second_look import SecondLook, own_words, second_look
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
 from ava.entries.custom_categories import custom_names
@@ -54,7 +59,7 @@ async def _asked(connection: AsyncConnection, deps: AskDeps, has_earlier: bool) 
     return RecipeAsked(deps.today, (*spending, *income), income, is_business, has_earlier)
 
 
-def _readings(
+def readings_of(
     question: str, asked: RecipeAsked, earlier: Sequence[RememberedTurn]
 ) -> tuple[Reading, ...]:
     """The question's checked readings. After an earlier turn, a question code can't read
@@ -66,7 +71,7 @@ def _readings(
     if own or not earlier:
         return own
     before = earlier[:-1]
-    previous = _readings(
+    previous = readings_of(
         earlier[-1].question, replace(asked, has_earlier_turns=bool(before)), before
     )
     if normalized(question).strip(REPLY_MARKS) in EVERY_DATE_REPLIES:
@@ -179,20 +184,53 @@ async def answer_by_recipe(
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
         asked = await _asked(connection, deps, bool(earlier))
-        readings = _readings(question, asked, earlier)
-        if not readings:
-            return None
         with deps.recorder.step(StepKind.FIND_ENTRIES):
-            chosen = await choose(connection, deps.owner, readings)
-    if chosen is None:
-        return None
+            chosen, look = await _chosen_by_looking(
+                connection, deps.owner, (question, asked), earlier
+            )
+    if chosen is None or (look is not None and _found_nothing(chosen)):
+        return None  # a second look that finds nothing is no answer, never "Rp0"
     _note(deps, chosen.counted.found)
     if chosen.second is not None:
         _note_second(deps, chosen)
     if chosen.reading.asking == "average":
         deps.totals_seen.update(averages(chosen.reading, chosen.counted.found).values())
     written = write_recipe_answer(chosen, deps.language)
+    if look is not None and look.corrected:
+        written = f"{written}\n\n{_read_as_line(look, deps.language)}"
     return fill_table(written, chosen.counted.found.rows, deps.today)
+
+
+async def _chosen_by_looking(
+    connection: AsyncConnection,
+    owner: Owner,
+    asking: tuple[str, RecipeAsked],
+    earlier: Sequence[RememberedTurn],
+) -> tuple[Chosen | None, SecondLook | None]:
+    """What the first look finds; when it leaves nothing to answer (no reading, or none
+    whose names the owner ever noted), what the second look finds, once."""
+    question, asked = asking
+    first = readings_of(question, asked, earlier)
+    chosen = await choose(connection, owner, first) if first else None
+    if chosen is not None:
+        return chosen, None
+    look = second_look(question, asked, await own_words(connection, owner))
+    readings = () if look is None else readings_of(look.question, asked, earlier)
+    if look is None or not readings:
+        return None, None
+    return await choose(connection, owner, readings), look
+
+
+def _found_nothing(chosen: Chosen) -> bool:
+    second = chosen.second.found.entry_count if chosen.second is not None else 0
+    return chosen.counted.found.entry_count + second == 0
+
+
+def _read_as_line(look: SecondLook, language: str) -> str:
+    """ "Dibaca: kopi (kamu tulis: kpoi)."."""
+    lines = LINES[language]
+    said = [lines.wrote.format(read=read, written=written) for read, written in look.corrected]
+    return lines.read_as.format(words=", ".join(said))
 
 
 def _note_second(deps: AskDeps, chosen: Chosen) -> None:

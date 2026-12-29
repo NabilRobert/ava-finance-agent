@@ -74,7 +74,7 @@ def _expected_period(word: GridPeriod) -> tuple[Period | None, bool]:
     return period_of_word(word, TODAY), False
 
 
-def _grid(
+def grid_of(
     asking: tuple[str, ...], periods: dict[str, GridPeriod], endings: tuple[str, ...]
 ) -> Iterator[tuple[str, Reading]]:
     for template, name, (said, word), ending in product(asking, NAMES, periods.items(), endings):
@@ -103,14 +103,14 @@ def _read_anyway(questions: Iterator[str]) -> tuple[int, list[str]]:
 
 
 def test_every_everyday_indonesian_total_on_the_grid_is_read_right() -> None:
-    count, failures = _misread(_grid(ID_ASKING, ID_PERIODS, ID_ENDINGS))
+    count, failures = _misread(grid_of(ID_ASKING, ID_PERIODS, ID_ENDINGS))
 
     assert count > 1_000
     assert failures == [], failures[:SHOWN_FAILURES]
 
 
 def test_every_everyday_english_total_on_the_grid_is_read_right() -> None:
-    count, failures = _misread(_grid(EN_ASKING, EN_PERIODS, EN_ENDINGS))
+    count, failures = _misread(grid_of(EN_ASKING, EN_PERIODS, EN_ENDINGS))
 
     assert count > 300
     assert failures == [], failures[:SHOWN_FAILURES]
@@ -120,8 +120,8 @@ def test_a_grid_question_with_a_word_that_changes_it_is_never_read() -> None:
     turned = (
         turn.format(question=question)
         for turns, grid in (
-            (ID_TURNED, _grid(ID_ASKING, ID_PERIODS, ("",))),
-            (EN_TURNED, _grid(EN_ASKING, EN_PERIODS, ("",))),
+            (ID_TURNED, grid_of(ID_ASKING, ID_PERIODS, ("",))),
+            (EN_TURNED, grid_of(EN_ASKING, EN_PERIODS, ("",))),
         )
         for (question, _), turn in product(grid, turns)
     )
