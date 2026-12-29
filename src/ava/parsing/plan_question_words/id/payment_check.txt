@@ -1,0 +1,10 @@
+# Whether a payment or proof was seen.
+sudah dicek
+udah dicek
+sudah masuk
+udah masuk
+bukti transfer
+bukti bayar
+sudah saya transfer
+udah transfer
+pembayaran saya

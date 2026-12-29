@@ -1,0 +1,9 @@
+# Which plan they have and until when.
+which plan
+what plan
+until when
+valid until
+expires
+expiry
+days left
+plan status

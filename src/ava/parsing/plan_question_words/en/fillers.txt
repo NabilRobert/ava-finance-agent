@@ -1,0 +1,32 @@
+# Words that only carry the question.
+i
+my
+me
+the
+a
+an
+to
+do
+does
+can
+could
+how
+what
+what's
+whats
+is
+are
+please
+pls
+i want to
+i'd like to
+want to
+how do i
+how can i
+can i
+when
+for
+of
+it
+yet
+already

@@ -1,0 +1,8 @@
+# Stopping a plan.
+cancel my plan
+cancel my subscription
+stop my plan
+stop my subscription
+!unsubscribe
+don't renew
+do not renew

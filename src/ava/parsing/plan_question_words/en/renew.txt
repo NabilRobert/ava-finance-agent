@@ -1,0 +1,6 @@
+# Renewing a paid plan.
+!renew
+!extend
+renew my plan
+extend my plan
+keep my plan

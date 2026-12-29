@@ -1,0 +1,6 @@
+# The plan code (PAKET 48213).
+kode paket
+kode pembayaran
+kode bayar
+kode saya
+kodenya

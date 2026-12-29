@@ -1,0 +1,8 @@
+# Stopping a plan.
+berhenti langganan
+stop langganan
+berhenti paket
+!berhenti
+!unsubscribe
+tidak mau perpanjang
+gak mau perpanjang

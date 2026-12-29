@@ -5896,3 +5896,26 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - One mark for both WhatsApp notices: whichever came last would hide the other.
 - Dikembalikan ending the plan too: after a payment made twice the plan stays.
 - Asking for the account number in Yosan: it would be one more private thing to keep.
+
+## D147: plan questions are read by code in every chat (settled 2026-12-29)
+
+**Decided.**
+- **One reader for plan questions,** `parsing/plan_questions.py: read_plan_question`, used by
+  both chats and the web's Tanya. It gives one of nine topics (renew, sign up, price, status,
+  how to pay, payment check, code, money back, stop) and the length in months as said.
+- **Every word must be known,** with D125's way (`ask/plain_tokens.py: tokens_of`) and a
+  lexicon of its own, so there is no second matcher. Anything unknown ("perpanjang stnk",
+  "langganan netflix") is not a plan question, and the message goes on as today.
+- **A number counts only before a unit** ("3 bulan", "6ヶ月"); any other number is an amount,
+  so a message with a price is an entry, always.
+- **An action word alone** ("perpanjang", "refund") **counts only as the whole message,** or
+  beside a plan word. A question beats an action ("cara bayar perpanjang paket" asks how to
+  pay); two questions or two actions get no answer rather than a guess.
+- **The words are data,** one file per topic and language in `parsing/plan_question_words/`.
+  A phrase with two meanings fails loading.
+
+**Considered and rejected.**
+- A model reading plan questions: the point is that fewer messages need one.
+- A second, regex-based matcher: it would drift from D125's and read words differently.
+- Words in Python tuples: files per topic are easier to grow and review, as the category
+  lists are (D123).

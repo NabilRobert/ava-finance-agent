@@ -1,0 +1,9 @@
+# Which plan they have and until when.
+paket saya apa
+paketku apa
+sampai kapan
+aktif sampai
+masa aktif
+sisa berapa hari
+status paket
+status langganan
