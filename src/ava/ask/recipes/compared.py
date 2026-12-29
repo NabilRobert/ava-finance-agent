@@ -9,7 +9,8 @@ left-over is.
 
 A currency only one period holds has no difference: nothing noted is not Rp0, so the answer
 says there is nothing to compare it with yet, and with nothing in either period says only
-that, never "sama".
+that, never "sama". When one period is empty after the same-days cut, it names those dates:
+the rest of that month may hold entries, so "nothing to compare" alone misleads.
 """
 
 from collections.abc import Hashable, Mapping, Sequence
@@ -34,6 +35,7 @@ class ComparedLines:
     so: str  # {first}, {differences}
     joined: str  # between two currencies' differences
     nothing_to_compare: str  # no currency is in both periods
+    nothing_on_same_days: str  # {period}: the one left empty by the same-days cut
     one_sided: str  # {currencies}: those only one period holds
 
 
@@ -48,6 +50,10 @@ LINES: Final[dict[str, ComparedLines]] = {
         so="Jadi {first}: {differences}.",
         joined=" dan ",
         nothing_to_compare="Jadi belum ada yang bisa dibandingkan.",
+        nothing_on_same_days=(
+            "Pada {period} belum ada yang dicatat, jadi belum ada pembanding untuk tanggal "
+            "yang sama."
+        ),
         one_sided="Untuk {currencies}, belum ada pembanding.",
     ),
     "en": ComparedLines(
@@ -60,6 +66,9 @@ LINES: Final[dict[str, ComparedLines]] = {
         so="So {first}: {differences}.",
         joined=" and ",
         nothing_to_compare="So there is nothing to compare yet.",
+        nothing_on_same_days=(
+            "Nothing was noted on {period}, so there is nothing to compare the same days with yet."
+        ),
         one_sided="For {currencies}, there is nothing to compare with yet.",
     ),
 }
@@ -114,6 +123,21 @@ def _amounts(totals: Mapping[str, int], lines: ComparedLines, language: str) -> 
     return amounts_text(totals, PLAIN_LINES[language]) if totals else lines.nothing
 
 
+def _nothing_to_compare(
+    reading: Reading, first: EntrySearch, second: EntrySearch, language: str
+) -> str:
+    """Why there is no difference: the empty period's dates when the same-days cut left one
+    period empty, else that nothing can be compared."""
+    assert reading.period is not None and reading.compared_with is not None  # reading_compare
+    lines = LINES[language]
+    has_first = bool(first.totals.get(reading.side))
+    has_second = bool(second.totals.get(reading.side))
+    if not reading.is_same_days or has_first == has_second:
+        return lines.nothing_to_compare
+    empty = reading.compared_with if has_first else reading.period
+    return lines.nothing_on_same_days.format(period=period_text(empty, language))
+
+
 def write_comparison(
     reading: Reading, first: EntrySearch, second: EntrySearch, subject: str, language: str
 ) -> str:
@@ -131,7 +155,7 @@ def write_comparison(
     )
     found = differences(reading, first, second)
     if not found:
-        return f"{text} {lines.nothing_to_compare}"
+        return f"{text} {_nothing_to_compare(reading, first, second, language)}"
     said = [_difference_text(currency, amount, lines) for currency, amount in found.items()]
     text = f"{text} {lines.so.format(first=first_when, differences=lines.joined.join(said))}"
     _, one_sided = _currencies(reading, first, second)

@@ -3,16 +3,13 @@ difference in words, no model, and the answer tied to what the search found. Ent
 the first day of each month, so the same-days cut never leaves one out."""
 
 import uuid
-from datetime import date, datetime, timedelta, tzinfo
-from typing import Self
+from datetime import date, timedelta
 
 import pytest
 
-from ava.request import owners
-
 from ...conftest import Databases
 from ...support.ava_client import add_person
-from ...support.recipe_people import ask, note, today_of
+from ...support.recipe_people import ask, note, pin_clock, today_of
 
 
 async def _person_with_two_months(databases: Databases) -> tuple[uuid.UUID, date]:
@@ -53,7 +50,7 @@ async def test_a_comparison_with_nothing_noted_on_one_side_gives_no_difference(
 
     assert answered.model_calls == []
     assert "Rp50.000" in answered.text and ": nothing noted." in answered.text
-    assert ": nothing noted. So there is nothing to compare yet.\n" in answered.text
+    assert "nothing to compare" in answered.text  # with the dates unless on a month's last day
     assert "more" not in answered.text
     assert answered.final["is_grounded"] is True
 
@@ -176,18 +173,10 @@ async def test_up_inside_a_name_is_no_rise_and_goes_to_the_ai(databases: Databas
     assert answered.model_calls != []  # never the name "make" compared with last month
 
 
-class _OnTuesday29December(datetime):
-    """The person's clock on the second day of a week: 28 December 2026 was a Monday."""
-
-    @classmethod
-    def now(cls, tz: tzinfo | None = None) -> Self:
-        return cls(2026, 12, 29, 12, tzinfo=tz)
-
-
 async def test_a_running_week_is_compared_with_the_same_days_of_last_week(
     databases: Databases, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(owners, "datetime", _OnTuesday29December)
+    pin_clock(monkeypatch, date(2026, 12, 29))  # a Tuesday: the week began on the 28th
     user_id = await add_person(databases.app)
     await note(
         databases, user_id,
@@ -201,3 +190,25 @@ async def test_a_running_week_is_compared_with_the_same_days_of_last_week(
     assert answered.model_calls == []
     assert ": Rp10.000 lebih sedikit." in answered.text  # not Rp110.000 against all the week
     assert "hari yang sama" in answered.text
+
+
+async def test_nothing_on_the_same_days_last_month_names_those_dates(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pin_clock(monkeypatch, date(2026, 12, 14))
+    user_id = await add_person(databases.app)
+    await note(
+        databases, user_id,
+        (date(2026, 12, 3), "Kopi susu", 20_000, "Makan"),
+        (date(2026, 11, 20), "Kopi susu", 30_000, "Makan"),  # after the same days
+    )  # fmt: skip
+
+    answered = await ask(databases, user_id, "kopi bulan ini vs bulan lalu")
+
+    assert answered.model_calls == []
+    assert answered.text.startswith(
+        '1\u201314 Desember 2026, pengeluaran untuk "kopi": Rp20.000. '
+        "1\u201314 November 2026 (hari yang sama): belum ada yang dicatat. "
+        "Pada 1\u201314 November 2026 belum ada yang dicatat, jadi belum ada pembanding untuk "
+        "tanggal yang sama."
+    )

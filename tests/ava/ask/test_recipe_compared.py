@@ -1,6 +1,7 @@
 """Writing a comparison (D155), pure: nothing noted in a period is not Rp0, so a currency
 only one period holds gets no difference, and two empty periods are never "sama"."""
 
+from dataclasses import replace
 from datetime import date
 
 from ava.ask.plain_periods import Period
@@ -26,17 +27,31 @@ def _written(first: EntrySearch, second: EntrySearch, language: str = "id") -> s
 
 
 def test_nothing_noted_before_gives_no_difference() -> None:
-    text = _written(_found(IDR=220_000), _found())
+    whole = replace(READING, is_same_days=False)
+
+    text = write_comparison(whole, _found(IDR=220_000), _found(), "kopi", "id")
 
     assert text.endswith(": belum ada yang dicatat. Jadi belum ada yang bisa dibandingkan.")
     assert "lebih banyak" not in text
     assert differences(READING, _found(IDR=220_000), _found()) == {}
 
 
-def test_nothing_noted_now_gives_no_difference() -> None:
+def test_nothing_on_the_same_days_before_names_those_dates() -> None:
+    text = _written(_found(IDR=220_000), _found())
+
+    assert text.endswith(
+        "Pada 1\u201315 November 2026 belum ada yang dicatat, jadi belum ada pembanding untuk "
+        "tanggal yang sama."
+    )  # the rest of November may hold entries: never "nothing to compare" alone
+
+
+def test_nothing_noted_now_on_the_same_days_names_those_dates() -> None:
     text = _written(_found(), _found(IDR=50_000), "en")
 
-    assert text.endswith("So there is nothing to compare yet.")
+    assert text.endswith(
+        "Nothing was noted on 1\u201315 December 2026, so there is nothing to compare the same "
+        "days with yet."
+    )
     assert "less" not in text
 
 

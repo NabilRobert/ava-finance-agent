@@ -5,7 +5,7 @@ days last month (the comparing block, compared.py), then the categories that ros
 with its biggest entries. Categories rank within each currency only (bug 212). It says
 where the money went, never why, and never calls anyone boros; a closing line says so. With
 nothing noted on those days last month, it shows only where the money went, the biggest
-categories, and says it has nothing to compare with.
+categories, and says it has nothing to compare with on those dates.
 
 Every figure is one a search found or code's own difference of two found totals, noted as
 the entries tool notes them (answer.py: _note), so the tie check holds the answer to them.
@@ -170,6 +170,7 @@ def _headline(found: WhereWent, lines: WhereLines, language: str) -> str:
         first=period_text(reading.period, language),
         amounts=amounts,
         second=period_text(reading.compared_with, language),
+        same_days=lines.same_days if reading.is_same_days else "",
     )
 
 

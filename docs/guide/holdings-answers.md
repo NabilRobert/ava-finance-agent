@@ -162,7 +162,10 @@ dates last year; 29 February is the 28th in a year without it); the answer says 
 sama". Days are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
 per currency. A currency only one period holds gets no difference: nothing noted is not
 Rp0, so `recipes/compared.py: write_comparison` says there is nothing to compare it with
-yet, and with nothing in either period says only that, never "sama". The difference is
+yet, and with nothing in either period says only that, never "sama". When the same-days
+cut leaves one period empty it names those dates ("Pada 1–14 November 2026 belum ada yang
+dicatat, jadi belum ada pembanding untuk tanggal yang sama"), since the rest of that month
+may hold entries. The difference is
 code's own arithmetic on the two totals, so `recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
 bulan lalu"), a changer, two units or overlapping periods: the AI answers.
@@ -208,7 +211,7 @@ the same days last month, and `_shown` picks, per currency, the categories that 
 each with its two biggest entries in that currency. The answer gives the figures and ends
 "Ini menunjukkan ke mana uangnya, bukan kenapa."; it never says why, and never says "boros".
 With nothing noted on those days last month it shows the biggest categories and says there
-is nothing to compare with. Nothing spent this month: the AI answers. `recipes/answer.py:
+is nothing to compare with for those dates ("untuk tanggal yang sama"). Nothing spent this month: the AI answers. `recipes/answer.py:
 _where_went_answer` notes every figure, and the differences it states, for the tie check.
 
 **Shares and averages** (`recipes/reading_ratio.py`, `recipes/ratios.py`). "Berapa persen

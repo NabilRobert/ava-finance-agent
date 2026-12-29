@@ -12,7 +12,7 @@ from ava.content.tables import ledger_entries
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
-from ...support.recipe_people import ask, note, route_of, today_of
+from ...support.recipe_people import ask, note, pin_clock, route_of, today_of
 
 
 async def _months(databases: Databases) -> tuple[uuid.UUID, date, date]:
@@ -238,3 +238,23 @@ async def test_money_gone_on_what_is_compared_with_last_month(databases: Databas
     assert answered.model_calls == []
     assert "Rp180.000 lebih banyak." in answered.text  # not this month's biggest entries alone
     assert "Kategori yang paling naik:" in answered.text
+
+
+async def test_with_nothing_on_the_same_days_last_month_it_names_those_dates(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pin_clock(monkeypatch, date(2026, 12, 14))
+    user_id = await add_person(databases.app)
+    await note(
+        databases, user_id,
+        (date(2026, 12, 3), "Kopi susu", 20_000, "Makan"),
+        (date(2026, 11, 20), "Grab", 30_000, "Transport"),  # after the same days
+    )  # fmt: skip
+
+    answered = await ask(databases, user_id, "kenapa aku boros?")
+
+    assert answered.model_calls == []
+    assert (
+        "Pada 1\u201314 November 2026 belum ada pengeluaran yang dicatat, jadi belum ada "
+        "pembanding untuk tanggal yang sama; ini ke mana saja uangnya."
+    ) in answered.text
