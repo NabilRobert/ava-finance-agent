@@ -86,12 +86,14 @@ def _is_said_once(piece: Token, has_base: bool) -> bool:
 
 def _may_name_a_base(pieces: Sequence[Token]) -> bool:
     """Whether "bulan lalu" may stand as the base: after a word that compares spending, as
-    reading_compare.py reads it, or after a comparing word when the question says spending
-    rose or asks why. Before one ("bulan lalu lebih boros ga?") it is what is asked about."""
+    reading_compare.py reads it, or after a comparing word ("dibanding", "compared to") when
+    the question says spending rose or asks why. Before one ("bulan lalu lebih boros ga?") it
+    is what is asked about, and so it is after a bare rise: "kenapa naik bulan lalu" asks why
+    last month rose (bug 221)."""
     values = {_value(piece) for piece in pieces}
     bases = {COMPARE_SPENDING}
     if values & {SPENT_MORE, WHY}:
-        bases |= COMPARES
+        bases.add(COMPARING)
     has_comparison = False
     for piece in pieces:
         if _value(piece) in bases:

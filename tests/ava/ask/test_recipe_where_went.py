@@ -215,3 +215,16 @@ async def test_today_s_day_said_in_the_question_is_answered_by_code(databases: D
 
     assert answered.model_calls == []
     assert "Ini menunjukkan ke mana uangnya, bukan kenapa." in answered.text
+
+
+async def test_why_last_month_rose_is_not_answered_about_this_month(databases: Databases) -> None:
+    user_id, this_month, last_month = await _months(databases)
+    await note(
+        databases, user_id,
+        (this_month, "Nasi uduk", 15_000, "Makan"),
+        (last_month, "Tiket pesawat", 1_200_000, "Transport"),
+    )  # fmt: skip
+
+    answered = await ask(databases, user_id, "kenapa pengeluaran naik bulan lalu")
+
+    assert answered.model_calls != []  # it asks about last month, not this one

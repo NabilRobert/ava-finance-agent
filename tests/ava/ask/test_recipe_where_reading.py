@@ -57,10 +57,14 @@ TURNED: Final = (
     "kopi lebih boros dari bulan lalu", "pengeluaran lebih banyak dari bulan lalu ga",
     "lebih boros berapa persen dari bulan lalu", "bulan lalu lebih boros ga",
     "apa bulan lalu aku lebih boros", "last month did i spend more",
+    # Why last month itself rose: a bare rise names no base (bug 221).
+    "kenapa pengeluaran naik bulan lalu", "kenapa naik bulan lalu",
+    "why did my spending go up last month", "why is my spending up last month",
     # The new words out of their place, or with nothing that says money.
     "banyak banget", "kok gede banget", "kopi gede banget", "kenapa kopi banyak banget",
     "di mana", "where is coffee", "where did i buy coffee", "where is my money",
-    "my money is going", "where am i going", "where is it going", "kopi cepet abis", "cepet", "where am i overspending on coffee",
+    "my money is going", "where am i going", "where is it going", "kopi cepet abis", "cepet",
+    "where am i overspending on coffee",
     "pengeluaran gede banget bulan lalu", "duitku cepet abis buat kopi",
     "where did my money go last month", "naik dibanding bulan lalu",
     "pengeluaran naik dibanding bulan lalu",  # no "kenapa", no rise word: as before
