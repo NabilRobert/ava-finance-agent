@@ -10,11 +10,10 @@ month's cap is reached.
 """
 
 import uuid
-from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.ask.answer_tables import TableFiller
+from ava.ask.answer_tables import fill_table
 from ava.ask.plain_reader import Asked, PlainQuestion, read_plain
 from ava.ask.plain_replies import Found, write_answer
 from ava.ask.tools import AskDeps, note_found
@@ -44,7 +43,7 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
             found = await _search(connection, deps.owner, question)
     _note(deps, found)
     written = write_answer(question, _found_of(found), deps.language)
-    return _with_table(written, found.rows, deps.today)
+    return fill_table(written, found.rows, deps.today)
 
 
 async def _search(
@@ -96,8 +95,3 @@ def _found_of(found: EntrySearch) -> Found:
         left=found.left_over["left_minor_units"],
         no_income=found.left_over["no_income_noted"],
     )
-
-
-def _with_table(written: str, rows: list[dict[str, object]], today: date) -> str:
-    filler = TableFiller(rows, today)
-    return filler.feed(written) + filler.finish()

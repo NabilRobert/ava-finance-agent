@@ -103,7 +103,7 @@ def _measure(token: Token) -> Measure:
     raise ValueError(f"{token.value!r} is not a measure: plain_words.MEASURES has no such key")
 
 
-def _period(tokens: Sequence[Token], today: date) -> Period | None:
+def period_of_tokens(tokens: Sequence[Token], today: date) -> Period | None:
     """One period from its tokens: a period word, a month (with or without its year), or a
     year alone. Anything else (two periods, a word with a year) is None."""
     words = [token for token in tokens if token.role == "period"]
@@ -226,7 +226,7 @@ def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
     shape = _shape(parts)
     if shape is None or _wants_every_entry(parts, shape):
         return None
-    period = _period(parts.period_tokens, asked.today)
+    period = period_of_tokens(parts.period_tokens, asked.today)
     if period is None and shape == "left" and not parts.period_tokens:
         period = period_of_word("this_month", asked.today)
     if period is None:
