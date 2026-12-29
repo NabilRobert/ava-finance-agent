@@ -13,9 +13,6 @@ over
 under
 above
 below
-compared
-compare
-than
 why
 how come
 if

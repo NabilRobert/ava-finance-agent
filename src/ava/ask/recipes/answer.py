@@ -26,8 +26,10 @@ from ava.ask.chat_memory import RememberedTurn
 from ava.ask.plain_tokens import normalized
 from ava.ask.recipes.blocks import RecipeRefused
 from ava.ask.recipes.checks import checked
+from ava.ask.recipes.compared import differences
 from ava.ask.recipes.follow_ups import follow_up_readings
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
+from ava.ask.recipes.reading_compare import read_comparison
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
@@ -57,7 +59,7 @@ def _readings(
     alone may be a follow-up: the last question's readings, rebuilt as code read them then
     (with the turns before it), with one part changed. "semua" is the last one over every
     date."""
-    own = checked(read_recipes(question, asked))
+    own = checked(read_recipes(question, asked)) or read_comparison(question, asked)
     if own or not earlier:
         return own
     before = earlier[:-1]
@@ -79,10 +81,27 @@ async def _chosen_for(connection: AsyncConnection, owner: Owner, reading: Readin
         counted = await run_recipe(connection, owner, reading.recipe())
         if await _leaves_out_longer_words(connection, owner, reading, counted):
             return None
+        compared = await _other_period(connection, owner, reading)
     except RecipeRefused:
         return None  # too many names once grouped, say: not a recipe code may run
+    if reading.asking == "compare":
+        return None if compared is None else Chosen(reading, counted, None, compared)
     earlier = ever.found if counted.found.entry_count == 0 else None
     return Chosen(reading, counted, earlier)
+
+
+async def _other_period(
+    connection: AsyncConnection, owner: Owner, reading: Reading
+) -> Counted | None:
+    """A comparison's other period, found as the first; None for any other reading, or when
+    a name there also starts a longer word left out."""
+    if reading.compared_with is None:
+        return None
+    other = reading.compared()
+    counted = await run_recipe(connection, owner, other.recipe())
+    if await _leaves_out_longer_words(connection, owner, other, counted):
+        return None
+    return counted
 
 
 async def _leaves_out_longer_words(
@@ -119,9 +138,17 @@ async def choose(
         chosen = await _chosen_for(connection, owner, reading)
         if chosen is not None:
             found.append(chosen)
-    if not found or any(not _same_entries(found[0].counted, c.counted) for c in found[1:]):
+    if not found or any(not _agree(found[0], chosen) for chosen in found[1:]):
         return None
     return found[0]
+
+
+def _agree(one: Chosen, other: Chosen) -> bool:
+    if not _same_entries(one.counted, other.counted):
+        return False
+    if one.compared is None or other.compared is None:
+        return one.compared is other.compared
+    return _same_entries(one.compared, other.compared)
 
 
 def _note(deps: AskDeps, found: EntrySearch) -> None:
@@ -147,5 +174,18 @@ async def answer_by_recipe(
     if chosen is None:
         return None
     _note(deps, chosen.counted.found)
+    if chosen.compared is not None:
+        _note_comparison(deps, chosen)
     written = write_recipe_answer(chosen, deps.language)
     return fill_table(written, chosen.counted.found.rows, deps.today)
+
+
+def _note_comparison(deps: AskDeps, chosen: Chosen) -> None:
+    """The other period's totals, and the differences the answer states: code's own
+    arithmetic on two totals it found, noted as figures, as D122's left-over is."""
+    assert chosen.compared is not None  # the caller checks
+    first, other = chosen.counted.found, chosen.compared.found
+    _note(deps, other)
+    found = differences(chosen.reading, first, other)
+    deps.totals_seen.update(abs(difference) for difference in found.values())
+    deps.entries_covered = first.entry_count + other.entry_count

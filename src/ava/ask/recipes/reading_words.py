@@ -20,6 +20,7 @@ WORDS: Final = files("ava.ask.recipes.words")
 LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 NOTE_MARK: Final = "#"
 NAME_SEPARATOR: Final = ","
+COMPARING: Final = "compare"  # the value of a changer that compares two periods
 ROLE_FILES: Final[dict[str, Token]] = {
     "asks_last": Token("asks_last"),
     "asks_when": Token("asks_when"),
@@ -27,6 +28,8 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "every_date": Token("every_date"),
     "joiner": Token("joiner"),
     "changer": Token("changer"),
+    # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
+    "compare": Token("changer", COMPARING),
     "elsewhere": Token("elsewhere"),
     "spending": Token("measure", "spending"),
     "income": Token("measure", "income"),

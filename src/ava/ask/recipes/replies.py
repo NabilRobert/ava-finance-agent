@@ -15,6 +15,7 @@ from ava.ask.how_many import ENTRY_FORMS, TIME_FORMS, how_many
 from ava.ask.plain_lines import LINES as PLAIN_LINES
 from ava.ask.plain_periods import Period
 from ava.ask.plain_replies import amounts_text, period_text
+from ava.ask.recipes.compared import write_comparison
 from ava.ask.recipes.counted import counted_line
 from ava.ask.recipes.lines import LINES, RecipeLines
 from ava.ask.recipes.reading import Reading
@@ -26,11 +27,13 @@ from ava.metadata.vocabulary import EntryDirection
 @dataclass(frozen=True)
 class Chosen:
     """The reading answered, what its recipe found, and, when that was nothing, the newest
-    entry over every date (None: nothing earlier was looked for)."""
+    entry over every date (None: nothing earlier was looked for). For a comparison, also
+    what the other period's recipe found (None for any other reading)."""
 
     reading: Reading
     counted: Counted
     earlier: EntrySearch | None = None
+    compared: Counted | None = None
 
 
 def _when(reading: Reading, lines: RecipeLines, language: str) -> str:
@@ -75,6 +78,10 @@ def _figures(chosen: Chosen, language: str, when: str, subject: str) -> str:
             return f"{lines.last.format(**shown)}\n{TABLE_MARKER}"
         case "list":
             return f"{lines.listed.format(**shown)}\n{TABLE_MARKER}"
+        case "compare":
+            assert chosen.compared is not None  # answer.py runs both periods' recipes
+            other = chosen.compared.found
+            return write_comparison(reading, found, other, subject, language)
 
 
 def _nothing(chosen: Chosen, language: str, when: str, subject: str) -> str:
@@ -93,11 +100,14 @@ def write_recipe_answer(chosen: Chosen, language: str) -> str:
     """The answer, in Indonesian or English; the entries table's marker where rows go."""
     lines, reading = LINES[language], chosen.reading
     when, subject = _when(reading, lines, language), _subject(reading, lines)
-    if chosen.counted.found.entry_count == 0:
+    is_nothing = chosen.counted.found.entry_count == 0 and chosen.compared is None
+    if is_nothing:
         body = _nothing(chosen, language, when, subject)
     else:
         body = _figures(chosen, language, when, subject)
     paragraphs = [body[:1].upper() + body[1:], counted_line(chosen.counted, language)]
+    if chosen.compared is not None:
+        paragraphs.append(counted_line(chosen.compared, language))
     if reading.is_period_assumed:
         paragraphs.append(lines.offer)
     return "\n\n".join(paragraphs)

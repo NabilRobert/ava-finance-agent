@@ -130,6 +130,17 @@ of the follow-up must change a part, after an opener (`words/*/follow_up_openers
 bare name ("bensin?") needs an opener, and a new side after a name ("kalo pemasukan?" after
 coffee) is unclear, so both go to the AI.
 
+**Comparing two periods** (`recipes/reading_compare.py`, `recipes/compared.py`). "Bensin
+bulan ini vs bulan lalu" is the same total for two periods: two period words or months of
+the same unit, apart, with a comparing word (`words/*/compare.txt`: "vs", "dibanding",
+"than") or "sama"/"and" between them. A running period is compared with the same days of
+the other (to the 15th of December against 1 to 15 November), and the answer says "hari
+yang sama". It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
+per currency. The difference is code's own arithmetic on the two totals, so
+`recipes/answer.py: _note_comparison` notes it as a figure the tie check accepts, as D122's
+left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
+bulan lalu"), a changer, two units or overlapping periods: the AI answers.
+
 **The last seven days** ("seminggu terakhir", "7 hari terakhir", "in the last week", "the past
 week") aren't read: no period says that yet, so the AI answers. "Minggu lalu" and "last
 week" are the calendar week, Monday to Sunday.
@@ -162,6 +173,7 @@ read.
 - **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
   with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
   `ava/ask/rolling_periods.py`, which both readers send to the AI.
+- **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`.
 - **Teach a follow-up opener** ("kalau", "and what about"): `words/*/follow_up_openers.txt`.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part

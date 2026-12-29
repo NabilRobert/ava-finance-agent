@@ -32,7 +32,7 @@ from ava.ask.recipes.reading_words import names_for, recipe_lexicon
 from ava.ask.recipes.unnamed_periods import QuestionKind, period_when_none_named
 from ava.metadata.vocabulary import EntryDirection
 
-type Asking = Literal["total", "count", "biggest", "last", "list"]
+type Asking = Literal["total", "count", "biggest", "last", "list", "compare"]
 
 MAX_READINGS: Final = 3  # the brief's "best three", kept to the end
 LIST_ROWS: Final = 10  # a list shows the 10 newest, and says how many there are
@@ -62,6 +62,10 @@ class Reading:
     names: tuple[str, ...] = ()  # as typed; recipe() adds the others of each group
     category: str | None = None
     count: int = 1  # how many, for the biggest and a list
+    # For "compare" (reading_compare.py): the other period, None for any other reading, and
+    # whether it was cut to the same days as a running one ("1-30 November" for this month).
+    compared_with: Period | None = None
+    is_same_days: bool = False
 
     def recipe(self) -> Recipe:
         steps: list[Step] = [Entries(self.period, self.side)]
@@ -75,7 +79,7 @@ class Reading:
 
     def _last_step(self) -> Step:
         match self.asking:
-            case "total" | "count":
+            case "total" | "count" | "compare":
                 return Total()
             case "biggest":
                 return Top(self.count)
@@ -83,6 +87,12 @@ class Reading:
                 return Top(1, "newest")
             case "list":
                 return Top(self.count, "newest")
+
+    def compared(self) -> "Reading":
+        """The other period's total, for "compare"; the reading itself for any other."""
+        if self.compared_with is None:
+            return self
+        return replace(self, period=self.compared_with, compared_with=None, is_same_days=False)
 
     def over_every_date(self) -> "Reading":
         """The same, over every date: for "semua", and to see if anything came earlier."""
@@ -215,7 +225,7 @@ def count_of(parts: Parts, asking: Asking) -> int | None:
     return count if 1 <= count <= MAX_COUNT else None
 
 
-def _reading(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | None:
+def reading_of(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | None:
     side = _side(parts, asked)
     period = _period(parts, asking, asked)
     count = count_of(parts, asking)
@@ -256,5 +266,5 @@ def read_recipes(question: str, asked: RecipeAsked) -> Read:
         return Read(pieces, ())
     parts = parts_of(pieces, names)
     asking = _asking(parts) if is_readable(parts, pieces, asked) else None
-    reading = None if asking is None else _reading(parts, asking, asked)
+    reading = None if asking is None else reading_of(parts, asking, asked)
     return Read(pieces, () if reading is None else _alternatives(reading, parts))

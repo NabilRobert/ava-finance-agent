@@ -1,0 +1,60 @@
+"""Comparing two periods by recipe (D155), through /v1/questions: both totals, the
+difference in words, no model, and the answer tied to what the search found. Entries sit on
+the first day of each month, so the same-days cut never leaves one out."""
+
+import uuid
+from datetime import date, timedelta
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
+from ...support.recipe_people import ask, note, today_of
+
+
+async def _person_with_two_months(databases: Databases) -> tuple[uuid.UUID, date]:
+    user_id = await add_person(databases.app)
+    today = await today_of(databases, user_id)
+    this_month = today.replace(day=1)
+    last_month = (this_month - timedelta(days=1)).replace(day=1)
+    await note(
+        databases, user_id,
+        (this_month, "Kopi susu", 25_000, "Makan"),
+        (this_month, "Kopi Kenangan", 30_000, "Makan"),
+        (last_month, "Kopi tubruk", 12_000, "Makan"),
+        (last_month, "Bensin pertalite", 50_000, "Transport"),
+    )  # fmt: skip
+    return user_id, today
+
+
+async def test_two_months_of_a_name_are_compared_with_the_difference_in_words(
+    databases: Databases,
+) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "kopi bulan ini vs bulan lalu")
+
+    assert answered.model_calls == []
+    assert 'pengeluaran untuk "kopi": Rp55.000.' in answered.text
+    assert ": Rp12.000. Jadi " in answered.text
+    assert ": Rp43.000 lebih banyak." in answered.text
+    assert answered.final["is_grounded"] is True
+
+
+async def test_a_comparison_in_english_says_less_when_the_first_is_smaller(
+    databases: Databases,
+) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "petrol last month compared to this month")
+
+    assert answered.model_calls == []
+    assert "Rp50.000" in answered.text and ": nothing noted." in answered.text
+    assert "Rp50.000 more." in answered.text
+    assert answered.final["is_grounded"] is True
+
+
+async def test_periods_of_different_units_go_to_the_ai(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "kopi bulan ini vs minggu lalu")
+
+    assert answered.model_calls != []

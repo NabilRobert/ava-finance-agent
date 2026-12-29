@@ -1,0 +1,130 @@
+"""Reads a question comparing two periods (D155): "bensin bulan ini vs bulan lalu".
+
+It is a total, the same one for two periods: the same name, category and side. The two
+periods are each one period word or month (with its year), of the same unit (two months,
+two weeks), apart, with a comparing word or "sama"/"and" between them. A comparing word
+("vs", "dibanding", "than", "naik") is a changer to every other reader; here it is read only
+in that place. A running period is compared with the same days of the other: this month to
+the 30th against 1 to 30 November, and the answer says so ("hari yang sama").
+
+What else is asked (the biggest, how many times, a list), a subject left unsaid ("bulan
+ini vs bulan lalu"), any other changer, or periods that overlap: no reading, so the AI
+answers.
+"""
+
+from collections.abc import Sequence
+from dataclasses import replace
+from datetime import date, timedelta
+from typing import Final, Literal
+
+from ava.ask.plain_periods import Period
+from ava.ask.plain_reader import period_of_tokens
+from ava.ask.plain_tokens import Role, Token, pieces_of
+from ava.ask.recipes.checks import passes_checks
+from ava.ask.recipes.reading import (
+    PERIOD_ROLES,
+    Reading,
+    RecipeAsked,
+    is_readable,
+    parts_of,
+    reading_of,
+)
+from ava.ask.recipes.reading_names import names_of
+from ava.ask.recipes.reading_words import COMPARING, recipe_lexicon
+
+type Unit = Literal["day", "week", "month", "year"]
+
+UNIT_OF_WORD: Final[dict[str, Unit]] = {
+    "today": "day", "yesterday": "day", "this_week": "week", "last_week": "week",
+    "this_month": "month", "last_month": "month", "this_year": "year", "last_year": "year",
+}  # fmt: skip
+# What a comparison asks is a total: a word asking anything else isn't read here.
+OTHER_ASKING: Final[frozenset[Role]] = frozenset({"asks_last", "asks_when", "asks_count", "list"})
+
+
+def _is_comparing(piece: Token) -> bool:
+    return piece.role == "changer" and piece.value == COMPARING
+
+
+def _unit(tokens: Sequence[Token]) -> Unit | None:
+    first = tokens[0]
+    if first.role == "month":
+        return "month"
+    if first.role == "year":
+        return "year"
+    return UNIT_OF_WORD.get(str(first.value))
+
+
+def _split(pieces: Sequence[Token]) -> tuple[list[Token], list[Token], list[Token]] | None:
+    """The first period's tokens, the second's, and the pieces left to read as a total (the
+    first period's kept, the second's and the comparing words left out); None unless there
+    are two periods, apart, with a comparing word or a joiner between them."""
+    at = [index for index, piece in enumerate(pieces) if piece.role in PERIOD_ROLES]
+    gaps = [index for index in range(1, len(at)) if at[index] != at[index - 1] + 1]
+    if len(gaps) != 1:
+        return None
+    first_end, second_start = at[gaps[0] - 1], at[gaps[0]]
+    between = pieces[first_end + 1 : second_start]
+    if not any(_is_comparing(piece) or piece.role == "joiner" for piece in between):
+        return None
+    second = set(at[gaps[0] :])
+    kept = [
+        piece
+        for index, piece in enumerate(pieces)
+        if index not in second and not _is_comparing(piece)
+        and not (first_end < index < second_start and piece.role == "joiner")
+    ]  # fmt: skip
+    first_tokens = [pieces[index] for index in at[: gaps[0]]]
+    return first_tokens, [pieces[index] for index in sorted(second)], kept
+
+
+def _cut_to(period: Period, days: int) -> Period:
+    return Period(period.first, min(period.first + timedelta(days=days - 1), period.last))
+
+
+def _same_days(first: Period, second: Period, today: date) -> tuple[Period, Period, bool] | None:
+    """Both periods, the earlier cut to a running one's days; None if they overlap."""
+    if not (first.last < second.first or second.last < first.first):
+        return None
+    if first.last == today:
+        cut = _cut_to(second, (first.last - first.first).days + 1)
+        return first, cut, cut != second
+    if second.last == today:
+        cut = _cut_to(first, (second.last - second.first).days + 1)
+        return cut, second, cut != first
+    return first, second, False
+
+
+def _total_of(kept: Sequence[Token], asked: RecipeAsked) -> Reading | None:
+    """The total asked, over the first period: the reader's own rules and checks."""
+    names = names_of(kept)
+    if names is None:
+        return None
+    parts = parts_of(kept, names)
+    if not is_readable(parts, kept, asked) or parts.is_spending_or_belanja:
+        return None
+    if any(parts.roles[role] for role in OTHER_ASKING) or "biggest" in parts.measures:
+        return None
+    reading = reading_of(parts, "total", asked)
+    return reading if reading is not None and passes_checks(kept, reading) else None
+
+
+def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
+    """The comparison's one reading, or none."""
+    pieces = tuple(pieces_of(question, recipe_lexicon(asked.own_categories)))
+    split = _split(pieces)
+    if split is None:
+        return ()
+    first_tokens, second_tokens, kept = split
+    if _unit(first_tokens) is None or _unit(first_tokens) != _unit(second_tokens):
+        return ()
+    reading = _total_of(kept, asked)
+    second = period_of_tokens(second_tokens, asked.today)
+    if reading is None or reading.period is None or second is None:
+        return ()
+    periods = _same_days(reading.period, second, asked.today)
+    if periods is None:
+        return ()
+    first, other, is_same_days = periods
+    compared = replace(reading, asking="compare", period=first, compared_with=other)
+    return (replace(compared, is_same_days=is_same_days),)
