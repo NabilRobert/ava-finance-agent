@@ -3,7 +3,6 @@ the name brings back the usual draft, and "batal" ends the wait, not an older dr
 keeps the wait, so it outlasts a restart of the service, and a captioned photo waits with
 its amount; a restart loses that photo, and the name is told so instead of saving without it."""
 
-import httpx
 import pytest
 from sqlalchemy import Table, func, select
 
@@ -136,7 +135,7 @@ async def test_a_name_sent_again_keeps_the_photo_its_card_took(
     async def failing_for_the_name(self: WhatsApp, user_id: str) -> object:
         calls.append(user_id)
         if len(calls) == 2:  # the name's first handling, after its card was made
-            raise httpx.ConnectError("Ava blipped")
+            raise RuntimeError("unexpected")
         return await real(self, user_id)
 
     monkeypatch.setattr(WhatsApp, "first_summary", failing_for_the_name)

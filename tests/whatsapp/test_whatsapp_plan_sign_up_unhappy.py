@@ -266,7 +266,7 @@ async def test_an_answer_whose_reply_failed_answers_the_same_question_again(
     await plan.say("perpanjang")
     event = text_event(plan.lid, answer, message_id="false_made_up@lid_RETRIED")
     with monkeypatch.context() as patched:
-        patched.setattr(WhatsApp, "first_summary", _unreachable)
+        patched.setattr(WhatsApp, "first_summary", _broken)
         assert (await plan.chat.post(event)).status_code == 500
     assert await plan.chat.send(event) == [said]
 
@@ -277,7 +277,7 @@ async def test_a_ya_whose_reply_failed_says_where_the_request_stands(
     await _is_told_the_price(plan)
     event = text_event(plan.lid, "ya", message_id="false_made_up@lid_RETRIED")
     with monkeypatch.context() as patched:
-        patched.setattr(WhatsApp, "first_summary", _unreachable)
+        patched.setattr(WhatsApp, "first_summary", _broken)
         assert (await plan.chat.post(event)).status_code == 500
     said = await plan.chat.send(event)
     assert PLAN_ID.to_pay.format(months=3, amount="Rp120.000", web="web") in said
@@ -286,6 +286,11 @@ async def test_a_ya_whose_reply_failed_says_where_the_request_stands(
 
 async def _unreachable(*_: object) -> None:
     raise httpx.ConnectError("Ava blipped")
+
+
+async def _broken(*_: object) -> None:
+    """Fails the reply itself: a summary that can't be read no longer does (bug 200)."""
+    raise RuntimeError("unexpected")
 
 
 def _plans_go_off(plan: PlanTalk) -> None:
