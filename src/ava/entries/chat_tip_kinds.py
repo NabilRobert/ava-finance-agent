@@ -7,8 +7,11 @@ some depend on its own settings (reports, assets). No tip is about a paid plan: 
 they don't sell.
 """
 
+from collections.abc import Sequence
 from enum import StrEnum
-from typing import Final
+from typing import Annotated, Final, cast
+
+from pydantic import BeforeValidator
 
 
 class ChatTip(StrEnum):
@@ -28,3 +31,18 @@ class ChatTip(StrEnum):
 
 # The order a tip is offered in: the web first, then questions, then the rest.
 TIP_ORDER: Final[tuple[ChatTip, ...]] = tuple(ChatTip)
+
+
+def known_tips(offered: object) -> object:
+    """The offered tips this Ava knows. A chat newer than it may offer one it doesn't know
+    yet (mid-deploy, or a tip added later): that one is left out, never the save (bug 201).
+    Anything but a list is passed on, for the model to refuse as before."""
+    if not isinstance(offered, list | tuple):
+        return offered
+    known = {str(tip) for tip in ChatTip}
+    # isinstance can't say what the items are: they are the body's JSON, checked one by one.
+    items = cast("Sequence[object]", offered)
+    return tuple(each for each in items if isinstance(each, str) and each in known)
+
+
+OfferedTips = Annotated[tuple[ChatTip, ...], BeforeValidator(known_tips)]

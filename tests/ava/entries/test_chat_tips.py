@@ -78,6 +78,18 @@ async def test_the_third_save_gets_the_first_tip_and_the_first_two_none(
     assert await _tips_kept(databases, me) == ["web"]
 
 
+async def test_a_tip_this_ava_doesnt_know_is_left_out_and_the_entry_saved(
+    databases: Databases,
+) -> None:
+    """Bug 201: a chat newer than Ava offered a tip it didn't know, and the save got a 422."""
+    me = await add_person(databases.app)
+    offered = ["a_tip_added_later", *EVERY_TIP]
+    async with ava_client(databases.app) as client:
+        saves = [await _save(client, me, tips=offered) for _ in range(3)]
+    assert [saved["status"] for saved in saves] == ["saved"] * 3
+    assert saves[2]["tip"] == "web"
+
+
 async def test_one_tip_a_day_then_the_next_one_on_another_day(databases: Databases) -> None:
     me = await add_person(databases.app)
     async with ava_client(databases.app) as client:
