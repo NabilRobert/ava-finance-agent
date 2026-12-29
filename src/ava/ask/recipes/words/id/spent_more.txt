@@ -3,6 +3,10 @@
 # menyebut orangnya boros. Bagi pembaca lain ini pengubah, jadi AI yang menjawab.
 boros
 boros banget
+# Bentuk singkat "banget" di chat: hanya di samping "boros", tidak di tempat lain.
+boros bgt
+boros bngt
+boros bgtt
 borosnya
 membengkak
 bengkak

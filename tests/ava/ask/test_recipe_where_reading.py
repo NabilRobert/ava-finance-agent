@@ -18,6 +18,7 @@ ID_WHY: Final = ("kenapa", "knp", "kok", "mengapa", "napa")
 ID_ROSE: Final = (
     "aku boros", "boros banget", "pengeluaranku naik", "pengeluaran naik", "boros",
     "aku lebih boros", "pengeluaran membengkak",
+    "boros bgt", "aku boros bngt", "boros bgtt",  # chat short forms of "banget"
 )  # fmt: skip
 ID_ENDINGS: Final = ("", " sih", " ya", "?", " bulan ini", " bulan ini?")
 ID_WHERE: Final = (
