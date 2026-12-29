@@ -21,6 +21,7 @@ from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from ava.ask.kind_line_parts import wish_then_not_living
 from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
 from ava.languages import detected_language
@@ -38,14 +39,18 @@ DIGIT: Final = re.compile(r"\d")
 NOT_HARM: Final = load_phrases(
     WORDS, [RoleFile((language, "not_harm.txt"), "not_harm") for language in LANGUAGES]
 )
-PHRASES: Final = load_phrases(
-    WORDS,
-    [
-        RoleFile[KindRole]((language, f"{role}.txt"), role)
-        for language in LANGUAGES
-        for role in ROLES
-    ],
-)
+# The built phrase is read first: it is longer than any fixed one it holds.
+PHRASES: Final = [
+    *wish_then_not_living(WORDS, "harm"),
+    *load_phrases(
+        WORDS,
+        [
+            RoleFile[KindRole]((language, f"{role}.txt"), role)
+            for language in LANGUAGES
+            for role in ROLES
+        ],
+    ),
+]
 
 
 class KindText(BaseModel):

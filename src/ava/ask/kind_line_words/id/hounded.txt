@@ -12,3 +12,10 @@ dikejar pinjol
 dikejar utang
 dc nagih terus
 debt collector nagih terus
+# sunk in debt
+utang numpuk
+hutang numpuk
+terlilit utang
+terlilit hutang
+terjerat utang
+terjerat pinjol

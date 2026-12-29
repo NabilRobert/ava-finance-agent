@@ -6,10 +6,6 @@ stresss
 depresi
 depres
 putus asa
-capek hidup
-cape hidup
-capek idup
-lelah hidup
 hidup aku hancur
 hidupku hancur
 ga kuat lagi
@@ -20,4 +16,69 @@ udah ga kuat
 udah gak kuat
 ga sanggup lagi
 gak sanggup lagi
-nyerah sama hidup
+# panic
+panik banget
+panik parah
+panik terus
+serangan panik
+panic attack
+# crying
+nangis terus
+nangis tiap malem
+nangis tiap malam
+nangis semaleman
+nangis semalaman
+ga bisa berhenti nangis
+gak bisa berhenti nangis
+nggak bisa berhenti nangis
+tiap hari aku nangis
+tiap hari nangis
+tiap malem nangis
+tiap malam nangis
+# exhaustion
+capek banget sama semuanya
+capek sama semuanya
+cape sama semuanya
+capek sama semua ini
+cape sama semua ini
+capek mental
+cape mental
+capek batin
+cape batin
+lelah batin
+lelah mental
+burnout
+burn out
+# loneliness
+kesepian
+sendirian terus
+ngerasa sendirian
+merasa sendirian
+ga punya siapa siapa
+gak punya siapa siapa
+nggak punya siapa siapa
+ga punya siapa-siapa
+gak punya siapa-siapa
+ga ada yang peduli
+gak ada yang peduli
+nggak ada yang peduli
+tidak ada yang peduli
+# despair over debt or lost savings
+ga tau harus gimana
+gak tau harus gimana
+nggak tau harus gimana
+ga tau lagi harus gimana
+gak tau lagi harus gimana
+tabungan ludes
+ludes semua
+tabungan habis semua
+tabungan aku habis semua
+tabungan aku ludes
+semua tabungan hilang
+semua tabungan aku hilang
+kehilangan semua tabungan
+aku bangkrut
+gue bangkrut
+udah bangkrut
+bangkrut total
+hancur semua

@@ -6256,6 +6256,23 @@ before Ask.
 - **One language.** The line is in the message's own language when Yosan offers it, else the
   person's (`kind_line.py: kind_line_text`), as Ask's answer is.
 
+**Decided, fix 2: two tiers, and more kinds.** The word lists reached 2 of 27 real wordings.
+- **HARM always gets the line,** whatever else the message holds. Besides wanting to die or
+  to hurt oneself it now covers being tired of living or giving up on life ("capek hidup",
+  moved from stress), wanting to vanish or not wake up, wanting to join someone who died,
+  and a goodbye or a hint at not being here ("ini pesan terakhir aku").
+- **Built from parts, not listed whole.** A wish, at most two small words, then not living
+  ("pengen ngilang aja", "mending aku ga usah bangun besok") or joining someone named as late
+  ("mau nyusul almarhum ayah"), from short word files (`ask/kind_line_parts.py`). Not living
+  must end its thought, so an object after it is no harm ("ngilang dari grup", "lenyap
+  jerawat"), and a place after joining is a visit.
+- **STRESS gets the line unless money is asked:** heavy stress, panic, crying, exhaustion,
+  loneliness, and despair over debt (with OJK) or lost savings.
+- **Everyday exaggeration stays out:** "mati gaya", "capek banget belanja", "nangis liat
+  harga", "pengen ngilang ke Bali", "males hidup hemat" (not_harm.txt holds "hidup hemat").
+  Bare "capek banget", "nangis" and "panik" are no stress; their stronger forms are.
+- 84 sentences of my own in `tests/ava/ask/test_kind_line_kinds.py`, besides 39 everyday ones.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.
