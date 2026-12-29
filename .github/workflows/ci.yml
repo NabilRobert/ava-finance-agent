@@ -142,7 +142,7 @@ jobs:
   # on a throwaway Postgres. Telegram and Turnstile are stood in, so the run calls no one.
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25 # a run takes 12 to 14 minutes, and a slow runner passed 15
     services:
       postgres:
         image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
