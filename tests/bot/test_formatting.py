@@ -162,6 +162,12 @@ def test_an_entry_from_another_year_shows_its_year_in_the_date_column() -> None:
     assert entry_line("Kopi Kenangan", "5 Dec", "Rp32.000", 10, 8) in shown
 
 
+def test_a_table_in_indonesian_months_is_read_back_into_the_persons_own() -> None:
+    shown = html("- Fore | 3 Des | Rp38.000\n- Kopi Kenangan | 5 Agu 2025 | Rp32.000")
+    assert entry_line("Fore", "3 Dec", "Rp38.000", 10, 8) in shown
+    assert entry_line("Kopi Kenangan", "5 Aug 2025", "Rp32.000", 10, 8) in shown
+
+
 def test_a_row_without_a_day_keeps_its_amount_in_the_amount_column() -> None:
     shown = html("- Fore | 3 Dec | Rp38.000\n- Total | Rp70.000")
     assert box_lines(shown)[-1] == entry_line("Total", "", "Rp70.000", 5, 8)

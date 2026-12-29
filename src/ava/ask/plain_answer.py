@@ -44,7 +44,7 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
             found = await _search(connection, deps.owner, question)
     _note(deps, found)
     written = write_answer(question, _found_of(found), deps.language)
-    return fill_table(written, found.rows, deps.today)
+    return fill_table(written, found.rows, deps.today, deps.language)
 
 
 async def _search(

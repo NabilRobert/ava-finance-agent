@@ -195,9 +195,8 @@ def _may_answer(deps: AskDeps) -> bool:
 async def answer_where_went(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
 ) -> ByRecipe | None:
-    """Where this month's money went, when the question asks that; None otherwise, or when
-    nothing was spent. Asked before D125's plain answers (routes.py), which answer their own
-    "where did my money go" by category, never against last month (bug 216)."""
+    """Where this month's money went; None if not asked or nothing was spent. Asked before
+    D125 (routes.py), whose "where did my money go" is by category, not against last month."""
     if not _may_answer(deps) or deps.today is None:
         return None
     # Own categories only ever turn it down: most questions stop here, with no database trip.
@@ -236,7 +235,8 @@ async def answer_by_recipe(
     written = write_recipe_answer(chosen, deps.language)
     if look is not None and look.corrected:
         written = f"{written}\n\n{_read_as_line(look, deps.language)}"
-    return ByRecipe(fill_table(written, chosen.counted.found.rows, deps.today), look is not None)
+    table = fill_table(written, chosen.counted.found.rows, deps.today, deps.language)
+    return ByRecipe(table, look is not None)
 
 
 async def _chosen_by_looking(

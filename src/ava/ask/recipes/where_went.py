@@ -146,13 +146,14 @@ def _category_line(change: CategoryChange, has_earlier: bool, lines: WhereLines)
     return line.format(category=change.category, now=now, rise=rise, before=before)
 
 
-def _categories(found: WhereWent, lines: WhereLines, today: date) -> list[str]:
+def _categories(found: WhereWent, language: str, today: date) -> list[str]:
+    lines = LINES[language]
     rose = found.has_earlier and any(change.rise > 0 for change in found.shown)
     heading = lines.rose_most if rose else lines.biggest
     blocks = [heading]
     for change, entries in zip(found.shown, found.entries, strict=True):
         line = _category_line(change, found.has_earlier, lines)
-        table = fill_table(TABLE_MARKER, entries.rows, today) if entries.rows else ""
+        table = fill_table(TABLE_MARKER, entries.rows, today, language) if entries.rows else ""
         blocks.append(f"{line}\n{table}" if table else line)
     return blocks
 
@@ -178,7 +179,7 @@ def write_where_went(found: WhereWent, language: str, today: date) -> str:
     headline = _headline(found, lines, language)
     paragraphs = [
         headline[:1].upper() + headline[1:],
-        *_categories(found, lines, today),
+        *_categories(found, language, today),
         lines.not_why,
         counted_line(found.now, language),
     ]

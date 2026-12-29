@@ -1,5 +1,6 @@
 """The bot's lines in English, for everyone whose Telegram isn't Indonesian or Japanese."""
 
+from ava.month_names import SHORT_MONTHS
 from bot.lines import Lines
 
 EN = Lines(
@@ -143,7 +144,7 @@ EN = Lines(
     date_header="Date",
     amount_header="Amount",
     weekdays=("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
-    months=("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+    months=SHORT_MONTHS["en"],
     implied_rupiah="Read as rupiah from how you wrote it; for yen, write ¥.",
     setup_language_question=(
         "You're in! Four quick questions to set Yosan up. Which language should I use?"

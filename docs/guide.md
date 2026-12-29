@@ -245,7 +245,7 @@ them, it reports what it finds.
 | Shown name | How the admin sees a person (D144): "Yosan: citra2 · Telegram: Citra @citra · #a1b2c3", the Yosan username only once v11 is accepted | `src/ava/people/shown_names.py: shown_name_line`, `web/src/lib/shownNames.ts` |
 | First setup | Four questions asked once after approval (language, currency, summary time, time zone), every answer a button; skippable, and the Account page changes any of it (D43) | `src/ava/people/setup.py`, `src/bot/setup.py`, `web/src/components/setup/SetupScreen.vue` |
 | Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/entries/daily_summary.py`, `src/bot/daily_summary.py` |
-| Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/ask/answer_tables.py` |
+| Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them; its days use the answer's language's months ("3 Des", "3 Dec") | `src/ava/ask/answer_tables.py`, `src/ava/month_names.py` |
 | The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
 | Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
 | Legend | The key beside a chart naming each colour or line (a box for bars, a dash or dots for a line); each name is a button that hides or shows its series | `web/src/components/charts/ChartLegend.vue`, `web/src/lib/legend.ts` |
@@ -726,7 +726,8 @@ them, it reports what it finds.
   `src/bot/cell.py` (the box: its width is `BLOCK_WIDTH`, and the check every
   message passes), `src/bot/figures.py` (the figures columns); the rows
   Yosan fills in for `[[entries]]`, and how many (`MAX_TABLE_ROWS`), in
-  `src/ava/ask/answer_tables.py`; what the model is asked to write (brevity,
+  `src/ava/ask/answer_tables.py`; the short month names, shared by those rows, the
+  bot's lines and the sheet, in `src/ava/month_names.py`; what the model is asked to write (brevity,
   `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in
   `src/ava/ask/prompts.py`.
 - **Approve a business from before D105, Block someone:** the buttons under the admin's

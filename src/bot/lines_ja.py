@@ -1,5 +1,6 @@
 """The bot's lines in Japanese, for a Telegram set to Japanese (D41). Polite form."""
 
+from ava.month_names import SHORT_MONTHS
 from bot.lines import Lines
 
 JA = Lines(
@@ -135,7 +136,7 @@ JA = Lines(
     date_header="日付",
     amount_header="金額",
     weekdays=("月", "火", "水", "木", "金", "土", "日"),
-    months=("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
+    months=SHORT_MONTHS["ja"],
     implied_rupiah="書き方からルピアとして読みました。円なら ¥ を付けてください。",
     setup_language_question=(
         "Yosan を使えるようになりました！まず4つだけ質問します。何語で話しましょうか？"
