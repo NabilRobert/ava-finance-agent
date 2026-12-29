@@ -1,4 +1,4 @@
-# Less AI: categories from words (D123) and help without search (D124)
+# Less AI: categories from words (D123), help without search (D124) and the AI share (D150)
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
@@ -160,6 +160,43 @@ A made-up English set written after the words and scored once placed 92.5% with 
 wrong (160 names); tuned sets say less. The bug hunter scores the lists on fresh sealed
 sets, and that score decides.
 
+## How much is answered without the AI (D150)
+
+"Yosan at work" (Proses Yosan) shows the share of the window's questions answered without a
+model, how the rest were answered, and how many entries needed the model for their category.
+It follows the page's window, person and channel. Admin only, counts only: a question's text
+still shows only where it did before (the admin's own, terms v3 or later).
+
+```mermaid
+flowchart LR
+  A[Question stored] --> B[Group from route, cache and steps]
+  B --> C[Counts for the window]
+  C --> D[Card and tags]
+```
+
+1. Each question's route is stored in `request_routes` (since migration 0070).
+2. `src/ava/activity/ai_groups.py: group_of` puts it in one group. The route says where it
+   was headed (`ROUTE_GROUPS`, which covers every `Route`); a cached answer goes to "cache",
+   and a question on a model route that never reached a `generate` step (cap, day's limit)
+   to "refused". A fixed line also records a `generate` step, but no model runs for it, so
+   the step only counts on a model route.
+3. `src/ava/activity/ai_share.py: ai_share` counts the groups, and the drafts with a
+   `categorise` step (that step is recorded only when the model was asked,
+   `entries/categories.py`). `used_the_ai` is the same rule as SQL, for the "AI only" filter.
+4. `GET /v1/admin/activity` returns them as `ai_share`; each listed question has `ai_group`
+   (`activity/overview.py: _response_of`). The web passes `only_ai` through
+   (`src/web/routes/business.py`).
+5. `web/src/components/admin/AiShareCard.vue` shows the figures; `lib/aiShare.ts` does the
+   sums. `AiTag.vue` labels each row on Proses Yosan and the Logs page; `FilterToggle.vue` is
+   the "AI only" switch beside "Problems only".
+
+What counts:
+- **Used the AI:** a model wrote or tried to write the answer: the agent, and the holdings
+  answers, whose sentence the rows agent writes. A failed model call still counts.
+- **Left out of the share:** small talk, and questions with no stored route ("unknown").
+  A window with no counted question shows "—", never 0% or 100%.
+- **Not counted at all:** the AI judge that grades a sample; its cost is in "Spent today".
+
 ## Help without the model (D124)
 
 "How do I delete my data?" used to go to the model, which called the help tool, which
@@ -215,6 +252,8 @@ help.jsonl's 48 how-to questions answered fixed.
 
 ## Where to change things
 
+- **Which group a new route belongs to (D150):** `ROUTE_GROUPS` in
+  `src/ava/activity/ai_groups.py`; `test_every_route_belongs_to_one_group` fails until it has one.
 - **Add a word:** the file of its language and category in
   `src/ava/parsing/category_words/` (see that folder's `__init__.py`).
 - **Add a place word:** `PLACE_WORDS` in `src/ava/parsing/name_matching.py`.
@@ -241,3 +280,5 @@ help.jsonl's 48 how-to questions answered fixed.
 | Leftover word | A word in a how-to question that isn't the topic's thing or action, a how-to word or filler; any one sends the question to the model | `help_routing.py: _has_word_left`, `help_phrases.py: FILLER` |
 | Fixed help answer | The line for a help route, by context, channel and language | `src/ava/ask/help_answers.py`, `help_answers.toml` |
 | Whole help page | What the model's help tool returns since D124, instead of searched sections | `src/ava/ask/help_pages.py: help_page` |
+| AI group | How a question was answered: by the AI, a plain money question, a fixed answer, small talk, refused, the cache, or unknown | `src/ava/activity/ai_groups.py: AiGroup` |
+| Share without AI | Questions not answered by a model, out of all but small talk and unknown | `ai_share.py: ai_share`, `web/src/lib/aiShare.ts: shareSums` |

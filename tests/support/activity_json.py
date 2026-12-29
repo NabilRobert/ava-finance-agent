@@ -57,6 +57,7 @@ class RequestActivityJson(TypedDict):
     steps: list[StepJson]
     grades: list[GradeJson]
     details: DetailsJson
+    ai_group: str | None  # whether the AI answered (D150); None for anything but a question
 
 
 class GradeRateJson(TypedDict):
@@ -85,10 +86,27 @@ class PersonActivityJson(TypedDict):
     failed: int
 
 
+class AiGroupCountJson(TypedDict):
+    """One group's count in the window (AiGroupCountResponse)."""
+
+    group: str
+    count: int
+    in_share: bool
+
+
+class AiShareJson(TypedDict):
+    """The questions that needed the AI, by group, and the drafts' line (AiShareResponse)."""
+
+    groups: list[AiGroupCountJson]
+    drafts: int
+    drafts_with_ai: int
+
+
 class ActivityJson(TypedDict):
     """The whole page (ActivityResponse)."""
 
     summary: SummaryJson
+    ai_share: AiShareJson
     people: list[PersonActivityJson]
     requests: list[RequestActivityJson]
 

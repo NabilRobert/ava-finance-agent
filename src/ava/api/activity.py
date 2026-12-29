@@ -1,7 +1,8 @@
 """Ava's activity routes for the admin's dashboard (D33): what she did, never what was said,
 except on the admin's own requests, which show in full for finding bugs (activity/details.py).
 
-GET /v1/admin/activity           the window's summary, its people, and its latest requests
+GET /v1/admin/activity           the window's summary, its share of questions answered
+                                 without the AI (D150), its people, and its latest requests
                                  with their steps and grades; or one person's, one
                                  category's (among requests that may show in full), or one
                                  request by id
@@ -18,6 +19,7 @@ from typing import Annotated, Self
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
+from ava.activity.ai_share import ShareFilter, ai_share
 from ava.activity.overview import ActivityQuery, AdminViewer, page_of, recent
 from ava.activity.people import people_summary
 from ava.activity.summary import summary
@@ -40,6 +42,7 @@ class RunFilter(BaseModel):
 
     kind: RequestKind | None = None
     only_problems: bool = False
+    only_ai: bool = False  # questions a model wrote or tried to write (D150)
     # The admin's own user id, from the web back end's session: their requests show in full.
     viewer_user_id: uuid.UUID | None = None
     user_id: uuid.UUID | None = None  # one person's requests
@@ -94,12 +97,15 @@ async def activity(
         activity_filter.request_id,
         activity_filter.category,
         channel=activity_filter.channel,
+        only_ai=activity_filter.only_ai,
     )
+    share_filter = ShareFilter(since, activity_filter.user_id, activity_filter.channel)
     async with state.engine.connect() as connection:
         return ActivityResponse(
             since=since,
             monthly_budget_usd=state.services.monthly_budget_usd,
             summary=await summary(connection, since),
+            ai_share=await ai_share(connection, share_filter),
             people=await people_summary(connection, since, activity_filter.viewer_user_id),
             requests=await recent(connection, query, _viewer(state, activity_filter)),
         )
@@ -122,6 +128,7 @@ async def history(
         until=history_filter.until,
         before=history_filter.cursor(),
         channel=history_filter.channel,
+        only_ai=history_filter.only_ai,
     )
     async with state.engine.connect() as connection:
         return await page_of(connection, query, _viewer(state, history_filter))

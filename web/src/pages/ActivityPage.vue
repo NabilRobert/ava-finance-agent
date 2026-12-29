@@ -9,6 +9,7 @@
 // request looked up by id its whole story. Metadata only, except a request that may show in
 // full: the admin's own, or from someone who accepted agreement v3
 // (src/ava/activity/details.py, RequestDetails). So a category finds only those requests.
+// Above the people, how many questions needed the AI (AiShareCard, D150).
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,6 +19,7 @@ import { useRunChoices } from '@/lib/runChoices'
 import ActivityFilters from '@/components/admin/ActivityFilters.vue'
 import ActivityFixPanel from '@/components/admin/ActivityFixPanel.vue'
 import ActivityPhoneHeader from '@/components/admin/ActivityPhoneHeader.vue'
+import AiShareCard from '@/components/admin/AiShareCard.vue'
 import PeopleSummary from '@/components/admin/PeopleSummary.vue'
 import RequestStories from '@/components/admin/RequestStories.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -33,6 +35,7 @@ const hours = ref(DAY)
 const kind = ref('')
 const channel = ref<Channel | ''>('') // one channel, or '' for every channel
 const onlyProblems = ref(false)
+const onlyAi = ref(false) // only questions a model wrote or tried to write (D150)
 const person = ref('') // one person's user id, or '' for everyone
 const category = ref('') // one category, or '' for every category
 const lookedUp = ref('') // a request id looked up, or '' for the list
@@ -61,6 +64,7 @@ async function load(): Promise<void> {
       kind: kind.value,
       channel: channel.value,
       onlyProblems: onlyProblems.value,
+      onlyAi: onlyAi.value,
       userId: person.value || undefined,
       requestId: lookedUp.value || undefined,
       category: category.value || undefined,
@@ -79,7 +83,7 @@ async function afterFix(): Promise<void> {
 }
 
 onMounted(load)
-watch([hours, kind, channel, onlyProblems, person, category, lookedUp], load)
+watch([hours, kind, channel, onlyProblems, onlyAi, person, category, lookedUp], load)
 </script>
 
 <template>
@@ -99,6 +103,7 @@ watch([hours, kind, channel, onlyProblems, person, category, lookedUp], load)
       v-model:person="person"
       v-model:category="category"
       v-model:only-problems="onlyProblems"
+      v-model:only-ai="onlyAi"
       v-model:looked-up="lookedUp"
       :kinds="kinds"
       :channels="channels"
@@ -122,6 +127,7 @@ watch([hours, kind, channel, onlyProblems, person, category, lookedUp], load)
       @fix="fixing = $event"
     >
       <template #above>
+        <AiShareCard :share="activity.ai_share" />
         <PeopleSummary :people="activity.people" :picked="person" @pick="person = $event" />
       </template>
       <template #title>

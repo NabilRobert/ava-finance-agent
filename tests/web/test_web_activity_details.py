@@ -76,3 +76,16 @@ async def test_a_request_made_on_the_web_is_tagged_web_and_its_channel_filters(
     telegram_only = (await admin.browser.get(history, params={"channel": "telegram"})).json()
     assert [request["channel"] for request in web_only["requests"]] == ["web"]
     assert telegram_only["requests"] == []
+
+
+async def test_the_web_passes_the_ai_filter_on_and_shows_the_share(admin: Web) -> None:
+    drafted = await admin.browser.post(
+        "/api/entries/drafts", json={"text": "kopi 10rb"}, headers=admin.change_headers()
+    )
+    assert drafted.status_code == 200, drafted.text
+    history = "/api/admin/activity/history"
+    everything = (await admin.browser.get(history)).json()["requests"]
+    only_ai = (await admin.browser.get(history, params={"only_ai": "true"})).json()["requests"]
+    share = (await admin.browser.get("/api/admin/activity", params={"hours": 1})).json()["ai_share"]
+    assert (len(everything), only_ai) == (1, [])  # a draft is not a question
+    assert (share["drafts"], share["drafts_with_ai"]) == (1, 0)  # "kopi" is on the lists

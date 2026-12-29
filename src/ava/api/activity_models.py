@@ -11,6 +11,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, JsonValue
 
+from ava.activity.ai_groups import AiGroup
 from ava.api.ledger_models import EntryResponse
 from ava.metadata.vocabulary import (
     ChatChannel,
@@ -123,6 +124,7 @@ class RequestActivityResponse(BaseModel):
     steps: list[StepResponse]
     grades: list[GradeResponse]
     details: RequestDetails | None  # None unless the request may show in full
+    ai_group: AiGroup | None  # whether the AI answered (D150); None for anything but a question
 
 
 class RequestCountResponse(BaseModel):
@@ -183,11 +185,26 @@ class ActivityHistoryResponse(BaseModel):
     next_cursor: RunCursor | None  # None: nothing older matches
 
 
+class AiGroupCountResponse(BaseModel):
+    group: AiGroup
+    count: int
+    in_share: bool  # small talk and unknown are shown but left out of the share (D150)
+
+
+class AiShareResponse(BaseModel):
+    """How many of the window's questions needed the AI, by group (activity/ai_share.py)."""
+
+    groups: list[AiGroupCountResponse]  # every group, zeros included
+    drafts: int
+    drafts_with_ai: int  # drafts whose category a model was asked for
+
+
 class ActivityResponse(BaseModel):
     """Proses Yosan: the window's summary, its people and its latest requests."""
 
     since: datetime
     monthly_budget_usd: float
     summary: ActivitySummaryResponse
+    ai_share: AiShareResponse  # the window, person and channel picked; not the other filters
     people: list[PersonActivityResponse]
     requests: list[RequestActivityResponse]

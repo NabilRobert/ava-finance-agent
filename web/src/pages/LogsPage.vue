@@ -41,6 +41,7 @@ const span = ref<DayRange>({ from: '', to: '' }) // '' leaves that end open
 const kind = ref('')
 const channel = ref<Channel | ''>('') // one channel, or '' for every channel
 const onlyProblems = ref(false)
+const onlyAi = ref(false) // only questions a model wrote or tried to write (D150)
 const person = ref('') // one person's user id, or '' for everyone
 const category = ref('')
 const lookedUp = ref('') // a request id looked up, or '' for the list
@@ -79,6 +80,7 @@ function filter(before?: RunCursor): HistoryFilter {
     kind: kind.value,
     channel: channel.value,
     onlyProblems: onlyProblems.value,
+    onlyAi: onlyAi.value,
     userId: person.value || undefined,
     requestId: lookedUp.value || undefined,
     category: category.value || undefined,
@@ -151,7 +153,7 @@ onMounted(() => {
     .then((list) => (everyone.value = list.people))
     .catch(() => undefined)
 })
-watch([span, kind, channel, onlyProblems, person, category, lookedUp], load)
+watch([span, kind, channel, onlyProblems, onlyAi, person, category, lookedUp], load)
 </script>
 
 <template>
@@ -172,6 +174,7 @@ watch([span, kind, channel, onlyProblems, person, category, lookedUp], load)
       v-model:person="person"
       v-model:category="category"
       v-model:only-problems="onlyProblems"
+      v-model:only-ai="onlyAi"
       v-model:looked-up="lookedUp"
       :kinds="kinds"
       :channels="channels"

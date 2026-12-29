@@ -131,5 +131,27 @@ export default {
       emptyProblems: 'Tidak ada yang bermasalah di hari-hari ini.',
       loadFailed: 'Log tidak bisa dimuat.',
     },
+    // How many questions needed the AI, and which (D150): AiShareCard, AiTag, the filter.
+    ai: {
+      title: 'Cara pertanyaan dijawab',
+      withoutAi: 'Pertanyaan tanpa AI',
+      usedNote: '{ai} dari {questions} pakai AI',
+      entriesWithoutAi: 'Catatan tanpa AI',
+      entriesNote: '{withAi} dari {drafts} butuh AI untuk kategorinya',
+      note: 'Jawaban dari cache dihitung tanpa AI. Penilai AI tidak dihitung: biayanya sudah masuk Biaya hari ini. Obrolan ringan dan pertanyaan dari sebelum rutenya disimpan tidak masuk hitungan.',
+      notCounted: 'tidak dihitung',
+      onlyAi: 'Hanya yang pakai AI',
+      tagAi: 'AI',
+      tagWithout: 'Tanpa AI · {group}',
+      groups: {
+        ai: 'AI',
+        plain: 'Pertanyaan uang biasa',
+        fixed: 'Jawaban tetap',
+        small_talk: 'Obrolan ringan',
+        refused: 'Ditolak',
+        cache: 'Dari cache',
+        unknown: 'Tidak diketahui',
+      },
+    },
   },
 }

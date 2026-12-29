@@ -1,5 +1,6 @@
 // What Ava did, for the admin's dashboard (D33): requests, their steps and their grades,
 // as /api/admin/activity returns them. Metadata only: no question, answer or entry.
+import type { AiGroup, AiShare } from './aiShare'
 import { getJson, patchJson } from './api'
 import { addDays } from './dateRange'
 import type { Entry, EntryChanges } from './types'
@@ -46,6 +47,7 @@ export interface ActivityRequest {
   grades: ActivityGrade[]
   details?: ActivityDetails | null // only for requests that may show in full (agreement v3)
   person?: ActivityPerson | null // their name and id, only where it may show
+  ai_group: AiGroup | null // whether the AI answered (D150); null for anything but a question
 }
 
 // A person on Proses Yosan who may show in full (agreement v3 on); their Telegram name and
@@ -118,6 +120,7 @@ export interface Activity {
   since: string
   monthly_budget_usd: number
   summary: ActivitySummary
+  ai_share: AiShare // the window, person and channel picked (D150)
   requests: ActivityRequest[]
   people: PersonCount[]
   traces_url: string | null
@@ -128,6 +131,7 @@ export interface RunFilter {
   kind: string // '' for every kind
   channel: Channel | '' // '' for every channel
   onlyProblems: boolean
+  onlyAi: boolean // questions a model wrote or tried to write (D150)
   userId?: string // one person's requests
   requestId?: string // one request by its id, whatever its age
   category?: string // one category, among requests that may show in full
@@ -171,6 +175,7 @@ function runParams(filter: RunFilter): Record<string, string> {
     kind: filter.kind,
     channel: filter.channel,
     only_problems: filter.onlyProblems ? 'true' : '',
+    only_ai: filter.onlyAi ? 'true' : '',
     user_id: filter.userId ?? '',
     request_id: filter.requestId ?? '',
     category: filter.category ?? '',

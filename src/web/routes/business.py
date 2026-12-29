@@ -113,6 +113,7 @@ class RunFilter(BaseModel):
 
     kind: str | None = None
     only_problems: bool = False
+    only_ai: bool = False  # questions a model wrote or tried to write (D150)
     user_id: uuid.UUID | None = None  # one person's requests
     request_id: uuid.UUID | None = None  # one request by its id, for chasing a bug
     category: str | None = Field(default=None, max_length=40)

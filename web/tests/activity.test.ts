@@ -27,6 +27,7 @@ const ACTIVITY: Activity = {
     grades: [{ grader: 'numbers_from_tools', graded: 4, passed: 3, average_score: null }],
     feedback: { up: 2 },
   },
+  ai_share: { groups: [], drafts: 0, drafts_with_ai: 0 },
   people: [],
   requests: [
     {
@@ -40,6 +41,7 @@ const ACTIVITY: Activity = {
       trace_id: 'a'.repeat(32),
       who: '3f2a6c',
       for_business: false,
+      ai_group: null,
       channel: 'telegram',
       steps: [
         {
@@ -72,6 +74,7 @@ describe('the activity dashboard', () => {
       kind: '',
       channel: '',
       only_problems: '',
+      only_ai: '',
       user_id: '',
       request_id: '',
       category: '',
@@ -116,6 +119,7 @@ describe('the activity dashboard', () => {
       kind: '',
       channel: '',
       only_problems: 'true',
+      only_ai: '',
       user_id: '',
       request_id: '',
       category: '',
@@ -164,6 +168,7 @@ describe('how the dashboard writes numbers', () => {
       kind: '',
       channel: '',
       only_problems: '',
+      only_ai: '',
       user_id: sari.user_id,
       request_id: '',
       category: 'Hiburan',

@@ -19,6 +19,7 @@ function request(fields: Partial<ActivityRequest>): ActivityRequest {
     trace_id: null,
     who: '3f2a6c',
     for_business: false,
+    ai_group: null,
     channel: 'telegram',
     steps: [],
     grades: [],
