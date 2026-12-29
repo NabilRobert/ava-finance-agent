@@ -155,7 +155,18 @@ async def test_a_recipe_sees_only_its_owner_s_entries(databases: Databases) -> N
     assert stranger != user_id
 
 
-async def test_a_name_with_a_percent_sign_matches_only_itself(databases: Databases) -> None:
+async def test_a_name_matches_at_the_start_of_a_word_not_inside_one(
+    databases: Databases,
+) -> None:
+    user_id = await _person_with_entries(databases)
+    inside: Recipe = (Entries(None), Only("name", ("ngan",)), Top(5, "newest"))  # Kenangan
+    start: Recipe = (Entries(None), Only("name", ("kant",)), Top(5, "newest"))  # kantor
+
+    assert _names(await _run(databases, user_id, inside)) == []
+    assert _names(await _run(databases, user_id, start)) == ["Grab ke kantor"]
+
+
+async def test_a_name_with_a_percent_sign_matches_no_other_name(databases: Databases) -> None:
     user_id = await _person_with_entries(databases)
     recipe: Recipe = (Entries(None), Only("name", ("%",)), Total())
 

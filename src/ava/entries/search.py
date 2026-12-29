@@ -51,7 +51,8 @@ class EntryQuery:
     date_from: date | None = None
     date_to: date | None = None
     name_contains: str | None = None
-    # Any of these in the name ("grab", "gojek"): a recipe's names (ask/recipes, D155).
+    # Any of these at the start of a word of the name, in any case ("grab" finds "GrabFood"
+    # and "Naik grab", not "Kegrabak"): a recipe's names (ask/recipes, D155).
     names: tuple[str, ...] = ()
     # One category's entries, built-in or the owner's own (D60), named in any case: "makan".
     category: str | None = None
@@ -137,10 +138,18 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
     return conditions
 
 
+def _word_start_pattern(word: str) -> str:
+    r"""A Postgres pattern for `word` at the start of a word: "\mkopi". Every mark in the
+    word is escaped, so "c++" or "50%" match as written, never as pattern signs."""
+    escaped = "".join(c if c.isalnum() or c == " " else f"\\{c}" for c in word)
+    return f"\\m{escaped}"
+
+
 def _any_name(names: Iterable[str]) -> ColumnElement[bool]:
-    """A name holding any of the words, in any case; "%" or "_" in one is that character."""
+    """A name with any of the words at the start of one of its words, in any case."""
     name = ledger_entries.c.transaction_name
-    return or_(*(name.icontains(word, autoescape=True) for word in names if word))
+    patterns = (_word_start_pattern(word) for word in names if word)
+    return or_(*(name.regexp_match(pattern, flags="i") for pattern in patterns))
 
 
 def _order_of(query: EntryQuery) -> list[ColumnElement[object]]:
