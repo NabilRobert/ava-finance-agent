@@ -1,9 +1,11 @@
-"""Migration 0089 goes down and up again: a question kept with D155's `recipe_question`
-route goes back to `agent`, which the older CHECK takes; up again, it can be kept once more."""
+"""Migrations 0089 and 0090 go down and up again: a question kept with D155's
+`recipe_question` or `recipe_second_look` route goes back to `agent`, which the older CHECK
+takes; up again, it can be kept once more."""
 
 import asyncio
 import uuid
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
@@ -31,23 +33,27 @@ async def _run(database: str, statement: str, route: str = "") -> object:
         await engine.dispose()
 
 
-def test_0089_goes_down_with_the_recipe_route_as_agent_and_up_again(
-    template_database: str,
+@pytest.mark.parametrize(
+    ("revision", "below", "route"),
+    [("0089", "0088", "recipe_question"), ("0090", "0089", "recipe_second_look")],
+)
+def test_a_recipe_route_goes_down_as_agent_and_up_again(
+    template_database: str, revision: str, below: str, route: str
 ) -> None:
-    name = f"ava_0089_{uuid.uuid4().hex[:8]}"
+    name = f"ava_{revision}_{uuid.uuid4().hex[:8]}"
     create = f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner'
     asyncio.run(run_as_admin(create))
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     try:
         asyncio.run(_run(name, ADD_REQUEST))
-        asyncio.run(_run(name, ADD_ROUTE, "recipe_question"))
-        command.downgrade(config, "0088")
-        below = asyncio.run(_run(name, ROUTE_OF))
-        command.upgrade(config, "0089")
-        asyncio.run(_run(name, KEEP_AGAIN, "recipe_question"))
+        asyncio.run(_run(name, ADD_ROUTE, route))
+        command.downgrade(config, below)
+        kept_below = asyncio.run(_run(name, ROUTE_OF))
+        command.upgrade(config, revision)
+        asyncio.run(_run(name, KEEP_AGAIN, route))
         again = asyncio.run(_run(name, ROUTE_OF))
     finally:
         asyncio.run(run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-    assert below == "agent"
-    assert again == "recipe_question"
+    assert kept_below == "agent"
+    assert again == route

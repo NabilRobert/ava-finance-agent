@@ -19,7 +19,7 @@ Not sure at any step: None, and the question goes on to the AI, as today.
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -175,10 +175,19 @@ def _note(deps: AskDeps, found: EntrySearch) -> None:
     note_found(deps, found)
 
 
+@dataclass(frozen=True)
+class ByRecipe:
+    """The answer with its entries table filled in, and whether the second look found it
+    (routes.py keeps the two apart: route recipe_second_look)."""
+
+    text: str
+    is_second_look: bool
+
+
 async def answer_by_recipe(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
-) -> str | None:
-    """The answer with its entries table filled in; None when code isn't sure."""
+) -> ByRecipe | None:
+    """The answer, and which look found it; None when code isn't sure."""
     if not deps.recipes_on or deps.today is None or deps.language not in CODE_LANGUAGES:
         return None
     async with deps.engine.connect() as connection:
@@ -198,7 +207,7 @@ async def answer_by_recipe(
     written = write_recipe_answer(chosen, deps.language)
     if look is not None and look.corrected:
         written = f"{written}\n\n{_read_as_line(look, deps.language)}"
-    return fill_table(written, chosen.counted.found.rows, deps.today)
+    return ByRecipe(fill_table(written, chosen.counted.found.rows, deps.today), look is not None)
 
 
 async def _chosen_by_looking(

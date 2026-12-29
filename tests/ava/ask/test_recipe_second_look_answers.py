@@ -4,7 +4,7 @@ meaning, goes to the AI. The person has two coffees today, one last month, and p
 month only (recipe_people.py)."""
 
 from ...conftest import Databases
-from ...support.recipe_people import ask, person
+from ...support.recipe_people import ask, person, route_of
 
 
 async def test_a_slipped_name_is_read_and_the_answer_says_how(databases: Databases) -> None:
@@ -16,6 +16,16 @@ async def test_a_slipped_name_is_read_and_the_answer_says_how(databases: Databas
     assert 'pengeluaran untuk "kopi": Rp55.000, dari 2 catatan.' in answered.text
     assert answered.text.endswith("Dibaca: kopi (kamu tulis: kpoi).")
     assert answered.final["is_grounded"] is True
+
+
+async def test_an_answer_after_the_second_look_keeps_its_own_route(databases: Databases) -> None:
+    user_id, _ = await person(databases)
+
+    first = await ask(databases, user_id, "berapa kopi bulan ini")
+    second = await ask(databases, user_id, "berapa kpoi bulan ini")
+
+    assert await route_of(databases, first) == "recipe_question"
+    assert await route_of(databases, second) == "recipe_second_look"
 
 
 async def test_small_talk_around_a_question_is_left_out(databases: Databases) -> None:
