@@ -156,8 +156,10 @@ how each question ended: `recipe_question` (first look), `recipe_second_look`, o
 bulan ini vs bulan lalu" is the same total for two periods: two period words or months of
 the same unit, apart, with a comparing word (`words/*/compare.txt`: "vs", "dibanding",
 "than") or "sama"/"and" between them. A running month is compared with the same days of
-the other (to the 15th of December against 1 to 15 November), and the answer says "hari
-yang sama"; weeks, days and years are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
+the other (to the 15th of December against 1 to 15 November), and so are a running week
+(Monday and Tuesday against last Monday and Tuesday) and year (to 1 March against the same
+dates last year; 29 February is the 28th in a year without it); the answer says "hari yang
+sama". Days are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
 per currency. A currency only one period holds gets no difference: nothing noted is not
 Rp0, so `recipes/compared.py: write_comparison` says there is nothing to compare it with
 yet, and with nothing in either period says only that, never "sama". The difference is

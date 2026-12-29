@@ -17,7 +17,12 @@ from ava.ask.recipes.compared import changes
 from ava.ask.recipes.reading import RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
 
-DAYS: Final = (date(2026, 12, 15), date(2026, 12, 31), date(2026, 3, 30))
+# Mid-month, a month's and a year's end, a short month after, a leap day and the day after it,
+# and New Year's Day, whose week began last year.
+DAYS: Final = (
+    date(2026, 12, 15), date(2026, 12, 31), date(2026, 3, 30), date(2028, 2, 29),
+    date(2028, 3, 1), date(2027, 1, 1),
+)  # fmt: skip
 SHOWN_FAILURES: Final = 20
 NAMES: Final = ("kopi", "grab", "netflix", "bensin")
 ID_WAYS: Final = (
@@ -110,23 +115,40 @@ TURNED: Final = (
 )  # fmt: skip
 
 
-def _same_days(first: Period, second: Period, today: date, is_month: bool) -> tuple[Period, Period]:
-    """The rule written again from the brief: for months, the earlier period cut to a running
-    one's days; weeks and days whole."""
-    if not is_month:
+def _same_point(other: Period, running: Period, unit: str) -> Period:
+    """Written again from the brief: a year to the same date (a missing 29 February is the
+    28th), a month or week to as many days from its first as the running one has run."""
+    if unit == "year":
+        try:
+            last = running.last.replace(year=other.first.year)
+        except ValueError:  # 29 February in a year without it
+            last = date(other.first.year, 2, 28)
+    else:
+        last = other.first + timedelta(days=(running.last - running.first).days)
+    return Period(other.first, min(last, other.last))
+
+
+def _same_days(first: Period, second: Period, today: date, unit: str) -> tuple[Period, Period]:
+    """The other period cut to a running one's days; days whole."""
+    if unit == "day":
         return first, second
     if first.last == today:
-        days = (first.last - first.first).days
-        return first, Period(second.first, min(second.first + timedelta(days=days), second.last))
+        return first, _same_point(second, first, unit)
     if second.last == today:
-        days = (second.last - second.first).days
-        return Period(first.first, min(first.first + timedelta(days=days), first.last)), second
+        return _same_point(first, second, unit), second
     return first, second
+
+
+def _unit_of(word: PeriodWord) -> str:
+    for unit in ("year", "month", "week"):
+        if word.endswith(unit):
+            return unit
+    return "day"
 
 
 def _periods(first: PeriodWord, second: PeriodWord, today: date) -> tuple[Period, Period]:
     both = period_of_word(first, today), period_of_word(second, today)
-    return _same_days(*both, today, is_month=first.endswith("month"))
+    return _same_days(*both, today, _unit_of(first))
 
 
 type Case = tuple[str, tuple[str, ...], Period, Period]
@@ -196,6 +218,40 @@ def test_one_period_that_implies_no_other_is_no_comparison(question: str) -> Non
     # "boros bulan lalu" asks about one month; read as a name it is only a name's total.
     # Only a period before this one implies the other ("naik dari bulan lalu").
     assert read_comparison(question, RecipeAsked(date(2026, 12, 15))) == ()
+
+
+WEEK: Final = "kopi minggu ini vs minggu lalu"
+YEAR: Final = "kopi tahun ini vs tahun lalu"
+
+
+@pytest.mark.parametrize(
+    ("question", "today", "compared_with"),
+    [
+        # Monday and Tuesday against last Monday and Tuesday, not all of last week.
+        (WEEK, date(2026, 12, 29), (date(2026, 12, 21), date(2026, 12, 22))),
+        ("kopi minggu ini naik ga", date(2026, 12, 29), (date(2026, 12, 21), date(2026, 12, 22))),
+        # A week across New Year: Monday 28 December to Friday 1 January.
+        (WEEK, date(2027, 1, 1), (date(2026, 12, 21), date(2026, 12, 25))),
+        # A year to the same date, not the same count of days: 29 February is in 2028 only.
+        (YEAR, date(2028, 3, 1), (date(2027, 1, 1), date(2027, 3, 1))),
+        ("kopi tahun ini naik ga", date(2028, 2, 29), (date(2027, 1, 1), date(2027, 2, 28))),
+        ("coffee this year vs last year", date(2027, 1, 5), (date(2026, 1, 1), date(2026, 1, 5))),
+    ],
+)  # fmt: skip
+def test_a_running_week_or_year_is_compared_with_the_same_days(
+    question: str, today: date, compared_with: tuple[date, date]
+) -> None:
+    reading = read_comparison(question, RecipeAsked(today))[0]
+
+    assert reading.compared_with == Period(*compared_with)
+    assert reading.is_same_days is True
+
+
+def test_a_year_on_its_last_day_is_compared_whole_and_not_said_to_be_cut() -> None:
+    reading = read_comparison("kopi tahun ini vs tahun lalu", RecipeAsked(date(2026, 12, 31)))[0]
+
+    assert reading.compared_with == Period(date(2025, 1, 1), date(2025, 12, 31))
+    assert reading.is_same_days is False
 
 
 def test_a_cut_period_is_said_to_be_the_same_days() -> None:

@@ -3,9 +3,12 @@ difference in words, no model, and the answer tied to what the search found. Ent
 the first day of each month, so the same-days cut never leaves one out."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, tzinfo
+from typing import Self
 
 import pytest
+
+from ava.request import owners
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
@@ -171,3 +174,30 @@ async def test_up_inside_a_name_is_no_rise_and_goes_to_the_ai(databases: Databas
     answered = await ask(databases, user_id, "make up bulan ini")
 
     assert answered.model_calls != []  # never the name "make" compared with last month
+
+
+class _OnTuesday29December(datetime):
+    """The person's clock on the second day of a week: 28 December 2026 was a Monday."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> Self:
+        return cls(2026, 12, 29, 12, tzinfo=tz)
+
+
+async def test_a_running_week_is_compared_with_the_same_days_of_last_week(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(owners, "datetime", _OnTuesday29December)
+    user_id = await add_person(databases.app)
+    await note(
+        databases, user_id,
+        (date(2026, 12, 28), "Kopi susu", 20_000, "Makan"),
+        (date(2026, 12, 21), "Kopi susu", 30_000, "Makan"),
+        (date(2026, 12, 25), "Kopi susu", 100_000, "Makan"),  # a Friday: not yet this week
+    )  # fmt: skip
+
+    answered = await ask(databases, user_id, "kopi minggu ini vs minggu lalu")
+
+    assert answered.model_calls == []
+    assert ": Rp10.000 lebih sedikit." in answered.text  # not Rp110.000 against all the week
+    assert "hari yang sama" in answered.text

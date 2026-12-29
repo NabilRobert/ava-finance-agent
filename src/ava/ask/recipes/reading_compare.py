@@ -10,16 +10,18 @@ nothing named to compare with ("kopi bulan ini naik ga", "did coffee go up this 
 the other is the one before. Fillers alone between the periods join them in a question that
 compares ("banyakan minggu ini apa minggu lalu"). A comparing word ("vs", "dibanding",
 "than", "naik") is a changer to every other reader; here it is read only in that place,
-after recipes/compare_pieces.py has read the tails and links around it. A running month is
-compared with the same days of the other: this month to the 15th against 1 to 15
-November, and the answer says so ("hari yang sama"). Weeks, days and years are compared
-whole.
+after recipes/compare_pieces.py has read the tails and links around it. A running month,
+week or year is compared with the same days of the other, and the answer says so ("hari
+yang sama"): this month to the 15th against 1 to 15 November, Monday and Tuesday against
+last Monday and Tuesday, 1 January to 1 March against the same dates last year. Days are
+compared whole: an entry holds a date, not a time.
 
 What else is asked (the biggest, how many times, a list), a subject left unsaid ("bulan
 ini vs bulan lalu"), any other changer, or periods that overlap: no reading, so the AI
 answers.
 """
 
+from calendar import monthrange
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, timedelta
@@ -156,20 +158,36 @@ def _cut_to(period: Period, days: int) -> Period:
     return Period(period.first, min(period.first + timedelta(days=days - 1), period.last))
 
 
+def _cut_to_date(period: Period, running_last: date) -> Period:
+    """A year up to a running one's month and day: 29 February is the 28th in a year
+    without it, so 1 March is never 2 March by a count of days."""
+    year = period.first.year
+    day = min(running_last.day, monthrange(year, running_last.month)[1])
+    return Period(period.first, min(date(year, running_last.month, day), period.last))
+
+
+def _cut_like(period: Period, running: Period, unit: Unit) -> Period:
+    """The other period cut to the running one's days: a year's by date, a month's by its day
+    numbers and a week's by its weekdays, which are a count of days from their first."""
+    if unit == "year":
+        return _cut_to_date(period, running.last)
+    return _cut_to(period, (running.last - running.first).days + 1)
+
+
 def same_days(
     first: Period, second: Period, today: date, unit: Unit
 ) -> tuple[Period, Period, bool] | None:
-    """Both periods, for months the earlier cut to a running one's days; None if they
-    overlap. Weeks, days and years are compared whole: the brief asks the cut for months."""
+    """Both periods, the other cut to a running one's days, and whether it was; None if they
+    overlap. Days are compared whole, as the module docstring says."""
     if not (first.last < second.first or second.last < first.first):
         return None
-    if unit != "month":
+    if unit == "day":
         return first, second, False
     if first.last == today:
-        cut = _cut_to(second, (first.last - first.first).days + 1)
+        cut = _cut_like(second, first, unit)
         return first, cut, cut != second
     if second.last == today:
-        cut = _cut_to(first, (second.last - second.first).days + 1)
+        cut = _cut_like(first, second, unit)
         return cut, second, cut != first
     return first, second, False
 
