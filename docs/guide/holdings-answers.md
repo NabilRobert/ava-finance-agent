@@ -120,6 +120,16 @@ over every date (`recipes/answer.py`, words in `words/*/all.txt`). If nothing ma
 month but something earlier does, it says so ("Sebelumnya ada 1 catatan, yang terakhir
 …") rather than give 0.
 
+**Follow-ups** (`recipes/follow_ups.py`). After an answer, a question code can't read alone
+may change one part of the last one: the period ("kalo bulan lalu?"), the name or category
+("kalo bensin?"), the side, what is asked ("yg paling besar?", "terakhir kapan?") or how
+many ("kalo 5?"). Nothing is stored. `recipes/answer.py: _readings` reads the remembered
+previous question again, as code read it then (with the turns before it), so a chain of
+follow-ups works and a question code didn't read leaves its follow-up to the AI. Every word
+of the follow-up must change a part, after an opener (`words/*/follow_up_openers.txt`). A
+bare name ("bensin?") needs an opener, and a new side after a name ("kalo pemasukan?" after
+coffee) is unclear, so both go to the AI.
+
 **The last seven days** ("seminggu terakhir", "7 hari terakhir", "in the last week", "the past
 week") aren't read: no period says that yet, so the AI answers. "Minggu lalu" and "last
 week" are the calendar week, Monday to Sunday.
@@ -152,6 +162,7 @@ read.
 - **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
   with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
   `ava/ask/rolling_periods.py`, which both readers send to the AI.
+- **Teach a follow-up opener** ("kalau", "and what about"): `words/*/follow_up_openers.txt`.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part
   of the query in `run.py` and its words in `counted.py`.

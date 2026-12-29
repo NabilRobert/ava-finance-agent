@@ -1,8 +1,10 @@
 """Answers an entries question by recipe (D155), when AVA_QUESTION_RECIPES_ON is set and
 code is sure. ask/routes.py: answer_by_code calls it after D125's plain answer.
 
-1. The question is read (reading.py) and each reading checked (checks.py). A reply of
-   "semua" asks the last question again, over every date, if its period was assumed.
+1. The question is read (reading.py) and each reading checked (checks.py). After an earlier
+   turn, a question code can't read alone may be a follow-up (follow_ups.py): the last
+   question's recipe, rebuilt from the remembered question, with one part changed. A reply
+   of "semua" asks the last question again, over every date, if its period was assumed.
 2. Each reading runs (run.py) on a connection scoped to the owner: own rows only, the
    business's in its chat, each currency apart. A reading whose names the owner's entries
    never hold, over every date, is dropped: an unknown word is no name of theirs.
@@ -24,6 +26,7 @@ from ava.ask.chat_memory import RememberedTurn
 from ava.ask.plain_tokens import normalized
 from ava.ask.recipes.blocks import RecipeRefused
 from ava.ask.recipes.checks import checked
+from ava.ask.recipes.follow_ups import follow_up_readings
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
@@ -50,12 +53,20 @@ async def _asked(connection: AsyncConnection, deps: AskDeps, has_earlier: bool) 
 def _readings(
     question: str, asked: RecipeAsked, earlier: Sequence[RememberedTurn]
 ) -> tuple[Reading, ...]:
-    """The question's checked readings; for "semua", the last question's over every date."""
-    if not (earlier and normalized(question).strip(REPLY_MARKS) in EVERY_DATE_REPLIES):
-        return checked(read_recipes(question, asked))
-    first_asked = replace(asked, has_earlier_turns=False)
-    last = checked(read_recipes(earlier[-1].question, first_asked))
-    return tuple(reading.over_every_date() for reading in last if reading.is_period_assumed)
+    """The question's checked readings. After an earlier turn, a question code can't read
+    alone may be a follow-up: the last question's readings, rebuilt as code read them then
+    (with the turns before it), with one part changed. "semua" is the last one over every
+    date."""
+    own = checked(read_recipes(question, asked))
+    if own or not earlier:
+        return own
+    before = earlier[:-1]
+    previous = _readings(
+        earlier[-1].question, replace(asked, has_earlier_turns=bool(before)), before
+    )
+    if normalized(question).strip(REPLY_MARKS) in EVERY_DATE_REPLIES:
+        return tuple(reading.over_every_date() for reading in previous if reading.is_period_assumed)
+    return follow_up_readings(question, asked, previous)
 
 
 async def _chosen_for(connection: AsyncConnection, owner: Owner, reading: Reading) -> Chosen | None:

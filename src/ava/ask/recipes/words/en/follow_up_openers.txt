@@ -1,0 +1,10 @@
+# Words a follow-up may start with: "and last month?". Read only after an answer code wrote
+# (recipes/follow_ups.py).
+and what about
+and how about
+what about
+how about
+and for
+and in
+and
+then

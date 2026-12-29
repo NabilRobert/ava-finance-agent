@@ -56,3 +56,7 @@ budget
 limit
 percent
 share
+
+# A place in a ranking ("the second biggest"): no block picks one.
+second
+third

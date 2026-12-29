@@ -106,3 +106,7 @@ kira-kira
 kira2
 perkiraan
 prediksi
+
+# Urutan dalam peringkat ("terbesar kedua"): tidak ada blok yang memilihnya.
+kedua
+ketiga

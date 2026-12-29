@@ -17,3 +17,16 @@ bang
 bro
 sis
 ka
+
+# A follow-up's "yang" (recipes/follow_ups.py: "yg paling mahal apa").
+yg
+
+# Ucapan terima kasih dan "oke": bukan nama (recipes/follow_ups.py: "kalo oke").
+oke
+ok
+okey
+makasih
+mksh
+terima kasih
+sip
+mantap

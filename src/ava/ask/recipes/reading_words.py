@@ -93,6 +93,13 @@ def _name_groups() -> dict[str, tuple[str, ...]]:
     return groups
 
 
+def _follow_up_openers() -> tuple[str, ...]:
+    openers = {
+        line for language in LANGUAGES for line in _lines((language, "follow_up_openers.txt"))
+    }
+    return tuple(sorted(openers, key=len, reverse=True))  # "and what about" before "and"
+
+
 def _every_date_replies() -> frozenset[str]:
     return frozenset(line for language in LANGUAGES for line in _lines((language, "all.txt")))
 
@@ -101,6 +108,8 @@ RECIPE_LEXICON: Final = _lexicon()
 NAME_GROUPS: Final = _name_groups()
 # The replies to an answer's offer of every date ("semua"), read whole, marks left out.
 EVERY_DATE_REPLIES: Final = _every_date_replies()
+# What a follow-up may start with (recipes/follow_ups.py), the longest first.
+FOLLOW_UP_OPENERS: Final = _follow_up_openers()
 
 
 def recipe_lexicon(own_categories: Iterable[str]) -> Lexicon:

@@ -102,7 +102,7 @@ class RecipeAsked:
 
 
 @dataclass(frozen=True)
-class _Parts:
+class Parts:
     roles: Counter[Role]
     measures: frozenset[str]
     categories: tuple[str, ...]
@@ -113,8 +113,8 @@ class _Parts:
     is_spending_or_belanja: bool  # "belanja": the category, or any spending
 
 
-def _parts_of(pieces: Sequence[Token], names: Names) -> _Parts:
-    return _Parts(
+def parts_of(pieces: Sequence[Token], names: Names) -> Parts:
+    return Parts(
         roles=Counter(piece.role for piece in pieces),
         measures=frozenset(str(p.value) for p in pieces if p.role in MEASURE_ROLES),
         categories=tuple(dict.fromkeys(str(p.value) for p in pieces if p.role == "category")),
@@ -126,7 +126,7 @@ def _parts_of(pieces: Sequence[Token], names: Names) -> _Parts:
     )
 
 
-def _is_readable(parts: _Parts, pieces: Sequence[Token], asked: RecipeAsked) -> bool:
+def is_readable(parts: Parts, pieces: Sequence[Token], asked: RecipeAsked) -> bool:
     """No word that changes the meaning or names another topic, nothing ambiguous but
     "belanja", the business named only in its own chat, a two-meaning word only beside an
     asking word, money only beside what it measures."""
@@ -142,7 +142,7 @@ def _is_readable(parts: _Parts, pieces: Sequence[Token], asked: RecipeAsked) -> 
     return has_subject or not parts.roles["money"]
 
 
-def _asking(parts: _Parts) -> Asking | None:
+def _asking(parts: Parts) -> Asking | None:
     """What the question asks; None for two things at once, or a date asked of anything
     but the last time ("kapan beli kopi")."""
     asked: list[Asking] = [a for role, a in ASKING_BY_ROLE.items() if parts.roles[role]]
@@ -158,7 +158,7 @@ def _asking(parts: _Parts) -> Asking | None:
     return "total" if asks_at_all or parts.periods else None
 
 
-def _side(parts: _Parts, asked: RecipeAsked) -> EntryDirection | None:
+def _side(parts: Parts, asked: RecipeAsked) -> EntryDirection | None:
     """Spending unless income is named, or the category is income's; None for both sides,
     a measure no recipe does ("sisa", "per kategori"), or a side the category isn't on."""
     others = parts.measures - set(SIDE_BY_MEASURE) - {"biggest"}
@@ -174,7 +174,7 @@ def _side(parts: _Parts, asked: RecipeAsked) -> EntryDirection | None:
     return EntryDirection.SPENDING
 
 
-def _kind(asking: Asking, parts: _Parts) -> QuestionKind:
+def kind_of(asking: Asking, parts: Parts) -> QuestionKind:
     match asking:
         case "last":
             return "last_time"
@@ -186,7 +186,7 @@ def _kind(asking: Asking, parts: _Parts) -> QuestionKind:
             return "category_total" if parts.categories else "spending_total"
 
 
-def _period(parts: _Parts, asking: Asking, asked: RecipeAsked) -> tuple[Period | None, bool] | None:
+def _period(parts: Parts, asking: Asking, asked: RecipeAsked) -> tuple[Period | None, bool] | None:
     """The period and whether it was assumed; None when it can't be read, or when none is
     named after earlier turns, which may have named one."""
     every_date = bool(parts.roles["every_date"])
@@ -199,11 +199,11 @@ def _period(parts: _Parts, asking: Asking, asked: RecipeAsked) -> tuple[Period |
         return None, False  # the last time may be months ago
     if asked.has_earlier_turns:
         return None
-    assumed = period_when_none_named(_kind(asking, parts), asked.today)
+    assumed = period_when_none_named(kind_of(asking, parts), asked.today)
     return assumed, assumed is not None
 
 
-def _count(parts: _Parts, asking: Asking) -> int | None:
+def count_of(parts: Parts, asking: Asking) -> int | None:
     """How many: only for the biggest and a list, at most the entries table's 10."""
     if len(parts.counts) > 1 or (parts.counts and asking not in ("biggest", "list")):
         return None
@@ -215,10 +215,10 @@ def _count(parts: _Parts, asking: Asking) -> int | None:
     return count if 1 <= count <= MAX_COUNT else None
 
 
-def _reading(parts: _Parts, asking: Asking, asked: RecipeAsked) -> Reading | None:
+def _reading(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | None:
     side = _side(parts, asked)
     period = _period(parts, asking, asked)
-    count = _count(parts, asking)
+    count = count_of(parts, asking)
     if side is None or period is None or count is None or len(parts.categories) > 1:
         return None
     category = parts.categories[0] if parts.categories else None
@@ -229,7 +229,7 @@ def _reading(parts: _Parts, asking: Asking, asked: RecipeAsked) -> Reading | Non
     return Reading(asking, side, when, is_assumed, parts.names.names, category, count)
 
 
-def _alternatives(reading: Reading, parts: _Parts) -> tuple[Reading, ...]:
+def _alternatives(reading: Reading, parts: Parts) -> tuple[Reading, ...]:
     """The reading, and the others a word with two meanings allows."""
     readings = [reading]
     if parts.is_spending_or_belanja and reading.category is None:
@@ -254,7 +254,7 @@ def read_recipes(question: str, asked: RecipeAsked) -> Read:
     names = names_of(pieces)
     if names is None:
         return Read(pieces, ())
-    parts = _parts_of(pieces, names)
-    asking = _asking(parts) if _is_readable(parts, pieces, asked) else None
+    parts = parts_of(pieces, names)
+    asking = _asking(parts) if is_readable(parts, pieces, asked) else None
     reading = None if asking is None else _reading(parts, asking, asked)
     return Read(pieces, () if reading is None else _alternatives(reading, parts))
