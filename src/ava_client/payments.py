@@ -17,6 +17,10 @@ type PaymentStandingName = Literal["active", "upcoming", "ended"]
 type PlanNameText = Literal["gratis", "pribadi"]
 
 
+# How a plan message was answered (ava/plans/plan_question_counts.py: CountedOutcome).
+type CountedOutcomeName = Literal["answered", "picked", "to_model"]
+
+
 class PlanRequestJson(TypedDict):
     """One sign-up for a paid plan."""
 
@@ -181,6 +185,16 @@ class PlanPayments:
         """None while plans are off for this person."""
         response = await self._client.call("GET", "/v1/plan", params={"user_id": user_id})
         return response.json() if response.is_success else None
+
+    async def count_answer(self, topic: str, outcome: CountedOutcomeName) -> bool:
+        """One more for how a plan message was answered (D147); no person, no text. False
+        when Ava didn't count it: a count is never worth failing a reply over."""
+        body: dict[str, object] = {"topic": topic, "outcome": outcome}
+        try:
+            response = await self._client.call("POST", "/v1/plan-questions/counted", body=body)
+        except httpx.HTTPError:
+            return False
+        return response.is_success
 
     async def mine(self, user_id: str) -> MyPlanRequestJson | None:
         """None while plans are off for this person."""
