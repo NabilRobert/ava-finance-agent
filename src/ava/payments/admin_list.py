@@ -7,13 +7,14 @@ hidden name would give it away. Someone who asked to be deleted is in no list.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Final
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.content.contact_tables import contact_numbers
 from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
@@ -46,6 +47,7 @@ class PaymentItem:
 
     request: PlanRequest
     payer: ShownName
+    contact_number: str | None = field(repr=False)  # None: none given (D153)
     channel: PaymentChannel
     standing: PaymentStanding | None  # None unless the request's state is active
     plan_now: PlanName | None  # None while plans are off
@@ -69,11 +71,13 @@ async def list_payments(
         await connection.execute(
             requests_with_days()
             .join(users, users.c.user_id == payment_requests.c.user_id)
+            .outerjoin(contact_numbers, contact_numbers.c.user_id == users.c.user_id)
             .add_columns(
                 users.c.yosan_username,
                 users.c.display_name,
                 users.c.username,
                 users.c.time_zone,
+                contact_numbers.c.number.label("contact_number"),
                 last_paid_day(payment_requests.c.user_id).label("paid_until"),
                 CHANNEL.label("channel"),
                 standing_on(admins_day(now)).label("standing"),
@@ -105,6 +109,7 @@ async def list_payments(
             PaymentItem(
                 request=request,
                 payer=payer,
+                contact_number=row.contact_number,
                 channel=row.channel,
                 standing=row.standing,
                 plan_now=None if plan is None else plan.plan,

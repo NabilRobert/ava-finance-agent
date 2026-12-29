@@ -23,6 +23,7 @@ import ava.content.blocked_tables
 import ava.content.cache_tables
 import ava.content.category_tables
 import ava.content.chat_tables
+import ava.content.contact_tables
 import ava.content.fix_tables
 import ava.content.notice_run_tables
 import ava.content.payment_tables

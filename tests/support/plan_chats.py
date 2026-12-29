@@ -14,7 +14,15 @@ from ava.payments.decisions import approve, mark_returned, reject, undo
 from ava.payments.requests import PlanRequest, cancel, newest_request
 
 from ..conftest import Databases
-from .payments import STARTS_ON, Payer, approved, signed_up, with_a_proof
+from .payments import (
+    FAKE_CONTACT,
+    STARTS_ON,
+    Payer,
+    approved,
+    set_contact_number,
+    signed_up,
+    with_a_proof,
+)
 from .whatsapp_people import add_email
 
 REASON = "Nominalnya kurang Rp1.000 {cek}"  # braces, which must come through as typed
@@ -41,10 +49,15 @@ class PayingPerson:
                 .values(yosan_username=username)
             )
 
+    async def has_contact_number(self, number: str | None) -> None:
+        """Signing up needs one too (D153); None takes it away."""
+        await set_contact_number(self.databases, self.payer.user_id, number)
+
     async def can_sign_up(self) -> None:
-        """An email and a made-up username of their own, so the sign-up goes on."""
+        """An email, a made-up username and a contact number, so the sign-up goes on."""
         await self.has_email()
         await self.has_username(f"p{self.payer.user_id.hex[:12]}")
+        await self.has_contact_number(FAKE_CONTACT)
 
     async def signs_up(self) -> PlanRequest:
         await self.can_sign_up()

@@ -15,6 +15,7 @@ type RequestStateName = Literal[
 type ActivationStatusName = Literal["active", "wrong_code", "no_code", "already_active"]
 type PaymentStandingName = Literal["active", "upcoming", "ended"]
 type PlanNameText = Literal["gratis", "pribadi"]
+type NumberProblemName = Literal["not_a_number", "too_short", "too_long", "no_country"]
 
 
 # How a plan message was answered (ava/plans/plan_question_counts.py: CountedOutcome).
@@ -64,11 +65,19 @@ class MyPlanRequestJson(TypedDict):
     request: PlanRequestJson | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet (D144)
+    contact_number: str | None  # E.164; None: a sign-up asks for one (D153). Never log it.
+    suggested_number: str | None  # WhatsApp's, to confirm; None: it gave none, or one is given
+    can_remove_number: bool  # False while they use or pay for a paid plan, or have none
     operator_name: str | None  # who runs Yosan (v11); None: not set
     operator_contact: str | None  # whom to ask for money back; None: not set
     can_pay: bool
     pay_to: PayToJson | None  # None unless a request of theirs waits for a payment
     choices: list[PlanChoiceJson]  # shortest first
+
+
+class ContactNumberSavedJson(TypedDict):
+    number: str | None  # the one they have now, in E.164; None: still none
+    problem: NumberProblemName | None  # why the typed one wasn't saved; None: it was
 
 
 class ActivationJson(TypedDict):
@@ -122,6 +131,7 @@ class PaymentItemJson(TypedDict):
     yosan_username: str | None  # None when hidden, or not set yet
     display_name: str | None  # None when hidden, or they have none
     telegram_username: str | None  # None when hidden, or they have none
+    contact_number: str | None  # E.164 (D153); None: none given. Never log it.
     channel: Literal["telegram", "whatsapp", "web"]
     standing: PaymentStandingName | None  # None unless the request's state is active
     plan_now: PlanNameText | None  # None while plans are off
@@ -209,6 +219,14 @@ class PlanPayments:
         """The request for `months` of Pribadi, as made."""
         path = f"/v1/people/{user_id}/plan-request"
         response = await self._client.call("POST", path, body={"plan": "pribadi", "months": months})
+        return response.json() if response.is_success else _refused(response)
+
+    async def save_contact_number(
+        self, user_id: str, typed: str
+    ) -> ContactNumberSavedJson | Refused:
+        """Keeps `typed` as the number the operator may reach them on (D153)."""
+        path = f"/v1/people/{user_id}/contact-number"
+        response = await self._client.call("PUT", path, body={"number": typed})
         return response.json() if response.is_success else _refused(response)
 
     async def send_proof(self, user_id: str, upload: Upload) -> Refused | None:
