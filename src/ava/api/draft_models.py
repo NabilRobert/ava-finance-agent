@@ -44,6 +44,8 @@ class DraftResponse(ShownDraftResponse):
     request_id: str
     # A message's draft only: True when "25rb" was read as rupiah for a yen-home person.
     confirm_currency: bool | None = None
+    # D156: the kind line to show above the draft, when its words call for one; None: none.
+    kind_line: str | None = None
     # A named bare amount only: its photo waited in the front end's memory (D112).
     photo_was_waiting: bool | None = None
 
@@ -59,6 +61,8 @@ class DraftNoteResponse(ResponseModel):
     why: str | None = None  # unreadable only: what made it so
     # needs_name only: the waiting draft's id, which a front end keys a waiting photo by.
     draft_id: str | None = None
+    # D156: the kind line to show above the note, when its words call for one; None: none.
+    kind_line: str | None = None
 
 
 class RefusalResponse(ResponseModel):

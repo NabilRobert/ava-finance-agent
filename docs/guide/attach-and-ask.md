@@ -75,7 +75,9 @@ flowchart TD
    Then the router reads the question in code (`src/ava/ask/router.py:
    route_question`, D64). First, a message from someone who wants to die or hurt themselves,
    or in despair and asking nothing about money, gets the kind line (`src/ava/ask/kind_line.py`,
-   D156), recorded as an off_topic refusal with no mark. The rest is read with phrase tables in three languages
+   D156), recorded as an off_topic refusal with no mark. It comes before every other step on
+   each chat, holdings, waits and menus included (`src/bot/kind_line_first.py`); an entry in
+   the same message is still offered, with the line first. The rest is read with phrase tables in three languages
    (`ava/ask/router_phrases.py`). A question naming a user ID that isn't the asker's
    (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction (the advice
    phrases, then what to buy, sell, hold or borrow, read by word roles in

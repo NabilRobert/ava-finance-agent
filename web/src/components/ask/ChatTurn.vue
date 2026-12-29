@@ -40,6 +40,7 @@ const refusalLine = computed(() => {
 const hasReply = computed(() =>
   Boolean(
     props.turn.answer ||
+    props.turn.kindLine ||
     props.turn.refusal ||
     props.turn.problem ||
     props.turn.note ||
@@ -110,6 +111,10 @@ const hasReply = computed(() =>
         <span class="text-sm text-muted"
           ><b class="font-semibold text-ink" lang="en">Yosan</b> · {{ turn.askedAt }}</span
         >
+        <!-- The kind line comes first, above the entry's draft (D156). -->
+        <div v-if="turn.kindLine" class="card overflow-hidden rounded-[6px_20px_20px_20px]" data-test="kind-line">
+          <AnswerBody :answer="turn.kindLine" :is-done="true" />
+        </div>
         <div v-if="turn.answer" class="card overflow-hidden rounded-[6px_20px_20px_20px]" data-test="answer">
           <AnswerBody :answer="turn.answer" :is-done="turn.isDone" />
           <AnswerSources

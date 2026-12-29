@@ -831,6 +831,8 @@ them, it reports what it finds.
 - **Change when the kind line is sent, or its text:** the word files by role in
   `src/ava/ask/kind_line_words/` (everyday phrases such as "hp mati" go in `not_harm.txt`),
   its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
+  It is read before any other step on Telegram (`src/bot/kind_line_first.py`) and WhatsApp
+  (`whatsapp/plain_message.py: answer_kind_line_first`).
 - **Change what a bare amount is asked, or add a greeting:** see
   [Fewer model calls](guide/fewer-model-calls.md#where-to-change-things).
 - **Change which questions code answers before the agent:** the phrase tables in

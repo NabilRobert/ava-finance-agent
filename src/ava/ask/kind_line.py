@@ -23,6 +23,8 @@ from pydantic import BaseModel, ConfigDict
 
 from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
+from ava.languages import detected_language
+from ava.offered_languages import is_offered
 
 type KindRole = Literal["harm", "despair", "hounded", "debt", "money_asks"]
 # Which kind line a message gets: the plain one, or the one ending with OJK's number.
@@ -78,6 +80,18 @@ def kind_line_for(text: str) -> KindLine | None:
     if "harm" not in roles and not is_in_despair:
         return None
     return "about_debt" if roles & {"debt", "hounded"} else "plain"
+
+
+def kind_line_text(text: str, own_language: str) -> str | None:
+    """The kind line `text` gets, in the language Ask would answer it in: the message's own
+    when it is one Yosan offers, else `own_language` (request/owners.py: question_language).
+    So an entry beside the line, which never reaches Ask, reads it as Ask's answer would.
+    None when `text` gets no line."""
+    kind = kind_line_for(text)
+    if kind is None:
+        return None
+    found = detected_language(text)
+    return kind_text(kind, str(found) if is_offered(found) else own_language)
 
 
 def kind_text(kind: KindLine, language: str) -> str:

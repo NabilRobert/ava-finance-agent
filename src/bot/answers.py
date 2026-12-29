@@ -22,7 +22,7 @@ from aiogram.types import (
 )
 from aiogram.utils.formatting import Text
 
-from ava.ask.kind_line import kind_line_for, kind_text
+from ava.ask.kind_line import kind_line_for, kind_line_text
 from ava.ask.quick_questions import QUICK_QUESTIONS
 from ava_client import AvaClient
 from bot import replies
@@ -183,8 +183,8 @@ async def on_quick(
 
 
 async def send_kind_line(message: Message, text: str) -> None:
-    """The kind line under an entry's draft, when its words call for one (D156): a message
+    """The kind line above an entry's draft, when its words call for one (D156): a message
     that is an entry never reaches Ask, and nothing is recorded of it."""
-    kind_line = kind_line_for(text)
-    if kind_line is not None:
-        await message.answer(kind_text(kind_line, language_of(message.from_user)))
+    line = kind_line_text(text, language_of(message.from_user))
+    if line is not None:
+        await message.answer(line)

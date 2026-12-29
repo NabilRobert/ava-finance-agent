@@ -59,6 +59,23 @@ describe('a message in Ask', () => {
     expect(api.ask).not.toHaveBeenCalled()
   })
 
+  it('that is an entry beside words calling for the kind line shows the line with its draft (D156)', async () => {
+    const line = 'Maaf kamu sedang mengalami ini.\n1. Hubungi 119.'
+    vi.mocked(api.postJson).mockResolvedValue({ ...DRAFT, kind_line: line })
+    const chat = useChat(() => null)
+    await chat.send('pengen mati aja, makan 20rb', [])
+    expect(chat.turns.value[0]?.kindLine).toBe(line)
+    expect(chat.turns.value[0]?.draft?.draft_id).toBe('d1')
+    expect(api.ask).not.toHaveBeenCalled()
+  })
+
+  it('that is an ordinary entry shows no kind line', async () => {
+    vi.mocked(api.postJson).mockResolvedValue(DRAFT)
+    const chat = useChat(() => null)
+    await chat.send('nasi goreng 25rb', [])
+    expect(chat.turns.value[0]?.kindLine).toBe('')
+  })
+
   it('that is only an amount is asked its name, not asked as a question (D112)', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'needs_name', request_id: 'r1' })
     const chat = useChat(() => null)

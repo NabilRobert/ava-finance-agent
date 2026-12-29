@@ -23,6 +23,7 @@ from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
+from ava.ask.kind_line import kind_line_for
 from ava.parsing.typed_words import is_assets_word, is_help_word
 from ava.people.businesses import INVITE_TOKEN_BYTES
 from ava_client.whatsapp import WhatsAppConnectionJson
@@ -153,11 +154,13 @@ async def entry_from_text(message: Message, context: BotContext, user_id: str, t
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
-        if not await reply_about_plan(message, context, user_id, text):
+        # The kind line's message is never a plan's (D156): Ask gives the line.
+        is_kind = kind_line_for(text) is not None
+        if is_kind or not await reply_about_plan(message, context, user_id, text):
             await _ask(message, context, user_id, text)
         return
+    await send_kind_line(message, text)  # first; the draft's message never reaches Ask (D156)
     await _reply_to_draft(message, draft)
-    await send_kind_line(message, text)  # the draft's message never reaches Ask (D156)
 
 
 async def on_text(message: Message, context: BotContext, user_id: str) -> None:
@@ -189,6 +192,7 @@ async def on_photo(message: Message, context: BotContext, user_id: str, state: F
     await end_typed_wait(state)
     if await offer_holding(message, context, user_id, message.caption):
         return  # read as the same text is, so "tabungan bca 15jt" never becomes spending
+    await send_kind_line(message, message.caption)  # before the draft or its note (D156)
     await entry_from_photo(message, context, user_id, message.caption, file_id)
 
 

@@ -25,6 +25,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.ask.kind_line import kind_line_for
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
@@ -216,7 +217,9 @@ async def _read_message(
         return {"status": "not_an_entry"}
     nothing_to_offer = _nothing_to_offer(parsed)
     if nothing_to_offer is not None:
-        return nothing_to_offer
+        # The kind line's message goes on to Ask, which gives the line, never "write it
+        # again with the amount" (D156).
+        return {"status": "not_an_entry"} if kind_line_for(request.text) else nothing_to_offer
     await _count_entry(request.admission, categorising)
     now = await owner_now(connection, request.admission.user_id)
     if isinstance(parsed, ParsedEntry) and not parsed.description:

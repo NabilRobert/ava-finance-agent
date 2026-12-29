@@ -95,9 +95,12 @@ async def _answered(
     typed: Typed | None,
     voice: Voice,
 ) -> list[str]:
-    """ "username citra" first (D144), and any open question stays open for the next
-    message; then the reply to anything else."""
+    """The kind line before anything (D156), then "username citra" (D144); any open
+    question stays open for the next message. Then the reply to anything else."""
     user_id = str(person["user_id"])
+    kind_line_first = await plain_message.answer_kind_line_first(context, user_id, message, voice)
+    if kind_line_first is not None:
+        return kind_line_first
     about_username = await usernames.reply_about_username(context, user_id, message, voice)
     if about_username is not None:
         return about_username

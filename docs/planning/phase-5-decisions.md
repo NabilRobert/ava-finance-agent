@@ -6240,6 +6240,22 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - **Never "kamu boros",** a promised saving, a product, bank, app or investment: the texts
   hold none, and a test reads them for "boros" and for any figure.
 
+**Decided, fix 1: the kind line before every other step.** "rumah berantakan, aku mau bunuh
+diri" was read as a house with no amount and asked for one, because the holding step runs
+before Ask.
+- **First on every chat.** Telegram's first router takes a message with a kind line in any
+  state (`src/bot/kind_line_first.py`), so a plan's menu, a username, or a wait for an
+  amount, a name or a date never takes it; WhatsApp reads it before its other steps
+  (`whatsapp/plain_message.py: answer_kind_line_first`).
+- **An entry or holding is still offered, the line first.** Only a holding with its amount
+  counts beside the line ("tabungan bca 15jt, aku pengen mati"); the draft route gives the
+  web the line with the draft (`kind_line`), and a message with nothing to offer goes on to
+  Ask instead of "write it again with the amount".
+- **A refusal is no holding.** "emas aku mending dijual ga" is refused as advice, assets on
+  or off, never a gold draft or "assets are off".
+- **One language.** The line is in the message's own language when Yosan offers it, else the
+  person's (`kind_line.py: kind_line_text`), as Ask's answer is.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

@@ -12,6 +12,8 @@ from typing import Final, Literal
 
 import httpx
 
+from ava.ask.kind_line import kind_line_for
+from ava.ask.router import is_refused
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
 from ava.parsing.identifiers import looks_sensitive
@@ -86,17 +88,29 @@ async def read_as_holding(
     or None for no holding. A message with no holding word may still name one of their own
     kinds (D61). With their assets off, only owned savings are asked about, and only while
     assets are open to switch on (D119); a card number in them is left to the entry route,
-    which refuses it, so it never waits in a question."""
+    which refuses it, so it never waits in a question. A message Ask turns down by code is no
+    holding (D156): "emas aku mending dijual ga" is refused as advice, and beside the kind line
+    only a holding with its amount is one ("tabungan bca 15jt, aku pengen mati"), never
+    "rumah berantakan, aku mau bunuh diri"."""
     read = read_holding(text)
     if read is None:
         read = read_holding(text, own_kinds=await kinds_for_reading(client, kept_kinds, user_id))
-    if read is None:
+    if read is None or not _may_be_a_holding(text, read):
         return None
     if await Holdings(client).is_on(user_id):
         return read
     if not is_assets_open or not is_owned_savings(read) or looks_sensitive(text):
         return None
     return ASK_KIND
+
+
+def _may_be_a_holding(text: str, read: HoldingRead | Literal["ask_kind"]) -> bool:
+    """Beside the kind line, only a holding read whole with its amount; "could be spending
+    too" goes on as an entry."""
+    if not is_refused(text):
+        return True
+    has_amount = read != ASK_KIND and read.amount_minor is not None
+    return kind_line_for(text) is not None and has_amount
 
 
 async def refusal_before_asking(

@@ -26,6 +26,7 @@ from ava_client.holdings import (
     Holdings,
     is_assets_off,
 )
+from bot.answers import send_kind_line
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
     DescribeHolding,
@@ -114,6 +115,7 @@ async def offer_holding(message: Message, context: BotContext, user_id: str, tex
     )
     if read is None or (read == ASK_KIND and message.photo):
         return False
+    await send_kind_line(message, text)  # a holding beside the kind line: the line first (D156)
     if read == ASK_KIND:
         lines, language = asset_lines_for(message.from_user), language_of(message.from_user)
         refused = await refusal_before_asking(Holdings(context.client), user_id, text, language)

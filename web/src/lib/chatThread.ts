@@ -43,6 +43,7 @@ export interface ChatTurn {
   files: File[] // sent from this tab
   receipts: Receipt[] // kept with the saved entry
   answer: string
+  kindLine: string // D156: the kind line shown above an entry's draft; '' for none, and never kept
   entryCount: number // how many entries the answer's totals cover; 0 when it searched none
   refusal: string // Ava's reason, when she won't answer
   backOn: string // a plan's refusal: the day the questions come back (D129); '' otherwise
@@ -101,6 +102,7 @@ export function newTurn(id: number, text: string, files: File[], kind: ChatKind 
     files,
     receipts: [],
     answer: '',
+    kindLine: '',
     entryCount: 0,
     refusal: '',
     backOn: '',
