@@ -170,7 +170,7 @@ def _noted(_messages: list[ModelMessage]) -> str:
 
 
 def _line(kind: str, name: str) -> dict[str, object]:
-    return {"kind": kind, "name": name}
+    return {"kind": kind, "name": name, "side": "owned", "own_amount": "IDR 1"}
 
 
 def test_a_holding_counts_by_its_kind_its_own_kind_s_name_or_a_word_of_its_name() -> None:

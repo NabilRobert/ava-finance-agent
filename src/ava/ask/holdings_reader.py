@@ -14,6 +14,7 @@ from typing import Final, Literal
 from ava.ask import holdings_words as words
 from ava.ask.plain_tokens import Lexicon, Role, Token, tokens_of
 from ava.ask.router import HoldingWord
+from ava.metadata.vocabulary import HoldingSide
 
 type HoldingsShape = Literal["value", "list", "owned", "owed", "net_worth", "biggest"]
 
@@ -91,10 +92,13 @@ def held_lines[Line: Mapping[str, object]](
 ) -> list[Line]:
     """The person's own holdings the question names: by kind, by the person's own kind's
     name (D61), or by a word of the holding's name. "stocks" finds no "Saham": none, and
-    the question goes to the model, which can tell."""
+    the question goes to the model, which can tell. Only what is owned: a debt named
+    "Pinjaman emas" is no gold (bug 208)."""
     word = holding.word.casefold()
     found: list[Line] = []
     for line in lines:
+        if line["side"] != HoldingSide.OWNED:
+            continue
         kind = str(line["kind"]).casefold()
         is_kind = holding.kind is not None and kind == holding.kind.value
         if is_kind or kind == word or word in str(line["name"]).casefold().split():

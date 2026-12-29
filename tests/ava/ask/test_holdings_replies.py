@@ -11,13 +11,15 @@ from ava.metadata.vocabulary import HoldingKind
 DAY = "2026-12-29"
 
 
-def _line(name: str, kind: str, value: int | None, side: str = "owned") -> HoldingLine:
+def _line(
+    name: str, kind: str, value: int | None, side: str = "owned", own_amount: str = "IDR 1"
+) -> HoldingLine:
     return {
         "holding_id": str(uuid.uuid5(uuid.NAMESPACE_URL, name)),
         "name": name,
         "kind": kind,
         "side": side,
-        "own_amount": "IDR 1",
+        "own_amount": own_amount,
         "value": value,
         "price_per_unit": None,
         "price_time": None,
@@ -101,3 +103,15 @@ def test_a_holding_named_that_isn_t_held_is_left_to_the_model() -> None:
     silver = HoldingsAsked("value", HoldingWord("perak", HoldingKind.SILVER))
 
     assert write_holdings(silver, _worth(GOLD), "id") is None
+
+
+def test_a_debt_named_after_a_holding_is_not_added_to_it() -> None:
+    """Bug 208: "Pinjaman emas" is owed; "berapa emasku" is what is owned."""
+    gold_loan = _line("Pinjaman emas", "loan", 10_000_000, side="owed")
+    gold = HoldingsAsked("value", HoldingWord("emas", HoldingKind.GOLD))
+
+    answer = write_holdings(gold, _worth(GOLD, gold_loan), "id")
+
+    assert answer is not None
+    assert "Pinjaman" not in answer
+    assert "Rp25.000.000" in answer and "Rp35.000.000" not in answer
