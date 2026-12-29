@@ -239,8 +239,10 @@ def reading_of(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | No
         return None
     category = parts.categories[0] if parts.categories else None
     has_subject = parts.names.names or category or parts.measures
-    if asking in ("total", "count") and not has_subject:
-        return None  # "berapa?": unclear to a person too
+    if not has_subject and (asking in ("total", "count") or asked.has_earlier_turns):
+        # "berapa?" is unclear to a person too; after earlier turns, "yg terakhir kapan?"
+        # leans on the last turn's subject, so it is read as a follow-up (follow_ups.py).
+        return None
     when, is_assumed = period
     return Reading(asking, side, when, is_assumed, parts.names.names, category, count)
 

@@ -128,7 +128,8 @@ previous question again, as code read it then (with the turns before it), so a c
 follow-ups works and a question code didn't read leaves its follow-up to the AI. Every word
 of the follow-up must change a part, after an opener (`words/*/follow_up_openers.txt`). A
 bare name ("bensin?") needs an opener, and a new side after a name ("kalo pemasukan?" after
-coffee) is unclear, so both go to the AI.
+coffee) is unclear, so both go to the AI. After earlier turns, a question naming no
+subject ("yg terakhir kapan?") is never read alone, since it leans on the last turn's name.
 
 **Comparing two periods** (`recipes/reading_compare.py`, `recipes/compared.py`). "Bensin
 bulan ini vs bulan lalu" is the same total for two periods: two period words or months of
