@@ -56,6 +56,3 @@ budget
 limit
 percent
 share
-# The last seven days, not the calendar week ("last week" stays the calendar week).
-the last week
-a week ago

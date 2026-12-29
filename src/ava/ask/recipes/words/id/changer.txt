@@ -77,11 +77,8 @@ paling murah
 terkecil
 paling kecil
 paling sedikit
-# Spans and periods code doesn't read yet
-bulan terakhir
-minggu terakhir
-hari terakhir
-tahun terakhir
+# Spans and periods code doesn't read yet; the rolling ones ("seminggu terakhir",
+# "7 hari terakhir") are in ava/ask/rolling_periods.py, shared with D125's reader.
 sampai
 sampe
 hingga
@@ -109,13 +106,3 @@ kira-kira
 kira2
 perkiraan
 prediksi
-# The last seven days, not the calendar week ("minggu lalu" stays the calendar week): no
-# such period yet, so the AI answers.
-seminggu terakhir
-sepekan terakhir
-minggu terakhir
-pekan terakhir
-seminggu belakangan
-seminggu ke belakang
-seminggu kebelakang
-seminggu yang lalu

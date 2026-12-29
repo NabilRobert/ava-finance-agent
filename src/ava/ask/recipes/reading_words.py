@@ -14,6 +14,7 @@ from typing import Final
 
 from ava.ask.holdings_reader import HOLDINGS_LEXICON
 from ava.ask.plain_tokens import STATIC_LEXICON, Lexicon, Role, Token, lexicon_with, normalized
+from ava.ask.rolling_periods import ROLLING_PERIODS
 
 WORDS: Final = files("ava.ask.recipes.words")
 LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
@@ -73,6 +74,8 @@ def _lexicon() -> Lexicon:
         for role, token in ROLE_FILES.items():
             for phrase in _lines((language, f"{role}.txt")):
                 _add(lexicon, phrase, token, f"words/{language}/{role}.txt")
+    for phrase in ROLLING_PERIODS:  # the last seven days: no period reads that yet
+        _add(lexicon, phrase, Token("changer"), "ask/rolling_periods.py")
     for phrase, token in HOLDINGS_LEXICON.items():
         if token.role in HOLDINGS_ROLES and phrase not in lexicon:
             lexicon[phrase] = Token("elsewhere")

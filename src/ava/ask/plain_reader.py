@@ -33,6 +33,7 @@ from ava.ask.plain_words import (
     Measure,
     PeriodWord,
 )
+from ava.ask.rolling_periods import names_rolling_period
 from ava.metadata.vocabulary import EntryDirection
 
 type Shape = Literal["total", "left", "category", "categories", "biggest"]
@@ -218,7 +219,8 @@ def _fits_asker(parts: _Parts, asked: Asked) -> bool:
 def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
     """The plain question asked; None for the agent."""
     tokens = tokens_of(question, lexicon_with(asked.own_categories))
-    if tokens is None:
+    # "In the last week" is seven days, not last calendar week: no period reads that.
+    if tokens is None or names_rolling_period(question):
         return None
     parts = _parts_of(tokens)
     if not _fits_asker(parts, asked):
