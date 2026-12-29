@@ -18,6 +18,7 @@ from typing import Final
 from ava.ask import plain_words
 from ava.ask.plain_tokens import Token, normalized, tokens_of
 from ava.parsing.amount import clean_text, find_amounts
+from ava.parsing.plan_question_amounts import TAKES_AN_AMOUNT, says_not_yet
 from ava.parsing.plan_question_grouping import MENU, PlanMessage, PlanQuestion, grouped
 from ava.parsing.plan_question_lexicon import (
     ASKING,
@@ -48,10 +49,6 @@ __all__ = [
 
 # A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
 TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
-# The topics whose questions may hold an amount ("salah transfer kelebihan 20rb gmn"). Such a
-# message is asked, never an entry (drafts.py: _entry_unless_question asks this reader first).
-# Not money back: "refund 50rb" is an entry.
-TAKES_AN_AMOUNT: Final = frozenset({PlanTopic.PAYMENT_PROBLEM})
 MONTHS_IN_A_YEAR: Final = 12
 QUESTION_MARKS: Final = ("?", "？")
 # Roles that only carry a question; a follow-up word is one too, inside a question (R22),
@@ -138,7 +135,8 @@ def _read_beside_an_amount(text: str) -> PlanMessage | None:
     if split is None or split[0]:
         return None
     is_asked = text.rstrip().endswith(QUESTION_MARKS)
-    if not (is_asked or _is_asking(split[1])):
+    after = cleaned[amounts[-1].end :]
+    if not (is_asked or _is_asking(split[1]) or says_not_yet(after, split[1])):
         return None
     questions = _questions(split[1], is_asked)
     if questions is None or questions.is_menu:
