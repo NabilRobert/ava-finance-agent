@@ -55,8 +55,9 @@ ID: Final = SignUpLines(
         "• Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, dan "
         "transaksi Anda di halaman admin. Foto struk dan berkas lain tidak.\n"
         "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
-        "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola. Catatan "
-        "pembayaran yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
+        "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola, dan nomor "
+        "kontak Anda agar pengelola bisa menghubungi Anda jika ada masalah. Catatan pembayaran "
+        "yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
         "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
         "menghapusnya), dan Anda diberi tahu di sini.\n"
         "• Yosan bukan nasihat keuangan dan bisa keliru.\n"
@@ -68,7 +69,8 @@ ID: Final = SignUpLines(
     ),
     whatsapp_terms=(
         "• Yosan menyimpan ID WhatsApp Anda, dan nomor telepon Anda jika WhatsApp "
-        "memberikannya. Nama tidak. Pengelola tidak pernah melihat nomor Anda.\n"
+        "memberikannya. Nama tidak. Pengelola tidak melihat nomor itu, kecuali jika "
+        "Anda memberikannya sebagai nomor kontak untuk paket berbayar.\n"
         "• WhatsApp, yang dijalankan Meta, membawa pesan Anda. Yosan memakai jalur tidak resmi "
         "ke WhatsApp, jadi WhatsApp bisa menghentikannya tanpa pemberitahuan."
     ),
@@ -130,7 +132,8 @@ EN: Final = SignUpLines(
         "• To fix problems, the operator can see your messages, Yosan's replies and your "
         "entries on the admin page. Not your receipt photos or other files.\n"
         "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
-        "Yosan keeps the payment and its proof of transfer for the operator to check. The "
+        "Yosan keeps the payment and its proof of transfer for the operator to check, and your "
+        "contact number so they can reach you if something goes wrong. The "
         "record of an approved payment is kept for 10 years, also after the account is "
         "deleted.\n"
         "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
@@ -144,7 +147,8 @@ EN: Final = SignUpLines(
     ),
     whatsapp_terms=(
         "• Yosan keeps your WhatsApp id, and your phone number when WhatsApp gives it. No "
-        "name. The operator never sees your number.\n"
+        "name. The operator doesn't see that number, unless you give it as your contact "
+        "number for a paid plan.\n"
         "• WhatsApp, run by Meta, carries your messages. Yosan reaches WhatsApp through an "
         "unofficial gateway, so WhatsApp may stop it without warning."
     ),
@@ -207,7 +211,8 @@ JA: Final = SignUpLines(
         "• 問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、記録を見ることが"
         "あります。レシートの写真とほかのファイルは含まれません。\n"
         "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
-        "Yosan はお支払いと振込の控えを保管し、運営者が確認します。承認されたお支払いの記録は、"
+        "Yosan はお支払いと振込の控えを保管し、運営者が確認します。問題があるときに運営者が"
+        "連絡できるよう、連絡先の電話番号も保管します。承認されたお支払いの記録は、"
         "アカウントを削除したあとも含めて10年間保管します。\n"
         "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
         "修正はここでお知らせします。\n"
@@ -220,7 +225,8 @@ JA: Final = SignUpLines(
     ),
     whatsapp_terms=(
         "• Yosan は WhatsApp の ID と、WhatsApp が渡す場合は電話番号を保管します。名前は"
-        "保管しません。運営者が番号を見ることはありません。\n"
+        "保管しません。有料プランの連絡先として知らせた場合を除き、"
+        "運営者がその番号を見ることはありません。\n"
         "• メッセージは Meta が運営する WhatsApp が運びます。Yosan は非公式の経路で WhatsApp に"
         "つないでいるため、WhatsApp が予告なく止めることがあります。"
     ),

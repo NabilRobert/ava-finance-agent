@@ -28,16 +28,27 @@ PUBLISHED = 11
 PEOPLE_NAMED_IN_V11 = 3  # who must agree on a word before everyone gets it (D81)
 EMAIL_CLAUSE_VERSION = 3  # v11's email clause: payment news and the plan's reminders
 LANGUAGES: list[Language] = ["id", "en", "ja"]
-# What v10 said that paid plans make untrue: the free trial, the email's only uses, and that the
-# admin page never shows a photo or file.
+# What v10 said that paid plans make untrue: the free trial, the email's only uses, that the
+# admin page never shows a photo or file, and that the operator never sees a phone number.
 NO_LONGER_TRUE: dict[Language, tuple[str, ...]] = {
     "id": (
         "uji coba gratis",
         "dipakai hanya untuk mengirim kode masuk",
         "tidak pernah menampilkan foto atau berkas Anda",
+        "Pengelola tidak pernah melihat nomor Anda.",
     ),
-    "en": ("free test version", "used only to send you", "It never shows your photos or files."),
-    "ja": ("無料のテスト版", "送るためだけに使い", "。写真とファイルが表示されることはありません"),
+    "en": (
+        "free test version",
+        "used only to send you",
+        "It never shows your photos or files.",
+        "The operator never sees your number.",
+    ),
+    "ja": (
+        "無料のテスト版",
+        "送るためだけに使い",
+        "。写真とファイルが表示されることはありません",
+        "。運営者が番号を見ることはありません",
+    ),
 }
 # What v11 must say in each language, in the order of the approved text.
 NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
@@ -52,6 +63,8 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "bukan seluruh pertanyaan, sampai Anda menghapus akun",
         "Jika paling sedikit tiga orang memberi arti yang sama",
         "dihapus satu tahun setelah pembayarannya diputuskan",
+        "**Nomor kontak Anda, jika Anda mendaftar paket berbayar.**",
+        "kecuali jika Anda memberikannya sebagai nomor kontak untuk paket berbayar",
         "kabar tentang pembayaran Anda, dan pengingat sebelum dan saat paket Anda berakhir",
         "Satu-satunya pengecualian adalah bukti transfer",
         "username dan nama Anda, tanggal, jumlah, lama paket, kode",
@@ -68,6 +81,8 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "not the whole question, until you delete your account",
         "If at least three people give a word the same meaning",
         "deleted one year after the payment is decided",
+        "**Your contact number, if you sign up for a paid plan.**",
+        "unless you give it as your contact number for a paid plan",
         "news about your payment, and reminders before and when your plan ends",
         "The only exception is the proof of transfer",
         "your username and name, the date, the amount, the plan's length, the code",
@@ -84,6 +99,8 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "質問の全文ではありません。アカウントを削除するまで保管します",
         "3人以上が同じ言葉に同じ意味を付けた場合",
         "お支払いの可否が決まってから1年後に削除されます",
+        "**連絡先の電話番号（有料プランに申し込む場合）**",
+        "有料プランの連絡先としてあなたが知らせた場合を除き",
         "お支払いについてのお知らせ、プランが終わる前と終わるときのお知らせ",
         "唯一の例外は、プランの支払いのために送った振込の控えです",
         "あなたのユーザー名と名前、日付、金額、プランの期間、コード",
