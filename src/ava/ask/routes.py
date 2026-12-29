@@ -38,7 +38,7 @@ from ava.ask.prompts import (
     ROWS_HEADING,
     SMALL_TALK_LINES,
 )
-from ava.ask.recipes.answer import answer_by_recipe
+from ava.ask.recipes.answer import answer_by_recipe, answer_where_went
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
 from ava.ask.tools import AskDeps, look_up_holdings
 from ava.metadata.vocabulary import ChatChannel
@@ -86,18 +86,32 @@ async def answer_by_code(
     if fixed is not None:
         return fixed, routed
     if routed.route == Route.AGENT:
-        plain = await answer_plainly(deps, asked, is_follow_up)
-        if plain is not None:
-            return plain, Routed(Route.PLAIN_QUESTION)
-        by_recipe = await answer_by_recipe(deps, asked, earlier)
-        if by_recipe is not None:
-            route = Route.RECIPE_SECOND_LOOK if by_recipe.is_second_look else Route.RECIPE_QUESTION
-            return by_recipe.text, Routed(route)
+        by_code = await _entries_by_code(deps, asked, earlier)
+        if by_code is not None:
+            return by_code
     if routed.route in {Route.AGENT, *HOLDINGS_ROUTES}:
         holdings = await answer_holdings(deps, asked, is_follow_up)
         if holdings is not None:
             return holdings, Routed(Route.PLAIN_HOLDINGS)
     return None, routed
+
+
+async def _entries_by_code(
+    deps: AskDeps, asked: str, earlier: Sequence[RememberedTurn]
+) -> tuple[str, Routed] | None:
+    """Code's answer about entries: where the money went, before D125, which answers its own
+    "where did my money go" by category (bug 216); then D125's plain answer; then a recipe's."""
+    where = await answer_where_went(deps, asked, earlier)
+    if where is not None:
+        return where.text, Routed(Route.RECIPE_QUESTION)
+    plain = await answer_plainly(deps, asked, bool(earlier))
+    if plain is not None:
+        return plain, Routed(Route.PLAIN_QUESTION)
+    by_recipe = await answer_by_recipe(deps, asked, earlier)
+    if by_recipe is None:
+        return None
+    route = Route.RECIPE_SECOND_LOOK if by_recipe.is_second_look else Route.RECIPE_QUESTION
+    return by_recipe.text, Routed(route)
 
 
 def is_held(holding: HoldingWord, lines: Sequence[Mapping[str, object]]) -> bool:

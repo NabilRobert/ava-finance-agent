@@ -6,11 +6,13 @@ never leaves one out."""
 import uuid
 from datetime import date, timedelta
 
+import pytest
+
 from ava.content.tables import ledger_entries
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
-from ...support.recipe_people import ask, note, today_of
+from ...support.recipe_people import ask, note, route_of, today_of
 
 
 async def _months(databases: Databases) -> tuple[uuid.UUID, date, date]:
@@ -143,3 +145,39 @@ async def test_more_than_last_month_with_nothing_then_shows_the_biggest_categori
     assert answered.model_calls == []
     assert "belum ada pembanding" in answered.text
     assert "Kategori terbesar:\n\nMakan: Rp30.000." in answered.text
+
+
+@pytest.mark.parametrize("question", ["where did my money go this month?", "where did my money go"])
+async def test_where_did_my_money_go_compares_with_last_month_with_recipes_on(
+    databases: Databases, question: str
+) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+
+    answered = await ask(databases, user_id, question)
+
+    assert answered.model_calls == []
+    assert await route_of(databases, answered) == "recipe_question"
+    assert "Rp310.000" in answered.text and "Rp130.000" in answered.text
+    assert "Transport: Rp230.000, up Rp200.000 from Rp30.000." in answered.text
+
+
+async def test_where_did_my_money_go_stays_d125_by_category_with_recipes_off(
+    databases: Databases,
+) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+
+    answered = await ask(databases, user_id, "where did my money go this month?", is_on=False)
+
+    assert await route_of(databases, answered) == "plain_question"
+    assert "Spending by category" in answered.text and "Rp130.000" not in answered.text
+
+
+async def test_where_did_my_money_go_last_month_stays_d125_with_recipes_on(
+    databases: Databases,
+) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+
+    answered = await ask(databases, user_id, "where did my money go last month?")
+
+    assert await route_of(databases, answered) == "plain_question"
+    assert "Spending by category" in answered.text and "Rp310.000" not in answered.text

@@ -66,6 +66,8 @@ ROLE_FILES: Final[dict[str, Token]] = {
 TWO_MEANING_FILES: Final[dict[str, Token]] = {
     "maybe_spending": Token("maybe_measure", "spending"),
     "maybe_income": Token("maybe_measure", "income"),
+    # D125's "where did my money go" is by category there, and where it went here (bug 216).
+    "where_went_d125": Token("changer", WHERE_WENT),
 }
 # "belanja" is D125's ambiguous word: the Belanja category, or any spending. The recipe
 # reader keeps both readings, carried in the token's value, and answers only if they agree.

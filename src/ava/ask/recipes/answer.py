@@ -188,19 +188,40 @@ class ByRecipe:
     is_second_look: bool
 
 
+def _may_answer(deps: AskDeps) -> bool:
+    return deps.recipes_on and deps.today is not None and deps.language in CODE_LANGUAGES
+
+
+async def answer_where_went(
+    deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
+) -> ByRecipe | None:
+    """Where this month's money went, when the question asks that; None otherwise, or when
+    nothing was spent. Asked before D125's plain answers (routes.py), which answer their own
+    "where did my money go" by category, never against last month (bug 216)."""
+    if not _may_answer(deps):
+        return None
+    async with deps.engine.connect() as connection:
+        await scope_to(connection, deps.owner)
+        asked = await _asked(connection, deps, bool(earlier))
+        if not is_where_went(question, asked):
+            return None
+        with deps.recorder.step(StepKind.FIND_ENTRIES):
+            where = await find_where_went(connection, deps.owner, asked.today)
+    return None if where is None else ByRecipe(_where_went_answer(deps, where), False)
+
+
 async def answer_by_recipe(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
 ) -> ByRecipe | None:
-    """The answer, and which look found it; None when code isn't sure."""
-    if not deps.recipes_on or deps.today is None or deps.language not in CODE_LANGUAGES:
+    """The answer, and which look found it; None when code isn't sure. Where the money went
+    is answer_where_went's, asked first."""
+    if not _may_answer(deps):
         return None
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
         asked = await _asked(connection, deps, bool(earlier))
         if is_where_went(question, asked):
-            with deps.recorder.step(StepKind.FIND_ENTRIES):
-                where = await find_where_went(connection, deps.owner, asked.today)
-            return None if where is None else ByRecipe(_where_went_answer(deps, where), False)
+            return None  # answer_where_went found nothing spent this month: the AI answers
         chosen, look = await _chosen_by_looking(connection, deps, (question, asked), earlier)
     if chosen is None or (look is not None and _found_nothing(chosen)):
         return None  # a second look that finds nothing is no answer, never "Rp0"
