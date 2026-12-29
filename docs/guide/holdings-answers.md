@@ -133,9 +133,9 @@ coffee) is unclear, so both go to the AI.
 **Comparing two periods** (`recipes/reading_compare.py`, `recipes/compared.py`). "Bensin
 bulan ini vs bulan lalu" is the same total for two periods: two period words or months of
 the same unit, apart, with a comparing word (`words/*/compare.txt`: "vs", "dibanding",
-"than") or "sama"/"and" between them. A running period is compared with the same days of
+"than") or "sama"/"and" between them. A running month is compared with the same days of
 the other (to the 15th of December against 1 to 15 November), and the answer says "hari
-yang sama". It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
+yang sama"; weeks, days and years are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
 per currency. The difference is code's own arithmetic on the two totals, so
 `recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs

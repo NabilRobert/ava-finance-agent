@@ -48,8 +48,11 @@ TURNED: Final = (
 )  # fmt: skip
 
 
-def _same_days(first: Period, second: Period, today: date) -> tuple[Period, Period]:
-    """The rule written again from the brief: the earlier period cut to a running one's days."""
+def _same_days(first: Period, second: Period, today: date, is_month: bool) -> tuple[Period, Period]:
+    """The rule written again from the brief: for months, the earlier period cut to a running
+    one's days; weeks and days whole."""
+    if not is_month:
+        return first, second
     if first.last == today:
         days = (first.last - first.first).days
         return first, Period(second.first, min(second.first + timedelta(days=days), second.last))
@@ -62,7 +65,8 @@ def _same_days(first: Period, second: Period, today: date) -> tuple[Period, Peri
 def _cases(today: date) -> Iterator[tuple[str, str, Period, Period]]:
     for ways, pairs in ((ID_WAYS, ID_PAIRS), (EN_WAYS, EN_PAIRS)):
         for way, name, ((a, b), (first, second)) in product(ways, NAMES, pairs.items()):
-            periods = _same_days(period_of_word(first, today), period_of_word(second, today), today)
+            both = period_of_word(first, today), period_of_word(second, today)
+            periods = _same_days(*both, today, is_month=first.endswith("month"))
             yield way.format(name=name, a=a, b=b), name, *periods
 
 

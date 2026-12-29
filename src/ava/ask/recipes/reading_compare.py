@@ -4,8 +4,9 @@ It is a total, the same one for two periods: the same name, category and side. T
 periods are each one period word or month (with its year), of the same unit (two months,
 two weeks), apart, with a comparing word or "sama"/"and" between them. A comparing word
 ("vs", "dibanding", "than", "naik") is a changer to every other reader; here it is read only
-in that place. A running period is compared with the same days of the other: this month to
-the 30th against 1 to 30 November, and the answer says so ("hari yang sama").
+in that place. A running month is compared with the same days of the other: this month to the
+15th against 1 to 15 November, and the answer says so ("hari yang sama"). Weeks, days and
+years are compared whole.
 
 What else is asked (the biggest, how many times, a list), a subject left unsaid ("bulan
 ini vs bulan lalu"), any other changer, or periods that overlap: no reading, so the AI
@@ -82,10 +83,15 @@ def _cut_to(period: Period, days: int) -> Period:
     return Period(period.first, min(period.first + timedelta(days=days - 1), period.last))
 
 
-def _same_days(first: Period, second: Period, today: date) -> tuple[Period, Period, bool] | None:
-    """Both periods, the earlier cut to a running one's days; None if they overlap."""
+def _same_days(
+    first: Period, second: Period, today: date, unit: Unit
+) -> tuple[Period, Period, bool] | None:
+    """Both periods, for months the earlier cut to a running one's days; None if they
+    overlap. Weeks, days and years are compared whole: the brief asks the cut for months."""
     if not (first.last < second.first or second.last < first.first):
         return None
+    if unit != "month":
+        return first, second, False
     if first.last == today:
         cut = _cut_to(second, (first.last - first.first).days + 1)
         return first, cut, cut != second
@@ -117,13 +123,14 @@ def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     if split is None:
         return ()
     first_tokens, second_tokens, kept = split
-    if _unit(first_tokens) is None or _unit(first_tokens) != _unit(second_tokens):
+    unit = _unit(first_tokens)
+    if unit is None or unit != _unit(second_tokens):
         return ()
     reading = total_of(kept, asked)
     second = period_of_tokens(second_tokens, asked.today)
     if reading is None or reading.period is None or second is None:
         return ()
-    periods = _same_days(reading.period, second, asked.today)
+    periods = _same_days(reading.period, second, asked.today, unit)
     if periods is None:
         return ()
     first, other, is_same_days = periods
