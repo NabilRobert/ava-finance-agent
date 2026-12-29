@@ -1,0 +1,13 @@
+# Kata pembanding yang berarti pengeluaran: "bulan ini lebih boros dari bulan lalu". Tanpa
+# nama atau kategori, yang dibandingkan adalah semua pengeluaran. Hanya
+# recipes/compare_pieces.py yang membacanya; bagi pembaca lain ini pengubah. Menyebut di mana
+# uangnya, tidak pernah menilai orangnya. "Boros" saja tidak di sini: "boros bulan lalu"
+# menanyakan satu bulan, bukan perbandingan.
+lebih boros
+lebih boros dari
+lebih boros daripada
+lebih hemat
+lebih hemat dari
+lebih hemat daripada
+lebih irit
+lebih irit dari

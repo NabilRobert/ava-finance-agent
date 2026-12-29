@@ -1,0 +1,4 @@
+# "Antara" sebelum periode, hanya bila ada kata pembanding: "selisih kopi antara bulan ini
+# dan bulan lalu". Tanpa itu ("antara november dan desember") ini pengubah, jadi AI yang
+# menjawab. Dibaca oleh recipes/compare_pieces.py.
+antara

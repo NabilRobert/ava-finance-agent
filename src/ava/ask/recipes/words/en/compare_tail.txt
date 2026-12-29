@@ -1,0 +1,6 @@
+# The yes/no tail of a comparison: "is coffee up from last month or not". Only
+# recipes/compare_pieces.py reads it, at the question's end or right after a comparing word;
+# anywhere else, and to every other reader, it changes the meaning, so the AI answers.
+or not
+which
+which one

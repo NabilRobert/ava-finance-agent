@@ -156,6 +156,21 @@ per currency. The difference is code's own arithmetic on the two totals, so
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
 bulan lalu"), a changer, two units or overlapping periods: the AI answers.
 
+People compare in more ways than that, so `recipes/compare_pieces.py: comparison_pieces`
+first reads the words around the comparing word, each by its role and only in its one place.
+A yes/no tail ("naik ga", "or not", `compare_tail.txt`) is left out at the end or right after
+the comparing word. "Dari" or "from" after it joins it (`compare_from.txt`). "Lebih dari" or
+"more than" compares only right before a period (`compare_link.txt`); before an amount it is
+still a changer. "Antara"/"between" before a period is left out only beside a comparing word
+(`compare_between.txt`). "Lebih boros", "lebih hemat" or "spend more"
+(`compare_spending.txt`) compare and mean spending: with no subject, all spending is
+compared, and beside an income word the reader refuses the two. Plain "boros" is not one of
+them: "boros bulan lalu" asks about one month. Then `recipes/reading_compare.py: _split`
+also takes the period compared with first ("dibanding bulan lalu, kopi bulan ini"), or said
+alone after the comparing word ("kopi naik dari bulan lalu"): the other is this one, and only
+a period before this one implies it. Anywhere else those words stay changers, and the AI
+answers.
+
 **Shares and averages** (`recipes/reading_ratio.py`, `recipes/ratios.py`). "Berapa persen
 transport bulan ini" divides one total (a name or a category) by the side's whole total
 over the same period; "rata2 pengeluaran per hari bulan ini" divides a total by the
@@ -202,7 +217,9 @@ read.
   `words/*/small_talk.txt`. Never a word that changes the meaning; a test checks it.
 - **Teach a share or average word** ("persentase", "rerata", "per pekan"):
   `words/*/share.txt`, `average.txt`, `per_day.txt`, `per_week.txt`, `per_month.txt`.
-- **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`.
+- **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`; one that
+  also means spending ("lebih boros"): `compare_spending.txt`; a yes/no tail ("ga sih"):
+  `compare_tail.txt`. Each word in one file only: the loader refuses a second meaning.
 - **Teach a follow-up opener** ("kalau", "and what about"): `words/*/follow_up_openers.txt`.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part

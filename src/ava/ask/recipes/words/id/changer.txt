@@ -10,17 +10,9 @@ belum
 blm
 tidak
 tdk
-gak
-ga
-nggak
-ngga
-enggak
-engga
 jangan
 # Amounts above or below
-lebih dari
 lebih
-kurang dari
 kurang
 di atas
 diatas
@@ -31,8 +23,6 @@ dibawah
 kenapa
 mengapa
 knp
-gimana
-gmn
 bagaimana
 kalau
 kalo
@@ -64,7 +54,6 @@ sampai
 sampe
 hingga
 sejak
-antara
 sekarang
 nanti
 besok

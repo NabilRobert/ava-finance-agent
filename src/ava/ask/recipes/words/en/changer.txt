@@ -7,8 +7,6 @@ not
 no
 yet
 never
-more than
-less than
 over
 under
 above
@@ -32,8 +30,6 @@ again
 only
 just
 still
-between
-from
 since
 until
 till

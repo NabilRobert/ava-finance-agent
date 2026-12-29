@@ -24,11 +24,36 @@ ID_WAYS: Final = (
     "{name} {a} vs {b}", "{name} {a} dibanding {b}", "{name} {a} dibandingkan {b}",
     "berapa {name} {a} dibanding {b}", "{name} {a} sama {b}", "{name} {a} vs {b} naik brp",
     "{name} {a} lebih banyak dari {b}",
+    # Tails, links and the period compared with said first (recipes/compare_pieces.py).
+    "{name} {a} naik ga dibanding {b}", "{name} {a} lebih banyak dari {b} ga",
+    "{name} {a} lebih dari {b} gak sih", "{name} {a} naik dari {b}?", "selisih {name} {a} sama {b}",
+    "beda {name} {a} sama {b} brp", "selisih {name} antara {a} dan {b}",
+    "dibanding {b}, {name} {a} gimana", "lebih banyak mana {name} {a} atau {b}",
+    "{name} {a} turun ga dari {b}", "bandingin {name} {a} sama {b} dong",
 )  # fmt: skip
 EN_WAYS: Final = (
     "{name} {a} vs {b}", "{name} {a} compared to {b}", "how much {name} {a} compared with {b}",
     "did i spend more on {name} {a} than {b}",
+    "is {name} {a} up from {b}", "{name} {a} more than {b} or not",
+    "difference in {name} between {a} and {b}", "compared to {b}, how much {name} {a}",
 )  # fmt: skip
+# No subject but a word that means spending: all spending is compared.
+ID_SPENDING_WAYS: Final = (
+    "{a} lebih boros dari {b} ga", "{a} lebih boros ga dibanding {b}",
+    "aku lebih boros {a} atau {b}", "lebih boros mana {a} atau {b}",
+    "{a} lebih hemat ga dari {b}",
+)  # fmt: skip
+EN_SPENDING_WAYS: Final = ("did i spend more {a} than {b}", "did i spend less {a} than {b}")
+# One period, after the comparing word: the other is this one ("naik dari bulan lalu").
+ID_ONE_PERIOD_WAYS: Final = (
+    "{name} naik ga dari {b}", "{name} naik dari {b}", "{name} lebih banyak dari {b} ga",
+    "{name} lebih dari {b}", "lebih boros dari {b} ga",
+)  # fmt: skip
+EN_ONE_PERIOD_WAYS: Final = (
+    "is my {name} up from {b}",
+    "{name} vs {b}",
+    "am i spending more than {b}",
+)
 ID_PAIRS: Final[dict[tuple[str, str], tuple[PeriodWord, PeriodWord]]] = {
     ("bulan ini", "bulan lalu"): ("this_month", "last_month"),
     ("minggu ini", "minggu lalu"): ("this_week", "last_week"),
@@ -46,6 +71,14 @@ TURNED: Final = (
     "{name} {a} vs tahun lalu", "{name} {a} vs {a}", "average {name} {a} vs {b}",
     "{name} {a} vs {b} except starbucks",
     "{a} {name} {b}",  # two periods, nothing comparing them
+    # The words compare_pieces.py reads, out of their place.
+    "{name} from {b}", "{name} dari {b}", "{name} lebih dari 50rb {a}", "{name} more than 50k {a}",
+    "{name} antara {a} dan {b}", "{name} between {a} and {b}",
+    "aku boros ga {a}", "{name} {a} ga naik dibanding {b}",
+    "mana yang lebih boros, {name} atau gojek {a}",
+    "{name} {a} vs {b} yang ga pake susu", "pemasukan {a} lebih boros dari {b}", "{name} {b} naik",
+    "which is more, {name} {a} or {b}", "{name} lebih dari 50rb {a} vs {b}",
+    "gaji {a} lebih boros dari {b}", "gimana {name} {a} vs {b} kalo tanpa susu",
 )  # fmt: skip
 
 
@@ -63,22 +96,34 @@ def _same_days(first: Period, second: Period, today: date, is_month: bool) -> tu
     return first, second
 
 
-def _cases(today: date) -> Iterator[tuple[str, str, Period, Period]]:
+def _periods(first: PeriodWord, second: PeriodWord, today: date) -> tuple[Period, Period]:
+    both = period_of_word(first, today), period_of_word(second, today)
+    return _same_days(*both, today, is_month=first.endswith("month"))
+
+
+def _cases(today: date) -> Iterator[tuple[str, tuple[str, ...], Period, Period]]:
     for ways, pairs in ((ID_WAYS, ID_PAIRS), (EN_WAYS, EN_PAIRS)):
         for way, name, ((a, b), (first, second)) in product(ways, NAMES, pairs.items()):
-            both = period_of_word(first, today), period_of_word(second, today)
-            periods = _same_days(*both, today, is_month=first.endswith("month"))
-            yield way.format(name=name, a=a, b=b), name, *periods
+            yield way.format(name=name, a=a, b=b), (name,), *_periods(first, second, today)
+    for ways, pairs in ((ID_SPENDING_WAYS, ID_PAIRS), (EN_SPENDING_WAYS, EN_PAIRS)):
+        for way, ((a, b), (first, second)) in product(ways, pairs.items()):
+            yield way.format(a=a, b=b), (), *_periods(first, second, today)
+    for ways, pairs in ((ID_ONE_PERIOD_WAYS, ID_PAIRS), (EN_ONE_PERIOD_WAYS, EN_PAIRS)):
+        for way, name, ((_, b), (first, second)) in product(ways, NAMES, pairs.items()):
+            if second.startswith(("last", "yesterday")):  # only these imply the other
+                question = way.format(name=name, b=b)
+                names = (name,) if "{name}" in way else ()
+                yield question, names, *_periods(first, second, today)
 
 
 @pytest.mark.parametrize("today", DAYS)
 def test_a_comparison_reads_both_periods_cut_to_the_same_days(today: date) -> None:
     asked = RecipeAsked(today)
     failures = list[str]()
-    for question, name, first, second in _cases(today):
+    for question, names, first, second in _cases(today):
         found = read_comparison(question, asked)
         reading = found[0] if found else None
-        expected = ("compare", (name,), first, second)
+        expected = ("compare", names, first, second)
         got = (
             None
             if reading is None
@@ -98,6 +143,20 @@ def test_a_comparison_with_a_word_that_changes_it_goes_to_the_ai(today: date) ->
         if read_comparison(question, asked) or checked(read_recipes(question, asked)):
             failures.append(question)
     assert not failures, failures[:SHOWN_FAILURES]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "boros bulan lalu", "hemat bulan ini", "boros last month",
+        # A lone period that is this one implies no other.
+        "kopi naik dari bulan ini", "coffee up from this week", "kopi vs hari ini",
+    ],
+)  # fmt: skip
+def test_one_period_that_implies_no_other_is_no_comparison(question: str) -> None:
+    # "boros bulan lalu" asks about one month; read as a name it is only a name's total.
+    # Only a period before this one implies the other ("naik dari bulan lalu").
+    assert read_comparison(question, RecipeAsked(date(2026, 12, 15))) == ()
 
 
 def test_a_cut_period_is_said_to_be_the_same_days() -> None:

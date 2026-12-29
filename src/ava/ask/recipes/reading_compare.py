@@ -2,11 +2,15 @@
 
 It is a total, the same one for two periods: the same name, category and side. The two
 periods are each one period word or month (with its year), of the same unit (two months,
-two weeks), apart, with a comparing word or "sama"/"and" between them. A comparing word
-("vs", "dibanding", "than", "naik") is a changer to every other reader; here it is read only
-in that place. A running month is compared with the same days of the other: this month to the
-15th against 1 to 15 November, and the answer says so ("hari yang sama"). Weeks, days and
-years are compared whole.
+two weeks), apart, with a comparing word or "sama"/"and" between them; or the period
+compared with comes first, right after the comparing word ("dibanding bulan lalu, kopi
+bulan ini"); or only it is said ("kopi naik dari bulan lalu"), and the other is this one
+(this month for last month). A comparing word ("vs", "dibanding", "than", "naik") is a
+changer to every other reader; here it is read only in that place, after
+recipes/compare_pieces.py has read the tails and links around it. A running month is
+compared with the same days of the other: this month to the 15th against 1 to 15
+November, and the answer says so ("hari yang sama"). Weeks, days and years are compared
+whole.
 
 What else is asked (the biggest, how many times, a list), a subject left unsaid ("bulan
 ini vs bulan lalu"), any other changer, or periods that overlap: no reading, so the AI
@@ -22,6 +26,7 @@ from ava.ask.plain_periods import Period
 from ava.ask.plain_reader import period_of_tokens
 from ava.ask.plain_tokens import Role, Token, pieces_of
 from ava.ask.recipes.checks import passes_checks
+from ava.ask.recipes.compare_pieces import comparison_pieces, is_mark
 from ava.ask.recipes.reading import (
     PERIOD_ROLES,
     Reading,
@@ -31,7 +36,7 @@ from ava.ask.recipes.reading import (
     reading_of,
 )
 from ava.ask.recipes.reading_names import names_of
-from ava.ask.recipes.reading_words import COMPARING, recipe_lexicon
+from ava.ask.recipes.reading_words import recipe_lexicon
 
 type Unit = Literal["day", "week", "month", "year"]
 
@@ -41,10 +46,14 @@ UNIT_OF_WORD: Final[dict[str, Unit]] = {
 }  # fmt: skip
 # What a comparison asks is a total: a word asking anything else isn't read here.
 OTHER_ASKING: Final[frozenset[Role]] = frozenset({"asks_last", "asks_when", "asks_count", "list"})
+# The period said alone, and the one it is compared with: "naik dari bulan lalu" is this
+# month against last month.
+IMPLIED_FIRST: Final[dict[str, str]] = {
+    "last_month": "this_month", "last_week": "this_week",
+    "last_year": "this_year", "yesterday": "today",
+}  # fmt: skip
 
-
-def _is_comparing(piece: Token) -> bool:
-    return piece.role == "changer" and piece.value == COMPARING
+type Split = tuple[list[Token], list[Token], list[Token]]
 
 
 def _unit(tokens: Sequence[Token]) -> Unit | None:
@@ -56,27 +65,61 @@ def _unit(tokens: Sequence[Token]) -> Unit | None:
     return UNIT_OF_WORD.get(str(first.value))
 
 
-def _split(pieces: Sequence[Token]) -> tuple[list[Token], list[Token], list[Token]] | None:
-    """The first period's tokens, the second's, and the pieces left to read as a total (the
-    first period's kept, the second's and the comparing words left out); None unless there
-    are two periods, apart, with a comparing word or a joiner between them."""
-    at = [index for index, piece in enumerate(pieces) if piece.role in PERIOD_ROLES]
-    gaps = [index for index in range(1, len(at)) if at[index] != at[index - 1] + 1]
-    if len(gaps) != 1:
-        return None
-    first_end, second_start = at[gaps[0] - 1], at[gaps[0]]
-    between = pieces[first_end + 1 : second_start]
-    if not any(_is_comparing(piece) or piece.role == "joiner" for piece in between):
-        return None
-    second = set(at[gaps[0] :])
-    kept = [
+def _blocks(pieces: Sequence[Token]) -> list[list[int]]:
+    """Where the periods are: each run of period pieces side by side is one."""
+    blocks: list[list[int]] = []
+    for at, piece in enumerate(pieces):
+        if piece.role not in PERIOD_ROLES:
+            continue
+        if blocks and blocks[-1][-1] == at - 1:
+            blocks[-1].append(at)
+        else:
+            blocks.append([at])
+    return blocks
+
+
+def _is_after_mark(pieces: Sequence[Token], block: Sequence[int]) -> bool:
+    return block[0] > 0 and is_mark(pieces[block[0] - 1])
+
+
+def _kept(pieces: Sequence[Token], other: Sequence[int], between: range) -> list[Token]:
+    """The pieces read as the total: the compared period, the comparing marks and the
+    joiners between the two periods left out."""
+    return [
         piece
-        for index, piece in enumerate(pieces)
-        if index not in second and not _is_comparing(piece)
-        and not (first_end < index < second_start and piece.role == "joiner")
+        for at, piece in enumerate(pieces)
+        if at not in other and not is_mark(piece)
+        and not (at in between and piece.role == "joiner")
     ]  # fmt: skip
-    first_tokens = [pieces[index] for index in at[: gaps[0]]]
-    return first_tokens, [pieces[index] for index in sorted(second)], kept
+
+
+def _split_one(pieces: Sequence[Token], block: Sequence[int]) -> Split | None:
+    """A lone period after the comparing word: the other is the one it implies."""
+    implied = IMPLIED_FIRST.get(str(pieces[block[0]].value))
+    if len(block) != 1 or implied is None or not _is_after_mark(pieces, block):
+        return None
+    first = Token("period", implied)
+    kept = _kept(pieces, block, range(0))
+    return [first], [pieces[block[0]]], [*kept, first]
+
+
+def _split(pieces: Sequence[Token]) -> Split | None:
+    """The first period's tokens, the second's, and the pieces left to read as a total (the
+    first period's kept); None unless the periods are compared as the docstring says."""
+    blocks = _blocks(pieces)
+    if len(blocks) == 1:
+        return _split_one(pieces, blocks[0])
+    if len(blocks) != 2:
+        return None
+    first, second = blocks
+    between = range(first[-1] + 1, second[0])
+    if any(is_mark(pieces[at]) or pieces[at].role == "joiner" for at in between):
+        kept = _kept(pieces, second, between)
+        return [pieces[at] for at in first], [pieces[at] for at in second], kept
+    if _is_after_mark(pieces, first):
+        kept = _kept(pieces, first, range(0))
+        return [pieces[at] for at in second], [pieces[at] for at in first], kept
+    return None
 
 
 def _cut_to(period: Period, days: int) -> Period:
@@ -118,7 +161,7 @@ def total_of(kept: Sequence[Token], asked: RecipeAsked) -> Reading | None:
 
 def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     """The comparison's one reading, or none."""
-    pieces = tuple(pieces_of(question, recipe_lexicon(asked.own_categories)))
+    pieces = comparison_pieces(pieces_of(question, recipe_lexicon(asked.own_categories)))
     split = _split(pieces)
     if split is None:
         return ()

@@ -58,3 +58,24 @@ async def test_periods_of_different_units_go_to_the_ai(databases: Databases) -> 
     answered = await ask(databases, user_id, "kopi bulan ini vs minggu lalu")
 
     assert answered.model_calls != []
+
+
+async def test_lebih_boros_with_no_subject_compares_all_spending(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "bulan ini lebih boros dari bulan lalu ga")
+
+    assert answered.model_calls == []
+    assert "Rp55.000" in answered.text and "Rp62.000" in answered.text
+    assert "Rp7.000 lebih sedikit." in answered.text
+    assert "boros" not in answered.text.lower()  # where the money went, never a judgement
+    assert answered.final["is_grounded"] is True
+
+
+async def test_one_period_after_naik_is_compared_with_this_one(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "kopi naik ga dari bulan lalu")
+
+    assert answered.model_calls == []
+    assert ": Rp43.000 lebih banyak." in answered.text

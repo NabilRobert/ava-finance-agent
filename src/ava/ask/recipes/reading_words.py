@@ -21,6 +21,12 @@ LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 NOTE_MARK: Final = "#"
 NAME_SEPARATOR: Final = ","
 COMPARING: Final = "compare"  # the value of a changer that compares two periods
+# Changers that recipes/compare_pieces.py reads in a comparison, each in one place only.
+COMPARE_TAIL: Final = "compare_tail"  # "ga", "or not": at the end or after a comparing word
+COMPARE_LINK: Final = "compare_link"  # "lebih dari": compares right before a period
+COMPARE_FROM: Final = "compare_from"  # "from": joins a comparing word before it, nothing alone
+COMPARE_BETWEEN: Final = "compare_between"  # "antara": before a period, beside a comparing word
+COMPARE_SPENDING: Final = "compare_spending"  # "lebih boros": compares, and means spending
 ROLE_FILES: Final[dict[str, Token]] = {
     "asks_last": Token("asks_last"),
     "asks_when": Token("asks_when"),
@@ -30,6 +36,11 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "changer": Token("changer"),
     # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
     "compare": Token("changer", COMPARING),
+    "compare_tail": Token("changer", COMPARE_TAIL),
+    "compare_link": Token("changer", COMPARE_LINK),
+    "compare_from": Token("changer", COMPARE_FROM),
+    "compare_between": Token("changer", COMPARE_BETWEEN),
+    "compare_spending": Token("changer", COMPARE_SPENDING),
     # Changers too, but recipes/reading_ratio.py reads them: a share, its "dari", an average
     # and its unit.
     "share": Token("changer", "share"),
