@@ -6,6 +6,10 @@ then the difference in words, per currency, never added across currencies. A per
 a running one's days says so ("hari yang sama"). The difference is code's own arithmetic on
 the two totals it found, so answer.py notes it as a figure the answer may state, as D122's
 left-over is.
+
+A currency only one period holds has no difference: nothing noted is not Rp0, so the answer
+says there is nothing to compare it with yet, and with nothing in either period says only
+that, never "sama".
 """
 
 from collections.abc import Hashable, Mapping, Sequence
@@ -29,6 +33,8 @@ class ComparedLines:
     same: str
     so: str  # {first}, {differences}
     joined: str  # between two currencies' differences
+    nothing_to_compare: str  # no currency is in both periods
+    one_sided: str  # {currencies}: those only one period holds
 
 
 LINES: Final[dict[str, ComparedLines]] = {
@@ -41,6 +47,8 @@ LINES: Final[dict[str, ComparedLines]] = {
         same="sama",
         so="Jadi {first}: {differences}.",
         joined=" dan ",
+        nothing_to_compare="Jadi belum ada yang bisa dibandingkan.",
+        one_sided="Untuk {currencies}, belum ada pembanding.",
     ),
     "en": ComparedLines(
         both="{first}, {subject}: {first_amounts}. {second}{same_days}: {second_amounts}.",
@@ -51,6 +59,8 @@ LINES: Final[dict[str, ComparedLines]] = {
         same="the same",
         so="So {first}: {differences}.",
         joined=" and ",
+        nothing_to_compare="So there is nothing to compare yet.",
+        one_sided="For {currencies}, there is nothing to compare with yet.",
     ),
 }
 
@@ -64,11 +74,27 @@ def changes[Key: Hashable](
     return {key: first.get(key, 0) - second.get(key, 0) for key in keys}
 
 
-def differences(reading: Reading, first: EntrySearch, second: EntrySearch) -> dict[str, int]:
-    """The first period's total less the second's, per currency either period holds."""
+def _currencies(
+    reading: Reading, first: EntrySearch, second: EntrySearch
+) -> tuple[list[str], list[str]]:
+    """The currencies both periods hold, and those only one does, each in order."""
     ours = first.totals.get(reading.side, {})
     theirs = second.totals.get(reading.side, {})
-    return changes(ours, theirs, sorted({*ours, *theirs}, key=_currency_order))
+    both = sorted(ours.keys() & theirs.keys(), key=_currency_order)
+    one_sided = sorted(ours.keys() ^ theirs.keys(), key=_currency_order)
+    return both, one_sided
+
+
+def differences(reading: Reading, first: EntrySearch, second: EntrySearch) -> dict[str, int]:
+    """The first period's total less the second's, per currency both periods hold."""
+    both, _ = _currencies(reading, first, second)
+    ours = first.totals.get(reading.side, {})
+    return changes(ours, second.totals.get(reading.side, {}), both)
+
+
+def _sign(currency: str) -> str:
+    """ "Rp" or "¥": money()'s own way of writing it, with no amount."""
+    return money(0, currency).removesuffix("0")
 
 
 def _currency_order(currency: str) -> tuple[int, str]:
@@ -104,7 +130,12 @@ def write_comparison(
         second_amounts=_amounts(second.totals.get(reading.side, {}), lines, language),
     )
     found = differences(reading, first, second)
+    if not found:
+        return f"{text} {lines.nothing_to_compare}"
     said = [_difference_text(currency, amount, lines) for currency, amount in found.items()]
-    if not said:
-        said = [lines.same]
-    return f"{text} {lines.so.format(first=first_when, differences=lines.joined.join(said))}"
+    text = f"{text} {lines.so.format(first=first_when, differences=lines.joined.join(said))}"
+    _, one_sided = _currencies(reading, first, second)
+    if one_sided:
+        signs = lines.joined.join(_sign(currency) for currency in one_sided)
+        text = f"{text} {lines.one_sided.format(currencies=signs)}"
+    return text

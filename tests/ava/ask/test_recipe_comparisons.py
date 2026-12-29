@@ -41,7 +41,7 @@ async def test_two_months_of_a_name_are_compared_with_the_difference_in_words(
     assert answered.final["is_grounded"] is True
 
 
-async def test_a_comparison_in_english_says_less_when_the_first_is_smaller(
+async def test_a_comparison_with_nothing_noted_on_one_side_gives_no_difference(
     databases: Databases,
 ) -> None:
     user_id, _ = await _person_with_two_months(databases)
@@ -50,7 +50,8 @@ async def test_a_comparison_in_english_says_less_when_the_first_is_smaller(
 
     assert answered.model_calls == []
     assert "Rp50.000" in answered.text and ": nothing noted." in answered.text
-    assert "Rp50.000 more." in answered.text
+    assert ": nothing noted. So there is nothing to compare yet.\n" in answered.text
+    assert "more" not in answered.text
     assert answered.final["is_grounded"] is True
 
 

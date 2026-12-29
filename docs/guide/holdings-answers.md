@@ -156,8 +156,10 @@ the same unit, apart, with a comparing word (`words/*/compare.txt`: "vs", "diban
 "than") or "sama"/"and" between them. A running month is compared with the same days of
 the other (to the 15th of December against 1 to 15 November), and the answer says "hari
 yang sama"; weeks, days and years are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
-per currency. The difference is code's own arithmetic on the two totals, so
-`recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
+per currency. A currency only one period holds gets no difference: nothing noted is not
+Rp0, so `recipes/compared.py: write_comparison` says there is nothing to compare it with
+yet, and with nothing in either period says only that, never "sama". The difference is
+code's own arithmetic on the two totals, so `recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
 bulan lalu"), a changer, two units or overlapping periods: the AI answers.
 
