@@ -115,12 +115,22 @@ def read_plan_question(text: str) -> PlanQuestion | None:
     if split is None:
         return None
     lengths, rest = split
-    topic = _topic(rest, is_whole_message=len(tokens) == 1)
+    topic = _topic(rest, is_whole_message=len(rest) == 1)
     if topic is None or len(lengths) > 1:
         return None
     if lengths and topic not in TAKES_A_LENGTH:
         return None
     return PlanQuestion(topic, lengths[0] if lengths else None)
+
+
+def read_plan_length(text: str) -> int | None:
+    """The months of a message that is only a length ("3 bulan", "setahun"), the answer to
+    "how long?" (D148); None for anything else, a number alone included."""
+    split = _without_lengths(tokens_of(text, PLAN_LEXICON) or [])
+    if split is None:
+        return None
+    lengths, rest = split
+    return lengths[0] if len(lengths) == 1 and not rest else None
 
 
 def _without_lengths(tokens: list[Token]) -> tuple[list[int], list[Token]] | None:
@@ -159,7 +169,8 @@ def _length_alone(token: Token) -> int | None:
 def _topic(tokens: list[Token], *, is_whole_message: bool) -> PlanTopic | None:
     """The one topic named. A question beats an action ("cara bayar perpanjang paket" asks
     how to pay); two questions, or two actions, are no answer rather than a guess. An action
-    word needs a plan word beside it unless it is the whole message."""
+    word needs a plan word beside it unless it is the whole message, but for a length
+    ("perpanjang 3 bulan")."""
     named = {
         PlanTopic(token.value) for token in tokens if token.role in ("plan_topic", "plan_action")
     }

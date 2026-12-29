@@ -1,5 +1,5 @@
 """Plan questions read by code (D147): every word must be known, a price is always an entry,
-and an action word alone counts only as the whole message."""
+and an action word alone counts only as the whole message, but for a length."""
 
 import pytest
 
@@ -9,6 +9,7 @@ from ava.parsing.plan_questions import (
     PlanQuestion,
     PlanTopic,
     add_word,
+    read_plan_length,
     read_plan_question,
     word_lines,
 )
@@ -65,11 +66,13 @@ def test_a_price_or_a_bare_number_is_never_a_plan_question(text: str) -> None:
         ("perpanjang", PlanQuestion(PlanTopic.RENEW, None)),
         ("perpanjang dong", PlanQuestion(PlanTopic.RENEW, None)),
         ("refund", PlanQuestion(PlanTopic.MONEY_BACK, None)),
-        ("perpanjang 3 bulan", None),
+        ("perpanjang 3 bulan", PlanQuestion(PlanTopic.RENEW, 3)),
+        ("renew 3 months", PlanQuestion(PlanTopic.RENEW, 3)),
+        ("perpanjang 40000", None),
         ("refund 3 bulan", None),
     ],
 )
-def test_an_action_word_alone_counts_only_as_the_whole_message(
+def test_an_action_word_counts_only_as_the_whole_message_but_for_a_length(
     text: str, question: PlanQuestion | None
 ) -> None:
     assert read_plan_question(text) == question
@@ -93,6 +96,22 @@ def test_something_else_named_is_not_a_plan_question(text: str) -> None:
 @pytest.mark.parametrize("text", ["paket", "plan", "プラン", "", "   "])
 def test_the_plan_word_alone_or_nothing_is_not_a_question(text: str) -> None:
     assert read_plan_question(text) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "months"),
+    [
+        ("3 bulan", 3),
+        ("setahun", 12),
+        ("半年", 6),
+        ("3", None),
+        ("perpanjang 3 bulan", None),
+        ("3 bulan 6 bulan", None),
+        ("", None),
+    ],
+)
+def test_a_length_alone_is_read_as_its_months(text: str, months: int | None) -> None:
+    assert read_plan_length(text) == months
 
 
 def test_a_question_beats_an_action_it_names() -> None:
