@@ -31,10 +31,12 @@ The question is for the very next message (`whatsapp/plan_state.py: SignUpMemory
 | The next message | What happens |
 |---|---|
 | "ya" | the request is made; a draft that was waiting stays as it was |
+| "ya" after the price changed | no request: the new price is said and asked again, or the lengths when that one is no longer sold (`_price_changed`) |
 | "simpan" | saves the waiting draft, and nobody is signed up |
 | "batal", "tidak" | nothing is made, and a waiting draft stays |
 | another length ("6 bulan") | the price of that one |
 | a length Yosan doesn't sell | the list again |
+| "username citra" | the username is set, and the question stays open (`whatsapp/usernames.py`) |
 | anything else, a photo too | read as on any other day, and the question is closed |
 | "ya" after ten minutes | "that question has run out": no request, and no draft saved |
 | a second "ya" | where the request stands |

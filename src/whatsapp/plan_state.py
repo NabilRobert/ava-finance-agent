@@ -72,6 +72,10 @@ class SignUpQuestion:
     step: SignUpStep
     asked_at: float  # seconds on the service's own clock
     months: int | None  # the length whose price was said; None at the other steps
+    # That price as it was said, for "ya" to make the request only at it (bug 192); None as
+    # `months`.
+    amount_minor: int | None
+    currency: str | None
 
     def is_old(self, now: float) -> bool:
         return now - self.asked_at >= QUESTION_SECONDS

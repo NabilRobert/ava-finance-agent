@@ -19,6 +19,7 @@ class PlanSignUpLines:
     length_answer: str  # {months}: the numbers to choose from; {cancel}
     not_sold: str  # a length Yosan doesn't sell; the lengths follow
     confirm: str  # {months} {amount} {yes} {cancel}
+    price_changed: str  # before `confirm` again, when the price changed before "ya"
     made: str  # {months} {amount}; the link to the Paket page follows
     link_failed: str  # in its place: {web}
     not_made: str
@@ -37,6 +38,7 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         length_answer="Balas {months}, atau *{cancel}*.",
         not_sold="Pilihan itu tidak tersedia.",
         confirm="Pribadi {months} bulan: {amount}. Balas *{yes}* untuk mendaftar, atau *{cancel}*.",
+        price_changed="Harga Pribadi sudah berubah, jadi belum ada permintaan yang dibuat.",
         made="Permintaanmu sudah dibuat: Pribadi {months} bulan, {amount}.\n"
         "1. Buka halaman Paket untuk melihat rekening tujuannya, lalu transfer {amount}.\n"
         "2. Kirim foto bukti transfernya ke sini.",
@@ -58,6 +60,7 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         length_answer="Reply {months}, or *{cancel}*.",
         not_sold="That length isn't available.",
         confirm="Pribadi, {months} mo: {amount}. Reply *{yes}* to sign up, or *{cancel}*.",
+        price_changed="Pribadi's price has changed, so no request was made yet.",
         made="Your request is made: Pribadi, {months} mo, {amount}.\n"
         "1. Open the Plan page to see the account to pay to, and transfer {amount}.\n"
         "2. Send a photo of the proof here.",
@@ -80,6 +83,7 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         not_sold="その期間はありません。",
         confirm="Pribadi {months}か月、{amount} です。申し込むには *{yes}*、やめるときは "
         "*{cancel}* と答えてください。",
+        price_changed="Pribadi の料金が変わったため、まだ申し込みはしていません。",
         made="お申し込みを受け付けました：Pribadi {months}か月、{amount}。\n"
         "1. プランのページで振込先を確認し、{amount} を振り込んでください。\n"
         "2. 振込の証明の写真をここに送ってください。",

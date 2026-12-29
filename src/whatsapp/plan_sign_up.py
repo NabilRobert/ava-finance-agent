@@ -2,7 +2,8 @@
 price, and "ya". Telegram only guides, as its terms allow no payment there (D140).
 
 1. "perpanjang" or "daftar pribadi" asks how long; "perpanjang 3 bulan" goes to step 2.
-2. The price is said, and only "ya" makes the request, through the route the web uses.
+2. The price is said, and only "ya" makes the request, through the route the web uses. If
+   the price changed meanwhile, "ya" makes nothing: the new one is said and asked again.
 3. The reply links to the Paket page, where the account to pay to is. It is never in a chat.
 
 The question is for the very next message (plan_state.py: SignUpMemory). While it is open
@@ -49,8 +50,12 @@ class PlanTurn:
     def lines(self) -> PlanSignUpLines:
         return PLAN_SIGN_UP_LINES[self.voice.language]
 
-    def ask(self, step: SignUpStep, months: int | None = None) -> None:
-        question = SignUpQuestion(step, self.context.state.clock(), months)
+    def ask(self, step: SignUpStep, told: PlanChoiceJson | None = None) -> None:
+        """Opens the question; `told` is the length and price just said, None for none."""
+        months = None if told is None else told["months"]
+        amount = None if told is None else told["amount_minor"]
+        currency = None if told is None else told["currency"]
+        question = SignUpQuestion(step, self.context.state.clock(), months, amount, currency)
         self.context.state.sign_ups.ask(self.message.chat_id, question)
 
 
@@ -59,14 +64,17 @@ async def start(turn: PlanTurn, months: int | None) -> list[str] | None:
     the way (no email or username yet, a request already open, no account to pay to) is
     said as "paket" says it. The reply is None while plans are off."""
     mine = await turn.chat.payments.mine(turn.chat.user_id)
-    if mine is None:
-        return None
+    return None if mine is None else await _offer(turn, mine, months)
+
+
+async def _offer(turn: PlanTurn, mine: MyPlanRequestJson, months: int | None) -> list[str] | None:
+    """`start`'s reply, from what Ava just said of the person's plan; None as `start`."""
     if not _can_sign_up(mine):
         return await plan_chat.plan_status(turn.chat)
-    for choice in mine["choices"]:
-        if choice["months"] == months:
-            turn.ask(SignUpStep.CONFIRM, months)
-            return [_confirm_text(turn, choice)]
+    choice = _choice_of(mine, months)
+    if choice is not None:
+        turn.ask(SignUpStep.CONFIRM, choice)
+        return [_confirm_text(turn, choice)]
     turn.ask(SignUpStep.LENGTH)
     lengths = _lengths_text(turn, mine["choices"])
     return [lengths if months is None else f"{turn.lines.not_sold} {lengths}"]
@@ -105,11 +113,40 @@ async def _answer_yes(turn: PlanTurn, question: SignUpQuestion, is_old: bool) ->
         return [turn.lines.too_late]
     if question.months is None:  # "ya" says no length
         return await start(turn, None)
+    changed = await _price_changed(turn, question)
+    if changed is not None:
+        return changed
     made = await turn.chat.payments.sign_up(turn.chat.user_id, question.months)
     if isinstance(made, Refused):
         return await _refused(turn, question, made)
     turn.ask(SignUpStep.MADE)
     return await _made_texts(turn, made)
+
+
+async def _price_changed(turn: PlanTurn, question: SignUpQuestion) -> list[str] | None:
+    """What to say instead of making the request when the length's price is no longer the
+    one "ya" answered (bug 192): the new price, asked again, or the lengths when it is no
+    longer sold. None when it is the same, and Ava checks the rest as it makes the request."""
+    mine = await turn.chat.payments.mine(turn.chat.user_id)
+    switched_off = [PLAN_LINES[turn.voice.language].not_open_yet]
+    if mine is None:  # plans were switched off meanwhile
+        return switched_off
+    choice = _choice_of(mine, question.months)
+    if choice is None:
+        return await _offer(turn, mine, question.months) or switched_off
+    told = (question.amount_minor, question.currency)
+    if (choice["amount_minor"], choice["currency"]) == told:
+        return None
+    turn.ask(SignUpStep.CONFIRM, choice)
+    return [f"{turn.lines.price_changed} {_confirm_text(turn, choice)}"]
+
+
+def _choice_of(mine: MyPlanRequestJson, months: int | None) -> PlanChoiceJson | None:
+    """The length on sale for `months`; None when none is, or no length was named."""
+    for choice in mine["choices"]:
+        if choice["months"] == months:
+            return choice
+    return None
 
 
 def _read_length(text: str, step: SignUpStep) -> int | None:
