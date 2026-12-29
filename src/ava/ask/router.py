@@ -229,12 +229,15 @@ def _later_fixed_route(text: str, asks_about_money: bool) -> Route | None:
 
 
 def _holdings_route(text: str) -> Routed:
+    # Holdings are a person's own (D51): "the business's gold" goes to the agent, which says
+    # so. The rows would show the person's own gold as the business's (bug 206).
+    if has_phrase(BUSINESS, text):
+        return TO_AGENT
     if any(has_phrase(table, text) for table in AGENT_HOLDINGS_TABLES):
         return TO_AGENT
     holdings = find_holdings(text)
     if has_phrase(NET_WORTH, text):
-        is_mixed = bool(holdings) or has_phrase(BUSINESS, text)
-        return TO_AGENT if is_mixed else Routed(Route.NET_WORTH)
+        return TO_AGENT if holdings else Routed(Route.NET_WORTH)
     return _routed_by_holdings(text, holdings)
 
 

@@ -180,6 +180,23 @@ def test_a_net_worth_question_code_cannot_answer_alone_goes_to_the_agent(questio
 @pytest.mark.parametrize(
     "question",
     [
+        "berapa nilai emas usaha saya?",
+        "emas bisnis saya berapa sekarang",
+        "daftar aset usaha",
+        "utang toko saya berapa",
+        "What's the business's gold worth?",
+        "list my business assets",
+        "how much does my business owe?",
+    ],
+)
+def test_a_business_s_holdings_go_to_the_agent(question: str) -> None:
+    """Bug 206: holdings are a person's own (D51); the rows would show the person's own."""
+    assert _route(question) == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
         "食費の予算3万円、まだ大丈夫？",  # a budget in yen
         "交通費の予算5000円、超えてない？",
         "100ドルはルピアでいくら？",  # a conversion

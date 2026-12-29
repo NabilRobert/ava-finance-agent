@@ -7,6 +7,7 @@ import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select
 
 from ava.metadata.tables import request_routes
@@ -183,3 +184,20 @@ async def test_a_japanese_holdings_question_goes_to_the_model(databases: Databas
     answered = await _ask(databases, user_id, "私の純資産っていくら？")
 
     assert answered.model_calls != []
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["berapa nilai emas usaha saya?", "What's the business's gold worth?"],
+)
+async def test_a_business_s_gold_asked_in_a_personal_chat_goes_to_the_model(
+    databases: Databases, question: str
+) -> None:
+    """Bug 206: holdings are a person's own (D51), so neither code nor the rows answer with
+    the person's own gold; the agent says whose holdings they are."""
+    user_id = await person_with_gold(databases)
+
+    answered = await _ask(databases, user_id, question)
+
+    assert answered.model_calls != []
+    assert await _route_of(databases, answered.request_id) == "agent"

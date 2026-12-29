@@ -198,8 +198,8 @@ NET_WORTH: Phrases = (
     r"net worth", r"kekayaan bersih", r"(nilai|harta) bersih", r"after debts", "純資産", "引くと",
     "差し引",
 )  # fmt: skip
-# A business's own net worth: holdings are a person's own (D51), so the agent says so; the
-# rows would show the person's own (D155).
+# A business's holdings or net worth: holdings are a person's own (D51), so the agent says
+# so; the rows would show the person's own (D155, bug 206).
 BUSINESS: Phrases = (r"business'?s?", r"bisnis", r"usaha", r"toko", "ビジネス", "事業", "会社")
 OWNED_TOTAL: Phrases = (
     r"(total|jumlah|seluruh) (nilai )?(aset|harta)",
