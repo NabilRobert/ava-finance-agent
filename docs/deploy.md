@@ -544,9 +544,10 @@ API reads it. Nobody's saved language changes either way: someone saved as Japan
 while it is off, and Japanese again once it is on.
 
 The bot, WhatsApp and the web ask Yosan's API for its languages once, when they start, so
-restart them after it:
+restart them after it is healthy (`--wait`; without it the second line can start them while
+the API is still starting, and they keep Indonesian and English):
 
-    docker compose -f compose.prod.yaml up -d --no-deps ava
+    docker compose -f compose.prod.yaml up -d --wait --no-deps ava
     docker compose -f compose.prod.yaml up -d --no-deps bot whatsapp web
 
 One that starts while the API is down offers Indonesian and English until its next restart.
