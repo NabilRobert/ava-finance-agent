@@ -189,8 +189,7 @@ class ByRecipe:
 
 
 def _may_answer(deps: AskDeps) -> bool:
-    """The switch and the language; each caller checks deps.today itself, so pyright narrows it."""
-    return deps.recipes_on and deps.language in CODE_LANGUAGES
+    return deps.recipes_on and deps.language in CODE_LANGUAGES  # callers narrow deps.today
 
 
 async def answer_where_went(
@@ -200,6 +199,9 @@ async def answer_where_went(
     nothing was spent. Asked before D125's plain answers (routes.py), which answer their own
     "where did my money go" by category, never against last month (bug 216)."""
     if not _may_answer(deps) or deps.today is None:
+        return None
+    # Own categories only ever turn it down: most questions stop here, with no database trip.
+    if not is_where_went(question, RecipeAsked(deps.today, has_earlier_turns=bool(earlier))):
         return None
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
