@@ -165,3 +165,29 @@ pottery class
 painting class
 piano lesson
 singing lesson
+# More everyday English names, from general knowledge (D149).
+beach day
+pool day
+tennis court
+court booking
+football ticket
+basketball ticket
+comic book
+v-bucks
+fortnite
+minecraft
+photo booth
+photobooth
+carnival
+funfair
+rodeo
+boxing match
+ufc
+f1 tickets
+grand prix
+marathon entry
+race entry
+fun run
+@stadium
+comedy night
+@beach

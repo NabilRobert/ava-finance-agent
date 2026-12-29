@@ -105,3 +105,11 @@ five guys
 tim hortons
 costa coffee
 pret
+# More everyday English names, from general knowledge (D149).
+doordash
+grubhub
+just eat
+krispy kreme
+wingstop
+panda express
+chick-fil-a

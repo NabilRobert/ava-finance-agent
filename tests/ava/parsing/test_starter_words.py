@@ -244,6 +244,10 @@ def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
         ("定期代", "Transport"),
         ("pottery class", "Hiburan"),
         ("tooth extraction", "Kesehatan"),
+        ("milkshake", "Makan"),
+        ("toys", "Belanja"),  # a three-letter word takes no plural, so both are listed
+        ("gas for the car", "Transport"),  # a bare "gas" stays out: it is also a bill
+        ("copay", "Kesehatan"),
     ],
 )
 def test_the_lists_grown_for_d149_place_everyday_names(name: str, category: str) -> None:
@@ -258,6 +262,7 @@ def test_the_lists_grown_for_d149_place_everyday_names(name: str, category: str)
         ("kopi saat pindahan", "Makan"),  # only "jasa pindahan" is the moving firm
         ("ballet flats", "Belanja"),  # shoes, though "ballet" is a show
         ("blu-ray player", "Belanja"),  # the device, not the disc
+        ("gaming laptop", "Belanja"),  # "gaming" is left out: it describes the thing
     ],
 )
 def test_a_new_word_does_not_take_over_a_name_it_only_appears_in(name: str, category: str) -> None:

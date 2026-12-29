@@ -67,3 +67,16 @@ tylenol
 advil
 nurofen
 tiger balm
+# More everyday English names, from general knowledge (D149).
+zyrtec
+claritin
+benadryl
+sudafed
+pepto
+tums
+mucinex
+nyquil
+dayquil
+gaviscon
+imodium
+neosporin

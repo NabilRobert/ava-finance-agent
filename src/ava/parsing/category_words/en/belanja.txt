@@ -286,3 +286,15 @@ ballet flats
 blu-ray player
 dvd player
 record player
+# More everyday English names, from general knowledge (D149).
+toy
+jewelry
+jewellery
+necklace
+candle
+sponge
+lip balm
+hand cream
+mosquito repellent
+plates
+toys

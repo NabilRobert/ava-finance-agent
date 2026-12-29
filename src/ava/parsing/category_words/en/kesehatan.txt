@@ -198,3 +198,29 @@ sick note
 telemedicine
 telehealth
 online consultation
+# More everyday English names, from general knowledge (D149).
+optometrist
+er visit
+check up
+copay
+co-pay
+lab work
+bloodwork
+allergy shots
+allergy test
+skin check
+mole removal
+dermatology
+orthopedic
+orthopaedic
+cardiologist
+neurologist
+urologist
+oncologist
+chemo
+chemotherapy
+dialysis
+toothache
+hay fever
+hay fever tablets
+covid booster

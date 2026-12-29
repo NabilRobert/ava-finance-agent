@@ -178,3 +178,23 @@ embassy fee
 consular fee
 notarization
 apostille
+# More everyday English names, from general knowledge (D149).
+money to mom
+money for mom
+money to dad
+money for dad
+sent to mom
+spare key
+key copy
+hair cut
+mani pedi
+mani-pedi
+nails done
+pet grooming
+dog grooming
+dog walker
+pet sitter
+baby shower
+wire fee
+late payment
+house cleaner

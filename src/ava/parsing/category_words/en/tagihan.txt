@@ -154,3 +154,11 @@ mobile subscription
 phone subscription
 fiber plan
 council rates
+# More everyday English names, from general knowledge (D149).
+trash pickup
+garbage pickup
+electric
+car note
+house payment
+sewer
+recycling

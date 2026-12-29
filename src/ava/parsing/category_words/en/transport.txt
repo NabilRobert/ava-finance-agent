@@ -162,3 +162,14 @@ van hire
 van rental
 chauffeur
 driving test
+# More everyday English names, from general knowledge (D149).
+gas for car
+gas for the car
+car gas
+gas money
+gas fill up
+fill up
+full tank
+tank of gas
+ev charge
+e-zpass
