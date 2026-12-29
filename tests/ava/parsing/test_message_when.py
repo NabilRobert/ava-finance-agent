@@ -62,6 +62,8 @@ def test_each_written_form_means_its_day(text: str, meant: date) -> None:
         ("一昨日 本 1500円", date(2026, 12, 6)),
         ("おととい 本 1500円", date(2026, 12, 6)),
         ("今日 パン 200円", EIGHTH_OF_DECEMBER),
+        ("昨日コーヒー 300円", date(2026, 12, 7)),
+        ("一昨日パン 200円", date(2026, 12, 6)),
     ],
 )
 def test_a_day_word_means_its_day_and_leaves_the_name(text: str, meant: date) -> None:
@@ -77,11 +79,13 @@ def test_a_day_word_means_its_day_and_leaves_the_name(text: str, meant: date) ->
         "今日のおすすめ 800円",
         "きょうだい プレゼント 3000円",
         "hotel semalam 500rb",
-        "昨日コーヒー 300円",
+        "きのうコーヒー 300円",
+        "ケーキ 昨日セット 500円",
     ],
 )
 def test_a_name_with_a_day_word_inside_keeps_it_and_names_no_day(text: str) -> None:
-    """A Japanese day word counts only standing alone; "semalam" is also "one night"."""
+    """A Japanese day word counts standing alone, or as kanji opening the message; "semalam"
+    is also "one night"."""
     entry = _read(text)
     assert entry.said_date is None
     assert entry.description == text.rsplit(" ", 1)[0]

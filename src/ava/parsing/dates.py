@@ -11,7 +11,8 @@ wrong amount (P3):
   night), "hari ini" (today), and 昨日, おととい and 今日 in Japanese. "semalam" is left out:
   it also means "one night" ("hotel semalam 500rb"). A Japanese word counts only standing
   alone, since Japanese has no spaces: "今日のおすすめ" is a dish's name. 昨日 and おととい
-  may take の ("昨日のランチ"), and the の, or a 、 after the word, goes with them.
+  may take の ("昨日のランチ"), and the の, or a 、 after the word, goes with them. Opening
+  the message, the kanji 昨日 and 一昨日 are read glued to the next word too ("昨日コーヒー").
 
 The message only says the day; the person's own today decides the year (or the month), so
 reading and resolving are apart: find_date reads, SaidDate.on(today) resolves, taking the
@@ -87,9 +88,13 @@ _JAPANESE_DAYS_AGO: Final = "|".join(
     sorted((word for word, back in JAPANESE_DAYS_BACK.items() if back > 0), key=len, reverse=True)
 )
 _JAPANESE_DAY_WORDS: Final = "|".join(sorted(JAPANESE_DAYS_BACK, key=len, reverse=True))
+# Japanese usually leaves the space out, and hardly a name starts with 昨日 or 一昨日, so
+# those two kanji are read glued to the next word too, but only opening the message.
+_GLUED_AT_START: Final = "一昨日|昨日"
 _JAPANESE_RELATIVE: Final = re.compile(
     rf"(?<![{_KANA_OR_KANJI}])"
-    rf"(?:(?P<before>{_JAPANESE_DAYS_AGO})の|(?P<words>{_JAPANESE_DAY_WORDS})(?![{_KANA_OR_KANJI}])、?)"
+    rf"(?:(?P<before>{_JAPANESE_DAYS_AGO})の|(?P<words>{_JAPANESE_DAY_WORDS})(?![{_KANA_OR_KANJI}])、?"
+    rf"|^(?P<glued>{_GLUED_AT_START}))"
 )
 MAX_DAY: Final = 31
 MONTHS_IN_YEAR: Final = 12
@@ -187,5 +192,5 @@ def _day_word(cleaned: str) -> SaidDate | None:
     japanese = _JAPANESE_RELATIVE.search(cleaned)
     if japanese is None:
         return None
-    word = japanese["before"] or japanese["words"]
+    word = japanese["before"] or japanese["words"] or japanese["glued"]
     return SaidDate(japanese.start(), japanese.end(), days_back=JAPANESE_DAYS_BACK[word])
