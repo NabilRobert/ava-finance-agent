@@ -52,8 +52,13 @@ So the tips end by themselves: 12 tips, each at most twice, and none needs an of
   link's row goes once used, so nothing else remains: a Telegram person who only reads the
   dashboard still gets the web tip, at most twice. No tracking was added for this.
 - **A tip not sent mostly doesn't count.** WhatsApp asks for none when news is waiting.
-  Only rare cases still drop one Ava has kept as shown: a photo the plan or the disk refused
-  on Telegram, or a notice that turned up between the save and the reply on WhatsApp.
+  Only rare cases still drop one Ava has kept as shown: a save whose photo couldn't be
+  attached (refused by the plan or the disk, or not fetched), on either chat, uses up the
+  day's tip without showing it; so does a notice that turned up between the save and the
+  reply on WhatsApp.
+- **Looking for news never breaks a save.** WhatsApp's look before the confirm runs with
+  the draft already taken, so if the summary or the notices can't be read,
+  `has_news_waiting` logs it and counts it as news: no tips, and the save goes on (bug 199).
 - **A save sent twice** finds its draft gone and gets no tip.
 - **No paid plans.** No tip is about a plan or a payment.
 - **Privacy.** The rows go with the account (the foreign key cascades). They aren't in the

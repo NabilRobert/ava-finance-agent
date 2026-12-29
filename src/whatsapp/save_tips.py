@@ -9,13 +9,18 @@ tip comes back as a `TipText`, which reply.with_what_is_owed joins to the saved 
 is part of that message and never one of its own, or drops if news turned up after all.
 """
 
+import logging
 from typing import Final
+
+import httpx
 
 from ava.entries.chat_tip_kinds import ChatTip
 from bot.tip_lines import ANOTHER_DAY_EXAMPLES, chat_offers, tip_line
 from whatsapp import due_notices
 from whatsapp.context import ChatContext, Voice
 from whatsapp.words import Word
+
+log = logging.getLogger(__name__)
 
 TIP_WORDS: Final[dict[ChatTip, Word]] = {
     ChatTip.WEB: Word.WEB,
@@ -44,10 +49,18 @@ def offered_tips(context: ChatContext) -> list[str]:
 
 async def has_news_waiting(context: ChatContext, user_id: str, voice: Voice) -> bool:
     """Whether this reply will bring yesterday's summary or a notice. Both are only read
-    here: they are handed over, and marked, by reply.with_what_is_owed."""
-    if await context.whatsapp.first_summary(user_id) is not None:
+    here: they are handed over, and marked, by reply.with_what_is_owed.
+
+    It runs before the save, with the draft already taken, so a lookup that fails counts
+    as news: no tips are offered and the save goes on (bug 199). A tip is never worth a
+    save."""
+    try:
+        if await context.whatsapp.first_summary(user_id) is not None:
+            return True
+        owed = await due_notices.owed_notices(context, user_id, voice)
+    except (httpx.HTTPError, ValueError, KeyError) as error:  # ValueError: not JSON
+        log.warning("whatsapp_tip_lookup_failed error_type=%s", type(error).__name__)
         return True
-    owed = await due_notices.owed_notices(context, user_id, voice)
     return owed is not None and bool(owed.lines)
 
 
