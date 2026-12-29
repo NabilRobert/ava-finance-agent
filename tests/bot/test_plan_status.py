@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.plans.plan_on import GRACE
 from ava_client.payments import PlanJson
 from bot.language import Language
 from bot.plan_chat import what_is_left
@@ -105,12 +106,13 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)
 
 
-async def test_in_grace_it_names_the_day_pribadi_ended(talk: Conversation) -> None:
+async def test_in_grace_it_names_the_graces_last_day_not_the_ended_one(talk: Conversation) -> None:
     today = datetime.now(UTC).astimezone(ZoneInfo(DEFAULT_TIME_ZONE)).date()
     ended = today - timedelta(days=2)
     await add_paid_period(talk.databases, await talk.user_id(), ended - timedelta(days=29), ended)
     said, day = await _asks(talk), written_day(ended.isoformat(), "en")
-    assert said.startswith(EN.on_grace.format(day=day))
+    grace_end = written_day((ended + GRACE).isoformat(), "en")
+    assert said.startswith(EN.on_grace.format(grace_end=grace_end))
     assert UNTIL_A_DAY["en"].format(day=day) not in said
 
 

@@ -14,11 +14,13 @@ other day.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 import httpx
 
 from ava.parsing.payment_words import read_payment_text
 from ava.parsing.plan_words import is_plan_word, read_bare_code, read_plan_code
+from ava.plans.plan_on import GRACE
 from ava_client import AvaClient, Upload
 from ava_client.payments import (
     MyPlanRequestJson,
@@ -181,7 +183,9 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
         "grace": chat.lines.on_grace,
         "gratis": chat.lines.on_gratis,
     }[plan["reason"]]
-    return line.format(day=chat.day(plan["ends_on"]))
+    ends_on = plan["ends_on"]
+    grace_end = None if ends_on is None else (date.fromisoformat(ends_on) + GRACE).isoformat()
+    return line.format(day=chat.day(ends_on), grace_end=chat.day(grace_end))
 
 
 def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
