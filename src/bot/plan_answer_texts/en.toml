@@ -280,7 +280,7 @@ telegram = "Pay by bank transfer to the account shown on the web's {paket_page} 
 text = "Bank transfer only for now: no QRIS, e-wallet, card, cash or virtual account. Telegram takes no payment, Stars included."
 
 [how_to_pay.cases.abroad]  # case 38
-text = "Yes, from abroad too, as long as exactly the amount shown on the {paket_page} page arrives in that account. The sender pays the transfer fees."
+text = "Yes, from abroad too, as long as exactly the amount shown on the {paket_page} page arrives in that account, in rupiah. The sender pays the transfer fees."
 
 [how_to_pay.cases.note]  # case 74
 text = "A transfer note isn't needed; if you like, write your Yosan username. What matters is the exact amount and sending the proof."
@@ -529,7 +529,7 @@ general = "paid_while_paused"
 more = ""
 
 [paused.cases.paid_while_paused]  # case 36
-text = "Your account isn't paused. Send “{plan_word}” to see your plan."
+text = "Your account isn't paused. Plan days aren't added back while an account is paused, since the pause is your own request. Send “{plan_word}” to see your plan."
 
 [reminders]
 general = "when"

@@ -280,7 +280,7 @@ telegram = "Bayar dengan transfer bank ke rekening yang tertera di halaman {pake
 text = "Saat ini hanya transfer bank: tidak ada QRIS, e-wallet, kartu, tunai, atau virtual account. Telegram tidak menerima pembayaran, termasuk Stars."
 
 [how_to_pay.cases.abroad]  # case 38
-text = "Bisa, dari luar negeri juga, asal yang masuk ke rekening di halaman {paket_page} tepat sejumlah yang tertera di sana. Biaya transfer ditanggung pengirim."
+text = "Bisa, dari luar negeri juga, asal yang masuk ke rekening di halaman {paket_page} tepat sejumlah yang tertera di sana, dalam rupiah. Biaya transfer ditanggung pengirim."
 
 [how_to_pay.cases.note]  # case 74
 text = "Berita transfer tidak wajib; kalau mau, tulis username Yosan-mu. Yang penting jumlahnya tepat dan buktinya dikirim."
@@ -529,7 +529,7 @@ general = "paid_while_paused"
 more = ""
 
 [paused.cases.paid_while_paused]  # case 36
-text = "Akunmu tidak sedang dihentikan. Kirim “{plan_word}” untuk melihat paketmu."
+text = "Akunmu tidak sedang dihentikan. Hari paket tidak ditambah selama akun dihentikan, karena itu permintaanmu sendiri. Kirim “{plan_word}” untuk melihat paketmu."
 
 [reminders]
 general = "when"
