@@ -31,7 +31,9 @@ def _line_text(line: HoldingLine, home: str, lines: HoldingsLines, language: str
     if line["value"] is not None and line["price_time"] is not None:
         notes.insert(0, lines.price_on.format(day=_day_text(line["price_time"][:10], language)))
     shown = "" if line["value"] is None else money(line["value"], home)
-    text = f"- {line['name']} ({line['own_amount']})"
+    # Its own amount only when it says more than its value: "10 gram", "USD 500", not "IDR …".
+    is_home = line["own_amount"].startswith(f"{home} ")
+    text = f"- {line['name']}" if is_home else f"- {line['name']} ({line['own_amount']})"
     text += f": {shown}" if shown else ""
     text += f", {'; '.join(notes)}" if notes else ""
     return f"{text} [holding:{line['holding_id']}]"

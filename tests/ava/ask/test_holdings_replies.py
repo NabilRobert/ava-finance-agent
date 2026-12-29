@@ -71,7 +71,7 @@ def test_a_list_marks_what_is_owed_and_gives_both_totals() -> None:
     answer = write_holdings(HoldingsAsked("list"), _worth(GOLD, LOAN), "en")
 
     assert answer is not None
-    assert "- Pinjaman KTA (IDR 1): Rp40.000.000 (owed) [holding:" in answer
+    assert "- Pinjaman KTA: Rp40.000.000 (owed) [holding:" in answer  # no "IDR …" beside it
     assert answer.endswith("Owned in all Rp25.000.000, owed in all Rp40.000.000.")
 
 
