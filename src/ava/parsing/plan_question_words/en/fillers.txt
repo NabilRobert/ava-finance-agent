@@ -38,3 +38,53 @@ now
 again
 has
 date
+# Chat words that carry nothing of their own (2026-12-29).
+why
+this
+that
+about
+regarding
+question
+questions
+a question
+quick question
+any
+there
+still
+also
+too
+and
+or
+if
+so
+just
+with
+in
+at
+from
+by
+be
+should
+would
+get
+hello
+hey
+tell me
+know
+i want to know
+explain
+u
+ur
+pls help
+# "X but i paid": X is the question, the payment only its background.
+but i paid
+but i already paid
+even though i paid
+even though i already paid
+though i paid
+although i paid
+i paid but
+between
+can i have
+use
+using

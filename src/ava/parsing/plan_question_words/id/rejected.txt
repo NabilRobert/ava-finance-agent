@@ -1,0 +1,55 @@
+# rejected: a payment that wasn't approved (D147). "+": only beside a plan word.
+ditolak
+pembayaran saya ditolak
+pembayaranku ditolak
+pembayaran gw ditolak
+pembayaran aku ditolak
+transfer saya ditolak
+bukti saya ditolak
+kok ditolak
+pembayaran ditolak
+bukti ditolak
+buktinya ditolak
+transfer ditolak
+tf ditolak
+paket ditolak
+pendaftaran ditolak
+gak disetujui
+ga disetujui
+gk disetujui
+tidak disetujui
+nggak disetujui
+reject
+direject
+ke reject
+kena reject
+[why]
+alasan ditolak
+alasannya apa
+alasan penolakan
+penolakan
++alasan
++alasannya
+ditolak kenapa
+ditolak knp
+kenapa bisa ditolak
+[undone]
+persetujuan dibatalkan
+persetujuan ditarik
+persetujuan dicabut
+approval dibatalkan
+approval ditarik
+disetujui lalu dibatalkan
+disetujui terus dibatalkan
+disetujui trus dibatalkan
+sudah disetujui tapi dibatalkan
+udah disetujui tapi dibatalkan
+udah di approve tapi dibatalkan
+dibatalkan pengelola
+dibatalkan admin
++dicabut
++ditarik lagi
+kok dibatalkan
+tiba tiba dibatalkan
+tiba-tiba dibatalkan
+tau tau dibatalkan

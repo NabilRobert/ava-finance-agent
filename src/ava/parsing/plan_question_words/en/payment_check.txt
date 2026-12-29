@@ -17,3 +17,64 @@ not active
 went through
 gone through
 my payment
+payment check
+check my payment
+check payment
+is my payment approved
+approved
+was it approved
+been approved
+is it approved
+did it go through
+[how_long]
+how long does it take
+how long will it take
+how long to check
+how long to verify
+how long for approval
+how long until
+how long is the check
+how long does checking take
+how long does verification take
+still waiting
+still pending
+taking long
+taking so long
+taking forever
+not approved yet
+when will it be approved
+when will you check
+when will it be checked
+[pending_transfer]
++pending transfer
++transfer failed
++failed transfer
++transfer stuck
++money deducted
++deducted
++money taken
++bank says pending
+[weekend]
++weekends
++holiday
++holidays
++public holiday
++saturday
++sunday
++working days
++business days
++on weekends
+[email]
+didn't get the email
+didnt get the email
+didn't get an email
+didn't receive the email
+didn't receive an email
+no email
+email didn't come
+email never came
+email not received
+payment email
+confirmation email
+check my email
+spam folder

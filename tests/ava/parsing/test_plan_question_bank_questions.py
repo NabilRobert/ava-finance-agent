@@ -64,7 +64,7 @@ STATUS: list[str] = [
     "what plan am i on",
     "when does my plan expire",
     "how many days left on my plan",
-    "my current plan",
+    "what is my current plan",
     "is my subscription still active",
     "my plan is valid until when",
     "has my plan expired",
@@ -179,7 +179,6 @@ MONEY_BACK: list[str] = [
     # Japanese
     "返金してほしいです",
     "返金できますか",
-    "二重払いです",
     "プランの返金",
 ]
 

@@ -1,13 +1,138 @@
-# The plan code (PAKET 48213).
+# The plan code (PAKET 48213). "kode" alone is ours: its other companions ("kode pos", "kode
+# otp") are words the reader doesn't know, or need a plan word.
 kode paket
 kode pembayaran
 kode bayar
 kode saya
-!kode
+kode gw
+kode aku
+kode
 kode langganan
 kode transfer
+kode tf
 berita transfer
 isi berita
 dapat kode
+dapet kode
+dpt kode
 lupa kode
 isi berita transfer
+kode aktivasi
+kode aktif
+kode pribadi
+[where]
+kode dimana
+kode di mana
+kodenya dimana
+kodenya di mana
+kode dmn
+kode gak muncul
+kode ga muncul
+kode tidak muncul
+kode belum muncul
+kode blm muncul
+kode belum datang
+kode gak datang
+kode tidak datang
+kode belum masuk
+kode gak masuk
+kode ga masuk
+kodenya gak masuk
+kodenya belum masuk
+kodenya gak ada
+kode tidak ada
+gak ada kode
+ga ada kode
+tidak ada kode
+gak dapat kode
+gak dapet kode
+ga dapet kode
+belum dapet kode
+kode hilang
+kodenya hilang
+kode ilang
+cari kode
+liat kode dimana
+lihat kode dimana
+[twice]
+kode dua kali
+kode muncul dua kali
+dapat kode dua kali
+dapet kode dua kali
+kodenya dua
+dua kode
+kode dobel
+kode ganda
+pesan dua kali
+notifikasi dua kali
+notif dua kali
+kabar dua kali
+pesan dobel
+chat dua kali
+[someone_else]
+kode saya dipakai orang lain
+kode saya dipakai orang
+kodeku dipakai orang lain
+kode gw dipakai orang
+kode saya dipake orang
+kode saya bocor
+kode saya ketahuan
+kode orang lain
+kode dipakai orang lain
+kode dipakai orang
+kode dipakai teman
+kode dipake orang
+orang lain tahu kode
+orang lain tau kode
+orang lain pakai kode
+kode bocor
+kodenya bocor
+kode ketahuan
+kode dicuri
+kasih kode ke teman
+kode buat teman
+kode untuk teman
+kode untuk akun lain
+kode di akun lain
+kode buat akun lain
+[too_old]
+kode lama masih bisa dipakai
+kode lama masih bisa
+kode lama masih berlaku
+kode lama bisa dipakai
+kode masih bisa dipake
+kode kadaluarsa
+kode kedaluwarsa
+kode expired
+kodenya expired
+kode masih berlaku
+kode masih bisa
+kode masih bisa dipakai
+kodenya masih bisa
+kodenya masih berlaku
+kode lama
+kode sudah lama
+kode udah lama
+kode kelamaan
+kode basi
+kode gak bisa
+kode ga bisa
+kode gk bisa
+kode tidak bisa
+kodenya gak bisa
+kodenya ga bisa
+kodenya tidak bisa
+kode gak bisa dipakai
+kode tidak bisa dipakai
+kodenya gak bisa dipakai
+kode gak berlaku
+kode tidak berlaku
+kode gak valid
+kode tidak valid
+kode invalid
+kode salah
+kodenya salah
+kode error
+kode gagal
+kode ditolak
+kodenya ditolak

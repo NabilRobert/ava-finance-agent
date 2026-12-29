@@ -1,0 +1,1 @@
+# Numbers written out are in ask/plain_words.py: COUNT_WORDS (tiga, six).

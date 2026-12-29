@@ -1,130 +1,97 @@
 """Questions about Yosan's plans, read by code in every chat (D147): "brp harga paket",
 "extend my plan 3 months", "プランを更新したい". No model reads them.
 
-The reader is D125's (ask/plain_tokens.py: tokens_of) with a lexicon of its own, so a
-question is understood only when EVERY word of it is known: a topic phrase, a plan word, a
-length ("3 bulan", "setahun", "6ヶ月"), or a word that only carries the question. Anything
-else ("perpanjang stnk", "langganan netflix", a price such as "40rb") and it isn't a plan
-question, and the message goes on as it does today.
+The reader is D125's (ask/plain_tokens.py: tokens_of) with a lexicon of its own
+(parsing/plan_question_lexicon.py), so a question is understood only when EVERY word of it
+is known: a topic phrase, a plan word, a length ("3 bulan", "setahun", "6ヶ月"), a "no", or
+a word that only carries the question. Anything else ("perpanjang stnk", "langganan
+netflix", a price such as "40rb") and it isn't a plan question, and the message goes on as
+it does today. A message that names Yosan's plan beyond doubt but can't be read gets the
+menu instead of the model.
 
 The words are data, in parsing/plan_question_words/ (its docstring says how to add one).
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
-from enum import StrEnum
-from importlib.resources import files
 from typing import Final
 
 from ava.ask import plain_words
-from ava.ask.plain_tokens import Lexicon, Token, normalized, tokens_of
+from ava.ask.plain_tokens import Token, normalized, tokens_of
+from ava.parsing.plan_question_lexicon import (
+    CLEAR_NAMES,
+    PLAN_LEXICON,
+    PlanPhrase,
+    PlanTopic,
+    meaning_of,
+)
 
+__all__ = [
+    "PlanMessage",
+    "PlanQuestion",
+    "PlanTopic",
+    "read_plan_length",
+    "read_plan_message",
+    "read_plan_question",
+]
 
-class PlanTopic(StrEnum):
-    """What a plan question is about; each has one answer in the chats."""
-
-    RENEW = "renew"  # extend a paid plan or a free month
-    SIGN_UP = "sign_up"  # from Gratis to Pribadi
-    PRICE = "price"
-    STATUS = "status"  # which plan, until when
-    HOW_TO_PAY = "how_to_pay"
-    PAYMENT_CHECK = "payment_check"  # was the payment or its proof seen
-    CODE = "code"  # the plan code a payment carries
-    MONEY_BACK = "money_back"
-    STOP = "stop"
+# A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
+TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
+MONTHS_IN_A_YEAR: Final = 12
+# R21 (D147): at most two answers to one message; more is the menu, not a wall of text.
+MOST_ANSWERS: Final = 2
 
 
 @dataclass(frozen=True)
 class PlanQuestion:
     topic: PlanTopic
     months: int | None  # the length as said ("3 bulan" is 3, "setahun" 12); None: not said
+    details: tuple[str, ...] = ()  # the cases asked ("discount"); empty: the topic in general
 
 
-LANGUAGES: Final = ("id", "en", "ja")
-WORDS: Final = files("ava.parsing.plan_question_words")
-ACTION_MARK: Final = "!"  # an action word: only beside a plan word, or as the whole message
-NOTE_MARK: Final = "#"
-# The topics that are things to do. When a message names one and also asks something
-# ("cara bayar perpanjang"), the question is what it asks.
-ACTIONS: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.STOP})
-# A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
-TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
-MONTHS_IN_A_YEAR: Final = 12
-MONTHS_MARK: Final = "="  # "setahun = 12" in units.txt and lengths.txt
+@dataclass(frozen=True)
+class PlanMessage:
+    """What a plan message asks, in the order asked: one or two questions, or none, which
+    means it names the plan and asks nothing the reader knows, so the menu is the answer."""
+
+    questions: tuple[PlanQuestion, ...]
+
+    @property
+    def is_menu(self) -> bool:
+        return not self.questions
 
 
-def word_lines(language: str, name: str) -> list[str]:
-    path = WORDS.joinpath(language, f"{name}.txt")
-    read = (" ".join(normalized(line).split()) for line in path.read_text().splitlines())
-    return [line for line in read if line and not line.startswith(NOTE_MARK)]
+MENU: Final = PlanMessage(())
 
 
-def months_words(lines: list[str], where: str) -> list[tuple[str, int]]:
-    """ "setahun = 12": each word and the months it means. `where` names the file."""
-    found: list[tuple[str, int]] = []
-    for line in lines:
-        word, mark, months = line.rpartition(MONTHS_MARK)
-        if not mark or not months.strip().isdecimal():
-            raise ValueError(f"{where}: {line!r} must read 'word = months'")
-        found.append((word.strip(), int(months)))
-    return found
-
-
-def add_word(lexicon: Lexicon, phrase: str, token: Token) -> None:
-    """One phrase, one meaning: a phrase in two topics is a mistake in the word files."""
-    known = lexicon.get(phrase)
-    if known is not None and known != token:
-        raise ValueError(f"plan word {phrase!r} means both {known} and {token}: keep one")
-    lexicon[phrase] = token
-
-
-def _topic_words(lexicon: Lexicon, language: str) -> None:
-    for topic in PlanTopic:
-        for line in word_lines(language, topic.value):
-            if line.startswith(ACTION_MARK):
-                add_word(
-                    lexicon, line.removeprefix(ACTION_MARK).strip(), Token("plan_action", topic)
-                )
-            else:
-                add_word(lexicon, line, Token("plan_topic", topic))
-
-
-def _build_lexicon() -> Lexicon:
-    lexicon: Lexicon = {}
-    for name, number in plain_words.COUNT_WORDS.items():
-        add_word(lexicon, name, Token("count", number))
-    for language in LANGUAGES:
-        for unit, months in months_words(word_lines(language, "units"), f"{language}/units.txt"):
-            add_word(lexicon, unit, Token("plan_unit", months))
-        for phrase, months in months_words(
-            word_lines(language, "lengths"), f"{language}/lengths.txt"
-        ):
-            add_word(lexicon, phrase, Token("plan_length", months))
-        for line in word_lines(language, "plan"):
-            add_word(lexicon, line, Token("plan_word"))
-        for line in word_lines(language, "fillers"):
-            add_word(lexicon, line, Token("filler"))
-        _topic_words(lexicon, language)
-    return lexicon
-
-
-PLAN_LEXICON: Final = _build_lexicon()
+def read_plan_message(text: str) -> PlanMessage | None:
+    """What `text` asks about Yosan's plan; None when it isn't about the plan, a word of it
+    is unknown, or a number in it is an amount rather than a length."""
+    tokens = tokens_of(text, PLAN_LEXICON)
+    if tokens is None:
+        return MENU if _names_the_plan_clearly(text) else None
+    split = _without_lengths(tokens)
+    if not tokens or split is None:
+        return None
+    lengths, rest = split
+    questions = _questions(rest)
+    if questions is None or len(lengths) > 1:
+        return None
+    if not lengths:
+        return questions
+    if len(questions.questions) != 1 or questions.questions[0].topic not in TAKES_A_LENGTH:
+        return None
+    asked = questions.questions[0]
+    return PlanMessage((PlanQuestion(asked.topic, lengths[0], asked.details),))
 
 
 def read_plan_question(text: str) -> PlanQuestion | None:
-    """The plan question `text` asks; None when it isn't one, or a word of it is unknown."""
-    tokens = tokens_of(text, PLAN_LEXICON)
-    if not tokens:
+    """The one plan question `text` asks; None for anything else, the menu and two
+    questions included."""
+    message = read_plan_message(text)
+    if message is None or len(message.questions) != 1:
         return None
-    split = _without_lengths(tokens)
-    if split is None:
-        return None
-    lengths, rest = split
-    topic = _topic(rest, is_whole_message=len(rest) == 1)
-    if topic is None or len(lengths) > 1:
-        return None
-    if lengths and topic not in TAKES_A_LENGTH:
-        return None
-    return PlanQuestion(topic, lengths[0] if lengths else None)
+    return message.questions[0]
 
 
 def read_plan_length(text: str) -> int | None:
@@ -135,6 +102,19 @@ def read_plan_length(text: str) -> int | None:
         return None
     lengths, rest = split
     return lengths[0] if len(lengths) == 1 and not rest else None
+
+
+def _names_the_plan_clearly(text: str) -> bool:
+    """A clear name ("paket pribadi") among words the reader doesn't know. Japanese names
+    are looked for inside the text, as it has no spaces."""
+    plain = " ".join(normalized(text).split())
+    padded = f" {plain} "
+    for name in CLEAR_NAMES:
+        if f" {name} " in padded:
+            return True
+        if not name.isascii() and name in plain:
+            return True
+    return False
 
 
 def _without_lengths(tokens: list[Token]) -> tuple[list[int], list[Token]] | None:
@@ -170,19 +150,43 @@ def _length_alone(token: Token) -> int | None:
     return None
 
 
-def _topic(tokens: list[Token], *, is_whole_message: bool) -> PlanTopic | None:
-    """The one topic named. A question beats an action ("cara bayar perpanjang paket" asks
-    how to pay); two questions, or two actions, are no answer rather than a guess. An action
-    word needs a plan word beside it unless it is the whole message, but for a length
-    ("perpanjang 3 bulan")."""
-    named = {
-        PlanTopic(token.value) for token in tokens if token.role in ("plan_topic", "plan_action")
-    }
-    asked = named - ACTIONS
-    if len(asked) > 1 or (not asked and len(named) != 1):
+def _questions(tokens: list[Token]) -> PlanMessage | None:
+    """The topics asked. A question beats an action ("cara bayar perpanjang paket" asks how
+    to pay). An action needs a plan word beside it unless it stands alone among fillers
+    ("perpanjang dong"), and a "no" turns it away ("gak mau upgrade"), never into the act."""
+    phrases = [meaning_of(token) for token in tokens if token.role == "plan_topic"]
+    has_plan_word = any(token.role == "plan_word" for token in tokens) or any(
+        phrase.names_the_plan for phrase in phrases
+    )
+    stands_alone = sum(token.role != "filler" for token in tokens) == 1
+    if any(phrase.needs_plan_word for phrase in phrases) and not has_plan_word:
         return None
-    has_plan_word = any(token.role == "plan_word" for token in tokens)
-    has_action_word = any(token.role == "plan_action" for token in tokens)
-    if has_action_word and not has_plan_word and not is_whole_message:
+    if any(phrase.needs_company for phrase in phrases) and not (has_plan_word or stands_alone):
         return None
-    return next(iter(asked or named))
+    asked = [phrase for phrase in phrases if not phrase.is_action]
+    if phrases and not asked and any(token.role == "plan_no" for token in tokens):
+        return MENU if has_plan_word else None
+    if not phrases:
+        return MENU if has_plan_word else None
+    return _grouped(asked or phrases)
+
+
+def _grouped(phrases: list[PlanPhrase]) -> PlanMessage:
+    """One question per topic, in the order asked, each with the cases named: two cases of
+    one topic are both answered, three or more get the topic's general answer. More than
+    MOST_ANSWERS lines in all is the menu (R21)."""
+    topics = list(dict.fromkeys(phrase.topic for phrase in phrases))
+    questions = tuple(PlanQuestion(topic, None, _details(phrases, topic)) for topic in topics)
+    lines = sum(max(len(question.details), 1) for question in questions)
+    return MENU if lines > MOST_ANSWERS else PlanMessage(questions)
+
+
+def _details(phrases: list[PlanPhrase], topic: PlanTopic) -> tuple[str, ...]:
+    named = tuple(dict.fromkeys(_details_of(phrases, topic)))
+    return named if len(named) <= MOST_ANSWERS else ()
+
+
+def _details_of(phrases: list[PlanPhrase], topic: PlanTopic) -> Iterator[str]:
+    for phrase in phrases:
+        if phrase.topic is topic and phrase.detail is not None:
+            yield phrase.detail

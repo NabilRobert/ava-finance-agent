@@ -1,0 +1,53 @@
+# promo: promo codes and invite rewards (D147). "+": only beside a plan word, since "diskon"
+# and "voucher" are also about shopping.
++promosi
++lagi promo
++ada promo
++promo apa
+[code]
++promo
++promonya
++kode promo
++voucher
++vocer
++voucer
++kupon
++diskon
++disc
++diskonan
++kode diskon
++kode voucher
++potongan harga
++potongan
++cashback
++harga promo
++harga diskon
++promo akhir tahun
++promo tahun baru
+[invite]
+ajak teman dapet bonus
+ajak teman dapat bonus
+ajak temen dapet bonus
++ajak
+kode undangan
+kode ajak teman
++ajak teman
++ajak temen
++ngajak teman
++ngajak temen
++undang teman
++undang temen
++ajak orang
++referral
++referal
++refferal
++kode referral
++kode referal
++reward
++bonus
++bonus ajak teman
++hadiah ajak teman
++komisi
++affiliate
++afiliasi
++rekomendasiin

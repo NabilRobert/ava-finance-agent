@@ -1,0 +1,107 @@
+# start_day: when a plan starts (D147). "+": only beside a plan word.
+[when]
+aktifnya kpn
+aktif kpn
+kpn aktifnya
+kapan aktifnya
+kapan bisa mulai pakai
+kapan bisa langsung pakai
+kapan bisa mulai
+bisa mulai kapan
+mulai awal bulan
+mulai akhir bulan
+mulai lusa
+berlaku dari kapan
+berlaku mulai kapan
+aktif dari kapan
+aktif sejak kapan
+hari pertama
+hari pertamanya kapan
+dihitung sejak
+dihitung sejak bayar
+dihitung dari bayar
+dihitung dari tanggal bayar
+dari tanggal bayar
+sejak tanggal bayar
+terhitung sejak
+terhitung mulai
+terhitung dari kapan
+start kapan
+startnya kapan
+kapan start
+kapan jalan
+jalannya kapan
+mulai jalan kapan
+mulai kapan
+mulai kpn
+kapan mulai
+kpn mulai
+mulainya kapan
+mulainya kpn
+kapan mulainya
+mulai dari kapan
+mulai tanggal berapa
+mulai tgl berapa
+mulai tanggal brp
+tanggal mulai
+tgl mulai
+tanggal mulainya
+kapan mulai berlaku
+mulai berlaku
+mulai berlakunya
+kapan berlakunya
+berlaku kapan
+berlakunya kapan
+mulai aktif
+kapan mulai aktif
+aktifnya kapan
+aktif kapan
+aktif mulai kapan
+kapan bisa dipakai
+kapan bisa dipake
+bisa dipakai kapan
+langsung aktif
+langsung aktif gak
+langsung aktif ga
+langsung bisa dipakai
+langsung bisa dipake
+langsung mulai
+langsung jalan
++mulai
+pilih tanggal
+pilih tanggal mulai
+pilih tgl mulai
+bisa pilih tanggal
+pilih hari mulai
+atur tanggal mulai
+mulai hari ini
+mulai besok
+mulai bulan depan
+mulai tanggal satu
+dihitung dari kapan
+dihitung mulai kapan
+itungannya dari kapan
+hitungannya dari kapan
+masa aktif mulai kapan
+[two_plans]
+punya dua paket
+beli dua kali
+langganan dua kali
++ditumpuk
++bertumpuk
+dobel langganan
+double paket
+paket double
+dua paket bareng
+dua paket barengan
+dua paket
+dua langganan
+paket dobel
+dobel paket
+langganan dobel
+dua sekaligus
+dua kali daftar
+daftar dua kali
+daftar lagi padahal masih aktif
++bersamaan
+dua paket sekaligus

@@ -1,0 +1,28 @@
+# business: a plan for a business (D147). "+": only beside a plan word.
++business
++shop
++store
+[plan]
+business plan
+business subscription
+plan for business
+plan for my business
+plan for my shop
+team plan
+company plan
+pro plan
+[covered]
+for my business
+for business
+for my shop
+use it for my business
+use it for business
+my business covered
+is my business covered
++covered
++members
++employees
++staff
++team members
+invite members
+business too

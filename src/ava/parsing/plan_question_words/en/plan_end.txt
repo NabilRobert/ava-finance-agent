@@ -1,0 +1,66 @@
+# plan_end: what happens when a plan ends (D147). "+": only beside a plan word.
++ends
++ended
++end
+when it ends
+after it ends
+after my plan ends
+when my plan ends
+when it expires
+after it expires
+after expiry
+[what_happens]
+what happens
+what happens when it ends
+what happens after
+what happens if
++lose my data
++lose my entries
++lose my records
++my data
++my entries
++keep my data
++data deleted
++entries deleted
++data kept
++will i lose
+[auto_renew]
+auto renew
+auto-renew
+auto renewal
+auto-renewal
+renews automatically
+renew automatically
+automatic renewal
+automatically renew
++automatically
++automatic
+charged automatically
+auto charge
+auto-charge
+autopay
+auto pay
++recurring
+does it renew by itself
+renew by itself
+renews by itself
++by itself
+[grace]
+grace period
++grace
+extra days
+three extra days
+bonus days
+the extra days
+[to_gratis_now]
++end it now
++end now
++end early
++end it early
++end my plan now
++end my plan early
++go to gratis now
++go back to gratis now
++switch to free now
++back to gratis now
++downgrade now

@@ -1,4 +1,4 @@
-# What a plan costs.
+# What a plan costs. "+": only beside a plan word; "!": beside a plan word or alone.
 price
 prices
 cost
@@ -10,3 +10,83 @@ how much's
 price list
 monthly fee
 per month
+how much is it
+[per_length]
++lengths
+how many months
+which lengths
+what lengths
+length options
+plan options
++options
++durations
++duration
+[price_change]
+price increase
+price increases
++price go up
++prices go up
++price going up
++go up
++goes up
++increase
++change the price
++price change
++price changes
+will the price change
+will the price go up
+will prices go up
++raise
++raise the price
+[best_length]
+!cheaper
+!cheapest
+!cheaper per month
++best value
++best deal
++save money
+which length is best
+which length should i buy
+which length should i choose
+best length
+is a year cheaper
+is longer cheaper
+longer cheaper
+[other_unit]
++weekly
++daily
++per week
++per day
++one time
++one-time
++one time payment
++forever
++a week
++a day
+weekly plan
+daily plan
+lifetime plan
+lifetime deal
+pay per day
+pay weekly
+pay daily
+[fees]
++fees
++tax
++taxes
++vat
+admin fee
+hidden fees
+any hidden fees
++extra fees
++extra charges
++any fees
+exact amount
++total amount
++including tax
++service fee
+[not_sold]
++other lengths
++custom length
++any length
++any number of months

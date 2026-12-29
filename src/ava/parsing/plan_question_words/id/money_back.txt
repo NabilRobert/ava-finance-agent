@@ -1,17 +1,116 @@
-# Money back (D141).
+# Money back (D141). "!": beside a plan word or alone.
 !refund
 !refun
+!rifund
+!refaund
+!reffund
 uang kembali
+uang bisa balik
+uang bisa kembali
+duit bisa balik
+uangnya bisa balik
+uangnya bisa kembali
+bisa uang kembali
+bisa balikin uang
+uang balik gak
+uang kembali gak
 uang balik
+duit balik
+duit kembali
 pengembalian uang
 balikin uang
+balikin duit
 minta refund
+minta uang kembali
+minta duit balik
 dana kembali
-!rifund
 pengembalian dana
 uangnya kembali
+uangnya balik
+duitnya balik
 kembalikan uang
-duit kembali
+kembaliin uang
 uang dikembalikan
 kelebihan bayar
 kelebihan transfer
+bisa refund
+mau refund
+uang saya kembali
+uang gw balik
+[how]
+refund kapan masuk
+refundnya kapan masuk
+kapan refund masuk
+kapan refundnya masuk
+refund masuk kapan
+refundnya masuk kapan
+uangnya kapan masuk
+uang kembali kapan
+cara refund
+cr refund
+proses refund
+refund berapa lama
+refund brp lama
+lama refund
+refundnya kapan
+kapan refund
+kapan uang kembali
+kapan uangnya kembali
+kapan duit balik
+kapan dikembalikan
+dikembalikan kapan
+berapa lama uang kembali
+brp lama uang kembali
+refund kemana
+refund ke mana
+refund ke rekening mana
+uang dikembalikan kemana
+dikembalikan ke mana
+refund gimana
+gimana refundnya
+syarat refund
+[paid_twice]
+bayar dua kali
+byr dua kali
+transfer dua kali
+tf dua kali
+kebayar dua kali
+terbayar dua kali
+ketransfer dua kali
+bayar dobel
+dobel bayar
+double bayar
+bayar double
+transfer dobel
+dobel transfer
+tf dobel
+tf double
+transfer ganda
+pembayaran ganda
+bayar ganda
+dua kali bayar
+dua kali transfer
+dua kali tf
+[stop_early]
+refund kalau berhenti
+refund kalo berhenti
+refund klo berhenti
+refund sisa
+refund sisa bulan
+refund sisanya
+sisa bulan dikembalikan
+sisa bulan diuangkan
+sisa hari dikembalikan
+sisa hari diuangkan
+sisanya dikembalikan
+sisanya diuangkan
+uang kembali kalau berhenti
+uang balik kalau berhenti
+berhenti di tengah jalan
+berhenti lebih awal
+berhenti duluan
+uang sisa
+bulan yang belum dipakai
+yang belum terpakai
+refund kalau gak dipakai
+refund kalau batal

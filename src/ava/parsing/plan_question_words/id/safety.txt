@@ -1,0 +1,123 @@
+# safety: scams and who runs Yosan (D147). "+": only beside a plan word; "!": or alone.
+!aman
+aman gak
+aman ga
+aman gk
+aman nggak
+aman tidak
+apakah aman
+aman kah
+aman ya
+amankah
+penipuan
+penipu
+nipu
+menipu
+ditipu
+tipu tipu
+scam
+bukan penipuan
+bukan scam
+bukan scam kan
+bukan penipu
+legit
++hoax
++hoaks
++asli
++resmi
++beneran
++terpercaya
++bisa dipercaya
++percaya
+bisa dipercaya gak
+[real_account]
+rekening asli
+rekening resmi
+rekeningnya asli
+rekeningnya resmi
+rekening beneran
+rekening yang benar
+rekening yg bener
+akun asli
+akun resmi
+nomor resmi
+nomor asli
+yosan asli
+yosan resmi
+yosan beneran
+beneran yosan
+benar yosan
++otp
++pin
++password
++kata sandi
+minta otp
+minta pin
+minta password
+[money_request]
+ada yang minta transfer
+ada yang minta uang
+ada yang minta duit
+ada yang minta bayar
+ada yang minta tf
+ada yg minta transfer
+ada yg minta tf
+ada yg minta uang
+orang minta transfer
+orang minta uang
+orang minta bayar
+disuruh transfer
+disuruh bayar
+disuruh tf
+diminta transfer
+diminta bayar
+diminta tf
+dimintai uang
+dimintai transfer
+minta uang
+minta duit
+ditagih orang
+ngaku yosan
+ngaku dari yosan
+ngaku2 yosan
+mengaku yosan
+mengaku dari yosan
+ngaku admin
+mengaku admin
+ngaku admin yosan
+mengatasnamakan yosan
+atas nama yosan
+chat dari yosan
+pesan dari yosan
+wa dari yosan
+dichat orang
+ditelepon orang
+ditelpon orang
+dihubungi orang
+[operator]
+siapa pemilik yosan
+pemilik yosan
+yang punya yosan
+siapa yang punya yosan
+pengelola yosan
+siapa pengelola
+siapa pengelolanya
+pengelolanya siapa
+pembuat yosan
+yang buat yosan
+siapa yang buat yosan
+developer yosan
++perusahaan
+perusahaan apa
++pt
++badan hukum
++terdaftar
++ojk
+terdaftar ojk
++izin
++legal
++kominfo
++pse
+siapa yosan
+yosan siapa
+yosan punya siapa

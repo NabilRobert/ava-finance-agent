@@ -1,21 +1,409 @@
-# How to pay for a plan.
+# How to pay for a plan (D147). "!": beside a plan word or alone ("tf ke mama" is not ours).
 cara bayar
 cara pembayaran
+cara byr
+cara bayarnya
+cara tf
+cara transfer
+cara trf
 bayar ke mana
 bayar kemana
+byr kemana
+byr ke mana
+bayar kmn
+byr kmn
 transfer ke mana
 transfer kemana
+transfer kmn
+tf ke mana
+tf kemana
+tf kmn
+trf kemana
 nomor rekening yosan
+no rekening yosan
+no rek yosan
+norek yosan
 rekening yosan
+rek yosan
 !bayar
 !byr
+!bayr
 !transfer
+!trnsfer
+!transfr
 !tf
 !trf
-cara transfer
-cara tf
+!bayarnya
 metode pembayaran
+metode bayar
 rekening mana
+rekeningnya mana
+rek mana
+norek mana
+norek nya mana
+norek
 bank apa
-norek yosan
+banknya apa
 rekening tujuan
+rekening tujuannya
+tujuan transfer
+nomor rekeningnya
+nomor rekening tujuan
+bayar pakai
+bayar pake
+bayar via
+bayar lewat
+bayar dengan
+bayar dgn
+bayar gimana
+bayarnya gimana
+transfer pakai
+transfer pake
+transfer lewat
+transfer via
+tf pakai
+tf pake
+tf lewat
+tf via
+mau bayar
+mo bayar
+mau tf
+mau transfer
+bayarnya kemana
+[where]
+bayar dmn
+bayarnya di mana
+bayar paket dimana
+bayar paket di mana
+bayar langganan dimana
+bayar langganan di mana
+bayar dimana
+bayar di mana
+byr dimana
+bayarnya dimana
+transfer dimana
+transfer di mana
+tf dimana
+tf di mana
+bayar di halaman mana
+[methods]
+bayar pakai qris
+bayar pake qris
+bayar via qris
+bayar lewat qris
+bisa pakai qris
+bisa pake qris
+bisa via qris
+bisa lewat qris
+transfer pakai qris
+transfer via qris
+bayar pakai gopay
+bayar pake gopay
+bayar via gopay
+bayar lewat gopay
+bisa pakai gopay
+bisa pake gopay
+bisa gopay
+bisa via gopay
+bisa lewat gopay
+transfer pakai gopay
+transfer via gopay
+bayar pakai ovo
+bayar pake ovo
+bayar via ovo
+bayar lewat ovo
+bisa pakai ovo
+bisa pake ovo
+bisa ovo
+bisa via ovo
+bisa lewat ovo
+transfer pakai ovo
+transfer via ovo
+bayar pakai dana
+bayar pake dana
+bayar via dana
+bayar lewat dana
+bisa pakai dana
+bisa pake dana
+bisa via dana
+bisa lewat dana
+transfer pakai dana
+transfer via dana
+bayar pakai shopeepay
+bayar pake shopeepay
+bayar via shopeepay
+bayar lewat shopeepay
+bisa pakai shopeepay
+bisa pake shopeepay
+bisa shopeepay
+bisa via shopeepay
+bisa lewat shopeepay
+transfer pakai shopeepay
+transfer via shopeepay
+bayar pakai linkaja
+bayar pake linkaja
+bayar via linkaja
+bayar lewat linkaja
+bisa pakai linkaja
+bisa pake linkaja
+bisa linkaja
+bisa via linkaja
+bisa lewat linkaja
+transfer pakai linkaja
+transfer via linkaja
+bayar pakai kartu kredit
+bayar pake kartu kredit
+bayar via kartu kredit
+bayar lewat kartu kredit
+bisa pakai kartu kredit
+bisa pake kartu kredit
+bisa kartu kredit
+bisa via kartu kredit
+bisa lewat kartu kredit
+transfer pakai kartu kredit
+transfer via kartu kredit
+bayar pakai kartu debit
+bayar pake kartu debit
+bayar via kartu debit
+bayar lewat kartu debit
+bisa pakai kartu debit
+bisa pake kartu debit
+bisa kartu debit
+bisa via kartu debit
+bisa lewat kartu debit
+transfer pakai kartu debit
+transfer via kartu debit
+bayar pakai e-wallet
+bayar pake e-wallet
+bayar via e-wallet
+bayar lewat e-wallet
+bisa pakai e-wallet
+bisa pake e-wallet
+bisa via e-wallet
+bisa lewat e-wallet
+transfer pakai e-wallet
+transfer via e-wallet
+bayar pakai ewallet
+bayar pake ewallet
+bayar via ewallet
+bayar lewat ewallet
+bisa pakai ewallet
+bisa pake ewallet
+bisa via ewallet
+bisa lewat ewallet
+transfer pakai ewallet
+transfer via ewallet
+bayar pakai paypal
+bayar pake paypal
+bayar via paypal
+bayar lewat paypal
+bisa pakai paypal
+bisa pake paypal
+bisa paypal
+bisa via paypal
+bisa lewat paypal
+transfer pakai paypal
+transfer via paypal
+bayar pakai cash
+bayar pake cash
+bayar via cash
+bayar lewat cash
+bisa pakai cash
+bisa pake cash
+bisa cash
+bisa via cash
+bisa lewat cash
+transfer pakai cash
+transfer via cash
+bayar pakai tunai
+bayar pake tunai
+bayar via tunai
+bayar lewat tunai
+bisa pakai tunai
+bisa pake tunai
+bisa tunai
+bisa via tunai
+bisa lewat tunai
+transfer pakai tunai
+transfer via tunai
+bayar pakai indomaret
+bayar pake indomaret
+bayar via indomaret
+bayar lewat indomaret
+bisa pakai indomaret
+bisa pake indomaret
+bisa indomaret
+bisa via indomaret
+bisa lewat indomaret
+transfer pakai indomaret
+transfer via indomaret
+bayar pakai alfamart
+bayar pake alfamart
+bayar via alfamart
+bayar lewat alfamart
+bisa pakai alfamart
+bisa pake alfamart
+bisa alfamart
+bisa via alfamart
+bisa lewat alfamart
+transfer pakai alfamart
+transfer via alfamart
++qris
++qr
+scan qr
+bayar qris
++e-wallet
++e wallet
++ewallet
++dompet digital
++gopay
++ovo
++dana
++shopeepay
++shopee pay
++linkaja
++link aja
++kartu kredit
++kartu debit
++kartu
++tunai
+bayar tunai
++cash
+bayar cash
++cod
++paypal
+telegram stars
+stars telegram
+bintang telegram
++stars
++indomaret
++alfamart
++minimarket
++pulsa
+bayar pakai pulsa
+potong pulsa
+metode lain
+selain transfer
+cuma transfer
+hanya transfer
+transfer aja
+bisa qris
+bisa ewallet
+bisa e-wallet
+[abroad]
+bisa bayar dari luar negeri
+bayar dari luar negeri
+transfer dari luar negeri
+tf dari luar negeri
+bayar dari jepang
+transfer dari jepang
+tf dari jepang
+bayar dari luar
+transfer dari luar
+luar negeri
+dari luar negeri
+dari luar
+dari jepang
+di jepang
+di luar negeri
++yen
+pakai yen
+pake yen
+bayar pakai yen
+bayar pake yen
+mata uang yen
+transfer internasional
+transfer luar negeri
+rekening luar negeri
+bank luar negeri
+bank jepang
+rekening jepang
+wise
+kartu luar negeri
+mata uang lain
+selain rupiah
+[note]
+keterangan tf
+catatan tf
+diisi apa
+harus diisi apa
+harus ditulis apa
+catatan transfer
+keterangan transfer
++keterangan
++keterangannya
+deskripsi transfer
+tulis apa
+nulis apa
+ditulis apa
+nulisnya apa
++berita
+berita apa
+pesan transfer
+remark
+remark transfer
+isi keterangan
+[account_name]
+rekening atas nama siapa
+rekeningnya atas nama siapa
+rekening siapa
+rekeningnya siapa
+rekening kantor
+kok rekening pribadi
+kenapa rekening pribadi
+atas nama
+atas nama siapa
+a/n siapa
+rekening atas nama
+rekeningnya atas nama
+transfer atas nama
+transfer atas nama siapa
+tf atas nama siapa
+nama rekening
+nama pemilik rekening
+pemilik rekening
+pemilik rekeningnya
+rekening pribadi
+rekening perorangan
+rekening perusahaan
+rekening pt
+bukan rekening perusahaan
+kok nama orang
+kok atas nama orang
+atas nama orang
+atas nama pribadi
+nama penerima
+penerima transfer
+penerimanya siapa
+[bank_fee]
++tf antar bank
++transfer dari bank lain
++kena biaya
++kena biaya admin
++kena admin
++kena potongan
++ada biaya transfer
++biaya transfer
++biaya tf
+biaya trf
+biaya antar bank
+biaya bank
+potongan bank
+bi fast
+bi-fast
+bifast
+virtual account
++va
+nomor va
+no va
+antar bank
++beda bank
++transfer beda bank
++tf beda bank
++transfer antar bank
+bank lain
+dari bank lain
+skn
+rtgs
+realtime online
++admin bank

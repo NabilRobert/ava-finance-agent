@@ -1,0 +1,74 @@
+# sharing: paying for or sharing with someone else (D147). "+": only beside a plan word.
++shared
+share my plan
+share the plan
+share my subscription
+share with
+[for_someone]
++gift
++as a gift
++for someone
++for someone else
++someone else
++my wife
++my husband
++my mom
++my mum
++my dad
++my friend
++a friend
++my kids
++my son
++my daughter
++my parents
++my partner
++my girlfriend
++my boyfriend
+pay for someone
+pay for someone else
+pay for my wife
+pay for my husband
+pay for my mom
+pay for my friend
+buy for someone
+buy it for
+gift a plan
+[move]
+move my plan
+move the plan
+transfer my plan
+transfer the plan
+move to another account
+move it to another account
++another account
++other account
++different account
+switch account
+switch accounts
+[how_many]
+how many people
+how many users
+how many devices
+how many accounts
++family
+family plan
+multiple users
++multiple people
++two people
+use it together
+[payer_sees]
+can they see my records
+can they see my data
+can they see my entries
+can they see my spending
++see my records
++see my data
++see my entries
++see my spending
+access my data
+access to my data
+access my records
+can the payer see
+will they see
+can he see
+can she see

@@ -97,6 +97,41 @@ COMMANDS_AND_GREETINGS = [
 ]
 
 
+# Words the plan cases use that mean something else alone: a wallet, a day, a bank mistake,
+# a phone's data. They read only beside a plan word ("bisa bayar pakai gopay" does).
+SECOND_MEANINGS = [
+    "kartu kredit",
+    "tagihan kartu kredit",
+    "gopay",
+    "dana darurat",
+    "cash",
+    "sabtu",
+    "hari libur",
+    "kuota habis",
+    "kuota internet habis",
+    "salah transfer",
+    "transfer gagal",
+    "transfer beda bank",
+    "biaya transfer",
+    "rekening suami",
+    "nyicil",
+    "cicilan motor",
+    "mahal banget",
+    "salah klik",
+    "gak sengaja",
+    "hp baru",
+    "pdf",
+    "transfer ke mama",
+    "too expensive",
+    "by accident",
+    "credit card",
+    "weekends",
+    "現金",
+    "週末",
+    "高い",
+]
+
+
 @pytest.mark.parametrize("text", WITH_A_PRICE)
 def test_a_message_with_a_price_is_an_entry_not_a_plan_question(text: str) -> None:
     assert read_plan_question(text) is None
@@ -119,4 +154,9 @@ def test_a_number_or_a_length_alone_is_not_a_plan_question(text: str) -> None:
 
 @pytest.mark.parametrize("text", COMMANDS_AND_GREETINGS)
 def test_a_chat_command_or_a_greeting_is_not_a_plan_question(text: str) -> None:
+    assert read_plan_question(text) is None
+
+
+@pytest.mark.parametrize("text", SECOND_MEANINGS)
+def test_a_word_with_a_second_meaning_alone_is_not_a_plan_question(text: str) -> None:
     assert read_plan_question(text) is None

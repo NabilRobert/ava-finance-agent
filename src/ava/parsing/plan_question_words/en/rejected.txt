@@ -1,0 +1,26 @@
+# rejected: a payment that wasn't approved (D147). "+": only beside a plan word.
+rejected
+was rejected
+got rejected
+declined
+denied
+not approved
+[why]
+why was it rejected
+why rejected
+why was my payment rejected
+why was my proof rejected
++reason
+rejection reason
+the reason
+[undone]
+approval taken back
+approval revoked
+approval cancelled
+approval canceled
+unapproved
+was approved then rejected
+approved then rejected
+approved then cancelled
+taken back
++revoked

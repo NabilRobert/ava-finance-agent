@@ -1,0 +1,111 @@
+# proof: the transfer proof (D147). "+": only beside a plan word.
+proof
+send proof
+send the proof
+send my proof
+upload proof
+upload the proof
+upload my proof
+send a screenshot
+send screenshot
+screenshot of the transfer
+transfer screenshot
+transfer receipt
+bank receipt
+[how_to_send]
+where to send proof
+where do i send the proof
+where do i send proof
+where should i send the proof
+where to upload
+where do i upload
+[who_sees]
+who sees my proof
+who sees the proof
+who can see my proof
+who can see the proof
+who sees it
+who can see it
++privacy
++private
+how long is it kept
+how long is my proof kept
+is my proof kept
+proof kept
+proof stored
+proof deleted
+is my proof safe
+does ai see
+sent to ai
+[replace]
++wrong photo
+wrong proof
+wrong screenshot
++sent the wrong photo
+sent the wrong proof
+sent the wrong screenshot
+replace the proof
+replace proof
+replace my proof
+delete the proof
+delete my proof
+remove the proof
+resend proof
+resend the proof
+send another proof
+send a new proof
+[pdf]
++pdf
++file
+pdf proof
+proof as pdf
+proof as a pdf
+send a pdf
+send pdf
+upload a pdf
+is pdf ok
+pdf ok
+[telegram]
+send on telegram
+send it on telegram
+send proof on telegram
+proof on telegram
+proof via telegram
+upload on telegram
+send in telegram
+[must_show]
+what must the proof show
+what should the proof show
+what must it show
+what should it show
+proof must show
+proof requirements
++blurry
++unreadable
++can't read
++not clear
++not readable
+proof is blurry
+blurry proof
+[lost]
+lost the proof
+lost my proof
+lost proof
+no proof
+don't have the proof
+don't have proof
+dont have proof
+deleted the proof
+lost the receipt
+[cover_balance]
+hide my balance
+cover my balance
+cover the balance
+hide the balance
+hide balance
+blur my balance
+cover my account number
+hide my account number
++cover
++hide
++censor

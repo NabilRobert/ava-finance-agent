@@ -28,9 +28,6 @@ gmn
 bagaimana
 cara
 bisa
-gak
-nggak
-ga
 kak
 min
 admin
@@ -40,7 +37,6 @@ ke
 kapan
 berapa
 brp
-belum
 kamu
 donk
 deh
@@ -65,7 +61,6 @@ sekarang
 skrg
 lagi
 masih
-blm
 lama
 cek
 ini
@@ -77,3 +72,183 @@ tp
 tapi
 kemana
 kmn
+# Chat words that carry nothing of their own (2026-12-29).
+nya
+soal
+tentang
+mengenai
+terkait
+seputar
+perihal
+kenapa
+knp
+mengapa
+napa
+terus
+trus
+trs
+lalu
+juga
+jg
+dan
+atau
+sama
+sm
+dengan
+dulu
+nanti
+nnt
+kan
+itu
+harus
+perlu
+sudah
+udah
+udh
+sdh
+dah
+jadi
+usah
+dari
+banget
+bgt
+bngt
+tadi
+dimana
+dmn
+klo
+kl
+pun
+emang
+memang
+cr
+lo
+lu
+sy
+ak
+aq
+kk
+ka
+bang
+bg
+mas
+mba
+mbak
+bro
+sist
+om
+aj
+ae
+doang
+dunk
+tuh
+koq
+loh
+lho
+yaa
+y
+yah
+dg
+bs
+bsa
+tpi
+skg
+lg
+mw
+pgn
+pingin
+pengin
+gmna
+bgmn
+infonya
+nanya
+mau nanya
+numpang tanya
+permisi
+hai
+hallo
+pagi
+siang
+sore
+malam
+malem
+punya
+# "bisa gak X" asks whether X can be done: the "no" in it turns nothing away.
+bisa gak
+bisa ga
+bisa nggak
+bisa tidak
+bisa ngga
+bisa gak sih
+boleh gak
+boleh ga
+boleh nggak
+boleh tidak
+ada gak
+ada ga
+ada nggak
+ada tidak
+apa gak
+apa ga
+apa tidak
+# "X padahal sudah bayar": X is the question, the payment only its background.
+padahal sudah bayar
+padahal udah bayar
+padahal udh bayar
+padahal sdh bayar
+padahal sudah transfer
+padahal udah transfer
+padahal sudah tf
+padahal udah tf
+padahal udh tf
+padahal
+tapi sudah bayar
+tapi udah bayar
+tapi udah tf
+tp udah tf
+tp udah bayar
+biar
+supaya
+tetap
+tetep
+tahun depan
+thn depan
+bulan depan
+bln depan
+gapapa
+gpp
+ga papa
+gak papa
+nggak apa apa
+gak apa apa
+tidak apa apa
+tidak apa-apa
+apa apa
+udah tf tapi
+udah transfer tapi
+sudah transfer tapi
+udh tf tapi
+sudah tf tapi
+udh transfer tapi
+pertanyaan
+lihat
+liat
+kayaknya
+kayak
+sepertinya
+kyknya
+langsung
+abis bayar
+habis bayar
+setelah bayar
+sesudah bayar
+abis transfer
+habis transfer
+setelah transfer
+abis tf
+habis tf
+setelah tf
+kemarin
+kmrn
+kemaren
+sekaligus

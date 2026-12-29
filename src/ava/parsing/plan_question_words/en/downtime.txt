@@ -1,0 +1,30 @@
+# downtime: Yosan down or closing (D147). "+": only beside a plan word ("yosan" is one).
++shut down
++shuts down
++close
++closes
++closing
++bankrupt
+[was_down]
++outage
++not working
+was down
+yosan was down
+it was down
+bot was down
+bot is down
++compensation
+days back
+get days back
+get my days back
+lost days
+[closes]
+if yosan closes
+if yosan shuts down
+yosan shuts down
+yosan closes
+yosan closing
+yosan goes bankrupt
+goes out of business
+stops for good
+what if yosan closes

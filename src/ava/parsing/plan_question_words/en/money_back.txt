@@ -6,5 +6,50 @@ return my money
 refund my payment
 get a refund
 get my refund
-paid twice
 overpaid
+[how]
+how do refunds work
+when will i get my money back
+when do i get my money back
+how long for a refund
+how long does a refund take
+refund how long
+refund time
+refund process
+refund policy
+[paid_twice]
+i paid twice
+i paid double
+i was charged twice
+i transferred twice
+paid twice
+double payment
+paid double
+double paid
+charged twice
+double charged
+transferred twice
+sent twice
+paid two times
+[stop_early]
+refund the unused months
+refund unused months
+refund my unused months
+refund the remaining months
+remaining months
+unused days
+unused months
+refund unused
+refund the rest
+refund the unused
+refund if i stop
+refund if i cancel
+money back if i stop
+money back if i cancel
+prorate
+prorated
+pro rata
+partial refund
+stop early
+stopped early
+cancel early

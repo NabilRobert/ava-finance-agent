@@ -1,0 +1,14 @@
+# paused: an account paused by the admin (D147). One case.
+[paid_while_paused]
+account paused
+my account is paused
+account frozen
+my account is frozen
+account suspended
+account blocked
+account locked
+paused account
+frozen account
++suspended
++frozen
++blocked

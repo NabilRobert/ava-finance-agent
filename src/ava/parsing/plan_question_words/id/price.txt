@@ -1,4 +1,4 @@
-# What a plan costs.
+# price: what a plan costs (D147). "+": only beside a plan word; "!": beside a plan word or alone.
 harga
 biaya
 tarif
@@ -7,18 +7,207 @@ harga langganan
 berapa harga
 brp harga
 hrg
+hrga
 harga nya
 berapaan
+brpan
+berapa duit
+brp duit
+berapa rupiah
+brp rupiah
 per bulan
 perbulan
+per bln
+perbln
 per tahun
+pertahun
+per thn
 # "berapa" and "brp" only carry a question, so beside a plan word they need a phrase.
 paket berapa
 paketnya berapa
 paket brp
+paketnya brp
+pkt brp
+pkt berapa
 pribadi berapa
+pribadi brp
 berapa paket
 brp paket
 bayar berapa
 berapa bayar
 brp bayar
+byr brp
+byr berapa
+bayar brp
+langganan berapa
+langganan brp
+langganannya brp
+berapa langganan
+brp langganan
+# A length beside "brp" names no topic of its own ("brp sebulan"), so these are phrases.
+brp sebulan
+berapa sebulan
+sebulan berapa
+sebulan brp
+sebulannya berapa
+sebulannya brp
+brp setahun
+berapa setahun
+setahun berapa
+setahun brp
+setahunnya berapa
++mahal gak
++mahal ga
++mahal gk
++mahal nggak
++mahal tidak
+murah gak
+murah ga
+daftar harga
+list harga
+pricelist
+info harga
+[per_length]
+berapa bulan
+brp bulan
+bisa berapa bulan
+pilihan bulan
+pilihan bulannya
+pilihan lama
+pilihan durasi
+pilihan paket
+pilihan paketnya
+durasi
+durasinya
+lama paket
+lamanya berapa
+harga per paket
+harga masing masing
+harga masing-masing
+harga tiap paket
+harga tiap durasi
+[price_change]
+naik tahun depan
+harga naik tahun depan
+harga tahun depan
+harga bulan depan
+harga naik
+harganya naik
+harga bakal naik
+harganya bakal naik
+harga akan naik
+harganya akan naik
+harga naik gak
+harga berubah
+harganya berubah
+harga bisa berubah
+harganya bisa berubah
+harga bakal berubah
+kenaikan harga
+naik harga
+harga tetap
+harganya tetap
+harga tetep
+harganya tetep
++naik
++bakal naik
++akan naik
++berubah
++bakal berubah
+[best_length]
+mending berapa bulan
+mending ambil berapa bulan
+enaknya berapa bulan
+bagusnya berapa bulan
+sebaiknya berapa bulan
+ambil berapa bulan
+biar hemat
+paling hemat
+lebih hemat
+yang paling hemat
+yg paling hemat
+!lebih murah
+!paling murah
+!lebih untung
+!paling untung
+!lebih irit
+mending berapa bulan
+mending brp bulan
+mendingan berapa bulan
+lebih baik berapa bulan
+bagusnya berapa bulan
+sebaiknya berapa bulan
+enaknya berapa bulan
+ambil berapa bulan
+ambil brp bulan
+pilih berapa bulan
+yang paling pas
+paling pas
+lama yang paling pas
+mending sebulan atau setahun
+mending bulanan atau tahunan
+bulanan atau tahunan
+setahun lebih murah
+setahun lebih hemat
++tahunan lebih murah
+[other_unit]
++harian
++mingguan
++per hari
++perhari
++per minggu
++perminggu
++seminggu
++sehari
++seumur hidup
++selamanya
++sekali bayar
++bayar sekali
++lifetime
+paket harian
+paket mingguan
+paket seumur hidup
+langganan harian
+langganan mingguan
+langganan seumur hidup
+bayar harian
+bayar mingguan
+bayar per hari
+bayar per minggu
+bayar perhari
+bayar perminggu
+[fees]
++biaya admin
++biaya adminnya
+biaya tambahan
+ada biaya lain
+biaya lain
+biaya lainnya
+biaya tersembunyi
+tambahan biaya
++pajak
++ppn
++pajaknya
+termasuk pajak
+sudah termasuk pajak
+udah termasuk pajak
+kode unik
+pakai kode unik
+jumlah pas
+nominal pas
+harus pas
+jumlah persis
+nominal persis
+transfer pas
+nominalnya pas
+ada potongan admin
+[not_sold]
++lama lain
++bulan lain
++durasi lain
++custom
++bisa custom
++lama sendiri
++pilih bulan sendiri
++bulan bebas
++durasi bebas

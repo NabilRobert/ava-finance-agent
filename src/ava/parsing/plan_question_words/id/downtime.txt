@@ -1,0 +1,54 @@
+# downtime: Yosan down or closing (D147). "+": only beside a plan word ("yosan" is one).
++tutup
++bangkrut
++bubar
+[was_down]
+hari diganti
+harinya diganti
+ganti hari
+hari diganti gak
+diganti harinya
++down
++error
++eror
++gangguan
++mati
++lemot
++gak bisa dipakai
++ga bisa dipakai
+bot down
+bot error
+bot eror
+bot mati
+bot gangguan
+bot gak jawab
+bot ga jawab
+bot tidak jawab
+bot gak bales
+bot ga bales
+server down
+server error
+lagi gangguan
+sedang gangguan
+sempat gangguan
+sempat down
+sempat error
+kemarin down
+kemarin error
+kemarin gangguan
++kompensasi
++ganti rugi
++maintenance
+[closes]
+yosan tutup
+yosan bangkrut
+yosan bubar
+yosan berhenti
+yosan berhenti beroperasi
+yosan tutup permanen
+kalau yosan tutup
+kalo yosan tutup
+yosan gak ada lagi
+yosan hilang
+tutup permanen
+berhenti beroperasi

@@ -1,19 +1,68 @@
-# Stopping a plan.
+# Stopping a plan. A "no" (no.txt) beside renewing turns it away, never into a stop, so
+# "don't renew" isn't one of these. "+unsubscribe": WhatsApp's opt-out word alone.
 cancel my plan
 cancel my subscription
 stop my plan
 stop my subscription
-!unsubscribe
-don't renew
-do not renew
-!unsub
++unsubscribe
++unsub
 !downgrade
 cancel plan
 cancel subscription
 cancel the plan
 cancel pribadi
 end my subscription
-dont renew
-don't want to renew
+end my plan
 back to free
 cancel my pribadi
+stop paying
+stop pribadi
++quit
++leave
+[cancel]
+cancel the sign-up
+cancel the sign up
+cancel my sign-up
+cancel my sign up
+cancel sign-up
+cancel sign up
+cancel the signup
+cancel my signup
+cancel my request
+cancel the request
+cancel request
+cancel the order
+cancel my order
+[expire]
+does my sign-up expire
+does my sign up expire
+does the sign-up expire
+does the sign up expire
+expire if i don't pay
+if i don't pay
+if i dont pay
+if i never pay
+unpaid sign-up
+unpaid sign up
+unpaid
+cancelled automatically
+canceled automatically
+[by_accident]
++by accident
++accidentally
++by mistake
++mistakenly
+signed up by mistake
+signed up by accident
++didn't mean to
++didnt mean to
+[pause]
+pause my plan
+pause my subscription
++freeze
+freeze my plan
++put on hold
++on hold
++hold
++suspend my plan
++take a break

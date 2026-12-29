@@ -3,6 +3,63 @@ plan code
 payment code
 my code
 the code
-!code
+code
 transfer code
 reference code
+activation code
+[where]
+where is my code
+where's my code
+wheres my code
+where do i find the code
+where do i get the code
+where do i find my code
+code not showing
+code didn't come
+didn't get a code
+didn't get my code
+didnt get my code
+no code
+lost my code
+lost the code
+can't find my code
+can't find the code
+[twice]
+code twice
+got the code twice
+got two codes
+two codes
+same message twice
+got the message twice
+message twice
+got it twice
+duplicate message
+[someone_else]
+someone else has my code
+someone else used my code
+someone has my code
+my code leaked
+code leaked
+share my code
+shared my code
+code for another account
+use my code on another account
+use the code on another account
+[too_old]
+code expired
+expired code
+old code
+code too old
+is my code still valid
+code still valid
+code still works
+does my code still work
+code doesn't work
+code doesnt work
+code not working
+code isn't working
+code invalid
+invalid code
+wrong code
+code failed
+code rejected

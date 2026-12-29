@@ -1,0 +1,24 @@
+# free_stuff: what stays free on Gratis (D147). "+": only beside a plan word.
+何が無料
+無料で使える
+無料でできる
+[recording]
++記録
++記帳
++入力
++家計簿
+[old_receipts]
++古いレシート
++前のレシート
++過去のレシート
++以前のレシート
++今までのレシート
++保存したレシート
+[features]
++機能
++資産
++スプレッドシート
++シート
++エクスポート
++書き出し
++ダウンロード

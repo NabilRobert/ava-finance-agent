@@ -1,0 +1,73 @@
+# reminders: the plan reminders (D147). "+": only beside a plan word.
++pengingat
++notifikasi
++notif
++reminder
++diingatkan
++diingetin
+pengingat paket
+pengingat langganan
+[when]
+kapan diingatkan sebelum habis
+kapan diingetin sebelum habis
+kapan dikasih tahu sebelum habis
+kapan pengingat
+pengingat kapan
+kapan diingatkan
+diingatkan kapan
+kapan diingetin
+kapan dikasih tahu
+kapan dikasih tau
+kapan dikabari
+dikasih tahu sebelum habis
+dikasih tau sebelum habis
+diingatkan sebelum habis
+diingetin sebelum habis
+nyalakan pengingat
+aktifkan pengingat
+hidupkan pengingat
+[off]
+matikan pengingat
+matiin pengingat
+matikan notifikasi
+matiin notifikasi
+matikan notif
+matiin notif
+stop pengingat
+stop notif
+stop notifikasi
+berhenti pengingat
+nonaktifkan pengingat
+gak mau pengingat
+ga mau pengingat
+gak usah diingatkan
+ga usah diingatkan
+jangan diingatkan
+jangan ingatkan
+jangan diingetin
+gak usah diingetin
+pengingat mengganggu
+notif mengganggu
+notif ganggu
+[after_paying]
+udah bayar kok masih diingatkan
+sudah bayar kok masih diingatkan
+udah tf kok masih diingatkan
+udah bayar kok masih diingetin
+udah bayar tapi masih diingatkan
+sudah bayar tapi masih diingatkan
+masih diingatkan
+masih diingetin
+masih dapat pengingat
+masih dapet pengingat
+masih ada pengingat
+masih dapet notif
+kok masih diingatkan
+kok ada pengingat
+kok dapat pengingat
+pengingat padahal sudah bayar
+diingatkan padahal sudah bayar
+sudah bayar kok diingatkan
+sudah bayar masih diingatkan
+udah bayar masih diingatkan
+udah bayar kok diingetin

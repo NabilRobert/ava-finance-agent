@@ -1,0 +1,42 @@
+# free_stuff: what stays free on Gratis (D147). "+": only beside a plan word.
+what's free
+what is free
+whats free
+what stays free
+what's still free
+stays free
+[recording]
++recording
++record
++log
++logging
++tracking
++log expenses
++record expenses
++track expenses
++track spending
++record spending
+is recording free
+recording free
+record for free
+free to record
+[old_receipts]
++old receipts
++my old receipts
++old receipt photos
++old photos
++previous receipts
++past receipts
++saved receipts
++my receipts
++keep my receipts
+[features]
++features
++feature
+free features
++assets
++asset
++sheets
++download my data
++data export
++reports

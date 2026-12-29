@@ -6,7 +6,13 @@ in test_plan_question_bank_not_caught.py."""
 
 import pytest
 
-from ava.parsing.plan_questions import PlanQuestion, PlanTopic, read_plan_question
+from ava.parsing.plan_questions import (
+    PlanMessage,
+    PlanQuestion,
+    PlanTopic,
+    read_plan_message,
+    read_plan_question,
+)
 
 RENEW: list[tuple[str, int | None]] = [
     # Indonesian
@@ -90,38 +96,40 @@ STOP: list[str] = [
     "batalin paket aku",
     "batalkan langganan dong kak",
     "berhenti",
-    "jangan perpanjang paket saya",
-    "tidak mau perpanjang lagi",
     "balik ke gratis aja",
     # English
     "cancel my pribadi subscription",
     "cancel the plan",
-    "i don't want to renew",
-    "unsubscribe",
     "downgrade my plan",
     "back to free plan",
-    "dont renew my plan",
     # Japanese
     "解約したい",
     "プランをキャンセルしたいです",
-    "更新しないです",
     "無料プランに戻したい",
     "サブスクを解約したい",
     "退会したいです",
 ]
 
-# "gak", "ga" and "nggak" only carry a question ("bisa gak"), so each "no" form is a phrase
-# of its own: without it, the action it turns down is what would be read.
-SAID_WITH_A_NO: list[str] = [
-    "gak perpanjang",
+# A "no" (no.txt) turns an action away, never into another act (D147): "gak perpanjang"
+# isn't a stop. With a plan word it gets the menu, without one it isn't a plan message.
+TURNED_AWAY_WITH_A_PLAN_WORD: list[str] = [
     "ga perpanjang paket",
-    "nggak mau perpanjang",
-    "gak jadi perpanjang",
     "gak usah perpanjang langganan",
     "ga mau langganan lagi",
     "gak lanjut langganan",
     "tidak mau langganan",
     "ga jadi langganan kak",
+    "jangan perpanjang paket saya",
+    "dont renew my plan",
+]
+
+TURNED_AWAY_WITHOUT_A_PLAN_WORD: list[str] = [
+    "gak perpanjang",
+    "nggak mau perpanjang",
+    "gak jadi perpanjang",
+    "tidak mau perpanjang lagi",
+    "i don't want to renew",
+    "更新しないです",
 ]
 
 
@@ -140,6 +148,11 @@ def test_stopping_a_plan_is_read_as_stop(text: str) -> None:
     assert read_plan_question(text) == PlanQuestion(PlanTopic.STOP, None)
 
 
-@pytest.mark.parametrize("text", SAID_WITH_A_NO)
-def test_renewing_or_subscribing_said_with_a_no_is_read_as_stop(text: str) -> None:
-    assert read_plan_question(text) == PlanQuestion(PlanTopic.STOP, None)
+@pytest.mark.parametrize("text", TURNED_AWAY_WITH_A_PLAN_WORD)
+def test_an_action_turned_away_beside_a_plan_word_gets_the_menu(text: str) -> None:
+    assert read_plan_message(text) == PlanMessage(())
+
+
+@pytest.mark.parametrize("text", TURNED_AWAY_WITHOUT_A_PLAN_WORD)
+def test_an_action_turned_away_alone_is_not_a_plan_message(text: str) -> None:
+    assert read_plan_message(text) is None

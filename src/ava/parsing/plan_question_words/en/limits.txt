@@ -1,0 +1,128 @@
+# limits: the question and receipt limits (D147). "!": beside a plan word or alone.
+!limit
+!limits
+!quota
+question limit
+question limits
+questions limit
+ai limit
+ai limits
+daily limit
+monthly limit
+limit per day
+receipt limit
+photo limit
+receipt photo limit
+how many questions
+how many questions a day
+how many questions per day
+how many questions a month
+how many questions per month
+how many receipts a month
+how many photos a month
+how many receipts per month
+how many receipts
+how many photos
+how many ai questions
+how many receipt photos
+questions a day
+questions per day
+questions a month
+questions per month
+receipts a month
+receipts per month
+photos a month
+questions left
+how many questions left
+questions remaining
+ai questions
+[why_limited]
++limited
+why limited
+why am i limited
+hit the limit
+hit my limit
+reached the limit
+reached my limit
+limit reached
+over the limit
+out of questions
+ran out of questions
+run out of questions
+no questions left
+used up
+used all my questions
+can't ask
+cannot ask
+cant ask
+[extra]
+buy more questions
+buy extra questions
+more questions
+extra questions
+buy extra
+extra photos
+more photos
+buy more photos
+add questions
+add more questions
+[what_counts]
+what counts
+does it count
+does this count
+do these count
+count toward
+counts toward
++count
++counted
++counts
+which questions count
+[reset_time]
+when does it reset
+when does the limit reset
+reset
+resets
+reset time
+what time reset
+when can i ask again
+when do questions come back
+when does it come back
+[count_wrong]
+count is wrong
+count wrong
+wrong count
++count looks wrong
++numbers look wrong
++the count is off
++miscounted
++counted wrong
+[carry_over]
+carry over
+carry-over
+roll over
+rollover
+unused questions
+leftover questions
+unused photos
++carry
++saved up
++accumulate
+[failed]
+failed questions
+failed question
+failed answer
+failed answers
+wrong answers count
+wrong answer count
+do failed questions count
+if it fails
+errors count
+[time_zone]
+time zone
+timezone
+which time zone
+my time zone
+jakarta time
+japan time
+tokyo time
++utc

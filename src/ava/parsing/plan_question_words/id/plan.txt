@@ -1,11 +1,13 @@
 # Words that name the plan itself.
+# "*": names Yosan's plan beyond doubt, so a message with it that can't be read gets
+# the plan menu, not the model ("paket pribadi gimana ya kak").
 paket
-paket yosan
+*paket yosan
 langganan
-langganan yosan
+*langganan yosan
 lngganan
 pribadi
-paket pribadi
+*paket pribadi
 paket gratis
 gratis
 yosan
@@ -14,4 +16,18 @@ lgganan
 paket langganan
 gratisan
 # A plan word, not a sign-up phrase, so "perpanjang langganan pribadi" still has its plan word.
-langganan pribadi
+*langganan pribadi
+# Other names people give the paid plan (2026-12-29).
+*yosan pribadi
+paket berbayar
+versi berbayar
+berbayar
+premium
+paket premium
+versi premium
+akun premium
+langanan
+langgnan
+pket
+membership
+member

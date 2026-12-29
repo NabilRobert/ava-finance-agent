@@ -1,12 +1,21 @@
 # Words that name the plan itself.
+# "*": names Yosan's plan beyond doubt, so a message with it that can't be read gets
+# the plan menu, not the model ("paket pribadi gimana ya kak").
 plan
 my plan
 subscription
-yosan plan
-yosan subscription
+*yosan plan
+*yosan subscription
 pribadi
-pribadi plan
+*pribadi plan
 free plan
 membership
 plans
 paid plan
+# The same names in English sentences (2026-12-29).
+free
+gratis
+yosan
+premium
+# Names of the plan, not a question about it, so "extend my current plan" is renewing.
+current plan

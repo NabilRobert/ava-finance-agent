@@ -6,15 +6,12 @@ import re
 import pytest
 
 from ava.ask.plain_tokens import Token
+from ava.parsing.plan_question_lexicon import LANGUAGES, add_word, months_words, word_lines
 from ava.parsing.plan_questions import (
-    LANGUAGES,
     PlanQuestion,
     PlanTopic,
-    add_word,
-    months_words,
     read_plan_length,
     read_plan_question,
-    word_lines,
 )
 
 

@@ -1,0 +1,83 @@
+# payment_problem: a wrong or a split payment (D147). "+": only beside a plan word.
+payment problem
+payment problems
+problem with my payment
+payment issue
+issue with my payment
+transfer problem
++problem
++issue
+[wrong_amount]
+i paid the wrong amount
+i transferred the wrong amount
+i sent the wrong amount
+i paid too little
+i paid too much
+i paid less
++wrong amount
+paid the wrong amount
+transferred the wrong amount
+sent the wrong amount
++paid too little
++paid less
++underpaid
++transferred too little
++not enough
++paid too much
+[no_sign_up]
+i paid without signing up
+i paid before signing up
+paid without signing up
+without signing up
+forgot to sign up
+didn't sign up
+didnt sign up
+paid before signing up
+transferred without signing up
+[in_parts]
+can i pay in installments
+can i pay in parts
+can i pay half
+can i split the payment
+pay in installments
+pay half now
+pay in parts
+in parts
+installments
+in installments
+installment
+split payment
+split the payment
+pay half
+partial payment
+[other_sender]
+someone else's account
+from someone else's account
+my husband's account
+my wife's account
+my friend's account
+my mom's account
+my dad's account
+my parents account
+different name
+sender name
+sender's name
+paid by someone else
+paid by my husband
+paid by my wife
+paid by my friend
+another person's account
+other person's account
+[wrong_account]
+i paid the wrong account
+i paid to the wrong account
+i transferred to the wrong account
+i sent it to the wrong account
+i sent the money to the wrong account
++wrong account
++wrong bank account
++sent to the wrong account
++transferred to the wrong account
++paid to the wrong account
++paid the wrong account
++wrong account number

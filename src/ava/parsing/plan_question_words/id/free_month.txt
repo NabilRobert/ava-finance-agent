@@ -1,0 +1,27 @@
+# free_month: the free month (D147). One case, so its phrases are under [trial].
+[trial]
+bulan gratis sampai kapan
+bulan gratis smp kapan
+gratis sebulan sampai kapan
+masa gratis sampai kapan
+trial sampai kapan
+trialnya sampai kapan
+gratisnya sampai kapan
+bulan gratis
+gratis sebulan
+sebulan gratis
+gratis sebulannya
+masa percobaan
+masa coba
+coba gratis
+nyoba gratis
+cobain gratis
+uji coba
+masa trial
++percobaan
++trial gratis
+bulan pertama gratis
+gratis bulan pertama
+gratis bulan pertamanya
+free sebulan
+gratisan sebulan

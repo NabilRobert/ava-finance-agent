@@ -1,0 +1,263 @@
+# limits: the question and receipt limits (D147). "!": beside a plan word or alone; "+": only
+# beside a plan word ("kuota" is also mobile data).
+batas
+batasnya
+jatah
+jatahnya
+!limit
+!kuota
+batas pertanyaan
+batas tanya
+batas nanya
+batas ai
+limit ai
+limit pertanyaan
+limit tanya
+kuota pertanyaan
+kuota ai
+kuota tanya
+jatah pertanyaan
+jatah tanya
+jatah tanya sehari
+jatah sehari
+batas sehari
+limit sehari
+tanya sehari berapa kali
+sehari berapa kali
+sehari bisa tanya berapa
+sehari berapa pertanyaan
+tanya per hari
+jatah nanya
+batas foto
+batas struk
+batas foto struk
+batas scan
+limit struk
+limit foto
+limit scan
+kuota struk
+kuota foto
+jatah struk
+jatah foto
+pertanyaan ai
+pertanyaan sehari
+pertanyaan per hari
+pertanyaan perhari
+pertanyaan sebulan
+pertanyaan per bulan
+tanya sehari
+nanya sehari
+berapa kali tanya
+brp kali tanya
+berapa kali nanya
+brp kali nanya
+bisa tanya berapa kali
+tanya berapa kali
+foto struk sebulan
+struk sebulan
+struk per bulan
+scan struk sebulan
+batas harian
+batas bulanan
+limit harian
+limit bulanan
+sisa pertanyaan
+sisa kuota
+sisa tanya
+sisa jatah
+pertanyaan tersisa
+[why_limited]
+kuota tanya habis
+jatah tanya habis
+jatah pertanyaan habis
+kuota pertanyaan habis
+kuota tanya abis
+jatah tanya abis
+kena limit
+kena batas
+kena batasan
+dibatasi
+dibatasin
+kok dibatasi
+kenapa dibatasi
+knp dibatasi
+limit habis
+limitnya habis
+batas habis
++kuota habis
++kuota abis
+jatah habis
+jatah abis
+pertanyaan habis
+pertanyaan abis
+sudah limit
+udah limit
+udh limit
+dah limit
++mentok
+sudah mentok
+udah mentok
+limit tercapai
+batas tercapai
+melebihi batas
+lewat batas
+melewati batas
+gak bisa tanya
+ga bisa tanya
+gk bisa tanya
+tidak bisa tanya
+nggak bisa tanya
+gabisa tanya
+gbs tanya
+gak bisa nanya
+ga bisa nanya
+gabisa nanya
+gak bisa tanya lagi
+cuma bisa tanya
+kok cuma
+habis jatah
+[extra]
+beli tambahan pertanyaan
+beli kuota tambahan
+beli jatah
+beli jatah tambahan
+beli pertanyaan
+beli tambahan
+beli kuota
+tambah pertanyaan
+tambah kuota
+tambah jatah
+tambahan pertanyaan
+pertanyaan tambahan
+kuota tambahan
+jatah tambahan
++top up
++topup
++isi ulang
+beli foto
+tambah foto
+tambah struk
+beli struk
++beli lagi
+nambah kuota
+nambah pertanyaan
+[what_counts]
+pertanyaan yang dihitung
+yang dihitung apa
+dihitung apa aja
+yang dihitung
+yg dihitung
+apa yang dihitung
+apa aja yang dihitung
+dihitung apa
+dihitung
+masuk hitungan
++terhitung
++ngurangin kuota
++mengurangi kuota
++kepotong kuota
++motong kuota
++ngurangin jatah
++motong jatah
+pertanyaan apa yang dihitung
+[reset_time]
+reset
+direset
+resetnya kapan
+resetnya jam berapa
+kapan reset
+kpn reset
+jam berapa reset
+jam brp reset
+reset jam berapa
+reset jam brp
+reset kapan
++keriset
+kapan bisa tanya lagi
+kapan bisa nanya lagi
+kapan kuota balik
+kapan jatah balik
+kapan balik lagi
+kuota balik
+jatah balik
+batas balik
+limit balik
+kapan nambah lagi
+kapan diisi lagi
+kapan pulih
+reset harian
+reset tiap hari
+[count_wrong]
+hitungannya gak bener
+hitungan gak sesuai
+hitungannya gak sesuai
+hitungan aneh
+hitungan salah
+hitungannya salah
++jumlahnya salah
++kuota salah
++jatah salah
+sisa salah
+sisanya salah
++kok berkurang
++berkurang sendiri
+kok cepat berkurang
+kok cepet berkurang
+pertanyaan berkurang sendiri
+kuota berkurang sendiri
+hitungannya aneh
+[carry_over]
+hangus
+sisanya hangus
+sisa hangus
+kuota hangus
+kuotanya hangus
+jatah hangus
+pertanyaan hangus
+diakumulasi
+terakumulasi
+akumulasi
+dibawa ke bulan depan
+bisa dibawa
+sisa dibawa
+numpuk
+menumpuk
+ditabung
+[failed]
+pertanyaan yang gagal dihitung
+pertanyaan gagal dihitung
+yang gagal dihitung
+yang error dihitung
+jawaban gagal
+pertanyaan gagal
+gagal jawab
+gagal dijawab
+error dihitung
+gagal dihitung
+salah dihitung
+jawaban salah dihitung
+jawaban salah tetap dihitung
+jawaban error
+kalau error
+kalo error
+klo error
+kalau gagal
+kalo gagal
+ai salah jawab dihitung
+[time_zone]
+jam jakarta
+jam wib
+waktu jakarta
+jam wita
+jam wit
+zona waktu
++wib
++wita
++wit
+jam indonesia
+waktu indonesia
+jam jepang
+waktu jepang
+pakai jam apa
+pake jam apa
+jam mana

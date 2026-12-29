@@ -1,0 +1,240 @@
+# proof: the transfer proof (D147). "bukti transfer" and the like are payment_check's (was it
+# seen?); these are about sending one. "+": only beside a plan word.
+bukti
+kirim bukti
+kirim bukti transfer
+kirim bukti tf
+kirim bukti trf
+kirim bukti bayar
+kirim bukti pembayaran
+kirim buktinya
+upload bukti
+upload buktinya
+upload bukti transfer
+upload bukti tf
+unggah bukti
+unggah bukti transfer
+kirim foto bukti
+kirim foto transfer
+kirim foto tf
+kirim screenshot
+kirim screenshot transfer
+kirim ss
+kirim ss transfer
+kirim ss tf
+ss transfer
+ss tf
+screenshot transfer
+foto bukti
+foto transfer
+struk transfer
+kirim struk transfer
+resi transfer
+[how_to_send]
+dikirim kemana
+dikirim ke mana
+dikirim dimana
+kirim kemana
+kirim ke mana
+bukti transfer dikirim ke mana
+bukti tf dikirim kemana
+bukti transfer kirim dimana
+bukti transfer kemana
+bukti tf kemana
+kirim bukti transfer kemana
+kirim bukti tf kemana
+kirim bukti transfer dimana
+upload bukti transfer dimana
+upload bukti dimana
+upload bukti di mana
+bukti dikirim kemana
+buktinya dikirim kemana
+bukti kirim kemana
+buktinya kirim kemana
+kirim bukti kemana
+kirim bukti ke mana
+kirim bukti kmn
+kirim bukti dimana
+kirim bukti di mana
+bukti dikirim dimana
+buktinya dikirim dimana
+kirim buktinya kemana
+kirim buktinya dimana
+kirim buktinya kmn
+upload dimana
+upload di mana
+unggah dimana
+bukti tf kirim kemana
+bukti transfer kirim kemana
+bukti transfer dikirim kemana
+cara kirim bukti
+cara upload bukti
+[who_sees]
+siapa yg lihat bukti
+siapa yang lihat bukti tf
+siapa yg lihat
+siapa aja yang lihat
+dilihat siapa aja
+yang lihat bukti transfer
+bukti tf dilihat siapa
+bukti transfer siapa yang lihat
+bukti transfer dihapus
+siapa yang lihat bukti
+siapa yang liat bukti
+siapa yang lihat bukti transfer
+siapa yang bisa lihat bukti
+siapa yang melihat bukti
+bukti dilihat siapa
+buktinya dilihat siapa
+bukti transfer dilihat siapa
+bukti disimpan
+buktinya disimpan
+bukti transfer disimpan
+bukti disimpan berapa lama
+bukti dihapus
+buktinya dihapus
+bukti dihapus kapan
+bukti aman
+buktinya aman
+bukti dikirim ke ai
+bukti dibaca ai
++privasi
++privasinya
++disimpan berapa lama
++dilihat siapa
++siapa yang lihat
++siapa yang bisa lihat
+[replace]
+salah kirim foto bukti
+salah foto bukti
+salah upload bukti
+salah kirim bukti transfer
+salah kirim bukti tf
+bukti transfer salah
+bukti tf salah
+ganti bukti transfer
+salah kirim bukti
++salah kirim foto
++salah foto
++salah upload
+ganti bukti
+ganti buktinya
+hapus bukti
+hapus buktinya
+bukti salah
+buktinya salah
+salah bukti
+kirim ulang bukti
+kirim ulang buktinya
++foto salah
+ganti foto bukti
+tambah bukti
+bukti yang bener
+[pdf]
+bisa pdf
+pdf bisa
+pakai pdf
+format pdf
+bukti bisa pdf
+kirim file pdf
+bukti transfer pdf
+bukti transfer bisa pdf
+bukti tf pdf
+bukti tf bisa pdf
++pdf
+file pdf
+kirim pdf
+bukti pdf
+dokumen pdf
++file
++dokumen
+e-statement
+[telegram]
+kirim bukti di telegram
+kirim bukti lewat telegram
+kirim bukti via telegram
+kirim bukti ke telegram
+bukti di telegram
+bukti lewat telegram
+bukti via telegram
+upload di telegram
+kirim di telegram
+kirim lewat telegram
+kirim via telegram
+[must_show]
+bukti transfer harus ada apa
+bukti transfer harus kelihatan apa
+bukti transfer buram
+bukti tf buram
+bukti harus ada apa
+bukti harus jelas
+bukti harus menunjukkan
+bukti harus apa
+syarat bukti
+isi bukti
+bukti buram
+buktinya buram
+bukti kurang jelas
+buktinya kurang jelas
+bukti gak jelas
+bukti ga jelas
+bukti tidak jelas
+bukti gak kebaca
+bukti ga kebaca
+bukti tidak terbaca
++foto buram
++buram
++gak kebaca
++tidak terbaca
++ga kebaca
++kurang jelas
+yang harus kelihatan
+harus kelihatan apa
+[lost]
+bukti transfer ilang
+bukti tf ilang
+bukti transfer kehapus
+bukti transfer gak ada
+gak ada bukti transfer
+tidak ada bukti transfer
+bukti hilang
+buktinya hilang
+bukti ilang
+buktinya ilang
+bukti transfer hilang
+bukti tf hilang
+bukti kehapus
+bukti terhapus
+gak punya bukti
+ga punya bukti
+tidak punya bukti
+gak ada bukti
+ga ada bukti
+tidak ada bukti
+lupa simpan bukti
+gak simpan bukti
+buktinya gak ada
+lupa screenshot
+gak screenshot
+[cover_balance]
+saldonya ditutup
+saldo boleh ditutup
+saldonya boleh ditutup
+saldo disembunyikan
+saldo dicoret
+tutup saldo
+tutupin saldo
+tutupi saldo
+sensor saldo
+saldo disensor
+saldo ditutup
+sembunyikan saldo
+coret saldo
+blur saldo
+saldo diblur
+saldo kelihatan
+saldonya kelihatan
+tutup nomor rekening
+sensor nomor rekening
++sensor
++blur

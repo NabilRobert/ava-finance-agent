@@ -1,0 +1,19 @@
+# receipt: an invoice for a payment (D147). One case. "+": only beside a plan word, since a
+# receipt photo is something else.
+[invoice]
++invoice
++invoicenya
++faktur
++faktur pajak
++kwitansi
++kuitansi
++nota
++tanda terima
++bukti pembelian
++tagihan resmi
++bukti langganan
+minta invoice
+minta faktur
+minta kwitansi
+minta nota
+bisa minta invoice

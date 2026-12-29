@@ -1,0 +1,110 @@
+# plan_end: what happens when a plan ends (D147). "+": only beside a plan word.
++habis
++abis
++berakhir
+paket habis
+paketnya habis
+langganan habis
+langganannya habis
+pribadi habis
+sudah habis
+udah habis
+udh habis
+sdh habis
+dah habis
+udah abis
+udh abis
+kalau habis
+kalo habis
+klo habis
+kalau abis
+kalo abis
+setelah habis
+sesudah habis
+abis itu gimana
+habis masa aktif
+masa aktif habis
+setelah berakhir
+kalau berakhir
+kalo berakhir
+pas habis
+[what_happens]
+apa yang terjadi
+apa yg terjadi
++data hilang
++data saya hilang
++datanya hilang
++data ilang
++datanya ilang
++catatan hilang
++catatan saya hilang
++catatannya hilang
++catatan ilang
++data aman
++catatan aman
++data tetap ada
++data tetep ada
++catatan tetap ada
++data dihapus
++catatan dihapus
++datanya dihapus
++data tersimpan
++catatan tersimpan
++data masih ada
++catatan masih ada
+[auto_renew]
++potong saldo
+potong saldo otomatis
+otomatis potong saldo
+otomatis potong
+auto debet
++otomatis
+perpanjang otomatis
+otomatis perpanjang
+diperpanjang otomatis
+otomatis diperpanjang
+auto renew
+autorenew
+auto perpanjang
+auto debit
+autodebet
+autodebit
+potong otomatis
+dipotong otomatis
+ditagih otomatis
+tagih otomatis
+langsung kepotong
+langsung dipotong
+perpanjang sendiri
+diperpanjang sendiri
+langganan otomatis
+otomatis bayar
+bayar otomatis
+[grace]
+hari tambahan
+masa tenggang
++tenggang
+tenggang waktu
+bonus hari
+hari bonus
+hari ekstra
+ekstra hari
+tiga hari tambahan
+[to_gratis_now]
+langsung balik ke gratis
+balik ke gratis sekarang
+langsung turun ke gratis
+sekarang balik ke gratis
++akhiri
++akhiri sekarang
++mengakhiri
++diakhiri
++selesaikan
++selesai lebih awal
++berakhir lebih awal
++akhiri lebih awal
++langsung ke gratis
+langsung gratis
+sekarang ke gratis
+pindah gratis sekarang
+balik gratis sekarang

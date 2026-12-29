@@ -1,7 +1,8 @@
-# Signing up for Pribadi.
+# Signing up for Pribadi. "!": beside a plan word or alone; "+": only beside a plan word.
 !subscribe
 !upgrade
 !sign up
+!sign-up
 upgrade to pribadi
 get pribadi
 buy a plan
@@ -11,3 +12,43 @@ upgrade my account
 switch to pribadi
 get a plan
 from free to pribadi
+sign up or renew
++buy
++register
++registration
++enroll
+how do i join
+[steps]
++steps
++step by step
++process
++procedure
++how it works
+[why_email]
++e-mail
+need an email
+need email
+need my email
+need a username
+need username
+need my username
+email required
+username required
+why email
+why an email
+why username
+why a username
+email for
+username for
+don't have an email
+dont have an email
+no email address
+[agreement]
++agreement
++terms and conditions
++accept the terms
++new agreement
++accept
++consent
++t&c
++tos

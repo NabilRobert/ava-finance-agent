@@ -1,4 +1,6 @@
 # Words that name the plan itself.
+# "*": names Yosan's plan beyond doubt, so a message with it that can't be read gets
+# the plan menu, not the model ("paket pribadi gimana ya kak").
 プラン
 有料プラン
 無料プラン
@@ -6,5 +8,12 @@
 契約
 pribadi
 ヨサン
-プリバディ
+*プリバディ
 サブスクリプション
+# The same names in Japanese sentences (2026-12-29).
+無料
+yosan
+gratis
+# プランの名前で、状態の質問ではない: 「今のプランを延長したい」は延長。
+今のプラン
+現在のプラン

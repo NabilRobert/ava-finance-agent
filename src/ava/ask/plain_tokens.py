@@ -25,7 +25,7 @@ type Role = Literal[
     "measure", "period", "month", "year", "count", "category", "category_word", "business",
     "how_much", "money", "list", "total", "filler", "ambiguous",
     # Only in the plan reader's own lexicon (parsing/plan_questions.py, D147):
-    "plan_topic", "plan_action", "plan_word", "plan_unit", "plan_length",
+    "plan_topic", "plan_word", "plan_unit", "plan_length", "plan_no",
 ]  # fmt: skip
 
 

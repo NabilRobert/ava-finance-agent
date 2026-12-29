@@ -1,0 +1,12 @@
+# receipt: an invoice for a payment (D147). One case. "+": only beside a plan word, since a
+# receipt photo is something else.
+[invoice]
++receipt
++tax invoice
++official receipt
++billing statement
++bill
++proof of purchase
+receipt for my plan
+invoice for my plan
+receipt for my payment
