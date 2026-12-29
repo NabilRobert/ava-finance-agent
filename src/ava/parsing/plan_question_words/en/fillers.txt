@@ -1,4 +1,4 @@
-# Words that only carry the question.
+# Words that only carry the question. "$": also asks how much, so a length beside it asks the price. "?": asks, which a "?" phrase waits for ("bisa nyicil?").
 i
 my
 me
@@ -6,20 +6,20 @@ the
 a
 an
 to
-do
-does
-can
-could
-how
-what
+?do
+?does
+?can
+?could
+?how
+?what
 what's
 whats
-is
-are
+?is
+?are
 please
 pls
 i'd like to
-when
+?when
 for
 of
 it
@@ -27,7 +27,7 @@ yet
 already
 you
 your
-will
+?will
 want
 wanna
 need to
@@ -39,7 +39,7 @@ again
 has
 date
 # Chat words that carry nothing of their own (2026-12-29).
-why
+?why
 this
 that
 about
@@ -48,7 +48,7 @@ question
 questions
 a question
 quick question
-any
+?any
 there
 still
 also
@@ -62,8 +62,8 @@ at
 from
 by
 be
-should
-would
+?should
+?would
 get
 hello
 hey
@@ -86,3 +86,22 @@ between
 can i have
 use
 using
+$what does it cost
+used
+use
+later
+?where
+?who
+?can i
+?could i
+?do i
+?is it
+?will it
+?does it
+?is there
+?are there
+?will you
+?how do i
+?how long
+?when do i
+?anything

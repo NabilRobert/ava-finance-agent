@@ -4,14 +4,14 @@
 +bagi
 +share
 +sharing
-+bareng
-+bersama
-+dipakai bersama
-+dipakai bareng
-+pakai bareng
-+pake bareng
-+pakai bersama
-+barengan
+?bareng
+?bersama
+?dipakai bersama
+?dipakai bareng
+?pakai bareng
+?pake bareng
+?pakai bersama
+?barengan
 [for_someone]
 +bayarin
 +bayarkan
@@ -82,14 +82,14 @@ dipakai ramai ramai
 satu paket berapa orang
 satu paket
 satu akun berapa orang
-+keluarga
+?keluarga
 paket keluarga
 akun keluarga
 akun bersama
 share akun
 bagi akun
-+berdua
-+bertiga
+?berdua
+?bertiga
 satu akun bisa dipake berdua
 satu akun bisa dipakai berdua
 satu akun dipake berdua
@@ -111,18 +111,29 @@ akun dipakai berdua
 akun berdua
 akun bareng
 pake berdua
-+sama istri
-+sama suami
-+sama pacar
-+sama keluarga
-+sama ortu
-+sama adik
-+sama kakak
-+sama teman
-+sama temen
-+bareng istri
-+bareng suami
-+bareng keluarga
+?sama istri
+?sama suami
+?sama pacar
+?sama keluarga
+?sama ortu
+?sama adik
+?sama kakak
+?sama teman
+?sama temen
+?bareng istri
+?bareng suami
+?bareng keluarga
+?sekeluarga
+?berempat
+?rame rame
+?ramean
+?bareng bareng
+?satu keluarga
+?anak istri
+?suami istri
+?keluargaku
+?sama anak
+?lebih dari satu orang
 [payer_sees]
 yang bayarin bisa lihat
 yang bayarin bisa liat

@@ -22,7 +22,15 @@ akun freeze
 akun dinonaktifkan
 akun nonaktif
 akun dihentikan sementara
-+dibekukan
-+diblokir
-+disuspend
-+ditangguhkan
+?dibekukan
+?diblokir
+?disuspend
+?ditangguhkan
+?di pause
+?dipause
+?dihentikan sementara
+?hari paketnya nambah
+?hari paket nambah
+?harinya nambah
+?harinya ditambah
+?hari paket ditambah

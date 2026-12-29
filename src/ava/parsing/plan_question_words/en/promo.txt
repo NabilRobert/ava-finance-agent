@@ -1,18 +1,18 @@
 # promo: promo codes and invite rewards (D147). "+": only beside a plan word.
-+promotion
+?promotion
 +deals
 +deal
 +special offer
 +offer
 [code]
-+promo code
-+promocode
-+coupon
-+coupon code
-+voucher code
-+discount
-+discount code
-+discounts
+?promo code
+?promocode
+?coupon
+?coupon code
+?voucher code
+?discount
+?discount code
+?discounts
 +sale
 student discount
 students discount
@@ -26,14 +26,16 @@ student
 +group discount
 +family discount
 +bulk discount
+?promo codes
+?voucher
 [invite]
-+referral code
-+referral bonus
-+refer a friend
-+refer friends
+?referral code
+?referral bonus
+?refer a friend
+?refer friends
 +refer
-+invite a friend
-+invite friends
-+invite reward
-+invite rewards
+?invite a friend
+?invite friends
+?invite reward
+?invite rewards
 +rewards

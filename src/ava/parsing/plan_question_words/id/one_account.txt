@@ -3,14 +3,14 @@ satu akun
 web sama telegram
 web sama wa
 web sama whatsapp
-telegram sama wa
+?telegram sama wa
 telegram sama web
-wa sama telegram
+?wa sama telegram
 wa sama web
 akun web
-akun telegram
-akun wa
-akun whatsapp
+?akun telegram
+?akun wa
+?akun whatsapp
 akun sama
 akun yang sama
 akun yg sama
@@ -72,9 +72,9 @@ semua platform
 web dan telegram
 web dan whatsapp
 web dan wa
-telegram dan whatsapp
-telegram dan wa
-whatsapp dan telegram
+?telegram dan whatsapp
+?telegram dan wa
+?whatsapp dan telegram
 wa dan telegram
 berlaku di telegram
 berlaku di whatsapp
@@ -88,13 +88,17 @@ dipakai di telegram
 dipakai di wa
 dipakai di whatsapp
 dipake di wa
+?telegram sama whatsapp
+?whatsapp sama telegram
+?di wa sama di telegram
+?di telegram sama di wa
 [new_number]
 ganti nomor
 ganti no
 nomor baru
 no baru
 ganti hp
-+hp baru
+?hp baru
 ganti nomor wa
 ganti no wa
 nomor wa baru
@@ -109,3 +113,9 @@ hp hilang
 ganti whatsapp
 whatsapp baru
 wa baru
+?akun ilang
+?akunnya ilang
+?akun hilang
+?akunnya hilang
+?ganti nomer
+?hp ganti

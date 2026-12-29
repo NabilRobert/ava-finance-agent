@@ -83,6 +83,14 @@ ASKING: Final = "asks"  # the value of a follow-up token marked "?"
 TOPIC_MARKS: Final = ACTION_MARK + PLAN_ONLY_MARK + ASKING_MARK
 CLEAR_NAME_MARK: Final = "*"  # in plan.txt: names Yosan's plan beyond doubt ("paket pribadi")
 MONTHS_MARK: Final = "="  # "setahun = 12" in units.txt, lengths.txt and counts.txt
+# In fillers.txt: a word that asks how much ("berapa"), so "brp 3 bln" asks a length's price,
+# and one that asks ("bisa", "ada"), which a "?" phrase waits for. Both are kept as tokens
+# ("how_much", "plan_asking"), which the reader counts as fillers.
+HOW_MUCH_MARK: Final = "$"
+FILLER_ROLE_BY_MARK: Final[dict[str, Role]] = {
+    HOW_MUCH_MARK: "how_much",
+    ASKING_MARK: "plan_asking",
+}
 # The files of numbers, and the role each word in them gets: "bulan = 1" is a unit after a
 # number ("3 bulan"), "setahun = 12" a length said alone, "三 = 3" a number written out.
 NUMBER_FILES: Final[dict[str, Role]] = {
@@ -178,6 +186,11 @@ def _add_follow_up(lexicon: Lexicon, line: str) -> None:
     add_word(lexicon, word, Token("plan_follow_up", ASKING if line.startswith(ASKING_MARK) else ""))
 
 
+def _add_filler(lexicon: Lexicon, line: str) -> None:
+    role = FILLER_ROLE_BY_MARK.get(line[:1], "filler")
+    add_word(lexicon, line.lstrip(HOW_MUCH_MARK + ASKING_MARK).strip(), Token(role))
+
+
 def _add_language(loading: _Loading, language: str) -> None:
     _add_numbers(loading.lexicon, language)
     plan_words: set[str] = set()
@@ -188,7 +201,11 @@ def _add_language(loading: _Loading, language: str) -> None:
             loading.clear_names.add(word)
         add_word(loading.lexicon, word, Token("plan_word"))
     for line in word_lines(language, "fillers"):
-        add_word(loading.lexicon, line, Token("filler"))
+        _add_filler(loading.lexicon, line)
+    # Yosan's own things ("akun", "data"): like a plan word beside a topic word, but alone
+    # they are not the plan's menu.
+    for line in word_lines(language, "things"):
+        add_word(loading.lexicon, line, Token("plan_thing"))
     for line in word_lines(language, "no"):
         add_word(loading.lexicon, line, Token("plan_no"))
     for line in word_lines(language, "follow_ups"):

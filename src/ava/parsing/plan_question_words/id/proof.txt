@@ -69,6 +69,10 @@ bukti transfer kirim kemana
 bukti transfer dikirim kemana
 cara kirim bukti
 cara upload bukti
+ss bukti
+ss bukti bayar
+ss bukti transfer
+?upload kemana
 [who_sees]
 siapa yg lihat bukti
 siapa yang lihat bukti tf
@@ -98,12 +102,12 @@ bukti aman
 buktinya aman
 bukti dikirim ke ai
 bukti dibaca ai
-+privasi
-+privasinya
-+disimpan berapa lama
-+dilihat siapa
-+siapa yang lihat
-+siapa yang bisa lihat
+?privasi
+?privasinya
+?disimpan berapa lama
+?dilihat siapa
+?siapa yang lihat
+?siapa yang bisa lihat
 [replace]
 salah kirim foto bukti
 salah foto bukti
@@ -114,9 +118,9 @@ bukti transfer salah
 bukti tf salah
 ganti bukti transfer
 salah kirim bukti
-+salah kirim foto
-+salah foto
-+salah upload
+?salah kirim foto
+?salah foto
+?salah upload
 ganti bukti
 ganti buktinya
 hapus bukti
@@ -126,7 +130,7 @@ buktinya salah
 salah bukti
 kirim ulang bukti
 kirim ulang buktinya
-+foto salah
+?foto salah
 ganti foto bukti
 tambah bukti
 bukti yang bener
@@ -182,12 +186,12 @@ bukti tidak jelas
 bukti gak kebaca
 bukti ga kebaca
 bukti tidak terbaca
-+foto buram
-+buram
-+gak kebaca
-+tidak terbaca
-+ga kebaca
-+kurang jelas
+?foto buram
+?buram
+?gak kebaca
+?tidak terbaca
+?ga kebaca
+?kurang jelas
 yang harus kelihatan
 harus kelihatan apa
 [lost]

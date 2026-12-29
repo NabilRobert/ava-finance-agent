@@ -1,10 +1,10 @@
 # reminders: the plan reminders (D147). "+": only beside a plan word.
-+pengingat
-+notifikasi
-+notif
-+reminder
-+diingatkan
-+diingetin
+?pengingat
+?notifikasi
+?notif
+?reminder
+?diingatkan
+?diingetin
 pengingat paket
 pengingat langganan
 [when]
@@ -26,6 +26,20 @@ diingetin sebelum habis
 nyalakan pengingat
 aktifkan pengingat
 hidupkan pengingat
+mau abis
+mau habis
+hampir habis
+hampir abis
+menjelang habis
+?bakal diingetin
+?diingatkan ga
+?dikasih tau
+?dikasih tahu
+?dikabarin
+?dikabari
+?diberi tahu
+?diberitahu
+?dikasih notif
 [off]
 matikan pengingat
 matiin pengingat

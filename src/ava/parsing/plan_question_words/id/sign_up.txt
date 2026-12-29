@@ -97,6 +97,45 @@ tidak punya email
 gak punya username
 ga punya username
 tidak punya username
++nomor hp
++no hp
++nomor wa
++no wa
++nomor telepon
++nomor telp
++nomor kontak
++nomer hp
+nomor hp buat apa
+nomor hp untuk apa
+nomor hp nya buat apa
+nomor hpnya buat apa
+buat apa nomor hp
+buat apa nomor hp nya
+buat apa nomor hpnya
+untuk apa nomor hp
+buat apa no hp
+no hp buat apa
+nomor wa buat apa
+buat apa nomor wa
+kenapa minta nomor hp
+kenapa minta nomor
+kenapa minta no hp
+kenapa minta nomor wa
+kenapa perlu nomor hp
+kenapa harus isi nomor
+wajib isi nomor
+wajib isi nomor hp
+harus isi nomor
+harus isi nomor hp
+wajib nomor hp
+harus ada nomor hp
+minta nomor hp
+perlu nomor hp
+butuh nomor hp
+gak mau kasih nomor
+ga mau kasih nomor
+nomornya buat apa
+nomornya dipake buat apa
 [agreement]
 +perjanjian
 +perjanjiannya

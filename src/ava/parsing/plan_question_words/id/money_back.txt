@@ -31,8 +31,6 @@ duitnya balik
 kembalikan uang
 kembaliin uang
 uang dikembalikan
-kelebihan bayar
-kelebihan transfer
 bisa refund
 mau refund
 uang saya kembali
@@ -69,6 +67,12 @@ dikembalikan ke mana
 refund gimana
 gimana refundnya
 syarat refund
+?dikembaliin
+?dibalikin
+?uangnya dikembaliin
+?uangnya dibalikin
+?dikembalikan
+?uangnya dikembalikan
 [paid_twice]
 bayar dua kali
 byr dua kali
@@ -91,6 +95,9 @@ bayar ganda
 dua kali bayar
 dua kali transfer
 dua kali tf
+transfer double
+double transfer
+kepotong dua kali
 [stop_early]
 refund kalau berhenti
 refund kalo berhenti
@@ -114,3 +121,6 @@ bulan yang belum dipakai
 yang belum terpakai
 refund kalau gak dipakai
 refund kalau batal
++berhenti di tengah
++berhenti tengah jalan
++stop di tengah

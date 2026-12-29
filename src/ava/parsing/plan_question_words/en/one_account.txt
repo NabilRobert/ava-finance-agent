@@ -36,12 +36,14 @@ every chat
 all apps
 web and telegram
 web and whatsapp
-telegram and whatsapp
-whatsapp and telegram
+?telegram and whatsapp
+?whatsapp and telegram
 both chats
 works on telegram
 works on whatsapp
 works on the web
+?on whatsapp
+?on telegram
 [new_number]
 new number
 change my number

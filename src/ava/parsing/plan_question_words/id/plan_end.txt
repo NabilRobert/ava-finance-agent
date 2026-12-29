@@ -67,6 +67,35 @@ gak diperpanjangin
 +datanya masih ada
 +catatanku hilang
 +riwayat hilang
++kehapus
++terhapus
++dihapus
++kehapus semua
++lenyap
++masih ada
++masih bisa dibuka
++masih bisa diliat
++bisa dilihat lagi
++jadi gratis lagi
+kalo ga perpanjang
+kalau ga perpanjang
+klo ga perpanjang
+kalo gak perpanjang
+kalau gak perpanjang
+kalau tidak perpanjang
+kalau nggak perpanjang
+kalo nggak perpanjang
+habis masa langganan
+masa langganan habis
+masa langganannya habis
+setelah abis
+abis masa aktif
+?terus jadi apa
+langganan selesai
+paket selesai
+selesai langganan
+langganannya selesai
+paketnya selesai
 [auto_renew]
 +potong saldo
 potong saldo otomatis
@@ -95,6 +124,22 @@ diperpanjang sendiri
 langganan otomatis
 otomatis bayar
 bayar otomatis
++kepotong
++dipotong
++terpotong
++kedebet
++didebet
++ditarik
+bayar tiap bulan
+bayar setiap bulan
+harus bayar tiap bulan
+bayarnya tiap bulan
+tiap bulan bayar
++tiap bulan
++setiap bulan
++nyambung sendiri
++lanjut sendiri
++jalan sendiri
 [grace]
 hari tambahan
 masa tenggang
@@ -105,6 +150,19 @@ hari bonus
 hari ekstra
 ekstra hari
 tiga hari tambahan
+telat bayar
+terlambat bayar
+telat perpanjang
+terlambat perpanjang
+lupa bayar
+lupa perpanjang
+kelewat bayar
+telat bayarnya
++telat
++terlambat
++lupa
++kelewatan
++kelewat
 [to_gratis_now]
 langsung balik ke gratis
 balik ke gratis sekarang

@@ -80,6 +80,13 @@ paid by my wife
 paid by my friend
 another person's account
 other person's account
+someone else paid for me
+?someone else paid
+?paid for me
+?another person paid
+?my friend paid
+?my wife paid
+?my husband paid
 [wrong_account]
 i paid the wrong account
 i paid to the wrong account

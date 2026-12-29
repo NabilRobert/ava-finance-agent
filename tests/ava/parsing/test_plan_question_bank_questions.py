@@ -167,7 +167,6 @@ MONEY_BACK: list[str] = [
     "refund dong",
     "uangnya kembali gak",
     "bisa refund paket pribadi",
-    "kelebihan transfer kak",
     "pengembalian dana gimana",
     "refun kak",
     # English

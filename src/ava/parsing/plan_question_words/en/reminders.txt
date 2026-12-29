@@ -1,5 +1,5 @@
 # reminders: the plan reminders (D147). "+": only beside a plan word.
-+reminder
+?reminder
 +reminders
 +notification
 +notifications
@@ -14,6 +14,8 @@ will i be reminded
 remind me before
 turn on reminders
 any reminders
+remind me
+will you remind me
 [off]
 turn off reminders
 turn off notifications

@@ -1,4 +1,4 @@
-# Words that only carry the question.
+# Words that only carry the question. "$": also asks how much, so a length beside it asks the price. "?": asks, which a "?" phrase waits for ("bisa nyicil?").
 aku
 saya
 gue
@@ -8,14 +8,14 @@ ya
 dong
 sih
 nih
-kah
+?kah
 di
 untuk
 buat
-apa
+?apa
 aja
 saja
-ada
+?ada
 tolong
 mau
 mau tau
@@ -23,25 +23,25 @@ mau tahu
 ingin
 pengen
 cara
-bisa
+?bisa
 kak
 min
 admin
 ke
-kapan
-berapa
-brp
+?kapan
+$berapa
+$brp
 kamu
 donk
 deh
-kok
+?kok
 gan
 sis
-apakah
+?apakah
 gmana
-brapa
+$brapa
 kpn
-boleh
+?boleh
 bisa gk
 utk
 dgn
@@ -60,10 +60,10 @@ ini
 pakai
 pake
 via
-mana
+?mana
 tp
 tapi
-kemana
+?kemana
 kmn
 # Chat words that carry nothing of their own (2026-12-29).
 nya
@@ -73,8 +73,8 @@ mengenai
 terkait
 seputar
 perihal
-kenapa
-knp
+?kenapa
+?knp
 mengapa
 napa
 juga
@@ -87,7 +87,7 @@ dengan
 dulu
 nanti
 nnt
-kan
+?kan
 itu
 harus
 perlu
@@ -103,10 +103,10 @@ banget
 bgt
 bngt
 tadi
-dimana
+?dimana
 dmn
 pun
-emang
+?emang
 memang
 cr
 lo
@@ -160,20 +160,20 @@ malam
 malem
 punya
 # "bisa gak X" asks whether X can be done: the "no" in it turns nothing away.
-bisa gak
-bisa ga
-bisa nggak
-bisa tidak
+?bisa gak
+?bisa ga
+?bisa nggak
+?bisa tidak
 bisa ngga
 bisa gak sih
-boleh gak
-boleh ga
-boleh nggak
-boleh tidak
-ada gak
-ada ga
-ada nggak
-ada tidak
+?boleh gak
+?boleh ga
+?boleh nggak
+?boleh tidak
+?ada gak
+?ada ga
+?ada nggak
+?ada tidak
 apa gak
 apa ga
 apa tidak
@@ -201,13 +201,13 @@ tahun depan
 thn depan
 bulan depan
 bln depan
-gapapa
-gpp
-ga papa
-gak papa
+?gapapa
+?gpp
+?ga papa
+?gak papa
 nggak apa apa
-gak apa apa
-tidak apa apa
+?gak apa apa
+?tidak apa apa
 tidak apa-apa
 apa apa
 udah tf tapi
@@ -238,3 +238,53 @@ kemarin
 kmrn
 kemaren
 sekaligus
+$brpa
+$berapa sih
+$brp sih
+$jadi berapa
+$jd brp
+$jadinya berapa
+dipake
+dipakai
+dipakein
+digunakan
+make
+makai
+pakenya
+pakainya
+nanti
+ntar
+entar
+nanti nya
+tiba tiba
+ambil
+ngambil
+beli yang
+kalo ambil
+kalau ambil
+klo ambil
+?apa aja
+?apa saja
+?di mana
+?ke mana
+?siapa
+?emangnya
+?bisakah
+?bolehkah
+?adakah
+?gimana caranya
+?gmn caranya
+?caranya gimana
+?dapet ga
+?dapat ga
+?bener ga
+?ya kan
+?nggak papa
+?ngga papa
+?ga apa apa
+dikit
+sedikit
+bakal
+bakalan
+akan
+langsung

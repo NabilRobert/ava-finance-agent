@@ -15,11 +15,11 @@ nominal tf salah
 salah jumlah transfer
 jumlah transfer kurang
 transfer nominal salah
-+salah nominal
-+nominal salah
-+nominalnya salah
-+salah jumlah
-+jumlah salah
+?salah nominal
+?nominal salah
+?nominalnya salah
+?salah jumlah
+?jumlah salah
 jumlah transfer salah
 ?kurang bayar
 ?kurang transfer
@@ -30,18 +30,18 @@ jumlah transfer salah
 ?transfernya kurang
 ?kekurangan bayar
 ?kekurangan transfer
-+nominal beda
-+nominalnya beda
-+jumlahnya beda
-+jumlah beda
+?nominal beda
+?nominalnya beda
+?jumlahnya beda
+?jumlah beda
 salah transfer nominal
 salah ketik nominal
-+transfer lebih
-+tf lebih
-+lebih bayar
-+lebih transfer
-+kelebihan nominal
-+nominal lebih
+?transfer lebih
+?tf lebih
+?lebih bayar
+?lebih transfer
+?kelebihan nominal
+?nominal lebih
 ?nominal kurang
 salah transfer kelebihan
 salah tf kelebihan
@@ -57,6 +57,9 @@ tf kebanyakan
 kebanyakan transfer
 bayarnya kurang
 bayarnya kelebihan
+kelebihan bayar paket
+kelebihan bayar
+kelebihan transfer
 [no_sign_up]
 bayar tanpa daftar
 transfer tanpa daftar
@@ -75,15 +78,24 @@ tf duluan
 langsung transfer
 langsung tf
 langsung bayar
+?belum daftar
+?blm daftar
+?ga daftar
+?gak daftar
+?nggak daftar
+?tidak daftar
+?belum sign up
+?belum signup
+?belum pilih paket
 [in_parts]
-+dicicil
+?dicicil
 bisa dicicil
-+nyicil
-+cicil
+?nyicil
+?cicil
 bayar cicil
-+cicilan
+?cicilan
 bayar bertahap
-+bertahap
+?bertahap
 transfer bertahap
 bayar setengah
 setengah dulu
@@ -127,21 +139,21 @@ dibayarin mama
 dibayarin papa
 dibayarin pacar
 dibayarin anak
-+rekening orang lain
-+rekening teman
-+rekening temen
-+rekening suami
-+rekening istri
-+rekening ortu
-+rekening orang tua
-+rekening ibu
-+rekening ayah
-+rekening mama
-+rekening papa
-+rekening anak
-+rekening keluarga
-+rekening kakak
-+rekening adik
+?rekening orang lain
+?rekening teman
+?rekening temen
+?rekening suami
+?rekening istri
+?rekening ortu
+?rekening orang tua
+?rekening ibu
+?rekening ayah
+?rekening mama
+?rekening papa
+?rekening anak
+?rekening keluarga
+?rekening kakak
+?rekening adik
 dari rekening lain
 dari rekening orang lain
 pakai rekening orang lain
@@ -168,26 +180,58 @@ pengirimnya beda
 nama pengirim
 +pengirim
 atas nama orang lain
+?nama orang lain
+?nama lain
+?beda nama
+?nama beda
+?namanya beda
+?yang transfer orang lain
+?yg transfer orang lain
+?dibayarin orang
+?dibayarin orang lain
+?orang lain yang bayar
+?orang lain yg bayar
+?orang lain yang transfer
+?bukan nama aku
+?bukan atas nama aku
+?yang bayar suami
+?yang bayar istri
+?yang bayar teman
+?yang bayar temen
+?yang bayar orang lain
+?yang bayar ortu
+?yang bayar orang tua
+?yang transfer suami
+?yang transfer istri
+?yang transfer teman
+?yang tf suami
+?yang tf istri
+?yg bayar suami
+?yg bayar istri
 [wrong_account]
-+ke rekening lain
-+rekening lain
-+salah transfer ke rekening lain
-+kirim ke rekening yang salah
-+salah transfer
-+salah tf
-+salah trf
-+salah rekening
-+salah norek
-+salah rek
-+rekening salah
-+norek salah
-+salah kirim uang
-+salah kirim duit
-+salah tujuan
-+transfer ke rekening lain
-+tf ke rekening lain
-+transfer ke rekening salah
-+kirim ke rekening lain
-+salah nomor rekening
-+nomor rekening salah
-+kesalahan transfer
+?ke rekening lain
+?rekening lain
+?salah transfer ke rekening lain
+?kirim ke rekening yang salah
+?salah transfer
+?salah tf
+?salah trf
+?salah rekening
+?salah norek
+?salah rek
+?rekening salah
+?norek salah
+?salah kirim uang
+?salah kirim duit
+?salah tujuan
+?transfer ke rekening lain
+?tf ke rekening lain
+?transfer ke rekening salah
+?kirim ke rekening lain
+?salah nomor rekening
+?nomor rekening salah
+?kesalahan transfer
+?salah kirim
+?ke rekening orang
+?rekening orang
+?ke norek lain
