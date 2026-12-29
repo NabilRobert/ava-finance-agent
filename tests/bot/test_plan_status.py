@@ -2,19 +2,27 @@
 steps of a payment are in test_plan_payments.py."""
 
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
+from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava_client.payments import PlanJson
+from bot.language import Language
 from bot.plan_chat import what_is_left
-from bot.plan_lines import PLAN_LINES
+from bot.plan_lines import PLAN_LINES, written_day
 
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.plan_chats import PayingPerson
+from ..support.plans import add_paid_period
 
 EN = PLAN_LINES["en"]
+# How each language says "you can use it until a day". In grace the day shown is the one
+# Pribadi ended, already past, so the grace line must never put it there (bug 190).
+UNTIL_A_DAY: dict[Language, str] = {"id": "sampai {day}", "en": "until {day}", "ja": "{day} まで"}
 
 
 @pytest.fixture
@@ -94,3 +102,17 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
     }
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)
+
+
+async def test_in_grace_it_names_the_day_pribadi_ended(talk: Conversation) -> None:
+    today = datetime.now(UTC).astimezone(ZoneInfo(DEFAULT_TIME_ZONE)).date()
+    ended = today - timedelta(days=2)
+    await add_paid_period(talk.databases, await talk.user_id(), ended - timedelta(days=29), ended)
+    said, day = await _asks(talk), written_day(ended.isoformat(), "en")
+    assert said.startswith(EN.on_grace.format(day=day))
+    assert UNTIL_A_DAY["en"].format(day=day) not in said
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+def test_the_grace_line_never_calls_the_ended_day_a_day_to_use_it_until(language: Language) -> None:
+    assert UNTIL_A_DAY[language] not in PLAN_LINES[language].on_grace

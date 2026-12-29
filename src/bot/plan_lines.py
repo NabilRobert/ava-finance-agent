@@ -46,7 +46,7 @@ class PlanLines:
     # "paket": the plan, what is left, and what to do next
     on_paid: str  # {day}
     on_free_month: str  # {day}
-    on_grace: str  # {day}
+    on_grace: str  # {day}: the day Pribadi ended, already past (the grace follows it)
     on_gratis: str
     left_today: str  # {questions}
     left_month: str  # {questions} {receipts}
@@ -100,7 +100,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "halaman Paket di web ({web}).",
         on_paid="Paketmu: Pribadi, sampai {day}.",
         on_free_month="Paketmu: Pribadi, gratis sampai {day}.",
-        on_grace="Paket Pribadimu sudah berakhir, tapi masih bisa dipakai sampai {day}.",
+        on_grace="Paket Pribadimu berakhir {day}. Selama beberapa hari kamu masih memakai batas "
+        "Pribadi.",
         on_gratis="Paketmu: Gratis.",
         left_today="Sisa hari ini: {questions} pertanyaan AI.",
         left_month="Sisa bulan ini: {questions} pertanyaan AI dan {receipts} foto struk.",
@@ -156,7 +157,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "web's Plan page ({web}).",
         on_paid="Your plan: Pribadi, until {day}.",
         on_free_month="Your plan: Pribadi, free until {day}.",
-        on_grace="Your Pribadi plan has ended, but you can still use it until {day}.",
+        on_grace="Your Pribadi plan ended on {day}. For a few days you still have its limits.",
         on_gratis="Your plan: Gratis.",
         left_today="Left today: {questions} AI questions.",
         left_month="Left this month: {questions} AI questions and {receipts} receipt photos.",
@@ -215,7 +216,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "ウェブのプランのページからアップロードしてください（{web}）。",
         on_paid="プラン：Pribadi（{day} まで）",
         on_free_month="プラン：Pribadi（{day} まで無料）",
-        on_grace="Pribadi プランは終了しましたが、{day} まで使えます。",
+        on_grace="Pribadi プランは {day} に終了しました。数日間は Pribadi の上限のままです。",
         on_gratis="プラン：Gratis",
         left_today="今日の残り：AIへの質問 {questions} 回",
         left_month="今月の残り：AIへの質問 {questions} 回、レシート写真 {receipts} 枚",

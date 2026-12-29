@@ -64,7 +64,7 @@ class UseJson(BaseModel):
 class PlanResponse(BaseModel):
     plan: PlanName
     reason: PlanReason  # paid, free_month, grace or gratis
-    ends_on: date | None  # the last day of Pribadi (or of its grace); None on Gratis
+    ends_on: date | None  # the last day of Pribadi; in grace, the day it ended; None on Gratis
     today: date  # the person's own day
     questions: UseJson  # over the plan's window: today on Gratis, this month on Pribadi
     # Today's: within the day's ceiling, or Pribadi's 3 a day once its 300 are used.
