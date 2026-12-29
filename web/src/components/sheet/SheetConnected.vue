@@ -7,9 +7,10 @@
 // never reads it back and writes over edits.
 import { ExternalLink, RefreshCw, RotateCw, Repeat2, Unlink } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
+import { offeredLangs } from '@/i18n'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
-import { LANG_NAMES, LANGS, type Lang } from '@/lib/preferences'
+import { LANG_NAMES, type Lang } from '@/lib/preferences'
 import { changeSheet, isGoogleDown, refreshSheet, retrySheet, type SheetConnection } from '@/lib/sheet'
 import BusyLabel from '@/components/ui/BusyLabel.vue'
 import NoteBox from '@/components/ui/NoteBox.vue'
@@ -27,7 +28,7 @@ const notice = ref('') // why it didn't: updated less than a minute ago
 const isLost = computed(() => props.connection.status === 'lost')
 const isPaused = computed(() => props.connection.status === 'paused')
 const canRetry = computed(() => isLost.value || isPaused.value)
-const languages = LANGS.map((value) => ({ value, label: LANG_NAMES[value] }))
+const languages = computed(() => offeredLangs.value.map((value) => ({ value, label: LANG_NAMES[value] })))
 const lostText = computed(() =>
   props.connection.lost_reason === 'forbidden' ? t('sheet.lostForbidden') : t('sheet.lostNotFound'),
 )

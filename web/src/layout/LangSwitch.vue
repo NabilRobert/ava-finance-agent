@@ -3,8 +3,7 @@
 // control on the sunk track, as in the sidebar's foot; roomy is More's larger one (board More),
 // onBrand the one on a brand header, its choice in gold (board Terms).
 import { useI18n } from 'vue-i18n'
-import { switchLang } from '@/i18n'
-import { LANGS } from '@/lib/preferences'
+import { offeredLangs, switchLang } from '@/i18n'
 
 const props = defineProps<{ roomy?: boolean; onBrand?: boolean }>()
 const { locale } = useI18n()
@@ -22,7 +21,7 @@ function choiceLook(isChosen: boolean): string {
     title="Bahasa / Language / 言語"
   >
     <button
-      v-for="lang in LANGS"
+      v-for="lang in offeredLangs"
       :key="lang"
       class="flex items-center justify-center uppercase transition-colors duration-(--dur-ui)"
       :class="[

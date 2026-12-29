@@ -3,7 +3,9 @@
 // button sends to Yosan, and that the theme picked on Account follows to a connected sheet.
 // What Yosan does with each call is tested against Yosan itself (tests/ava/sheet/test_sheet_*.py).
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { takeOfferedLangs } from '@/i18n'
+import { LANGS } from '@/lib/preferences'
 import * as api from '@/lib/api'
 import {
   followStyle,
@@ -16,6 +18,10 @@ import {
 } from '@/lib/sheet'
 import { signOut } from '@/lib/session'
 import SheetCard from '@/components/sheet/SheetCard.vue'
+
+// Japanese switched on for these tests: it is off, not deleted (D154), and they keep it
+// working for the day it comes back.
+beforeEach(() => takeOfferedLangs(LANGS, 'en'))
 
 const LINK = 'https://docs.google.com/spreadsheets/d/1aB3xQ9kLm7Tz2Vw'
 const CONNECTED: SheetConnection = {

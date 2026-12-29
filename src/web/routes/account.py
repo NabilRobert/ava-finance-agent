@@ -20,9 +20,11 @@ from typing import Annotated, Literal, NotRequired, TypedDict
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from ava.agreement import Language
 from ava.limits.budget import spend_day
+from ava.offered_languages import FALLBACK_LANGUAGE, OFFERED_LANGUAGES, offered_choice
 from ava.plans.plan_on import plans_are_on
 from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
@@ -84,6 +86,10 @@ class BotSettingsResponse(BaseModel):
     turnstile_site_key: str | None  # public, for the page's widget; None while unset
     email_signin: bool  # EMAIL_SIGNIN_ON and a Turnstile key: the page offers email
     web_signup: bool  # and WEB_SIGNUP_ON: an email on no account may open one (D94)
+    # The languages the page's pickers offer, and the one a page in another shows (D154):
+    # Ava's one list, so Japanese comes back on the web when it comes back in Ava.
+    languages: list[Language]
+    fallback_language: Language
 
 
 class SignedOutResponse(BotSettingsResponse):
@@ -212,6 +218,8 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         turnstile_site_key=settings.turnstile_site_key,
         email_signin=email_signin,
         web_signup=email_signin and settings.web_signup_on,
+        languages=list(OFFERED_LANGUAGES),
+        fallback_language=FALLBACK_LANGUAGE,
     )
     person = await _signed_in_person(request)
     if person is None:
@@ -265,6 +273,12 @@ class SetupBody(BaseModel):
     summary_at: str | None = Field(default=None, max_length=5)  # "21:30"
     is_summary_enabled: bool | None = None
     time_zone: Literal["WIB", "WITA", "WIT", "JST"] | None = None
+
+    @field_validator("language")
+    @classmethod
+    def _offered(cls, language: str | None) -> str | None:
+        """Only an offered language may be chosen (D154), as Ava's setup route checks too."""
+        return offered_choice(language)
 
 
 @router.post("/api/setup")

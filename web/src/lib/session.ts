@@ -1,7 +1,7 @@
 // Who is signed in, and which business (if any) they are acting for, shared by every view.
 
 import { reactive } from 'vue'
-import { switchLang } from '@/i18n'
+import { switchLang, takeOfferedLangs } from '@/i18n'
 import { deleteJson, getJson, postJson, setCsrfToken } from './api'
 import { keepCodeStep } from './codeStep'
 import type { Currency } from './money'
@@ -33,6 +33,13 @@ function forgetThePerson(): void {
   for (const forget of forgetters) forget()
 }
 
+// The languages Ava offers (D154), then the person's own: a language chosen in the setup on
+// Telegram (D43) is used here too, unless this browser already has one of its own.
+function useLanguagesOf(me: Me): void {
+  if (me.languages && me.fallback_language) takeOfferedLangs(me.languages, me.fallback_language)
+  if (me.language && !hasSavedLang()) switchLang(me.language)
+}
+
 export async function loadMe(): Promise<void> {
   const me = await getJson<Me>('/api/me')
   session.me = me
@@ -42,9 +49,7 @@ export async function loadMe(): Promise<void> {
   // sign-out, naming the old address to whoever uses the tab next (bug 99).
   else keepCodeStep(null)
   if (me.csrf_token) setCsrfToken(me.csrf_token)
-  // A language chosen in the setup on Telegram (D43) is used here too, unless this browser
-  // already has one of its own.
-  if (me.language && !hasSavedLang()) switchLang(me.language)
+  useLanguagesOf(me)
   // Until the current terms are accepted, and while a deletion is pending, Yosan refuses
   // every read, businesses included (D35).
   if (me.signed_in && me.status === 'approved' && !me.needs_agreement && !me.delete_after) await loadBusinesses()
