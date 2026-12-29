@@ -5,7 +5,6 @@ neither the categoriser nor the model runs twice."""
 from collections.abc import Iterator
 from dataclasses import replace
 
-import httpx
 import pytest
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -49,9 +48,10 @@ def counted(monkeypatch: pytest.MonkeyPatch) -> Counted:
 
 @pytest.fixture
 def summary_fails_once(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Something after the answer fails once, so the webhook answers 500 and WAHA retries."""
+    """Something unexpected after the answer fails once, so the webhook answers 500 and WAHA
+    retries. A failed lookup of the summary no longer does (bug 200): it is left out."""
     real = WhatsApp.first_summary
-    failures = [httpx.ConnectError("Ava blipped")]
+    failures = [RuntimeError("unexpected")]
 
     async def failing_once(self: WhatsApp, user_id: str) -> object:
         if failures:
