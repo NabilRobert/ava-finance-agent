@@ -11,6 +11,7 @@ import { test, expect, type Yosan } from '../support/fixtures'
 import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
 import { signOutFromSidebar } from '../support/steps'
 import { say } from '../support/words'
+import type { PlanSummary } from '../../src/lib/plan'
 
 // The longest journey: five sign-ins, four sign-outs and a dozen pages. It takes 15-18s on a
 // laptop, in WebKit and Chromium alike, and 44s with the CPU 6 times slower, every step growing
@@ -25,7 +26,11 @@ const PROOF_PNG = Buffer.from(
 )
 
 async function signUpAndSendProof(page: Page): Promise<void> {
+  // The check time is Ava's (catalog.py: PAYMENT_CHECK_WORKING_DAYS), so it is read from the
+  // page's own plan answer rather than typed here.
+  const planAnswer = page.waitForResponse((response) => response.url().endsWith('/api/plan'))
   await page.goto('/plan')
+  const checkDays = ((await (await planAnswer).json()) as PlanSummary).payment_check_working_days
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
   await page.getByTestId('plan-sign-up-button').click()
   await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
@@ -37,7 +42,7 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   await expect(page.getByTestId('proof-check-question')).toHaveText(say('plan.proof.check.question'))
   await expect(page.getByTestId('proof-check-photo')).toBeVisible() // the slip itself, before it goes
   await page.getByTestId('proof-send').click()
-  await expect(page.getByText(say('plan.proofSent.note'))).toBeVisible()
+  await expect(page.getByText(say('plan.proofSent.note', { ...checkDays }))).toBeVisible()
 }
 
 async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Promise<void> {
