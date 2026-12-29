@@ -2,7 +2,7 @@
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-3,650 phrases in Indonesian, English, Japanese and brand names place most names on their
+4,300 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -126,6 +126,24 @@ knowledge (everyday goods, dishes, medicines, vehicle parts, chains), places wer
 and two more blind sets were tuned on. The last blind set was scored once before any fix;
 the 3.4% Japanese wrong was 4 names, fixed afterwards (coffee beans, a park "passport",
 a photo exhibition, ネイル).
+
+### Grown to about 500 a category (D149)
+
+Tagihan, Lainnya, Transport, Hiburan and Kesehatan had 282 to 467 phrases, against more
+than 870 for Belanja and Makan. Each now has about 500 (483, 536, 495, 502, 534), English
+first, since it scored lowest. The words were checked by a script, not by the sealed sets:
+
+- A word the lists already placed right (a near-copy: "monthly water bill") was left out.
+- Each new phrase, on its own, lands in its own file, and no old phrase moved.
+- Made-up trap names were tried, and the words that took them over were dropped or tied to
+  a phrase. "emi" is also a name ("lunch with emi"), so only "emi payment" is listed.
+  "retribusi" alone would beat "parkir", so only "retribusi sampah" is. Japanese matches
+  inside a word, so "地代" (would catch 生地代, fabric) is out. "ballet flats" and
+  "blu-ray player" went into Belanja so the shows and discs don't claim them.
+- Left out as doubtful: gym, spa, massage, the vet, lottery tickets, helmets, e-wallet
+  top-ups, school "les", and daycare (Lainnya in English; nursery fees are split today).
+
+The bug hunter scores the lists on fresh sealed sets; the bar is unchanged.
 
 ## Help without the model (D124)
 

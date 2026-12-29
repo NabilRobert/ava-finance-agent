@@ -281,3 +281,8 @@ fan
 beer glasses
 shot glasses
 wine glass
+# Things bought, not the shows or records they're named after (D149).
+ballet flats
+blu-ray player
+dvd player
+record player

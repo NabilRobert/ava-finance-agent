@@ -106,3 +106,81 @@ kirim duit
 transfer duit
 tips mbak
 buah tangan
+# Added to bring each category near 500 phrases (D149).
+wakaf
+aqiqah
+akikah
+selamatan
+syukuran
+tahlilan
+kenduri
+persepuluhan
+dana punia
+hampers
+bingkisan
+bunga papan
+karangan bunga
+buket bunga
+salam tempel
+keriting rambut
+potong poni
+manikur
+pedikur
+eyelash extension
+lash lift
+sulam bibir
+cuci sepatu
+cuci karpet
+cuci sofa
+cuci kasur
+servis kulkas
+servis mesin cuci
+servis tv
+servis jam
+servis komputer
+ganti lcd
+ongkos tukang
+jasa tukang
+tukang ledeng
+tukang listrik
+sedot wc
+sedot septic tank
+kuras toren
+basmi rayap
+jasa kebersihan
+kurir
+jasa kurir
+ongkos kurir
+paket kilat
+@kantor pos
+ktp
+bikin ktp
+e-ktp
+kartu keluarga
+akta kelahiran
+surat keterangan
+skck
+legalisir
+bikin visa
+biaya visa
+pengacara
+advokat
+biaya legalisir
+potongan admin
+admin atm
+biaya top up
+admin top up
+minjemin
+pinjemin
+dipinjam teman
+kirim ke ortu
+kirim ke adik
+nyumbang
+uang lelayu
+uang pemakaman
+biaya pemakaman
+jasa pindahan
+jasa angkut barang
+cuci blow
+blow rambut
+hair spa

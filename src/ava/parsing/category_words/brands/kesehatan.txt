@@ -62,3 +62,8 @@ mylanta
 polysilane
 @cvs
 @walgreens
+# Added to bring each category near 500 phrases (D149).
+tylenol
+advil
+nurofen
+tiger balm

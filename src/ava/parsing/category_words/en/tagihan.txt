@@ -89,3 +89,68 @@ gas utility
 propane
 tv subscription
 tv bill
+# Added to bring each category near 500 phrases (D149).
+water rates
+water charges
+water utility
+sewerage charge
+waste collection
+rubbish collection
+bin collection
+refuse collection
+heating oil
+district heating
+prepaid meter
+meter top up
+landline
+phone top up
+mobile top up
+mobile credit
+postpaid plan
+prepaid plan
+data bundle
+roaming charges
+esim
+rental payment
+lease payment
+car lease
+home loan
+car payment
+motorbike loan
+card repayment
+minimum payment
+management fee
+body corporate fee
+community fee
+estate fee
+school fees
+school fee
+tuition
+tuition fee
+tuition fees
+kindergarten fee
+preschool fee
+satellite tv
+power company
+electric company
+water company
+gas company
+isp
+phone fee
+cable fee
+unlimited data
+monthly data
+credit top up
+top up credit
+lease
+emi payment
+card dues
+condo dues
+semester fee
+university fee
+college fee
+recycling fee
+mobile subscription
+phone subscription
+fiber plan
+council rates

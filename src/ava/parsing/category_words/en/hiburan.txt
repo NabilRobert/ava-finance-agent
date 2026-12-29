@@ -112,3 +112,56 @@ entrance fee
 fan meeting
 fanmeet
 @internet cafe
+# Added to bring each category near 500 phrases (D149).
+pub quiz
+trivia night
+quiz night
+comedy club
+jazz club
+opera
+ballet
+symphony
+orchestra
+circus
+magic show
+puppet show
+drive-in
+@planetarium
+laser tag
+axe throwing
+minigolf
+driving range
+batting cage
+ice skating
+@ice rink
+roller skating
+@skate park
+horse riding
+horseback riding
+kayaking
+kayak rental
+canoeing
+rafting
+white water rafting
+zipline
+bungee jumping
+skydiving
+paragliding
+hot air balloon
+cruise
+@campsite
+@campground
+trading cards
+pokemon cards
+season pass
+vinyl record
+blu-ray
+chess set
+casino
+dance class
+dance lesson
+art class
+pottery class
+painting class
+piano lesson
+singing lesson

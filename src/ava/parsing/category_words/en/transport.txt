@@ -109,3 +109,56 @@ motorbike service
 motorcycle service
 scooter service
 excess baggage
+# Added to bring each category near 500 phrases (D149).
+@service station
+@filling station
+unleaded
+congestion charge
+turnpike
+moped
+car registration
+registration renewal
+number plate
+license plate
+licence plate
+smog check
+emissions test
+mot test
+roadworthy test
+vehicle inspection
+car inspection
+wheel alignment
+transmission fluid
+coolant
+spark plugs
+oil filter
+brake fluid
+brake repair
+headlight bulb
+side mirror
+dashcam
+car detailing
+mechanic
+auto repair
+auto shop
+panel beater
+windscreen
+windscreen wiper
+chain lube
+inner tube
+airport express
+boarding pass
+one way ticket
+return ticket
+round trip ticket
+rail pass
+railcard
+oyster card
+octopus card
+ez-link
+cycle hire
+car hire
+van hire
+van rental
+chauffeur
+driving test

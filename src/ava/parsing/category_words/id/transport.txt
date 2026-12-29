@@ -130,3 +130,36 @@ filter udara
 tune up
 lampu motor
 lampu mobil
+# Added to bring each category near 500 phrases (D149).
+railink
+kartu flazz
+flazz
+top up flazz
+jaklingko
+mikrolet
+tiket travel
+sepeda listrik
+motor listrik
+spklu
+jukir
+servis rem
+minyak rem
+air radiator
+ganti kampas
+gear set
+gearset
+v-belt
+vbelt
+plat nomor
+ganti plat
+uji kir
+perpanjang sim
+bikin sim
+kursus mengemudi
+kursus nyetir
+isi nitrogen
+angin ban
+ongkos travel
+ganti rantai
+ganti gir
+sewa supir

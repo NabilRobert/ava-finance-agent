@@ -100,3 +100,81 @@ tipping
 gratuity
 visa application
 gift wrap
+# Added to bring each category near 500 phrases (D149).
+almsgiving
+fundraiser
+crowdfunding
+fundraising
+collection plate
+sadaqah
+souvenirs
+red envelope
+red packet
+hongbao
+wreath
+memorial service
+hair trim
+blow dry
+hair wash
+hair treatment
+perm
+keratin treatment
+hair straightening
+eyelash extensions
+lash extensions
+eyebrow threading
+threading
+brow wax
+wash and fold
+dry cleaner
+shoe shine
+watch repair
+phone repair
+screen repair
+laptop repair
+computer repair
+appliance repair
+plumber
+electrician
+handyman
+pest control
+aircon service
+ac service
+ac repair
+house cleaning
+cleaning service
+deep cleaning
+gardener
+photocopying
+translation
+translator
+@post office
+registered mail
+express delivery
+package delivery
+account fee
+card replacement fee
+overdraft fee
+foreign transaction fee
+exchange fee
+traffic fine
+library fine
+court fee
+permit fee
+processing fee
+admin charge
+convenience fee
+money for parents
+lent to friend
+id card
+id card renewal
+birth certificate
+marriage certificate
+visa extension
+visa on arrival
+work permit
+residence permit
+embassy fee
+consular fee
+notarization
+apostille

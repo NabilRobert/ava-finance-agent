@@ -69,3 +69,56 @@ pam
 sewa kos
 sewa bulanan
 bayar sewa
+# Added to bring each category near 500 phrases (D149).
+rekening air
+isi token
+masa aktif
+perpanjang masa aktif
+pascabayar
+sewa ruko
+sewa toko
+sewa kantor
+sewa gudang
+sewa tanah
+sewa lahan
+kredit rumah
+kredit hp
+bayar paylater
+pinjol
+bayar pinjol
+asuransi kesehatan
+uang sekolah
+spp
+bayar spp
+spp sekolah
+spp kuliah
+ukt
+uang kuliah
+biaya kuliah
+uang pangkal
+biaya sekolah
+uang gedung
+kas rt
+uang kas rt
+tv berlangganan
+bayar kpr
+paket telepon
+paket nelpon
+paket sms
+kredit elektronik
+premi bulanan
+bayar premi
+spp tk
+uang semester
+biaya semester
+bayar semester
+uang komite
+leasing
+bayar leasing
+retribusi sampah
+biaya bulanan rumah
+kartu halo
+bayar kartu kredit
+bayar uang sekolah
+bayar uang kuliah
+bayar ukt

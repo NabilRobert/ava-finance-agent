@@ -228,3 +228,37 @@ def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
         holding_words.update(fold_name(word) for word in words)
     clashes = holding_words & set(ALL_STARTER_PHRASES)
     assert clashes <= SPENDING_BEFORE_THE_LISTS
+
+
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("school fees", "Tagihan"),
+        ("cicilan hp", "Tagihan"),
+        ("携帯の支払い", "Tagihan"),
+        ("phone repair", "Lainnya"),
+        ("jasa pindahan", "Lainnya"),
+        ("年賀状", "Lainnya"),
+        ("car registration", "Transport"),
+        ("perpanjang sim", "Transport"),  # a driving licence here, not a SIM card
+        ("定期代", "Transport"),
+        ("pottery class", "Hiburan"),
+        ("tooth extraction", "Kesehatan"),
+    ],
+)
+def test_the_lists_grown_for_d149_place_everyday_names(name: str, category: str) -> None:
+    assert starter_category(name) == category
+
+
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("lunch with emi", "Makan"),  # a person's name, not an instalment ("emi payment")
+        ("retribusi parkir", "Transport"),  # a parking charge, though "retribusi sampah" is a bill
+        ("kopi saat pindahan", "Makan"),  # only "jasa pindahan" is the moving firm
+        ("ballet flats", "Belanja"),  # shoes, though "ballet" is a show
+        ("blu-ray player", "Belanja"),  # the device, not the disc
+    ],
+)
+def test_a_new_word_does_not_take_over_a_name_it_only_appears_in(name: str, category: str) -> None:
+    assert starter_category(name) == category

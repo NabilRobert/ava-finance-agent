@@ -24,3 +24,57 @@ uqモバイル
 大阪ガス
 wimax
 by.u
+# Added to bring each category near 500 phrases (D149).
+telkom
+axis
+im3
+iconnet
+cbn
+mnc play
+transvision
+indovision
+k-vision
+kredivo
+akulaku
+spaylater
+shopee paylater
+gopaylater
+home credit
+adira finance
+wom finance
+prudential
+allianz
+manulife
+中部電力
+九州電力
+東北電力
+北海道電力
+東邦ガス
+nuro光
+au光
+linemo
+mineo
+iijmio
+j:com
+ジェイコム
+楽天でんき
+afterpay
+klarna
+affirm
+starlink
+comcast
+xfinity
+verizon
+at&t
+t-mobile
+vodafone
+virgin media
+ocn
+biglobe
+so-net
+楽天ひかり
+ビッグローブ
+pgn
+axa mandiri
+sequis
+cigna
