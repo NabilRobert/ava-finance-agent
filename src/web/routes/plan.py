@@ -8,6 +8,8 @@ POST   /api/plan/request                sign up: a plan and its months
 DELETE /api/plan/request                cancel, until it is approved
 POST   /api/plan/request/proofs         a proof of payment: one photo or PDF
 POST   /api/plan/request/activation     Aktifkan: start the approved plan now
+PUT    /api/plan/contact-number         the number the operator may reach them on (D153)
+DELETE /api/plan/contact-number         take it back, while no paid plan needs it
 GET    /api/plan/payments?before=       their own payments, newest first, a page at a time
 GET    /api/plan/payments/{id}/proofs/{proof_id}   a proof they sent
 
@@ -24,6 +26,7 @@ from fastapi import APIRouter, File, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava.api.contact_number import ContactNumberBody
 from ava.api.payments_models import SignUpBody
 from ava.entries.files import MAX_FILE_BYTES
 from ava.plans.reminder_kinds import ReminderKind
@@ -113,6 +116,22 @@ async def activate(request: Request, person: Change) -> JSONResponse:
     never passes here, and the page needs no code limit of its own."""
     path = _request_path(person.user_id, "/activation")
     return await _call(request, "POST", path, {"code": None})
+
+
+def _number_path(user_id: str) -> str:
+    return f"/v1/people/{user_id}/contact-number"
+
+
+@router.put("/api/plan/contact-number")
+async def save_contact_number(
+    request: Request, person: Change, body: ContactNumberBody
+) -> JSONResponse:
+    return await _call(request, "PUT", _number_path(person.user_id), body.model_dump())
+
+
+@router.delete("/api/plan/contact-number")
+async def remove_contact_number(request: Request, person: Change) -> JSONResponse:
+    return await _call(request, "DELETE", _number_path(person.user_id))
 
 
 def _payments_path(user_id: str, rest: str = "") -> str:

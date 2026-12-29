@@ -146,7 +146,7 @@ async def test_it_can_be_changed_but_not_removed_while_a_request_is_open(
         removed = await client.delete(_path(payer), headers=headers())
         assert await _mine(client, payer) == (None, None, False)
     assert (kept.status_code, kept.json()["reason"]) == (409, "still_paying")
-    assert removed.status_code == 204
+    assert (removed.status_code, removed.json()["number"]) == (200, None)
 
 
 async def test_it_can_be_removed_once_the_paid_plan_and_its_grace_are_over(
@@ -222,7 +222,7 @@ async def test_nobody_is_asked_while_plans_are_off(
     async with paying_ava(databases, PaymentsSetup(starts_on, FAKE_ACCOUNT)) as client:
         saved = await _save(client, payer, OTHER_TYPED)
         removed = await client.delete(_path(payer), headers=headers())
-    assert (saved.status_code, removed.status_code) == (404, 204)
+    assert (saved.status_code, removed.status_code) == (404, 200)
 
 
 async def test_no_log_line_and_no_printed_object_holds_a_number(

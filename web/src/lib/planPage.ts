@@ -25,6 +25,7 @@ export type PlanDone = 'proof' | 'activated' | 'cancelled' | null
 const PLAN_REFUSALS = [
   'needs_email',
   'needs_username',
+  'needs_contact_number',
   'already_open',
   'payment_unavailable',
   'no_open_request',

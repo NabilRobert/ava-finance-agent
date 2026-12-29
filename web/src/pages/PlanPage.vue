@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Paket (D135): the person's plan and what it has used, their request for Pribadi one step at
 // a time, Gratis beside Pribadi with Pribadi's lengths and Daftar (or Perpanjang) right under
-// them, the refund line, and their own payments (Riwayat pembayaran), read again with the
+// them, the number the operator may reach them on (D153), the refund line, and their own payments (Riwayat pembayaran), read again with the
 // rest. It is in the menu only while plans are on (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
 // comes from Ava (lib/planPage.ts), and each action reads it again.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -10,12 +10,13 @@ import { useRouter } from 'vue-router'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { dayWithYear } from '@/lib/month'
 import { useOwnPayments } from '@/lib/ownPayments'
-import { planStep } from '@/lib/plan'
+import { planStep, showsContactNumber } from '@/lib/plan'
 import { usePlanPage } from '@/lib/planPage'
 import type { Lang } from '@/lib/preferences'
 import { usePhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
 import { readWhatsApp } from '@/lib/whatsapp'
+import ContactNumberCard from '@/components/plan/ContactNumberCard.vue'
 import PaymentHistory from '@/components/plan/PaymentHistory.vue'
 import PlanCompare from '@/components/plan/PlanCompare.vue'
 import PlanRequestStep from '@/components/plan/PlanRequestStep.vue'
@@ -99,6 +100,15 @@ onMounted(async () => {
         @cancel="page.cancel"
         @email-saved="page.load"
         @username-saved="page.load"
+      />
+      <ContactNumberCard
+        v-if="showsContactNumber(view, step)"
+        :number="view.contact_number"
+        :suggestion="view.suggested_number"
+        :can-remove="view.can_remove_number"
+        :is-step="step === 'needs_contact_number'"
+        :is-frozen="step === 'frozen'"
+        @changed="page.load"
       />
     </div>
     <div class="flex flex-col gap-[18px] md:gap-7">

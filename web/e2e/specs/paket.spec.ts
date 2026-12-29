@@ -1,4 +1,5 @@
-// Paying for Pribadi on the web, end to end (D135, D136): a person signs up on Paket, sees
+// Paying for Pribadi on the web, end to end (D135, D136): a person gives a contact number (D153)
+// and signs up on Paket, sees
 // where to pay (part P's made-up account), sends a proof after checking it's the right one,
 // and signs out; the admin signs in, finds it in Pembayaran and approves it after "has the
 // money arrived?"; the person's Paket then shows the code, and Aktifkan switches Pribadi on.
@@ -16,6 +17,8 @@ import { say } from '../support/words'
 // laptop, in WebKit and Chromium alike, and 44s with the CPU 6 times slower, every step growing
 // evenly: CI's shared runners went past the default 45s (bug 195).
 const PAY_JOURNEY_TIMEOUT_MS = 90_000
+const TYPED_CONTACT = '0812-0000-0001' // made up
+const CONTACT = '+6281200000001'
 const PHONE = { width: 390, height: 844 }
 const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
 // A 1×1 PNG: the smallest photo Ava takes as a proof.
@@ -36,6 +39,13 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   await page.goto('/plan')
   const checkDays = ((await (await planAnswer).json()) as PlanCheckTime).payment_check_working_days
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
+  // The number the operator may reach them on comes before Daftar (D153); a bad one says why.
+  await page.getByTestId('contact-number-input').fill('812 0000 0001')
+  await page.getByTestId('contact-number-save').click()
+  await expect(page.getByTestId('contact-number-problem')).toHaveText(say('plan.contactNumber.problems.no_country'))
+  await page.getByTestId('contact-number-input').fill(TYPED_CONTACT)
+  await page.getByTestId('contact-number-save').click()
+  await expect(page.getByTestId('contact-number-shown')).toHaveText(CONTACT)
   await page.getByTestId('plan-sign-up-button').click()
   await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
   await page.getByTestId('proof-pick').locator('input[type=file]').setInputFiles({

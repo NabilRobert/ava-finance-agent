@@ -23,6 +23,7 @@ CREATED = 201
 NOT_FOUND = 404
 PAYLOAD_TOO_LARGE = 413
 UNPROCESSABLE = 422
+NUMBER_PATH = "/api/plan/contact-number"
 
 
 async def test_signing_up_on_the_web_shows_where_to_pay_and_is_never_cached(
@@ -204,3 +205,17 @@ async def test_closing_the_pop_up_takes_only_a_reminder_ava_knows(
             "/api/plan/reminder-seen", {"kind": "next_week", "ends_on": "2027-01-31"}
         )
     assert refused.status_code == 422
+
+
+async def test_the_contact_number_is_saved_and_removed_as_their_own_and_never_cached(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with plan_page(databases, tmp_path) as page:
+        browser, headers = page.web.browser, page.web.change_headers()
+        saved = await browser.put(NUMBER_PATH, json={"number": "0812 0000 0002"}, headers=headers)
+        assert (await page.read()).json()["contact_number"] == "+6281200000002"
+        removed = await browser.delete(NUMBER_PATH, headers=headers)
+        assert (await page.read()).json()["contact_number"] is None
+        without_token = await browser.put(NUMBER_PATH, json={"number": "0812 0000 0003"})
+    assert (saved.status_code, removed.status_code, without_token.status_code) == (OK, OK, 403)
+    assert "no-store" in saved.headers["cache-control"]

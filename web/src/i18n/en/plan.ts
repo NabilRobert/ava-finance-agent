@@ -143,6 +143,27 @@ export default {
       title: 'Choose your Yosan username first',
       note: 'A paid plan needs a Yosan username, so the admin can recognise your payment. Choose it here, then sign up.',
     },
+    contactNumber: {
+      stepTitle: 'Add your number first',
+      title: 'A number to reach you on',
+      why: 'So the operator can reach you if there is a problem with your payment.',
+      label: 'WhatsApp or phone number',
+      hint: 'For example 0812… or +62812…. A number from another country needs its country code, such as +81…. Yosan sends no code to this number, so check it again.',
+      useSuggestion: 'Use your WhatsApp number: {number}',
+      save: 'Save number',
+      saving: 'Saving…',
+      remove: 'Remove',
+      removeQuestion:
+        'Remove this number? The operator can’t reach you any more, and you’ll need to add one again to sign up for a paid plan.',
+      removeYes: 'Yes, remove',
+      keptWhilePaying: 'You can remove it once your paid plan is over.',
+      problems: {
+        not_a_number: 'Type digits only, without letters.',
+        too_short: 'That number is too short. Check it again.',
+        too_long: 'That number is too long. Check it again.',
+        no_country: 'Start the number with 0, or with a country code such as +62.',
+      },
+    },
     cannotPay: {
       title: 'Paying isn’t available yet',
       note: 'Pribadi sign-ups can’t open yet. Try again later, or ask Yosan in the chat.',
@@ -155,6 +176,7 @@ export default {
     refusals: {
       needs_email: 'Add an email first, then sign up again.',
       needs_username: 'Choose a Yosan username first, then sign up again.',
+      needs_contact_number: 'Add your WhatsApp or phone number first, then sign up again.',
       already_open: 'You already have a sign-up open. This page has been updated.',
       payment_unavailable: 'Paying isn’t available yet. Try again later.',
       no_open_request: 'That sign-up is no longer open. This page has been updated.',

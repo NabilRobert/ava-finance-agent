@@ -25,7 +25,6 @@ from ava.request.gates import Admission
 
 router = APIRouter(prefix="/v1/people/{user_id}/contact-number")
 TYPED_MAX_CHARS: Final = 100  # far over any number: what was typed is read, not stored
-NO_CONTENT: Final = 204
 
 
 class ContactNumberBody(BaseModel):
@@ -56,10 +55,10 @@ async def save_contact_number(
     return ContactNumberSavedResponse(number=saved.number, problem=saved.problem)
 
 
-@router.delete("", status_code=NO_CONTENT, response_model=None)
+@router.delete("", response_model=ContactNumberSavedResponse)
 async def remove_contact_number(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> JSONResponse | None:
+) -> ContactNumberSavedResponse | JSONResponse:
     admission = Admission(caller_key, None, user_id, None)
     starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
@@ -68,4 +67,4 @@ async def remove_contact_number(
             return refusal
         if not await remove_number(connection, user_id, datetime.now(UTC), starts_on):
             raise PlanRequestError(RequestProblem.STILL_PAYING)
-    return None
+    return ContactNumberSavedResponse(number=None, problem=None)

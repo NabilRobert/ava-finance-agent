@@ -90,6 +90,9 @@ export function viewWith(request: PlanRequest | null, changes: Partial<PlanReque
     request,
     has_email: true,
     has_username: true,
+    contact_number: '+6281200000001', // made up
+    suggested_number: null,
+    can_remove_number: request === null,
     can_pay: true,
     pay_to: isUnpaid ? FAKE_PAY_TO : null,
     choices: CHOICES,
