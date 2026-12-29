@@ -538,9 +538,9 @@ Restart both after a change: `docker compose -f compose.prod.yaml up -d --no-dep
 
 ## Languages
 
-Yosan offers Indonesian and English. Japanese is switched off, not deleted (D154): it is
-offered again with `AVA_JAPANESE_ON=true` in `.env`, read by Yosan's API alone. Missing is
-off. Nobody's saved language changes either way: someone saved as Japanese reads English
+Yosan offers Indonesian and English. Japanese is switched off, not deleted (D154):
+`AVA_JAPANESE_ON=true` in `.env` turns it on; `false`, or nothing set, is off. Only Yosan's
+API reads it. Nobody's saved language changes either way: someone saved as Japanese reads English
 while it is off, and Japanese again once it is on.
 
 The bot, WhatsApp and the web ask Yosan's API for its languages once, when they start, so

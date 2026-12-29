@@ -1,5 +1,5 @@
 // Japanese switched off, not deleted (D154): the page offers only the languages /api/me
-// names from Ava's one list, a browser that saved Japanese shows English and keeps its
+// names from Ava's list (Indonesian and English when it can't be reached), a browser that saved Japanese shows English and keeps its
 // choice, and Japanese is offered again once Ava's list has it.
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +14,9 @@ vi.mock('@/lib/api', async (original) => ({
   getJson: vi.fn(),
 }))
 
+// What the page offers before /api/me has answered, kept to put back after each test.
+const OFFERED_BEFORE_AVA_ANSWERS = offeredLangs.value
+
 function avaOffers(languages: Lang[]): void {
   vi.mocked(api.getJson).mockResolvedValue({
     signed_in: false,
@@ -25,7 +28,7 @@ function avaOffers(languages: Lang[]): void {
 }
 
 afterEach(() => {
-  offeredLangs.value = []
+  offeredLangs.value = OFFERED_BEFORE_AVA_ANSWERS
   switchLang('en') // the other tests read English (setup.ts)
   window.localStorage.clear()
 })
@@ -46,6 +49,16 @@ describe('the languages the page offers', () => {
     avaOffers(['id', 'en'])
     await loadMe()
     expect([i18n.global.locale.value, savedLang()]).toEqual(['en', 'ja'])
+  })
+
+  it('are Indonesian and English when /api/me fails, never an empty choice', async () => {
+    vi.mocked(api.getJson).mockRejectedValue(new Error('Ava is down'))
+    await expect(loadMe()).rejects.toThrow()
+    expect(
+      mount(LangSwitch)
+        .findAll('button')
+        .map((button) => button.text()),
+    ).toEqual(['id', 'en'])
   })
 
   it('offer Japanese again once Ava does', async () => {
