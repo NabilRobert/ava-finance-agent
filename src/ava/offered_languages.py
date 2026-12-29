@@ -13,7 +13,9 @@ again the day it comes back.
 """
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Annotated, Final
+
+from pydantic import AfterValidator
 
 from ava.agreement import Language
 
@@ -62,3 +64,8 @@ def offered_or_fallback(stored: object) -> Language:
         if stored == offered:
             return offered
     return FALLBACK_LANGUAGE
+
+
+# A page's language for an email and the account it may open: the fallback for one not offered,
+# so a tab opened before Japanese went off still gets its code, in English (bug 204).
+OfferedOrFallback = Annotated[Language, AfterValidator(offered_or_fallback)]

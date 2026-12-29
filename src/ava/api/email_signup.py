@@ -25,7 +25,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ava.agreement import CURRENT_VERSION, Language
+from ava.agreement import CURRENT_VERSION
 from ava.api.agreement import stale_agreement
 from ava.api.email import (
     CODE_GONE,
@@ -36,6 +36,7 @@ from ava.api.email import (
 )
 from ava.api.shared import AvaState, state_of
 from ava.deletion.blocked_list import is_blocked_email
+from ava.offered_languages import OfferedOrFallback
 from ava.signin.email_sender import SendingRefused, WelcomeEmail
 from ava.signin.email_signup import EmailSignUp, sign_up_by_email
 from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
@@ -51,7 +52,7 @@ class EmailSignUpBody(BaseModel):
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     agreement_version: int = Field(gt=0)
-    language: Language = "id"
+    language: OfferedOrFallback = "id"
     # The web theme the page showed when accepting, for the welcome email's look (D99).
     style: str = Field(default="", max_length=MAX_THEME_TYPED)
     # When the code proved the inbox (Unix seconds), the web's newcomer session's start:

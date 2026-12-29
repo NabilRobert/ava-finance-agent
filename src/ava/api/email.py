@@ -32,10 +32,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.agreement import Language
 from ava.api.code_emails import CodeToSend, code_email
 from ava.api.shared import AvaState, state_of
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.offered_languages import OfferedOrFallback
 from ava.signin.email_accounts import (
     account_of,
     reset_password_by_email,
@@ -82,7 +82,7 @@ class CodeRequestBody(BaseModel):
     """An address asking for a sign-in code."""
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
-    language: Language = "id"
+    language: OfferedOrFallback = "id"
     # The web theme the page shows, for the email's look (D96); one Ava doesn't know gets
     # the default theme, so a newer page never stops a code.
     style: str = Field(default="", max_length=MAX_THEME_TYPED)
@@ -93,7 +93,7 @@ class CodeAnswerBody(BaseModel):
 
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     code: str = Field(pattern=rf"^[0-9]{{{EMAIL_CODE_DIGITS}}}$")
-    language: Language = "id"
+    language: OfferedOrFallback = "id"
 
 
 class PasswordResetBody(CodeAnswerBody):
