@@ -169,6 +169,26 @@ async def test_a_name_matches_a_whole_word_not_part_of_one(databases: Databases)
 
 
 @pytest.mark.parametrize(
+    ("word", "ending"),
+    [
+        ("kopi", "Kopinya Bu Sri"),
+        ("kopi", "Kopiku pagi"),
+        ("kopi", "Kopi2 kantor"),
+        ("air", "Airnya"),
+    ],
+)
+async def test_a_name_with_an_indonesian_ending_is_the_same_word(
+    databases: Databases, word: str, ending: str
+) -> None:
+    """-nya, -ku, -mu and a doubled "2" leave the word as it is (plain_tokens.NAME_ENDINGS)."""
+    entries = (Noted(date(2026, 12, 10), ending, 20_000),)
+    user_id = await _person_with_entries(databases, entries)
+    recipe: Recipe = (Entries(DECEMBER), Only("name", (word,)), Top(5, "newest"))
+
+    assert _names(await _run(databases, user_id, recipe)) == [ending]
+
+
+@pytest.mark.parametrize(
     ("word", "kept", "left_out"),
     [
         ("air", "Air galon", "AirAsia ke Bali"),

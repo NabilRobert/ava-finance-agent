@@ -11,6 +11,7 @@ from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.ask.plain_tokens import NAME_ENDINGS
 from ava.ask.recipes.blocks import Entries, Only, Recipe, Top, check
 from ava.entries.search import EntryQuery, EntrySearch, find_entries
 from ava.metadata.records import Owner
@@ -44,6 +45,7 @@ def query_of(recipe: Recipe) -> tuple[EntryQuery, int]:
         date_from=None if period is None else period.first,
         date_to=None if period is None else period.last,
         names=names,
+        name_endings=NAME_ENDINGS,
         category=category,
         direction=entries.side,
         biggest_first=not is_newest,

@@ -10,11 +10,14 @@ sends the question on to the agent. Latin phrases match as whole words (with -ku
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 from ava.ask import plain_words as words
 
 LATIN_SUFFIXES = ("nya", "ku", "mu")  # "pengeluaranku", "sisanya"
+# What may end a name in an entry and leave it the same word: the suffixes, and the doubling
+# mark ("Kopi2"). A recipe's names match with these (ask/recipes/run.py), nothing longer.
+NAME_ENDINGS: Final = (*LATIN_SUFFIXES, "2")
 POSSESSIVE = "'s"  # "today's spending" asks what "today" does
 CURLY_APOSTROPHE = "\u2019"  # phones type "today\u2019s"; NFKC leaves it as it is
 JAPANESE_MONTH = "月"

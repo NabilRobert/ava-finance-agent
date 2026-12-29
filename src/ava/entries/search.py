@@ -5,6 +5,7 @@ comes from the request, and every query is filtered by it. Totals are sums in
 the database, because a model adding numbers gets sums wrong.
 """
 
+import re
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -54,6 +55,8 @@ class EntryQuery:
     # Any of these as whole words of the name, in any case ("tol" finds "Tol Cipularang",
     # not "Tolak Angin", bug 210): a recipe's names (ask/recipes, D155).
     names: tuple[str, ...] = ()
+    # Endings that leave a name's word the same ("nya": "Kopinya"): the caller's list.
+    name_endings: tuple[str, ...] = ()
     # True: at the start of a word instead ("grab" also finds "GrabFood"). Only to see
     # whether whole words left an entry out, so the recipe isn't sure (ask/recipes/answer.py).
     names_match_word_starts: bool = False
@@ -133,7 +136,7 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
             ledger_entries.c.transaction_name.icontains(query.name_contains, autoescape=True)
         )
     if any(query.names):
-        conditions.append(_any_name(query.names, not query.names_match_word_starts))
+        conditions.append(_any_name(query))
     if query.category:
         conditions.append(func.lower(FILED_UNDER) == query.category.strip().lower())
     if query.direction is not None:
@@ -141,20 +144,27 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def _name_pattern(word: str, is_whole_word: bool) -> str:
+def _name_pattern(word: str, endings: Sequence[str], is_whole_word: bool) -> str:
     r"""A Postgres pattern for `word` as whole words: "\mtol\M" finds "Tol Cipularang", never
-    "Tolak Angin" (bug 210); or at the start of a word, "\mtol". Every mark in the word is
-    escaped, so "c++" or "50%" match as written, never as pattern signs; a word ending in a
-    mark gets no end of word, which a mark never has."""
+    "Tolak Angin" (bug 210), with one of the endings allowed ("\mkopi(?:nya|ku)?\M" finds
+    "Kopinya"); or at the start of a word, "\mtol". Every mark in the word is escaped, so
+    "c++" or "50%" match as written, never as pattern signs; a word ending in a mark gets no
+    end of word, which a mark never has."""
     escaped = "".join(c if c.isalnum() or c == " " else f"\\{c}" for c in word)
-    word_end = "\\M" if is_whole_word and word[-1:].isalnum() else ""
-    return f"\\m{escaped}{word_end}"
+    if not is_whole_word or not word[-1:].isalnum():
+        return f"\\m{escaped}"
+    if not endings:
+        return f"\\m{escaped}\\M"
+    either = "|".join(re.escape(ending) for ending in endings)
+    return f"\\m{escaped}(?:{either})?\\M"
 
 
-def _any_name(names: Iterable[str], is_whole_word: bool) -> ColumnElement[bool]:
-    """A name holding any of the words, as whole words or word starts, in any case."""
+def _any_name(query: EntryQuery) -> ColumnElement[bool]:
+    """A name holding any of the query's words, as whole words or word starts, any case."""
     name = ledger_entries.c.transaction_name
-    patterns = (_name_pattern(word, is_whole_word) for word in names if word)
+    is_whole_word = not query.names_match_word_starts
+    endings = query.name_endings
+    patterns = (_name_pattern(word, endings, is_whole_word) for word in query.names if word)
     return or_(*(name.regexp_match(pattern, flags="i") for pattern in patterns))
 
 
