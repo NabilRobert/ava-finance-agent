@@ -12,6 +12,10 @@ import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
 import { signOutFromSidebar } from '../support/steps'
 import { say } from '../support/words'
 
+// The longest journey: five sign-ins, four sign-outs and a dozen pages. It takes 15-18s on a
+// laptop, in WebKit and Chromium alike, and 44s with the CPU 6 times slower, every step growing
+// evenly: CI's shared runners went past the default 45s (bug 195).
+const PAY_JOURNEY_TIMEOUT_MS = 90_000
 const PHONE = { width: 390, height: 844 }
 const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
 // A 1×1 PNG: the smallest photo Ava takes as a proof.
@@ -124,34 +128,38 @@ async function sendMoneyBack(page: Page, payerName: string): Promise<void> {
   await expect(income).toHaveText(before, { useInnerText: true })
 }
 
+// Each part is a named step, so a journey that runs out of time says where (bug 195).
 test('a person pays for Pribadi on the web and the admin approves it', async ({ page, yosan }) => {
+  test.setTimeout(PAY_JOURNEY_TIMEOUT_MS)
   const payer = { ...yosan.newPerson(), name: 'Pembayar' }
-  await yosan.emailAccount(payer, PASSWORD)
-  await signInByPassword(page, payer.email)
-  await signUpAndSendProof(page)
-
-  await approveAsAdmin(page, yosan, payer.name)
-
-  await signInByPassword(page, payer.email)
-  await page.goto('/plan')
-  // An email payer has no WhatsApp connected, and Telegram takes no code (D140): only Aktifkan.
-  await expect(page.getByTestId('plan-step-approved')).toBeVisible()
-  await expect(page.getByTestId('plan-code-whatsapp')).toHaveCount(0)
-  await page.getByTestId('plan-activate').click()
-  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
-
-  await openOwnProof(page)
-  await extendByThreeMonths(page)
-  await filterPembayaran(page, yosan, payer.name)
-  await sendMoneyBack(page, payer.name)
-
-  await signOutFromSidebar(page)
-  await signInByPassword(page, payer.email)
-  await page.locator('[data-test=bell]:visible').click()
-  await expect(page.getByTestId('bell-notice').first()).toContainText(say('bell.kinds.payment_returned.title'))
-  await page.getByTestId('bell-close').click()
-  await page.goto('/plan')
-  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active')) // still on
+  await test.step('the person signs up and sends a proof', async () => {
+    await yosan.emailAccount(payer, PASSWORD)
+    await signInByPassword(page, payer.email)
+    await signUpAndSendProof(page)
+  })
+  await test.step('the admin approves it', () => approveAsAdmin(page, yosan, payer.name))
+  await test.step('the person switches Pribadi on', async () => {
+    await signInByPassword(page, payer.email)
+    await page.goto('/plan')
+    // An email payer has no WhatsApp connected, and Telegram takes no code (D140): only Aktifkan.
+    await expect(page.getByTestId('plan-step-approved')).toBeVisible()
+    await expect(page.getByTestId('plan-code-whatsapp')).toHaveCount(0)
+    await page.getByTestId('plan-activate').click()
+    await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active'))
+  })
+  await test.step('the person opens their own proof', () => openOwnProof(page))
+  await test.step('the person extends by three months', () => extendByThreeMonths(page))
+  await test.step("the admin's filters find it", () => filterPembayaran(page, yosan, payer.name))
+  await test.step('the admin sends the money back', () => sendMoneyBack(page, payer.name))
+  await test.step("the person's bell says so", async () => {
+    await signOutFromSidebar(page)
+    await signInByPassword(page, payer.email)
+    await page.locator('[data-test=bell]:visible').click()
+    await expect(page.getByTestId('bell-notice').first()).toContainText(say('bell.kinds.payment_returned.title'))
+    await page.getByTestId('bell-close').click()
+    await page.goto('/plan')
+    await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.active')) // still on
+  })
 })
 
 test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, yosan }) => {
