@@ -175,11 +175,25 @@ async def test_an_own_category_is_answered_by_its_name(databases: Databases) -> 
 
 
 async def test_the_biggest_lists_that_many_entries_with_citations(databases: Databases) -> None:
-    asked = await _ask(databases, "top 2 expenses december 2025", language="en")
+    asked = await _ask(databases, "biggest 2 incomes december 2025", language="en")
 
-    assert asked.text.startswith("2 biggest expenses, 1\u201331 December 2025:\n- Listrik |")
-    assert asked.text.count("[entry:") == 2  # real citations; the bots strip them
-    assert len(CITATIONS.validate_python(asked.done["citations"])) == 2
+    assert asked.text.startswith("2 biggest incomes, 1\u201331 December 2025:\n- Gaji Desember |")
+    assert asked.text.count("[entry:") == 1  # one income noted; real citations, bots strip them
+    assert len(CITATIONS.validate_python(asked.done["citations"])) == 1
+
+
+async def test_the_biggest_never_ranks_two_currencies_by_the_raw_number(
+    databases: Databases,
+) -> None:
+    """Bug 212: the top 2 were Listrik and ¥1,200 ramen, ranked by the raw number, leaving out
+    Rp46.000. Each currency's own biggest are listed, one currency after the other."""
+    asked = await _ask(databases, "2 pengeluaran terbesar desember 2025")
+
+    amounts = [
+        line.split(" | ")[2].split(" [")[0] for line in asked.text.splitlines() if " | " in line
+    ]
+    assert asked.text.startswith("2 pengeluaran terbesar, 1\u201331 Desember 2025, tiap mata uang")
+    assert amounts == ["Rp461.000", "Rp46.000", "¥1,200"]
 
 
 async def test_a_month_with_nothing_noted_says_so(databases: Databases) -> None:

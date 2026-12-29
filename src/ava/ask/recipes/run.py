@@ -6,13 +6,14 @@ so it sees only the owner's own rows, keeps every currency apart, and counts wha
 A total also lists its biggest few, so the answer can cite them as a plain answer does.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.plain_tokens import NAME_ENDINGS
 from ava.ask.recipes.blocks import Entries, Only, Recipe, Top, check
+from ava.entries.biggest_by_currency import find_biggest_in_each_currency
 from ava.entries.search import EntryQuery, EntrySearch, find_entries
 from ava.metadata.records import Owner
 
@@ -54,29 +55,13 @@ def query_of(recipe: Recipe) -> tuple[EntryQuery, int]:
 
 
 async def run_recipe(connection: AsyncConnection, owner: Owner, recipe: Recipe) -> Counted:
-    """The recipe's result; RecipeRefused (from check) before any query for a wrong one."""
+    """The recipe's result; RecipeRefused (from check) before any query for a wrong one.
+    The biggest are each currency's own, never ranked across currencies (bug 212)."""
     check(recipe)
     query, listed = query_of(recipe)
-    found = await find_entries(connection, owner, query, limit=listed)
     last = recipe[-1]
-    if isinstance(last, Top) and last.order == "biggest" and len(found.currencies) > 1:
-        found = await _biggest_in_each_currency(connection, owner, query, last.count, found)
-    return Counted(recipe, found)
-
-
-async def _biggest_in_each_currency(
-    connection: AsyncConnection, owner: Owner, query: EntryQuery, count: int, found: EntrySearch
-) -> EntrySearch:
-    """The `count` biggest of each currency, one currency after another, never ranked
-    against each other (bug 212). The search takes each currency's ranks in turn, so
-    `count` rows for every currency hold each one's biggest `count`."""
-    every_currency = await find_entries(
-        connection, owner, query, limit=count * len(found.currencies)
-    )
-    rows_by_currency: dict[str, list[dict[str, object]]] = {}
-    for row in every_currency.rows:
-        rows_by_currency.setdefault(str(row["currency"]), []).append(row)
-    rows: list[dict[str, object]] = []
-    for currency_rows in rows_by_currency.values():
-        rows.extend(currency_rows[:count])
-    return replace(every_currency, rows=rows)
+    if isinstance(last, Top) and last.order == "biggest":
+        return Counted(
+            recipe, await find_biggest_in_each_currency(connection, owner, query, listed)
+        )
+    return Counted(recipe, await find_entries(connection, owner, query, limit=listed))

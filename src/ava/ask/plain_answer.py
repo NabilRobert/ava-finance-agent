@@ -18,6 +18,7 @@ from ava.ask.plain_reader import Asked, PlainQuestion, read_plain
 from ava.ask.plain_replies import Found, write_answer
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
+from ava.entries.biggest_by_currency import find_biggest_in_each_currency
 from ava.entries.custom_categories import custom_names
 from ava.entries.search import EntryQuery, EntrySearch, find_entries
 from ava.metadata.records import Owner
@@ -58,6 +59,8 @@ async def _search(
         direction=question.direction,
         biggest_first=True,
     )
+    if question.shape == "biggest":  # each currency's own biggest (bug 212)
+        return await find_biggest_in_each_currency(connection, owner, query, question.count)
     return await find_entries(connection, owner, query, limit=_rows_listed(question))
 
 
@@ -85,8 +88,15 @@ def _note(deps: AskDeps, found: EntrySearch) -> None:
 def _found_of(found: EntrySearch) -> Found:
     """The search as the reply reads it. "Left" takes D122's own left-over figure, which the
     search works out for a question no category narrows; the reply never subtracts."""
+    is_in_each_currency = len(found.currencies) > 1
     if found.left_over is None:
-        return Found(found.totals, found.category_totals, found.entry_count, found.rows)
+        return Found(
+            found.totals,
+            found.category_totals,
+            found.entry_count,
+            found.rows,
+            is_in_each_currency=is_in_each_currency,
+        )
     return Found(
         found.totals,
         found.category_totals,
@@ -94,4 +104,5 @@ def _found_of(found: EntrySearch) -> Found:
         found.rows,
         left=found.left_over["left_minor_units"],
         no_income=found.left_over["no_income_noted"],
+        is_in_each_currency=is_in_each_currency,
     )

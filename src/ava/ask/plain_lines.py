@@ -26,6 +26,7 @@ class PlainLines:
     biggest_one_income: str
     biggest_many_income: str
     examples: str  # before the biggest entries under a total
+    in_each_currency: str  # ends a biggest heading over two currencies, after its colon goes
     left: str
     left_below_zero: str
     left_no_income: str
@@ -52,6 +53,7 @@ LINES: Final[dict[str, PlainLines]] = {
         biggest_one_income="Pemasukan terbesar, {period}:",
         biggest_many_income="{count} pemasukan terbesar, {period}:",
         examples="Yang terbesar:",
+        in_each_currency=", tiap mata uang sendiri:",
         left=(
             "Sisa {period}: {amount}. Ini pemasukan yang dicatat ({income}) dikurangi "
             "pengeluaran yang dicatat ({spending}), bukan saldo rekening."
@@ -97,6 +99,7 @@ LINES: Final[dict[str, PlainLines]] = {
         biggest_one_income="Biggest income, {period}:",
         biggest_many_income="{count} biggest incomes, {period}:",
         examples="The biggest:",
+        in_each_currency=", in each currency:",
         left=(
             "Left, {period}: {amount}. That is income noted ({income}) minus spending noted "
             "({spending}), not a bank balance."
@@ -142,6 +145,7 @@ LINES: Final[dict[str, PlainLines]] = {
         biggest_one_income="{period}で一番大きい収入：",
         biggest_many_income="{period}の大きい収入{count}件：",
         examples="大きいもの：",
+        in_each_currency="（通貨ごと）：",
         left=(
             "{period}の残り：{amount}。記録した収入（{income}）から記録した支出（{spending}）"
             "を引いた額で、口座の残高ではありません。"
