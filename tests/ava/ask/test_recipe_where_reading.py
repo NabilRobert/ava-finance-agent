@@ -42,7 +42,8 @@ TURNED: Final = (
     # Last month as what is asked, not as the base of a spending comparison (bug 215).
     "boros bulan lalu", "kenapa boros bulan lalu", "lebih boros dari minggu lalu",
     "kopi lebih boros dari bulan lalu", "pengeluaran lebih banyak dari bulan lalu ga",
-    "lebih boros berapa persen dari bulan lalu",
+    "lebih boros berapa persen dari bulan lalu", "bulan lalu lebih boros ga",
+    "apa bulan lalu aku lebih boros", "last month did i spend more",
 )  # fmt: skip
 # "More than last month?" with no subject: last month is the base the answer uses (bug 215).
 MORE_THAN_LAST_MONTH: Final = (

@@ -67,8 +67,16 @@ def _is_said_once(piece: Token, has_base: bool) -> bool:
 
 
 def _may_name_a_base(pieces: Sequence[Token]) -> bool:
-    """Whether "bulan lalu" may stand as the base: beside a word that compares spending."""
-    return any(_value(piece) == COMPARE_SPENDING for piece in pieces)
+    """Whether "bulan lalu" may stand as the base: after a word that compares spending, as
+    reading_compare.py reads it. Before one ("bulan lalu lebih boros ga?") it is what is
+    asked about."""
+    has_comparison = False
+    for piece in pieces:
+        if _value(piece) == COMPARE_SPENDING:
+            has_comparison = True
+        elif _is_base(piece) and not has_comparison:
+            return False
+    return has_comparison
 
 
 def _without_leads_into_the_base(pieces: Sequence[Token]) -> list[Token] | None:
