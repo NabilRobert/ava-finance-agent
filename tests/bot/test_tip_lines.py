@@ -15,7 +15,7 @@ from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.people import BotContext
 from bot.save_tips import offered_tips, telegram_tip_line
-from bot.tip_lines import ANOTHER_DAY_EXAMPLES, TIP_LINES, can_show
+from bot.tip_lines import ANOTHER_DAY_EXAMPLES, TIP_LINES
 
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
@@ -55,10 +55,8 @@ def test_no_tip_or_an_unknown_one_adds_no_line() -> None:
     assert telegram_tip_line("a_tip_from_a_newer_ava", "en", EN) is None
 
 
-def test_the_other_day_tip_waits_in_a_language_that_cant_say_it() -> None:
-    assert [can_show(ChatTip.ANOTHER_DAY, language) for language in LANGUAGES] == [
-        language in ANOTHER_DAY_EXAMPLES for language in LANGUAGES
-    ]
+def test_every_language_has_an_other_day_example() -> None:
+    assert set(ANOTHER_DAY_EXAMPLES) == set(LANGUAGES)
 
 
 async def test_assets_and_reports_are_offered_only_when_they_are_on() -> None:
@@ -66,8 +64,8 @@ async def test_assets_and_reports_are_offered_only_when_they_are_on() -> None:
         client = AvaClient(http, "caller-key", "telegram")
         closed = BotContext(client, None)
         opened = BotContext(client, None, assets_open=True, reports_on=True)
-    assert {"assets", "sheet", "report"} & set(offered_tips(closed, "en")) == set()
-    assert {"assets", "sheet", "report"} <= set(offered_tips(opened, "en"))
+    assert {"assets", "sheet", "report"} & set(offered_tips(closed)) == set()
+    assert {"assets", "sheet", "report"} <= set(offered_tips(opened))
 
 
 async def test_the_third_save_shows_the_web_tip_under_its_card(talk: Conversation) -> None:

@@ -12,7 +12,6 @@ is part of that message and never one of its own, or drops if news turned up aft
 from typing import Final
 
 from ava.entries.chat_tip_kinds import ChatTip
-from bot.language import Language
 from bot.tip_lines import ANOTHER_DAY_EXAMPLES, chat_offers, tip_line
 from whatsapp import due_notices
 from whatsapp.context import ChatContext, Voice
@@ -39,8 +38,8 @@ class TipText(str):
     __slots__ = ()
 
 
-def offered_tips(context: ChatContext, language: Language) -> list[str]:
-    return chat_offers(language, context.is_assets_open, context.is_reports_on)
+def offered_tips(context: ChatContext) -> list[str]:
+    return chat_offers(context.is_assets_open, context.is_reports_on)
 
 
 async def has_news_waiting(context: ChatContext, user_id: str, voice: Voice) -> bool:
@@ -54,7 +53,7 @@ async def has_news_waiting(context: ChatContext, user_id: str, voice: Voice) -> 
 
 def _word(tip: ChatTip, voice: Voice) -> str:
     if tip is ChatTip.ANOTHER_DAY:
-        return ANOTHER_DAY_EXAMPLES.get(voice.language, "")
+        return ANOTHER_DAY_EXAMPLES[voice.language]
     word = TIP_WORDS.get(tip)
     return "" if word is None else voice.word(word)
 

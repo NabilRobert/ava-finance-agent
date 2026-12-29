@@ -205,7 +205,7 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     if open_draft is None:
         return [voice.own.nothing_open]
     has_news = await has_news_waiting(context, user_id, voice)
-    offered = [] if has_news else offered_tips(context, voice.language)
+    offered = [] if has_news else offered_tips(context)
     entry = await context.client.confirm(user_id, open_draft.draft_id, offered)
     if entry.get("status") != "saved":
         return [as_whatsapp(layout.gone_card(entry, voice.bot))]

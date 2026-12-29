@@ -18,11 +18,11 @@ TIP_INTRO: Final[dict[Language, str]] = {
 }
 
 # An entry for another day, as the person would type it: tests check each one saves for
-# yesterday (tests/bot/test_tip_lines.py). None in Japanese: "昨日" isn't read as a day
-# yet (ava/parsing/dates.py: DAYS_BACK), so the chats don't offer that tip in Japanese.
+# yesterday (tests/bot/test_tip_lines.py).
 ANOTHER_DAY_EXAMPLES: Final[dict[Language, str]] = {
     "id": "kemarin kopi 20rb",
     "en": "yesterday coffee 20k",
+    "ja": "昨日 コーヒー 300円",
 }
 
 
@@ -30,17 +30,10 @@ ANOTHER_DAY_EXAMPLES: Final[dict[Language, str]] = {
 ASSET_TIPS: Final = frozenset({ChatTip.ASSETS, ChatTip.SHEET})
 
 
-def can_show(tip: ChatTip, language: Language) -> bool:
-    """Whether the tip's words work in this language."""
-    return tip is not ChatTip.ANOTHER_DAY or language in ANOTHER_DAY_EXAMPLES
-
-
-def chat_offers(language: Language, is_assets_open: bool, is_reports_on: bool) -> list[str]:
+def chat_offers(is_assets_open: bool, is_reports_on: bool) -> list[str]:
     """The tips a chat can show, as its confirm sends them."""
     offered: list[str] = []
     for tip in ChatTip:
-        if not can_show(tip, language):
-            continue
         if tip in ASSET_TIPS and not is_assets_open:
             continue
         if tip is ChatTip.REPORT and not is_reports_on:

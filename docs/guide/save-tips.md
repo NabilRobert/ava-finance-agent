@@ -17,9 +17,7 @@ flowchart LR
    (`src/whatsapp/drafts.py: save`) calls the confirm, with the tips that chat can show
    (`offered_tips` in `src/bot/save_tips.py` and `src/whatsapp/save_tips.py`, both from
    `src/bot/tip_lines.py: chat_offers`). Assets and the sheet are offered only while
-   `BOT_ASSETS_OPEN` is on, reports only with `REPORTS_ON`, and the "another day" tip only
-   in a language whose example the reader understands (not Japanese yet: "昨日" isn't read
-   as a day). WhatsApp offers none when the reply will bring yesterday's summary or a
+   `BOT_ASSETS_OPEN` is on, reports only with `REPORTS_ON`. WhatsApp offers none when the reply will bring yesterday's summary or a
    notice (`has_news_waiting`), so the day's tip waits for a later save.
 2. **Ava saves, then picks.** In the same transaction, `src/ava/entries/confirm.py:
    _save_entry` calls `src/ava/entries/chat_tips.py: tip_after_save`. A tip comes only:

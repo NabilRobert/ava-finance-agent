@@ -14,8 +14,8 @@ from bot.people import BotContext
 from bot.tip_lines import ANOTHER_DAY_EXAMPLES, chat_offers, tip_line
 
 
-def offered_tips(context: BotContext, language: Language) -> list[str]:
-    return chat_offers(language, context.assets_open, context.reports_on)
+def offered_tips(context: BotContext) -> list[str]:
+    return chat_offers(context.assets_open, context.reports_on)
 
 
 def _words(language: Language, lines: Lines) -> dict[ChatTip, str]:
@@ -25,7 +25,7 @@ def _words(language: Language, lines: Lines) -> dict[ChatTip, str]:
         ChatTip.THIS_MONTH: THIS_MONTH_WORDS[language][0],
         ChatTip.LEFT: LEFT_WORDS[language][0],
         ChatTip.BY_CATEGORY: BY_CATEGORY_WORDS[language][0],
-        ChatTip.ANOTHER_DAY: ANOTHER_DAY_EXAMPLES.get(language, ""),
+        ChatTip.ANOTHER_DAY: ANOTHER_DAY_EXAMPLES[language],
         ChatTip.RECEIPT_PHOTO: "",
         ChatTip.CHANGE_CATEGORY: lines.category_button,
         ChatTip.DAILY_SUMMARY: typed(TelegramCommand.SUMMARY, SUMMARY_ON),

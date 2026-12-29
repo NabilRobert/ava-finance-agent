@@ -57,7 +57,7 @@ from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     """Confirms the draft and attaches its waiting photo; returns what to tell the person."""
     user_id, draft_id = saving.user_id, saving.draft_id
-    entry = await context.client.confirm(user_id, draft_id, offered_tips(context, saving.language))
+    entry = await context.client.confirm(user_id, draft_id, offered_tips(context))
     if entry.get("status") != "saved":
         return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
