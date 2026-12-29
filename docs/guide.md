@@ -431,16 +431,16 @@ them, it reports what it finds.
 | Contrast check | The test that every text pairing in every theme and mode meets WCAG AA | `web/tests/contrast.test.ts` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
 | Answer languages | English, Indonesian and Japanese, the languages Yosan reads a question in; a question clearly in another is refused as `unsupported_language` before the model runs (D41). A Japanese question is still read, and answered in the person's own language while Japanese is off (D154) | `src/ava/languages.py`, `src/ava/request/owners.py: question_language` |
-| Offered languages | The languages a person may choose and is answered in, Indonesian and English (D154). Japanese is switched off, not deleted: its texts, words and tests stay. A saved Japanese is kept but read as English; Telegram, WhatsApp and the web (through `/api/me`) take the list from here | `src/ava/offered_languages.py`, `src/bot/language.py: offered`, `web/src/i18n/index.ts: offeredLangs` |
+| Offered languages | The languages a person may choose and is answered in: Indonesian and English, and Japanese while `AVA_JAPANESE_ON` is set (D154). Japanese is switched off, not deleted: its texts, words and tests stay. A saved Japanese is kept but read as English. Only Ava reads the setting; Telegram, WhatsApp and the web ask `GET /v1/languages` when they start, and the web's pickers get it through `/api/me` | `src/ava/offered_languages.py`, `src/ava/api/languages.py`, `src/bot/language.py: ask_ava_for_languages`, `web/src/i18n/index.ts: offeredLangs` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
 | Language detector | lingua, which scores how likely a text is in each of the languages it was built with; Yosan sums the three answer languages' scores | `src/ava/languages.py: _detector` |
 
 ## Where to change things
 
-- **Turn a language on or off (D154):** add it to or take it from `OFFERED_LANGUAGES` in
-  `src/ava/offered_languages.py`; nothing else changes. Tests of a language that is off
-  switch it on with the `japanese_on` fixture (pytest) or `takeOfferedLangs(LANGS, 'en')`
-  (vitest).
+- **Turn Japanese on or off (D154):** `AVA_JAPANESE_ON=true` in the server's `.env`, then
+  restart Ava and after it the bot, WhatsApp and the web ([how](deploy.md#languages)).
+  Tests of Japanese switch it on with the `japanese_on` fixture (pytest) or
+  `takeOfferedLangs(LANGS, 'en')` (vitest).
 - **Add a word or text while Japanese is off (D154):** write it in Indonesian and English.
   Where a test or the build needs every language (the web's `i18n/ja/`, the bot's
   `lines_ja.py`), put the English text in the Japanese file.

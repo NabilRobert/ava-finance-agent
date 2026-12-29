@@ -6000,9 +6000,14 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 ## D154: Japanese switched off, not deleted (settled 2026-12-29)
 
 **Decided.**
-- **One list says which languages are offered:** Indonesian and English, in
-  `src/ava/offered_languages.py`. Telegram and WhatsApp import it; the web reads it from
-  `/api/me`. Adding "ja" back brings Japanese back everywhere, and a test proves it.
+- **A switch in the environment decides it:** `AVA_JAPANESE_ON`, a yes/no in Ava's settings,
+  off when it isn't set. So the server needs no change to have Japanese off, and turning it
+  back on is one line in `.env` and a restart. Ava offers Indonesian and English, plus
+  Japanese while it is on (`src/ava/offered_languages.py`).
+- **Only Ava reads it.** Telegram, WhatsApp and the web ask Ava (`GET /v1/languages`) when
+  they start; the web's page gets the list through `/api/me`. No other service has a setting
+  of its own. One test proves it is off by default, and that on brings the choice back on all
+  three channels, a saved Japanese too.
 - **Nothing Japanese is deleted.** Its texts, words, agreement and tests stay, and the types
   still name three languages. Tests of Japanese switch it on.
 - **Nothing saved changes.** Someone saved as Japanese reads English, on every channel and in a
@@ -6024,4 +6029,6 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   and old rows (a sheet in Japanese, a saved "ja") could no longer be read.
 - Rewriting saved "ja" to "en" with a migration: it would lose the choice, and touch every
   such person's data for a switch that may come back.
+- A list in the code: turning Japanese back on would need a release, not a setting.
+- A setting read by every service: they could disagree; asking Ava keeps one answer.
 - A second list in the web: it would drift from Ava's.
