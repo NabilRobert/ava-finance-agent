@@ -6032,3 +6032,43 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - A list in the code: turning Japanese back on would need a release, not a setting.
 - A setting read by every service: they could disagree; asking Ava keeps one answer.
 - A second list in the web: it would drift from Ava's.
+
+## D155: holdings answers and question recipes by code (settled 2026-12-29)
+
+**Decided.**
+- **Code answers a holdings question it reads whole.** The shapes are one holding's worth, the
+  list, what is owned in total, what is owed, net worth and the biggest holding, in Indonesian
+  and English. No model writes the sentence. One unknown word, a follow-up, Japanese, assets
+  off, or a word no holding matches ("stocks" against "Saham"): the rows or the agent answer,
+  as before (`ava/ask/holdings_reader.py`, `holdings_replies.py`).
+- **An answer never gives a figure without saying what it leaves out.** A total names what is
+  owed beside what is owned, and counts the holdings with no price yet. Every holding shown is
+  cited, with its price's day and its marks, the way `holdings_for_model` shows them now. A
+  rupiah holding's own amount isn't repeated beside its value.
+- **Net worth gets its own route,** `net_worth`, which the rows answer like a holding's worth.
+  Net worth with a holding or a business named in it stays with the agent: in a personal chat
+  "the business's net worth" must not get the person's own (`router.py: _holdings_route`).
+  Migration 0088 adds `net_worth` and `plain_holdings`. Four eval rows asking net worth today
+  are relabelled `net_worth`; heldout was relabelled, never tuned on.
+- **It counts as code's answer** on Yosan at work (D150): `plain_holdings` is in the plain
+  group. Its figures and citations are checked like a plain answer's (`CODE_FIGURE_ROUTES`).
+- **Question recipes: four blocks, one search.** `Entries`, `Only` (by any of several names, or
+  one category), `Total` and `Top` (biggest or newest), checked before they run, and run as one
+  `find_entries` call on a connection scoped to the owner. `EntryQuery.names` matches any of
+  several names. A line under the answer says how it was counted, and "nothing found" is said
+  in words (`ava/ask/recipes/`).
+- **No question is read into a recipe yet;** today recipes come from tests, and Ask doesn't use
+  them. Reading by roles is the next piece.
+- **When a question names no period,** the period comes from one table per kind of question
+  (`recipes/unnamed_periods.py: PERIOD_WHEN_NONE_NAMED`). The spike's choice stands in until
+  the user decides.
+
+**Considered and rejected.**
+- Letting the model write the holdings sentence from code's rows (D64): it costs a call, and
+  the rows already hold every figure.
+- Free-form steps written by a model: the checker would have to accept anything; four blocks
+  read as what they do and can be tested one by one.
+- A second search for recipes: the entries tool's own search keeps own rows, currencies apart
+  and the counts in one place.
+- Several `name_contains` searches added up in Python: an entry matching two names would be
+  counted twice.
