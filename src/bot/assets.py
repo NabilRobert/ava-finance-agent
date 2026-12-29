@@ -49,6 +49,7 @@ from bot.asset_cards import (
 from bot.asset_lines import AssetLines, asset_lines_for
 from bot.assets_switch import keep_waiting, on_aset, on_switch, show_notice, switch_on
 from bot.cell import sendable
+from bot.commands import TelegramCommand
 from bot.holding_answers import (
     not_drafted_line,
     read_as_holding,
@@ -253,7 +254,7 @@ def assets_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
     approved = approved_router("approved assets")
-    approved.message(Command("aset"))(on_aset)
+    approved.message(Command(TelegramCommand.ASSETS))(on_aset)
     approved.callback_query(SwitchAssets.filter())(on_switch)
     approved.callback_query(SwitchForHolding.filter())(on_switch_for)
     approved.callback_query(SpendOrHold.filter())(on_spend_or_hold)

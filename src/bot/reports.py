@@ -33,10 +33,11 @@ from ava.reports.vocabulary import REPORTS_PER_DAY
 from ava_client.reports import ReportKindName, ReportOutcome, send_report
 from bot import replies
 from bot.approval import Tapped, approved_router
+from bot.commands import TelegramCommand
 from bot.people import BotContext
 from bot.report_lines import ReportLines, report_lines_for
 
-COMMAND: Final = "lapor"
+COMMAND: Final = TelegramCommand.REPORT
 
 
 class Reporting(StatesGroup):

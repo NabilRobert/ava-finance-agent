@@ -18,6 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.ask.graders import Grade, grade_draft
 from ava.content.tables import entry_drafts, ledger_entries
 from ava.database.owner_scope import scope_to
+from ava.entries.chat_tip_kinds import ChatTip
+from ava.entries.chat_tips import SavedMoment, tip_after_save
 from ava.entries.corrections import Corrections
 from ava.entries.custom_categories import choices_for
 from ava.entries.draft_changes import (
@@ -44,6 +46,7 @@ class ConfirmRequest:
     admission: Admission
     draft_id: uuid.UUID
     corrections: Corrections
+    offered_tips: frozenset[ChatTip] = frozenset()  # what the chat can show (D152)
 
 
 class DraftProblemError(Exception):
@@ -105,6 +108,7 @@ class SavedEntry(TypedDict):
     direction: str
     category: str | None
     saved_at: str  # in the person's own time zone, to the minute
+    tip: ChatTip | None  # a tip the chat adds under the save (D152); None for most saves
 
 
 class FinalEntry(NamedTuple):
@@ -210,6 +214,12 @@ async def _save_entry(
         "category": final.category,
         # In the person's own time zone, so the bot can show its time as it is.
         "saved_at": saved_at.astimezone(zone).isoformat(timespec="minutes"),
+        "tip": await tip_after_save(
+            connection,
+            SavedMoment(
+                admission.user_id, admission.business_id, corrections.any(), request.offered_tips
+            ),
+        ),
     }
 
 

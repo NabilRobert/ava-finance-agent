@@ -79,6 +79,7 @@ at each step.
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
+| [Tips under a saved entry](guide/save-tips.md) | Now and then one line under a saved entry on Telegram and WhatsApp: from the 3rd save, one a day, each tip at most twice (D152) |
 | [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
 | [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
 | [A plan in the chats](guide/plan-chats.md) | From a photo of the transfer to "PAKET 48213" on WhatsApp: which photo is the proof, which text is a code, and "paket"; and why Telegram takes no payment (D133, D134, D140) |

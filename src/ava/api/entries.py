@@ -42,6 +42,7 @@ from ava.api.shared import (
 from ava.ask.chat import Thread, mark_draft
 from ava.content.chat_tables import ChatChannel, DraftOutcome
 from ava.entries.categories import Categorising
+from ava.entries.chat_tip_kinds import ChatTip
 from ava.entries.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
 from ava.entries.draft_changes import DraftChange, DraftChangeError, change_draft
 from ava.entries.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
@@ -91,6 +92,7 @@ class FormDraftBody(EntryFormFields):
 
 class ConfirmBody(ConfirmFields):
     user_id: uuid.UUID
+    tips: tuple[ChatTip, ...] = ()  # what the chat can show under the save (D152)
 
 
 class DraftChangeBody(DraftChangeFields):
@@ -232,7 +234,7 @@ async def confirm(
         body.category,
         body.occurred_time,
     )
-    confirm_request = ConfirmRequest(admission, draft_id, corrections)
+    confirm_request = ConfirmRequest(admission, draft_id, corrections, frozenset(body.tips))
     result = await confirm_draft(state.engine, confirm_request, state.keys.caller_key)
     thread = Thread(body.user_id, body.business_id)
     await record_saved_draft(state, thread, draft_id, result)

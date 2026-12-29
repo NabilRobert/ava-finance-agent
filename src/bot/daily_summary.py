@@ -29,6 +29,7 @@ from ava_client import AvaClient
 from ava_client.people import DaySummaryJson
 from bot import replies
 from bot.cell import box, sendable
+from bot.commands import SUMMARY_OFF, SUMMARY_ON
 from bot.delivery import ENDS_ROUND, Delivery, deliver
 from bot.figures import laid_out
 from bot.layout import CARD_SEPARATOR, day_label
@@ -123,9 +124,11 @@ async def on_summary(
     """`/summary on` or `/summary off`; anything else explains the two (approved only)."""
     lines = replies.lines_for(message.from_user)
     choice = (command.args or "").strip().lower()
-    if choice not in ("on", "off"):
+    if choice not in (SUMMARY_ON, SUMMARY_OFF):
         await message.answer(lines.summary_usage)
         return
-    settings = await context.client.set_daily_summary(user_id, is_enabled=choice == "on")
-    reply = lines.summary_on.format(time=settings["at"]) if choice == "on" else lines.summary_off
+    settings = await context.client.set_daily_summary(user_id, is_enabled=choice == SUMMARY_ON)
+    reply = (
+        lines.summary_on.format(time=settings["at"]) if choice == SUMMARY_ON else lines.summary_off
+    )
     await message.answer(reply)

@@ -50,26 +50,34 @@ from bot.draft_edits import (
 )
 from bot.limit_lines import photo_refused_line, refusal_of
 from bot.people import DECLINED, BotContext, known_user
+from bot.save_tips import offered_tips, telegram_tip_line
 from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
 async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     """Confirms the draft and attaches its waiting photo; returns what to tell the person."""
     user_id, draft_id = saving.user_id, saving.draft_id
-    entry = await context.client.confirm(user_id, draft_id)
+    entry = await context.client.confirm(user_id, draft_id, offered_tips(context, saving.language))
     if entry.get("status") != "saved":
         return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
     if file_id is None:
-        return layout.saved_card(entry, False, saving.lines)
+        return _with_tip(layout.saved_card(entry, False, saving.lines), entry, saving)
     attached = await _attach_photo(bot, context, user_id, entry, file_id)
     if attached is not None and attached.is_success:
-        return layout.saved_card(entry, True, saving.lines)
+        return _with_tip(layout.saved_card(entry, True, saving.lines), entry, saving)
     # Refused (the day's quota or the disk's floor, D68; the plan's photos for the month,
     # D129) or lost: the entry still counts.
     refused = photo_refused_line(refusal_of(attached), saving.lines, saving.language)
     said = refused or saving.lines.photo_not_kept
     return Text(layout.saved_card(entry, False, saving.lines), "\n\n", said)
+
+
+def _with_tip(card: Text, entry: JsonObject, saving: Saving) -> Text:
+    """The saved card with Ava's tip under it, if she sent one (D152). A card with a photo
+    notice gets none: one extra line is enough."""
+    tip = telegram_tip_line(entry.get("tip"), saving.language, saving.lines)
+    return card if tip is None else Text(card, "\n\n", tip)
 
 
 async def _attach_photo(

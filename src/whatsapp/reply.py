@@ -14,6 +14,7 @@ from whatsapp import due_notices, first_setup, not_me
 from whatsapp.context import ChatContext, Voice
 from whatsapp.due_notices import OwedNotices
 from whatsapp.formatting import as_whatsapp
+from whatsapp.save_tips import with_tip_placed
 from whatsapp.words import Word
 
 
@@ -38,6 +39,8 @@ async def with_what_is_owed(
     owed = await due_notices.owed_notices(context, str(person["user_id"]), voice)
     if owed is not None and first_setup.is_setting_up(context, str(person["user_id"])):
         owed = due_notices.without_username_question(owed)
+    has_other_news = bool(summary) or (owed is not None and bool(owed.lines))
+    answered = with_tip_placed(answered, has_other_news)  # D152
     if owed is None:
         return Reply(summary + answered)
     notices = due_notices.without_repeats(owed.lines, answered)
