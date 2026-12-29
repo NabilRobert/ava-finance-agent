@@ -231,3 +231,52 @@ async def test_one_entry_is_said_as_one_in_english(databases: Databases) -> None
     assert 'spending on "spotify": Rp55.000, from 1 entry.' in total.text
     assert "Counted from" in total.text and ": 1 entry." in total.text
     assert 'spending on "spotify": 1 time, Rp55.000 in all.' in times.text
+
+
+async def _note_grabs_in_two_currencies(
+    databases: Databases, owner: uuid.UUID, today: date
+) -> None:
+    await _note(
+        databases, owner,
+        (today, "Grab ke kantor", 40_000, "Transport"),
+        (today, "Grab ke bandara", 300_000, "Transport"),
+        (today, "Grab ke stasiun", 250_000, "Transport"),
+    )  # fmt: skip
+    async with databases.owner.begin() as connection:
+        for name, yen in (("Grab Osaka", 900), ("Grab Tokyo", 1_500)):
+            await connection.execute(
+                ledger_entries.insert().values(
+                    entry_id=uuid.uuid4(), user_id=owner, transaction_name=name,
+                    amount_minor=yen, currency="JPY", occurred_on=today,
+                    direction="spending", category="Transport",
+                )
+            )  # fmt: skip
+
+
+def _amounts_in_order(text: str) -> list[str]:
+    return [line.split(" | ")[2].split(" [")[0] for line in text.splitlines() if " | " in line]
+
+
+async def test_the_biggest_never_ranks_two_currencies_by_the_raw_number(
+    databases: Databases,
+) -> None:
+    """Bug 212: ¥900 came second in a top 2, above Rp250.000, by its raw number."""
+    user_id, today = await _person(databases)
+    await _note_grabs_in_two_currencies(databases, user_id, today)
+
+    answered = await _ask(databases, user_id, "2 grab paling besar bulan ini")
+
+    assert answered.model_calls == []
+    assert "yang terbesar, tiap mata uang sendiri:" in answered.text
+    assert _amounts_in_order(answered.text) == ["Rp300.000", "Rp250.000", "¥1,500", "¥900"]
+    assert "2 terbesar tiap mata uang dari 5 catatan." in answered.text
+
+
+async def test_the_one_biggest_is_each_currency_s_own(databases: Databases) -> None:
+    user_id, today = await _person(databases)
+    await _note_grabs_in_two_currencies(databases, user_id, today)
+
+    answered = await _ask(databases, user_id, "what was my biggest grab this month")
+
+    assert _amounts_in_order(answered.text) == ["Rp300.000", "¥1,500"]
+    assert "the biggest in each currency of 5 entries." in answered.text

@@ -22,6 +22,7 @@ class RecipeLines:
     total: str  # {when}, {subject}, {amounts}, {entries} (how_many)
     count: str  # {when}, {subject}, {times} (how_many), {amounts}
     biggest: str  # {when}, {subject}
+    biggest_each: str  # {when}, {subject}: the biggest of each currency, apart
     last: str  # {when}, {subject}
     listed: str  # {when}, {subject}
     nothing: str  # {when}, {subject}
@@ -42,6 +43,7 @@ LINES: Final[dict[str, RecipeLines]] = {
         total="{when}, {subject}: {amounts}, dari {entries}.",
         count="{when}, {subject}: {times}, totalnya {amounts}.",
         biggest="{when}, {subject} yang terbesar:",
+        biggest_each="{when}, {subject} yang terbesar, tiap mata uang sendiri:",
         last="{when}, {subject} yang terakhir dicatat:",
         listed="{when}, {subject} yang terbaru:",
         nothing="{when}, {subject}: belum ada yang dicatat.",
@@ -60,6 +62,7 @@ LINES: Final[dict[str, RecipeLines]] = {
         total="{when}, {subject}: {amounts}, from {entries}.",
         count="{when}, {subject}: {times}, {amounts} in all.",
         biggest="{when}, the biggest {subject}:",
+        biggest_each="{when}, the biggest {subject} in each currency:",
         last="{when}, the last {subject} noted:",
         listed="{when}, the newest {subject}:",
         nothing="{when}, {subject}: nothing noted yet.",

@@ -69,7 +69,8 @@ def _figures(chosen: Chosen, language: str, when: str, subject: str) -> str:
             text = line.format(**shown)
             return f"{text}\n\n{lines.examples}\n{TABLE_MARKER}" if found.rows else text
         case "biggest":
-            return f"{lines.biggest.format(**shown)}\n{TABLE_MARKER}"
+            line = lines.biggest_each if len(found.currencies) > 1 else lines.biggest
+            return f"{line.format(**shown)}\n{TABLE_MARKER}"
         case "last":
             return f"{lines.last.format(**shown)}\n{TABLE_MARKER}"
         case "list":

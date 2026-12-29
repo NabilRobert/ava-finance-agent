@@ -112,8 +112,9 @@ async def test_the_top_few_are_the_biggest_within_each_currency(databases: Datab
 
     counted = await _run(databases, user_id, (Entries(DECEMBER), Top(2)))
 
-    assert _names(counted) == ["Sewa kos", "Grab Tokyo"]  # each currency's biggest first
-    assert counted_line(counted, "en").endswith(", the 2 biggest of 5 entries.")
+    # Rupiah's 2 biggest, then yen's own (one yen entry): never ranked against each other.
+    assert _names(counted) == ["Sewa kos", "Grab ke kantor", "Grab Tokyo"]
+    assert counted_line(counted, "en").endswith(", the 2 biggest in each currency of 5 entries.")
 
 
 async def test_the_last_time_is_the_newest_entry_with_the_name(databases: Databases) -> None:

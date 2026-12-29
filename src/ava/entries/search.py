@@ -100,6 +100,15 @@ class EntrySearch:
     # narrowed by a name or category, where a left-over would mislead (D122).
     left_over: LeftOver | None = None
 
+    @property
+    def currencies(self) -> frozenset[str]:
+        """The currencies of every entry found. Amounts in two of them can't be ranked against
+        each other: ¥900 is a smaller number than Rp250.000, not less money (bug 212)."""
+        found: set[str] = set()
+        for per_currency in self.totals.values():
+            found.update(per_currency)
+        return frozenset(found)
+
     def as_tool_result(self) -> dict[str, object]:
         """What the model sees, in-process or over MCP: ids as strings, dates as ISO."""
         result: dict[str, object] = {

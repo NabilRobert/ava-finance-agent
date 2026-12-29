@@ -93,7 +93,10 @@ The blocks (`blocks.py`):
 - `Entries(period, side)`: the owner's entries;
 - `Only("name" | "category", values)`: keeps some of them;
 - `Total()`: the totals;
-- `Top(count, "biggest" | "newest")`: the first few.
+- `Top(count, "biggest" | "newest")`: the first few. The biggest are ranked within each
+  currency, never across them: over rupiah and yen it lists each currency's own biggest
+  `count`, one currency after the other, and says "tiap mata uang sendiri" (bug 212;
+  `run.py: _biggest_in_each_currency`).
 
 `check` refuses a wrong recipe in words before anything runs: no entries first, a filter
 twice, too many steps or names.

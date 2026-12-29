@@ -13,6 +13,7 @@ from ava.ask.how_many import ENTRY_FORMS, how_many
 from ava.ask.plain_replies import period_text
 from ava.ask.recipes.blocks import Entries, Only, Top
 from ava.ask.recipes.run import Counted
+from ava.entries.search import EntrySearch
 from ava.metadata.vocabulary import EntryDirection
 
 
@@ -29,8 +30,10 @@ class CountedLines:
     category: str  # {category}
     total_ending: str  # {entries}: how_many's "1 entry", "3 entries"
     biggest_ending: str  # {top}, {entries}
+    biggest_each_ending: str  # {top}, {entries}: over two currencies or more, apart
     newest_ending: str
     biggest_one_ending: str  # {entries}
+    biggest_one_each_ending: str  # {entries}
     newest_one_ending: str
 
 
@@ -47,8 +50,10 @@ LINES: Final[dict[str, CountedLines]] = {
         category="kategori {category}",
         total_ending=": {entries}.",
         biggest_ending=", {top} terbesar dari {entries}.",
+        biggest_each_ending=", {top} terbesar tiap mata uang dari {entries}.",
         newest_ending=", {top} terbaru dari {entries}.",
         biggest_one_ending=", yang terbesar dari {entries}.",
+        biggest_one_each_ending=", yang terbesar tiap mata uang dari {entries}.",
         newest_one_ending=", yang terbaru dari {entries}.",
     ),
     "en": CountedLines(
@@ -63,8 +68,10 @@ LINES: Final[dict[str, CountedLines]] = {
         category="category {category}",
         total_ending=": {entries}.",
         biggest_ending=", the {top} biggest of {entries}.",
+        biggest_each_ending=", the {top} biggest in each currency of {entries}.",
         newest_ending=", the {top} newest of {entries}.",
         biggest_one_ending=", the biggest of {entries}.",
+        biggest_one_each_ending=", the biggest in each currency of {entries}.",
         newest_one_ending=", the newest of {entries}.",
     ),
 }
@@ -99,11 +106,16 @@ def _ending(counted: Counted, lines: CountedLines, language: str) -> str:
     entries = how_many(counted.found.entry_count, ENTRY_FORMS[language])
     if not isinstance(last, Top):
         return lines.total_ending.format(entries=entries)
-    if last.count == 1:
-        one = lines.newest_one_ending if last.order == "newest" else lines.biggest_one_ending
-        return one.format(entries=entries)
-    many = lines.newest_ending if last.order == "newest" else lines.biggest_ending
-    return many.format(top=last.count, entries=entries)
+    return _top_ending(last, counted.found, lines).format(top=last.count, entries=entries)
+
+
+def _top_ending(last: Top, found: EntrySearch, lines: CountedLines) -> str:
+    """The ending's template: newest or biggest, one or many, apart by currency or not."""
+    if last.order == "newest":
+        return lines.newest_one_ending if last.count == 1 else lines.newest_ending
+    if len(found.currencies) > 1:
+        return lines.biggest_one_each_ending if last.count == 1 else lines.biggest_each_ending
+    return lines.biggest_one_ending if last.count == 1 else lines.biggest_ending
 
 
 def counted_line(counted: Counted, language: str) -> str:
