@@ -1,0 +1,9 @@
+# A person's money as one of Yosan's things: beside a topic word it makes the question the
+# plan's ("uangku bisa balik ga" asks for money back), but beside a money word it is never
+# what names the plan: "duitku abis" is about spending (bug 207, plan_question_money.py).
+uangnya
+uangku
+uang aku
+duitnya
+duitku
+duit aku

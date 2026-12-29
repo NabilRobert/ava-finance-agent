@@ -116,7 +116,7 @@ uang balik kalau berhenti
 berhenti di tengah jalan
 berhenti lebih awal
 berhenti duluan
-uang sisa
++uang sisa
 bulan yang belum dipakai
 yang belum terpakai
 refund kalau gak dipakai

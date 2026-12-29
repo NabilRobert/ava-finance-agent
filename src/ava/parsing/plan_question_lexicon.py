@@ -73,6 +73,9 @@ class PlanPhrase:
 # ("cara bayar perpanjang"), the question is what it asks.
 ACTIONS: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.STOP})
 LANGUAGES: Final = ("id", "en", "ja")
+# The value of a thing that is a person's money ("uangku"), which never names the plan beside
+# a money word (plan_question_money.py).
+MONEY_THING: Final = "money"
 # The parts of parts.txt, which plan_question_parts.py pairs into cases.
 type Part = Literal["who", "doubt", "number", "why", "shared"]
 PARTS: Final[tuple[Part, ...]] = ("who", "doubt", "number", "why", "shared")
@@ -219,6 +222,8 @@ def _add_language(loading: _Loading, language: str) -> None:
     # they are not the plan's menu.
     for line in word_lines(language, "things"):
         add_word(loading.lexicon, line, Token("plan_thing"))
+    for line in word_lines(language, "money_things"):
+        add_word(loading.lexicon, line, Token("plan_thing", MONEY_THING))
     _add_parts(loading.lexicon, language)
     for line in word_lines(language, "no"):
         add_word(loading.lexicon, line, Token("plan_no"))

@@ -1,0 +1,9 @@
+# Words that say a wallet or card is a way to pay: see id/ways.txt.
+with
+using
+by
+via
+through
+accept
+accepts
+take

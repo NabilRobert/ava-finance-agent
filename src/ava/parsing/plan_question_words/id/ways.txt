@@ -1,0 +1,17 @@
+# Words that say a wallet, card or pulsa is a way to pay when it comes right after them:
+# "bayar pake gopay", "bisa ovo", "terima dana". Without one, a wallet beside a payment
+# word is what was paid for: "udah transfer gopay suami" (plan_question_everyday.py).
+pake
+pakai
+pakek
+pke
+via
+lewat
+lwt
+dengan
+dgn
+bisa
+bs
+terima
+nerima
+menerima

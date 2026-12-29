@@ -11,8 +11,8 @@ hrga
 harga nya
 berapaan
 brpan
-berapa duit
-brp duit
++berapa duit
++brp duit
 berapa rupiah
 brp rupiah
 per bulan
