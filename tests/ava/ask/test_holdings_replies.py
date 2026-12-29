@@ -2,6 +2,8 @@
 
 import uuid
 
+import pytest
+
 from ava.ask.holdings import HoldingLine, HoldingsWorth
 from ava.ask.holdings_reader import HoldingsAsked
 from ava.ask.holdings_replies import write_holdings
@@ -115,3 +117,16 @@ def test_a_debt_named_after_a_holding_is_not_added_to_it() -> None:
     assert answer is not None
     assert "Pinjaman" not in answer
     assert "Rp25.000.000" in answer and "Rp35.000.000" not in answer
+
+
+@pytest.mark.parametrize(("word", "language"), [("dolar", "id"), ("dollars", "en")])
+def test_dollars_asked_for_count_only_us_dollars(word: str, language: str) -> None:
+    """Bug 209: "my dollars" kept every foreign currency, yen and euros too."""
+    dollars = _line("Tabungan luar", "foreign_currency", 8_000_000, own_amount="USD 500.00")
+    yen = _line("Uang jalan", "foreign_currency", 1_000_000, own_amount="JPY 10000")
+    asked = HoldingsAsked("value", HoldingWord(word, HoldingKind.FOREIGN_CURRENCY))
+
+    answer = write_holdings(asked, _worth(dollars, yen), language)
+
+    assert answer is not None
+    assert "Tabungan luar" in answer and "Uang jalan" not in answer

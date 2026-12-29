@@ -14,7 +14,8 @@ from typing import Final, Literal
 from ava.ask import holdings_words as words
 from ava.ask.plain_tokens import Lexicon, Role, Token, tokens_of
 from ava.ask.router import HoldingWord
-from ava.metadata.vocabulary import HoldingSide
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.parsing.holding_words import CURRENCY_WORDS, YEN_WORDS
 
 type HoldingsShape = Literal["value", "list", "owned", "owed", "net_worth", "biggest"]
 
@@ -87,6 +88,29 @@ def _shape_of(roles: Counter[Role]) -> HoldingsShape | None:
     return None
 
 
+def _currency_of(word: str) -> str | None:
+    """The one currency a word names ("dolar" is USD, "yen" JPY); None for a word of any
+    foreign money ("valas")."""
+    if word in YEN_WORDS:
+        return "JPY"
+    for currency, currency_words in CURRENCY_WORDS.items():
+        if word in currency_words:
+            return currency
+    return None
+
+
+def _is_of_kind(holding: HoldingWord, line: Mapping[str, object]) -> bool:
+    """Whether the line is of the kind the word names. A currency word is one currency:
+    "my dollars" is no yen (bug 209). A foreign currency line's own amount starts with its
+    currency ("USD 500.00", holdings.py: own_amount)."""
+    if holding.kind is None or str(line["kind"]).casefold() != holding.kind.value:
+        return False
+    currency = _currency_of(holding.word.casefold())
+    if holding.kind != HoldingKind.FOREIGN_CURRENCY or currency is None:
+        return True
+    return str(line["own_amount"]).split(" ", 1)[0] == currency
+
+
 def held_lines[Line: Mapping[str, object]](
     holding: HoldingWord, lines: Sequence[Line]
 ) -> list[Line]:
@@ -100,7 +124,10 @@ def held_lines[Line: Mapping[str, object]](
         if line["side"] != HoldingSide.OWNED:
             continue
         kind = str(line["kind"]).casefold()
-        is_kind = holding.kind is not None and kind == holding.kind.value
-        if is_kind or kind == word or word in str(line["name"]).casefold().split():
+        if (
+            _is_of_kind(holding, line)
+            or kind == word
+            or word in str(line["name"]).casefold().split()
+        ):
             found.append(line)
     return found
