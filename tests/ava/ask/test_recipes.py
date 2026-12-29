@@ -166,9 +166,16 @@ async def test_a_name_with_a_percent_sign_matches_only_itself(databases: Databas
 
 @pytest.mark.parametrize(
     ("kind", "period"),
-    [("named_total", None), ("spending_total", DECEMBER), ("last_time", None)],
+    [
+        ("named_total", DECEMBER),
+        ("spending_total", DECEMBER),
+        ("category_total", DECEMBER),
+        ("biggest", DECEMBER),
+        ("list", DECEMBER),
+        ("last_time", None),  # the last time may be months ago: every date
+    ],
 )
-def test_the_period_when_none_is_named_is_one_constant_per_kind(
+def test_a_question_naming_no_period_means_this_month_except_the_last_time(
     kind: QuestionKind, period: Period | None
 ) -> None:
     assert period_when_none_named(kind, TODAY) == period

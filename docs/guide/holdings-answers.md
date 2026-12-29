@@ -71,8 +71,13 @@ connection scoped to the owner. Several names match as any of them (`EntryQuery.
 berisi "grab" atau "gojek": 3 catatan.", or "Tidak ada catatan yang cocok: …" when nothing
 is found.
 
-**When a question names no period,** the period comes from one table per kind of question:
-`recipes/unnamed_periods.py: PERIOD_WHEN_NONE_NAMED`. It isn't settled: the user decides.
+**When a question names no period,** it means this month, the person's own month in their
+zone. Yosan never asks which period. The one exception is "kapan terakhir …" ("when did I
+last …"), which looks at every date. Both are written once, in
+`recipes/unnamed_periods.py`: `PERIOD_WHEN_NONE_NAMED` and `EVERY_DATE_KINDS`. The answer will
+name the period it used and offer every date ("Kirim 'semua' untuk semuanya"). If nothing
+matches this month but something earlier does, it will say so in words rather than give 0.
+Both come with the reading piece.
 
 ## Where to change things
 
@@ -80,7 +85,7 @@ is found.
   a second meaning (it sends the question on). Then add a case to
   `tests/ava/ask/test_holdings_reader.py`.
 - **Change a holdings answer's sentence:** `ava/ask/holdings_lines.py`, both languages.
-- **Change the period used when none is named:** `PERIOD_WHEN_NONE_NAMED` in
-  `ava/ask/recipes/unnamed_periods.py`, and nowhere else.
+- **Change the period used when none is named:** `PERIOD_WHEN_NONE_NAMED` and
+  `EVERY_DATE_KINDS` in `ava/ask/recipes/unnamed_periods.py`, and nowhere else.
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part
   of the query in `run.py` and its words in `counted.py`.

@@ -6059,13 +6059,23 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   in words (`ava/ask/recipes/`).
 - **No question is read into a recipe yet;** today recipes come from tests, and Ask doesn't use
   them. Reading by roles is the next piece.
-- **When a question names no period,** the period comes from one table per kind of question
-  (`recipes/unnamed_periods.py: PERIOD_WHEN_NONE_NAMED`). The spike's choice stands in until
-  the user decides.
+- **When a question names no period, it means this month,** and Yosan never asks which
+  period. That holds for every kind: totals, by name, by category, the biggest, lists. The one
+  exception is "kapan terakhir …" / "when did I last …", which looks at every date. This month
+  is the person's own month, in their zone (`owner_today`). One constant says it:
+  `recipes/unnamed_periods.py: PERIOD_WHEN_NONE_NAMED`, with `EVERY_DATE_KINDS` for the
+  exception. This replaces the spike's every-date totals for a name.
+- **The answer names the period it used** ("Bulan ini, …") and offers all of it in a few words
+  ("Kirim 'semua' untuk semuanya"). That reply is a follow-up that changes only the period.
+- **Nothing this month but something earlier is said in words,** never answered as 0. Both
+  this and the offer belong to the reading piece, which knows the period was assumed.
 
 **Considered and rejected.**
 - Letting the model write the holdings sentence from code's rows (D64): it costs a call, and
   the rows already hold every figure.
+- Asking which period when none is named: one more message before every answer.
+- Every date for a name's total (the spike's choice): a total over years reads as this
+  month's, and this month is what most such questions mean.
 - Free-form steps written by a model: the checker would have to accept anything; four blocks
   read as what they do and can be tested one by one.
 - A second search for recipes: the entries tool's own search keeps own rows, currencies apart
