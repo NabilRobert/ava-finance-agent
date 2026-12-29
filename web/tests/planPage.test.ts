@@ -19,7 +19,6 @@ vi.mock('vue-router', async (original) => ({
   useRouter: () => ({ replace: routerReplace }),
 }))
 
-const NO_NUMBER = { contact_number: null, can_remove_number: false }
 const GRATIS = summaryWith(planToday('gratis', null))
 
 beforeEach(() => {
@@ -75,21 +74,6 @@ describe('the Paket page', () => {
     await page.get('[data-test=plan-username]').trigger('submit')
     await flushPromises()
     expect(page.find('[data-test=plan-step-needs_username]').exists()).toBe(false)
-    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(true)
-  })
-
-  it('asks for a contact number before Daftar, and says why', async () => {
-    const page = await pageWith(GRATIS, viewWith(null, NO_NUMBER))
-    expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
-    const step = page.get('[data-test=plan-step-needs_contact_number]')
-    expect(step.text()).toContain('So the operator can reach you if there is a problem with your payment.')
-    expect(step.text()).toContain('check it again')
-    vi.spyOn(api, 'putJson').mockResolvedValue({ number: '+6281200000002', problem: null })
-    answering(GRATIS, viewWith(null), NO_PAYMENTS)
-    await step.get('input').setValue('0812-0000-0002')
-    await step.get('form').trigger('submit')
-    await flushPromises()
-    expect(api.putJson).toHaveBeenCalledWith('/api/plan/contact-number', { number: '0812-0000-0002' })
     expect(page.find('[data-test=plan-sign-up]').exists()).toBe(true)
   })
 

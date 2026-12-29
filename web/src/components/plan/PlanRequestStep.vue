@@ -3,7 +3,6 @@
 // a way back. No email: add one here (EmailChange), then sign up. No Yosan username, which
 // comes after the email as Ava's sign-up asks: choose one here (PlanNeedsUsername), then sign
 // up. Paying not available: say so.
-// No contact number (D153): nothing here either, as the page's ContactNumberCard asks for it.
 // Choose: nothing here, as the lengths and Daftar sit under Pilihan paket (PlanSignUp, which
 // the page puts there). Waiting for payment: the steps, where to pay, the proof upload,
 // and cancel. Proof sent: "1-2 hari kerja", another proof, cancel. Rejected: the reason and a
@@ -96,7 +95,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
   <PlanNeedsEmail v-if="step === 'needs_email'" :site-key="siteKey" @saved="$emit('email-saved')" />
   <PlanNeedsUsername v-else-if="step === 'needs_username'" @saved="$emit('username-saved')" />
   <section
-    v-else-if="step !== 'choose' && step !== 'needs_contact_number'"
+    v-else-if="step !== 'choose'"
     class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"
     :data-test="`plan-step-${step}`"
   >

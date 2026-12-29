@@ -13,9 +13,11 @@ flowchart LR
     C --> D[Admin's Pembayaran shows it]
 ```
 
-1. **It is asked for before the request is made.** On the web, Paket shows
-   `web/src/components/plan/ContactNumberCard.vue` after the username. On WhatsApp the
-   question comes after "ya" to the price (`src/whatsapp/plan_number_step.py`). Telegram asks
+1. **It is asked for once someone signs up, before the request is made.** Someone looking at
+   Paket sees the lengths and prices, and no box. Pressing Daftar opens
+   `web/src/components/plan/ContactNumberCard.vue` where Daftar was
+   (`web/src/pages/PlanPage.vue: signUp`). Saving goes on with the length they pressed
+   (`goOn`), and "Kembali ke pilihan harga" gives nothing. On WhatsApp the question comes after "ya" to the price (`src/whatsapp/plan_number_step.py`). Telegram asks
    for nothing (D140): it points to the Paket page.
 2. **WhatsApp's number is only offered.** `src/ava/payments/contact_number.py:
    contact_number_of` returns it as a suggestion. It is kept when the person saves it on the
@@ -36,8 +38,9 @@ flowchart LR
   and the grace after them is over (`remove_number`). It takes the same turn as a sign-up, so
   the two at once can't leave a request without a number. A frozen person can remove theirs,
   but not change it.
-- **Someone who signed up before it was asked** has none. Their request goes on; Paket shows the
-  box beside it, and the admin's card says "Belum ada nomor". Renewing asks for one.
+- **Someone who signed up before it was asked** has none. Their request or plan goes on; Paket
+  shows the box beside it (`web/src/lib/plan.ts: showsContactNumber`), and the admin's card
+  says "Belum ada nomor". Renewing asks for one.
 - **While WhatsApp asks for it, a message of digits is always a number:** never an amount, a
   menu pick or an entry. In a sentence it has to start with 0 or + and be the only digits, so
   "pulsa 0812… 50rb" is still an entry. "bukan" asks for another number; "batal" ends it, and

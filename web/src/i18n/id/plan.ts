@@ -150,6 +150,9 @@ export default {
       hint: 'Contoh: 0812… atau +62812… Nomor luar negeri pakai kode negaranya, misalnya +81. Yosan tidak mengirim kode ke nomor ini, jadi periksa lagi nomornya.',
       useSuggestion: 'Pakai nomor WhatsApp-mu: {number}',
       save: 'Simpan nomor',
+      saveAndGoOn: 'Simpan dan lanjut',
+      back: 'Kembali ke pilihan harga',
+      waitingFor: 'Setelah nomornya disimpan, pendaftaranmu langsung dibuat: Pribadi {length}, {amount}.',
       saving: 'Menyimpan…',
       remove: 'Hapus',
       removeQuestion:

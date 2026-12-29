@@ -108,7 +108,7 @@ export interface PlanRequestView {
   request: PlanRequest | null // the open request; null when there is none
   has_email: boolean
   has_username: boolean // false: no Yosan username yet, so it's asked for before a sign-up (D144)
-  contact_number: string | null // as +62…; null: none given, so a sign-up asks for one (D153)
+  contact_number: string | null // as +62…; null: none given, so Daftar asks for one (D153)
   suggested_number: string | null // WhatsApp's, to confirm; null: it gave none, or one is given
   can_remove_number: boolean // false while they use or pay for a paid plan, or have none
   can_pay: boolean // false: bank details missing on the server, so no sign-up yet
@@ -164,15 +164,16 @@ export function codeMessage(code: string): string {
 // starts by itself), so they never get a way to sign up, send a proof or press Aktifkan; a
 // closed request (active, cancelled, undone) is no step at all.
 export type OpenState = 'waiting_payment' | 'proof_sent' | 'rejected' | 'approved'
-export type PlanStep =
-  'needs_email' | 'needs_username' | 'needs_contact_number' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
+export type PlanStep = 'needs_email' | 'needs_username' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
 
-// Paket's card for the contact number (D153): shown once there is one, as a sign-up's step, and
-// beside a request opened before it was asked; never to someone frozen without one, who can't
-// save it.
-export function showsContactNumber(view: PlanRequestView, step: PlanStep): boolean {
-  if (view.contact_number !== null || step === 'needs_contact_number') return true
-  return step !== 'frozen' && view.request !== null && isOpen(view.request.state)
+// Paket's card for the contact number (D153): there for whoever has given one, and to ask
+// someone who has paid or has a request open from before it was asked. Anyone else meets the
+// question only once they press Daftar (PlanPage). Never for someone frozen without one, who
+// can't save it.
+export function showsContactNumber(view: PlanRequestView, step: PlanStep, today: PlanToday): boolean {
+  if (view.contact_number !== null) return true
+  const isPaying = today.reason === 'paid' || today.reason === 'grace'
+  return step !== 'frozen' && (isPaying || (view.request !== null && isOpen(view.request.state)))
 }
 
 function isOpen(state: RequestState): state is OpenState {
@@ -184,8 +185,7 @@ export function planStep(view: PlanRequestView, isFrozen: boolean): PlanStep {
   if (view.request && isOpen(view.request.state)) return view.request.state
   if (!view.has_email) return 'needs_email'
   if (!view.has_username) return 'needs_username' // after the email, as Ava's sign-up asks
-  if (!view.can_pay) return 'cannot_pay' // before the number: nobody is asked for one in vain
-  return view.contact_number === null ? 'needs_contact_number' : 'choose'
+  return view.can_pay ? 'choose' : 'cannot_pay'
 }
 
 function daysBetween(fromDay: string, toDay: string): number {

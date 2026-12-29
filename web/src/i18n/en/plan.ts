@@ -151,6 +151,9 @@ export default {
       hint: 'For example 0812… or +62812… A number from another country needs its country code, such as +81. Yosan sends no code to this number, so check it again.',
       useSuggestion: 'Use your WhatsApp number: {number}',
       save: 'Save number',
+      saveAndGoOn: 'Save and go on',
+      back: 'Back to the prices',
+      waitingFor: 'Once it is saved, your request is made: Pribadi {length}, {amount}.',
       saving: 'Saving…',
       remove: 'Remove',
       removeQuestion:

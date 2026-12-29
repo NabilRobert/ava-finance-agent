@@ -8,9 +8,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
+import { formatMoney } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
 import { useOwnPayments } from '@/lib/ownPayments'
-import { planStep, showsContactNumber } from '@/lib/plan'
+import { lengthText, planStep, showsContactNumber } from '@/lib/plan'
 import { usePlanPage } from '@/lib/planPage'
 import type { Lang } from '@/lib/preferences'
 import { usePhoneScreen } from '@/lib/screen'
@@ -54,6 +55,29 @@ const doneText = computed(() => {
     return t('plan.activated', { date: dayWithYear(endsOn, locale.value as Lang) })
   return ''
 })
+
+// Daftar without a contact number asks for one first (D153), where Daftar was. PlanSignUp stays
+// mounted behind it, so the way back finds the same length picked.
+const waitingMonths = ref<number | null>(null) // the length pressed; null: no sign-up waits
+const waitingFor = computed(() => {
+  const choice = view.value?.choices.find((offered) => offered.months === waitingMonths.value)
+  if (!choice) return ''
+  const amount = formatMoney(choice.amount_minor, choice.currency)
+  return t('plan.contactNumber.waitingFor', { length: lengthText(choice.months), amount })
+})
+
+function signUp(months: number): void {
+  if (view.value?.contact_number === null) waitingMonths.value = months
+  else void page.signUp(months)
+}
+
+// The number is saved: on with the length they had pressed. A sign-up that fails says why
+// beside Daftar, and the page reads Ava again, so it knows the number is there.
+async function goOn(): Promise<void> {
+  const months = waitingMonths.value
+  waitingMonths.value = null
+  if (months !== null && !(await page.signUp(months))) await page.load()
+}
 
 // Each action reads Ava again (a new view), and the history with it: a proof sent shows there.
 watch(view, () => void history.load())
@@ -102,11 +126,11 @@ onMounted(async () => {
         @username-saved="page.load"
       />
       <ContactNumberCard
-        v-if="showsContactNumber(view, step)"
+        v-if="waitingMonths === null && showsContactNumber(view, step, summary)"
         :number="view.contact_number"
         :suggestion="view.suggested_number"
         :can-remove="view.can_remove_number"
-        :is-step="step === 'needs_contact_number'"
+        :waiting-for="null"
         :is-frozen="step === 'frozen'"
         @changed="page.load"
       />
@@ -114,13 +138,24 @@ onMounted(async () => {
     <div class="flex flex-col gap-[18px] md:gap-7">
       <PlanCompare :plans="summary.plans" :current="summary.plan">
         <template #offer>
+          <ContactNumberCard
+            v-if="step === 'choose' && waitingMonths !== null"
+            :number="null"
+            :suggestion="view.suggested_number"
+            :can-remove="false"
+            :waiting-for="waitingFor"
+            :is-frozen="false"
+            @changed="goOn"
+            @back="waitingMonths = null"
+          />
           <PlanSignUp
             v-if="step === 'choose' && view.choices.length"
+            v-show="waitingMonths === null"
             :choices="view.choices"
             :today="summary"
             :busy="isBusy"
             :problem="page.problemFor('sign-up')"
-            @sign-up="page.signUp"
+            @sign-up="signUp"
           />
         </template>
       </PlanCompare>

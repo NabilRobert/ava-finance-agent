@@ -28,8 +28,7 @@ describe('the step the Paket page shows', () => {
     const view = viewWith(null, { has_username: false, can_pay: false })
     expect(planStep(view, false)).toBe('needs_username')
     const noNumber = { contact_number: null }
-    expect(planStep(viewWith(null, noNumber), false)).toBe('needs_contact_number')
-    expect(planStep(viewWith(null, { ...noNumber, can_pay: false }), false)).toBe('cannot_pay') // asked for nothing
+    expect(planStep(viewWith(null, noNumber), false)).toBe('choose') // asked at Daftar, not before
     expect(planStep({ ...view, has_email: false }, false)).toBe('needs_email')
   })
 

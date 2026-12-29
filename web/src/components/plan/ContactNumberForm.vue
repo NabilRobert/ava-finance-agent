@@ -3,7 +3,7 @@
 // Ava's word on what is wrong with it. The number WhatsApp gave Yosan is offered as a button
 // that only fills the box in, so nothing is kept until they save it. No code is sent to check
 // the number, so the hint asks them to look again.
-import { computed, ref, useId } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { NUMBER_MAX_TYPED, saveContactNumber, type NumberProblem } from '@/lib/contactNumber'
@@ -14,14 +14,22 @@ import ProblemNote from '../ui/ProblemNote.vue'
 const props = defineProps<{
   current: string | null // the number they are changing; null: none yet
   suggestion: string | null // WhatsApp's; null: it gave none, or they have a number
+  saveLabel: string
+  backLabel: string | null // the way out without saving; null: the box is all there is
+  isFocused: boolean // it took the place of what they pressed, so typing can start
 }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
 const { t } = useI18n()
 const id = useId()
+const box = ref<HTMLInputElement | null>(null)
 const typed = ref(props.current ?? '')
 const refusal = ref<NumberProblem | null>(null)
 const { isBusy, problem, run } = useBusyAction()
 const refusalText = computed(() => (refusal.value ? t(`plan.contactNumber.problems.${refusal.value}`) : ''))
+
+onMounted(() => {
+  if (props.isFocused) box.value?.focus()
+})
 
 async function save(): Promise<void> {
   refusal.value = null
@@ -43,6 +51,7 @@ function useSuggestion(): void {
       <label :for="id" class="text-[15px] font-bold">{{ $t('plan.contactNumber.label') }}</label>
       <input
         :id="id"
+        ref="box"
         v-model.trim="typed"
         type="tel"
         inputmode="tel"
@@ -77,20 +86,17 @@ function useSuggestion(): void {
         :disabled="isBusy || typed === ''"
         data-test="contact-number-save"
       >
-        <BusyLabel
-          :busy="isBusy"
-          :label="$t('plan.contactNumber.save')"
-          :busy-label="$t('plan.contactNumber.saving')"
-        />
+        <BusyLabel :busy="isBusy" :label="saveLabel" :busy-label="$t('plan.contactNumber.saving')" />
       </button>
       <button
-        v-if="current"
+        v-if="backLabel"
         type="button"
         class="btn btn-quiet w-full md:w-fit"
+        :disabled="isBusy"
         data-test="contact-number-keep"
         @click="$emit('cancel')"
       >
-        {{ $t('common.cancel') }}
+        {{ backLabel }}
       </button>
     </div>
   </form>

@@ -7,7 +7,7 @@ import ContactNumberCard from '@/components/plan/ContactNumberCard.vue'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
 import { showsContactNumber } from '@/lib/plan'
-import { requestIn, viewWith } from './planFixtures'
+import { planToday, requestIn, viewWith } from './planFixtures'
 
 const NUMBER = '+6281200000001'
 const FROM_WHATSAPP = '+6281200000002'
@@ -16,11 +16,11 @@ interface CardProps {
   number: string | null
   suggestion: string | null
   canRemove: boolean
-  isStep: boolean
+  waitingFor: string | null
   isFrozen: boolean
 }
-const GIVEN: CardProps = { number: NUMBER, suggestion: null, canRemove: true, isStep: false, isFrozen: false }
-const ASKED: CardProps = { ...GIVEN, number: null, canRemove: false, isStep: true }
+const GIVEN: CardProps = { number: NUMBER, suggestion: null, canRemove: true, waitingFor: null, isFrozen: false }
+const ASKED: CardProps = { ...GIVEN, number: null, canRemove: false }
 
 const card = (props: Partial<CardProps>) =>
   mount(ContactNumberCard, { props: { ...GIVEN, ...props }, attachTo: document.body })
@@ -115,14 +115,22 @@ describe('a number that was given', () => {
 
 describe('when the card is there', () => {
   const NONE = { contact_number: null }
+  const GRATIS = planToday('gratis', null)
 
   it('asks someone whose request is from before it was asked, beside that request', () => {
-    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'proof_sent')).toBe(true)
+    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'proof_sent', GRATIS)).toBe(true)
   })
 
-  it('asks nobody who is frozen, or who cannot sign up yet', () => {
-    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'frozen')).toBe(false)
-    expect(showsContactNumber(viewWith(null, NONE), 'needs_email')).toBe(false)
-    expect(showsContactNumber(viewWith(null, NONE), 'cannot_pay')).toBe(false)
+  it.each(['paid', 'grace'] as const)('asks someone who paid before it was asked (%s)', (reason) => {
+    expect(showsContactNumber(viewWith(null, NONE), 'choose', planToday(reason, '2027-02-03'))).toBe(true)
+  })
+
+  it.each(['gratis', 'free_month'] as const)('asks nobody who is only looking (%s)', (reason) => {
+    expect(showsContactNumber(viewWith(null, NONE), 'choose', planToday(reason, null))).toBe(false)
+  })
+
+  it('asks nobody who is frozen, and keeps a given number in sight', () => {
+    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'frozen', GRATIS)).toBe(false)
+    expect(showsContactNumber(viewWith(null), 'choose', GRATIS)).toBe(true)
   })
 })

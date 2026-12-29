@@ -32,6 +32,24 @@ const PROOF_PNG = Buffer.from(
   'base64',
 )
 
+// Daftar asks for the number the operator may reach them on (D153): the way back keeps the
+// length, a bad number says why, and saving a good one makes the request by itself.
+async function giveNumberAtDaftar(page: Page): Promise<void> {
+  const box = page.getByTestId('contact-number-step')
+  await page.getByTestId('plan-sign-up-button').click()
+  await expect(page.getByTestId('contact-number-input')).toBeFocused()
+  await expect(page.getByTestId('contact-number-input')).toBeInViewport()
+  await page.getByTestId('contact-number-keep').click()
+  await expect(page.getByTestId('plan-total')).toBeVisible()
+  await page.getByTestId('plan-sign-up-button').click()
+  await box.getByTestId('contact-number-input').fill('812 0000 0001')
+  await box.getByTestId('contact-number-save').click()
+  await expect(box.getByTestId('contact-number-problem')).toHaveText(say('plan.contactNumber.problems.no_country'))
+  await box.getByTestId('contact-number-input').fill(TYPED_CONTACT)
+  await box.getByTestId('contact-number-save').click()
+  await expect(page.getByTestId('contact-number-shown')).toHaveText(CONTACT)
+}
+
 async function signUpAndSendProof(page: Page): Promise<void> {
   // The check time is Ava's (catalog.py: PAYMENT_CHECK_WORKING_DAYS), so it is read from the
   // page's own plan answer rather than typed here.
@@ -39,14 +57,8 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   await page.goto('/plan')
   const checkDays = ((await (await planAnswer).json()) as PlanCheckTime).payment_check_working_days
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
-  // The number the operator may reach them on comes before Daftar (D153); a bad one says why.
-  await page.getByTestId('contact-number-input').fill('812 0000 0001')
-  await page.getByTestId('contact-number-save').click()
-  await expect(page.getByTestId('contact-number-problem')).toHaveText(say('plan.contactNumber.problems.no_country'))
-  await page.getByTestId('contact-number-input').fill(TYPED_CONTACT)
-  await page.getByTestId('contact-number-save').click()
-  await expect(page.getByTestId('contact-number-shown')).toHaveText(CONTACT)
-  await page.getByTestId('plan-sign-up-button').click()
+  await expect(page.getByTestId('contact-number-form')).toHaveCount(0) // the prices come first
+  await giveNumberAtDaftar(page)
   await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
   await page.getByTestId('proof-pick').locator('input[type=file]').setInputFiles({
     name: 'bukti.png',

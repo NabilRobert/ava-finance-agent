@@ -5983,8 +5983,9 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   list reads it for every payer, and each person's route reads only their own.
 - **One form, E.164.** Only the shape is checked, and the person is asked to look again.
 - **It stays while a paid plan needs it,** the grace after it included; then it can be removed.
-- **On WhatsApp it is asked after "ya" to the price,** so someone only asking what it costs is
-  asked for nothing. A typed number is shown back before it is kept.
+- **It is asked only once someone signs up:** on Paket after Daftar, on WhatsApp after "ya" to
+  the price. Someone only looking at what it costs is asked for nothing. On Paket, saving it
+  makes the request; in the chat a typed number is shown back before it is kept.
 
 **Considered and rejected.**
 - The `phonenumbers` library: it carries tables for every country, to check more than is needed

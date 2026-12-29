@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// Paket's card for the number the operator may reach a payer on (D153). Without one it is the
-// step before Daftar, and asks (ContactNumberForm); someone who signed up before it was asked
-// gets the same box beside their open request, and nothing of theirs waits for it. With one it
-// shows the number, Ubah at any time, and Hapus only while no paid plan needs it. A frozen
-// person can't save one, so they only see it. The page reads Ava again on `changed`.
+// Paket's card for the number the operator may reach a payer on (D153). When a sign-up waits
+// for it (`waitingFor`), it stands where Daftar was: saving goes on with that sign-up, which
+// the card names, and a button leads back to the prices. Someone who paid or signed up before
+// it was asked gets the same box, and nothing of theirs waits for it. With a number it shows
+// it, Ubah at any time, and Hapus only while no paid plan needs it. A frozen person can't save
+// one, so they only see it. The page reads Ava again on `changed`.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
@@ -18,15 +19,25 @@ const props = defineProps<{
   number: string | null // null: none given yet
   suggestion: string | null // WhatsApp's number to offer; null: none to offer
   canRemove: boolean
-  isStep: boolean // the sign-up waits for it
+  waitingFor: string | null // the sign-up that goes on once it is saved; null: none waits
   isFrozen: boolean
 }>()
-const emit = defineEmits<{ changed: [] }>()
+const emit = defineEmits<{ changed: []; back: [] }>()
 const isChanging = ref(false)
 const isAsking = ref(false)
 const { t } = useI18n()
 const { isBusy, problem, run } = useBusyAction(removalFailure)
+const isStep = computed(() => props.waitingFor !== null)
+const backLabel = computed(() => {
+  if (isStep.value) return t('plan.contactNumber.back')
+  return props.number === null ? null : t('common.cancel')
+})
 const showsForm = computed(() => props.number === null || isChanging.value)
+
+function left(): void {
+  isChanging.value = false
+  if (isStep.value) emit('back')
+}
 
 function saved(): void {
   isChanging.value = false
@@ -49,16 +60,20 @@ async function remove(): Promise<void> {
 <template>
   <section
     class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"
-    :data-test="isStep ? 'plan-step-needs_contact_number' : 'contact-number'"
+    :data-test="isStep ? 'contact-number-step' : 'contact-number'"
   >
     <h2 class="m-0 text-xl">{{ $t(isStep ? 'plan.contactNumber.stepTitle' : 'plan.contactNumber.title') }}</h2>
     <p class="m-0 text-[15px]">{{ $t('plan.contactNumber.why') }}</p>
+    <p v-if="waitingFor" class="m-0 text-[15px] font-semibold" data-test="contact-number-waiting">{{ waitingFor }}</p>
     <ContactNumberForm
       v-if="showsForm"
       :current="number"
       :suggestion="suggestion"
+      :save-label="$t(isStep ? 'plan.contactNumber.saveAndGoOn' : 'plan.contactNumber.save')"
+      :back-label="backLabel"
+      :is-focused="isStep || isChanging"
       @saved="saved"
-      @cancel="isChanging = false"
+      @cancel="left"
     />
     <template v-else>
       <p class="plain-figure m-0 text-lg break-words" data-test="contact-number-shown">{{ number }}</p>

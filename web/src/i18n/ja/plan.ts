@@ -148,6 +148,9 @@ export default {
       hint: '例：0812… または +62812… インドネシア以外の番号は +81 のように国番号から入力してください。この番号に確認コードは送らないので、もう一度番号を確かめてください。',
       useSuggestion: 'WhatsApp の番号を使う：{number}',
       save: '番号を保存',
+      saveAndGoOn: '保存して進む',
+      back: '料金の選択に戻る',
+      waitingFor: '番号を保存すると、そのまま申し込みます：Pribadi {length}、{amount}。',
       saving: '保存中…',
       remove: '削除',
       removeQuestion:
