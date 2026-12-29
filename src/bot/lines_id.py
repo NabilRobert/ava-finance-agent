@@ -104,7 +104,8 @@ ID = Lines(
     ),
     question_limit=(
         "Pertanyaan yang bisa kujawab untukmu sudah habis untuk sekarang, bisa lagi mulai "
-        "{day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap kujawab."
+        "{day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap kujawab. "
+        "Kirim “paket” untuk melihat paketmu dan pilihan paket lainnya."
     ),
     photo_limit=(
         "Catatannya tersimpan, tapi jatah foto struk bulan ini sudah habis, jadi fotonya "

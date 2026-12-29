@@ -137,9 +137,9 @@ const pages: typeof pagesId = {
       // A person's day, their share, or Gratis's half of today's budget: so it never says
       // the person used up their own questions (D130).
       daily_limit: "that's all the questions I can answer for you today. Ask again tomorrow; your entries still save.",
-      // The plan's AI questions are used (D129); {day} they come back.
+      // The plan's AI questions are used (D129); {day} they come back. It points to Paket (D147).
       question_limit:
-        "that's all the questions for now: they're back on {day}. Your entries still save, and totals like “this month” still get an answer.",
+        "that's all the questions for now: they're back on {day}. Your entries still save, and totals like “this month” still get an answer. See your plan and the other plans on the Plan page.",
       rate_limited: "that's a lot at once. Give it a few minutes and try again.",
       overloaded: 'busy right now. Try again in a minute.',
       awaiting_approval: "you're not verified yet.",

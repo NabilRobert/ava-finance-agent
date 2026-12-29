@@ -98,7 +98,8 @@ EN = Lines(
     ),
     question_limit=(
         "That's all the questions I can answer for you for now: they're back on {day}. "
-        "Your entries still save, and totals like “this month” still get an answer."
+        "Your entries still save, and totals like “this month” still get an answer. "
+        "Send “plan” to see your plan and the other plans."
     ),
     photo_limit=(
         "The entry is saved, but this month's receipt photos are used up, so its photo "
