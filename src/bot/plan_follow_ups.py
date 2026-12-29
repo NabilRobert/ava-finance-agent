@@ -8,6 +8,7 @@ goes on as it would have.
   topic when it takes one (price, sign-up, renew), else the price. Without a length they
   ask the same topic again, in today's state.
 - Thanks or "ok" gets the chat's one thanks line, with no model.
+- A money word may mean the plan here ("kalo udah abis?"), as at no other time (bug 207).
 """
 
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from ava.parsing.plan_questions import (
     PlanQuestion,
     PlanTopic,
     read_follow_up,
+    read_plan_message,
 )
 from ava.parsing.plan_words import PLAN_WORDS
 from ava_client.payments import MENU_COUNTED_AS, CountedOutcomeName, PlanPayments
@@ -47,11 +49,23 @@ def read_after_plan(last: LastPlanAnswer, text: str, menu: MenuTexts) -> AfterPl
         return None if topic is None else AfterPlan(PlanQuestion(topic, None), is_picked=True)
     follow_up = read_follow_up(text)
     if follow_up is None:
-        return None
+        return _money_word_after_plan(text)
     if follow_up.months is None:
         return AfterPlan(PlanQuestion(last.topic, None), is_picked=False)
     topic = last.topic if last.topic in TAKES_A_LENGTH else PlanTopic.PRICE
     return AfterPlan(PlanQuestion(topic, follow_up.months), is_picked=False)
+
+
+def _money_word_after_plan(text: str) -> AfterPlan | None:
+    """Right after a plan answer, a money word may mean the plan ("kalo udah abis?"), which
+    at any other time is about spending (bug 207). Only one question read that way, and only
+    when the plain reading turned it away; anything else goes on as it would have."""
+    if read_plan_message(text) is not None:
+        return None
+    message = read_plan_message(text, is_after_a_plan_answer=True)
+    if message is None or len(message.questions) != 1:
+        return None
+    return AfterPlan(message.questions[0], is_picked=False)
 
 
 def picked_topic(text: str, menu: MenuTexts) -> PlanTopic | None:

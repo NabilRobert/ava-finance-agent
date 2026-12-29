@@ -10,7 +10,7 @@ counts only beside a plan word, and whether it names the plan itself ("harga pak
 from dataclasses import dataclass
 from enum import StrEnum
 from importlib.resources import files
-from typing import Final
+from typing import Final, Literal
 
 from ava.ask import plain_words
 from ava.ask.plain_tokens import Lexicon, Role, Token, normalized
@@ -73,6 +73,9 @@ class PlanPhrase:
 # ("cara bayar perpanjang"), the question is what it asks.
 ACTIONS: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.STOP})
 LANGUAGES: Final = ("id", "en", "ja")
+# The parts of parts.txt, which plan_question_parts.py pairs into cases.
+type Part = Literal["who", "doubt", "number", "why", "shared"]
+PARTS: Final[tuple[Part, ...]] = ("who", "doubt", "number", "why", "shared")
 WORDS: Final = files("ava.parsing.plan_question_words")
 NOTE_MARK: Final = "#"
 ACTION_MARK: Final = "!"  # an action: only beside a plan word, or as the whole message
@@ -145,11 +148,12 @@ class _Loading:
         add_word(self.lexicon, phrase, Token("plan_topic", self.phrases.index(meaning)))
 
 
-def _topic_lines(language: str, topic: PlanTopic) -> list[tuple[str | None, str]]:
-    """Each phrase of a topic file with the case it is under; None before any "[case]"."""
+def _sectioned_lines(language: str, name: str) -> list[tuple[str | None, str]]:
+    """Each line of a file with the "[section]" it is under (a topic's case, or a part);
+    None before any."""
     detail: str | None = None
     found: list[tuple[str | None, str]] = []
-    for line in word_lines(language, topic.value):
+    for line in word_lines(language, name):
         if line.startswith(DETAIL_START) and line.endswith(DETAIL_END):
             detail = line.removeprefix(DETAIL_START).removesuffix(DETAIL_END).strip()
         else:
@@ -160,7 +164,7 @@ def _topic_lines(language: str, topic: PlanTopic) -> list[tuple[str | None, str]
 def _add_topic(
     loading: _Loading, language: str, topic: PlanTopic, plan_words: frozenset[str]
 ) -> None:
-    for detail, line in _topic_lines(language, topic):
+    for detail, line in _sectioned_lines(language, topic.value):
         phrase = line.lstrip(TOPIC_MARKS).strip()
         marks = line[: len(line) - len(line.lstrip(TOPIC_MARKS))]
         meaning = PlanPhrase(
@@ -172,6 +176,15 @@ def _add_topic(
             names_the_plan=holds_a_plan_word(phrase, plan_words, language),
         )
         loading.add_phrase(phrase, meaning)
+
+
+def _add_parts(lexicon: Lexicon, language: str) -> None:
+    for part, line in _sectioned_lines(language, "parts"):
+        if part not in PARTS:
+            raise ValueError(
+                f"{language}/parts.txt: {line!r} is under {part!r}, not one of {PARTS}"
+            )
+        add_word(lexicon, line, Token("plan_part", part))
 
 
 def _add_numbers(lexicon: Lexicon, language: str) -> None:
@@ -206,6 +219,7 @@ def _add_language(loading: _Loading, language: str) -> None:
     # they are not the plan's menu.
     for line in word_lines(language, "things"):
         add_word(loading.lexicon, line, Token("plan_thing"))
+    _add_parts(loading.lexicon, language)
     for line in word_lines(language, "no"):
         add_word(loading.lexicon, line, Token("plan_no"))
     for line in word_lines(language, "follow_ups"):

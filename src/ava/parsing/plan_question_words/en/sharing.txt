@@ -10,8 +10,8 @@ share with
 +for someone
 +for someone else
 +someone else
-+my wife
-+my husband
+?my wife
+?my husband
 +my mom
 +my mum
 +my dad
@@ -22,8 +22,8 @@ share with
 +my daughter
 +my parents
 +my partner
-+my girlfriend
-+my boyfriend
+?my girlfriend
+?my boyfriend
 pay for someone
 pay for someone else
 pay for my wife
@@ -50,7 +50,7 @@ how many people
 how many users
 how many devices
 how many accounts
-+family
+?family
 family plan
 multiple users
 +multiple people

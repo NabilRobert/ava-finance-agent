@@ -25,6 +25,7 @@ from ava.agreement.acceptance import has_accepted
 from ava.content.tables import ledger_entries, users
 from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, EntryDirection, OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.people.freezing import not_frozen
 from ava.request.gates import not_pending
 
@@ -139,7 +140,7 @@ async def due_summaries(
         select(
             users.c.user_id,
             users.c.telegram_user_id,
-            users.c.language,
+            handed_out_language(),
             users.c.time_zone,
             users.c.summary_time,
             users.c.summary_sent_for,
@@ -175,7 +176,7 @@ async def preview_summary(
             select(
                 users.c.user_id,
                 users.c.telegram_user_id,
-                users.c.language,
+                handed_out_language(),
                 users.c.time_zone,
                 users.c.summary_time,
             ).where(users.c.user_id == user_id)

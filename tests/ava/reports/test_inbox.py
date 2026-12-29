@@ -106,6 +106,7 @@ async def test_changing_an_unknown_report_says_so(databases: Databases) -> None:
     assert not await _change(databases, uuid.uuid4(), ReportChange(status=ReportStatus.SEEN))
 
 
+@pytest.mark.usefixtures("japanese_on")  # the saved Japanese is passed on (D154)
 async def test_a_fixed_reply_closes_the_report_and_names_who_to_tell(
     databases: Databases,
 ) -> None:

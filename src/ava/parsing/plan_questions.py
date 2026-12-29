@@ -12,21 +12,28 @@ menu instead of the model.
 The words are data, in parsing/plan_question_words/ (its docstring says how to add one).
 """
 
-from collections import Counter
 from dataclasses import dataclass
 from typing import Final
 
 from ava.ask import plain_words
 from ava.ask.plain_tokens import Token, normalized, tokens_of
 from ava.parsing.amount import clean_text, find_amounts
+from ava.parsing.plan_question_amounts import TAKES_AN_AMOUNT, says_not_yet
 from ava.parsing.plan_question_grouping import MENU, PlanMessage, PlanQuestion, grouped
 from ava.parsing.plan_question_lexicon import (
     ASKING,
     CLEAR_NAMES,
     PLAN_LEXICON,
-    PlanPhrase,
     PlanTopic,
     meaning_of,
+)
+from ava.parsing.plan_question_money import is_money_talk
+from ava.parsing.plan_question_names import names_another_thing
+from ava.parsing.plan_question_parts import asks_by_its_part, paired_phrases
+from ava.parsing.plan_question_vouching import (
+    has_a_topic_said_twice,
+    stands_on_its_own,
+    wants_a_plan_word,
 )
 
 __all__ = [
@@ -43,17 +50,14 @@ __all__ = [
 
 # A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
 TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
-# The topics whose questions may hold an amount ("salah transfer kelebihan 20rb gmn"). Such a
-# message is asked, never an entry (drafts.py: _entry_unless_question asks this reader first).
-# Not money back: "refund 50rb" is an entry.
-TAKES_AN_AMOUNT: Final = frozenset({PlanTopic.PAYMENT_PROBLEM})
 MONTHS_IN_A_YEAR: Final = 12
 QUESTION_MARKS: Final = ("?", "？")
 # Roles that only carry a question; a follow-up word is one too, inside a question (R22),
 # and so are the words that ask: "bisa", "ada", and "berapa", which also asks a length's
 # price ("brp 3 bln").
 ASKING_ROLES: Final = frozenset({"plan_asking", "how_much"})
-FILLER_ROLES: Final = frozenset({"filler", "plan_follow_up"}) | ASKING_ROLES
+# A part alone is a small word: "pulsa admin 2rb" (plan_question_parts.py).
+FILLER_ROLES: Final = frozenset({"filler", "plan_follow_up", "plan_part"}) | ASKING_ROLES
 
 
 @dataclass(frozen=True)
@@ -61,10 +65,22 @@ class FollowUp:
     months: int | None  # the length asked about; None: the last topic again ("terus gimana?")
 
 
-def read_plan_message(text: str) -> PlanMessage | None:
+def read_plan_message(text: str, is_after_a_plan_answer: bool = False) -> PlanMessage | None:
     """What `text` asks about Yosan's plan; None when it isn't about the plan, a word of it
-    is unknown, or a number in it is an amount rather than a length."""
+    is unknown, or a number in it is an amount rather than a length. A money word needs a
+    word that can only mean the plan, unless it asks no amount right after a plan answer
+    (bug 207); and another thing's package or account ("paket lebaran") is not the plan's."""
+    if names_another_thing(text):
+        return None
     tokens = tokens_of(text, PLAN_LEXICON)
+    if is_money_talk(text, tokens, is_after_a_plan_answer):
+        # A clear name always holds a plan word, so it only matters beside an unknown word.
+        return MENU if _names_the_plan_clearly(text) else None
+    return _read_tokens(text, tokens)
+
+
+def _read_tokens(text: str, tokens: list[Token] | None) -> PlanMessage | None:
+    """`text` read from its tokens; None (`tokens`) means a word of it is unknown."""
     if tokens is None:
         return _read_with_an_unknown_word(text)
     split = _without_lengths(tokens)
@@ -123,7 +139,8 @@ def _read_beside_an_amount(text: str) -> PlanMessage | None:
     if split is None or split[0]:
         return None
     is_asked = text.rstrip().endswith(QUESTION_MARKS)
-    if not (is_asked or _is_asking(split[1])):
+    after = cleaned[amounts[-1].end :]
+    if not (is_asked or _is_asking(split[1]) or says_not_yet(after, split[1])):
         return None
     questions = _questions(split[1], is_asked)
     if questions is None or questions.is_menu:
@@ -226,19 +243,30 @@ def _questions(tokens: list[Token], is_asked: bool) -> PlanMessage | None:
     may be an entry's ("nyicil")."""
     is_asking = is_asked or _is_asking(tokens)
     phrases = [meaning_of(token) for token in tokens if token.role == "plan_topic"]
+    phrases += paired_phrases(tokens)
     names_the_plan = any(token.role == "plan_word" for token in tokens) or any(
         phrase.names_the_plan for phrase in phrases
     )
     has_plan_word = (
         names_the_plan
         or any(token.role == "plan_thing" for token in tokens)
-        or any(_stands_on_its_own(phrase, is_asking) for phrase in phrases)
-        or _has_a_topic_said_twice(phrases)
+        or any(stands_on_its_own(phrase, is_asking=False) for phrase in phrases)
+        or has_a_topic_said_twice(phrases)
     )
+    # A "?" word asked vouches for the actions beside it and its own topic's words ("ada
+    # promo natal?"), not another topic's: "istri bisa beli apa" is a purchase (bug 207).
+    asked_topics = {
+        phrase.topic for phrase in phrases if phrase.needs_plan_word_or_asking and is_asking
+    }
     stands_alone = sum(token.role not in FILLER_ROLES for token in tokens) == 1
-    if any(_wants_a_plan_word(phrase, is_asking) for phrase in phrases) and not has_plan_word:
+    if not has_plan_word and any(
+        wants_a_plan_word(phrase, is_asking) and phrase.topic not in asked_topics
+        for phrase in phrases
+    ):
         return None
-    if any(phrase.needs_company for phrase in phrases) and not (has_plan_word or stands_alone):
+    if any(phrase.needs_company for phrase in phrases) and not (
+        has_plan_word or asked_topics or stands_alone
+    ):
         return None
     asked = [phrase for phrase in phrases if not phrase.is_action]
     # "gak mau daftar" turns an action away; a case of one is asked ("wajib isi nomor ga").
@@ -253,35 +281,14 @@ def _questions(tokens: list[Token], is_asked: bool) -> PlanMessage | None:
 def _is_asking(tokens: list[Token]) -> bool:
     """A word that asks ("gimana", "bisa", "ada", "berapa"), or a "no" that ends the
     message, Indonesian's question tag: "kode promo ada ga", "refund gak"."""
-    if any(_asks(token) or token.role in ASKING_ROLES for token in tokens):
+    if any(
+        _asks(token) or token.role in ASKING_ROLES or asks_by_its_part(token) for token in tokens
+    ):
         return True
-    return bool(tokens) and tokens[-1].role == "plan_no"
+    # A part is a small word: "ada promo ga min" still ends on its "ga".
+    said = [token for token in tokens if token.role != "plan_part"]
+    return bool(said) and said[-1].role == "plan_no"
 
 
 def _asks(token: Token) -> bool:
     return token.role == "plan_follow_up" and token.value == ASKING
-
-
-def _wants_a_plan_word(phrase: PlanPhrase, is_asking: bool) -> bool:
-    """Whether `phrase` still lacks the plan word it needs: "bayar kurang 5rb" is an entry,
-    "bayar kurang 5rb gimana" asks about a payment (bug 202)."""
-    return phrase.needs_plan_word or (phrase.needs_plan_word_or_asking and not is_asking)
-
-
-def _has_a_topic_said_twice(phrases: list[PlanPhrase]) -> bool:
-    """Two marked words of one topic vouch for each other: "promo" and "tahun baru",
-    "otomatis" and "kepotong". Not actions, and not words that wait for an asking word,
-    so "transfer kurang 10rb" stays an entry (bug 202)."""
-    counted = Counter(
-        phrase.topic
-        for phrase in phrases
-        if not (phrase.is_action or phrase.needs_plan_word_or_asking)
-    )
-    return any(times >= 2 for times in counted.values())
-
-
-def _stands_on_its_own(phrase: PlanPhrase, is_asking: bool) -> bool:
-    """A question that needs no plan word. Actions never vouch: "gak mau upgrade" is turned
-    away, not a plan message."""
-    needs_one = _wants_a_plan_word(phrase, is_asking)
-    return not (phrase.is_action or needs_one or phrase.needs_company)

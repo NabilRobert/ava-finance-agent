@@ -96,7 +96,7 @@ STOP: list[tuple[str, tuple[str, ...]]] = [
 
 REMINDERS: list[tuple[str, tuple[str, ...]]] = [
     ("ada pengingat paket gak", ()),
-    ("kapan diingatkan sebelum habis", ("when",)),
+    ("kapan diingatkan sebelum habis paketnya", ("when",)),
     ("matiin pengingat langganan", ("off",)),
     ("udah bayar kok masih diingatkan", ("after_paying",)),
     ("when will i be reminded", ("when",)),

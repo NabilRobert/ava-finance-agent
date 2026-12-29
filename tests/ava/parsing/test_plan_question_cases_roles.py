@@ -47,8 +47,8 @@ INDONESIAN: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
     ("akun telegram sama wa sama ga", T.ONE_ACCOUNT, None, ()),
     ("ganti nomor hp akunnya gimana", T.ONE_ACCOUNT, None, ("new_number",)),
     ("pake hp baru akunnya ilang ga", T.ONE_ACCOUNT, None, ("new_number",)),
-    ("nanti diingetin ga kalo mau abis", T.REMINDERS, None, ("when",)),
-    ("ada pengingat sebelum habis?", T.REMINDERS, None, ()),
+    ("nanti diingetin ga kalo paket mau abis", T.REMINDERS, None, ("when",)),
+    ("ada pengingat sebelum habis paketnya?", T.REMINDERS, None, ()),
     ("notif perpanjang kapan", T.REMINDERS, None, ()),
     ("matiin pengingat paket", T.REMINDERS, None, ("off",)),
     ("akun aku dibekukan masih bisa bayar?", T.PAUSED, None, ("paid_while_paused",)),
@@ -89,7 +89,7 @@ INDONESIAN: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
     ("uangnya bisa dikembaliin ga", T.MONEY_BACK, None, ("how",)),
     ("akun wa sama telegram beda ga?", T.ONE_ACCOUNT, None, ()),
     ("ganti nomor wa akunku gimana", T.ONE_ACCOUNT, None, ("new_number",)),
-    ("ada reminder ga sebelum abis", T.REMINDERS, None, ()),
+    ("ada reminder ga sebelum abis paketnya", T.REMINDERS, None, ()),
     ("nanti dikasih tau ga kalo paket mau abis", T.REMINDERS, None, ("when",)),
     ("akunku lagi dihentikan sementara bisa bayar?", T.PAUSED, None, ("paid_while_paused",)),
     ("bisa dipake bareng istri?", T.SHARING, None, ("how_many",)),
@@ -107,6 +107,16 @@ INDONESIAN: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
     ("kenapa minta nomor hp", T.SIGN_UP, None, ("why_email",)),
     ("buat apa nomor hp nya", T.SIGN_UP, None, ("why_email",)),
     ("wajib isi nomor ga", T.SIGN_UP, None, ("why_email",)),
+    # The contact number as one of Yosan's things, an admin who writes first (D153), and
+    # someone close using Yosan.
+    ("nomor aku bakal disebar ga", T.SIGN_UP, None, ("why_email",)),
+    ("nomorku dibagikan ke orang lain ga", T.SIGN_UP, None, ("why_email",)),
+    ("ini beneran admin yosan yang chat aku?", T.SAFETY, None, ("real_account",)),
+    ("admin yosan chat aku beneran ga", T.SAFETY, None, ("real_account",)),
+    ("nomor wa ini asli", T.SAFETY, None, ("real_account",)),
+    ("kenapa butuh nomor aku", T.SIGN_UP, None, ("why_email",)),
+    ("nomor wa aku dipake buat apa", T.SIGN_UP, None, ("why_email",)),
+    ("istri aku boleh pake?", T.SHARING, None, ("for_someone",)),
     ("perlu email ga", T.SIGN_UP, None, ("why_email",)),
     # A thing ("akunku", "datanya") makes a topic word the plan's, as a plan word would.
     ("akunku kehapus", T.PLAN_END, None, ("what_happens",)),
@@ -116,6 +126,11 @@ INDONESIAN: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
 
 ENGLISH: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
     ("why do you need my number", T.SIGN_UP, None, ("why_email",)),
+    ("will my number be shared", T.SIGN_UP, None, ("why_email",)),
+    ("is this really yosan's admin writing to me", T.SAFETY, None, ("real_account",)),
+    ("can my wife use it", T.SHARING, None, ("for_someone",)),
+    ("is this the official yosan number", T.SAFETY, None, ("real_account",)),
+    ("who can see my phone number", T.SIGN_UP, None, ("why_email",)),
     ("is the phone number required", T.SIGN_UP, None, ("why_email",)),
     ("i sent the wrong amount", T.PAYMENT_PROBLEM, None, ("wrong_amount",)),
     ("someone else paid for me", T.PAYMENT_PROBLEM, None, ("other_sender",)),
@@ -134,6 +149,11 @@ ENGLISH: list[tuple[str, PlanTopic, int | None, tuple[str, ...]]] = [
 # Each new word beside an amount, or alone: an entry stays an entry, and a word alone that
 # may mean something else ("telegram", "nyicil", "hp baru") is not a plan question.
 LEFT_ALONE: list[str] = [
+    "istri bisa beli apa",
+    "istri minta 50rb",
+    "biaya admin 2500",
+    "nomor aku",
+    "my number",
     "pulsa nomor hp 50rb",
     "kartu perdana 25rb",
     "nomor hp",

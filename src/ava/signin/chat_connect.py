@@ -29,6 +29,7 @@ from ava.content.account_tables import account_emails, chat_connect_codes
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.offered_languages import handed_out_language
 from ava.people.businesses import token_hash
 from ava.signin.email_address import masked_email
 
@@ -176,7 +177,7 @@ async def confirm_connect(
                             (let_in, ApprovalStatus.APPROVED), else_=users.c.approval_status
                         ),
                     )
-                    .returning(users.c.approval_status, users.c.language)
+                    .returning(users.c.approval_status, handed_out_language())
                 )
             ).one_or_none()
     except IntegrityError:

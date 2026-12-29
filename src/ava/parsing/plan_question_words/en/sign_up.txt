@@ -25,6 +25,8 @@ how do i join
 +procedure
 +how it works
 [why_email]
+?share my number
+?sell my number
 +e-mail
 need an email
 need email
@@ -43,7 +45,6 @@ username for
 don't have an email
 dont have an email
 no email address
-+phone number
 why a phone number
 why my phone number
 why my number

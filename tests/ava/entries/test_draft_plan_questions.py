@@ -20,6 +20,8 @@ PLAN_QUESTIONS_WITH_A_LENGTH = (
     "salah transfer kelebihan 20rb gmn",
     "transfer kurang 10rb gimana",  # bug 202: asked about, so no draft
     "I paid 5k less, what now",
+    "aku transfer 40rb kok belum aktif",
+    "transfer 40rb udah diterima?",
 )
 ENTRIES_WITH_A_PLAN_WORD = (
     "langganan pribadi 40rb",
@@ -29,6 +31,10 @@ ENTRIES_WITH_A_PLAN_WORD = (
     "transfer ke istri 200rb",
     "transfer kurang 10rb",  # asks nothing: the person confirms the draft
     "beli pulsa kurang 5rb",
+    "udah bayar 50rb",
+    "transfer 40rb udah masuk",
+    "nomor hp baru 25rb",
+    "pulsa admin 2rb",
 )
 
 

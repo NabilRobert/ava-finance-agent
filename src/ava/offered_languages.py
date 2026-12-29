@@ -16,8 +16,10 @@ from dataclasses import dataclass
 from typing import Annotated, Final
 
 from pydantic import AfterValidator
+from sqlalchemy import ColumnElement, case, literal, null
 
 from ava.agreement import Language
+from ava.content.tables import users
 
 BASE_LANGUAGES: Final[tuple[Language, ...]] = ("id", "en")  # always offered
 JAPANESE: Final[Language] = "ja"
@@ -69,3 +71,15 @@ def offered_or_fallback(stored: object) -> Language:
 # A page's language for an email and the account it may open: the fallback for one not offered,
 # so a tab opened before Japanese went off still gets its code, in English (bug 204).
 OfferedOrFallback = Annotated[Language, AfterValidator(offered_or_fallback)]
+
+
+def handed_out_language() -> ColumnElement[object]:
+    """users.language as Ava hands it to the chats and pages (D154): a saved language not
+    offered now reads as the fallback, and None (never saved) stays None. Built when the
+    query is, so it follows the switch; the saved value never changes (bug 203)."""
+    language = users.c.language
+    return case(
+        (language.is_(None), null()),
+        (language.in_(_OFFER.languages), language),
+        else_=literal(FALLBACK_LANGUAGE),
+    ).label("language")

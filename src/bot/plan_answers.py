@@ -34,7 +34,6 @@ FOLLOWS_THE_REQUEST: Final = frozenset(
         PlanTopic.REJECTED,
     }
 )
-# price/per_length's lines for a length said: sold, or not.
 # The topics asked in general that the way to Pribadi answers when no request is open.
 WAY_TO_PRIBADI: Final = frozenset({PlanTopic.SIGN_UP, PlanTopic.RENEW})
 # Named lines a case may have beside its states (bot/plan_answer_texts/__init__.py).

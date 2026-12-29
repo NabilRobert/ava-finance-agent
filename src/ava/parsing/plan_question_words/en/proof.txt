@@ -24,7 +24,6 @@ who sees my proof
 who sees the proof
 who can see my proof
 who can see the proof
-who sees it
 who can see it
 +privacy
 +private

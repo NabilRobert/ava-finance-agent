@@ -8,13 +8,17 @@ is this legit
 +trust
 +trustworthy
 can i trust
-+fake
-+real
 is this real
 is this a scam
 +fraud
 +scammer
 [real_account]
+?writing to me
+?messaging me
+?texting me
+?contacting me
+?wrote to me
+?messaged me
 real account
 official account
 is this the real yosan
@@ -65,7 +69,6 @@ who built yosan
 +registered company
 +licensed
 +license
-+operator
 +who runs
 +who owns
 +legal entity

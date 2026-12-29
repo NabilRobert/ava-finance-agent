@@ -29,7 +29,7 @@ type Role = Literal[
     "how_much", "money", "list", "total", "filler", "ambiguous",
     # Only in the plan reader's own lexicon (parsing/plan_questions.py, D147):
     "plan_topic", "plan_word", "plan_unit", "plan_length", "plan_no", "plan_follow_up",
-    "plan_thing", "plan_asking",
+    "plan_thing", "plan_asking", "plan_part",
     # Only in the holdings reader's own lexicon (ask/holdings_reader.py, D155):
     "holding", "holdings_word", "owed", "net_worth", "biggest",
     # Only in the recipe reader's own lexicon (ask/recipes/reading_words.py, D155):

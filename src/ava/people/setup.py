@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.offered_languages import offered_or_fallback
+from ava.offered_languages import handed_out_language, offered_or_fallback
 from ava.parsing.amount import Currency
 
 type TimeZoneCode = Literal["WIB", "WITA", "WIT", "JST"]  # the keys of TIME_ZONES
@@ -78,7 +78,7 @@ async def setup_state(connection: AsyncConnection, user_id: uuid.UUID) -> SetupS
             select(
                 users.c.approval_status,
                 users.c.setup_done_at,
-                users.c.language,
+                handed_out_language(),
                 users.c.language_chosen,
             ).where(users.c.user_id == user_id)
         )
@@ -125,7 +125,7 @@ async def reach_of(connection: AsyncConnection, user_id: uuid.UUID) -> PersonRea
     and their time zone for any time the message shows (the setup, a sign-in notice)."""
     row = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language, users.c.time_zone).where(
+            select(users.c.telegram_user_id, handed_out_language(), users.c.time_zone).where(
                 users.c.user_id == user_id
             )
         )

@@ -24,6 +24,7 @@ from ava.bell.person_notices import add_notice
 from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.metadata.vocabulary import OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.parsing.plan_words import CODE_DIGITS
 from ava.payments.admin_filters import admins_day
 from ava.payments.periods import next_first_day, place_period, take_back_period
@@ -201,7 +202,7 @@ async def _something_new(
     """The changed request, on the person's bell too, and their Telegram for the web to tell."""
     person = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language).where(
+            select(users.c.telegram_user_id, handed_out_language()).where(
                 users.c.user_id == request.user_id
             )
         )
@@ -240,6 +241,7 @@ def _iso(day: date | None) -> str | None:
 async def _nothing_new(connection: AsyncConnection, request: PlanRequest) -> Decision:
     """The request as it is, with nobody to tell."""
     language = await connection.scalar(
-        select(users.c.language).where(users.c.user_id == request.user_id)
+        select(handed_out_language()).where(users.c.user_id == request.user_id)
     )
-    return Decision(request, None, language)
+    # The column is typed object (offered_languages.handed_out_language); it holds text or NULL.
+    return Decision(request, None, language if isinstance(language, str) else None)

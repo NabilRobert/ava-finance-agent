@@ -1,0 +1,33 @@
+# Names of things of their own: holidays, wallets, banks and shops. Right beside "paket",
+# "langganan" or "akun" they name that thing's package, subscription or account ("paket
+# lebaran", "langganan gopay", "akun bca"), not Yosan's plan (plan_question_names.py).
+# Elsewhere they keep their topic: "bayar paket pake gopay bisa?" asks how to pay.
+lebaran
+natal
+imlek
+ramadan
+ramadhan
+idul fitri
+tahun baru
+gopay
+ovo
+dana
+shopeepay
+shopee pay
+shopee
+linkaja
+link aja
+qris
+paypal
+bca
+bri
+bni
+mandiri
+jenius
+seabank
+jago
+indomaret
+alfamart
+tokopedia
+telkomsel
+indosat

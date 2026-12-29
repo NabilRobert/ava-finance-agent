@@ -1,0 +1,8 @@
+# Calendar periods (bug 207): see id/calendar.txt.
+today
+yesterday
+this week
+last week
+this month
+last month
+this year

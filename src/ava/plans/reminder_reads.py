@@ -28,6 +28,7 @@ from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.offered_languages import handed_out_language
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
 from ava.plans.reminder_kinds import ReminderKind
@@ -60,7 +61,7 @@ async def due_telegram_reminders(
     """The newest untold reminder of everyone on Telegram, owed today on their clock."""
     query = (
         _chat_reminders(now)
-        .add_columns(users.c.telegram_user_id, users.c.language)
+        .add_columns(users.c.telegram_user_id, handed_out_language())
         .where(users.c.telegram_user_id.is_not(None))
     )
     rows = await connection.execute(query)

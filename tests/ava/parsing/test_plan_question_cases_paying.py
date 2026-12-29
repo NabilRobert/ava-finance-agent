@@ -107,7 +107,7 @@ MONEY_BACK: list[tuple[str, tuple[str, ...]]] = [
     ("aku kebayar dua kali", ("paid_twice",)),
     ("tf dobel nih kak", ("paid_twice",)),
     ("kalau berhenti di tengah jalan uang balik?", ("stop_early",)),
-    ("refund sisa bulan bisa?", ("stop_early",)),
+    ("refund sisa bulan paket bisa?", ("stop_early",)),
     ("i paid twice", ("paid_twice",)),
     ("refund the unused months", ("stop_early",)),
     ("二重払いです", ("paid_twice",)),

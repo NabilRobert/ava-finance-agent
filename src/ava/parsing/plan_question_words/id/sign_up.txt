@@ -57,6 +57,8 @@ mau ambil
 +urutan
 +urutannya
 [why_email]
+?butuh nomor
+?perlu nomor
 +email
 +username
 +alamat email
@@ -97,14 +99,7 @@ tidak punya email
 gak punya username
 ga punya username
 tidak punya username
-+nomor hp
-+no hp
-+nomor wa
-+no wa
-+nomor telepon
 +nomor telp
-+nomor kontak
-+nomer hp
 nomor hp buat apa
 nomor hp untuk apa
 nomor hp nya buat apa
