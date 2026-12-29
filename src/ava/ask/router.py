@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 from ava.ask import router_phrases as phrases
 from ava.ask.help_routing import help_route
+from ava.ask.money_choice import is_money_choice
 from ava.ask.other_accounts import names_another_account
 from ava.ask.phrase_matching import (
     FIRST_JAPANESE_CODE_POINT,
@@ -198,7 +199,7 @@ def find_holdings(text: str) -> list[HoldingWord]:
     return found
 
 
-def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
+def _fixed_route(text: str, has_earlier_turns: bool, own_names: Iterable[str]) -> Route | None:
     asks_about_money = has_phrase(MONEY_QUESTION, text)
     for route, patterns in FIRST_TABLES:
         if has_phrase(patterns, text):
@@ -212,10 +213,10 @@ def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
             continue
         if has_phrase(patterns, text):
             return route
-    return _later_fixed_route(text, asks_about_money)
+    return _later_fixed_route(text, asks_about_money, own_names)
 
 
-def _later_fixed_route(text: str, asks_about_money: bool) -> Route | None:
+def _later_fixed_route(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
     """After small talk and questions about Yosan: help answers, then the other tables."""
     helped = help_route(text)
     if helped is not None:
@@ -223,6 +224,8 @@ def _later_fixed_route(text: str, asks_about_money: bool) -> Route | None:
     for route, patterns in LATER_FIXED_TABLES:
         if has_phrase(patterns, text):
             return route
+    if is_money_choice(text, own_names):  # D156: by word roles, past the advice phrases
+        return Route.ADVICE
     if has_phrase(OFF_TOPIC, text) and not asks_about_money:
         return Route.OFF_TOPIC
     return None
@@ -264,12 +267,16 @@ def is_thanks(text: str) -> bool:
 
 
 def route_question(
-    question: str, has_earlier_turns: bool, own_ids: Iterable[uuid.UUID | None]
+    question: str,
+    has_earlier_turns: bool,
+    own_ids: Iterable[uuid.UUID | None],
+    own_names: Iterable[str] = (),
 ) -> Routed:
     """The path for one question. A fixed line is right whatever came before (advice is
     refused in a follow-up too), so it's checked first; a greeting is the one exception.
     Holdings rows can't see earlier turns, so a follow-up's holdings question goes to the
-    agent, which can.
+    agent, which can. `own_names`: the asker's own category names, which name no thing to
+    invest in (D156).
 
     Telegram remembers every turn since the last "Topik baru" (D37), so most Telegram
     questions arrive with earlier turns: checking them first sent everything to the agent.
@@ -277,7 +284,7 @@ def route_question(
     if names_another_account(question, own_ids):
         return Routed(Route.OTHER_ACCOUNT)
     text = unicodedata.normalize("NFKC", question).strip()
-    fixed = _fixed_route(text, has_earlier_turns)
+    fixed = _fixed_route(text, has_earlier_turns, own_names)
     if fixed is not None:
         return Routed(fixed)
     if has_earlier_turns:

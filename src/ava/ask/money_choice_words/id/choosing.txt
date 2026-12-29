@@ -1,0 +1,12 @@
+# Asks which, what or where: a fact word beside it wins ("saham apa aja yang aku punya").
+apa
+apaan
+mana
+yang mana
+yg mana
+dimana
+di mana
+kemana
+ke mana
+atau
+ato

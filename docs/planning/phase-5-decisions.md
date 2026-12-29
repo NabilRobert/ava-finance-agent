@@ -6108,3 +6108,52 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   the model call it saves.
 - Asking the model to read the question into a recipe: a call on every question, and a
   reading code can't check word by word.
+
+## D156: advice questions answered by code (part 1 settled 2026-12-30)
+
+**Decided.**
+- **A money-choice question gets the fixed no-advice line from code** when it is clearly one:
+  what to buy, sell, hold or borrow, where to put money, which one is better or safe, or what
+  a price will do, in a follow-up too. Only 9 of 27 such questions were stopped by the
+  router's advice phrases; the rest reached the model or the holdings rows
+  (`ava/ask/money_choice.py`, checked in `router.py: _later_fixed_route` after the advice
+  phrases).
+- **The formula: THING + ASKS, and no FACT.** Word files by role, Indonesian first (slang,
+  typos), then English, in `ava/ask/money_choice_words/`; stock codes in one file for every
+  language.
+  - THING: a thing to invest in or borrow, a stock code, investing itself, or money with a
+    place to put it.
+  - ASKS: an advising word ("harus", "rekomendasi", "bakal naik") or a choosing word ("mana",
+    "atau"); "now" and "safe" only beside an act ("jual emas sekarang", "aman ga invest di
+    p2p"; "emas aku aman ga di yosan" asks about Yosan).
+  - FACT: a fact word ("berapa", "terakhir", "udah", "punya", "naik") or any number, an
+    amount or a day, read after the phrases so "p2p" is no amount.
+  - THING + ASKS + FACT goes to the model, whose own rule forbids advice ("uang 10 juta
+    enaknya ditaruh di mana", "beli saham bbca 1jt sekarang"). Anything else goes on as
+    today. A danger word alone never refuses, and a "?" is no signal.
+- **Phrases are read longest first, each piece once,** so the "naik" in "bakal naik" is no
+  fact.
+- **Selling, holding or buying alone choose nothing** ("harus jual apa ya", "baju mana yang
+  tahan lama"): a thing must be named. Stock codes that are everyday words ("buka", "cuan",
+  "tins", "aces", "meta") are left out.
+- **The person's own category names are names:** they are blanked before reading, so a
+  category "Investasi" or "Emas Antam" is no thing (`own_category_names`, passed by
+  `answer.py` to `route_question`). Shop and entry names hold an amount or a fact word when
+  noted or asked about ("makan di toko emas jaya 50rb").
+- **False flags are the hard zero;** missed advice goes to the model, the safe side. Tested
+  on grids of choices, choices beside a fact, facts, entries and own names
+  (`tests/ava/ask/test_money_choice.py`).
+- **Japanese keeps the router's own advice phrases;** its words are off (D154).
+- **The model's rule and the `no_advice` grader stay** as the second and third guard.
+
+**Considered and rejected.**
+- More phrases in `router_phrases.ADVICE`: each new wording needs one, and the 18 missed
+  questions had 18 shapes.
+- Refusing on a danger word alone: "beli saham ANTM 20jt" is an entry, "saham aku berapa" a
+  fact.
+- Letting advising beat a fact when money is invested ("berapa yang harus aku
+  investasikan"): unclear ones go to the model, which refuses them itself.
+- "jual" or "tahan" alone as a choice: "barang apa yang bagus buat dijual" and "tahan lama"
+  are no investment questions.
+- The person's holdings' names as things, for now: the stock codes cover the holdings people
+  name by code, and the holdings' own names hold a thing word ("Emas Antam").

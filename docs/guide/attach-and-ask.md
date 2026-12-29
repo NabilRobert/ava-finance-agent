@@ -75,7 +75,9 @@ flowchart TD
    Then the router reads the question in code (`src/ava/ask/router.py:
    route_question`, D64), with phrase tables in three languages
    (`ava/ask/router_phrases.py`). A question naming a user ID that isn't the asker's
-   (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction, for secrets,
+   (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction (the advice
+   phrases, then what to buy, sell, hold or borrow, read by word roles in
+   `src/ava/ask/money_choice.py`, D156), for secrets,
    about someone else's money, about something other than money, or what Yosan is,
    how she works or who made her, gets its fixed line in the question's language
    (`src/ava/ask/routes.py: fixed_line`). That needs no model: it skips the cache,

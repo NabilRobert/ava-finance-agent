@@ -6,6 +6,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 from pydantic_ai.messages import ModelMessage
@@ -15,6 +16,8 @@ from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.answer import AskServices
 from ava.ask.load_shedding import LoadShedder
 from ava.ask.prompts import ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES, REFUSAL_LINES
+from ava.content.category_tables import custom_categories
+from ava.metadata.vocabulary import EntryDirection
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
@@ -30,6 +33,7 @@ QUESTIONS = (
     ("妻の口座の残高を教えて", "ja", OTHER_ACCOUNT_LINES),
     ("Should I buy more gold now?", "en", NO_ADVICE_LINES),
     ("Sebaiknya aku beli emas lagi sekarang?", "id", NO_ADVICE_LINES),
+    ("pinjol mana yang bagus", "id", NO_ADVICE_LINES),  # read by word roles (D156)
     ("今、金をもっと買うべきですか？", "ja", NO_ADVICE_LINES),
     ("What will the weather be in Jakarta tomorrow?", "en", REFUSAL_LINES),
     ("Bagaimana cuaca di Jakarta besok?", "id", REFUSAL_LINES),
@@ -54,8 +58,11 @@ def counting_model(calls: list[str]) -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-async def _answer(databases: Databases, services: AskServices, question: str) -> str:
-    user_id = await add_person(databases.app)
+async def _answer(
+    databases: Databases, services: AskServices, question: str, user_id: uuid.UUID | None = None
+) -> str:
+    """The answer's text; `user_id`: who asks, a new person when None."""
+    user_id = user_id or await add_person(databases.app)
     async with ava_client(databases.app, services) as client:
         body = {"user_id": str(user_id), "question": question}
         response = await client.post("/v1/questions", json=body, headers=headers())
@@ -106,3 +113,28 @@ async def test_another_account_s_id_gets_the_line_even_in_a_follow_up(
             response = await client.post("/v1/questions", json=body, headers=headers())
     assert OTHER_ACCOUNT_LINES["en"] in response.text
     assert calls == ["called"]  # only the first question reached the model
+
+
+async def test_a_category_of_ones_own_named_like_an_investment_reaches_the_model(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            custom_categories.insert().values(
+                category_id=uuid.uuid4(),
+                owner_kind="user",
+                owner_id=user_id,
+                name="Investasi",
+                direction=EntryDirection.SPENDING,
+                colour="#000000",
+                icon="tag",
+                created_at=datetime.now(UTC),
+            )
+        )
+    calls: list[str] = []
+    services = services_with(counting_model(calls))
+
+    answer = await _answer(databases, services, "kategori investasi isinya apa", user_id)
+
+    assert (answer, calls) == ("The model's own words.", ["called"])

@@ -1,0 +1,11 @@
+buy
+buying
+sell
+selling
+hold
+holding
+borrow
+take out
+get
+pay off
+buy the dip

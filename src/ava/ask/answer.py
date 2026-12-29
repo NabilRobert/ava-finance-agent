@@ -41,6 +41,7 @@ from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
+from ava.ask.money_choice import own_category_names
 from ava.ask.plan_counts import count_plan_route
 from ava.ask.plan_gate import PlanAsk, admit_model_answer, plans_apply
 from ava.ask.provider_alert import ProviderLimitAlert
@@ -177,7 +178,8 @@ async def _look_up_or_line_up(
     deps.language = await question_language(connection, admission.user_id, asked)
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
-    routed = route_question(asked, bool(earlier), own_ids)
+    own_names = await own_category_names(connection, deps.owner)
+    routed = route_question(asked, bool(earlier), own_ids, own_names)
     deps.route = routed.route
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     plans_on = plan_ask is not None

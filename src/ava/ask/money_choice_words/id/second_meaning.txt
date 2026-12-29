@@ -1,0 +1,25 @@
+# Words with a second meaning: they ask a choice only beside an act, investing or a place
+# ("bisa beli emas sekarang", "beli emas untung ga"), never alone ("emas aku untung ga" asks a
+# fact, "harga emas lagi bagus" says one).
+bagus
+bagus ga
+bagus gak
+oke ga
+oke gak
+ok ga
+untung ga
+untung gak
+rugi ga
+rugi gak
+nyesel ga
+nyesel gak
+lanjut ga
+lanjut gak
+jangan
+boleh
+boleh ga
+bisa
+tunggu
+nunggu
+kasih tau
+kasih tahu
