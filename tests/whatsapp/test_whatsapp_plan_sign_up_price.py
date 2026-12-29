@@ -9,6 +9,7 @@ import pytest
 from ava.payments import choices
 from ava.plans import catalog
 from ava.plans.catalog import PlanName
+from bot.plan_lines import PLAN_LINES
 from whatsapp.plan_sign_up_lines import PLAN_SIGN_UP_LINES
 
 from ..conftest import Databases
@@ -51,6 +52,18 @@ async def test_a_price_changed_before_ya_is_said_again_and_nothing_is_made(
     monkeypatch.setitem(catalog.PLANS, PlanName.PRIBADI, replace(pribadi, price_minor=50_000))
     assert await plan.say("ya") == [f"{ID.price_changed} {REPRICED}"]
     assert await plan.person.requests() == 0
+
+
+async def test_with_a_request_open_ya_says_where_it_stands_whatever_the_price(
+    plan: PlanTalk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _is_told_the_price(plan)
+    await plan.person.signs_up()
+    pribadi = catalog.PLANS[PlanName.PRIBADI]
+    monkeypatch.setitem(catalog.PLANS, PlanName.PRIBADI, replace(pribadi, price_minor=50_000))
+    said = await plan.say("ya")
+    to_pay = PLAN_LINES["id"].to_pay
+    assert to_pay.format(months=1, amount="Rp40.000", web="web") in said
 
 
 async def test_a_length_no_longer_sold_before_ya_gets_the_lengths_and_nothing_is_made(

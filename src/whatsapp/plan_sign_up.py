@@ -126,11 +126,14 @@ async def _answer_yes(turn: PlanTurn, question: SignUpQuestion, is_old: bool) ->
 async def _price_changed(turn: PlanTurn, question: SignUpQuestion) -> list[str] | None:
     """What to say instead of making the request when the length's price is no longer the
     one "ya" answered (bug 192): the new price, asked again, or the lengths when it is no
-    longer sold. None when it is the same, and Ava checks the rest as it makes the request."""
+    longer sold. None when it is the same, or when something else is in the way, such as a
+    request already open: Ava checks that as it makes the request, and names it."""
     mine = await turn.chat.payments.mine(turn.chat.user_id)
     switched_off = [PLAN_LINES[turn.voice.language].not_open_yet]
     if mine is None:  # plans were switched off meanwhile
         return switched_off
+    if not _can_sign_up(mine):  # "no request was made" would be untrue with one open
+        return None
     choice = _choice_of(mine, question.months)
     if choice is None:
         return await _offer(turn, mine, question.months) or switched_off
