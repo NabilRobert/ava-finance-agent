@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
+import pytest
 from sqlalchemy import select, update
 
 from ava.agreement import CURRENT_VERSION
@@ -108,6 +109,7 @@ async def test_refresh_with_no_sheet_connected_is_404(databases: Databases) -> N
     assert answer.status_code == 404
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_bahasa_sheet_changes_the_language_and_makes_the_sheet_due(
     databases: Databases,
 ) -> None:

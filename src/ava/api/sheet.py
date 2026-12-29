@@ -21,7 +21,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -47,6 +47,7 @@ from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
 from ava.notices.sheet import NOTICE_VERSION, notice_text
 from ava.notices.sheet_entries import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
+from ava.offered_languages import offered_choice
 from ava.request.fields import NoticeVersion
 from ava.request.gates import Admission, RefusedError, Use
 from ava.sheet.connect import CheckLimit, MissingTemplateError, SheetCheck, check_sheet
@@ -76,6 +77,12 @@ class CheckBody(BaseModel):
     link: str = Field(max_length=MAX_LINK_CHARS)
     theme: SheetTheme | None = None  # None: FF4, the default (a Telegram connect)
     language: SheetLanguage | None = None  # None: the person's own language
+
+    @field_validator("language")
+    @classmethod
+    def _offered(cls, language: SheetLanguage | None) -> SheetLanguage | None:
+        """Only an offered language may be chosen (D154); the enum keeps all three."""
+        return offered_choice(language)
 
 
 def sheet_services_of(request: Request) -> SheetServices:

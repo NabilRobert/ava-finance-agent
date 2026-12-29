@@ -49,6 +49,7 @@ async def test_an_indonesian_telegram_gets_the_indonesian_summary(talk: Conversa
     assert talk.seen()[0].startswith("Sebelum mulai")
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_japanese_telegram_gets_the_japanese_summary(talk: Conversation) -> None:
     talk.person.user = talk.person.user.model_copy(update={"language_code": "ja"})
     await talk.person.say("/start")

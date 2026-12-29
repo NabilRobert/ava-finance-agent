@@ -97,6 +97,7 @@ async def test_the_typed_word_deletes_the_holdings_after_their_three_days(
     assert await saved_holdings(chat.databases, chat.user_id) == []
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize(
     ("language", "off", "yes", "word"),
     [("id", "aset mati", "ya", "hapus"), ("ja", "資産オフ", "はい", "削除"),

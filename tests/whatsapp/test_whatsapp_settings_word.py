@@ -67,6 +67,7 @@ async def test_the_zone_question_shows_the_zone_now(databases: Databases) -> Non
     assert zone.split("\n")[0].endswith("Sekarang: JST (Tokyo).")
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_three_answers_change_language_currency_and_zone_at_the_end(
     databases: Databases,
 ) -> None:

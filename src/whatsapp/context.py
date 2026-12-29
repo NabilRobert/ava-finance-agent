@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from ava_client import AvaClient
 from ava_client.whatsapp import WhatsApp
 from bot import replies
-from bot.language import LANGUAGES, Language
+from bot.language import Language, offered
 from bot.lines import Lines
 from whatsapp.admin_notice import LoggedNewcomerNotice, NewcomerNotice
 from whatsapp.chat_state import ChatState
@@ -62,7 +62,8 @@ class Voice:
 
 
 def voice_for(language: str | None) -> Voice:
-    for known in LANGUAGES:
+    """The person's language when it is offered; English for any other, Japanese too (D154)."""
+    for known in offered():
         if language == known:
             return Voice(known)
     return Voice(DEFAULT_LANGUAGE)

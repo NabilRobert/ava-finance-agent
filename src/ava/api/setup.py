@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
 from ava.api.shared import state_of
-from ava.offered_languages import OFFERED_LANGUAGES, is_offered
+from ava.offered_languages import offered_choice
 from ava.parsing.amount import Currency
 from ava.people.setup import SetupChoices, TimeZoneCode, finish_setup
 from ava.request.gates import is_pending_deletion
@@ -35,12 +35,7 @@ class SetupBody(BaseModel):
     @classmethod
     def _offered(cls, language: str | None) -> str | None:
         """Only an offered language may be chosen (D154); the Literal keeps all three."""
-        if language is not None and not is_offered(language):
-            message = (
-                f"{language!r} isn't offered now: choose one of {', '.join(OFFERED_LANGUAGES)}"
-            )
-            raise ValueError(message)
-        return language
+        return offered_choice(language)
 
 
 @router.put("/v1/people/{user_id}/setup")

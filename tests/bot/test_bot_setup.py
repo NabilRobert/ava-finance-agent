@@ -75,6 +75,7 @@ async def test_the_setup_is_offered_once_not_with_every_message(talk: Conversati
     assert talk.seen().count(EN.setup_language_question) == 1
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_every_step_is_a_button_and_the_answers_are_kept(talk: Conversation) -> None:
     await _approved_not_set_up(talk)
     await talk.person.say("kopi 25rb")
@@ -101,6 +102,7 @@ async def test_every_step_is_a_button_and_the_answers_are_kept(talk: Conversatio
     assert talk.seen()[-1] == JA.setup_done
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_a_chosen_language_is_the_one_the_bot_answers_in(talk: Conversation) -> None:
     await _approved_not_set_up(talk)
     await talk.person.say("kopi 25rb")

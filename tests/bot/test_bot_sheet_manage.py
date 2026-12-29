@@ -124,6 +124,7 @@ async def test_coba_lagi_on_a_sheet_still_unshared_offers_it_again(
     assert last_markup(talk) is not None  # its own 🔁, not only the older card's
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_bahasa_sheet_sets_the_sheets_language(
     talk: Conversation, sheets: FakeSheets
 ) -> None:

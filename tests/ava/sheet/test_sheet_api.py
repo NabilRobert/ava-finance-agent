@@ -152,6 +152,7 @@ async def test_switching_off_works_without_a_google_key(databases: Databases) ->
     assert answer.json()["is_on"] is False
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_ganti_sheet_on_telegram_keeps_the_theme_and_language_picked_before(
     databases: Databases,
 ) -> None:

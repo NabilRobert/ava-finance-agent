@@ -24,6 +24,16 @@ def is_offered(language: object) -> bool:
     return language in OFFERED_LANGUAGES
 
 
+def offered_choice[Choice: str | None](language: Choice) -> Choice:
+    """A request's language as it came, when it is offered or None; for a Pydantic validator,
+    so a page or button from before D154 is refused with a 422 that says why."""
+    if language is not None and not is_offered(language):
+        offered = ", ".join(OFFERED_LANGUAGES)
+        message = f"{language!r} isn't offered now: choose one of {offered}"
+        raise ValueError(message)
+    return language
+
+
 def offered_or_fallback(stored: object) -> Language:
     """The language to answer someone in: theirs when it is offered, else English."""
     for offered in OFFERED_LANGUAGES:

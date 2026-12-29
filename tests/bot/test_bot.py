@@ -82,6 +82,7 @@ async def test_help_lists_every_command_the_bot_answers(talk: Conversation) -> N
         assert f"/{command} " in talk.seen()[-1]
 
 
+@pytest.mark.usefixtures("japanese_on")
 async def test_the_command_menu_is_the_same_list_in_every_language(talk: Conversation) -> None:
     bot = Bot(FAKE_TOKEN, session=talk.session)
     await publish_commands(bot)

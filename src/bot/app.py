@@ -25,7 +25,7 @@ from bot.announcements import run_announcements
 from bot.daily_summary import run_daily_summaries
 from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
-from bot.language import Language
+from bot.language import Language, offered
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
 from bot.plan_messages import plan_router
@@ -66,6 +66,8 @@ async def publish_commands(bot: Bot, is_reports_on: bool = False) -> None:
     """
     await bot.set_my_commands(_commands("en", is_reports_on))
     for language in OTHER_LANGUAGES:
+        if language not in offered():  # Japanese is switched off (D154)
+            continue
         await bot.set_my_commands(_commands(language, is_reports_on), language_code=language)
 
 

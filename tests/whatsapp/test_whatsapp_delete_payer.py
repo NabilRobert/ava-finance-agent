@@ -14,6 +14,7 @@ from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 async def test_only_someone_who_paid_is_told_the_record_stays(
     databases: Databases, language: Language

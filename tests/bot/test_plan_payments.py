@@ -57,6 +57,7 @@ def _has_fetched_a_file(talk: Conversation) -> bool:
     return any(isinstance(method, GetFile) for method in talk.session.sent)
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 async def test_a_code_is_pointed_elsewhere_and_switches_nothing_on(
     talk: Conversation, person: PayingPerson, language: Language
@@ -72,6 +73,7 @@ async def test_a_code_is_pointed_elsewhere_and_switches_nothing_on(
     assert (await person.state(), await person.kept_texts()) == ("approved", 0)
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 async def test_saying_it_was_paid_is_pointed_elsewhere_and_the_photo_isnt_kept(
     talk: Conversation, person: PayingPerson, language: Language
@@ -163,6 +165,7 @@ async def test_someone_not_let_in_is_answered_once(databases: Databases, tmp_pat
         assert len(conversation.seen()) == before + 1
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 @pytest.mark.parametrize(
     ("reaches", "line"),
@@ -212,6 +215,7 @@ def test_an_approval_says_the_plan_runs_without_the_button_and_until_when() -> N
     )
 
 
+@pytest.mark.usefixtures("japanese_on")
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 async def test_the_delete_question_says_a_payment_stays_only_to_someone_who_paid(
     talk: Conversation, person: PayingPerson, language: Language
