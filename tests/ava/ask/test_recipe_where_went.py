@@ -181,3 +181,37 @@ async def test_where_did_my_money_go_last_month_stays_d125_with_recipes_on(
 
     assert await route_of(databases, answered) == "plain_question"
     assert "Spending by category" in answered.text and "Rp310.000" not in answered.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "kok pengeluaranku gede banget bulan ini",
+        "duitku cepet banget abisnya",
+        "borosnya di mana sih",
+        "where's my money going",
+        "am i overspending compared to last month",
+    ],
+)
+async def test_casual_ways_to_ask_where_it_went_are_answered_by_code(
+    databases: Databases, question: str
+) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+
+    answered = await ask(databases, user_id, question)
+
+    assert answered.model_calls == []
+    assert "Rp200.000" in answered.text  # Transport's rise
+    assert answered.final["is_grounded"] is True
+
+
+async def test_today_s_day_said_in_the_question_is_answered_by_code(databases: Databases) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+    today = await today_of(databases, user_id)
+
+    answered = await ask(
+        databases, user_id, f"kok udah abis segini ya padahal baru tanggal {today.day}"
+    )
+
+    assert answered.model_calls == []
+    assert "Ini menunjukkan ke mana uangnya, bukan kenapa." in answered.text

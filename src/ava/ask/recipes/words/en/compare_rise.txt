@@ -1,0 +1,30 @@
+# Words that an amount rose or fell: "did coffee go up this month". They compare, as
+# words/en/compare.txt do, but with one period alone they mean the one before it ("up this
+# month" is against last month; recipes/reading_compare.py). To every other reader they
+# change the meaning, so the AI answers.
+more
+less
+up
+down
+go up
+goes up
+going up
+gone up
+went up
+go down
+goes down
+going down
+gone down
+went down
+higher
+lower
+bigger
+smaller
+larger
+increase
+increased
+decrease
+decreased
+rise
+risen
+rose

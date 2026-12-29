@@ -72,13 +72,14 @@ MEASURES: Final[dict[Measure, tuple[str, ...]]] = {
 PERIOD_WORDS: Final[dict[PeriodWord, tuple[str, ...]]] = {
     "today": ("hari ini", "hr ini", "today", "todays", "tody", "今日", "きょう", "本日"),
     "yesterday": (
-        "kemarin", "kemaren", "kmrn", "kmrin", "kmaren", "yesterday", "yday", "yesterdays",
-        "yesteday", "yesturday", "昨日", "きのう",
+        "kemarin", "kemaren", "kmrn", "kmrin", "kmaren", "kmarin", "yesterday", "yday",
+        "yesterdays", "yesteday", "yesturday", "昨日", "きのう",
     ),
     "this_week": ("minggu ini", "mgg ini", "pekan ini", "this week", "今週", "こんしゅう"),
     "last_week": (
         "minggu lalu", "minggu kemarin", "minggu kemaren", "mgg lalu", "pekan lalu",
-        "last week", "previous week", "先週", "せんしゅう",
+        "minggu kmrn", "minggu kmarin", "mgg kemarin", "mgg kemaren", "mgg kmrn", "last week",
+        "previous week", "先週", "せんしゅう",
     ),
     "this_month": (
         "bulan ini", "bln ini", "this month", "current month", "month to date", "今月",
@@ -86,7 +87,9 @@ PERIOD_WORDS: Final[dict[PeriodWord, tuple[str, ...]]] = {
     ),
     "last_month": (
         "bulan lalu", "bulan kemarin", "bulan kemaren", "bulan sebelumnya", "bln lalu",
-        "bln kemarin", "last month", "previous month", "先月", "せんげつ", "前月",
+        "bln kemarin", "bln kemaren", "bulan kmrn", "bln kmrn", "bulan kmarin", "bln kmarin",
+        "bulan kmrin", "bln kmrin", "bulan kmaren", "bln kmaren", "last month", "previous month",
+        "先月", "せんげつ", "前月",
     ),
     "this_year": (
         "tahun ini", "thn ini", "this year", "year to date", "ytd", "今年", "ことし", "年初から",

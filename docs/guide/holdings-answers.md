@@ -137,7 +137,9 @@ subject ("yg terakhir kapan?") is never read alone, since it leans on the last t
 reading leaves nothing to answer, `recipes/answer.py: _chosen_by_looking` looks once more,
 seeing more than the first time. Small talk that carries nothing ("eh min mau nanya dong",
 "btw", from `words/*/small_talk.txt`) is left out. A word the reader doesn't know is kept
-if it is in the person's own entry names or categories. Any other unknown word must be one
+if it is in the person's own entry names or categories, and one of those with -nya, -ku or
+-mu on it is read as that word ("kopinya" as "kopi", `_own_without_ending`). Any other
+unknown word must be one
 slip (a letter wrong, missing, extra, or two swapped) from exactly one word the reader or
 the person's entries know: "kpoi" is read as "kopi", and the answer ends "Dibaca: kopi
 (kamu tulis: kpoi)." Two different words to choose from, a word of three letters or fewer,
@@ -176,17 +178,28 @@ them: "boros bulan lalu" asks about one month. A comparison of two subjects ("ko
 bulan ini dibanding bulan lalu") goes to the AI: one joined total compares neither. Then `recipes/reading_compare.py: _split`
 also takes the period compared with first ("dibanding bulan lalu, kopi bulan ini"), or said
 alone after the comparing word ("kopi naik dari bulan lalu"): the other is this one, and only
-a period before this one implies it. Anywhere else those words stay changers, and the AI
-answers.
+a period before this one implies it. A rise word (`words/*/compare_rise.txt`: "naik",
+"banyakan", "go up", "higher") beside this period alone, with no word naming a base
+(`compare_pieces.py: is_only_rising`), compares it with the one before ("kopi bulan ini
+naik ga", "did coffee go up this month"); "naik bulan lalu" asks about last month itself,
+so the AI answers. Fillers alone between the two periods join them in a question that
+compares ("banyakan minggu ini apa minggu lalu"), and "gede mana" or "banyak mana" compare
+like "vs". Anywhere else those words stay changers, and the AI answers.
 
 **Where the money went** (`recipes/reading_where.py`, `recipes/where_went.py`). "Kenapa aku
 boros?", "habis ke mana?" and "lebih boros ga?" are read by word roles: a where-went phrase
-(`words/*/where_went.txt`), or a word that spending rose (`spent_more.txt`,
-`compare_spending.txt`, or "naik" beside "kenapa" or a spending word), with "kenapa"
-(`why.txt`) or a yes/no tail around it. Any other word must say nothing more (a filler,
+(`words/*/where_went.txt`), "where" (`where_at.txt`) with a money word and one that it
+went (`gone.txt`: "where is my money going"), or a word that spending rose
+(`spent_more.txt`, `compare_spending.txt`; "naik" beside "kenapa" or a spending word;
+"gede banget" from `spent_high.txt` beside a spending or money word; "cepet" from
+`fast.txt` beside money running out), with "kenapa" (`why.txt`), "di mana" or a yes/no
+tail around it. "Padahal baru tanggal 12" (`day_said.txt`) may name today's day; another
+day goes to the AI. Any other word must say nothing more (a filler,
 "uang", "pengeluaran", "bulan ini"); a name, a category, another period or a changer goes to
 the AI. "Bulan lalu" may stand only as the base of a word that compares spending ("lebih boros
-dari bulan lalu", "spending more than last month"), the base the answer uses anyway.
+dari bulan lalu", "spending more than last month"), or of a comparing word in a question
+that says spending rose or asks why ("am i overspending compared to last month"), the base
+the answer uses anyway.
 D125's "where did my money go" (`words/en/where_went_d125.txt`) is read here too, with
 recipes on; with them off, or for another period, D125 answers it by category. `recipes/where_went.py: find_where_went` then compares this month up to today with
 the same days last month, and `_shown` picks, per currency, the categories that rose most,

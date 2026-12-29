@@ -1,0 +1,17 @@
+# Kata bahwa jumlahnya tinggi: "pengeluaranku gede banget". Sendirian ini samar (gede apa?),
+# jadi recipes/reading_where.py membacanya hanya di samping kata pengeluaran atau uang. Bagi
+# pembaca lain ini pengubah, jadi AI yang menjawab.
+gede banget
+gede bgt
+besar banget
+besar bgt
+banyak banget
+banyak bgt
+banyak bngt
+tinggi banget
+tinggi bgt
+sebanyak ini
+segede ini
+sebesar ini
+bocor
+bocor banget

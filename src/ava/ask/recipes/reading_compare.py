@@ -5,9 +5,12 @@ periods are each one period word or month (with its year), of the same unit (two
 two weeks), apart, with a comparing word or "sama"/"and" between them; or the period
 compared with comes first, right after the comparing word ("dibanding bulan lalu, kopi
 bulan ini"); or only it is said ("kopi naik dari bulan lalu"), and the other is this one
-(this month for last month). A comparing word ("vs", "dibanding", "than", "naik") is a
-changer to every other reader; here it is read only in that place, after
-recipes/compare_pieces.py has read the tails and links around it. A running month is
+(this month for last month); or only this one is said beside a word that it rose, with
+nothing named to compare with ("kopi bulan ini naik ga", "did coffee go up this month"), and
+the other is the one before. Fillers alone between the periods join them in a question that
+compares ("banyakan minggu ini apa minggu lalu"). A comparing word ("vs", "dibanding",
+"than", "naik") is a changer to every other reader; here it is read only in that place,
+after recipes/compare_pieces.py has read the tails and links around it. A running month is
 compared with the same days of the other: this month to the 15th against 1 to 15
 November, and the answer says so ("hari yang sama"). Weeks, days and years are compared
 whole.
@@ -26,7 +29,7 @@ from ava.ask.plain_periods import Period
 from ava.ask.plain_reader import period_of_tokens
 from ava.ask.plain_tokens import Role, Token, pieces_of
 from ava.ask.recipes.checks import passes_checks
-from ava.ask.recipes.compare_pieces import comparison_pieces, is_mark
+from ava.ask.recipes.compare_pieces import comparison_pieces, is_mark, is_only_rising
 from ava.ask.recipes.reading import (
     PERIOD_ROLES,
     Reading,
@@ -51,6 +54,11 @@ OTHER_ASKING: Final[frozenset[Role]] = frozenset({"asks_last", "asks_when", "ask
 IMPLIED_FIRST: Final[dict[str, str]] = {
     "last_month": "this_month", "last_week": "this_week",
     "last_year": "this_year", "yesterday": "today",
+}  # fmt: skip
+# This period said alone beside a rise, and the one before it: "naik bulan ini".
+IMPLIED_BEFORE: Final[dict[str, str]] = {
+    "this_month": "last_month", "this_week": "last_week",
+    "this_year": "last_year", "today": "yesterday",
 }  # fmt: skip
 
 type Split = tuple[list[Token], list[Token], list[Token]]
@@ -93,27 +101,44 @@ def _kept(pieces: Sequence[Token], other: Sequence[int], between: range) -> list
     ]  # fmt: skip
 
 
-def _split_one(pieces: Sequence[Token], block: Sequence[int]) -> Split | None:
-    """A lone period after the comparing word: the other is the one it implies."""
-    implied = IMPLIED_FIRST.get(str(pieces[block[0]].value))
-    if len(block) != 1 or implied is None or not _is_after_mark(pieces, block):
+def _split_one(pieces: Sequence[Token], block: Sequence[int], is_rising: bool) -> Split | None:
+    """A lone period after the comparing word that names it the base ("dari", "vs"): the
+    other is the one it implies. A lone this period, in a question that only says it rose:
+    the other is the one before it. "Naik bulan lalu" asks about last month itself."""
+    if len(block) != 1:
+        return None
+    said = pieces[block[0]]
+    before = IMPLIED_BEFORE.get(str(said.value))
+    if is_rising and said.role == "period" and before is not None:
+        return [said], [Token("period", before)], _kept(pieces, (), range(0))
+    implied = IMPLIED_FIRST.get(str(said.value))
+    if is_rising or implied is None or not _is_after_mark(pieces, block):
         return None
     first = Token("period", implied)
     kept = _kept(pieces, block, range(0))
-    return [first], [pieces[block[0]]], [*kept, first]
+    return [first], [said], [*kept, first]
 
 
-def _split(pieces: Sequence[Token]) -> Split | None:
+def _is_joined(pieces: Sequence[Token], between: range) -> bool:
+    """A comparing word or joiner between the periods, or only fillers in a question that
+    compares ("minggu ini apa minggu lalu")."""
+    if any(is_mark(pieces[at]) or pieces[at].role == "joiner" for at in between):
+        return True
+    has_mark = any(is_mark(piece) for piece in pieces)
+    return has_mark and len(between) > 0 and all(pieces[at].role == "filler" for at in between)
+
+
+def _split(pieces: Sequence[Token], is_rising: bool) -> Split | None:
     """The first period's tokens, the second's, and the pieces left to read as a total (the
     first period's kept); None unless the periods are compared as the docstring says."""
     blocks = _blocks(pieces)
     if len(blocks) == 1:
-        return _split_one(pieces, blocks[0])
+        return _split_one(pieces, blocks[0], is_rising)
     if len(blocks) != 2:
         return None
     first, second = blocks
     between = range(first[-1] + 1, second[0])
-    if any(is_mark(pieces[at]) or pieces[at].role == "joiner" for at in between):
+    if _is_joined(pieces, between):
         kept = _kept(pieces, second, between)
         return [pieces[at] for at in first], [pieces[at] for at in second], kept
     if _is_after_mark(pieces, first):
@@ -161,8 +186,9 @@ def total_of(kept: Sequence[Token], asked: RecipeAsked) -> Reading | None:
 
 def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     """The comparison's one reading, or none."""
-    pieces = comparison_pieces(pieces_of(question, recipe_lexicon(asked.own_categories)))
-    split = _split(pieces)
+    read = pieces_of(question, recipe_lexicon(asked.own_categories))
+    pieces = comparison_pieces(read)
+    split = _split(pieces, is_only_rising(read))
     if split is None:
         return ()
     first_tokens, second_tokens, kept = split

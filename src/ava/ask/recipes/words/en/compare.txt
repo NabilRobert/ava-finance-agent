@@ -8,8 +8,4 @@ compare
 versus
 vs
 than
-more
-less
-up
-down
 difference

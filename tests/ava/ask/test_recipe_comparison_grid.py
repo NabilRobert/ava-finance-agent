@@ -30,12 +30,18 @@ ID_WAYS: Final = (
     "beda {name} {a} sama {b} brp", "selisih {name} antara {a} dan {b}",
     "dibanding {b}, {name} {a} gimana", "lebih banyak mana {name} {a} atau {b}",
     "{name} {a} turun ga dari {b}", "bandingin {name} {a} sama {b} dong",
+    # Which of the two was more, said casually.
+    "{name} lebih banyak {a} atau {b}", "{name} banyakan {a} apa {b}",
+    "gede mana {name} {a} sama {b}", "{name} {a} sama {b} banyakan mana",
+    "{name} lebih mahal {a} ato {b}", "lebih gede mana {name} {a} atau {b}",
 )  # fmt: skip
 EN_WAYS: Final = (
     "{name} {a} vs {b}", "{name} {a} compared to {b}", "how much {name} {a} compared with {b}",
     "did i spend more on {name} {a} than {b}",
     "is {name} {a} up from {b}", "{name} {a} more than {b} or not",
     "difference in {name} between {a} and {b}", "compared to {b}, how much {name} {a}",
+    "was {name} more {a} or {b}", "is {name} higher {a} than {b}",
+    "did {name} go up {a} compared to {b}", "has {name} gone down {a} compared to {b}",
 )  # fmt: skip
 # No subject but a word that means spending: all spending is compared.
 ID_SPENDING_WAYS: Final = (
@@ -59,7 +65,20 @@ ID_PAIRS: Final[dict[tuple[str, str], tuple[PeriodWord, PeriodWord]]] = {
     ("minggu ini", "minggu lalu"): ("this_week", "last_week"),
     ("hari ini", "kemarin"): ("today", "yesterday"),
     ("bulan lalu", "bulan ini"): ("last_month", "this_month"),
+    # Chat short forms of "bulan lalu" and "minggu lalu".
+    ("bln ini", "bln kemaren"): ("this_month", "last_month"),
+    ("bulan ini", "bulan kmrn"): ("this_month", "last_month"),
+    ("mgg ini", "minggu kmrn"): ("this_week", "last_week"),
 }
+# This period alone, beside a word that it rose: the other is the one before it.
+ID_RISE_WAYS: Final = (
+    "{name} {a} naik ga", "{name} {a} naik ga sih", "{name} {a} turun ga", "apa {name} {a} naik",
+    "{name} {a} lebih banyak ga", "{name} naik ga {a}", "{name} {a} banyakan ga",
+)  # fmt: skip
+EN_RISE_WAYS: Final = (
+    "did {name} go up {a}", "is {name} higher {a}", "has {name} gone up {a}",
+    "did {name} go down {a}",
+)  # fmt: skip
 EN_PAIRS: Final[dict[tuple[str, str], tuple[PeriodWord, PeriodWord]]] = {
     ("this month", "last month"): ("this_month", "last_month"),
     ("this week", "last week"): ("this_week", "last_week"),
@@ -76,9 +95,14 @@ TURNED: Final = (
     "{name} antara {a} dan {b}", "{name} between {a} and {b}",
     "aku boros ga {a}", "{name} {a} ga naik dibanding {b}",
     "mana yang lebih boros, {name} atau gojek {a}",
-    "{name} {a} vs {b} yang ga pake susu", "pemasukan {a} lebih boros dari {b}", "{name} {b} naik",
+    "{name} {a} vs {b} yang ga pake susu", "pemasukan {a} lebih boros dari {b}",
     "which is more, {name} {a} or {b}", "{name} lebih dari 50rb {a} vs {b}",
     "gaji {a} lebih boros dari {b}", "gimana {name} {a} vs {b} kalo tanpa susu",
+    # A rise with nothing named to compare with, out of its place.
+    "{name} bulan lalu naik", "{name} minggu lalu naik ga", "did {name} go up last month",
+    "{name} {a} naik dibanding", "{name} sama teh {a} naik ga", "{name} {a} naik berapa persen",
+    "{name} {a} naik dari 50rb", "{name} {a} lebih banyak dari teh", "{name} {a} apa {b}",
+    "gede mana {name} {a}", "{name} {a} banyakan mana",
 )  # fmt: skip
 
 
@@ -101,7 +125,18 @@ def _periods(first: PeriodWord, second: PeriodWord, today: date) -> tuple[Period
     return _same_days(*both, today, is_month=first.endswith("month"))
 
 
-def _cases(today: date) -> Iterator[tuple[str, tuple[str, ...], Period, Period]]:
+type Case = tuple[str, tuple[str, ...], Period, Period]
+
+
+def _rise_cases(today: date) -> Iterator[Case]:
+    for ways, pairs in ((ID_RISE_WAYS, ID_PAIRS), (EN_RISE_WAYS, EN_PAIRS)):
+        for way, name, ((a, _), (first, second)) in product(ways, NAMES, pairs.items()):
+            if first.startswith(("this", "today")):  # only these imply the one before
+                yield way.format(name=name, a=a), (name,), *_periods(first, second, today)
+
+
+def _cases(today: date) -> Iterator[Case]:
+    yield from _rise_cases(today)
     for ways, pairs in ((ID_WAYS, ID_PAIRS), (EN_WAYS, EN_PAIRS)):
         for way, name, ((a, b), (first, second)) in product(ways, NAMES, pairs.items()):
             yield way.format(name=name, a=a, b=b), (name,), *_periods(first, second, today)

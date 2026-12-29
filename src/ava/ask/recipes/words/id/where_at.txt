@@ -1,0 +1,6 @@
+# "Di mana": hanya recipes/reading_where.py yang membacanya, di samping kata bahwa
+# pengeluaran naik ("borosnya di mana"). Di tempat lain ini pengubah, jadi AI yang menjawab.
+di mana
+dimana
+dmn
+di mn

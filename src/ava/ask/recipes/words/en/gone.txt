@@ -1,0 +1,14 @@
+# Words that money went: "where is my money going", "running out fast". Only
+# recipes/reading_where.py reads them, beside a money word and "where" or "fast"; anywhere
+# else they change the meaning, so the AI answers.
+go
+goes
+going
+gone
+went
+running out
+run out
+runs out
+ran out
+disappearing
+disappeared

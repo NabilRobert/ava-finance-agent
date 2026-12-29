@@ -17,6 +17,7 @@ from ava.ask.recipes.reading_words import (
     COMPARE_BETWEEN,
     COMPARE_FROM,
     COMPARE_LINK,
+    COMPARE_RISE,
     COMPARE_SPENDING,
     COMPARE_TAIL,
     COMPARING,
@@ -33,7 +34,19 @@ def _is(piece: Token, value: str) -> bool:
 
 
 def is_mark(piece: Token) -> bool:
-    return _is(piece, COMPARING) or _is(piece, COMPARE_SPENDING)
+    return _is(piece, COMPARING) or _is(piece, COMPARE_RISE) or _is(piece, COMPARE_SPENDING)
+
+
+def is_only_rising(pieces: Sequence[Token]) -> bool:
+    """Whether the question compares only with words that an amount rose ("kopi bulan ini
+    naik ga"), with no word naming what it is compared with ("dari", "vs", "than")."""
+    linking = {COMPARING, COMPARE_SPENDING, COMPARE_FROM, COMPARE_LINK, COMPARE_BETWEEN}
+    has_rise = False
+    for piece in pieces:
+        if piece.role == "changer" and (piece.value in linking or piece.value == "share_of"):
+            return False
+        has_rise = has_rise or _is(piece, COMPARE_RISE)
+    return has_rise
 
 
 def _without_tails(pieces: Sequence[Token]) -> list[Token]:

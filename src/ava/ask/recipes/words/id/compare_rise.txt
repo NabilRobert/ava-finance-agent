@@ -1,0 +1,19 @@
+# Kata bahwa jumlahnya naik atau turun: "kopi bulan ini naik ga". Membandingkan, seperti
+# words/id/compare.txt, tapi dengan satu periode saja periode sebelumnya yang dimaksud
+# ("bulan ini naik" = dibanding bulan lalu; recipes/reading_compare.py). Bagi pembaca lain
+# ini pengubah, jadi AI yang menjawab.
+naik
+turun
+lebih banyak
+lebih sedikit
+lebih dikit
+lebih gede
+lebih besar
+lebih tinggi
+lebih kecil
+lebih mahal
+lebih murah
+banyakan
+dikitan
+gedean
+mahalan

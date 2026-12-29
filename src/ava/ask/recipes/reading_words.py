@@ -22,6 +22,8 @@ NOTE_MARK: Final = "#"
 NAME_SEPARATOR: Final = ","
 COMPARING: Final = "compare"  # the value of a changer that compares two periods
 # Changers that recipes/compare_pieces.py reads in a comparison, each in one place only.
+# "naik", "go up": compares, and with one period alone means the one before (reading_compare).
+COMPARE_RISE: Final = "compare_rise"
 COMPARE_TAIL: Final = "compare_tail"  # "ga", "or not": at the end or after a comparing word
 COMPARE_LINK: Final = "compare_link"  # "lebih dari": compares right before a period
 COMPARE_FROM: Final = "compare_from"  # "from": joins a comparing word before it, nothing alone
@@ -31,6 +33,11 @@ COMPARE_SPENDING: Final = "compare_spending"  # "lebih boros": compares, and mea
 WHY: Final = "why"
 WHERE_WENT: Final = "where_went"
 SPENT_MORE: Final = "spent_more"
+SPENT_HIGH: Final = "spent_high"  # "gede banget": rose only beside a spending or money word
+WHERE_AT: Final = "where_at"  # "di mana", "where": beside a rise, or money going
+FAST: Final = "fast"  # "cepet": beside money running out
+GONE: Final = "gone"  # "going", "running out": money leaving
+DAY_SAID: Final = "day_said"  # "padahal baru tanggal": today's day number follows
 ROLE_FILES: Final[dict[str, Token]] = {
     "asks_last": Token("asks_last"),
     "asks_when": Token("asks_when"),
@@ -40,6 +47,7 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "changer": Token("changer"),
     # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
     "compare": Token("changer", COMPARING),
+    "compare_rise": Token("changer", COMPARE_RISE),
     "compare_tail": Token("changer", COMPARE_TAIL),
     "compare_link": Token("changer", COMPARE_LINK),
     "compare_from": Token("changer", COMPARE_FROM),
@@ -48,6 +56,11 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "why": Token("changer", WHY),
     "where_went": Token("changer", WHERE_WENT),
     "spent_more": Token("changer", SPENT_MORE),
+    "spent_high": Token("changer", SPENT_HIGH),
+    "where_at": Token("changer", WHERE_AT),
+    "fast": Token("changer", FAST),
+    "gone": Token("changer", GONE),
+    "day_said": Token("changer", DAY_SAID),
     # Changers too, but recipes/reading_ratio.py reads them: a share, its "dari", an average
     # and its unit.
     "share": Token("changer", "share"),

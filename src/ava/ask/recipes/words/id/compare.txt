@@ -11,10 +11,6 @@ daripada
 drpd
 vs
 versus
-naik
-turun
-lebih banyak
-lebih sedikit
 lebih banyak dari
 lebih sedikit dari
 lebih banyak daripada
@@ -24,3 +20,11 @@ selisihnya
 beda
 bedanya
 perbedaan
+gede mana
+gedean mana
+banyak mana
+banyakan mana
+besar mana
+mahal mana
+lebih gede mana
+lebih banyak mana

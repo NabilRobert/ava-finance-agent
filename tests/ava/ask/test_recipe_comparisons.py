@@ -105,3 +105,41 @@ async def test_a_plain_total_of_two_subjects_is_still_answered(databases: Databa
 
     assert answered.model_calls == []
     assert "Rp62.000" in answered.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "kopi bulan ini naik ga",
+        "kopi bln ini banyakan apa bln kemaren",
+        "did coffee go up this month",
+    ],
+)
+async def test_a_casual_comparison_of_one_name_is_answered_by_code(
+    databases: Databases, question: str
+) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, question)
+
+    assert answered.model_calls == []
+    assert "Rp43.000" in answered.text
+    assert answered.final["is_grounded"] is True
+
+
+async def test_a_name_with_an_ending_is_read_as_the_name_noted(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "kopinya bulan ini vs bulan lalu")
+
+    assert answered.model_calls == []
+    assert ": Rp43.000 lebih banyak." in answered.text
+    assert "kopinya" in answered.text  # the answer says how it read the word
+
+
+async def test_an_ending_on_a_word_never_noted_goes_to_the_ai(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "tehnya bulan ini vs bulan lalu")
+
+    assert answered.model_calls != []
