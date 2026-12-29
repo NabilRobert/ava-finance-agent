@@ -10,7 +10,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
@@ -51,6 +51,8 @@ class EntryQuery:
     date_from: date | None = None
     date_to: date | None = None
     name_contains: str | None = None
+    # Any of these in the name ("grab", "gojek"): a recipe's names (ask/recipes, D155).
+    names: tuple[str, ...] = ()
     # One category's entries, built-in or the owner's own (D60), named in any case: "makan".
     category: str | None = None
     direction: EntryDirection | None = None
@@ -62,7 +64,8 @@ class EntryQuery:
     def is_narrowed(self) -> bool:
         """Whether a name, category or direction narrows it, as _filters reads them (an
         empty name or category narrows nothing): then no left-over is worked out."""
-        return bool(self.name_contains) or bool(self.category) or self.direction is not None
+        has_name = bool(self.name_contains) or any(self.names)
+        return has_name or bool(self.category) or self.direction is not None
 
 
 @dataclass(frozen=True)
@@ -125,11 +128,19 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
         conditions.append(
             ledger_entries.c.transaction_name.icontains(query.name_contains, autoescape=True)
         )
+    if any(query.names):
+        conditions.append(_any_name(query.names))
     if query.category:
         conditions.append(func.lower(FILED_UNDER) == query.category.strip().lower())
     if query.direction is not None:
         conditions.append(ledger_entries.c.direction == query.direction)
     return conditions
+
+
+def _any_name(names: Iterable[str]) -> ColumnElement[bool]:
+    """A name holding any of the words, in any case; "%" or "_" in one is that character."""
+    name = ledger_entries.c.transaction_name
+    return or_(*(name.icontains(word, autoescape=True) for word in names if word))
 
 
 def _order_of(query: EntryQuery) -> list[ColumnElement[object]]:
