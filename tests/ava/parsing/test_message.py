@@ -114,6 +114,30 @@ def test_a_measure_alone_is_no_amount() -> None:
 @pytest.mark.parametrize(
     "text",
     [
+        "how much did i spend on groceries over the past 2 months",
+        "what did parking cost me in the last 6 months",
+        "how much went on snacks in the past 10 days",
+        "coffee in the last 3 weeks",
+        "rent for 1 year",
+    ],
+)
+def test_a_span_of_english_days_or_months_is_no_amount(text: str) -> None:
+    """Bug 211: "the past 2 months" offered Rp2 or Rp2.000 as spending."""
+    assert parse_message(text) is None
+
+
+@pytest.mark.parametrize(
+    "text", ["netflix 1 month 54rb", "gym 3 months 500k", "grab 2 days ago 50rb"]
+)
+def test_an_english_span_beside_an_amount_leaves_the_amount(text: str) -> None:
+    parsed = written(text)
+
+    assert parsed.amount_rupiah in {54_000, 500_000, 50_000}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "2 x 25rb",
         "2 x kopi 25rb",
         "2x25rb",
