@@ -20,8 +20,8 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
   page and the chats to word; a test checks that v11 says the same in every language.
 - **What is kept.** The username (D144), the payment and its sealed proof (D133), and the
   bell's notices (D142), each with how long. Also a contact number from people who sign up
-  for a paid plan, so the operator can reach them when something goes wrong (D153). Asking
-  for it isn't built yet.
+  for a paid plan, so the operator can reach them when something goes wrong (D153): see
+  [the contact number](contact-number.md).
 - **What Yosan learns from words.** From an entry's name and from a question, it may keep a
   word and its meaning, for that person until they delete the account. Three people who
   agree on a word give it to everyone, without a name (D81, `MIN_PEOPLE` in
