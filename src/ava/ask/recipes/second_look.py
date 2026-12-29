@@ -116,10 +116,12 @@ def _one_sense(candidates: frozenset[str], reader: ReaderWords, own: frozenset[s
 
 
 def _own_without_ending(word: str, own: frozenset[str]) -> str | None:
-    """One of the person's own words with an ending on it: "kopinya" when they noted "kopi"."""
+    """One of the person's own words with an ending on it: "kopinya" when they noted "kopi".
+    A stem as short as a slip is never read: "buku" is a book, not "bu" of "Warung Bu Siti"
+    with "-ku" (bug 220)."""
     for ending in LATIN_SUFFIXES:
         stem = word.removesuffix(ending)
-        if stem != word and stem in own:
+        if stem != word and len(stem) >= SHORTEST_CORRECTED and stem in own:
             return stem
     return None
 
@@ -128,11 +130,11 @@ def _read_as(word: str, reader: ReaderWords, own: frozenset[str]) -> str | None:
     """The one word an unknown word is read as; None when code isn't sure."""
     if not word.isalpha() or len(word) < SHORTEST_CORRECTED:
         return None
+    if words_one_slip_from(word, reader.meaning):
+        return None  # near a word that changes the meaning, even with an ending on it
     stem = _own_without_ending(word, own)
     if stem is not None:
         return stem
-    if words_one_slip_from(word, reader.meaning):
-        return None
     candidates = words_one_slip_from(word, reader.known | own)
     if len(candidates) == 1:
         return next(iter(candidates))
