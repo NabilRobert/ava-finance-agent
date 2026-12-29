@@ -59,3 +59,18 @@ async def test_a_long_question_keeps_its_own_language_over_the_person_s(
 ) -> None:
     question = "How much did I spend on coffee last month?"
     assert await _language_for(databases, "id", question) == "en"
+
+
+@pytest.mark.parametrize(
+    ("saved", "question", "language"),
+    [
+        ("en", "brp kpoi bulan ini", "id"),
+        ("en", "dolar ku brp", "id"),
+        ("id", "top 3 epxenses this month", "en"),
+        ("id", "how mcuh did i spedn", "en"),
+    ],
+)
+async def test_a_question_with_slips_in_its_words_keeps_its_own_language(
+    databases: Databases, saved: str, question: str, language: str
+) -> None:
+    assert await _language_for(databases, saved, question) == language

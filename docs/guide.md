@@ -438,6 +438,7 @@ them, it reports what it finds.
 | Offered languages | The languages a person may choose and is answered in: Indonesian and English, and Japanese while `AVA_JAPANESE_ON` is set (D154). Japanese is switched off, not deleted: its texts, words and tests stay. A saved Japanese is kept but read as English. Only Ava reads the setting; Telegram, WhatsApp and the web ask `GET /v1/languages` when they start, and the web's pickers get it through `/api/me` | `src/ava/offered_languages.py`, `src/ava/api/languages.py`, `src/bot/language.py: ask_ava_for_languages`, `web/src/i18n/index.ts: offeredLangs` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
 | Language detector | lingua, which scores how likely a text is in each of the languages it was built with; Yosan sums the three answer languages' scores | `src/ava/languages.py: _detector` |
+| Known words | Everyday question words of English and Indonesian ("how", "this", "brp", "bulan"), asked before lingua: two of one language's words, and more than of the other's, tell a question's language, so a slip like "kpoi" can't tip it to Tagalog or get it refused (bug 214). A word used by a refused language too ("i" is Italian) stays out | `src/ava/language_words/`, `src/ava/languages.py: known_word_language` |
 
 ## Where to change things
 
@@ -662,7 +663,8 @@ them, it reports what it finds.
   a space.
 - **Change which languages Yosan answers in, or how strict the check is:**
   `ANSWER_LANGUAGES`, `OTHER_LANGUAGES`, `MIN_LETTERS_TO_JUDGE` and
-  `SUPPORTED_FLOOR` in `src/ava/languages.py`; add any message a real person
+  `SUPPORTED_FLOOR` in `src/ava/languages.py`, and the everyday words that tell a
+  question's language first in `src/ava/language_words/<code>.txt`; add any message a real person
   sends that gets refused to `SUPPORTED` in `tests/ava/test_languages.py` first. The
   fixed line is `ask.otherLanguage` in `web/src/i18n/*/pages.ts` and
   `other_language` in `src/bot/lines_*.py`.
