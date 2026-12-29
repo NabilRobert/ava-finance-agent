@@ -11,6 +11,7 @@ from typing import Final
 
 from ava.ask.plain_replies import period_text
 from ava.ask.recipes.blocks import Entries, Only, Top
+from ava.ask.recipes.lines import ENTRY_WORDS, how_many
 from ava.ask.recipes.run import Counted
 from ava.metadata.vocabulary import EntryDirection
 
@@ -26,10 +27,10 @@ class CountedLines:
     names: str  # {names}
     names_joined: str
     category: str  # {category}
-    total_ending: str  # {count}
-    biggest_ending: str  # {top}, {count}
+    total_ending: str  # {entries}: how_many's "1 entry", "3 entries"
+    biggest_ending: str  # {top}, {entries}
     newest_ending: str
-    biggest_one_ending: str  # {count}
+    biggest_one_ending: str  # {entries}
     newest_one_ending: str
 
 
@@ -44,11 +45,11 @@ LINES: Final[dict[str, CountedLines]] = {
         names="nama berisi {names}",
         names_joined=" atau ",
         category="kategori {category}",
-        total_ending=": {count} catatan.",
-        biggest_ending=", {top} terbesar dari {count} catatan.",
-        newest_ending=", {top} terbaru dari {count} catatan.",
-        biggest_one_ending=", yang terbesar dari {count} catatan.",
-        newest_one_ending=", yang terbaru dari {count} catatan.",
+        total_ending=": {entries}.",
+        biggest_ending=", {top} terbesar dari {entries}.",
+        newest_ending=", {top} terbaru dari {entries}.",
+        biggest_one_ending=", yang terbesar dari {entries}.",
+        newest_one_ending=", yang terbaru dari {entries}.",
     ),
     "en": CountedLines(
         counted="Counted from {basis}",
@@ -60,11 +61,11 @@ LINES: Final[dict[str, CountedLines]] = {
         names="names with {names}",
         names_joined=" or ",
         category="category {category}",
-        total_ending=": {count} entries.",
-        biggest_ending=", the {top} biggest of {count} entries.",
-        newest_ending=", the {top} newest of {count} entries.",
-        biggest_one_ending=", the biggest of {count} entries.",
-        newest_one_ending=", the newest of {count} entries.",
+        total_ending=": {entries}.",
+        biggest_ending=", the {top} biggest of {entries}.",
+        newest_ending=", the {top} newest of {entries}.",
+        biggest_one_ending=", the biggest of {entries}.",
+        newest_one_ending=", the newest of {entries}.",
     ),
 }
 
@@ -93,15 +94,16 @@ def _basis(counted: Counted, language: str) -> str:
     return ", ".join(parts)
 
 
-def _ending(counted: Counted, lines: CountedLines) -> str:
-    last, count = counted.recipe[-1], counted.found.entry_count
+def _ending(counted: Counted, lines: CountedLines, language: str) -> str:
+    last = counted.recipe[-1]
+    entries = how_many(counted.found.entry_count, ENTRY_WORDS[language])
     if not isinstance(last, Top):
-        return lines.total_ending.format(count=count)
+        return lines.total_ending.format(entries=entries)
     if last.count == 1:
         one = lines.newest_one_ending if last.order == "newest" else lines.biggest_one_ending
-        return one.format(count=count)
+        return one.format(entries=entries)
     many = lines.newest_ending if last.order == "newest" else lines.biggest_ending
-    return many.format(top=last.count, count=count)
+    return many.format(top=last.count, entries=entries)
 
 
 def counted_line(counted: Counted, language: str) -> str:
@@ -110,4 +112,4 @@ def counted_line(counted: Counted, language: str) -> str:
     basis = _basis(counted, language)
     if counted.found.entry_count == 0:
         return lines.nothing.format(basis=basis)
-    return lines.counted.format(basis=basis) + _ending(counted, lines)
+    return lines.counted.format(basis=basis) + _ending(counted, lines, language)

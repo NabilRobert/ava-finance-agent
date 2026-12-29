@@ -219,3 +219,15 @@ async def test_a_name_only_ever_noted_as_a_whole_word_is_answered_by_code(
 
     assert answered.model_calls == []
     assert 'pengeluaran untuk "tol": Rp20.000, dari 1 catatan.' in answered.text
+
+
+async def test_one_entry_is_said_as_one_in_english(databases: Databases) -> None:
+    user_id, today = await _person(databases)
+    await _note(databases, user_id, (today, "Spotify", 55_000, "Hiburan"))
+
+    total = await _ask(databases, user_id, "how much on spotify this month")
+    times = await _ask(databases, user_id, "how many times did I pay for spotify this month")
+
+    assert 'spending on "spotify": Rp55.000, from 1 entry.' in total.text
+    assert "Counted from" in total.text and ": 1 entry." in total.text
+    assert 'spending on "spotify": 1 time, Rp55.000 in all.' in times.text

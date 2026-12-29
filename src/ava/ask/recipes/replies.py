@@ -15,7 +15,7 @@ from ava.ask.plain_lines import LINES as PLAIN_LINES
 from ava.ask.plain_periods import Period
 from ava.ask.plain_replies import amounts_text, period_text
 from ava.ask.recipes.counted import counted_line
-from ava.ask.recipes.lines import LINES, RecipeLines
+from ava.ask.recipes.lines import ENTRY_WORDS, LINES, TIME_WORDS, RecipeLines, how_many
 from ava.ask.recipes.reading import Reading
 from ava.ask.recipes.run import Counted
 from ava.entries.search import EntrySearch
@@ -54,7 +54,14 @@ def _figures(chosen: Chosen, language: str, when: str, subject: str) -> str:
     """The total or the count, then its biggest entries; a heading over the entries asked."""
     lines, found, reading = LINES[language], chosen.counted.found, chosen.reading
     amounts = amounts_text(found.totals.get(reading.side, {}), PLAIN_LINES[language])
-    shown = {"when": when, "subject": subject, "amounts": amounts, "count": found.entry_count}
+    count = found.entry_count
+    shown = {
+        "when": when,
+        "subject": subject,
+        "amounts": amounts,
+        "entries": how_many(count, ENTRY_WORDS[language]),
+        "times": how_many(count, TIME_WORDS[language]),
+    }
     match reading.asking:
         case "total" | "count":
             line = lines.total if reading.asking == "total" else lines.count
@@ -76,7 +83,8 @@ def _nothing(chosen: Chosen, language: str, when: str, subject: str) -> str:
     if earlier is None or not isinstance(day, date):
         return text
     shown = period_text(Period(day, day), language)
-    return f"{text} {lines.earlier.format(count=earlier.entry_count, day=shown)}"
+    entries = how_many(earlier.entry_count, ENTRY_WORDS[language])
+    return f"{text} {lines.earlier.format(entries=entries, day=shown)}"
 
 
 def write_recipe_answer(chosen: Chosen, language: str) -> str:
