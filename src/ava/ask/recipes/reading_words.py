@@ -30,6 +30,14 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "changer": Token("changer"),
     # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
     "compare": Token("changer", COMPARING),
+    # Changers too, but recipes/reading_ratio.py reads them: a share, its "dari", an average
+    # and its unit.
+    "share": Token("changer", "share"),
+    "share_of": Token("changer", "share_of"),
+    "average": Token("changer", "average"),
+    "per_day": Token("changer", "per_day"),
+    "per_week": Token("changer", "per_week"),
+    "per_month": Token("changer", "per_month"),
     "elsewhere": Token("elsewhere"),
     "spending": Token("measure", "spending"),
     "income": Token("measure", "income"),

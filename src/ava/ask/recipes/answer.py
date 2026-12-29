@@ -28,8 +28,10 @@ from ava.ask.recipes.blocks import RecipeRefused
 from ava.ask.recipes.checks import checked
 from ava.ask.recipes.compared import differences
 from ava.ask.recipes.follow_ups import follow_up_readings
+from ava.ask.recipes.ratios import averages, shares
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
+from ava.ask.recipes.reading_ratio import read_ratio
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
@@ -59,7 +61,8 @@ def _readings(
     alone may be a follow-up: the last question's readings, rebuilt as code read them then
     (with the turns before it), with one part changed. "semua" is the last one over every
     date."""
-    own = checked(read_recipes(question, asked)) or read_comparison(question, asked)
+    own = checked(read_recipes(question, asked))
+    own = own or read_comparison(question, asked) or read_ratio(question, asked)
     if own or not earlier:
         return own
     before = earlier[:-1]
@@ -81,23 +84,33 @@ async def _chosen_for(connection: AsyncConnection, owner: Owner, reading: Readin
         counted = await run_recipe(connection, owner, reading.recipe())
         if await _leaves_out_longer_words(connection, owner, reading, counted):
             return None
-        compared = await _other_period(connection, owner, reading)
+        second = await _second_total(connection, owner, reading)
     except RecipeRefused:
         return None  # too many names once grouped, say: not a recipe code may run
-    if reading.asking == "compare":
-        return None if compared is None else Chosen(reading, counted, None, compared)
+    if reading.second_total() is not None:
+        return _with_second(reading, counted, second)
     earlier = ever.found if counted.found.entry_count == 0 else None
     return Chosen(reading, counted, earlier)
 
 
-async def _other_period(
+def _with_second(reading: Reading, counted: Counted, second: Counted | None) -> Chosen | None:
+    """A comparison or a share with its second total; None (the AI answers) when that total
+    wasn't found, or a share can't be divided."""
+    if second is None:
+        return None
+    if reading.asking == "share" and shares(reading, counted.found, second.found) is None:
+        return None
+    return Chosen(reading, counted, None, second)
+
+
+async def _second_total(
     connection: AsyncConnection, owner: Owner, reading: Reading
 ) -> Counted | None:
-    """A comparison's other period, found as the first; None for any other reading, or when
-    a name there also starts a longer word left out."""
-    if reading.compared_with is None:
+    """A comparison's other period or a share's whole, found as the first; None for any
+    other reading, or when a name there also starts a longer word left out."""
+    other = reading.second_total()
+    if other is None:
         return None
-    other = reading.compared()
     counted = await run_recipe(connection, owner, other.recipe())
     if await _leaves_out_longer_words(connection, owner, other, counted):
         return None
@@ -146,9 +159,9 @@ async def choose(
 def _agree(one: Chosen, other: Chosen) -> bool:
     if not _same_entries(one.counted, other.counted):
         return False
-    if one.compared is None or other.compared is None:
-        return one.compared is other.compared
-    return _same_entries(one.compared, other.compared)
+    if one.second is None or other.second is None:
+        return one.second is other.second
+    return _same_entries(one.second, other.second)
 
 
 def _note(deps: AskDeps, found: EntrySearch) -> None:
@@ -174,18 +187,22 @@ async def answer_by_recipe(
     if chosen is None:
         return None
     _note(deps, chosen.counted.found)
-    if chosen.compared is not None:
-        _note_comparison(deps, chosen)
+    if chosen.second is not None:
+        _note_second(deps, chosen)
+    if chosen.reading.asking == "average":
+        deps.totals_seen.update(averages(chosen.reading, chosen.counted.found).values())
     written = write_recipe_answer(chosen, deps.language)
     return fill_table(written, chosen.counted.found.rows, deps.today)
 
 
-def _note_comparison(deps: AskDeps, chosen: Chosen) -> None:
-    """The other period's totals, and the differences the answer states: code's own
-    arithmetic on two totals it found, noted as figures, as D122's left-over is."""
-    assert chosen.compared is not None  # the caller checks
-    first, other = chosen.counted.found, chosen.compared.found
+def _note_second(deps: AskDeps, chosen: Chosen) -> None:
+    """The second total's figures, and for a comparison the differences the answer states:
+    code's own arithmetic on two totals it found, noted as figures, as D122's left-over is."""
+    assert chosen.second is not None  # the caller checks
+    first, other = chosen.counted.found, chosen.second.found
     _note(deps, other)
+    if chosen.reading.asking != "compare":
+        return  # a share's whole holds the part's entries: they're covered once
     found = differences(chosen.reading, first, other)
     deps.totals_seen.update(abs(difference) for difference in found.values())
     deps.entries_covered = first.entry_count + other.entry_count

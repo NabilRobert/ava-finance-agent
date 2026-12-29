@@ -21,16 +21,8 @@ can
 could
 would
 will
-per day
-a day
-daily
-per month
-monthly
 each
 every
-average
-avg
-mean
 cheapest
 smallest
 lowest
@@ -51,8 +43,6 @@ past
 next
 budget
 limit
-percent
-share
 
 # A place in a ranking ("the second biggest"): no block picks one.
 second

@@ -1,0 +1,4 @@
+# Per hari, untuk rata-rata (average.txt).
+per hari
+perhari
+sehari

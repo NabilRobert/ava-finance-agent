@@ -32,7 +32,8 @@ from ava.ask.recipes.reading_words import names_for, recipe_lexicon
 from ava.ask.recipes.unnamed_periods import QuestionKind, period_when_none_named
 from ava.metadata.vocabulary import EntryDirection
 
-type Asking = Literal["total", "count", "biggest", "last", "list", "compare"]
+type Per = Literal["day", "week", "month"]
+type Asking = Literal["total", "count", "biggest", "last", "list", "compare", "share", "average"]
 
 MAX_READINGS: Final = 3  # the brief's "best three", kept to the end
 LIST_ROWS: Final = 10  # a list shows the 10 newest, and says how many there are
@@ -66,6 +67,8 @@ class Reading:
     # whether it was cut to the same days as a running one ("1-30 November" for this month).
     compared_with: Period | None = None
     is_same_days: bool = False
+    # For "average" (reading_ratio.py): what it is per; None for any other reading.
+    per: Per | None = None
 
     def recipe(self) -> Recipe:
         steps: list[Step] = [Entries(self.period, self.side)]
@@ -79,7 +82,7 @@ class Reading:
 
     def _last_step(self) -> Step:
         match self.asking:
-            case "total" | "count" | "compare":
+            case "total" | "count" | "compare" | "share" | "average":
                 return Total()
             case "biggest":
                 return Top(self.count)
@@ -88,11 +91,14 @@ class Reading:
             case "list":
                 return Top(self.count, "newest")
 
-    def compared(self) -> "Reading":
-        """The other period's total, for "compare"; the reading itself for any other."""
-        if self.compared_with is None:
-            return self
-        return replace(self, period=self.compared_with, compared_with=None, is_same_days=False)
+    def second_total(self) -> "Reading | None":
+        """The second total some readings need: a comparison's other period, a share's
+        whole (the side's total over the same period); None for any other reading."""
+        if self.asking == "compare" and self.compared_with is not None:
+            return replace(self, period=self.compared_with, compared_with=None, is_same_days=False)
+        if self.asking == "share":
+            return replace(self, asking="total", names=(), category=None)
+        return None
 
     def over_every_date(self) -> "Reading":
         """The same, over every date: for "semua", and to see if anything came earlier."""

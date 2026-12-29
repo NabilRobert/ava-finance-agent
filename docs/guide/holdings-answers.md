@@ -137,9 +137,19 @@ the same unit, apart, with a comparing word (`words/*/compare.txt`: "vs", "diban
 the other (to the 15th of December against 1 to 15 November), and the answer says "hari
 yang sama". It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
 per currency. The difference is code's own arithmetic on the two totals, so
-`recipes/answer.py: _note_comparison` notes it as a figure the tie check accepts, as D122's
+`recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
 bulan lalu"), a changer, two units or overlapping periods: the AI answers.
+
+**Shares and averages** (`recipes/reading_ratio.py`, `recipes/ratios.py`). "Berapa persen
+transport bulan ini" divides one total (a name or a category) by the side's whole total
+over the same period; "rata2 pengeluaran per hari bulan ini" divides a total by the
+period's days, weeks or whole months. Both need a period the person named, and an average
+needs two or more of its unit (months only once wholly passed). The answer says what is
+divided by what ("Rp30.000 ÷ Rp100.000 = 30,0%", "Rp2.279.000 ÷ 30 hari = rata-rata
+Rp75.967 per hari"), each currency apart. A share is in tenths of a percent and never reads
+0% or 100% short of the truth ("<0,1%", ">99,9%"). The average is code's own arithmetic, so
+`recipes/answer.py: answer_by_recipe` notes it as a figure the tie check accepts.
 
 **The last seven days** ("seminggu terakhir", "7 hari terakhir", "in the last week", "the past
 week") aren't read: no period says that yet, so the AI answers. "Minggu lalu" and "last
@@ -173,6 +183,8 @@ read.
 - **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
   with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
   `ava/ask/rolling_periods.py`, which both readers send to the AI.
+- **Teach a share or average word** ("persentase", "rerata", "per pekan"):
+  `words/*/share.txt`, `average.txt`, `per_day.txt`, `per_week.txt`, `per_month.txt`.
 - **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`.
 - **Teach a follow-up opener** ("kalau", "and what about"): `words/*/follow_up_openers.txt`.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).

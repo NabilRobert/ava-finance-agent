@@ -95,8 +95,9 @@ def _same_days(first: Period, second: Period, today: date) -> tuple[Period, Peri
     return first, second, False
 
 
-def _total_of(kept: Sequence[Token], asked: RecipeAsked) -> Reading | None:
-    """The total asked, over the first period: the reader's own rules and checks."""
+def total_of(kept: Sequence[Token], asked: RecipeAsked) -> Reading | None:
+    """The total the kept pieces ask, with the reader's own rules and checks: a comparison's
+    over its first period, a share's part, an average's sum (reading_ratio.py)."""
     names = names_of(kept)
     if names is None:
         return None
@@ -118,7 +119,7 @@ def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     first_tokens, second_tokens, kept = split
     if _unit(first_tokens) is None or _unit(first_tokens) != _unit(second_tokens):
         return ()
-    reading = _total_of(kept, asked)
+    reading = total_of(kept, asked)
     second = period_of_tokens(second_tokens, asked.today)
     if reading is None or reading.period is None or second is None:
         return ()
