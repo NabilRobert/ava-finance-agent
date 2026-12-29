@@ -26,7 +26,8 @@ from ...support.ava_client import add_person, attach_form, ava_client, headers, 
 from ...support.scripted_model import found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
-QUESTION = "What did I pay for internet in March?"
+# "Before" is a changer, so code never answers it (D155): the model's answer is cached.
+QUESTION = "What did I pay for internet before April?"
 
 
 class CountingAnswers:
@@ -77,7 +78,7 @@ async def test_the_same_question_again_is_answered_from_the_cache(databases: Dat
     await _add_entry(databases, user_id)
     services, answers = _counting_services()
     first = await _ask(databases, user_id, services)
-    again = await _ask(databases, user_id, services, "what did i pay for internet in  march")
+    again = await _ask(databases, user_id, services, "what did i pay for internet  before april")
     assert answers.calls == 1
     assert (first["is_cached"], again["is_cached"]) == (False, True)
     assert again["citations"] == first["citations"]
@@ -241,15 +242,15 @@ async def test_a_question_is_asked_again_after_the_home_currency_changes(
     databases: Databases,
 ) -> None:
     """Answers name sums in the home currency: one kept in rupiah must not come back
-    after the person switches their home to yen."""
+    after the person switches their home to yen. "Sebelum" keeps it the model's (D155)."""
     user_id = await add_person(databases.app)
     services, answers = _counting_services()
-    await _ask(databases, user_id, services, "berapa total pengeluaran saya?")
+    await _ask(databases, user_id, services, "berapa total pengeluaran saya sebelum april?")
     async with databases.owner.begin() as connection:
         await connection.execute(
             update(users).where(users.c.user_id == user_id).values(home_currency="JPY")
         )
-    again = await _ask(databases, user_id, services, "berapa total pengeluaran saya?")
+    again = await _ask(databases, user_id, services, "berapa total pengeluaran saya sebelum april?")
     assert (answers.calls, again["is_cached"]) == (2, False)
 
 

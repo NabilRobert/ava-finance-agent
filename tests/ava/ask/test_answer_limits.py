@@ -64,7 +64,10 @@ class _ReportsInputTokens(WrapperModel):
 async def _ask(databases: Databases, services: AskServices) -> list[dict[str, object]]:
     user_id = await add_person(databases.app)
     async with ava_client(databases.app, services) as client:
-        question = {"user_id": str(user_id), "question": "What did I pay for internet in March?"}
+        question = {
+            "user_id": str(user_id),
+            "question": "What did I pay for internet before April?",
+        }
         response = await client.post("/v1/questions", json=question, headers=headers())
     return [json.loads(line) for line in response.text.splitlines()]
 

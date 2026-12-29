@@ -41,7 +41,10 @@ async def _ask(
     databases: Databases, user_id: uuid.UUID, services: AskServices
 ) -> tuple[int, list[dict[str, object]]]:
     async with ava_client(databases.app, services) as client:
-        question = {"user_id": str(user_id), "question": "What did I pay for internet in March?"}
+        question = {
+            "user_id": str(user_id),
+            "question": "What did I pay for internet before April?",
+        }
         response = await client.post("/v1/questions", json=question, headers=headers())
     if response.headers["content-type"].startswith("application/json"):
         return response.status_code, [response.json()]
