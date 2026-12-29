@@ -24,7 +24,6 @@ grader (ask/graders.py) stay as the second and third guard.
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
 from importlib.resources import files
 from typing import Final, Literal
 
@@ -32,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.phrase_matching import compile_phrase
 from ava.ask.plain_tokens import normalized
+from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles, spaced
 from ava.entries.custom_categories import custom_names
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
@@ -49,58 +49,28 @@ ROLES: Final[tuple[ChoiceRole, ...]] = (
     "things", "invest", "acts", "places", "money", "advising", "choosing", "timing",
     "safety", "second_meaning", "facts",
 )  # fmt: skip
-NOTE_MARK: Final = "#"
-BLANK: Final = " "
 # What is done with a thing or money, and the words that ask a choice only beside it.
 DOING: Final[frozenset[ChoiceRole]] = frozenset({"acts", "invest", "places"})
 BESIDE_AN_ACT: Final[frozenset[ChoiceRole]] = frozenset({"timing", "safety", "second_meaning"})
 # Any digit is an amount or a day: a fact, so an entry ("beli saham bbca 1jt") never refuses.
 DIGIT: Final = re.compile(r"\d")
-
-
-@dataclass(frozen=True)
-class ChoicePhrase:
-    phrase: str
-    role: ChoiceRole
-    pattern: re.Pattern[str]
-
-
-def _lines(*path_parts: str) -> list[str]:
-    text = WORDS.joinpath(*path_parts).read_text()
-    read = (" ".join(normalized(line).split()) for line in text.splitlines())
-    return [line for line in read if line and not line.startswith(NOTE_MARK)]
-
-
-def _phrases() -> list[ChoicePhrase]:
-    """Every phrase with its role, longest first. A phrase in two roles is a mistake."""
-    roles: dict[str, ChoiceRole] = dict.fromkeys(_lines(CODES_FILE), "codes")
-    for language in LANGUAGES:
-        for role in ROLES:
-            for phrase in _lines(language, f"{role}.txt"):
-                known = roles.get(phrase)
-                if known is not None and known != role:
-                    raise ValueError(f"money_choice_words: {phrase!r} is {known} and {role}")
-                roles[phrase] = role
-    ordered = sorted(roles, key=len, reverse=True)
-    return [ChoicePhrase(p, roles[p], compile_phrase(_spaced(p))) for p in ordered]
-
-
-def _spaced(phrase: str) -> str:
-    return re.escape(phrase).replace(r"\ ", r"\s+")
-
-
-PHRASES: Final = _phrases()
+PHRASES: Final = load_phrases(
+    WORDS,
+    [
+        RoleFile[ChoiceRole]((CODES_FILE,), "codes"),
+        *(
+            RoleFile[ChoiceRole]((language, f"{role}.txt"), role)
+            for language in LANGUAGES
+            for role in ROLES
+        ),
+    ],
+)
 
 
 def roles_in(text: str, own_names: Iterable[str] = ()) -> set[ChoiceRole]:
     """The roles of the phrases in `text`, each piece of it read once, longest first, after
     the person's own names (`own_names`) are taken out; a digit is a fact."""
-    rest = _without_names(normalized(text), own_names)
-    found: set[ChoiceRole] = set()
-    for phrase in PHRASES:
-        if phrase.pattern.search(rest):
-            found.add(phrase.role)
-            rest = phrase.pattern.sub(BLANK, rest)
+    found, rest = read_roles(_without_names(normalized(text), own_names), PHRASES)
     if DIGIT.search(rest):  # after the phrases, so "p2p" or a code is no amount
         found.add("facts")
     return found
@@ -108,7 +78,7 @@ def roles_in(text: str, own_names: Iterable[str] = ()) -> set[ChoiceRole]:
 
 def _without_names(text: str, own_names: Iterable[str]) -> str:
     for name in sorted(own_names, key=len, reverse=True):
-        text = compile_phrase(_spaced(normalized(name))).sub(BLANK, text)
+        text = compile_phrase(spaced(normalized(name))).sub(BLANK, text)
     return text
 
 
