@@ -119,3 +119,27 @@ async def test_a_category_cites_only_entries_in_its_own_currency(databases: Data
     assert "Suica" not in rupiah_transport
     assert "Transport: ¥2,000, sebelumnya belum ada.\n- Suica |" in answered.text
     assert answered.final["is_grounded"] is True
+
+
+async def test_more_than_last_month_says_where_the_money_went(databases: Databases) -> None:
+    user_id = await _person_spending_more_on_transport(databases)
+
+    answered = await ask(databases, user_id, "am i spending more than last month?")
+
+    assert answered.model_calls == []
+    assert "Rp310.000" in answered.text and "Rp130.000" in answered.text
+    assert "Transport: Rp230.000, up Rp200.000 from Rp30.000." in answered.text
+    assert "- Grab ke kantor |" in answered.text
+
+
+async def test_more_than_last_month_with_nothing_then_shows_the_biggest_categories(
+    databases: Databases,
+) -> None:
+    user_id, this_month, _ = await _months(databases)
+    await note(databases, user_id, (this_month, "Kopi susu", 30_000, "Makan"))
+
+    answered = await ask(databases, user_id, "lebih boros ga dari bulan lalu?")
+
+    assert answered.model_calls == []
+    assert "belum ada pembanding" in answered.text
+    assert "Kategori terbesar:\n\nMakan: Rp30.000." in answered.text

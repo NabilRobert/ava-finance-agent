@@ -11,6 +11,10 @@ Every other word must be one that says nothing more: a filler, "uang", "pengelua
 "bulan ini". A name, a category, another period or any other changer ("kenapa kopi naik",
 "habis ke mana bulan lalu", "tanpa kopi") leaves it to the AI. After an earlier turn, only a
 where-went phrase or "kenapa" is read: "lebih boros ga?" there may ask about the last subject.
+
+"Bulan lalu" is read only as the base of a word that compares spending ("lebih boros dari
+bulan lalu", "spending more than last month"), with "dari"/"dr" right before it: that is the
+base the answer compares with anyway (bug 215). "Boros bulan lalu" still asks about last month.
 """
 
 from collections.abc import Sequence
@@ -34,6 +38,10 @@ SILENT_ROLES: Final[frozenset[Role]] = frozenset({"filler", "break", "money"})
 AFTER_A_TAIL: Final[frozenset[Role]] = frozenset({"filler", "break"})
 # Words that say spending rose, alone.
 ROSE: Final = frozenset({SPENT_MORE, COMPARE_SPENDING})
+# The base a word that compares spending may name, and the word that may lead into it ("dari",
+# "dr": the share reader's, words/id/share_of.txt).
+BASE_PERIOD: Final = "last_month"
+INTO_THE_BASE: Final = "share_of"
 
 
 def _value(piece: Token) -> str | None:
@@ -45,13 +53,34 @@ def _is_spending_word(piece: Token) -> bool:
     return piece.role in ("measure", "maybe_measure") and piece.value == "spending"
 
 
-def _is_said_once(piece: Token) -> bool:
+def _is_base(piece: Token) -> bool:
+    return piece.role == "period" and piece.value == BASE_PERIOD
+
+
+def _is_said_once(piece: Token, has_base: bool) -> bool:
     """A piece the question may hold: what it asks, or a word that says nothing more."""
     if piece.role in SILENT_ROLES or _is_spending_word(piece):
         return True
     if piece.role == "period":
-        return piece.value == "this_month"
+        return piece.value == "this_month" or (has_base and _is_base(piece))
     return _value(piece) in {WHY, WHERE_WENT, COMPARING, COMPARE_TAIL, *ROSE}
+
+
+def _may_name_a_base(pieces: Sequence[Token]) -> bool:
+    """Whether "bulan lalu" may stand as the base: beside a word that compares spending."""
+    return any(_value(piece) == COMPARE_SPENDING for piece in pieces)
+
+
+def _without_leads_into_the_base(pieces: Sequence[Token]) -> list[Token] | None:
+    """The pieces less each "dari"/"dr" that sits right before the base; None if one sits
+    anywhere else ("berapa persen dari" asks a share)."""
+    kept: list[Token] = []
+    for at, piece in enumerate(pieces):
+        if _value(piece) != INTO_THE_BASE:
+            kept.append(piece)
+        elif not (at + 1 < len(pieces) and _is_base(pieces[at + 1])):
+            return None
+    return kept
 
 
 def _has_tail_in_place(pieces: Sequence[Token]) -> bool:
@@ -68,8 +97,11 @@ def _has_tail_in_place(pieces: Sequence[Token]) -> bool:
 
 def is_where_went(question: str, asked: RecipeAsked) -> bool:
     """Whether the question asks where this month's money went, as the docstring says."""
-    pieces = list(pieces_of(question, recipe_lexicon(asked.own_categories)))
-    if not all(_is_said_once(piece) for piece in pieces) or not _has_tail_in_place(pieces):
+    pieces = _without_leads_into_the_base(pieces_of(question, recipe_lexicon(asked.own_categories)))
+    if pieces is None or not _has_tail_in_place(pieces):
+        return False
+    has_base = _may_name_a_base(pieces)
+    if not all(_is_said_once(piece, has_base) for piece in pieces):
         return False
     values = {_value(piece) for piece in pieces}
     has_where, has_why = WHERE_WENT in values, WHY in values

@@ -38,6 +38,16 @@ TURNED: Final = (
     "kenapa kalo aku boros", "aku ga boros", "what did i spend on coffee",
     "naik ga?", "lebih banyak ga", "turun ga",  # risen, but what? no spending word or why
     "what did i spend on coffee this week",
+    # Last month as what is asked, not as the base of a spending comparison (bug 215).
+    "boros bulan lalu", "kenapa boros bulan lalu", "lebih boros dari minggu lalu",
+    "kopi lebih boros dari bulan lalu", "pengeluaran lebih banyak dari bulan lalu ga",
+    "lebih boros berapa persen dari bulan lalu",
+)  # fmt: skip
+# "More than last month?" with no subject: last month is the base the answer uses (bug 215).
+MORE_THAN_LAST_MONTH: Final = (
+    "apa aku lebih boros dari bulan kemarin", "lebih boros ga dibanding bulan lalu",
+    "lebih boros ga dr bulan lalu", "bulan ini lebih boros ga dibanding bulan lalu",
+    "did i spend more than last month", "am i spending more than last month?",
 )  # fmt: skip
 
 
@@ -75,3 +85,9 @@ def test_a_total_that_starts_like_a_where_question_is_still_read_as_a_total() ->
     found = checked(read_recipes("What did I spend on coffee this week?", ASKED))
 
     assert [reading.names for reading in found] == [("coffee",)]
+
+
+def test_more_than_last_month_with_no_subject_is_read_as_where_it_went() -> None:
+    failures = [question for question in MORE_THAN_LAST_MONTH if not is_where_went(question, ASKED)]
+
+    assert failures == [], failures
