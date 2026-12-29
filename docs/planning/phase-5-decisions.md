@@ -5996,3 +5996,32 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   rules for us don't allow (v11: "never writes first").
 - Copying WhatsApp's number over by itself: v11 promises it isn't.
 - Asking everyone, at sign-up to Yosan: only paying needs it.
+
+## D154: Japanese switched off, not deleted (settled 2026-12-29)
+
+**Decided.**
+- **One list says which languages are offered:** Indonesian and English, in
+  `src/ava/offered_languages.py`. Telegram and WhatsApp import it; the web reads it from
+  `/api/me`. Adding "ja" back brings Japanese back everywhere, and a test proves it.
+- **Nothing Japanese is deleted.** Its texts, words, agreement and tests stay, and the types
+  still name three languages. Tests of Japanese switch it on.
+- **Nothing saved changes.** Someone saved as Japanese reads English, on every channel and in a
+  new sheet, and has Japanese again the day it comes back. Telegram's own language code still
+  goes to Ava as it is.
+- **No choice offers it:** the setup on all three channels, the sheet's language, the web's
+  language switch, Account and the notice dialog. Ava's setup and sheet routes refuse it with
+  a 422 that says why, for a page or button from before.
+- **A Japanese message is still read.** An entry ("コーヒー 500円") is saved as before; a
+  question is answered in the person's own language. A Japanese word or greeting on WhatsApp
+  names no language.
+- **The yen stays:** it is a currency, not a language.
+- **From now on** new words and texts are Indonesian and English. Where a test or the build
+  needs the Japanese key, it gets the English text.
+
+**Considered and rejected.**
+- Deleting the Japanese files: the switch is meant to be undone.
+- Narrowing the `Language` types to two: every text keyed by "ja" would fail to type-check,
+  and old rows (a sheet in Japanese, a saved "ja") could no longer be read.
+- Rewriting saved "ja" to "en" with a migration: it would lose the choice, and touch every
+  such person's data for a switch that may come back.
+- A second list in the web: it would drift from Ava's.

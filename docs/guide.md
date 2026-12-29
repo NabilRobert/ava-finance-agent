@@ -430,12 +430,20 @@ them, it reports what it finds.
 | Quiet load | Loading a new filter or span while the old figures stay on screen, dimmed, so the page never looks reloaded | `web/src/lib/spanChart.ts`, `web/src/pages/EntriesPage.vue: load` |
 | Contrast check | The test that every text pairing in every theme and mode meets WCAG AA | `web/tests/contrast.test.ts` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
-| Answer languages | English, Indonesian and Japanese, the only languages Yosan answers in; a question clearly in another is refused as `unsupported_language` before the model runs (D41) | `src/ava/languages.py` |
+| Answer languages | English, Indonesian and Japanese, the languages Yosan reads a question in; a question clearly in another is refused as `unsupported_language` before the model runs (D41). A Japanese question is still read, and answered in the person's own language while Japanese is off (D154) | `src/ava/languages.py`, `src/ava/request/owners.py: question_language` |
+| Offered languages | The languages a person may choose and is answered in, Indonesian and English (D154). Japanese is switched off, not deleted: its texts, words and tests stay. A saved Japanese is kept but read as English; Telegram, WhatsApp and the web (through `/api/me`) take the list from here | `src/ava/offered_languages.py`, `src/bot/language.py: offered`, `web/src/i18n/index.ts: offeredLangs` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
 | Language detector | lingua, which scores how likely a text is in each of the languages it was built with; Yosan sums the three answer languages' scores | `src/ava/languages.py: _detector` |
 
 ## Where to change things
 
+- **Turn a language on or off (D154):** add it to or take it from `OFFERED_LANGUAGES` in
+  `src/ava/offered_languages.py`; nothing else changes. Tests of a language that is off
+  switch it on with the `japanese_on` fixture (pytest) or `takeOfferedLangs(LANGS, 'en')`
+  (vitest).
+- **Add a word or text while Japanese is off (D154):** write it in Indonesian and English.
+  Where a test or the build needs every language (the web's `i18n/ja/`, the bot's
+  `lines_ja.py`), put the English text in the Japanese file.
 - **Add a browser journey:** a spec in `web/e2e/specs/`, using `test` from
   `web/e2e/support/fixtures.ts`; run it with `cd web && npm run e2e` ([how](guide/e2e.md)).
 - **Change the Sign in / Create choice (D107):** the words are `email.way` in
