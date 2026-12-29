@@ -106,6 +106,8 @@ real Yosan for synthetic people ([docs/real-runs.md](docs/real-runs.md)).
 
 ## Licence
 
+Copyright (c) 2026 [Nabil Robert](https://github.com/NabilRobert).
+
 Source available, not open source: [PolyForm Noncommercial 1.0.0](LICENSE). You may read, run
 and change it for any noncommercial purpose, such as study or a hobby project. Commercial use
-needs permission. Versions published before this licence was added stay under MIT.
+needs the author's permission. Versions published before this licence was added stay under MIT.
