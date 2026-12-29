@@ -298,3 +298,73 @@ hand cream
 mosquito repellent
 plates
 toys
+# Everyday things for the home and body, by kind of thing (D149).
+# Skin care
+face serum
+eye cream
+night cream
+day cream
+micellar water
+cotton pads
+face scrub
+body scrub
+exfoliator
+setting spray
+# Bathroom
+shower curtain
+bath mat
+toilet brush
+loofah
+shower caddy
+shower head
+shower gel
+bathroom scale
+toilet seat
+plunger
+# Storage
+storage bin
+shoe rack
+drawer organizer
+plastic drawers
+under bed storage
+# Kitchen
+colander
+knife set
+measuring cups
+measuring spoons
+baking sheet
+cake tin
+dish drying rack
+aluminium foil
+aluminum foil
+baking paper
+cling film
+# Bedding
+duvet
+duvet cover
+comforter
+fitted sheet
+pillowcase
+bed linen
+bedspread
+# Cleaning and laundry
+floor cleaner
+glass cleaner
+scrub brush
+dustpan
+rubber gloves
+lint roller
+laundry basket
+laundry hamper
+ironing board
+# Home
+curtain rod
+doormat
+cushion
+cushion cover
+wall clock
+alarm clock
+power strip
+vase
+plant pot
+command strips

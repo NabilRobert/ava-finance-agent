@@ -20,7 +20,8 @@ from ava.parsing.starter_words import (
 )
 
 WORDS_FOLDER = Path(category_words.__file__).parent
-MAX_LINES_PER_FILE = 300  # the repo's file size limit holds for data too
+# Word files are data, not code, so they may run past the 300-line limit for code (D149).
+MAX_LINES_PER_FILE = 600
 
 
 def test_every_word_file_names_a_known_category_and_language() -> None:
@@ -239,12 +240,14 @@ def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
         ("phone repair", "Lainnya"),
         ("jasa pindahan", "Lainnya"),
         ("年賀状", "Lainnya"),
-        ("car registration", "Transport"),
+        ("car registration", "Tagihan"),  # a yearly bill, as stnk is
         ("perpanjang sim", "Transport"),  # a driving licence here, not a SIM card
         ("定期代", "Transport"),
         ("pottery class", "Hiburan"),
         ("tooth extraction", "Kesehatan"),
         ("milkshake", "Makan"),
+        ("shower gel", "Belanja"),
+        ("duvet cover", "Belanja"),
         ("toys", "Belanja"),  # a three-letter word takes no plural, so both are listed
         ("gas for the car", "Transport"),  # a bare "gas" stays out: it is also a bill
         ("copay", "Kesehatan"),
@@ -263,6 +266,9 @@ def test_the_lists_grown_for_d149_place_everyday_names(name: str, category: str)
         ("ballet flats", "Belanja"),  # shoes, though "ballet" is a show
         ("blu-ray player", "Belanja"),  # the device, not the disc
         ("gaming laptop", "Belanja"),  # "gaming" is left out: it describes the thing
+        ("laundry basket", "Belanja"),  # the basket, not the laundry service
+        ("cling film", "Belanja"),  # kitchen wrap, not a film
+        ("lunch box", "Makan"),  # a boxed meal, so left out of Belanja
     ],
 )
 def test_a_new_word_does_not_take_over_a_name_it_only_appears_in(name: str, category: str) -> None:

@@ -97,7 +97,6 @@ auto rickshaw
 tuk tuk
 driving lesson
 driving license
-vehicle registration
 jump start
 tow truck
 towing
@@ -116,11 +115,11 @@ unleaded
 congestion charge
 turnpike
 moped
-car registration
-registration renewal
 number plate
 license plate
 licence plate
+# Having the car inspected is a service on it, so Transport; its yearly tax and
+# registration are bills, so Tagihan, in every language (D149).
 smog check
 emissions test
 mot test

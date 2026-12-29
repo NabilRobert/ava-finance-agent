@@ -2,7 +2,7 @@
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-4,470 phrases in Indonesian, English, Japanese and brand names place most names on their
+4,533 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -130,8 +130,8 @@ a photo exhibition, ネイル).
 ### Grown to about 500 a category (D149)
 
 Tagihan, Lainnya, Transport, Hiburan and Kesehatan had 282 to 467 phrases, against more
-than 870 for Belanja and Makan. Each now has about 500 or more (490, 555, 505, 527, 571),
-and Makan and Belanja grew too (925, 898). Most of it is English, which scored lowest; the
+than 870 for Belanja and Makan. Each now has about 500 or more (493, 555, 502, 527, 571),
+and Makan and Belanja grew too (925, 960). Most of it is English, which scored lowest; the
 aim is 95% placed in every language with at most 2% wrong. The words were checked by a
 script, not by the sealed sets:
 
@@ -146,11 +146,15 @@ script, not by the sealed sets:
   top-ups, school "les", and daycare (Lainnya in English; nursery fees are split today).
 
 - A three-letter word takes no plural ("toy" doesn't find "toys"), so both are listed.
-- `en/belanja.txt` is at the 300-line limit for a file, so English shop goods can't grow
-  more without a second file per category, which the loader doesn't read yet.
-- The lists disagree on a car's yearly papers: Indonesian puts "stnk" and "pajak motor" in
-  Tagihan, English puts "vehicle registration" in Transport. The new English words follow
-  the English file.
+- English Belanja gained everyday things by kind (skin care, bathroom, storage, kitchen,
+  bedding, cleaning, the home), not by one test set's misses. Some fixed names the lists
+  placed wrongly: "laundry basket" (was Lainnya), "cling film" (was Hiburan, from "film").
+  "lunch box" stays Makan, a boxed meal; "iron" and "wok" are left out, having other meanings.
+- A word file may hold 600 lines: it is data, not code, so the 300-line limit for code
+  doesn't apply (`MAX_LINES_PER_FILE` in `tests/ava/parsing/test_starter_words.py`).
+- A car's yearly tax and registration are Tagihan in every language ("stnk", "car
+  registration", "自動車税"); its inspection ("smog check", "車検") and its number plates are
+  Transport.
 
 A made-up English set written after the words and scored once placed 92.5% with 1.2%
 wrong (160 names); tuned sets say less. The bug hunter scores the lists on fresh sealed

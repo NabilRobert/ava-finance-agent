@@ -162,3 +162,8 @@ car note
 house payment
 sewer
 recycling
+# A car's yearly papers are bills in every language, as stnk is; its inspection stays
+# Transport (D149).
+vehicle registration
+car registration
+registration renewal
