@@ -6,9 +6,11 @@ from itertools import product
 
 import pytest
 
+from ava.parsing.plan_question_lexicon import LANGUAGES, word_lines
 from ava.parsing.plan_questions import MENU, PlanTopic, read_plan_message
 
 T = PlanTopic
+CALENDAR_PERIODS = {period for language in LANGUAGES for period in word_lines(language, "calendar")}
 
 # The grid: every money word with every asking word, period and small word, in four orders.
 # Each list holds "" so a part may be left out. Words the reader treats alike are said once:
@@ -119,6 +121,14 @@ LEFT_TO_THE_MODEL: list[str] = [
     "refund sisa bulan bisa?",
     "kapan diingatkan sebelum habis",
     "kalo udah abis?",
+    "udah abis gimana",
+]
+# Right after a plan answer these still ask about money: a "berapa" or a calendar period.
+STILL_MONEY_AFTER_AN_ANSWER: list[str] = [
+    "abis berapa bulan ini",
+    "udah abis brp",
+    "sisa brp hari ini",
+    "berapa bulan ini",
     "udah bayar brp sebulan",
 ]
 
@@ -136,6 +146,14 @@ def messages_of(grid: Grid, money_word: str) -> list[str]:
             if text:
                 said[text] = None
     return list(said)
+
+
+def asked_or_dated(grid: Grid, money_word: str) -> list[str]:
+    """The grid's messages with a word that asks how much or a calendar period: the ones
+    still about money right after a plan answer ("kalo udah abis?" alone may be the plan's)."""
+    asked = {**grid, "ask": [word for word in grid["ask"] if word]}
+    dated = {**grid, "period": [period for period in grid["period"] if period in CALENDAR_PERIODS]}
+    return list(dict.fromkeys(messages_of(asked, money_word) + messages_of(dated, money_word)))
 
 
 MONEY_WORDS: list[tuple[Grid, str]] = [
@@ -164,6 +182,20 @@ def test_a_money_word_beside_the_plan_is_still_read(
 def test_a_plan_question_with_only_a_money_word_is_left_to_the_model(text: str) -> None:
     assert read_plan_message(text) is None
     assert read_plan_message(text, is_after_a_plan_answer=True) is not None
+
+
+@pytest.mark.parametrize(("grid", "money_word"), MONEY_WORDS, ids=[word for _, word in MONEY_WORDS])
+def test_after_an_answer_spending_with_an_amount_or_a_date_is_no_plan_question(
+    grid: Grid, money_word: str
+) -> None:
+    said = asked_or_dated(grid, money_word)
+    read = [text for text in said if read_plan_message(text, is_after_a_plan_answer=True)]
+    assert read == []
+
+
+@pytest.mark.parametrize("text", STILL_MONEY_AFTER_AN_ANSWER)
+def test_after_an_answer_berapa_or_a_date_keeps_a_money_word_about_money(text: str) -> None:
+    assert read_plan_message(text, is_after_a_plan_answer=True) is None
 
 
 def test_a_clear_name_beside_a_money_word_and_an_unknown_word_gets_the_menu() -> None:

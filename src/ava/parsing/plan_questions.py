@@ -68,12 +68,12 @@ class FollowUp:
 def read_plan_message(text: str, is_after_a_plan_answer: bool = False) -> PlanMessage | None:
     """What `text` asks about Yosan's plan; None when it isn't about the plan, a word of it
     is unknown, or a number in it is an amount rather than a length. A money word needs a
-    word that can only mean the plan, except right after a plan answer (bug 207), and
-    another thing's package or account ("paket lebaran", "akun gopay") is not the plan's."""
+    word that can only mean the plan, unless it asks no amount right after a plan answer
+    (bug 207); and another thing's package or account ("paket lebaran") is not the plan's."""
     if names_another_thing(text):
         return None
     tokens = tokens_of(text, PLAN_LEXICON)
-    if not is_after_a_plan_answer and is_money_talk(text, tokens):
+    if is_money_talk(text, tokens, is_after_a_plan_answer):
         # A clear name always holds a plan word, so it only matters beside an unknown word.
         return MENU if _names_the_plan_clearly(text) else None
     return _read_tokens(text, tokens)

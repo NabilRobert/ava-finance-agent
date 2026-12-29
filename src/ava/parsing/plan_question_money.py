@@ -4,8 +4,9 @@ hari ini" what is left of the money. So a message with a money word is a plan qu
 when a word in it can only mean the plan: a plan word, one of Yosan's things, or an own word
 ("kuota", "masa aktif"). A period beside a money word is then just a period, and a calendar
 period ("bulan ini", "kemarin") counts as a money word: it points at a record of spending,
-where a plan's length is "sebulan". Right after a plan answer the follow-up reader skips
-this ("kalo udah abis?", bot/plan_follow_ups.py).
+where a plan's length is "sebulan". Right after a plan answer (bot/plan_follow_ups.py) a
+money word may ask about the plan ("kalo udah abis?"), but not with a "berapa" or a
+calendar period ("udah abis brp", "sisa brp hari ini"): those still ask about money.
 
 "berapa" is a money word too beside any topic but the price, unless the case counts or
 lasts ("berapa lama dicek", "berapa akun"): "udah bayar brp" and "transfer berapa" ask an
@@ -38,17 +39,41 @@ def phrases_of(name: str) -> frozenset[tuple[str, ...]]:
     )
 
 
-MONEY_WORDS: Final = phrases_of("money")
+CALENDAR_PERIODS: Final = phrases_of("calendar")
+MONEY_WORDS: Final = phrases_of("money") | CALENDAR_PERIODS
 OWN_WORDS: Final = phrases_of("own_words")
 
 
-def is_money_talk(text: str, tokens: list[Token] | None) -> bool:
+def is_money_talk(text: str, tokens: list[Token] | None, is_after_a_plan_answer: bool) -> bool:
     """A money word with nothing that can only mean the plan. `tokens` None: a word of the
-    message is unknown, so only the own words are looked for."""
+    message is unknown, so only the own words are looked for. Right after a plan answer a
+    money word may ask about the plan ("kalo udah abis?"), unless it asks how much or names
+    a calendar period ("udah abis brp", "sisa brp hari ini")."""
     words = WORD.findall(normalized(text))
-    if not (_holds_any(words, MONEY_WORDS) or _asks_an_amount(tokens or [])):
-        return False
-    return not (_holds_any(words, OWN_WORDS) or _names_its_own(tokens or []))
+    said = tokens or []
+    if _asks_an_amount(said):
+        is_money = True
+    elif not _holds_any(words, MONEY_WORDS):
+        is_money = False
+    elif is_after_a_plan_answer:
+        # "berapa" beside another topic has already said money (_asks_an_amount); "berapa
+        # hari" counts the plan's days ("sisa berapa hari?").
+        is_money = _holds_any(words, CALENDAR_PERIODS) or _asks_a_price(said)
+    else:
+        is_money = True
+    return is_money and not (_holds_any(words, OWN_WORDS) or _names_its_own(said))
+
+
+def _asks_how_much(tokens: list[Token]) -> bool:
+    return any(token.role == "how_much" for token in tokens)
+
+
+def _asks_a_price(tokens: list[Token]) -> bool:
+    """A price phrase holds its own "berapa": "abis berapa sebulan", "used how much a month"."""
+    return any(
+        token.role == "plan_topic" and meaning_of(token).topic is PlanTopic.PRICE
+        for token in tokens
+    )
 
 
 def _asks_an_amount(tokens: list[Token]) -> bool:
@@ -56,7 +81,7 @@ def _asks_an_amount(tokens: list[Token]) -> bool:
     topics = {phrase.topic for phrase in phrases}
     if PlanTopic.PRICE in topics and topics & PAID_TOPICS:
         return True
-    if not any(token.role == "how_much" for token in tokens):
+    if not _asks_how_much(tokens):
         return False
     return any(
         phrase.topic is not PlanTopic.PRICE and phrase.detail not in COUNTING_CASES

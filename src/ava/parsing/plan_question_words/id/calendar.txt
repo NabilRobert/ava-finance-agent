@@ -1,0 +1,12 @@
+# Calendar periods (bug 207) point at a record of spending, not a plan's length: "bayar
+# berapa bulan ini", "udah tf kemarin". A length is "sebulan" or "3 bulan". They count as
+# money words, and keep a money word about money even right after a plan answer
+# ("sisa brp hari ini").
+hari ini
+kemarin
+kemaren
+minggu ini
+minggu lalu
+bulan ini
+bulan lalu
+tahun ini

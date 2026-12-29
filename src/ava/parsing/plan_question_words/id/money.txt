@@ -18,13 +18,3 @@ terpakai
 total
 boros
 kebuang
-# Calendar periods point at a record of spending, not a plan's length: "bayar berapa bulan
-# ini", "udah tf kemarin". A length is "sebulan" or "3 bulan".
-hari ini
-kemarin
-kemaren
-minggu ini
-minggu lalu
-bulan ini
-bulan lalu
-tahun ini

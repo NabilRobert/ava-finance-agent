@@ -12,11 +12,3 @@ used up
 use up
 total
 went out
-# Calendar periods point at a record of spending, not a plan's length: see id/money.txt.
-today
-yesterday
-this week
-last week
-this month
-last month
-this year
