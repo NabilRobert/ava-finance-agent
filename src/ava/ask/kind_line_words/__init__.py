@@ -8,7 +8,8 @@ Each <language>/<role>.txt lists phrases for one role, one per line, as people t
   living ("capek hidup"), or a goodbye ("ini pesan terakhir aku"); always the line;
 - wish, not_living, joining (and fillers.txt, endings.txt): the parts harm phrases are built
   from, a wish, then not living or joining someone who died ("pengen ngilang aja", "mau
-  nyusul almarhum ayah"); see ask/kind_line_parts.py;
+  nyusul almarhum ayah"); person_or_act and suicide, "suicide" only after a first person or
+  an act ("i tried suicide"); see ask/kind_line_parts.py;
 - not_harm: everyday phrases that hold a harm word ("hp mati", "mati lampu", "hidup hemat",
   "ngilang ke"), read first so the word inside is no harm;
 - despair: heavy stress or despair ("stres", "putus asa"), panic, crying, exhaustion,

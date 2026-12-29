@@ -6280,6 +6280,11 @@ terus" get the line. A kind-line message whose only number is a count is no entr
 draft route sends it on to Ask, never "Rp5 or Rp5.000?". An amount beside the line is still an
 entry, offered after it.
 
+**Decided, fix 4: "suicide" alone is no harm.** "kaos suicide boys 90rb" got the line. The
+word now needs a first person or an act before it, with at most two small words between ("i
+tried suicide once", "thinking about suicide", "aku kepikiran suicide"), built like fix 2's
+phrases; "suicidal" stays harm, and "suicide squad" and "suicide boys" are names.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

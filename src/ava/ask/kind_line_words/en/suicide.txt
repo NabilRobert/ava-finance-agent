@@ -1,0 +1,2 @@
+# Harm only with a first person or an act before it (person_or_act.txt).
+suicide

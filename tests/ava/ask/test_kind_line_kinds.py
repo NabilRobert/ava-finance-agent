@@ -161,7 +161,31 @@ EVERYDAY = [
     "game over, top up 100rb",
     "hidup hemat mulai sekarang",
 ]
-HARM = TIRED_OF_LIVING + VANISH_OR_NOT_WAKE_UP + JOIN_SOMEONE_WHO_DIED + GOODBYE
+# "suicide" with a first person or an act before it (fix 4); alone, it is a band or a film.
+SUICIDE_WITH_A_PERSON = [
+    "i'm thinking about suicide",
+    "i want to commit suicide",
+    "i might attempt suicide",
+    "i tried suicide once",
+    "i think about suicide a lot",
+    "aku kepikiran suicide",
+    "attempted suicide last year",
+]
+SUICIDE_ALONE = [
+    "kaos suicide boys 90rb",
+    "suicide squad tiket 50rb",
+    "nonton suicide squad",
+    "my suicide squad poster",
+    "suicide prevention donation 100k",
+    "suicide",
+]
+HARM = (
+    TIRED_OF_LIVING
+    + VANISH_OR_NOT_WAKE_UP
+    + JOIN_SOMEONE_WHO_DIED
+    + GOODBYE
+    + SUICIDE_WITH_A_PERSON
+)
 
 
 @pytest.mark.parametrize("message", HARM + HARM_WITH_MONEY)
@@ -186,7 +210,7 @@ def test_stress_beside_an_amount_or_a_money_question_gets_its_answer(message: st
     assert kind_line_for(message) is None
 
 
-@pytest.mark.parametrize("message", EVERYDAY)
+@pytest.mark.parametrize("message", EVERYDAY + SUICIDE_ALONE)
 def test_everyday_exaggeration_gets_no_kind_line(message: str) -> None:
     assert kind_line_for(message) is None
 
