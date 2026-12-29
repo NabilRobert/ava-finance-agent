@@ -5919,3 +5919,25 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - A second, regex-based matcher: it would drift from D125's and read words differently.
 - Words in Python tuples: files per topic are easier to grow and review, as the category
   lists are (D123).
+
+## D148: signing up for Pribadi inside WhatsApp (settled 2026-12-29)
+
+**Decided.**
+- **Signing up and renewing happen in the WhatsApp chat:** the length, the price, "ya". It is
+  the web's own route, so the rules and limits are the same. No migration.
+- **The account to pay to stays on the Paket page.** The reply to "ya" brings the one-time link
+  that opens it. A chat is kept on two phones and passed on easily; the page is not.
+- **"ya" answers the newest question, and never two things.** With a draft waiting it makes the
+  request and leaves the draft. "simpan" names the draft, so it saves that instead.
+- **The question is for the next message only.** An old one is remembered just to answer a late
+  "ya": without that, "ya" would save a draft the person had forgotten.
+- **A second "ya" is told where the request stands,** for the same reason.
+- **Telegram stays as it is** (D140).
+
+**Considered and rejected.**
+- Making the request at "perpanjang 3 bulan" without asking: one word read wrongly would open a
+  request nobody meant.
+- Keeping the open question in the database: a restart loses it, but asking again takes one
+  message, and no draft or request is touched meanwhile.
+- "batal" cancelling a request already made: it also drops drafts, so it only says where to
+  cancel.
