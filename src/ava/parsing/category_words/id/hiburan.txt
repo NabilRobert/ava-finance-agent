@@ -103,23 +103,23 @@ lightstick
 album kpop
 photocard
 merchandise
-seaworld
-jungleland
-jatim park
-taman mini
-tmii
-ragunan
-bonbin
-kebun raya
-curug
-air terjun
+@seaworld
+@jungleland
+@jatim park
+@taman mini
+@tmii
+@ragunan
+@bonbin
+@kebun raya
+@curug
+@air terjun
 tiket candi
-borobudur
-prambanan
+@borobudur
+@prambanan
 inul vizta
 happy puppy
 karaokean
-fun station
+@fun station
 mabar
 top up mlbb
 mlbb
@@ -152,11 +152,11 @@ pemancingan
 kolam pancing
 joran
 alat pancing
-waterboom
+@waterboom
 tiket waterboom
 rumah hantu
 komedi putar
-pasar malam
+@pasar malam
 catur
 kartu remi
 uno
@@ -170,8 +170,8 @@ koin tiktok
 clubbing
 petik strawberry
 petik buah
-agrowisata
-goa
+@agrowisata
+@goa
 tiket goa
 spot foto
 sirkus
@@ -182,7 +182,7 @@ hot wheels
 diecast
 tamiya
 tiket motogp
-mandalika
+@mandalika
 ngegame
 trampolin
 flying fox
@@ -198,9 +198,9 @@ naik kuda
 berkuda
 panahan
 memanah
-taman bunga
-taman bermain
-galeri seni
+@taman bunga
+@taman bermain
+@galeri seni
 kelas melukis
 pottery
 beli diamond
@@ -233,13 +233,13 @@ kereta gantung
 bianglala
 kincir ria
 roller coaster
-trans snow world
-taman nasional
-bromo
+@trans snow world
+@taman nasional
+@bromo
 jeep bromo
 sewa jeep
-kawah ijen
-dieng
+@kawah ijen
+@dieng
 porter gunung
 ban pelampung
 drakor

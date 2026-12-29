@@ -12,5 +12,9 @@ tests/ava/parsing/test_starter_words.py says which.
 A line starting with "@" is a place: a shop, a hospital, a cinema ("@bioskop"). It names its
 category only when nothing else in the name does, and a word inside it doesn't count, so
 "popcorn bioskop" is food and "train station udon" isn't a train. Brands of shops and
-marketplaces are places too ("@indomaret").
+marketplaces are places too ("@indomaret"). A place people travel to is one as well
+("@bromo"), so "ongkos ke bromo" is the trip.
+
+dish_words.txt, beside the folders, lists the words that make a name a dish or a drink:
+"jus semangka" is Makan though "semangka" is Belanja (dish_words.py).
 """

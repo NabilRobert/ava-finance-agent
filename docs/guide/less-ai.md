@@ -2,7 +2,7 @@
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-5,234 phrases in Indonesian, English, Japanese and brand names place most names on their
+5,246 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -54,6 +54,13 @@ flowchart LR
      or "for", or a time word ("after", "habis", "setelah"), or after a Japanese の with
      a word after it. So "taksi ke rumah sakit" is
      Transport, and "映画館のポップコーン" and "映画館までのバス" find the thing after の.
+   - A dish or drink beats the groceries in it (`parsing/dish_words.py`). The longest
+     phrase would make "jus semangka" and "tumis kangkung" Belanja, from the fruit and
+     the vegetable. So when a Belanja name also has a word from
+     `category_words/dish_words.txt` outside the phrase that won (jus, es, tumis, rujak,
+     sayur before; bakar, goreng, peras, balado after), it is Makan. Inside that phrase
+     the word changes nothing: "minyak goreng" stays Belanja, and so do "pisang
+     sesisir" and "telur 1kg".
      "犬のおやつ" stays whole, as hiragana follows its の.
 5. "ランチ" is in `category_words/ja/makan.txt`, so the draft is Makan and no model is
    asked. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names skip
@@ -163,7 +170,7 @@ sets, and that score decides.
 ### Indonesian first (29 December)
 
 Most people using Yosan write Indonesian, so its lists are now the largest in every
-category: 1,934 phrases, from 1,233 (Belanja 431, Makan 364, Hiburan 244, Transport 239,
+category: 1,934 phrases (1,946 after the fixes below), from 1,233 (Belanja 431, Makan 364, Hiburan 244, Transport 239,
 Kesehatan 228, Lainnya 216, Tagihan 212). A test keeps each Indonesian file bigger than the
 English and Japanese ones. What was added is what people type for an entry: shortenings
 ("bensin mtr", "mkn siang", "pulsa ortu"), street and regional food (seblak, cilok, gudeg,
@@ -182,6 +189,14 @@ A fresh made-up set of 160 Indonesian names, written after the words: 98.8% plac
 before), 1.9% wrong, the same three names as before ("mie instan sekardus", "bpjs ke
 puskesmas", "tip ojol"). It was scored before and after removing "ulang tahun", which it
 caught, so it is no longer unseen.
+
+A second fresh set, of 143 names, found the flaw the dish rule fixes: 19 dishes and drinks
+had become Belanja from an ingredient word, where the model used to get them. With the
+rule, all 19 are Makan. Hiburan's places to visit now carry "@" (Bromo, Dieng,
+Borobudur, Ragunan, Curug and 25 more), so "ongkos ke bromo" is Transport; "banten" is gone from
+Lainnya, since the province is far more common than the offering. A third fresh set of 118
+names, heavy on dishes, drinks and trips: 98.3% placed, 0.8% wrong (7 wrong before the
+rule). The one left is "roti tawar", listed as Makan before this work.
 
 ## How much is answered without the AI (D150)
 

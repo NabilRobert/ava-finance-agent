@@ -1,0 +1,43 @@
+# Words that make a name a dish or a drink (Makan), not the groceries in it (Belanja):
+# "jus semangka", "tumis kangkung", "pisang bakar". Read by ava/parsing/dish_words.py.
+# They count only outside the phrase that won: "minyak goreng" and "tepung goreng" are
+# listed Belanja phrases, so they stay Belanja. An ingredient alone, or with an amount ("pisang
+# sesisir", "telur 1kg"), stays Belanja too. One word per line, whole words only.
+# Said first: the dish or drink, then what is in it.
+jus
+es
+teh
+roti
+tumis
+cah
+oseng
+oseng-oseng
+rujak
+kripik
+keripik
+sup
+sop
+soto
+sambal
+bubur
+salad
+gorengan
+martabak
+nasi
+mie
+sate
+# Said after: how it was cooked or served.
+bakar
+goreng
+rebus
+kukus
+peras
+anget
+balado
+geprek
+penyet
+crispy
+krispi
+panggang
+asam manis
+saus tiram

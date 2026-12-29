@@ -303,3 +303,52 @@ def test_indonesian_has_the_most_phrases_in_every_category() -> None:
 )
 def test_the_indonesian_lists_place_what_people_type(name: str, category: str) -> None:
     assert starter_category(name) == category
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "jus apel",
+        "es jeruk nipis",
+        "teh jahe",
+        "tumis bayam",
+        "oseng tempe",
+        "keripik kentang",
+        "sup wortel",
+        "sambal tomat",
+        "bubur kacang",
+        "salad sayur",
+        "telur rebus",
+        "kentang goreng",
+        "tahu kukus",
+        "tempe penyet",
+        "tempe asam manis",
+    ],
+)
+def test_a_dish_or_drink_word_beats_the_groceries_in_it(name: str) -> None:
+    assert starter_category(name) == "Makan"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "apel 1kg",
+        "jeruk sekilo",
+        "bayam 2 ikat",
+        "kentang",
+        "tomat dan cabai",
+        "minyak goreng 2 liter",
+        "tepung goreng",
+        "panci kukus",
+        "teh celup",
+        "saus sambal",
+    ],
+)
+def test_groceries_alone_or_with_an_amount_stay_belanja(name: str) -> None:
+    assert starter_category(name) == "Belanja"
+
+
+def test_a_trip_to_a_place_is_the_trip_and_banten_is_the_province() -> None:
+    assert starter_category("ongkos ke bromo") == "Transport"
+    assert starter_category("bromo") == "Hiburan"
+    assert starter_category("tol tangerang banten") == "Transport"

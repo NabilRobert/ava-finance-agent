@@ -240,3 +240,4 @@ nitrogen
 ongkos ke kantor
 ongkos sekolah
 ongkos kerja
+ongkos
