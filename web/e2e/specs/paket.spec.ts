@@ -11,7 +11,6 @@ import { test, expect, type Yosan } from '../support/fixtures'
 import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
 import { signOutFromSidebar } from '../support/steps'
 import { say } from '../support/words'
-import type { PlanSummary } from '../../src/lib/plan'
 
 // The longest journey: five sign-ins, four sign-outs and a dozen pages. It takes 15-18s on a
 // laptop, in WebKit and Chromium alike, and 44s with the CPU 6 times slower, every step growing
@@ -20,6 +19,11 @@ const PAY_JOURNEY_TIMEOUT_MS = 90_000
 const PHONE = { width: 390, height: 844 }
 const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
 // A 1×1 PNG: the smallest photo Ava takes as a proof.
+// The one part of GET /api/plan read here (src/lib/plan.ts: PlanSummary, which imports what
+// the e2e build doesn't resolve).
+interface PlanCheckTime {
+  payment_check_working_days: { fewest: number; most: number }
+}
 const PROOF_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
@@ -30,7 +34,7 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   // page's own plan answer rather than typed here.
   const planAnswer = page.waitForResponse((response) => response.url().endsWith('/api/plan'))
   await page.goto('/plan')
-  const checkDays = ((await (await planAnswer).json()) as PlanSummary).payment_check_working_days
+  const checkDays = ((await (await planAnswer).json()) as PlanCheckTime).payment_check_working_days
   await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
   await page.getByTestId('plan-sign-up-button').click()
   await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
