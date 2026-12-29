@@ -2,7 +2,7 @@
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
-5,246 phrases in Indonesian, English, Japanese and brand names place most names on their
+5,249 phrases in Indonesian, English, Japanese and brand names place most names on their
 own. A name the lists can't place still goes to the model. When the person keeps the
 model's guess, Yosan learns that name for them, so the same name never costs twice.
 
@@ -61,6 +61,10 @@ flowchart LR
      sayur before; bakar, goreng, peras, balado after), it is Makan. Inside that phrase
      the word changes nothing: "minyak goreng" stays Belanja, and so do "pisang
      sesisir" and "telur 1kg".
+   - And the other way: a name whose first word is a thing for food or a seasoning
+     (`category_words/kitchen_words.txt`: bumbu, gelas, sendok, panci, tusuk…) is
+     Belanja when the lists found Makan. Indonesian says the thing first, so "tusuk
+     sate" and "gelas jus" are Belanja, while "nasi kotak" and "nasi bumbu" stay Makan.
      "犬のおやつ" stays whole, as hiragana follows its の.
 5. "ランチ" is in `category_words/ja/makan.txt`, so the draft is Makan and no model is
    asked. Lainnya has words of its own ("zakat", "haircut", "散髪"), so those names skip

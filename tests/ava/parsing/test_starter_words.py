@@ -352,3 +352,35 @@ def test_a_trip_to_a_place_is_the_trip_and_banten_is_the_province() -> None:
     assert starter_category("ongkos ke bromo") == "Transport"
     assert starter_category("bromo") == "Hiburan"
     assert starter_category("tol tangerang banten") == "Transport"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "bumbu soto",
+        "mangkok bakso",
+        "loyang kue",
+        "toples kue",
+        "rantang nasi",
+        "saringan teh",
+        "sendok es krim",
+        "tusuk bakso",
+        "teflon telur dadar",
+    ],
+)
+def test_a_name_that_starts_with_a_thing_for_food_is_belanja(name: str) -> None:
+    assert starter_category(name) == "Belanja"
+
+
+@pytest.mark.parametrize("name", ["nasi kotak ayam", "sate bumbu kacang", "es teh gelas besar"])
+def test_a_thing_for_food_later_in_the_name_leaves_the_food(name: str) -> None:
+    assert starter_category(name) == "Makan"
+
+
+def test_a_kitchen_word_moves_only_food_names() -> None:
+    assert starter_category("kotak amal masjid") == "Lainnya"
+
+
+@pytest.mark.parametrize("name", ["bawang goreng", "es batu", "kerupuk mentah", "saos sambal"])
+def test_ready_to_cook_groceries_are_belanja(name: str) -> None:
+    assert starter_category(name) == "Belanja"

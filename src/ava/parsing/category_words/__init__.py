@@ -17,4 +17,5 @@ marketplaces are places too ("@indomaret"). A place people travel to is one as w
 
 dish_words.txt, beside the folders, lists the words that make a name a dish or a drink:
 "jus semangka" is Makan though "semangka" is Belanja (dish_words.py).
+kitchen_words.txt lists the first words of things for food: "gelas jus" is Belanja.
 """

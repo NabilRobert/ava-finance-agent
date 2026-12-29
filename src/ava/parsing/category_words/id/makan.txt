@@ -265,7 +265,6 @@ es teler
 es pisang ijo
 es kacang merah
 es lilin
-es batu
 # Indonesian first: everyday words, shortenings and local names people type (29 December).
 baso
 bakmie
