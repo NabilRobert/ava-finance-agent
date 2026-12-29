@@ -19,6 +19,7 @@ from ava.ask import plain_words
 from ava.ask.plain_tokens import Token, normalized, tokens_of
 from ava.parsing.amount import clean_text, find_amounts
 from ava.parsing.plan_question_amounts import TAKES_AN_AMOUNT, says_not_yet
+from ava.parsing.plan_question_everyday import is_everyday_money
 from ava.parsing.plan_question_grouping import MENU, PlanMessage, PlanQuestion, grouped
 from ava.parsing.plan_question_lexicon import (
     ASKING,
@@ -76,6 +77,8 @@ def read_plan_message(text: str, is_after_a_plan_answer: bool = False) -> PlanMe
     if is_money_talk(text, tokens, is_after_a_plan_answer):
         # A clear name always holds a plan word, so it only matters beside an unknown word.
         return MENU if _names_the_plan_clearly(text) else None
+    if tokens is not None and is_everyday_money(text, tokens):
+        return None
     return _read_tokens(text, tokens)
 
 
@@ -135,7 +138,8 @@ def _read_beside_an_amount(text: str) -> PlanMessage | None:
     for amount in reversed(amounts):
         rest = rest[: amount.start] + " " + rest[amount.end :]
     tokens = tokens_of(rest, PLAN_LEXICON)
-    split = None if not tokens else _without_lengths(tokens)
+    is_read = bool(tokens) and not is_everyday_money(text, tokens or [])
+    split = _without_lengths(tokens or []) if is_read else None
     if split is None or split[0]:
         return None
     is_asked = text.rstrip().endswith(QUESTION_MARKS)
