@@ -74,3 +74,15 @@ async def test_a_follow_up_with_a_word_no_recipe_does_goes_to_the_ai(
     answered = await ask(databases, user_id, "kalo tanpa kopi susu?", channel="web")
 
     assert answered.model_calls != []
+
+
+async def test_a_follow_up_naming_no_subject_keeps_the_last_turn_s_name(
+    databases: Databases,
+) -> None:
+    user_id, _ = await person(databases)
+
+    await ask(databases, user_id, "bensin bulan lalu brp", channel="web")
+    answered = await ask(databases, user_id, "yg terakhir kapan?", channel="web")
+
+    assert "Bensin pertalite" in answered.text
+    assert "Kopi" not in answered.text

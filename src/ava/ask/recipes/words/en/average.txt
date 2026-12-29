@@ -1,0 +1,6 @@
+# An average: read only with "per day" or "per week" and a period named
+# (recipes/reading_ratio.py). Without them, the AI answers.
+on average
+average
+avg
+mean

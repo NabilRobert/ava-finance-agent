@@ -1,0 +1,7 @@
+# Kata yang menanyakan porsi dari total: "berapa persen transport bulan ini". Hanya
+# recipes/reading_ratio.py yang membacanya; pembaca lain menganggapnya pengubah.
+berapa persen
+persen
+persentase
+porsi
+proporsi

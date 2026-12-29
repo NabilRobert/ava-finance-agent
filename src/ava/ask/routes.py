@@ -95,7 +95,8 @@ async def answer_by_code(
             return plain, Routed(Route.PLAIN_QUESTION)
         by_recipe = await answer_by_recipe(deps, asked, earlier)
         if by_recipe is not None:
-            return by_recipe, Routed(Route.RECIPE_QUESTION)
+            route = Route.RECIPE_SECOND_LOOK if by_recipe.is_second_look else Route.RECIPE_QUESTION
+            return by_recipe.text, Routed(route)
     if routed.route in {Route.AGENT, *HOLDINGS_ROUTES}:
         holdings = await answer_holdings(deps, asked, is_follow_up)
         if holdings is not None:

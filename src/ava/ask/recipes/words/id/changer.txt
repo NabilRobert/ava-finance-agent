@@ -26,17 +26,7 @@ di atas
 diatas
 di bawah
 dibawah
-# Comparing
-dibanding
-dibandingkan
-bandingkan
-banding
-daripada
-drpd
-vs
-versus
-naik
-turun
+# Comparing two periods: compare.txt, read by recipes/reading_compare.py.
 # Why, how, if, should, can
 kenapa
 mengapa
@@ -56,16 +46,7 @@ bisakah
 sebaiknya
 saran
 # Averages, per day or month, each
-rata-rata
-rata rata
-rata2
-rerata
-per hari
-perhari
-sehari
 harian
-per bulan
-perbulan
 sebulan
 bulanan
 tiap
@@ -82,7 +63,6 @@ paling sedikit
 sampai
 sampe
 hingga
-dari
 sejak
 antara
 sekarang
@@ -97,7 +77,6 @@ doang
 masih
 pernah
 # Shares, budgets, guesses
-persen
 budget
 anggaran
 limit

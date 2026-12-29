@@ -1,0 +1,7 @@
+# Per minggu, untuk rata-rata (average.txt). "Seminggu terakhir" adalah rentang yang
+# bergulir (ask/rolling_periods.py) dan tetap ke AI.
+per minggu
+perminggu
+seminggu
+per pekan
+sepekan

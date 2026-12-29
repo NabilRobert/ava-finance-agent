@@ -8,3 +8,7 @@ okay
 thanks
 thank you
 cool
+
+# Verbs that only link the words: "what share of my spending was transport".
+was
+were

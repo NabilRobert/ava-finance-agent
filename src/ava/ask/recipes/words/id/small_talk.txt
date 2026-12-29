@@ -1,0 +1,28 @@
+# Basa-basi di sekitar pertanyaan yang tidak membawa arti: dibuang hanya di "lihat kedua"
+# (recipes/second_look.py), saat pembacaan pertama tidak yakin. Jangan taruh kata yang
+# mengubah arti di sini; tests/ava/ask/test_recipe_second_look.py memeriksanya.
+halo
+hai
+permisi
+eh
+mimin
+admin
+kak
+kakak
+gan
+mau nanya
+mau tanya
+aku mau nanya
+aku mau tanya
+numpang nanya
+nanya dong
+tanya dong
+tolong cek
+tolong dicek
+tolong cekin
+coba cek
+coba dicek
+cek dong
+cek
+tolong
+btw

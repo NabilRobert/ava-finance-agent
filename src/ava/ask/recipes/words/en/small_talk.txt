@@ -1,0 +1,12 @@
+# Small talk around a question that carries nothing: left out only in the second look
+# (recipes/second_look.py), when the first reading wasn't sure. Never a word that changes
+# the meaning; tests/ava/ask/test_recipe_second_look.py checks it.
+hey
+hi
+hello
+btw
+quick question
+please check
+please
+pls
+plz

@@ -15,8 +15,10 @@ from ava.ask.how_many import ENTRY_FORMS, TIME_FORMS, how_many
 from ava.ask.plain_lines import LINES as PLAIN_LINES
 from ava.ask.plain_periods import Period
 from ava.ask.plain_replies import amounts_text, period_text
+from ava.ask.recipes.compared import write_comparison
 from ava.ask.recipes.counted import counted_line
 from ava.ask.recipes.lines import LINES, RecipeLines
+from ava.ask.recipes.ratios import write_average, write_share
 from ava.ask.recipes.reading import Reading
 from ava.ask.recipes.run import Counted
 from ava.entries.search import EntrySearch
@@ -26,11 +28,14 @@ from ava.metadata.vocabulary import EntryDirection
 @dataclass(frozen=True)
 class Chosen:
     """The reading answered, what its recipe found, and, when that was nothing, the newest
-    entry over every date (None: nothing earlier was looked for)."""
+    entry over every date (None: nothing earlier was looked for). For a comparison or a
+    share, also what the second total found: the other period, or the whole (None for any
+    other reading)."""
 
     reading: Reading
     counted: Counted
     earlier: EntrySearch | None = None
+    second: Counted | None = None
 
 
 def _when(reading: Reading, lines: RecipeLines, language: str) -> str:
@@ -75,6 +80,19 @@ def _figures(chosen: Chosen, language: str, when: str, subject: str) -> str:
             return f"{lines.last.format(**shown)}\n{TABLE_MARKER}"
         case "list":
             return f"{lines.listed.format(**shown)}\n{TABLE_MARKER}"
+        case "compare" | "share" | "average":
+            return _divided(chosen, language, when, subject)
+
+
+def _divided(chosen: Chosen, language: str, when: str, subject: str) -> str:
+    """A comparison, a share or an average: a figure code works out from what it found."""
+    found, reading, heading = chosen.counted.found, chosen.reading, f"{when}, {subject}"
+    if reading.asking == "average":
+        return write_average(reading, found, heading, language)
+    assert chosen.second is not None  # answer.py runs the second total's recipe too
+    if reading.asking == "share":
+        return write_share(reading, found, chosen.second.found, heading, language)
+    return write_comparison(reading, found, chosen.second.found, subject, language)
 
 
 def _nothing(chosen: Chosen, language: str, when: str, subject: str) -> str:
@@ -93,11 +111,14 @@ def write_recipe_answer(chosen: Chosen, language: str) -> str:
     """The answer, in Indonesian or English; the entries table's marker where rows go."""
     lines, reading = LINES[language], chosen.reading
     when, subject = _when(reading, lines, language), _subject(reading, lines)
-    if chosen.counted.found.entry_count == 0:
+    is_nothing = chosen.counted.found.entry_count == 0 and chosen.reading.asking != "compare"
+    if is_nothing:
         body = _nothing(chosen, language, when, subject)
     else:
         body = _figures(chosen, language, when, subject)
     paragraphs = [body[:1].upper() + body[1:], counted_line(chosen.counted, language)]
+    if chosen.second is not None and chosen.reading.asking == "compare":
+        paragraphs.append(counted_line(chosen.second, language))
     if reading.is_period_assumed:
         paragraphs.append(lines.offer)
     return "\n\n".join(paragraphs)

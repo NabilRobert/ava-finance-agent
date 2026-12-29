@@ -32,7 +32,8 @@ from ava.ask.recipes.reading_words import names_for, recipe_lexicon
 from ava.ask.recipes.unnamed_periods import QuestionKind, period_when_none_named
 from ava.metadata.vocabulary import EntryDirection
 
-type Asking = Literal["total", "count", "biggest", "last", "list"]
+type Per = Literal["day", "week", "month"]
+type Asking = Literal["total", "count", "biggest", "last", "list", "compare", "share", "average"]
 
 MAX_READINGS: Final = 3  # the brief's "best three", kept to the end
 LIST_ROWS: Final = 10  # a list shows the 10 newest, and says how many there are
@@ -62,6 +63,12 @@ class Reading:
     names: tuple[str, ...] = ()  # as typed; recipe() adds the others of each group
     category: str | None = None
     count: int = 1  # how many, for the biggest and a list
+    # For "compare" (reading_compare.py): the other period, None for any other reading, and
+    # whether it was cut to the same days as a running one ("1-30 November" for this month).
+    compared_with: Period | None = None
+    is_same_days: bool = False
+    # For "average" (reading_ratio.py): what it is per; None for any other reading.
+    per: Per | None = None
 
     def recipe(self) -> Recipe:
         steps: list[Step] = [Entries(self.period, self.side)]
@@ -75,7 +82,7 @@ class Reading:
 
     def _last_step(self) -> Step:
         match self.asking:
-            case "total" | "count":
+            case "total" | "count" | "compare" | "share" | "average":
                 return Total()
             case "biggest":
                 return Top(self.count)
@@ -83,6 +90,15 @@ class Reading:
                 return Top(1, "newest")
             case "list":
                 return Top(self.count, "newest")
+
+    def second_total(self) -> "Reading | None":
+        """The second total some readings need: a comparison's other period, a share's
+        whole (the side's total over the same period); None for any other reading."""
+        if self.asking == "compare" and self.compared_with is not None:
+            return replace(self, period=self.compared_with, compared_with=None, is_same_days=False)
+        if self.asking == "share":
+            return replace(self, asking="total", names=(), category=None)
+        return None
 
     def over_every_date(self) -> "Reading":
         """The same, over every date: for "semua", and to see if anything came earlier."""
@@ -215,7 +231,7 @@ def count_of(parts: Parts, asking: Asking) -> int | None:
     return count if 1 <= count <= MAX_COUNT else None
 
 
-def _reading(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | None:
+def reading_of(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | None:
     side = _side(parts, asked)
     period = _period(parts, asking, asked)
     count = count_of(parts, asking)
@@ -223,8 +239,10 @@ def _reading(parts: Parts, asking: Asking, asked: RecipeAsked) -> Reading | None
         return None
     category = parts.categories[0] if parts.categories else None
     has_subject = parts.names.names or category or parts.measures
-    if asking in ("total", "count") and not has_subject:
-        return None  # "berapa?": unclear to a person too
+    if not has_subject and (asking in ("total", "count") or asked.has_earlier_turns):
+        # "berapa?" is unclear to a person too; after earlier turns, "yg terakhir kapan?"
+        # leans on the last turn's subject, so it is read as a follow-up (follow_ups.py).
+        return None
     when, is_assumed = period
     return Reading(asking, side, when, is_assumed, parts.names.names, category, count)
 
@@ -256,5 +274,5 @@ def read_recipes(question: str, asked: RecipeAsked) -> Read:
         return Read(pieces, ())
     parts = parts_of(pieces, names)
     asking = _asking(parts) if is_readable(parts, pieces, asked) else None
-    reading = None if asking is None else _reading(parts, asking, asked)
+    reading = None if asking is None else reading_of(parts, asking, asked)
     return Read(pieces, () if reading is None else _alternatives(reading, parts))

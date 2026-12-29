@@ -20,6 +20,7 @@ WORDS: Final = files("ava.ask.recipes.words")
 LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 NOTE_MARK: Final = "#"
 NAME_SEPARATOR: Final = ","
+COMPARING: Final = "compare"  # the value of a changer that compares two periods
 ROLE_FILES: Final[dict[str, Token]] = {
     "asks_last": Token("asks_last"),
     "asks_when": Token("asks_when"),
@@ -27,6 +28,16 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "every_date": Token("every_date"),
     "joiner": Token("joiner"),
     "changer": Token("changer"),
+    # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
+    "compare": Token("changer", COMPARING),
+    # Changers too, but recipes/reading_ratio.py reads them: a share, its "dari", an average
+    # and its unit.
+    "share": Token("changer", "share"),
+    "share_of": Token("changer", "share_of"),
+    "average": Token("changer", "average"),
+    "per_day": Token("changer", "per_day"),
+    "per_week": Token("changer", "per_week"),
+    "per_month": Token("changer", "per_month"),
     "elsewhere": Token("elsewhere"),
     "spending": Token("measure", "spending"),
     "income": Token("measure", "income"),
@@ -93,11 +104,11 @@ def _name_groups() -> dict[str, tuple[str, ...]]:
     return groups
 
 
-def _follow_up_openers() -> tuple[str, ...]:
-    openers = {
-        line for language in LANGUAGES for line in _lines((language, "follow_up_openers.txt"))
-    }
-    return tuple(sorted(openers, key=len, reverse=True))  # "and what about" before "and"
+def _longest_first(file_name: str) -> tuple[str, ...]:
+    """A word file's phrases in every language, the longest first ("and what about" before
+    "and"), for taking phrases off a question."""
+    phrases = {line for language in LANGUAGES for line in _lines((language, file_name))}
+    return tuple(sorted(phrases, key=len, reverse=True))
 
 
 def _every_date_replies() -> frozenset[str]:
@@ -109,7 +120,9 @@ NAME_GROUPS: Final = _name_groups()
 # The replies to an answer's offer of every date ("semua"), read whole, marks left out.
 EVERY_DATE_REPLIES: Final = _every_date_replies()
 # What a follow-up may start with (recipes/follow_ups.py), the longest first.
-FOLLOW_UP_OPENERS: Final = _follow_up_openers()
+FOLLOW_UP_OPENERS: Final = _longest_first("follow_up_openers.txt")
+# Small talk the second look leaves out (recipes/second_look.py), the longest first.
+SMALL_TALK: Final = _longest_first("small_talk.txt")
 
 
 def recipe_lexicon(own_categories: Iterable[str]) -> Lexicon:

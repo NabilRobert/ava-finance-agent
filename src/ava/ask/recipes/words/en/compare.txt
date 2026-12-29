@@ -1,0 +1,14 @@
+# Words that compare two periods: "coffee this month vs last month". Only
+# recipes/reading_compare.py reads them, and only between two periods; to every other reader
+# they change the meaning, so the AI answers.
+compared to
+compared with
+compared
+compare
+versus
+vs
+than
+more
+less
+up
+down
