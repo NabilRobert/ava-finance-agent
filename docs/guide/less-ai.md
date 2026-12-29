@@ -216,6 +216,10 @@ flowchart LR
 What counts:
 - **Used the AI:** a model wrote or tried to write the answer: the agent, and the holdings
   answers, whose sentence the rows agent writes. A failed model call still counts.
+- **Refused:** a fixed refusal, or a question a limit turned away before any answer (the
+  day's limit, the cap, the plan, the line). Its route is stored with the refusal
+  (`request/recorded.py: refused`), and `group_of` counts it as refused on every route but
+  small talk, so a plain money question turned away is never "answered by code" (bug 196).
 - **Left out of the share:** small talk, and questions with no stored route ("unknown").
   A window with no counted question shows "—", never 0% or 100%.
 - **Not counted at all:** the AI judge that grades a sample; its cost is in "Spent today".

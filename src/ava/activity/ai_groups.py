@@ -27,7 +27,7 @@ class AiGroup(StrEnum):
     PLAIN = "plain"  # a money question code answered (D125)
     FIXED = "fixed"  # about Yosan, or a how-to the help page answers (D124)
     SMALL_TALK = "small_talk"  # "halo", "makasih" (D112)
-    REFUSED = "refused"  # a fixed refusal, or stopped before the model
+    REFUSED = "refused"  # a fixed refusal, or turned away by a limit before any answer
     CACHE = "cache"  # an answer kept from before
     UNKNOWN = "unknown"  # no route stored
 
@@ -69,6 +69,11 @@ def group_of(
     if route is None:
         return AiGroup.UNKNOWN
     group = ROUTE_GROUPS[route]
+    # A limit turned it away (the day's, the cap, the plan, the line), whatever it would have
+    # been: a plain question refused was never answered by code (bug 196). Small talk is
+    # never refused so, and stays out of the share.
+    if status == RequestStatus.REFUSED and group is not AiGroup.SMALL_TALK:
+        return AiGroup.REFUSED
     if group is not AiGroup.AI:
         return group
     if cache_hit:

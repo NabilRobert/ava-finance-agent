@@ -152,7 +152,9 @@ async def prepare(
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
             await record_route(connection, recorder.request_id, prepared.routed.route)
     except RefusedError as refusal:
-        return await refused(engine, recorder, refusal)
+        # The route, once read, stays with the refusal (bug 196): the share counts it as
+        # turned away, not as a question with none.
+        return await refused(engine, recorder, refusal, deps.route)
     return prepared
 
 
@@ -175,6 +177,7 @@ async def _look_up_or_line_up(
     idempotency_key = stored_key(admission, RequestKind.ASK)
     own_ids = (admission.user_id, admission.business_id)
     routed = route_question(asked, bool(earlier), own_ids)
+    deps.route = routed.route
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     fixed = fixed_line(routed, deps.language, deps.context, current_channel())
     if fixed is None and routed.route == Route.AGENT:
@@ -182,6 +185,7 @@ async def _look_up_or_line_up(
         fixed = await answer_plainly(deps, asked, bool(earlier))
         if fixed is not None:
             routed = Routed(Route.PLAIN_QUESTION)
+            deps.route = routed.route
     if fixed is not None:
         return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
     key, cached = None, None

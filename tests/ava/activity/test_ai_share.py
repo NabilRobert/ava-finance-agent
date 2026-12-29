@@ -111,6 +111,12 @@ def test_a_question_stopped_before_the_model_did_not_use_it() -> None:
     assert group_of(Route.AGENT, False, RequestStatus.REFUSED, False) is AiGroup.REFUSED
 
 
+def test_a_refused_question_is_refused_on_every_route_but_small_talk() -> None:
+    for route in (Route.PLAIN_QUESTION, Route.ABOUT_HOW, Route.HOLDING_VALUE):
+        assert group_of(route, False, RequestStatus.REFUSED, False) is AiGroup.REFUSED
+    assert group_of(Route.GREETING, False, RequestStatus.REFUSED, False) is AiGroup.SMALL_TALK
+
+
 def test_a_question_the_model_tried_and_failed_used_it() -> None:
     assert group_of(Route.AGENT, False, RequestStatus.FAILED, True) is AiGroup.AI
 
