@@ -5920,6 +5920,35 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - Words in Python tuples: files per topic are easier to grow and review, as the category
   lists are (D123).
 
+**Extended (2026-12-29), with the answers approved the same day.**
+- **30 topics, each with its cases.** The first nine grew to 30 (about, price, renew, money
+  back, sharing…), each with narrower cases ("price/not_sold", "proof/telegram"). 106 kinds
+  of question are covered; `docs/guide/plan-questions.md` has the flow.
+- **The answers are approved texts,** one TOML file per language in
+  `bot/plan_answer_texts/`, with a variant per state (Gratis, paid, free month, grace, an
+  open request) and per chat. Numbers and names are placeholders, filled from the catalog
+  and the web's i18n. Telegram names no price, amount or code (D140).
+- **Rules R1 to R20 and R23** are the approved answers' rules, as the review lists them.
+- **At most two answers to one message (R21).** Three or more topics get the menu.
+- **The plan named alone gets the menu:** eight topics, numbered on WhatsApp and buttons on
+  Telegram. A number is a pick only right after the menu; at any other time it is an amount.
+- **Follow-ups (R22).** For ten minutes after an answer, a message of follow-up words with
+  at most one length ("kalau 6 bulan?", "terus gimana?") asks again. The chat keeps only the
+  last topic, in memory, and any other message ends it. Thanks gets one line. Nothing waiting
+  (a draft, a bare amount, a proof or sign-up question) is ever answered in its place.
+- **A length in a plan question is no draft.** "perpanjang 3 bulan" was drafted as an
+  amount; the entry reader now leaves a message the plan reader reads.
+- **Counts, never text.** Each answer adds one to `plan_question_counts` by day, topic and
+  outcome (answered, picked, to_model). The chats send them after the reply, so a slow Ava
+  never delays it; Tanya counts in-process. A plan word headed to the model is "unread":
+  the misses worth adding to the word lists.
+
+**Also considered and rejected.**
+- Storing the last topic in the database: a restart forgets a follow-up, which costs one
+  message, and nothing about a person's question is kept.
+- Answering every topic of a long message: a wall of text helps less than the menu.
+- Counting by sentence: the counts would hold what people wrote.
+
 ## D148: signing up for Pribadi inside WhatsApp (settled 2026-12-29)
 
 **Decided.**
