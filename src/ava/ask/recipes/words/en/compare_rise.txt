@@ -4,8 +4,6 @@
 # change the meaning, so the AI answers.
 more
 less
-up
-down
 go up
 goes up
 going up
@@ -21,10 +19,3 @@ lower
 bigger
 smaller
 larger
-increase
-increased
-decrease
-decreased
-rise
-risen
-rose

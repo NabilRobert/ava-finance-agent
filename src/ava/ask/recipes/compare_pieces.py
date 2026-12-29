@@ -18,6 +18,7 @@ from ava.ask.recipes.reading_words import (
     COMPARE_FROM,
     COMPARE_LINK,
     COMPARE_RISE,
+    COMPARE_RISE_END,
     COMPARE_SPENDING,
     COMPARE_TAIL,
     COMPARING,
@@ -39,7 +40,8 @@ def _is(piece: Token, value: str) -> bool:
 
 
 def is_mark(piece: Token) -> bool:
-    return _is(piece, COMPARING) or _is(piece, COMPARE_RISE) or _is(piece, COMPARE_SPENDING)
+    values = (COMPARING, COMPARE_RISE, COMPARE_RISE_END, COMPARE_SPENDING)
+    return any(_is(piece, value) for value in values)
 
 
 def _is_at_the_end(pieces: Sequence[Token], at: int) -> bool:
@@ -48,26 +50,44 @@ def _is_at_the_end(pieces: Sequence[Token], at: int) -> bool:
     return all(piece.role in AFTER_A_TAIL or _is(piece, COMPARE_TAIL) for piece in rest)
 
 
+def _is_before_a_base(pieces: Sequence[Token], at: int) -> bool:
+    """Right before a word naming what it is compared with: "up from last month"."""
+    linking = (COMPARE_FROM, COMPARE_LINK, COMPARING, "share_of")
+    return at + 1 < len(pieces) and any(_is(pieces[at + 1], value) for value in linking)
+
+
 def _is_rise_in_place(pieces: Sequence[Token], at: int) -> bool:
     """A rise after its subject ("kopi naik ga bulan ini") or at the end ("bulan ini naik
-    ga"), never before the subject ("naik grab bulan ini")."""
+    ga"), never before the subject ("naik grab bulan ini", bug 218). A one-word rise that is
+    no comparative ("up", "rose") only at the end or before "from": "make up bulan ini" is a
+    name (bug 219)."""
+    if _is(pieces[at], COMPARE_RISE_END):
+        return _is_at_the_end(pieces, at) or _is_before_a_base(pieces, at)
     has_subject = any(piece.role in SUBJECT_ROLES for piece in pieces[:at])
     return has_subject or _is_at_the_end(pieces, at)
 
 
+def _is_rise(piece: Token) -> bool:
+    return _is(piece, COMPARE_RISE) or _is(piece, COMPARE_RISE_END)
+
+
+def has_rise_out_of_place(pieces: Sequence[Token]) -> bool:
+    """Whether a rise word sits where it is another verb or part of a name: then the
+    question is no comparison at all, and the AI answers."""
+    return any(
+        _is_rise(piece) and not _is_rise_in_place(pieces, at) for at, piece in enumerate(pieces)
+    )
+
+
 def is_only_rising(pieces: Sequence[Token]) -> bool:
     """Whether the question compares only with words that an amount rose ("kopi bulan ini
-    naik ga"), each in place, with no word naming what it is compared with ("dari", "vs",
-    "than")."""
+    naik ga"), with no word naming what it is compared with ("dari", "vs", "than")."""
     linking = {COMPARING, COMPARE_SPENDING, COMPARE_FROM, COMPARE_LINK, COMPARE_BETWEEN}
     has_rise = False
-    for at, piece in enumerate(pieces):
+    for piece in pieces:
         if piece.role == "changer" and (piece.value in linking or piece.value == "share_of"):
             return False
-        if _is(piece, COMPARE_RISE):
-            if not _is_rise_in_place(pieces, at):
-                return False
-            has_rise = True
+        has_rise = has_rise or _is_rise(piece)
     return has_rise
 
 

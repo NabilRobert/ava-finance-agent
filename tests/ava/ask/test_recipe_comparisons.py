@@ -157,3 +157,17 @@ async def test_naik_before_a_name_is_riding_and_goes_to_the_ai(databases: Databa
     answered = await ask(databases, user_id, "naik grab bulan ini")
 
     assert answered.model_calls != []  # "naik grab" is riding Grab, not a rise
+
+
+async def test_up_inside_a_name_is_no_rise_and_goes_to_the_ai(databases: Databases) -> None:
+    user_id, today = await _person_with_two_months(databases)
+    last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+    await note(
+        databases, user_id,
+        (today.replace(day=1), "Make up Wardah", 300_000, "Belanja"),
+        (last_month, "Make up Wardah", 100_000, "Belanja"),
+    )  # fmt: skip
+
+    answered = await ask(databases, user_id, "make up bulan ini")
+
+    assert answered.model_calls != []  # never the name "make" compared with last month

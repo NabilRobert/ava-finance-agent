@@ -24,6 +24,8 @@ COMPARING: Final = "compare"  # the value of a changer that compares two periods
 # Changers that recipes/compare_pieces.py reads in a comparison, each in one place only.
 # "naik", "go up": compares, and with one period alone means the one before (reading_compare).
 COMPARE_RISE: Final = "compare_rise"
+# "up", "rose": a rise only at the end; elsewhere part of a name ("make up"), as bug 219.
+COMPARE_RISE_END: Final = "compare_rise_end"
 COMPARE_TAIL: Final = "compare_tail"  # "ga", "or not": at the end or after a comparing word
 COMPARE_LINK: Final = "compare_link"  # "lebih dari": compares right before a period
 COMPARE_FROM: Final = "compare_from"  # "from": joins a comparing word before it, nothing alone
@@ -48,6 +50,7 @@ ROLE_FILES: Final[dict[str, Token]] = {
     # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
     "compare": Token("changer", COMPARING),
     "compare_rise": Token("changer", COMPARE_RISE),
+    "compare_rise_end": Token("changer", COMPARE_RISE_END),
     "compare_tail": Token("changer", COMPARE_TAIL),
     "compare_link": Token("changer", COMPARE_LINK),
     "compare_from": Token("changer", COMPARE_FROM),

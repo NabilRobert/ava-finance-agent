@@ -29,7 +29,12 @@ from ava.ask.plain_periods import Period
 from ava.ask.plain_reader import period_of_tokens
 from ava.ask.plain_tokens import Role, Token, pieces_of
 from ava.ask.recipes.checks import passes_checks
-from ava.ask.recipes.compare_pieces import comparison_pieces, is_mark, is_only_rising
+from ava.ask.recipes.compare_pieces import (
+    comparison_pieces,
+    has_rise_out_of_place,
+    is_mark,
+    is_only_rising,
+)
 from ava.ask.recipes.reading import (
     PERIOD_ROLES,
     Reading,
@@ -188,7 +193,8 @@ def read_comparison(question: str, asked: RecipeAsked) -> tuple[Reading, ...]:
     """The comparison's one reading, or none."""
     read = pieces_of(question, recipe_lexicon(asked.own_categories))
     pieces = comparison_pieces(read)
-    split = _split(pieces, is_only_rising(read))
+    # A rise out of place is another verb or part of a name: no comparison (bugs 218, 219).
+    split = None if has_rise_out_of_place(read) else _split(pieces, is_only_rising(read))
     if split is None:
         return ()
     first_tokens, second_tokens, kept = split
