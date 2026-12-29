@@ -41,6 +41,7 @@ from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
 from ava.ask.model_retry import with_one_retry
 from ava.ask.model_run import RunControls, stop_run
+from ava.ask.plan_counts import count_plan_route
 from ava.ask.plan_gate import PlanAsk, admit_model_answer, plans_apply
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.ask.quick_questions import asked_as_typed
@@ -180,6 +181,8 @@ async def _look_up_or_line_up(
     plans_on = plan_ask is not None
     fixed, routed = await answer_by_code(deps, asked, bool(earlier), routed, plans_on)
     deps.route = routed.route  # a plan or plain answer took another route than the router's
+    if plans_on:
+        await count_plan_route(connection, asked, routed.route)
     if fixed is not None:
         return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed, routed)
     key, cached = None, None

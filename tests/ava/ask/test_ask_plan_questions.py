@@ -14,7 +14,7 @@ from ava.ask.answer import AskServices
 from ava.ask.judge import Judging, finish_judging
 from ava.ask.plan_lines import PLAN_POINTERS
 from ava.ask.prompts import REFUSAL_LINES
-from ava.content.plan_tables import model_questions
+from ava.content.plan_tables import model_questions, plan_question_counts
 from ava.content.tables import users
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.tables import request_routes
@@ -168,3 +168,33 @@ async def test_with_plans_starting_later_a_plan_question_goes_to_the_model_as_to
     tanya = await _tanya(databases, datetime.now(UTC).date() + timedelta(days=30))
     asked = await tanya.ask("berapa harga paket pribadi?")
     assert (asked.route, tanya.model_calls) == ("agent", ["called"])
+
+
+async def _counted(databases: Databases) -> set[tuple[str, str, int]]:
+    columns = (plan_question_counts.c.topic, plan_question_counts.c.outcome)
+    query = select(*columns, plan_question_counts.c.count.label("times"))  # not Row.count
+    async with databases.owner.connect() as connection:
+        rows = await connection.execute(query)
+        return {(str(row.topic), str(row.outcome), int(row.times)) for row in rows}
+
+
+async def test_tanya_counts_each_plan_answer_by_topic_and_the_menu(databases: Databases) -> None:
+    tanya = await _tanya(databases, STARTED)
+    await tanya.ask("berapa harga paket pribadi?")
+    await tanya.ask("paket yosan")
+    assert await _counted(databases) == {("price", "answered", 1), ("menu", "answered", 1)}
+
+
+async def test_tanya_counts_a_plan_word_it_sends_to_the_model_as_unread(
+    databases: Databases,
+) -> None:
+    tanya = await _tanya(databases, STARTED)
+    asked = await tanya.ask("kenapa paket bikin pengeluaranku naik di minggu ke-9?")
+    assert asked.route == "agent"
+    assert await _counted(databases) == {("unread", "to_model", 1)}
+
+
+async def test_tanya_counts_nothing_before_plans_start(databases: Databases) -> None:
+    tanya = await _tanya(databases, datetime.now(UTC).date() + timedelta(days=30))
+    await tanya.ask("berapa harga paket pribadi?")
+    assert await _counted(databases) == set()
