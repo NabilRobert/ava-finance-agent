@@ -27,8 +27,11 @@ const refusal = ref<NumberProblem | null>(null)
 const { isBusy, problem, run } = useBusyAction()
 const refusalText = computed(() => (refusal.value ? t(`plan.contactNumber.problems.${refusal.value}`) : ''))
 
+// Focus alone may leave the field behind a phone's bottom bar, so it is brought to the middle.
 onMounted(() => {
-  if (props.isFocused) box.value?.focus()
+  if (!props.isFocused) return
+  box.value?.focus()
+  box.value?.scrollIntoView?.({ block: 'center' }) // ?. : jsdom has no scrollIntoView
 })
 
 async function save(): Promise<void> {

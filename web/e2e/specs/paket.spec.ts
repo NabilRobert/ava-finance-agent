@@ -10,6 +10,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, type Yosan } from '../support/fixtures'
 import { PASSWORD, signInAdmin, signInByPassword } from '../support/phoneWalk'
+import { phoneContext } from '../support/phone'
 import { signOutFromSidebar } from '../support/steps'
 import { say } from '../support/words'
 
@@ -20,6 +21,12 @@ const PAY_JOURNEY_TIMEOUT_MS = 90_000
 const TYPED_CONTACT = '0812-0000-0001' // made up
 const CONTACT = '+6281200000001'
 const PHONE = { width: 390, height: 844 }
+const SMALL_PHONE = { width: 360, height: 640 }
+const LARGEST_TEXT = 1.3 // Android's largest usual font size
+// Daftar's foot this far from the screen's. A browser moves a field that opens off the screen,
+// but not one that opens at its very edge, under the bar.
+const DAFTAR_HEIGHTS_PX = [90, 130, 170, 210]
+const INSIDE_PX = 3 // a tap this far inside the field's lower edge
 const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
 // A 1×1 PNG: the smallest photo Ava takes as a proof.
 // The one part of GET /api/plan read here (src/lib/plan.ts: PlanSummary, which imports what
@@ -38,7 +45,6 @@ async function giveNumberAtDaftar(page: Page): Promise<void> {
   const box = page.getByTestId('contact-number-step')
   await page.getByTestId('plan-sign-up-button').click()
   await expect(page.getByTestId('contact-number-input')).toBeFocused()
-  await expect(page.getByTestId('contact-number-input')).toBeInViewport()
   await page.getByTestId('contact-number-keep').click()
   await expect(page.getByTestId('plan-total')).toBeVisible()
   await page.getByTestId('plan-sign-up-button').click()
@@ -203,4 +209,30 @@ test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, y
     await page.getByTestId('back-to-more').click()
     await expect(page).toHaveURL(/\/more$/)
   }
+})
+
+test('with large text, the number box opens clear of the bottom bar', async ({ browser, stack, yosan }) => {
+  const context = await phoneContext(browser, stack.web, SMALL_PHONE, LARGEST_TEXT)
+  const page = await context.newPage()
+  const person = yosan.newPerson()
+  await yosan.emailAccount(person, PASSWORD)
+  await signInByPassword(page, person.email)
+  // Indonesian: its longer lines push the field furthest down.
+  await context.addInitScript(() => window.localStorage.setItem('ava-lang', 'id'))
+  await page.goto('/plan')
+  for (const height of DAFTAR_HEIGHTS_PX) {
+    await page.getByTestId('plan-sign-up-button').evaluate((button, fromFoot) => {
+      window.scrollBy(0, button.getBoundingClientRect().bottom - (window.innerHeight - fromFoot))
+      if (button instanceof HTMLElement) button.click()
+    }, height)
+    const field = page.getByTestId('contact-number-input')
+    await expect(field).toBeFocused()
+    const isOnTop = await field.evaluate((element, inside) => {
+      const { left, bottom, width } = element.getBoundingClientRect()
+      return document.elementFromPoint(left + width / 2, bottom - inside) === element
+    }, INSIDE_PX)
+    expect.soft(isOnTop, `the bar covers the field, Daftar at ${height}px`).toBe(true)
+    await page.getByTestId('contact-number-keep').click()
+  }
+  await context.close()
 })
