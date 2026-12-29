@@ -89,6 +89,15 @@ describe('the share of questions answered without the AI', () => {
     expect(sums).toEqual({ questions: 4, withAi: 1, withoutAiPercent: 75 })
   })
 
+  it('never reads 100% without AI while one question used it', () => {
+    expect(shareSums(shareOf({ ai: 1, plain: 299 })).withoutAiPercent).toBe(99)
+  })
+
+  it('reads a small group as under 1%, never 0%', () => {
+    const card = mount(AiShareCard, { props: { share: shareOf({ ai: 1, plain: 299 }) } })
+    expect(card.get('[data-test=ai-group-ai]').text()).toContain('<1%')
+  })
+
   it('has no share when no question is counted', () => {
     expect(shareSums(shareOf({ small_talk: 2 })).withoutAiPercent).toBeNull()
   })

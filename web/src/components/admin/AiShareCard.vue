@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { groupPercent, percentWithoutAi, shareSums, type AiGroupCount, type AiShare } from '@/lib/aiShare'
+import { percentText as shownPercentText, type ShownPercent } from '@/lib/shares'
 import StatTiles, { type StatTile } from '@/components/ui/StatTiles.vue'
 
 const NO_VALUE = '—'
@@ -17,8 +18,8 @@ const { t } = useI18n()
 
 const sums = computed(() => shareSums(props.share))
 
-function percentText(percent: number | null): string {
-  return percent === null ? NO_VALUE : `${percent}%`
+function percentText(percent: ShownPercent | null): string {
+  return percent === null ? NO_VALUE : shownPercentText(percent, t)
 }
 
 const tiles = computed<StatTile[]>(() => {

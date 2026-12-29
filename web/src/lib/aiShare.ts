@@ -1,7 +1,10 @@
 // How many questions needed the AI, and which (D150), as /api/admin/activity returns it
 // (src/ava/api/activity_models.py: AiShareResponse). Ava decides each question's group and
 // which groups count (src/ava/activity/ai_groups.py); this file only does the sums the card
-// shows, so the card and its tests read one rule.
+// shows, so the card and its tests read one rule. Percents follow shares.ts: only nothing
+// reads 0%, only all reads 100%, and a part under 1% reads "<1%", so one AI answer in 300 never
+// shows as "100% without AI". The groups' parts may then not add up to exactly 100.
+import { ratioPercent, type ShownPercent } from './shares'
 
 export const AI_GROUPS = ['ai', 'plain', 'fixed', 'small_talk', 'refused', 'cache', 'unknown'] as const
 export type AiGroup = (typeof AI_GROUPS)[number]
@@ -21,10 +24,8 @@ export interface AiShare {
 export interface ShareSums {
   questions: number // the questions the share counts
   withAi: number
-  withoutAiPercent: number | null // null: no question counted, so no share to show
+  withoutAiPercent: ShownPercent | null // null: no question counted, so no share to show
 }
-
-const PERCENT = 100
 
 export function shareSums(share: AiShare): ShareSums {
   let questions = 0
@@ -37,12 +38,12 @@ export function shareSums(share: AiShare): ShareSums {
   return { questions, withAi, withoutAiPercent: percentWithoutAi(questions, withAi) }
 }
 
-// The part of `total` done without the AI, in whole percent; null when there was none.
-export function percentWithoutAi(total: number, withAi: number): number | null {
-  return total ? Math.round(((total - withAi) / total) * PERCENT) : null
+// The part of `total` done without the AI; null when there was none.
+export function percentWithoutAi(total: number, withAi: number): ShownPercent | null {
+  return ratioPercent(total - withAi, total)
 }
 
-// A counted group's part of the counted questions, in whole percent; null when none was counted.
-export function groupPercent(row: AiGroupCount, questions: number): number | null {
-  return questions ? Math.round((row.count / questions) * PERCENT) : null
+// A counted group's part of the counted questions; null when none was counted.
+export function groupPercent(row: AiGroupCount, questions: number): ShownPercent | null {
+  return ratioPercent(row.count, questions)
 }
