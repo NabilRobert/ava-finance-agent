@@ -81,10 +81,14 @@ _FOREIGN_SIGNS: Final = "".join(
 _FOREIGN_CODES: Final = (
     "usd sgd myr eur gbp aud nzd cad chf hkd twd cny rmb krw vnd thb php inr sar aed"
 )
-_FOREIGN_NAMES: Final = "rm dollar dolar ringgit euro yuan renminbi baht rupee rupees peso pesos"
+_FOREIGN_NAMES: Final = "dollar dolar ringgit euro yuan renminbi baht rupee rupees peso pesos"
+# "RM" is ringgit only right beside a number ("rm 50", "15 rm"); elsewhere it is a rumah makan,
+# a restaurant: "sarapan di rm sederhana 32.000" (bug 237).
+_RINGGIT_MARK: Final = r"\brm ?[0-9]|[0-9] ?rm\b"
 FOREIGN_CURRENCY_PATTERN: Final = (
     rf"[{re.escape(_FOREIGN_SIGNS)}元]"
     rf"|\b(?:{'|'.join((_FOREIGN_CODES + ' ' + _FOREIGN_NAMES).split())})\b"
+    rf"|{_RINGGIT_MARK}"
 )
 # "2 x 25rb" and "@25rb": the total still needs working out.
 PER_ITEM_PATTERN: Final = (
