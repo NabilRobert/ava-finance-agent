@@ -41,6 +41,18 @@ export default {
     reason: '理由',
     reasonNote: '書いたとおりに、決定の下に表示されます。',
     reasonShown: '理由：{reason}',
+    writeOwn: 'Write your own',
+    ownReply: 'Your reply',
+    ownReplyNote: 'They read this as you write it.',
+    ownReplyEmpty: 'Write something first, then send it.',
+    replySensitive: "That looks like a card or account number, so it wasn't sent.",
+    alreadyAnswered: 'This one is already answered. Load the page again to see the reply.',
+    // Where the person reads the reply (Ava's told_on).
+    toldOn: {
+      telegram: 'They read it on Telegram.',
+      whatsapp: 'They read it with their next WhatsApp message.',
+      nowhere: 'They have no chat connected, so a reply reaches no one.',
+    },
     empty: 'まだありません',
     emptyNote: '届いた問題とアイデアはここに表示されます。',
     loadFailed: '報告を読み込めませんでした',

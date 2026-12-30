@@ -1,11 +1,13 @@
 """'Laporkan / Usulkan' on the web and the admin's inbox (src/web/routes/reports.py, D98):
 the form keeps a report with the page it came from, only the admin reads the inbox, and a
-fixed reply reaches the person on Telegram in their language."""
+reply, fixed or in the admin's own words (D159), reaches the person on Telegram, the admin's
+own report included."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import TypedDict
 
+import httpx
 import pytest
 
 from bot.report_lines import EN, reply_notice
@@ -14,6 +16,7 @@ from ..conftest import Databases
 from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
 
 SOMEONE_TELEGRAM_ID = 555000333
+OWN_REPLY = "Hi! *Fixed* <b>today</b>.\n\nOpen the page again, please."
 REPORT = {"kind": "bug", "text": "The summary chart is blank", "page": "/summary"}
 
 
@@ -41,6 +44,15 @@ async def _reference_of(console: Web, report_id: str) -> str:
         each for each in (await _inbox(console))["reports"] if each["report_id"] == report_id
     ]
     return str(report["reference"])
+
+
+async def _reply(console: Web, report_id: str, typed: str) -> httpx.Response:
+    """The admin answers in their own words."""
+    return await console.browser.post(
+        f"/api/admin/reports/{report_id}/reply",
+        json={"reply": "custom", "reason": typed},
+        headers=console.change_headers(),
+    )
 
 
 class InboxJson(TypedDict):
@@ -119,15 +131,35 @@ async def test_a_second_reply_is_refused_and_tells_no_one(pair: tuple[Web, Web])
     assert len(console.told) == 1
 
 
+async def test_the_admin_s_own_words_reach_the_person_as_typed(pair: tuple[Web, Web]) -> None:
+    console, someone = pair
+    report_id = await _sent(someone)
+    replied = await _reply(console, report_id, f"  {OWN_REPLY}\n")
+    assert replied.status_code == 200, replied.text
+    reference = await _reference_of(console, report_id)
+    told = f"💬 About your problem report #{reference}:\n{OWN_REPLY}"
+    assert console.told == [(SOMEONE_TELEGRAM_ID, told)]
+
+
+@pytest.mark.parametrize("typed", ["", "  \n ", "a" * 501, "Card 4111 1111 1111 1111"])
+async def test_an_own_reply_that_is_empty_too_long_or_a_card_number_tells_no_one(
+    pair: tuple[Web, Web], typed: str
+) -> None:
+    console, someone = pair
+    report_id = await _sent(someone)
+    refused = await _reply(console, report_id, typed)
+    assert refused.status_code == 422
+    assert console.told == []
+    assert (await _inbox(console))["reports"][0]["reply"] is None
+
+
 async def test_the_admin_s_own_report_gets_its_reply_too(pair: tuple[Web, Web]) -> None:
     console, _ = pair
     report_id = await _sent(console)
-    await console.browser.post(
-        f"/api/admin/reports/{report_id}/reply",
-        json={"reply": "fixed"},
-        headers=console.change_headers(),
-    )
-    assert [told_id for told_id, _ in console.told] == [ADMIN_TELEGRAM_ID]
+    await _reply(console, report_id, OWN_REPLY)
+    [(told_id, text)] = console.told
+    assert told_id == ADMIN_TELEGRAM_ID
+    assert text.endswith(OWN_REPLY)
 
 
 async def test_me_says_whether_reports_are_on(pair: tuple[Web, Web]) -> None:

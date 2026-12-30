@@ -2,10 +2,11 @@
 
 The bot's /lapor reads them, and so does WhatsApp's "lapor", which adds only its own typed
 answers (whatsapp/report_lines.py). The fixed replies are here once, keyed by Ava's
-ReplyKey, so a reply reads the same on Telegram and WhatsApp. A sign-in code report's
-decision (D97) adds the admin's own reason under its fixed line; the web's own words are in
-web/src/i18n/*/reports.ts. One record per language, every field filled, so a line missing
-from one fails the type check. A native Japanese reader should check the ja lines (D41).
+ReplyKey, so a reply reads the same on Telegram and WhatsApp. The admin's own reply (D159)
+has no line here: it goes as typed. A sign-in code report's decision (D97) adds the admin's
+reason under its fixed line; the web's own words are in web/src/i18n/*/reports.ts. One
+record per language, every field filled, so a line missing from one fails the type check. A
+native Japanese reader should check the ja lines (D41).
 """
 
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from aiogram.types import User
 
 from ava.request.request_fields import MAX_QUESTION_CHARS
-from ava_client.reports import RepliedKindName, ReplyKeyName
+from ava_client.reports import FixedReplyName, RepliedKindName, ReplyKeyName
 from bot.language import Language, language_of
 
 
@@ -36,9 +37,9 @@ class ReportLines:
     cancelled: str
     daily_limit: str  # {limit}
     gone: str  # a button from a report that no longer waits
-    reply_heading: str  # {kind} {reference}: over a fixed reply
+    reply_heading: str  # {kind} {reference}: over a reply
     reason_line: str  # {reason}: the admin's own words under a code report's decision
-    replies: dict[ReplyKeyName, str]
+    replies: dict[FixedReplyName, str]
 
     def kind_name(self, kind: RepliedKindName) -> str:
         names: dict[RepliedKindName, str] = {
@@ -203,9 +204,12 @@ def reply_notice(
     reply: ReplyKeyName,
     reason: str | None,
 ) -> str:
-    """A fixed reply as the person reads it, under the kind and reference it answers, and
-    the admin's reason under it when there is one (a code report's decision, D97)."""
+    """A reply as the person reads it, under the kind and reference it answers. A fixed reply
+    has the admin's reason under it when there is one (a code report's decision, D97); the
+    admin's own reply (D159) is `reason` alone, as typed."""
     heading = lines.reply_heading.format(kind=lines.kind_name(kind), reference=reference)
+    if reply == "custom":
+        return f"{heading}\n{reason or ''}"  # never None: Ava refuses this reply without words
     notice = f"{heading}\n{lines.replies[reply]}"
     if reason is None:
         return notice

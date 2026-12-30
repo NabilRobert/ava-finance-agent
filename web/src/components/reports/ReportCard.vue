@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // One report in the admin's inbox (D98): its kind, where and when it came from, the text,
-// then the admin's controls: its status, a private note, and one fixed reply picked from
-// those that fit its kind, shown in full so the admin reads what the person will. Once
-// answered, the reply shows instead of the picker. A sign-in code report (D97) is approved
-// or rejected, and its picker asks for the reason the person will read as typed. The card
-// leads with the report's reference, which the person sees too. The card only emits; the
-// page saves.
+// then the admin's controls: its status, a private note, and one reply picked from those
+// that fit its kind, with where the person will read it. The fixed ones are shown in full,
+// so the admin reads what the person will; the last choice is the admin's own words (D159).
+// Once answered, the reply shows instead of the picker. A sign-in code report (D97) is
+// approved or rejected, with a reason the person reads as typed. The card leads with the
+// report's reference, which the person sees too. The card only emits; the page saves, and
+// hands back what went wrong as `problem`.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { when } from '@/lib/approvals'
@@ -23,9 +24,10 @@ import {
   type ReportReply,
   type ReportStatus,
 } from '@/lib/reports'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
-const props = defineProps<{ report: InboxReport; isBusy: boolean }>()
+const props = defineProps<{ report: InboxReport; isBusy: boolean; problem?: string }>()
 const emit = defineEmits<{ change: [change: ReportChange]; reply: [reply: ReportReply] }>()
 const { t } = useI18n()
 
@@ -43,6 +45,7 @@ const KIND_CHIPS: Record<InboxKind, string> = {
   code: 'bg-(--cat-gold-tint) text-(--cat-gold-ink)',
 }
 const needsReason = computed(() => picked.value !== null && props.report.reasoned_replies.includes(picked.value))
+const isOwnReply = computed(() => picked.value === 'custom')
 const canReply = computed(
   () => picked.value !== null && !props.isBusy && (!needsReason.value || isWithinLimit(reason.value, MAX_REASON_CHARS)),
 )
@@ -118,14 +121,17 @@ function sendReply(): void {
       <span class="text-[13px] font-semibold text-muted">{{
         $t('reports.replied', { when: when(report.replied_at ?? report.sent_at) })
       }}</span>
-      <span class="text-sm">{{ $t(`reports.replies.${report.reply}`) }}</span>
+      <span v-if="report.reply !== 'custom'" class="text-sm">{{ $t(`reports.replies.${report.reply}`) }}</span>
       <span v-if="report.reason" class="text-sm wraps-anywhere whitespace-pre-wrap" data-test="report-reason">{{
-        $t('reports.reasonShown', { reason: report.reason })
+        report.reply === 'custom' ? report.reason : $t('reports.reasonShown', { reason: report.reason })
       }}</span>
     </div>
     <fieldset v-else class="m-0 flex flex-col gap-2 border-0 p-0">
       <legend class="mb-1 text-sm font-semibold">{{ $t('reports.reply') }}</legend>
       <span class="text-[13px] text-muted">{{ $t('reports.replyNote') }}</span>
+      <span class="text-[13px] font-semibold" data-test="told-on">{{
+        $t(`reports.toldOn.${report.told_on ?? 'nowhere'}`)
+      }}</span>
       <label
         v-for="key in report.replies"
         :key="key"
@@ -133,18 +139,22 @@ function sendReply(): void {
         :class="picked === key ? 'border-brand bg-sunk' : ''"
       >
         <input v-model="picked" type="radio" :name="`reply-${report.report_id}`" :value="key" class="mt-1" />
-        <span>{{ $t(`reports.replies.${key}`) }}</span>
+        <span>{{ key === 'custom' ? $t('reports.writeOwn') : $t(`reports.replies.${key}`) }}</span>
       </label>
       <label v-if="needsReason" class="flex flex-col gap-1.5">
-        <span class="text-sm font-semibold">{{ $t('reports.reason') }}</span>
-        <span class="text-[13px] text-muted">{{ $t('reports.reasonNote') }}</span>
+        <span class="text-sm font-semibold">{{ $t(isOwnReply ? 'reports.ownReply' : 'reports.reason') }}</span>
+        <span class="text-[13px] text-muted">{{ $t(isOwnReply ? 'reports.ownReplyNote' : 'reports.reasonNote') }}</span>
         <textarea
           v-model="reason"
           rows="2"
           :maxlength="MAX_REASON_CHARS"
-          class="field resize-y py-2.5"
+          class="field resize-y py-2.5 leading-normal"
+          :class="{ 'min-h-32': isOwnReply }"
           data-test="report-reason-field"
         />
+        <span v-if="isOwnReply && !reason.trim()" class="text-[13px] text-muted" data-test="own-reply-empty">{{
+          $t('reports.ownReplyEmpty')
+        }}</span>
       </label>
       <button
         type="button"
@@ -156,5 +166,6 @@ function sendReply(): void {
         {{ $t('reports.sendReply') }}
       </button>
     </fieldset>
+    <ProblemNote v-if="problem" :text="problem" />
   </article>
 </template>

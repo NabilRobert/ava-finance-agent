@@ -18,7 +18,7 @@ ChatChannel = Literal["telegram", "whatsapp"]
 ReportOutcome = Literal["sent", "sensitive_number", "daily_limit", "off", "refused"]
 """Kept; refused for a card number; the sixth today; REPORTS_ON is off; or turned away by
 the gates (pending, blocked, or owing the newest agreement)."""
-ReplyKeyName = Literal[
+FixedReplyName = Literal[
     "fixed",
     "already_known",
     "works_as_intended",
@@ -28,7 +28,9 @@ ReplyKeyName = Literal[
     "approved",
     "rejected",
 ]
-"""One of the fixed replies (Ava's ReplyKey)."""
+"""A reply with fixed words in every language."""
+ReplyKeyName = Literal[FixedReplyName, "custom"]
+"""Any reply (Ava's ReplyKey): a fixed one, or the admin's own words (D159)."""
 
 CREATED: Final = 201
 OUTCOME_OF_STATUS: Final[dict[int, ReportOutcome]] = {201: "sent", 404: "off", 429: "daily_limit"}

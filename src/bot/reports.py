@@ -14,7 +14,7 @@ own included. Starting another typed wait (renaming a draft, say) replaces it, a
 then says it's gone.
 
 Only an approved person who accepted the agreement gets here (bot/approval.py), and the
-router exists only while REPORTS_ON is on (bot/app.py). The admin's fixed replies reach
+router exists only while REPORTS_ON is on (bot/app.py). The admin's replies reach
 the person through the web back end's notice, as entry fixes do (web/routes/report_inbox.py).
 """
 

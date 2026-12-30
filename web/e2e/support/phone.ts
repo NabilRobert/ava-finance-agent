@@ -114,6 +114,18 @@ export async function showWhatsAppConnected(page: Page): Promise<void> {
   })
 }
 
+/** A report in the inbox from the page's own person, as the form sends one. */
+export async function sendReport(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const me = (await (await fetch('/api/me')).json()) as { csrf_token: string }
+    await fetch('/api/reports', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-CSRF-Token': me.csrf_token },
+      body: JSON.stringify({ kind: 'bug', text: 'The summary chart is blank', page: '/insights' }),
+    })
+  })
+}
+
 /** The admin's business, with a long name, made through the page's API (an admin's is
  * approved as it is made), then chosen in the header's switch so every page shows it. The
  * choice isn't kept over a reload, so later pages must open from the bar or More. */

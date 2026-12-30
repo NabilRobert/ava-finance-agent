@@ -4,13 +4,14 @@ inbox, both forwarded to Yosan.
 POST  /api/reports                       send one, from the page the person was on
 GET   /api/admin/reports?kind=&status=&reference=   the inbox and the count of new ones
 PATCH /api/admin/reports/{report_id}     the status and the private note
-POST  /api/admin/reports/{report_id}/reply  one fixed reply, then the person is told
+POST  /api/admin/reports/{report_id}/reply  one reply, then the person is told
 
 A sign-in code report (D97) arrives from the code email's own page (routes/code_report.py)
 and is answered here, approved or rejected with the admin's reason, which the person reads.
+A problem or an idea gets a fixed reply or the admin's own words (D159).
 
 The person's route adds their id from the session and the channel; the page sends only the
-kind, the text and its path. A fixed reply reaches someone with Telegram here, through the
+kind, the text and its path. A reply reaches someone with Telegram here, through the
 bot, as an entry fix does (web/routes/entry_fixes.py); someone whose only chat is WhatsApp
 hears it with their next message (Yosan keeps it for them). While REPORTS_ON is off the
 routes answer 404 before calling Yosan, which refuses on its own too.
@@ -23,6 +24,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava_client.reports import ReplyKeyName
 from bot.report_lines import reply_notice, report_lines_in
 from web.routes.business import admin_headers
 from web.sessions import Change, Person, admin_only
@@ -34,16 +36,6 @@ NOT_FOUND = 404
 ReportKindName = Literal["bug", "idea"]  # what a person sends from the web
 ListedKindName = Literal["bug", "idea", "code"]  # what the inbox holds: code reports too (D97)
 ReportStatusName = Literal["new", "seen", "done"]
-ReplyKeyName = Literal[
-    "fixed",
-    "already_known",
-    "works_as_intended",
-    "planned",
-    "not_planned",
-    "need_detail",
-    "approved",
-    "rejected",
-]
 
 
 class ReportForm(BaseModel):
@@ -62,7 +54,7 @@ class ReportChange(BaseModel):
 
 
 class ReplyChoice(BaseModel):
-    """The fixed reply, and on a code report the admin's reason; Yosan checks both."""
+    """The reply picked, and what the admin typed for it; Yosan checks both."""
 
     reply: ReplyKeyName
     reason: str | None = None  # None: a reply with fixed words only
@@ -132,9 +124,9 @@ async def change(
 
 
 async def _tell_person(state: WebState, sent: ReplySentResponse) -> None:
-    """The fixed reply on Telegram, in the person's own language; nothing here for someone
-    without Telegram, whose reply waits in WhatsApp's queue, or for a code report with nobody
-    to tell. The admin's own report is answered like anyone's."""
+    """The reply on Telegram, under a heading in the person's own language; nothing here for
+    someone without Telegram, whose reply waits in WhatsApp's queue, or who has no chat. The
+    admin's own report is answered like anyone's (D159)."""
     telegram_user_id = sent.get("telegram_user_id")
     if telegram_user_id is None:
         return

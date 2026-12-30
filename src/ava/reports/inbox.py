@@ -1,17 +1,18 @@
-"""The admin's inbox of reports (D98): read them, mark them, and answer with a fixed reply.
+"""The admin's inbox of reports (D98): read them, mark them, and answer them.
 
 Only admin routes call this. A report is new until the admin marks it seen or done; done
 starts the 90 days after which the purge deletes it, and reopening it clears that date.
-Answering picks one of the fixed replies that fit the report's kind (`REPLIES_FOR`), once
-per report, and closes it unless it asks for more detail.
+Answering picks one of the replies that fit the report's kind (`REPLIES_FOR`), once per
+report, and closes it unless it asks for more detail.
 
 Answering returns who to tell and in which language. The caller tells them on Telegram;
 someone whose only chat is WhatsApp is marked `whatsapp_due` instead, and hears it with
 their next reply (`notices.py`), as the admin's entry fixes are (D89).
 
-A sign-in code report (D97) is approved or rejected, always with the admin's typed reason,
-which the person reads as written; no other reply takes one. Rejecting it lifts the
-inbox's pause at once.
+Two kinds of reply carry what the admin typed, which the person reads as written: their own
+reply to a problem or an idea (D159), refused when it looks like a card or account number,
+as reports are; and the reason on a sign-in code report (D97), which is approved or
+rejected. No other reply takes any. Rejecting a code report lifts the inbox's pause at once.
 """
 
 import uuid
@@ -25,6 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.report_tables import reports
 from ava.content.tables import users
 from ava.offered_languages import handed_out_language
+from ava.parsing.sensitive import looks_sensitive
+from ava.reports.notices import ToldOn, told_on
 from ava.reports.vocabulary import (
     OPEN_AFTER_REPLY,
     REASONED_REPLIES,
@@ -67,7 +70,8 @@ class InboxRow:
     note: str | None  # None: the admin wrote none
     reply: ReplyKey | None  # None: not answered yet
     replied_at: datetime | None  # None: not answered yet
-    reason: str | None  # None: not a code report's decision
+    reason: str | None  # what the admin typed; None: fixed words only, or not answered yet
+    told_on: ToldOn | None  # where a reply reaches the person; None: no chat connected
 
 
 @dataclass(frozen=True)
@@ -80,7 +84,7 @@ class ReportChange:
 
 @dataclass(frozen=True)
 class ReplyTarget:
-    """Who to tell about a fixed reply, and in which words."""
+    """Who to tell about a reply, and in which words."""
 
     user_id: uuid.UUID
     reference: str  # names the report in the person's message
@@ -92,11 +96,16 @@ class ReplyTarget:
 
 
 ReplyProblem = Literal[
-    "no_such_report", "already_answered", "reply_does_not_fit", "reason_needed", "reason_unused"
+    "no_such_report",
+    "already_answered",
+    "reply_does_not_fit",
+    "reason_needed",
+    "reason_unused",
+    "sensitive_number",
 ]
 """Why a reply wasn't sent: an unknown id, a report answered before, a reply meant for
-another kind, a code report's decision with no reason, or a reason on a reply that sends
-only fixed words."""
+another kind, a reply that needs the admin's words with none, words on a reply that sends
+only fixed ones, or the admin's own reply looking like a card or account number."""
 
 
 @dataclass(frozen=True)
@@ -120,7 +129,12 @@ class ReplyRefusedError(Exception):
 
 
 def _listed(chosen: InboxFilter) -> Select[tuple[object, ...]]:
-    query = select(reports).order_by(reports.c.sent_at.desc()).limit(MAX_LISTED)
+    query = (
+        select(reports, told_on().label("told_on"))
+        .join(users, users.c.user_id == reports.c.user_id)
+        .order_by(reports.c.sent_at.desc())
+        .limit(MAX_LISTED)
+    )
     if chosen.kind is not None:
         query = query.where(reports.c.kind == chosen.kind)
     if chosen.status is not None:
@@ -152,6 +166,7 @@ async def list_reports(connection: AsyncConnection, chosen: InboxFilter) -> list
                 reply=ReplyKey(row["reply"]) if row["reply"] else None,
                 replied_at=row["replied_at"],
                 reason=row["reason"],
+                told_on=row["told_on"],
             )
         )
     return listed
@@ -224,6 +239,8 @@ def _problem_with(found: LockedReport, reply: ReplyKey, reason: str | None) -> R
         return "reason_needed"
     if reply not in REASONED_REPLIES and reason is not None:
         return "reason_unused"
+    if reply is ReplyKey.CUSTOM and reason is not None and looks_sensitive(reason):
+        return "sensitive_number"
     return None
 
 
@@ -234,7 +251,7 @@ async def answer_report(
     now: datetime,
     reason: str | None = None,
 ) -> ReplyTarget:
-    """Records the reply (with the admin's reason on a code report) and returns who to
+    """Records the reply (with what the admin typed, when it takes any) and returns who to
     tell, or raises ReplyRefusedError. Rejecting a code report lifts its inbox's pause."""
     found = await _locked_report(connection, report_id)
     if found is None:
