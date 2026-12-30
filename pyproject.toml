@@ -153,3 +153,6 @@ timeout = 60
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
+markers = [
+    "real_disk: measures the files' disk for real, not the fixed free space tests/conftest.py gives",
+]

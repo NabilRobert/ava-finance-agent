@@ -108,6 +108,7 @@ async def test_receipts_are_refused_while_the_disk_is_short_of_space(
     assert reason == "overloaded"
 
 
+@pytest.mark.real_disk
 def test_free_space_is_measured_without_making_the_folder(tmp_path: Path) -> None:
     root = tmp_path / "not" / "made" / "yet"
     assert FileStore(root).free_bytes() > 0

@@ -1,0 +1,11 @@
+# "Padahal baru tanggal 12": hari ini disebut, dengan angka hari sesudahnya. Hanya
+# recipes/reading_where.py yang membacanya, dan hanya bila angkanya hari ini; di tempat lain
+# ini pengubah, jadi AI yang menjawab.
+baru tanggal
+baru tgl
+padahal baru tanggal
+padahal baru tgl
+masih tanggal
+masih tgl
+padahal masih tanggal
+padahal masih tgl

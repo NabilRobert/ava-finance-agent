@@ -25,7 +25,7 @@ from aiogram.utils.formatting import Bold, Code, Italic, Strikethrough, Text
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-from ava.ask.answer_tables import MONTHS
+from ava.month_names import table_month_number
 from bot import replies
 from bot.cell import box, hanging, refitted, width
 from bot.cjk_emphasis import use_cjk_friendly_emphasis
@@ -43,7 +43,7 @@ UNFINISHED_CITATION = re.compile(
 PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "
 INDENT = "  "
-# A day as Yosan's entries table writes it (ava/ask/answer_tables.py): "3 Dec", "3 Dec 2025".
+# A day as Yosan's entries table writes it (ava/ask/answer_tables.py): "3 Dec", "3 Des 2025".
 TABLE_DAY = re.compile(r"^(?P<day>\d{1,2}) (?P<month>[A-Z][a-z]{2})(?: (?P<year>\d{4}))?$")
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}
@@ -154,13 +154,15 @@ def _figures_block(tokens: list[Token], index: int, lines: Lines) -> tuple[_Bloc
 
 
 def _with_own_day(row: list[str], lines: Lines) -> list[str]:
-    """An entry's "3 Dec" from Yosan's table, as the person's language writes a short day."""
+    """An entry's "3 Dec" or "3 Des" from Yosan's table, as the person's language writes a
+    short day."""
     match = TABLE_DAY.match(row[1]) if len(row) == NAME_DAY_AMOUNT else None
-    if match is None or match["month"] not in MONTHS:
+    month = table_month_number(match["month"]) if match is not None else None
+    if match is None or month is None:
         return row
     # No year means this year (Yosan adds it otherwise), so short_day leaves it off.
     year = int(match["year"]) if match["year"] else date.today().year
-    day = date(year, MONTHS.index(match["month"]) + 1, int(match["day"]))
+    day = date(year, month, int(match["day"]))
     return [row[0], short_day(day.isoformat(), lines), row[2]]
 
 

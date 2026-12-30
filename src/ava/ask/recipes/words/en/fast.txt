@@ -1,0 +1,8 @@
+# "Fast": only recipes/reading_where.py reads it, beside words that money went ("my money is
+# running out fast"). Anywhere else it changes the meaning, so the AI answers.
+fast
+so fast
+too fast
+quickly
+so quickly
+too quickly

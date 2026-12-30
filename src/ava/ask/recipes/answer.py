@@ -12,6 +12,8 @@ code is sure. ask/routes.py: answer_by_code calls it after D125's plain answer.
    second look (second_look.py), once: small talk left out, a slip read as the one word it
    is near, and read again. It answers only if it finds entries, and says how it read a
    word. Still nothing: the AI.
+   "Kenapa aku boros?", "habis ke mana?" (reading_where.py) are answered apart, by
+   where_went.py: this month against the same days last month, by category.
 4. What was found is noted as the entries tool notes it (citations, figures, the count),
    and the answer is written (replies.py), its table filled with real citations.
 Not sure at any step: None, and the question goes on to the AI, as today.
@@ -36,10 +38,12 @@ from ava.ask.recipes.ratios import averages, shares
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
 from ava.ask.recipes.reading_ratio import read_ratio
+from ava.ask.recipes.reading_where import is_where_went
 from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
-from ava.ask.recipes.second_look import SecondLook, own_words, second_look
+from ava.ask.recipes.second_look import SecondLook, may_look_again, own_words, second_look
+from ava.ask.recipes.where_went import WhereWent, find_where_went, write_where_went
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
 from ava.entries.custom_categories import custom_names
@@ -184,19 +188,43 @@ class ByRecipe:
     is_second_look: bool
 
 
-async def answer_by_recipe(
+def _may_answer(deps: AskDeps) -> bool:
+    return deps.recipes_on and deps.language in CODE_LANGUAGES  # callers narrow deps.today
+
+
+async def answer_where_went(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
 ) -> ByRecipe | None:
-    """The answer, and which look found it; None when code isn't sure."""
-    if not deps.recipes_on or deps.today is None or deps.language not in CODE_LANGUAGES:
+    """Where this month's money went; None if not asked or nothing was spent. Asked before
+    D125 (routes.py), whose "where did my money go" is by category, not against last month."""
+    if not _may_answer(deps) or deps.today is None:
+        return None
+    # Own categories only ever turn it down: most questions stop here, with no database trip.
+    if not is_where_went(question, RecipeAsked(deps.today, has_earlier_turns=bool(earlier))):
         return None
     async with deps.engine.connect() as connection:
         await scope_to(connection, deps.owner)
         asked = await _asked(connection, deps, bool(earlier))
+        if not is_where_went(question, asked):
+            return None
         with deps.recorder.step(StepKind.FIND_ENTRIES):
-            chosen, look = await _chosen_by_looking(
-                connection, deps.owner, (question, asked), earlier
-            )
+            where = await find_where_went(connection, deps.owner, asked.today)
+    return None if where is None else ByRecipe(_where_went_answer(deps, where), False)
+
+
+async def answer_by_recipe(
+    deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
+) -> ByRecipe | None:
+    """The answer, and which look found it; None when code isn't sure. Where the money went
+    is answer_where_went's, asked first."""
+    if not _may_answer(deps) or deps.today is None:
+        return None
+    async with deps.engine.connect() as connection:
+        await scope_to(connection, deps.owner)
+        asked = await _asked(connection, deps, bool(earlier))
+        if is_where_went(question, asked):
+            return None  # answer_where_went found nothing spent this month: the AI answers
+        chosen, look = await _chosen_by_looking(connection, deps, (question, asked), earlier)
     if chosen is None or (look is not None and _found_nothing(chosen)):
         return None  # a second look that finds nothing is no answer, never "Rp0"
     _note(deps, chosen.counted.found)
@@ -207,27 +235,44 @@ async def answer_by_recipe(
     written = write_recipe_answer(chosen, deps.language)
     if look is not None and look.corrected:
         written = f"{written}\n\n{_read_as_line(look, deps.language)}"
-    return ByRecipe(fill_table(written, chosen.counted.found.rows, deps.today), look is not None)
+    table = fill_table(written, chosen.counted.found.rows, deps.today, deps.language)
+    return ByRecipe(table, look is not None)
 
 
 async def _chosen_by_looking(
     connection: AsyncConnection,
-    owner: Owner,
+    deps: AskDeps,
     asking: tuple[str, RecipeAsked],
     earlier: Sequence[RememberedTurn],
 ) -> tuple[Chosen | None, SecondLook | None]:
     """What the first look finds; when it leaves nothing to answer (no reading, or none
-    whose names the owner ever noted), what the second look finds, once."""
+    whose names the owner ever noted), what the second look finds, once. A step is recorded
+    only for a search code runs: a question it can't read costs no query and no step."""
     question, asked = asking
     first = readings_of(question, asked, earlier)
-    chosen = await choose(connection, owner, first) if first else None
-    if chosen is not None:
-        return chosen, None
-    look = second_look(question, asked, await own_words(connection, owner))
+    if first:
+        with deps.recorder.step(StepKind.FIND_ENTRIES):
+            chosen = await choose(connection, deps.owner, first)
+        if chosen is not None:
+            return chosen, None
+    if not may_look_again(question, asked):
+        return None, None
+    look = second_look(question, asked, await own_words(connection, deps.owner))
     readings = () if look is None else readings_of(look.question, asked, earlier)
     if look is None or not readings:
         return None, None
-    return await choose(connection, owner, readings), look
+    with deps.recorder.step(StepKind.FIND_ENTRIES, attempt=2):
+        return await choose(connection, deps.owner, readings), look
+
+
+def _where_went_answer(deps: AskDeps, where: WhereWent) -> str:
+    """Where this month's money went (where_went.py), its figures noted for the tie check."""
+    assert deps.today is not None  # answer_by_recipe returns before this without it
+    for found in (where.now.found, where.before.found, *where.entries):
+        _note(deps, found)
+    deps.totals_seen.update(where.stated_differences())
+    deps.entries_covered = where.now.found.entry_count + where.before.found.entry_count
+    return write_where_went(where, deps.language, deps.today)
 
 
 def _found_nothing(chosen: Chosen) -> bool:

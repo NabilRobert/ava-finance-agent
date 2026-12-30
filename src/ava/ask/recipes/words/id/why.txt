@@ -1,0 +1,8 @@
+# Kata "kenapa". Hanya recipes/reading_where.py yang membacanya, di samping kata
+# pengeluaran yang naik ("kenapa aku boros"): jawabannya menyebut ke mana uangnya, tidak
+# pernah kenapa. Di tempat lain dan bagi pembaca lain ini pengubah, jadi AI yang menjawab.
+kenapa
+mengapa
+knp
+napa
+kok

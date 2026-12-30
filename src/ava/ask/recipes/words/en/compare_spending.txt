@@ -1,0 +1,9 @@
+# Comparing words that mean spending: "did i spend more this month than last month". With no
+# name or category, all spending is compared. Only recipes/compare_pieces.py reads them; to
+# every other reader they change the meaning.
+spend more
+spent more
+spending more
+spend less
+spent less
+spending less

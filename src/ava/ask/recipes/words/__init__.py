@@ -16,6 +16,10 @@ chat ("kpn terakhir", "brp kali"); a line starting with "#" is a note. The roles
 - spending, income: more words for a side ("pay for", "spent on");
 - fillers: words that change nothing ("beli", "kamu", "at").
 
+The files in reading_words.py's TWO_MEANING_FILES are the only ones that give D125 phrases
+another meaning, on purpose: maybe_spending, maybe_income, and where_went_d125 ("where did my
+money go" is by category in D125 and where the money went here, bug 216).
+
 all.txt holds the replies to an answer's offer of every date ("semua", "all"): the whole
 message, which then asks the last question again over every date.
 

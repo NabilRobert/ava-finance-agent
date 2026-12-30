@@ -6,7 +6,8 @@ in from the entries its searches returned in this answer, one line each:
     - Fore | 3 Dec | Rp38.000 [entry:<id>]
 
 with the year after the day ("3 Dec 2025") for an entry from another year, so an answer
-about last year says so.
+about last year says so. The month is in the answer's language ("3 Des" in Indonesian), from
+ava/month_names.py; the bot reads either back (bot/formatting.py).
 
 That is the list the Telegram bot lays out as its Entry / Date / Amount block
 (bot/figures.py). The citations are real, so the grounding check passes, and the answer
@@ -16,16 +17,26 @@ in, so no reader ever sees a half-written "[[entr".
 
 from datetime import date
 
+from ava.month_names import SHORT_MONTHS, TwelveMonths
+
 TABLE_MARKER = "[[entries]]"
 MAX_TABLE_ROWS = 10  # newest first; past this, a line says how many more were found
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def table_months(language: str) -> TwelveMonths:
+    """The months an entries table writes: Indonesian, or English for any other language.
+    Japanese writes months as numbers, which "3 12" can't show, so it keeps English."""
+    return SHORT_MONTHS["id"] if language == "id" else SHORT_MONTHS["en"]
 
 
 class TableFiller:
     """Fills each `[[entries]]` in a streamed answer, piece by piece."""
 
-    def __init__(self, rows: list[dict[str, object]], today: date | None = None) -> None:
+    def __init__(
+        self, rows: list[dict[str, object]], language: str, today: date | None = None
+    ) -> None:
         self.rows = rows  # the deps' pulled rows: filled in as the tools run
+        self.months = table_months(language)
         self.this_year = (today or date.today()).year
         self.held = ""
 
@@ -43,7 +54,7 @@ class TableFiller:
 
     def _table(self) -> str:
         unique = _without_repeats(self.rows)
-        lines = [_table_line(row, self.this_year) for row in unique[:MAX_TABLE_ROWS]]
+        lines = [_table_line(row, self.this_year, self.months) for row in unique[:MAX_TABLE_ROWS]]
         table = "\n".join(lines)
         if len(unique) > MAX_TABLE_ROWS:
             # Its own paragraph: a line without an amount would stop the list being figures.
@@ -71,10 +82,10 @@ def _without_repeats(rows: list[dict[str, object]]) -> list[dict[str, object]]:
     return unique
 
 
-def _table_line(row: dict[str, object], this_year: int) -> str:
+def _table_line(row: dict[str, object], this_year: int, months: TwelveMonths) -> str:
     day = date.fromisoformat(str(row["occurred_on"])[:10])
     amount = money(int(str(row["amount_minor"])), str(row.get("currency") or "IDR"))
-    when = f"{day.day} {MONTHS[day.month - 1]}"
+    when = f"{day.day} {months[day.month - 1]}"
     if day.year != this_year:
         when += f" {day.year}"
     return f"- {row['transaction_name']} | {when} | {amount} [entry:{row['entry_id']}]"
@@ -87,7 +98,7 @@ def money(amount_minor: int, currency: str) -> str:
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
 
 
-def fill_table(written: str, rows: list[dict[str, object]], today: date) -> str:
+def fill_table(written: str, rows: list[dict[str, object]], today: date, language: str) -> str:
     """A whole answer code wrote, with its entries table filled in from `rows`."""
-    filler = TableFiller(rows, today)
+    filler = TableFiller(rows, language, today)
     return filler.feed(written) + filler.finish()

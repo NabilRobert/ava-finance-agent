@@ -105,7 +105,7 @@ async def _ask(databases: Databases, answer: Callable[[list[ToolReturnPart]], st
             )
         )
     async with ava_client(databases.app, services_with(scripted_model(MARCH, answer))) as client:
-        body = {"user_id": str(user_id), "question": "Berapa internet bulan Maret?"}
+        body = {"user_id": str(user_id), "question": "Berapa internet sebelum April?"}
         await client.post("/v1/questions", json=body, headers=headers())
 
 

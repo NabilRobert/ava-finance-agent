@@ -197,7 +197,12 @@ async def test_an_own_category_called_like_a_quick_word_reads_as_the_button_does
 
 @pytest.mark.parametrize(
     ("earlier", "typed"),
-    [("berapa pengeluaran kopi?", "bulan ini?"), ("pengeluaran november", "per kategori")],
+    [
+        # Code can't answer the first ("sebelum" changes it), so there is no recipe for
+        # "bulan ini?" to follow up.
+        ("berapa pengeluaran kopi sebelum desember?", "bulan ini?"),
+        ("pengeluaran november", "per kategori"),
+    ],
 )
 async def test_a_quick_word_after_another_question_goes_to_the_model_with_it(
     databases: Databases, earlier: str, typed: str

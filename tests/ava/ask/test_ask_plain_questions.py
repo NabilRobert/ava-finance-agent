@@ -89,9 +89,12 @@ async def _ask(
     user_id = user_id or await _person_with_december(databases, language)
     model_calls: list[str] = []
     judge = FakeJudge(score=5)
+    # D125's reader, tested alone: recipes, which answer after it, are off, so a question
+    # it leaves goes to the agent.
     services: AskServices = replace(
         services_with(counting_model(model_calls), monthly_budget_usd=budget_usd),
         judging=Judging(judge, monthly_budget_usd=3.0, sample_rate=1.0),
+        recipes_on=False,
     )
     async with ava_client(databases.app, services) as client:
         body = {"user_id": str(user_id), "question": question}

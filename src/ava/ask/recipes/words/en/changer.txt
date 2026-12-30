@@ -7,14 +7,10 @@ not
 no
 yet
 never
-more than
-less than
 over
 under
 above
 below
-why
-how come
 if
 should
 can
@@ -32,9 +28,17 @@ again
 only
 just
 still
-between
-from
 since
+before
+after
+prior to
+# Part of a period, as id/changer.txt: "coffee early this month", never a name "coffee early".
+early
+late
+end
+start
+beginning
+mid
 until
 till
 to

@@ -1,0 +1,13 @@
+# One-word rises that are no comparative: read as a rise only at the question's end ("is
+# coffee this month up?"). Anywhere else they are part of a name or another verb ("make up",
+# "check up", "down payment", "Rose Bakery"), so the AI answers (bug 219). Multi-word rises
+# ("go up") and comparatives ("higher") are in compare_rise.txt.
+up
+down
+increase
+increased
+decrease
+decreased
+rise
+risen
+rose

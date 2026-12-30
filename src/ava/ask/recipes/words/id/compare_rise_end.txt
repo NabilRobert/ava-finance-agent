@@ -1,0 +1,2 @@
+# Kata naik satu kata yang hanya dibaca di akhir pertanyaan, seperti words/en/compare_rise_end.txt.
+# Belum ada: "naik" dan "turun" ada di compare_rise.txt, dibaca sesudah subjeknya.

@@ -5,7 +5,8 @@ the second look first rewrites the question, then answer.py reads the rewrite.
 1. Small talk that carries nothing ("eh min mau nanya dong", "btw") is left out, from
    words/*/small_talk.txt.
 2. A word the reader doesn't know is kept if it is in the person's own entry names or
-   categories: it is that name.
+   categories: it is that name. With -nya, -ku or -mu on one ("kopinya", "bensinku"), it is
+   read as that word, and the answer says so.
 3. Any other unknown word must be one slip (spelling.py) from exactly one word: a word the
    reader knows, a name of a name group, or a word of the person's entries. "kpoi" is read
    as "kopi", and the answer says so. Never for a word of three letters or fewer, and never
@@ -21,7 +22,7 @@ from typing import Final
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.ask.plain_tokens import Lexicon, Role, normalized, pieces_of
+from ava.ask.plain_tokens import LATIN_SUFFIXES, Lexicon, Role, normalized, pieces_of
 from ava.ask.recipes.reading import RecipeAsked
 from ava.ask.recipes.reading_words import NAME_GROUPS, SMALL_TALK, recipe_lexicon
 from ava.ask.recipes.spelling import words_one_slip_from
@@ -114,16 +115,42 @@ def _one_sense(candidates: frozenset[str], reader: ReaderWords, own: frozenset[s
     return min(candidates)
 
 
+def _own_without_ending(word: str, own: frozenset[str]) -> str | None:
+    """One of the person's own words with an ending on it: "kopinya" when they noted "kopi".
+    A stem as short as a slip is never read: "buku" is a book, not "bu" of "Warung Bu Siti"
+    with "-ku" (bug 220)."""
+    for ending in LATIN_SUFFIXES:
+        stem = word.removesuffix(ending)
+        if stem != word and len(stem) >= SHORTEST_CORRECTED and stem in own:
+            return stem
+    return None
+
+
 def _read_as(word: str, reader: ReaderWords, own: frozenset[str]) -> str | None:
     """The one word an unknown word is read as; None when code isn't sure."""
     if not word.isalpha() or len(word) < SHORTEST_CORRECTED:
         return None
     if words_one_slip_from(word, reader.meaning):
-        return None
+        return None  # near a word that changes the meaning, even with an ending on it
+    stem = _own_without_ending(word, own)
+    if stem is not None:
+        return stem
     candidates = words_one_slip_from(word, reader.known | own)
     if len(candidates) == 1:
         return next(iter(candidates))
     return _one_sense(candidates, reader, own) if candidates else None
+
+
+def may_look_again(question: str, asked: RecipeAsked) -> bool:
+    """Whether a second look could see anything: a word the reader doesn't know. Read with
+    no query, so a question with none costs none. Small talk needs no check of its own: it
+    holds no word with a meaning (a test keeps it so), so it is fillers the first look
+    already read, or it holds an unknown word."""
+    reader = _reader_words(tuple(asked.own_categories))
+    return any(
+        piece.role == "unknown" and str(piece.value) not in NAME_GROUPS
+        for piece in pieces_of(" ".join(normalized(question).split()), reader.lexicon)
+    )
 
 
 def second_look(question: str, asked: RecipeAsked, words: frozenset[str]) -> SecondLook | None:

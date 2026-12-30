@@ -1,0 +1,3 @@
+# Frasa "ke mana uangnya" milik D125 (plain_words.py), dibaca di sini sebagai ke mana uangnya
+# pergi (bug 216). D125 belum punya frasa Indonesia seperti itu; "habis ke mana" ada di
+# where_went.txt.

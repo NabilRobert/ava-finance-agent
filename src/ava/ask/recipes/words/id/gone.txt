@@ -1,0 +1,6 @@
+# Kata bahwa uangnya pergi. "Abis" dan "habis" sudah kata pengeluaran
+# (words/id/maybe_spending.txt), jadi di sini hanya yang lain. Hanya recipes/reading_where.py
+# yang membacanya; di tempat lain ini pengubah, jadi AI yang menjawab.
+ilang
+hilang
+ludes

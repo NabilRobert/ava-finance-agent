@@ -1,0 +1,4 @@
+# "Between" before a period, only with a comparing word: "difference in coffee between this
+# month and last month". Without one it changes the meaning, so the AI answers. Read by
+# recipes/compare_pieces.py.
+between

@@ -1,0 +1,22 @@
+# Ekor pertanyaan ya/tidak dalam perbandingan: "kopi naik ga dari bulan lalu". Hanya
+# recipes/compare_pieces.py yang membacanya, di akhir pertanyaan atau tepat setelah kata
+# pembanding; di tempat lain dan bagi pembaca lain ini pengubah, jadi AI yang menjawab.
+ga
+gak
+nggak
+ngga
+enggak
+engga
+apa ga
+apa gak
+apa nggak
+atau ga
+atau gak
+atau nggak
+ato ga
+ato gak
+gimana
+gmn
+mana
+yang mana
+yg mana
