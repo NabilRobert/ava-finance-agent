@@ -25,6 +25,7 @@ from bot.agreement_points import FINGERPRINT_POINT, UNPAID_POINT
 from bot.button_data import AcceptTerms, AcceptTermsToJoin, DeclineTerms
 from bot.cell import sendable
 from bot.language import Language, language_of
+from bot.offer_lines import telegram_offer
 
 # Button data: "terms:yes:<version>" or "terms:yes:<version>:<invite token>", and "terms:no".
 # An invite opened before accepting rides along, so accepting can still join the business.
@@ -215,6 +216,7 @@ class AgreementPrompt:
 
     invite_token: str | None = None
     is_renewal: bool = False
+    is_offer_told: bool = False  # a newcomer hears what Yosan costs first (D160)
 
 
 def summary_text(language: Language, version: int, url: str, is_renewal: bool) -> str:
@@ -243,6 +245,13 @@ def with_bold_heading(summary: str) -> Text:
     return Text(Bold(heading), newline, rest)
 
 
+def _shown(summary: str, language: Language, web_url: str, prompt: AgreementPrompt) -> Text:
+    """The summary; for a newcomer once plans have a start day, under what Yosan costs."""
+    if prompt.is_renewal or not prompt.is_offer_told:
+        return with_bold_heading(summary)
+    return Text(telegram_offer(language, web_url), "\n\n", with_bold_heading(summary))
+
+
 async def show_agreement(
     reply_to: Message,
     who: User,
@@ -263,5 +272,5 @@ async def show_agreement(
     await reply_to.answer(
         reply_markup=agreement_buttons(language, version, prompt.invite_token),
         link_preview_options=LinkPreviewOptions(is_disabled=True),
-        **sendable(with_bold_heading(summary)),
+        **sendable(_shown(summary, language, web_url, prompt)),
     )

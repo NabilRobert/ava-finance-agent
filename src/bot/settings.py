@@ -1,8 +1,9 @@
 """The bot's settings, from the environment or .env. Secrets never have defaults."""
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ava.plans.start_date import PlansStartOn
 from ava.support_email import SupportEmail
 from bot.reply_limit import REPLIES_PER_CHAT_SECOND, REPLIES_PER_SECOND
 
@@ -29,6 +30,11 @@ class BotSettings(BaseSettings):
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
     # The email help and a few replies end with, from the agreement's contact (support_email.py).
     support_email: SupportEmail = Field(default=None, validation_alias="AVA_OPERATOR_CONTACT")
+    # The day plans start (D129), the same line Ava and the web read. Set, a newcomer hears the
+    # price before agreeing (D160), even while the day is still ahead.
+    plans_start_on: PlansStartOn = Field(
+        default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
+    )
     # The reply cap (D67, reply_limit.py): in total and in one chat, per second.
     replies_per_second: int = Field(
         default=REPLIES_PER_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_SECOND"

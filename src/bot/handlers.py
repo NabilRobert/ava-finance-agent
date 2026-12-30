@@ -77,7 +77,7 @@ async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> 
     if person.status == DECLINED:
         return  # blocked, or on the blocked list (D91): silent, as everywhere
     if person.needs_agreement:
-        prompt = AgreementPrompt(token, is_renewal=person.user_id is not None)
+        prompt = AgreementPrompt(token, person.user_id is not None, context.is_offer_told)
         await show_agreement(message, who, context.client, context.web_url, prompt)
         return
     await message.answer(await ask_to_join(bot, context, who, person, token))

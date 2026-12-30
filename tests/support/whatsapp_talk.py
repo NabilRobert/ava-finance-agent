@@ -163,6 +163,7 @@ async def talk(
                 is_reports_on=is_reports_on,
                 is_assets_open=is_assets_open,
                 support_email=support_email,
+                is_offer_told=is_paying,
             ),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,

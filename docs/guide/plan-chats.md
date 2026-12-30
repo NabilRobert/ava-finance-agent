@@ -98,6 +98,14 @@ beside it ("sudah bayar listrik 200rb") the message is an entry.
 An account paused at the person's own request (D102) keeps its own line, which names no
 payment and no deletion.
 
+## What a newcomer hears first (D160)
+
+Once `AVA_PLANS_START_ON` is set, even to a day ahead, the first message says the first month
+is free once, how long someone who used it already has to pay, and what it costs
+(`bot/offer_lines.py`). WhatsApp names the price from the catalogue
+(`ava/plans/catalog.py: PLANS`); Telegram links to the web's About page, which shows it.
+Unset, nothing is said. Someone agreeing to a newer agreement doesn't get it.
+
 ## Telegram: "paket", and one answer for the rest
 
 - A code, or "sudah transfer" in words or under a photo, gets one answer: pay, send the proof
@@ -118,7 +126,8 @@ payment and no deletion.
 - The words that mean a payment: `ava/parsing/payment_words.py`. Which of them say it is
   done, for "sudah bayar": `whatsapp/paid_state.py: DONE_WORDS`.
 - The words for the plan: `ava/parsing/plan_words.py: PLAN_WORDS`.
-- The reply while frozen for not paying: `bot/frozen_lines.py`.
+- The reply while frozen for not paying: `bot/frozen_lines.py`. What a newcomer hears about the
+  price: `bot/offer_lines.py`.
 - What "paket" shows for each state: `bot/plan_chat.py: plan_status`. The next step is
   `next_step` there for WhatsApp, and `bot/plan_messages.py: _next_step` for Telegram.
 - How long WhatsApp waits for "ya" or "bukan": `whatsapp/plan_state.py: QUESTION_SECONDS`.
