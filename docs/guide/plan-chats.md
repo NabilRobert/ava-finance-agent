@@ -64,6 +64,22 @@ wait, or send the code. It is read last, only where the message would have becom
 for the model, so an amount waiting for its name can still be named "paket". The bank details
 are never in a chat; the reply points to the web's Paket page.
 
+## "sudah bayar" on WhatsApp (D160)
+
+Yosan can't write first on WhatsApp, so someone who paid asks. "sudah bayar", "udah tf" or
+"lunas" gets where the payment stands (`whatsapp/paid_state.py`), read by code:
+
+| The payment | The reply |
+|---|---|
+| signed up, no proof yet | send the photo |
+| proof sent | still being checked |
+| rejected | why, and to send a new photo |
+| approved, code not used yet | the code |
+| nothing open | nothing to check, and the day the plan is active until |
+
+It only reads: it never approves, activates or postpones anything. With an amount or a thing
+beside it ("sudah bayar listrik 200rb") the message is an entry.
+
 ## Telegram: "paket", and one answer for the rest
 
 - A code, or "sudah transfer" in words or under a photo, gets one answer: pay, send the proof
@@ -81,7 +97,8 @@ are never in a chat; the reply points to the web's Paket page.
 
 - What the chats say: `bot/plan_lines.py`, in all three languages. What Telegram says about a
   payment: `bot/telegram_plan_lines.py`.
-- The words that mean a payment: `ava/parsing/payment_words.py`.
+- The words that mean a payment: `ava/parsing/payment_words.py`. Which of them say it is
+  done, for "sudah bayar": `whatsapp/paid_state.py: DONE_WORDS`.
 - The words for the plan: `ava/parsing/plan_words.py: PLAN_WORDS`.
 - What "paket" shows for each state: `bot/plan_chat.py: plan_status`. The next step is
   `next_step` there for WhatsApp, and `bot/plan_messages.py: _next_step` for Telegram.

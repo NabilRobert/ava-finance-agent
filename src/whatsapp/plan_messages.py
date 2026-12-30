@@ -32,6 +32,7 @@ from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
 from whatsapp.name_wait import is_name_asked
+from whatsapp.paid_state import says_it_is_paid, where_the_payment_stands
 from whatsapp.plan_sign_up_lines import sign_up_here
 from whatsapp.plan_state import ProofQuestion
 from whatsapp.plan_turn import PlanTurn
@@ -56,9 +57,11 @@ async def is_plans_on(context: ChatContext, user_id: str, voice: Voice) -> bool:
 async def reply_about_plan(
     context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
 ) -> list[str] | None:
-    """ "paket", "sudah transfer", "perpanjang" or a plan question (D147), where it would
+    """ "paket", "sudah bayar" (D160), "perpanjang" or a plan question (D147), where it would
     have become a question for the model; None otherwise."""
     text, chat = message.text or "", _chat(context, user_id, voice)
+    if says_it_is_paid(text):
+        return await where_the_payment_stands(chat, _rules(voice))
     asked = read_plan_message(text)
     sign_up = _sign_up_asked(asked)
     if sign_up is not None:
