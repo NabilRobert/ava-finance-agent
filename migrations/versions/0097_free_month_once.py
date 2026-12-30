@@ -13,6 +13,8 @@ returning person's free month ended.
 - Gratis's reminder kind `on_gratis` and its bell kind `plan_ended` go: nothing writes them
   since D160, so their rows (none outside tests) are deleted and the kinds' CHECK drops it.
   Down puts the kind back in the CHECK, not the rows.
+- Ava may delete a plan-start notice that stopped being true (an approval undone, or days
+  the code moved): `plans/plan_starts.py: forget_untrue_starts`. Down takes the grant back.
 - `plan_reminders.is_free_month_used`: the reminder's end was a free month cut short, as
   plan_on worked it out when the reminder was owed; the email and the web read it from here.
 
@@ -63,6 +65,7 @@ def upgrade() -> None:
     op.execute("DELETE FROM plan_reminders WHERE kind = 'on_gratis'")
     op.execute("DELETE FROM person_notices WHERE kind = 'plan_ended'")
     _replace_kinds(KINDS_AFTER)
+    op.execute("GRANT DELETE ON plan_reminders TO ava_app")
 
 
 def _replace_kinds(kinds: Sequence[str]) -> None:
@@ -87,6 +90,7 @@ def _key_reminders_by_day() -> None:
 
 
 def downgrade() -> None:
+    op.execute("REVOKE DELETE ON plan_reminders FROM ava_app")
     _replace_kinds(KINDS_WITH_GRATIS)
     op.execute(
         """

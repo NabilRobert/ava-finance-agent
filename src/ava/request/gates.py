@@ -185,7 +185,7 @@ async def _refuse_if_unpaid(
     """D160: nothing is recorded or answered while frozen for not paying, unless a proof waits
     for the admin. Worked out from the dates each time, so a payment opens it at once."""
     today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)
-    if today is None or today.reason != "unpaid" or today.is_proof_waiting:
+    if today is None or today.reason != "unpaid" or today.is_payment_waiting:
         return
     raise RefusedError(RefusalReason.UNPAID, unpaid=today.unpaid)
 

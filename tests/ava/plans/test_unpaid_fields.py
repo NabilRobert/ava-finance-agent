@@ -75,7 +75,7 @@ async def test_get_plan_carries_the_days_and_the_test_user_mark(databases: Datab
         days.frozen_on.isoformat(),
         days.deleted_on.isoformat(),
     )
-    assert (answer["is_test_user"], answer["is_proof_waiting"]) == (False, False)
+    assert (answer["is_test_user"], answer["payment_waiting"]) == (False, None)
     assert answer["free_month_ends_on"] == answer["ends_on"]  # D160: nothing paid follows it
 
 

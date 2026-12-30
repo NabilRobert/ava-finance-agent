@@ -108,8 +108,9 @@ flowchart LR
   told in words and reads the plan again (`web/src/lib/ownPlan.ts: catchUpOnUnpaid`).
 - **An approved payment** takes the banner away as soon as Paket reads it.
 - **A proof that waits** for the admin stops the freeze and the deletion. Ava still answers
-  `unpaid` with the days, so `lib/plan.ts: planStanding` looks at `is_proof_waiting` first: the
-  card says "Bukti diperiksa", the banner goes, and Add and Ask open.
+  `unpaid` with the days, so `lib/plan.ts: planStanding` looks at `payment_waiting` first: the
+  card says "Bukti diperiksa", the banner goes, and Add and Ask open. The note that the proof
+  is checked shows only for `check`, never about a payment already approved (bug 276).
 - **The freeze a person asks for** (D102) is another one, with its own words (`shell.frozen`):
   paying doesn't open it.
 

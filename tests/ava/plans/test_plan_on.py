@@ -11,7 +11,7 @@ from sqlalchemy import update
 from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
 from ava.plans.catalog import PlanName
-from ava.plans.plan_on import PlanToday, last_day_of_month_from, plan_on
+from ava.plans.plan_on import PaymentWaiting, PlanToday, last_day_of_month_from, plan_on
 
 from ...conftest import Databases
 from ...support.plans import add_paid_period, ask_for_a_renewal, person_who_joined
@@ -95,25 +95,25 @@ async def test_the_free_month_has_three_extra_days_then_is_unpaid(databases: Dat
     assert in_grace is not None and (in_grace.plan, in_grace.reason) == (PlanName.PRIBADI, "grace")
     assert after is not None and (after.reason, after.ends_on) == ("unpaid", date(2027, 2, 28))
     assert after.unpaid is not None and after.unpaid.frozen_on == date(2027, 3, 4)
-    assert not after.is_proof_waiting
+    assert after.payment_waiting is None
 
 
 @pytest.mark.parametrize(
-    ("state", "is_waiting"),
+    ("state", "waiting"),
     [
-        (RequestState.PROOF_SENT, True),
-        (RequestState.APPROVED, True),
-        (RequestState.WAITING_PAYMENT, False),
-        (RequestState.REJECTED, False),
+        (RequestState.PROOF_SENT, "check"),
+        (RequestState.APPROVED, "start"),
+        (RequestState.WAITING_PAYMENT, None),
+        (RequestState.REJECTED, None),
     ],
 )
-async def test_an_unpaid_account_says_whether_a_proof_waits(
-    databases: Databases, state: RequestState, is_waiting: bool
+async def test_an_unpaid_account_says_what_payment_waits(
+    databases: Databases, state: RequestState, waiting: PaymentWaiting | None
 ) -> None:
     user_id = await person_who_joined(databases, BEFORE_START)
     await ask_for_a_renewal(databases, user_id, state, datetime(2027, 3, 5, tzinfo=UTC))
     found = await _plan(databases, user_id, datetime(2027, 3, 10, 5, tzinfo=UTC))
-    assert found is not None and (found.reason, found.is_proof_waiting) == ("unpaid", is_waiting)
+    assert found is not None and (found.reason, found.payment_waiting) == ("unpaid", waiting)
 
 
 async def test_the_newest_end_names_the_unpaid_days_however_long_ago(

@@ -168,6 +168,10 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date, bool]:
         paid_periods.c.last_day > plan_reminders.c.ends_on,
     )
     waiting = proof_waits(plan_reminders.c.user_id)
+    start_holds = exists().where(
+        paid_periods.c.user_id == plan_reminders.c.user_id,
+        paid_periods.c.last_day == plan_reminders.c.ends_on,
+    )
     return (
         select(
             users.c.user_id,
@@ -178,9 +182,11 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date, bool]:
         .join(users, users.c.user_id == plan_reminders.c.user_id)
         .where(
             ~renewed,
-            # A plan's start is true whatever waits: an approval that began it today is
-            # "approved" until the next read settles it (D160).
-            plan_reminders.c.kind.in_(PLAN_STARTS) | ~waiting,
+            # A plan's start is true whatever waits (an approval that began it today is
+            # "approved" until the next read settles it), but only while its days hold:
+            # an undo or a code that moves them leaves it untrue (bug 275).
+            plan_reminders.c.kind.not_in(PLAN_STARTS) & ~waiting
+            | plan_reminders.c.kind.in_(PLAN_STARTS) & start_holds,
             users.c.approval_status == ApprovalStatus.APPROVED,
             not_pending(OwnerKind.USER, users.c.user_id),
             not_frozen(users.c.user_id),

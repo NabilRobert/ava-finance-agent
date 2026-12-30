@@ -203,7 +203,10 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
         "paid": chat.lines.on_paid,
         "free_month": chat.lines.on_free_month,
         "grace": chat.lines.on_grace,
-        "unpaid": chat.lines.on_check if plan["is_proof_waiting"] else chat.lines.on_unpaid,
+        # "start" (approved, days to come) is told before this, by is_open_by_approval.
+        "unpaid": chat.lines.on_check
+        if plan["payment_waiting"] == "check"
+        else chat.lines.on_unpaid,
         "test_user": chat.lines.on_test_user,
     }[reason]
     ends_on = plan["ends_on"]

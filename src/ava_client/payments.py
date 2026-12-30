@@ -171,7 +171,10 @@ class PlanJson(TypedDict):
     # D160: ISO dates, frozen for not paying from, and deleted on. None for a test user.
     frozen_on: str | None
     deleted_on: str | None
-    is_proof_waiting: bool  # a proof waits for the admin: no freeze, no deletion
+    # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
+    # still to come. Either keeps the account open. None: nothing waits.
+    payment_waiting: Literal["check", "start"] | None
+    is_free_month_used: bool  # D160: the free month was cut short, as it was used before
     # D160: ISO date, the free month's last day: paid days may follow it. None for a test user.
     free_month_ends_on: str | None
     is_test_user: bool

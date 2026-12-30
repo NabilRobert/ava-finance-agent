@@ -61,7 +61,7 @@ describe('how the plan stands', () => {
   })
 
   it.each(['grace', 'unpaid'] as const)('puts a proof being checked before %s', (reason) => {
-    expect(planStanding({ ...planToday(reason, '2027-01-08'), is_proof_waiting: true })).toBe('proof_waiting')
+    expect(planStanding({ ...planToday(reason, '2027-01-08'), payment_waiting: 'check' })).toBe('proof_waiting')
   })
 
   it('names the last extra day, the day before the freeze', () => {
@@ -72,7 +72,7 @@ describe('how the plan stands', () => {
   it('warns of the freeze near an end, but not while a proof waits or months are paid', () => {
     const grace = planToday('grace', '2027-01-08')
     expect(warnsOfFreeze(grace)).toBe(true)
-    expect(warnsOfFreeze({ ...grace, is_proof_waiting: true })).toBe(false)
+    expect(warnsOfFreeze({ ...grace, payment_waiting: 'check' })).toBe(false)
     expect(warnsOfFreeze(planToday('paid', '2027-06-30'))).toBe(false)
     expect(warnsOfFreeze(TEST_USER)).toBe(false)
   })
