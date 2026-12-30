@@ -4,7 +4,8 @@ The router's own off-topic phrases (weather, poems, translating) caught 7 of 20 
 questions; recipes, homework, films, medicine, football, code, diets, phones, news, religion
 and love went to the model. Now a SUBJECT ("resep", "film", "obat") asked about ("gimana",
 "rekomendasi", "how") or given as a TASK ("bikinin", "tulisin", "write me") gets the off-topic
-line, and so do FEELINGS ("galau", "insecure") and GAMBLING ("slot gacor") on their own.
+line, and so do FEELINGS ("galau", "insecure") and GAMBLING ("slot gacor") when something is
+asked: said about oneself or one's family, they go to the model (bug 236).
 
 A MONEY signal anywhere keeps the question on topic, as today: an amount or any digit, a money
 or entry word, a Yosan word, something to invest in or borrow (the money-choice files), or a
@@ -51,6 +52,7 @@ PHRASES: Final = load_phrases(
     ],
 )
 SUBJECTS: Final = [phrase for phrase in PHRASES if phrase.role == "subjects"]
+ASKING: Final = [phrase for phrase in PHRASES if phrase.role in {"asks", "tasks"}]
 # Roles that are off topic with nothing else; a subject needs an ask or a task beside it.
 REFUSED_ALONE: Final[frozenset[OffTopicRole]] = frozenset({"feelings", "gambling"})
 ASKED: Final[frozenset[OffTopicRole]] = frozenset({"asks", "tasks"})
@@ -60,6 +62,7 @@ CATEGORY_NAMES: Final = tuple(
     name.casefold() for name in (*SPENDING_CATEGORIES, *INCOME_CATEGORIES)
 )
 DIGIT: Final = re.compile(r"\d")
+QUESTION_MARK: Final = "?"
 
 
 def is_off_topic(text: str, own_names: Iterable[str] = ()) -> bool:
@@ -71,8 +74,17 @@ def is_off_topic(text: str, own_names: Iterable[str] = ()) -> bool:
     if "money" in roles:
         return False
     if roles & REFUSED_ALONE:
-        return True
+        # Only when something is asked: "aku overthinking parah tiap hari" says how they
+        # are, and goes to the model (bug 236).
+        return _asks_for_something(text)
     return "subjects" in roles and bool(roles & ASKED)
+
+
+def _asks_for_something(text: str) -> bool:
+    """A question mark, or an asking or task word anywhere, even inside a longer phrase of
+    another role: "cara menang slot" asks how."""
+    asked, _rest = read_roles(normalized(text), ASKING)
+    return bool(asked) or QUESTION_MARK in text
 
 
 def asks_a_task_off_topic(text: str) -> bool:

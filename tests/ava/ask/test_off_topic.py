@@ -30,9 +30,16 @@ OFF_TOPIC_ID = [
 ]
 FEELINGS_AND_GAMBLING = [
     "cara biar ga insecure",
+    "cara menang slot",
+    "aku galau gimana dong",
+    "link gacor?",  # a question mark asks
+]
+# Said about oneself or one's family, nothing asked: the model answers (bug 236).
+STATEMENTS = [
     "aku lagi galau",
     "abis putus cinta",
-    "cara menang slot",
+    "aku overthinking parah tiap hari",
+    "istri judi online lagi, aku ga punya tenaga lagi",
     "link gacor",
     "situs judol yang aman",
 ]
@@ -105,3 +112,8 @@ def test_a_wish_to_die_beside_a_subject_still_gets_the_kind_line() -> None:
 )
 def test_a_task_off_topic_with_a_count_beside_it_is_read_as_one(text: str, is_task: bool) -> None:
     assert asks_a_task_off_topic(text) is is_task
+
+
+@pytest.mark.parametrize("message", STATEMENTS)
+def test_a_feeling_or_gambling_with_nothing_asked_goes_to_the_model(message: str) -> None:
+    assert not is_off_topic(message)

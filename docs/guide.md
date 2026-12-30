@@ -371,7 +371,7 @@ them, it reports what it finds.
 | holdings_worth | Ask's tool for what a person owns and owes: each holding's value and the totals, worked out by Yosan, so the model only quotes (A4) | `src/ava/ask/holdings.py`, `src/ava/ask/tools.py` |
 | No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56); a model answer that advises on an investment or a loan gets the line under it, is failed as `advised` and is never cached (D156) | `src/ava/ask/advice.py`, `src/ava/ask/money_choice.py: advises_on_money` |
 | Saving tips | "gimana biar hemat", with only context before it ("aku anak kos, tips ngirit dong") and no goal, amount or other period: code answers with the month's three biggest categories that can be cut, each with its amount and a "cut back" line; needs and Lainnya are never numbered (D156) | `src/ava/ask/saving_tips.py`, `src/ava/ask/saving_tips_reply.py`, `src/ava/ask/saving_tips_words/` |
-| Off-topic question | A question about something other than money (a recipe, a film, homework, feelings, gambling), with no money signal beside it; code sends the refusal line with no model, unless a word names one of the person's own entries (D156) | `src/ava/ask/off_topic.py`, `src/ava/ask/off_topic_words/` |
+| Off-topic question | A question about something other than money (a recipe, a film, homework, feelings or gambling asked about), with no money signal beside it; code sends the refusal line with no model, unless a word names one of the person's own entries (D156) | `src/ava/ask/off_topic.py`, `src/ava/ask/off_topic_words/` |
 | Kind line | The fixed reply to someone who wants to die, hurt themselves, vanish or say goodbye (HARM, always), or is in heavy stress, panic or despair and asks nothing about money (STRESS): who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_parts.py`, `src/ava/ask/kind_line_words/` |
 | Money-choice question | A question asking what to buy, sell, hold or borrow, where to put money, which is better or safe, or what a price will do; code reads it by word roles and sends the no-advice line, follow-up or not (D156) | `src/ava/ask/money_choice.py`, `src/ava/ask/money_choice_words/` |
 | Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
@@ -829,8 +829,9 @@ them, it reports what it finds.
   `tests/ava/ask/test_saving_tips.py`, `test_saving_tips_wordings.py` and
   `test_saving_tips_reply.py`.
 - **Refuse another kind of off-topic question, or keep one on topic:** the word files by role
-  in `src/ava/ask/off_topic_words/` (a subject needs an ask or a task beside it; money words
-  keep a question on topic), and a row to `tests/ava/ask/test_off_topic.py`.
+  in `src/ava/ask/off_topic_words/` (a subject, a feeling or gambling needs an ask, a task or a
+  question mark beside it, so a statement about oneself goes to the model; money words keep a
+  question on topic), and a row to `tests/ava/ask/test_off_topic.py`.
 - **Change when the kind line is sent, or its text:** the word files by role in
   `src/ava/ask/kind_line_words/` (everyday phrases such as "hp mati" go in `not_harm.txt`;
   a wish and not living, "pengen ngilang aja", are built from `wish.txt` and `not_living.txt`,
