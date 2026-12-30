@@ -142,7 +142,7 @@ async def _owed_to(
 ) -> OwedReminder | None:
     today = await plan_on(connection, user_id, now, starts_on)
     # A renewal waiting for the admin is theirs to decide, so no reminder meanwhile.
-    if today is None or today.is_proof_waiting:
+    if today is None or today.is_payment_waiting:
         return None
     return reminder_owed(today, now.astimezone(today.zone).time())
 

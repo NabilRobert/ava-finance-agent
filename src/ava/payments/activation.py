@@ -26,7 +26,7 @@ from ava.payments.requests import (
     take_turn,
 )
 from ava.payments.vocabulary import RequestState
-from ava.plans.plan_starts import write_plan_start
+from ava.plans.plan_starts import forget_untrue_starts, write_plan_start
 
 # Codes a person may send in any hour. Theirs is on their page to copy, so a few tries are
 # plenty; there are 81,000 codes to guess from.
@@ -73,6 +73,7 @@ async def _switch_on(
         .where(payment_requests.c.request_id == request.request_id)
         .values(state=RequestState.ACTIVE, whatsapp_notice_due_at=None)
     )
+    await forget_untrue_starts(connection, request.user_id)  # the days may have moved (bug 275)
     await write_plan_start(connection, request.user_id, now, starts_on)  # D160: told at once
     active = await reread(connection, request)
     return Activation("active", active.last_day)

@@ -30,7 +30,7 @@ from ava.plans.catalog import (
     QuestionWindow,
     questions_a_day_after,
 )
-from ava.plans.plan_on import PlanReason, PlanToday, plan_on
+from ava.plans.plan_on import PaymentWaiting, PlanReason, PlanToday, plan_on
 from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.usage import month_start, receipts_used
 from ava.request.gates import Admission
@@ -86,7 +86,10 @@ class PlanResponse(BaseModel):
     # paid; past while unpaid. None for a test user, or while nothing ends.
     frozen_on: date | None = None
     deleted_on: date | None = None
-    is_proof_waiting: bool = False  # a proof waits for the admin: no freeze, no deletion
+    # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
+    # still to come. Either stops the freeze and the deletion. None: nothing waits.
+    payment_waiting: PaymentWaiting | None = None
+    is_free_month_used: bool = False  # D160: the free month was cut short, used before
     # D160: the free month's last day; paid days may follow it. None for a test user.
     free_month_ends_on: date | None = None
     is_test_user: bool = False  # never pays, reminded, frozen or deleted for not paying
@@ -136,7 +139,8 @@ async def _plan_response(
         ),
         frozen_on=None if today.unpaid is None else today.unpaid.frozen_on,
         deleted_on=None if today.unpaid is None else today.unpaid.deleted_on,
-        is_proof_waiting=today.is_proof_waiting,
+        payment_waiting=today.payment_waiting,
+        is_free_month_used=today.is_free_month_used,
         is_test_user=today.is_test_user,
         free_month_ends_on=today.free_month_ends_on,
     )

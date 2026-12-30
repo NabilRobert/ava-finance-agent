@@ -6,17 +6,19 @@ import uuid
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from ava.content.payment_tables import payment_requests
+from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.payments.activation import activate
-from ava.payments.decisions import approve
+from ava.payments.decisions import approve, undo
 from ava.payments.vocabulary import RequestState
 from ava.plans.plan_on import plan_on
 from ava.plans.plan_starts import write_plan_starts
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_loop import write_reminders_now
+from ava.plans.reminder_reads import owed_web_reminder
 
 from ...conftest import Databases
 from ...support.plans import add_paid_period, ask_for_a_renewal, person_who_joined
@@ -46,15 +48,20 @@ async def _loop(databases: Databases, now: datetime) -> int:
         return await write_plan_starts(connection, now, STARTS_ON)
 
 
-async def _approved(databases: Databases, user_id: uuid.UUID, now: datetime) -> None:
+async def _approved(databases: Databases, user_id: uuid.UUID, now: datetime) -> uuid.UUID:
+    """The newest request's id, approved."""
     await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, now)
     async with databases.owner.connect() as connection:
         request_id = await connection.scalar(
-            select(payment_requests.c.request_id).where(payment_requests.c.user_id == user_id)
+            select(payment_requests.c.request_id)
+            .where(payment_requests.c.user_id == user_id)
+            .order_by(payment_requests.c.created_at.desc())
+            .limit(1)
         )
     assert request_id is not None
     async with databases.app.begin() as connection:
         await approve(connection, request_id, now, STARTS_ON)
+    return request_id
 
 
 async def test_a_paid_plan_after_the_free_month_says_it_began(databases: Databases) -> None:
@@ -86,7 +93,7 @@ async def test_an_approval_opens_a_frozen_account_at_once(databases: Databases) 
     await _approved(databases, user_id, late_at_night)
     async with databases.app.connect() as connection:
         today = await plan_on(connection, user_id, late_at_night, STARTS_ON)
-    assert today is not None and today.is_proof_waiting
+    assert today is not None and today.payment_waiting == "start"
     assert await _told(databases, user_id) == [(ReminderKind.ACTIVE_AGAIN, date(2027, 4, 12))]
 
 
@@ -115,6 +122,35 @@ async def test_the_code_after_that_brings_the_days_to_today(databases: Databases
         answer = await activate(connection, user_id, code, now, STARTS_ON)
     assert (answer.status, answer.active_until) == ("active", date(2027, 4, 9))
     assert (ReminderKind.ACTIVE_AGAIN, date(2027, 4, 9)) in await _told(databases, user_id)
+
+
+async def test_an_undone_approval_no_longer_says_the_account_is_open(
+    databases: Databases,
+) -> None:
+    """Bug 275: nowhere still says active until a day that no longer holds; approved again
+    with the same last day, it is told again."""
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    now = _at(date(2027, 3, 10))
+    request_id = await _approved(databases, user_id, now)
+    async with databases.app.begin() as connection:
+        await undo(connection, request_id, now, STARTS_ON)
+    async with databases.app.connect() as connection:
+        on_the_web = await owed_web_reminder(connection, user_id, now)
+    assert (on_the_web, await _told(databases, user_id)) == (None, [])
+    await _approved(databases, user_id, now)
+    async with databases.app.connect() as connection:
+        on_the_web = await owed_web_reminder(connection, user_id, now)
+    assert on_the_web is not None and on_the_web.kind == ReminderKind.ACTIVE_AGAIN
+
+
+async def test_a_plan_start_whose_days_are_gone_is_not_shown(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    now = _at(date(2027, 3, 10))
+    await _approved(databases, user_id, now)
+    async with databases.owner.begin() as connection:
+        await connection.execute(delete(paid_periods).where(paid_periods.c.user_id == user_id))
+    async with databases.app.connect() as connection:
+        assert await owed_web_reminder(connection, user_id, now) is None
 
 
 async def test_avas_loop_writes_a_plan_start(databases: Databases) -> None:

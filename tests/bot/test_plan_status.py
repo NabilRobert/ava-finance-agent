@@ -112,7 +112,8 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
         "frozen_on": "2027-02-04",
         "deleted_on": "2027-03-06",
-        "is_proof_waiting": False,
+        "payment_waiting": None,
+        "is_free_month_used": False,
         "free_month_ends_on": None,
         "is_test_user": False,
     }

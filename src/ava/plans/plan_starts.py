@@ -16,7 +16,7 @@ approved days' last day. Each end is told once, whichever way came first.
 import uuid
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.plan_tables import paid_periods
@@ -101,6 +101,23 @@ async def plan_start_owed(
     was_frozen = yesterday is not None and yesterday.reason == "unpaid"
     kind = ReminderKind.ACTIVE_AGAIN if was_frozen else ReminderKind.PLAN_STARTED
     return OwedReminder(kind, today.ends_on, today.today)
+
+
+async def forget_untrue_starts(connection: AsyncConnection, user_id: uuid.UUID) -> None:
+    """Deletes plan-start notices whose last day no paid period has any more (an approval
+    undone, days a code moved), so a later approval with that day is told again (bug 275).
+    Their bell copies stay, as what was said then."""
+    holds = exists().where(
+        paid_periods.c.user_id == plan_reminders.c.user_id,
+        paid_periods.c.last_day == plan_reminders.c.ends_on,
+    )
+    await connection.execute(
+        delete(plan_reminders).where(
+            plan_reminders.c.user_id == user_id,
+            plan_reminders.c.kind.in_(PLAN_STARTS),
+            ~holds,
+        )
+    )
 
 
 async def _was_told(connection: AsyncConnection, user_id: uuid.UUID, ends_on: date) -> bool:

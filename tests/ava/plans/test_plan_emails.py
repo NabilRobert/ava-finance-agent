@@ -19,7 +19,7 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.payments.vocabulary import RequestState
 from ava.plans.plan_emails import send_plan_emails
-from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.signin.email_sender import (
     CodeEmail,
     FakeEmailSender,
@@ -30,7 +30,7 @@ from ava.signin.email_sender import (
 )
 
 from ...conftest import Databases
-from ...support.plans import JAKARTA, ask_for_a_renewal, person_who_joined
+from ...support.plans import JAKARTA, add_paid_period, ask_for_a_renewal, person_who_joined
 
 NOW = datetime.now(UTC)
 TODAY = NOW.astimezone(ZoneInfo(JAKARTA)).date()
@@ -98,6 +98,8 @@ async def test_every_reminder_the_chats_tell_is_emailed_too(
     databases: Databases, kind: ReminderKind
 ) -> None:
     user_id, address = await _person(databases)
+    if kind in PLAN_STARTS:  # true only while their days hold (bug 275)
+        await add_paid_period(databases, user_id, TODAY - timedelta(days=29), TODAY)
     await _owed(databases, user_id, kind)
     sent = _to(await _send(databases, FakeEmailSender()), address)
     assert [email.kind for email in sent] == [kind.value]

@@ -79,8 +79,8 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 - **Grace (the extra days):** 3 days of Pribadi after a paid stretch or the free month ends.
 - **Unpaid:** otherwise. `unpaid` carries the day the account freezes for not paying and the
   day it is deleted (`plans/unpaid.py: unpaid_dates`), counted from the newest end however
-  long ago, and `is_proof_waiting` says a proof waits for the admin (sent, or approved and
-  not yet on), which holds off both. A proof turned down or an approval undone moves the
+  long ago, and `payment_waiting` says a payment waits (`check`: a proof the admin has yet to
+  look at; `start`: approved, its days still to come), which holds off both. A proof turned down or an approval undone moves the
   deletion to at least a week after that decision (`plans/unpaid.py: deletion_day`).
 
 An approval while frozen opens the account at once, with no code: an approved request holds

@@ -49,8 +49,13 @@ describe('what not paying leads to', () => {
     expect(page.get('[data-test=plan-note]').text()).toContain('on the extra days, until 11 Jan 2027')
   })
 
+  it('never says a proof is checked about a payment already approved (bug 276)', async () => {
+    const page = await paketOf({ ...planToday('free_month', '2027-01-08'), payment_waiting: 'start' })
+    expect(page.find('[data-test=plan-proof-waiting]').exists()).toBe(false)
+  })
+
   it.each([
-    ['on the extra days', { ...planToday('grace', '2026-12-31'), is_proof_waiting: true }],
+    ['on the extra days', { ...planToday('grace', '2026-12-31'), payment_waiting: 'check' as const }],
     ['past them', UNPAID_BUT_CHECKED],
   ])('says a waiting proof stops both, in place of the warning (%s)', async (_when, waiting) => {
     const page = await pageWith(summaryWith(waiting), PROOF_SENT)

@@ -53,7 +53,7 @@ export function planToday(reason: PlanToday['reason'], endsOn: string | null, to
     ends_on: endsOn,
     frozen_on: endsOn && daysAfter(endsOn, FROZEN_AFTER_DAYS),
     deleted_on: endsOn && daysAfter(endsOn, DELETED_AFTER_DAYS),
-    is_proof_waiting: false,
+    payment_waiting: null,
     is_test_user: reason === 'test_user',
     today,
   }
@@ -62,7 +62,7 @@ export function planToday(reason: PlanToday['reason'], endsOn: string | null, to
 // Frozen for not paying (D160): the free month ended on 31 December.
 export const UNPAID = planToday('unpaid', '2026-12-31')
 // The same days while their proof is checked: Ava keeps the reason, but nothing is frozen.
-export const UNPAID_BUT_CHECKED: PlanToday = { ...UNPAID, is_proof_waiting: true }
+export const UNPAID_BUT_CHECKED: PlanToday = { ...UNPAID, payment_waiting: 'check' }
 export const TEST_USER = planToday('test_user', null)
 
 export function summaryWith(plan: PlanToday): PlanSummary {

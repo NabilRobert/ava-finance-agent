@@ -34,6 +34,7 @@ GRACE: Final = timedelta(days=GRACE_DAYS)  # after a paid period or the free mon
 
 # A request in these waits for the admin, or for its paid days to start: the person did their
 # part, so no freeze or deletion for not paying comes while one is open (D160).
+PaymentWaiting = Literal["check", "start"]
 PROOF_WAITING_STATES: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
 # The admin said no to these: the deletion waits a week after (plans/unpaid.py: deletion_day).
 TURNED_DOWN_STATES: Final = (RequestState.REJECTED, RequestState.UNDONE)
@@ -55,8 +56,10 @@ class PlanToday:
     # D160: when the account freezes for not paying and is deleted, if nothing more is paid;
     # past while unpaid. None for a test user.
     unpaid: UnpaidDates | None = None
-    # D160: a proof waits for the admin's check, which stops the freeze and the deletion.
-    is_proof_waiting: bool = False
+    # D160: a payment waits, which stops the freeze and the deletion (bug 276): "check", a
+    # proof the admin has yet to look at; "start", approved and its days still to come; both
+    # say "check". None: nothing waits. Only the words tell the two apart.
+    payment_waiting: PaymentWaiting | None = None
     is_test_user: bool = False  # users.is_test_user (D160): never pays, frozen or deleted
     # D160: `ends_on` is a free month cut short, as one was used before on these identifiers
     # (users.free_month_ends_on, plans/free_month_list.py).
@@ -64,6 +67,10 @@ class PlanToday:
     # The free month's last day, so paid days that follow it can be told apart (D160); before
     # its first day when a used one left none. None for a test user.
     free_month_ends_on: date | None = None
+
+    @property
+    def is_payment_waiting(self) -> bool:
+        return self.payment_waiting is not None
 
 
 def last_day_of_month_from(first_day: date) -> date:
@@ -118,7 +125,7 @@ async def plan_on(
         today,
         zone,
         found.unpaid,
-        found.is_proof_waiting,
+        found.payment_waiting,
         is_free_month_used=is_used,
         free_month_ends_on=free_month[1],
     )
@@ -150,7 +157,7 @@ class _Found:
     reason: PlanReason
     ends_on: date
     unpaid: UnpaidDates
-    is_proof_waiting: bool = False
+    payment_waiting: PaymentWaiting | None = None
 
 
 async def _paid_stretches(
@@ -177,16 +184,22 @@ async def _with_decisions(
             payment_requests.c.state.in_((*PROOF_WAITING_STATES, *TURNED_DOWN_STATES)),
         )
     )
-    is_waiting = False
+    waiting: set[RequestState] = set()
     turned_down: list[date] = []
     for row in rows:
         if row.state in PROOF_WAITING_STATES:
-            is_waiting = True
+            waiting.add(row.state)
         elif row.decided_at is not None:
             turned_down.append(row.decided_at.astimezone(zone).date())
     deleted_on = deletion_day(found.unpaid, max(turned_down, default=None))
     unpaid = replace(found.unpaid, deleted_on=deleted_on)
-    return replace(found, unpaid=unpaid, is_proof_waiting=is_waiting)
+    return replace(found, unpaid=unpaid, payment_waiting=_waiting_for(waiting))
+
+
+def _waiting_for(states: set[RequestState]) -> PaymentWaiting | None:
+    if RequestState.PROOF_SENT in states:
+        return "check"
+    return "start" if RequestState.APPROVED in states else None
 
 
 def _joined(stretches: list[tuple[date, date]]) -> list[tuple[date, date]]:

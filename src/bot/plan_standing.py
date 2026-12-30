@@ -9,7 +9,7 @@ from ava_client.payments import MyPlanRequestJson, PlanJson, PlanPayments, Reque
 
 def is_frozen_for_not_paying(plan: PlanJson) -> bool:
     """A payment waiting for the admin's check, or approved, keeps the account open."""
-    return plan["reason"] == "unpaid" and not plan["is_proof_waiting"]
+    return plan["reason"] == "unpaid" and plan["payment_waiting"] is None
 
 
 def is_open_by_approval(plan: PlanJson, state: RequestStateName) -> bool:

@@ -34,7 +34,8 @@ PLAN: PlanJson = {
     "receipts": {"used": 0, "left": 100, "back_on": "2027-04-01"},
     "frozen_on": "2027-04-04",
     "deleted_on": "2027-05-04",
-    "is_proof_waiting": False,
+    "payment_waiting": None,
+    "is_free_month_used": False,
     "free_month_ends_on": None,
     "is_test_user": False,
 }

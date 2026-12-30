@@ -41,7 +41,7 @@ from ava.payments.vocabulary import (
     RequestProblem,
     RequestState,
 )
-from ava.plans.plan_starts import write_approval_start
+from ava.plans.plan_starts import forget_untrue_starts, write_approval_start
 from ava.request.gates import not_pending
 from ava.whatsapp.notices import has_whatsapp
 
@@ -109,6 +109,7 @@ async def undo(
     _require(request, [RequestState.APPROVED, RequestState.ACTIVE])
     await _decide(connection, request, RequestState.UNDONE, now)
     await take_back_period(connection, request, now, starts_on)
+    await forget_untrue_starts(connection, request.user_id)  # bug 275
     return await _something_new(connection, request, NoticeKind.PAYMENT_UNDONE)
 
 
