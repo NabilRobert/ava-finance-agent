@@ -3,7 +3,7 @@ turned down, the days the person was told, and a pause at their own request."""
 
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, date, datetime
+from datetime import date, timedelta
 
 import pytest
 
@@ -50,7 +50,7 @@ async def test_an_unpaid_account_reads_its_days_and_nothing_else(databases: Data
     facts = await _facts(databases, await unpaid_person(databases, is_warned=False))
     assert facts.plan is not None and facts.plan.unpaid is not None
     assert (facts.plan.reason, facts.plan.unpaid.deleted_on) == ("unpaid", DELETED_ON)
-    assert (facts.is_paused_at_request, facts.turned_down_on) == (False, None)
+    assert (facts.is_paused_at_request, facts.turned_down_at) == (False, None)
     assert list(facts.days_told) == []
 
 
@@ -62,14 +62,14 @@ async def test_a_day_named_again_keeps_the_first_time_and_becomes_the_last_warni
     await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     await _reply_named(databases, user_id, WARNED_ON)
     told = (await _facts(databases, user_id)).days_told
-    assert list(told) == [DayTold(REPLIED_ON, DELETED_ON, is_last_warning=True)]
+    assert list(told) == [DayTold(noon(REPLIED_ON), DELETED_ON, is_last_warning=True)]
 
 
 async def test_a_day_only_named_in_a_reply_isnt_the_last_warning(databases: Databases) -> None:
     user_id = await unpaid_person(databases, is_warned=False)
     await _reply_named(databases, user_id, REPLIED_ON)
     told = (await _facts(databases, user_id)).days_told
-    assert list(told) == [DayTold(REPLIED_ON, DELETED_ON, is_last_warning=False)]
+    assert list(told) == [DayTold(noon(REPLIED_ON), DELETED_ON, is_last_warning=False)]
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ async def test_a_payment_turned_down_undone_or_cancelled_after_a_proof_is_read(
 ) -> None:
     user_id = await unpaid_person(databases)
     await add_request(databases, user_id, state, TURNED_DOWN_ON)
-    assert (await _facts(databases, user_id)).turned_down_on == TURNED_DOWN_ON
+    assert (await _facts(databases, user_id)).turned_down_at == noon(TURNED_DOWN_ON)
 
 
 async def test_a_sign_up_cancelled_before_any_proof_gives_no_more_time(
@@ -89,24 +89,37 @@ async def test_a_sign_up_cancelled_before_any_proof_gives_no_more_time(
     user_id = await unpaid_person(databases)
     cancelled = RequestState.CANCELLED
     await add_request(databases, user_id, cancelled, TURNED_DOWN_ON, has_proof=False)
-    assert (await _facts(databases, user_id)).turned_down_on is None
+    assert (await _facts(databases, user_id)).turned_down_at is None
 
 
 async def test_the_newest_of_several_decisions_counts(databases: Databases) -> None:
     user_id = await unpaid_person(databases)
     await add_request(databases, user_id, RequestState.UNDONE, TURNED_DOWN_ON)
     await add_request(databases, user_id, RequestState.REJECTED, WARNED_ON)
-    assert (await _facts(databases, user_id)).turned_down_on == TURNED_DOWN_ON
+    assert (await _facts(databases, user_id)).turned_down_at == noon(TURNED_DOWN_ON)
 
 
-async def test_days_are_the_persons_own(databases: Databases) -> None:
-    user_id = await unpaid_person(databases, is_warned=False)
-    late_evening_in_utc = datetime(2027, 3, 30, 20, tzinfo=UTC)  # 03:00 on the 31st in Jakarta
-    async with databases.app.begin() as connection:
-        await record_day_told(
-            connection, user_id, DELETED_ON, late_evening_in_utc, is_last_warning=True
-        )
-    assert (await _facts(databases, user_id)).days_told[0].told_on == WARNED_ON
+async def test_a_day_named_again_after_a_payment_was_turned_down_counts_from_then(
+    databases: Databases,
+) -> None:
+    user_id = await unpaid_person(databases)
+    await add_request(databases, user_id, RequestState.REJECTED, TURNED_DOWN_ON)
+    told_again_on = TURNED_DOWN_ON + timedelta(days=1)
+    await tell_day(databases, user_id, told_again_on, DELETED_ON)
+    await tell_day(databases, user_id, told_again_on + timedelta(days=1), DELETED_ON)
+    told = (await _facts(databases, user_id)).days_told
+    assert list(told) == [DayTold(noon(told_again_on), DELETED_ON, is_last_warning=True)]
+
+
+async def test_a_reply_after_a_payment_was_turned_down_isnt_the_last_warning(
+    databases: Databases,
+) -> None:
+    user_id = await unpaid_person(databases)
+    await add_request(databases, user_id, RequestState.UNDONE, TURNED_DOWN_ON)
+    replied_on = TURNED_DOWN_ON + timedelta(days=1)
+    await _reply_named(databases, user_id, replied_on)
+    told = (await _facts(databases, user_id)).days_told
+    assert list(told) == [DayTold(noon(replied_on), DELETED_ON, is_last_warning=False)]
 
 
 async def test_a_pause_at_the_persons_request_is_read(databases: Databases) -> None:

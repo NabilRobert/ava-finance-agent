@@ -8,9 +8,8 @@ a day that never arrived must not count as a warning.
 
 import uuid
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, false, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -33,8 +32,8 @@ async def unpaid_facts(
         plan=plan,
         plans_start_on=starts_on,
         is_paused_at_request=await is_frozen(connection, user_id),
-        turned_down_on=await _turned_down_on(connection, user_id, plan.zone),
-        days_told=await _days_told(connection, user_id, plan.zone),
+        turned_down_at=await _turned_down_at(connection, user_id),
+        days_told=await _days_told(connection, user_id),
     )
 
 
@@ -46,53 +45,56 @@ async def record_day_told(
     *,
     is_last_warning: bool,
 ) -> None:
-    """Keeps that `named_day` reached the person. The first time stays: the 7 days before a
-    deletion count from it, however often a reply names the same day again."""
+    """Keeps that `named_day` reached the person. The first time stays, however often a reply
+    names the same day again: the 7 days before a deletion count from it. But once a payment
+    was turned down since, what they were told before no longer counts, so the day starts over
+    from now (bug 266)."""
     warned_at = now if is_last_warning else None
-    told = insert(deletion_days_told).values(
+    new = insert(deletion_days_told).values(
         user_id=user_id, named_day=named_day, told_at=now, last_warning_at=warned_at
     )
-    first_warning = func.coalesce(
-        deletion_days_told.c.last_warning_at, told.excluded.last_warning_at
-    )
+    kept = deletion_days_told.c
+    turned_down_at = await _turned_down_at(connection, user_id)
+    starts_over = false() if turned_down_at is None else kept.told_at <= turned_down_at
+    first_warning = func.coalesce(kept.last_warning_at, new.excluded.last_warning_at)
     await connection.execute(
-        told.on_conflict_do_update(
-            index_elements=[deletion_days_told.c.user_id, deletion_days_told.c.named_day],
-            set_={"last_warning_at": first_warning},
+        new.on_conflict_do_update(
+            index_elements=[kept.user_id, kept.named_day],
+            set_={
+                "told_at": case((starts_over, new.excluded.told_at), else_=kept.told_at),
+                "last_warning_at": case(
+                    (starts_over, new.excluded.last_warning_at), else_=first_warning
+                ),
+            },
         )
     )
 
 
-async def _turned_down_on(
-    connection: AsyncConnection, user_id: uuid.UUID, zone: ZoneInfo
-) -> date | None:
-    """Their day of the newest proof turned down or approval undone; None: there was none.
+async def _turned_down_at(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
+    """The newest proof turned down or approval undone; None: there was none.
 
-    A request they cancelled after sending a proof counts too: cancelling writes over the day
+    A request they cancelled after sending a proof counts too: cancelling writes over the time
     it was turned down, and must not bring the deletion forward to today."""
     was_cancelled_after_a_proof = and_(
         payment_requests.c.state == RequestState.CANCELLED,
         payment_requests.c.proof_sent_at.is_not(None),
     )
     was_turned_down = payment_requests.c.state.in_((RequestState.REJECTED, RequestState.UNDONE))
-    decided_at = await connection.scalar(
+    return await connection.scalar(
         select(func.max(payment_requests.c.decided_at)).where(
             payment_requests.c.user_id == user_id,
             or_(was_turned_down, was_cancelled_after_a_proof),
         )
     )
-    return None if decided_at is None else decided_at.astimezone(zone).date()
 
 
-async def _days_told(
-    connection: AsyncConnection, user_id: uuid.UUID, zone: ZoneInfo
-) -> list[DayTold]:
+async def _days_told(connection: AsyncConnection, user_id: uuid.UUID) -> list[DayTold]:
     rows = await connection.execute(
         select(deletion_days_told).where(deletion_days_told.c.user_id == user_id)
     )
     return [
         DayTold(
-            told_on=row.told_at.astimezone(zone).date(),
+            told_at=row.told_at,
             named_day=row.named_day,
             is_last_warning=row.last_warning_at is not None,
         )

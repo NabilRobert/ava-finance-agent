@@ -221,7 +221,7 @@ async def test_a_deletion_takes_the_persons_payments_with_it(
     databases: Databases, runs: Runs
 ) -> None:
     user_id = await unpaid_person(databases)
-    await add_request(databases, user_id, RequestState.REJECTED, WARNED_ON)
+    await add_request(databases, user_id, RequestState.REJECTED, WARNED_ON - A_DAY)
     await runs.on(DELETED_ON)
     async with databases.owner.connect() as connection:
         left = await connection.scalar(select(func.count()).select_from(payment_requests))

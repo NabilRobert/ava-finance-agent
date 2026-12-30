@@ -129,14 +129,30 @@ async def test_a_waiting_proof_keeps_the_account_and_the_admin_hears_once(
     assert len(runs.heard) == 1 and "their payment still waits" in runs.heard[0]
 
 
-async def test_a_proof_turned_down_moves_the_deletion_to_7_days_later(
+@pytest.mark.parametrize("state", [RequestState.REJECTED, RequestState.UNDONE])
+async def test_a_warning_from_before_a_payment_was_turned_down_deletes_nobody(
+    databases: Databases, runs: Runs, state: RequestState
+) -> None:
+    user_id = await unpaid_person(databases)  # warned on 31 March for 7 April
+    turned_down_on = DELETED_ON - A_DAY
+    await add_request(databases, user_id, state, turned_down_on)
+    for days_later in range(0, 15):
+        assert (await runs.on(turned_down_on + days_later * A_DAY)).deleted == 0
+    assert await runs.has(user_id)
+
+
+async def test_someone_warned_again_after_a_proof_was_turned_down_goes_7_days_later(
     databases: Databases, runs: Runs
 ) -> None:
     user_id = await unpaid_person(databases)
     turned_down_on = DELETED_ON - 2 * A_DAY
-    await add_request(databases, user_id, RequestState.REJECTED, turned_down_on)
-    too_soon = await runs.on(turned_down_on + 6 * A_DAY)
-    in_time = await runs.on(turned_down_on + 7 * A_DAY)
+    new_day = turned_down_on + 7 * A_DAY
+    # The same day was named before the decision already: naming it again has to count.
+    await tell_day(databases, user_id, turned_down_on - A_DAY, new_day)
+    await add_request(databases, user_id, RequestState.REJECTED, turned_down_on - A_DAY)
+    await tell_day(databases, user_id, turned_down_on, new_day)
+    too_soon = await runs.on(new_day - A_DAY)
+    in_time = await runs.on(new_day)
     assert (too_soon.deleted, in_time.deleted) == (0, 1)
 
 
