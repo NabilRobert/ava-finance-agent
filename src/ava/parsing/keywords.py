@@ -59,7 +59,7 @@ STAGE_MEASURE_WORDS: Final = frozenset("taun thn bln semester".split())
 # (a span, never an amount: bug 211).
 MEASURE_WORDS: Final = frozenset(
     "kg kilo gram gr ons liter l km meter ml pcs buah biji butir bungkus botol gelas porsi kotak lembar ekor "
-    "orang kali hari minggu bulan tahun jam menit gb mb "
+    "orang kali hari minggu bulan tahun jam menit gb mb harinya "
     "day days week weeks month months year years hour hours minute minutes".split()
 )
 # What may come right before an item count: "beli 2 kopi 50rb", "jual 3 kue 45rb".
@@ -103,6 +103,8 @@ PER_ITEM_PATTERN: Final = (
 EVERY_WORDS: Final = frozenset("tiap setiap".split())
 # The word before a total beside a price each: "risol 4 biji @3rb total 12rb" (bug 238).
 TOTAL_WORDS: Final = frozenset("total totalnya jadi".split())
+# One of a series, never money: the 3 and 12 of "cicilan kulkas ke 3 dari 12, 400rb" (bug 247).
+SERIES_PLACE_PATTERN: Final = r"\bke ?[0-9]+ dari [0-9]+\b"
 # How often, after a times sign: "2x seminggu" is twice a week, no price per item (bug 227).
 HOW_OFTEN_WORDS: Final = frozenset(
     "sehari seminggu sepekan sebulan setahun daily weekly monthly yearly".split()

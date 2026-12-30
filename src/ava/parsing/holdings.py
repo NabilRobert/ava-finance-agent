@@ -46,6 +46,7 @@ from ava.parsing.holding_words import (
     TRADE_WORDS,
     YEN_WORDS,
 )
+from ava.parsing.money_numbers import SERIES_PLACE
 from ava.parsing.name_matching import fold_name
 from ava.parsing.widths import fold_widths
 
@@ -203,7 +204,9 @@ def read_holding(
     is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
     body = " ".join(words[1:]) if is_plain else cleaned
     is_question = "?" in body or (bool(words) and words[0] in QUESTION_WORDS)
-    if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
+    # One of a series is a payment made, no debt held: "cicilan kulkas ke 3 dari 12" (bug 247).
+    is_a_payment = SERIES_PLACE.search(body) is not None
+    if not is_plain and (is_question or is_a_payment or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
     kinds_read = own_kinds if is_plain else _not_spending(own_kinds)

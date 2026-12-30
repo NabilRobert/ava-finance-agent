@@ -102,3 +102,12 @@ def test_a_total_that_doesnt_fit_the_price_each_is_asked_about(message: str) -> 
     entry = read_message(message)
     assert isinstance(entry, AmbiguousEntry)
     assert entry.ambiguity.reason == AmbiguityReason.PER_ITEM_PRICE
+
+
+def test_one_of_a_series_is_no_money_and_the_payment_is_spending() -> None:
+    entry = _entry("cicilan kulkas ke 3 dari 12, 400rb")  # bug 247
+    assert (entry.amount_minor, entry.direction) == (400_000, Direction.SPENDING)
+
+
+def test_a_count_of_days_is_no_amount() -> None:
+    assert read_message("besok genap 100 harinya") is None  # bug 247
