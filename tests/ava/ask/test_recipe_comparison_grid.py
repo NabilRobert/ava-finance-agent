@@ -110,6 +110,9 @@ TURNED: Final = (
     "gede mana {name} {a}", "{name} {a} banyakan mana",
     # A rise before its subject is another verb: riding, an engine overhaul (bug 218).
     "naik {name} {a}", "berapa naik {name} {a}", "ongkos naik {name} {a}", "turun {name} {a}",
+    # "Naik" or "turun" right before a name, whatever stands before it (bug 223).
+    "anak naik {name} {a}", "anak naik {name} {a} berapa", "adik turun {name} {a}",
+    "tiket naik {name} {a} berapa", "biaya naik {name} {a}",
     # A one-word rise short of the end is part of a name: "make up", "down payment" (bug 219).
     "make up {a}", "check up {a}", "down payment {a}", "{name} up {a}", "{name} rose {a}",
 )  # fmt: skip

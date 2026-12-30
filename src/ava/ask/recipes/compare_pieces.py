@@ -19,6 +19,7 @@ from ava.ask.recipes.reading_words import (
     COMPARE_LINK,
     COMPARE_RISE,
     COMPARE_RISE_END,
+    COMPARE_RISE_VERB,
     COMPARE_SPENDING,
     COMPARE_TAIL,
     COMPARING,
@@ -33,6 +34,10 @@ AFTER_A_TAIL: Final[frozenset[Role]] = frozenset({"filler", "how_much", "break"}
 SUBJECT_ROLES: Final[frozenset[Role]] = frozenset(
     {"unknown", "category", "category_word", "measure", "maybe_measure", "business"}
 )
+# What a rise that is also a verb never comes right before: "anak naik grab" is a child riding
+# Grab, "biaya naik haji" the cost of the pilgrimage, whatever stands before it (bug 223).
+NAME_ROLES: Final[frozenset[Role]] = frozenset({"unknown", "category", "category_word", "business"})
+RISES: Final = (COMPARE_RISE, COMPARE_RISE_END, COMPARE_RISE_VERB)
 
 
 def _is(piece: Token, value: str) -> bool:
@@ -40,7 +45,7 @@ def _is(piece: Token, value: str) -> bool:
 
 
 def is_mark(piece: Token) -> bool:
-    values = (COMPARING, COMPARE_RISE, COMPARE_RISE_END, COMPARE_SPENDING)
+    values = (COMPARING, *RISES, COMPARE_SPENDING)
     return any(_is(piece, value) for value in values)
 
 
@@ -56,19 +61,26 @@ def _is_before_a_base(pieces: Sequence[Token], at: int) -> bool:
     return at + 1 < len(pieces) and any(_is(pieces[at + 1], value) for value in linking)
 
 
+def _is_before_a_name(pieces: Sequence[Token], at: int) -> bool:
+    return at + 1 < len(pieces) and pieces[at + 1].role in NAME_ROLES
+
+
 def _is_rise_in_place(pieces: Sequence[Token], at: int) -> bool:
     """A rise after its subject ("kopi naik ga bulan ini") or at the end ("bulan ini naik
-    ga"), never before the subject ("naik grab bulan ini", bug 218). A one-word rise that is
-    no comparative ("up", "rose") only at the end or before "from": "make up bulan ini" is a
+    ga"), never before the subject ("naik grab bulan ini", bug 218), and "naik" or "turun"
+    never right before a name ("anak naik grab", bug 223). A one-word rise that is no
+    comparative ("up", "rose") only at the end or before "from": "make up bulan ini" is a
     name (bug 219)."""
     if _is(pieces[at], COMPARE_RISE_END):
         return _is_at_the_end(pieces, at) or _is_before_a_base(pieces, at)
+    if _is(pieces[at], COMPARE_RISE_VERB) and _is_before_a_name(pieces, at):
+        return False
     has_subject = any(piece.role in SUBJECT_ROLES for piece in pieces[:at])
     return has_subject or _is_at_the_end(pieces, at)
 
 
 def _is_rise(piece: Token) -> bool:
-    return _is(piece, COMPARE_RISE) or _is(piece, COMPARE_RISE_END)
+    return any(_is(piece, value) for value in RISES)
 
 
 def has_rise_out_of_place(pieces: Sequence[Token]) -> bool:

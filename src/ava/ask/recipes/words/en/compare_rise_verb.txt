@@ -1,0 +1,2 @@
+# Rises that are also another verb, never read right before a name or category, as
+# words/id/compare_rise_verb.txt. None yet: "go up" and "went down" are in compare_rise.txt.

@@ -26,6 +26,8 @@ COMPARING: Final = "compare"  # the value of a changer that compares two periods
 COMPARE_RISE: Final = "compare_rise"
 # "up", "rose": a rise only at the end; elsewhere part of a name ("make up"), as bug 219.
 COMPARE_RISE_END: Final = "compare_rise_end"
+# "naik", "turun": a rise, but never right before a name ("anak naik grab"), as bug 223.
+COMPARE_RISE_VERB: Final = "compare_rise_verb"
 COMPARE_TAIL: Final = "compare_tail"  # "ga", "or not": at the end or after a comparing word
 COMPARE_LINK: Final = "compare_link"  # "lebih dari": compares right before a period
 COMPARE_FROM: Final = "compare_from"  # "from": joins a comparing word before it, nothing alone
@@ -51,6 +53,7 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "compare": Token("changer", COMPARING),
     "compare_rise": Token("changer", COMPARE_RISE),
     "compare_rise_end": Token("changer", COMPARE_RISE_END),
+    "compare_rise_verb": Token("changer", COMPARE_RISE_VERB),
     "compare_tail": Token("changer", COMPARE_TAIL),
     "compare_link": Token("changer", COMPARE_LINK),
     "compare_from": Token("changer", COMPARE_FROM),

@@ -30,6 +30,7 @@ from ava.ask.recipes.reading import RecipeAsked
 from ava.ask.recipes.reading_words import (
     COMPARE_RISE,
     COMPARE_RISE_END,
+    COMPARE_RISE_VERB,
     COMPARE_SPENDING,
     COMPARE_TAIL,
     COMPARING,
@@ -51,7 +52,7 @@ AFTER_A_TAIL: Final[frozenset[Role]] = frozenset({"filler", "break"})
 # Words that say spending rose, alone.
 ROSE: Final = frozenset({SPENT_MORE, COMPARE_SPENDING})
 # Words that compare, which say spending rose only beside "kenapa" or a spending word.
-COMPARES: Final = frozenset({COMPARING, COMPARE_RISE, COMPARE_RISE_END})
+COMPARES: Final = frozenset({COMPARING, COMPARE_RISE, COMPARE_RISE_END, COMPARE_RISE_VERB})
 # Changers the question may hold, each read as the docstring says.
 READ_CHANGERS: Final = frozenset(
     {WHY, WHERE_WENT, COMPARE_TAIL, WHERE_AT, FAST, GONE, SPENT_HIGH, *ROSE, *COMPARES}

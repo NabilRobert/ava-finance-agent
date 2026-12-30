@@ -159,6 +159,15 @@ async def test_naik_before_a_name_is_riding_and_goes_to_the_ai(databases: Databa
     assert answered.model_calls != []  # "naik grab" is riding Grab, not a rise
 
 
+async def test_naik_between_two_names_is_riding_and_goes_to_the_ai(databases: Databases) -> None:
+    user_id, today = await _person_with_two_months(databases)
+    await note(databases, user_id, (today.replace(day=1), "Tiket bus", 20_000, "Transport"))
+
+    answered = await ask(databases, user_id, "tiket naik bus bulan ini berapa")
+
+    assert answered.model_calls != []  # never "tiket bus" compared with last month
+
+
 async def test_up_inside_a_name_is_no_rise_and_goes_to_the_ai(databases: Databases) -> None:
     user_id, today = await _person_with_two_months(databases)
     last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
