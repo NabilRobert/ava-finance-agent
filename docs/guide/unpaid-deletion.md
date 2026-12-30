@@ -43,23 +43,37 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | Test user, or plans off | Never looked at |
 | Paid again | Stays, also when it was approved while the job ran |
 | A proof waits for the admin | Stays until it is decided; the admin hears once, on the day it would have gone |
-| Proof turned down, or approval undone | At least 7 more days from that day |
-| Cancelled after sending a proof | The same 7 days, as cancelling hides the day it was turned down |
+| Proof turned down, or approval undone | At least 7 more days, and only a day told after that decision counts: they may have thought they had paid |
+| Cancelled after sending a proof | The same, as cancelling hides the day it was turned down |
 | No warning reached them | Stays frozen; the admin hears once, 7 days after it was due |
 | Warned less than 7 days ago | Waits until the 7 days are over |
 | More than 7 days past the named day | Warned again, with a new day |
 | Paused at their own request (Freeze, D102) | Stays; the admin hears once |
 | Dates that can't be right (ended before the first free month did) | Stays; the admin hears once |
 | An error on that account | Stays and is tried again daily; the others go on, and the admin hears once |
+| `AVA_PLANS_START_ON` wrong or changed | Nobody is deleted; the admin hears once which day to put back |
 | `AVA_UNPAID_DELETION_ON` off | Stays; the admin hears once who would have gone, and no second warning is owed |
 
 A reply that named the day counts as a warning too, but the last warning still goes out.
 
-## Two caps
+## The day plans start can't be changed by mistake
+
+Every unpaid day is counted from `AVA_PLANS_START_ON`, so a mistyped year would make people
+overdue at once. `src/ava/deletion/start_day.py: is_start_day_right` keeps the day in the
+table `kept_start_day`. While that day is ahead, the setting may change. Once it has passed,
+the setting has to say the same day, also after it was emptied for a while. A day that was
+already more than 7 days past when the job first saw it isn't believed. Freezing isn't
+covered: putting the day back undoes it.
+
+## Two caps, one run at a time
 
 At most `MAX_UNPAID_DELETIONS_PER_DAY` (2) unpaid accounts go a day, the longest overdue
 first. An account that stays uses none of it. People's own requests keep their own 2 a day
 and their promised time: `src/ava/deletion/day_counts.py` keeps the two apart.
+
+A cap is read once per run, so two runs at once would each use it whole. A run therefore holds
+a database lock (`src/ava/deletion/one_run.py: only_deletions_run`); a second one deletes
+nothing, says so and exits with an error.
 
 ## Where to change things
 

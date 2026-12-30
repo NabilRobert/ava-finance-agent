@@ -11,11 +11,15 @@ and they aren't exported: they say only what Yosan told them.
 
 `unpaid_deletion_counts`: how many were deleted for not paying, a number per day and nobody's
 id, so those deletions have a daily cap of their own.
+
+`kept_start_day`: the day plans started, as the job has seen it, in one row. A setting that was
+changed since must not delete anybody (ava/deletion/start_day.py).
 """
 
 from enum import StrEnum
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -52,7 +56,8 @@ deletion_days_told = Table(
         primary_key=True,
     ),
     Column("named_day", Date, primary_key=True),  # the deletion day they were told
-    Column("told_at", DateTime(timezone=True), nullable=False),  # the first time it was named
+    # The first time it was named, or named again since a payment was turned down (bug 266).
+    Column("told_at", DateTime(timezone=True), nullable=False),
     # When the last warning named it; None: only replies to something they wrote did.
     Column("last_warning_at", DateTime(timezone=True), nullable=True),
 )
@@ -88,4 +93,15 @@ unpaid_deletion_counts = Table(
     Column("day", Date, primary_key=True),  # UTC, as the day's cap on deletions counts
     Column("deleted", Integer, nullable=False),
     CheckConstraint("deleted > 0", name="unpaid_deletion_count"),
+)
+
+kept_start_day = Table(
+    "kept_start_day",
+    metadata,
+    # Always true: the key that keeps this to one row.
+    Column("is_kept", Boolean, primary_key=True),
+    Column("day", Date, nullable=True),  # None: no day the job could believe yet
+    # The wrong day the setting held when the admin was told of it; None: nothing is wrong.
+    Column("told_about", Date, nullable=True),
+    CheckConstraint("is_kept", name="one_kept_start_day"),
 )

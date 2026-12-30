@@ -9,7 +9,8 @@ everyone, then again for each person inside the transaction that deletes them, w
 locked: approving a payment takes the same lock (payments/requests.py: take_turn), so either
 the approval is seen here and nobody is deleted, or it comes after and finds nobody.
 
-Nothing is deleted unless AVA_UNPAID_DELETION_ON is set. The rows, files and records go as
+Nothing is deleted unless AVA_UNPAID_DELETION_ON is set, nor while the day plans started isn't
+the one the job knows (start_day.py). The rows, files and records go as
 /delete takes them (owners.py: delete_owner_in), with no further grace: the 30 days and the
 warning were it. An account that fails with an error is left for the next day, and the others
 go on. What the admin hears is in unpaid_alerts.py.
@@ -28,6 +29,7 @@ from ava.content.tables import memberships, users
 from ava.content.unpaid_tables import UnpaidNote
 from ava.deletion.day_counts import count_unpaid_deletion, unpaid_deleted_on
 from ava.deletion.owners import OwnerFiles, delete_owner_in, remove_files
+from ava.deletion.start_day import is_start_day_right
 from ava.deletion.unpaid_alerts import (
     CheckedAccount,
     NotedAccount,
@@ -89,7 +91,8 @@ class UnpaidJob:
 async def delete_unpaid_accounts(job: UnpaidJob) -> UnpaidRun:
     """Deletes who is due, up to the day's cap, and tells the admin what stays and why."""
     starts_on = job.switches.plans_start_on
-    if starts_on is None:
+    is_day_right = await is_start_day_right(job.owner_engine, starts_on, job.now, job.send)
+    if starts_on is None or not is_day_right:
         return UnpaidRun()
     checked = await _checked_accounts(job, starts_on)
     due = [each for each in checked if each.decision.step == UnpaidStep.DELETE]

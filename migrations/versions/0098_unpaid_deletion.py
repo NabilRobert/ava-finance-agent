@@ -1,15 +1,18 @@
-"""Deleting accounts that stay unpaid (D160): three tables for the job.
+"""Deleting accounts that stay unpaid (D160): four tables for the job.
 
 - `deletion_days_told`: the deletion days that reached a frozen person, and when. Nobody is
   deleted without one.
 - `unpaid_notes`: what the job told the admin about a person, so each is said once.
 - `unpaid_deletion_counts`: a number per day, for the job's own daily cap. No person in it.
+- `kept_start_day`: one row, the day plans started as the job saw it, so a setting changed by
+  mistake deletes nobody.
 
 The first two go with their person (the foreign keys cascade) and hold no entry, so they have
 no row security, like `plan_reminders`. Yosan's own login writes the days it told someone; the
-notes and the counts are the job's, which runs with the owner's login.
+notes, the counts and the start day are the job's, which runs with the owner's login; Yosan's
+may read the start day.
 
-The downgrade drops all three: accounts already deleted stay deleted, and everyone else has to
+The downgrade drops all four: accounts already deleted stay deleted, and everyone else has to
 be warned again before the job may delete them.
 
 Written by hand.
@@ -70,9 +73,18 @@ def upgrade() -> None:
         sa.Column("deleted", sa.Integer(), nullable=False),
         sa.CheckConstraint("deleted > 0", name="unpaid_deletion_count"),
     )
+    op.create_table(
+        "kept_start_day",
+        sa.Column("is_kept", sa.Boolean(), primary_key=True),
+        sa.Column("day", sa.Date(), nullable=True),
+        sa.Column("told_about", sa.Date(), nullable=True),
+        sa.CheckConstraint("is_kept", name="one_kept_start_day"),
+    )
+    op.execute("GRANT SELECT ON kept_start_day TO ava_app")
 
 
 def downgrade() -> None:
+    op.drop_table("kept_start_day")
     op.drop_table("unpaid_deletion_counts")
     op.drop_table("unpaid_notes")
     op.drop_table("deletion_days_told")

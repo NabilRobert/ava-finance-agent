@@ -1,0 +1,83 @@
+"""A wrong AVA_PLANS_START_ON deletes nobody (D160).
+
+Every unpaid day is counted from the day plans started, so a mistyped or changed setting
+would make people overdue at once. The daily job therefore keeps the day it works with in the
+database (`kept_start_day`):
+
+- while that day is still ahead, the setting may change, or be emptied, and the job follows;
+- once it has passed, the setting has to say the same day, also after it was emptied for a
+  while;
+- a day long past that the job never saw coming, such as a mistyped year, isn't believed.
+
+While the setting is wrong no account is deleted, and the admin is told once what to put back.
+Freezing isn't covered: putting the day back undoes it.
+"""
+
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
+from typing import Final
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.content.unpaid_tables import kept_start_day
+from ava.people.approvals import DEFAULT_TIME_ZONE
+
+# How long ago a day may have passed when the job first sees it: a day set for today is seen
+# by tomorrow's run, or later if the job missed a few.
+SEEN_LATE_AT_MOST: Final = timedelta(days=7)
+
+
+def changed_day_alert(kept: date, setting: date) -> str:
+    return (
+        f"⚠️ Yosan knows {kept} as the day plans start, but AVA_PLANS_START_ON now says"
+        f" {setting}. No account is deleted for not paying until it says {kept} again."
+    )
+
+
+def unbelievable_day_alert(setting: date) -> str:
+    return (
+        f"⚠️ AVA_PLANS_START_ON says {setting}, a day that was long past when Yosan first saw it."
+        " No account is deleted for not paying until it says the right day: check the year."
+    )
+
+
+async def is_start_day_right(
+    owner_engine: AsyncEngine, setting: date | None, now: datetime, send: Callable[[str], None]
+) -> bool:
+    """Whether accounts may be deleted by this start day; keeps it if it is a new one. False
+    while plans are off (`setting` None). The admin is told in the transaction that notes it,
+    so a message that fails to go out is tried again the next day."""
+    today = now.astimezone(ZoneInfo(DEFAULT_TIME_ZONE)).date()
+    async with owner_engine.begin() as connection:
+        found = (await connection.execute(select(kept_start_day))).one_or_none()
+        kept: date | None = None if found is None else found.day
+        have_plans_started = kept is not None and kept <= today
+        if setting is None:
+            if not have_plans_started:  # put off: the next day set is a new one
+                await connection.execute(delete(kept_start_day))
+            return False
+        may_be_new = not have_plans_started and setting >= today - SEEN_LATE_AT_MOST
+        if setting == kept or may_be_new:
+            await _keep(connection, setting, wrong_day=None)
+            return True
+        if found is None or found.told_about != setting:
+            await _keep(connection, kept, wrong_day=setting)
+            send(
+                unbelievable_day_alert(setting)
+                if kept is None
+                else changed_day_alert(kept, setting)
+            )
+        return False
+
+
+async def _keep(connection: AsyncConnection, day: date | None, *, wrong_day: date | None) -> None:
+    new = insert(kept_start_day).values(is_kept=True, day=day, told_about=wrong_day)
+    await connection.execute(
+        new.on_conflict_do_update(
+            index_elements=[kept_start_day.c.is_kept],
+            set_={"day": new.excluded.day, "told_about": new.excluded.told_about},
+        )
+    )

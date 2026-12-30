@@ -11,15 +11,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.deletion.owners import (
-    request_deletion,
-)
-from ava.deletion.unpaid_job import (
-    UnpaidJob,
-    UnpaidRun,
-    UnpaidSwitches,
-    delete_unpaid_accounts,
-)
+from ava.deletion.owners import request_deletion
+from ava.deletion.unpaid_job import UnpaidRun
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
@@ -30,7 +23,6 @@ from ...conftest import Databases
 from ...support.plans import add_paid_period
 from ...support.unpaid import (
     DELETED_ON,
-    STARTS_ON,
     WARNED_ON,
     add_request,
     noon,
@@ -74,7 +66,8 @@ async def test_an_unpaid_account_is_deleted_on_its_day_and_not_before(
 # Who stays: each would be due that day but for one thing.
 
 
-async def test_nobody_is_deleted_while_plans_are_off(databases: Databases, runs: Runs) -> None:
+async def test_nobody_is_deleted_while_plans_are_off(databases: Databases, tmp_path: Path) -> None:
+    runs = Runs(databases, tmp_path, sees_the_start_first=False)
     user_id = await unpaid_person(databases)
     not_started_yet = await runs.on(DELETED_ON, starts_on=DELETED_ON + A_DAY)
     unset = await runs.on(DELETED_ON, starts_on=None)
@@ -221,13 +214,10 @@ async def test_an_alert_that_failed_to_go_out_is_sent_the_next_day(
     def fail(_alert: str) -> None:
         raise TimeoutError("Telegram didn't answer")
 
-    switches = UnpaidSwitches(STARTS_ON, is_deletion_on=False)
     with pytest.raises(TimeoutError):
-        await delete_unpaid_accounts(
-            UnpaidJob(databases.owner, noon(DELETED_ON), runs.files, switches, fail)
-        )
+        await runs.on(DELETED_ON, is_deletion_on=False, send=fail)
     await runs.on(DELETED_ON + A_DAY, is_deletion_on=False)
-    assert len(runs.heard) == 1
+    assert len(runs.heard) == 1 and "AVA_UNPAID_DELETION_ON is off" in runs.heard[0]
 
 
 async def test_a_second_warning_isnt_expected_while_the_switch_is_off(
