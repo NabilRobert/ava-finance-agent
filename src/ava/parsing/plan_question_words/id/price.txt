@@ -117,11 +117,12 @@ enaknya berapa bulan
 bagusnya berapa bulan
 sebaiknya berapa bulan
 ambil berapa bulan
-biar hemat
-paling hemat
-lebih hemat
-yang paling hemat
-yg paling hemat
+# Saving words need a plan word: "gimana biar hemat" asks for saving tips (bug 249).
++biar hemat
++paling hemat
++lebih hemat
++yang paling hemat
++yg paling hemat
 !lebih murah
 !paling murah
 !lebih untung
