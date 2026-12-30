@@ -6,7 +6,7 @@
   one table so each theme sets the same tokens; every text pairing meets WCAG AA.
 */
 :root[data-style='ddo'] {
-  --font-display: 'Cinzel', var(--font-sans);
+  --font-display: 'Cinzel', 'Headline Stand-in', var(--font-sans);
   --display-weight: 900;
   --display-adjust: 0.5;
   --display-tracking: 0;

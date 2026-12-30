@@ -8,7 +8,7 @@
 */
 :root,
 :root[data-style='mot'] {
-  --font-display: 'Alfa Slab One', var(--font-sans);
+  --font-display: 'Alfa Slab One', 'Headline Stand-in', var(--font-sans);
   --display-weight: 400;
   --display-adjust: none;
   --display-tracking: 0;

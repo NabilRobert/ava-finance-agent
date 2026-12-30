@@ -424,7 +424,7 @@ CATS = {
 
 FONTS = {
     "mot": dict(
-        display="'Alfa Slab One', var(--font-sans)",
+        display="'Alfa Slab One', 'Headline Stand-in', var(--font-sans)",
         display_weight="400",
         display_adjust="none",
         display_tracking="0",
@@ -439,7 +439,7 @@ FONTS = {
         mark_case="none",
     ),
     "dun": dict(
-        display="'Michroma', var(--font-sans)",
+        display="'Michroma', 'Headline Stand-in', var(--font-sans)",
         display_weight="400",
         display_adjust="0.42",
         display_tracking="0.03em",
@@ -454,7 +454,7 @@ FONTS = {
         mark_case="uppercase",
     ),
     "ddo": dict(
-        display="'Cinzel', var(--font-sans)",
+        display="'Cinzel', 'Headline Stand-in', var(--font-sans)",
         display_weight="900",
         display_adjust="0.5",
         display_tracking="0",
@@ -469,7 +469,7 @@ FONTS = {
         mark_case="none",
     ),
     "ff4": dict(
-        display="'Shrikhand', var(--font-sans)",
+        display="'Shrikhand', 'Headline Stand-in', var(--font-sans)",
         display_weight="400",
         display_adjust="none",
         display_tracking="0",

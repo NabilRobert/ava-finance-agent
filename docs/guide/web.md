@@ -279,7 +279,10 @@ flowchart TD
    the saved theme or the default, so a browser nobody picked for follows a new
    default) and light or dark (`data-theme`;
    `web/src/lib/preferences.ts`). Each theme has its fonts (display, label,
-   wordmark) and its tile, drawn as inline SVG: the page sits on the tile and
+   wordmark). Until they arrive, words show in stand-ins made from the device's
+   own Arial or Roboto, scaled to take the same room, so nothing jumps under a
+   finger (`web/src/stand-in-fonts.css`; DUN's headlines alone may gain a line).
+   Each theme also has its tile, drawn as inline SVG: the page sits on the tile and
    the brand card (`bg-pattern-brand`, `web/src/pattern.css`) on a stronger
    copy. Buttons are `btn` with `btn-primary`, `btn-plum`, `btn-quiet` or
    `btn-danger`; `card`, `field`, `chip` and `kicker` are the other shared
