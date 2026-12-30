@@ -16,7 +16,7 @@ approved days' last day. Each end is told once, whichever way came first.
 import uuid
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.plan_tables import paid_periods
@@ -74,6 +74,25 @@ async def write_approval_start(
         return False
     owed = OwedReminder(ReminderKind.ACTIVE_AGAIN, last_day, today.today)
     return await write_reminder(connection, user_id, owed, now)
+
+
+async def mark_opened_told(
+    connection: AsyncConnection, user_id: uuid.UUID, last_day: date | None, now: datetime
+) -> bool:
+    """For someone the web tells on Telegram with the approval itself: whether it opened
+    their frozen account, whose notice counts as told, so the bot doesn't send it again."""
+    told = await connection.scalar(
+        update(plan_reminders)
+        .where(
+            plan_reminders.c.user_id == user_id,
+            plan_reminders.c.kind == ReminderKind.ACTIVE_AGAIN,
+            plan_reminders.c.ends_on == last_day,
+            plan_reminders.c.told_in_chat_at.is_(None),
+        )
+        .values(told_in_chat_at=now)
+        .returning(plan_reminders.c.user_id)
+    )
+    return told is not None
 
 
 async def plan_start_owed(

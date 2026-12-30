@@ -11,7 +11,7 @@ shows it. A return has a WhatsApp mark of its own, so an undo followed by a retu
 import secrets
 import uuid
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Final
 
@@ -41,7 +41,11 @@ from ava.payments.vocabulary import (
     RequestProblem,
     RequestState,
 )
-from ava.plans.plan_starts import forget_untrue_starts, write_approval_start
+from ava.plans.plan_starts import (
+    forget_untrue_starts,
+    mark_opened_told,
+    write_approval_start,
+)
 from ava.request.gates import not_pending
 from ava.whatsapp.notices import has_whatsapp
 
@@ -66,6 +70,7 @@ class Decision:
     request: PlanRequest
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+    is_opened: bool = False  # Telegram is told the frozen account is open: nothing to press
 
 
 async def approve(
@@ -84,7 +89,14 @@ async def approve(
     decision = await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
     # D160: told at once when the days begin today, or the approval opens a frozen account.
     await write_approval_start(connection, request.user_id, now, starts_on)
-    return decision
+    if decision.telegram_user_id is None:
+        return decision
+    return replace(
+        decision,
+        is_opened=await mark_opened_told(
+            connection, request.user_id, decision.request.last_day, now
+        ),
+    )
 
 
 async def reject(

@@ -34,6 +34,7 @@ from ava.agreement.chat_notice import language_of
 from ava.api.payments_models import PaymentFilters
 from ava.payments.admin_filters import admins_day
 from ava_client.payments import DecisionJson
+from bot.plan_chat import opened_text
 from bot.plan_lines import returned_text
 from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.business import admin_headers
@@ -60,6 +61,8 @@ def told_text(action: Action, decided: DecisionJson) -> str | None:
     """What the person reads after this action; None for a return with no day, which Ava never
     sends."""
     request, language = decided["request"], language_of(decided["language"])
+    if decided["is_opened"]:  # the bot's own words for it, which it then doesn't send again
+        return opened_text(language, request["first_day"], request["active_until"])
     if action == "approve":
         return approved_text(language, request["starts_by"], request["active_until"])
     if action == "reject":
