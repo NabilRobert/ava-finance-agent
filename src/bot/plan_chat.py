@@ -180,11 +180,13 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
 
 
 def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
+    # Stopgap until D160's words: no line of its own yet for "unpaid" or "test_user".
     line = {
         "paid": chat.lines.on_paid,
         "free_month": chat.lines.on_free_month,
         "grace": chat.lines.on_grace,
-        "gratis": chat.lines.on_gratis,
+        "unpaid": chat.lines.on_gratis,
+        "test_user": chat.lines.on_paid,
     }[plan["reason"]]
     ends_on = plan["ends_on"]
     grace_end = None if ends_on is None else (date.fromisoformat(ends_on) + GRACE).isoformat()
@@ -194,7 +196,7 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
 def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
     """Today's questions as Ava counts them (3 a day once Pribadi's month is used up), then
     the month's."""
-    month = lines.left_receipts if plan["plan"] == "gratis" else lines.left_month
+    month = lines.left_month  # every plan counts by the month since D160
     return [
         lines.left_today.format(questions=plan["questions_today"]["left"]),
         month.format(questions=plan["questions"]["left"], receipts=plan["receipts"]["left"]),
@@ -210,7 +212,8 @@ def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> s
     if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
         return chat.lines.needs_username
     lines = chat.lines if chat.sign_up_here is None else chat.sign_up_here
-    line = lines.to_sign_up if plan["plan"] == "gratis" else lines.to_renew
+    # Unpaid stands where Gratis did (D160): nothing running, so a sign-up; else a renewal.
+    line = lines.to_sign_up if plan["reason"] == "unpaid" else lines.to_renew
     return line.format(web=chat.web_word)
 
 

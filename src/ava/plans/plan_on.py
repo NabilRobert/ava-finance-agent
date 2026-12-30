@@ -1,9 +1,12 @@
-"""Which plan a person is on at a moment (D129).
+"""Which plan a person is on at a moment (D129, D160).
 
-Pribadi while a paid period covers their day, or for the 3 days of grace after one ends.
-People who joined before plans started are on Pribadi for one month from that day, worked
-out from `users.created_at` with no row written, with the same grace after it. Everyone
-else is on Gratis. Days are the person's own (their time zone, D43).
+There is no free plan (D160). A test user (`users.is_test_user`, everyone there at the
+January deploy) is on Pribadi and never pays. Everyone else has one free month of Pribadi
+from the day they join, or from the day plans start if that is later, worked out from
+`users.created_at` with no row written. Paid periods follow, and 3 extra days after each
+end (GRACE). After those, with nothing paid: unpaid, frozen for not paying, and deleted 30
+days later (plans/unpaid.py), unless a proof waits for the admin. Days are the person's
+own (their time zone, D43).
 
 Before plans start (`plans_start_on` unset or still to come) there is no plan at all:
 `plan_on` gives None and every limit stays as it was.
@@ -19,31 +22,36 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
+from ava.payments.vocabulary import RequestState
 from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
 from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, unpaid_dates
 
 GRACE: Final = timedelta(days=GRACE_DAYS)  # after a paid period or the free month ends
 
-# Why the person is on their plan: a paid period, the free month, the grace after either,
-# unpaid (frozen for not paying, D160), a test user (D160, never pays), or Gratis. Gratis
-# goes with D160's core; "unpaid" and "test_user" are given once it lands.
-type PlanReason = Literal["paid", "free_month", "grace", "unpaid", "test_user", "gratis"]
+# A request in these waits for the admin, or for its paid days to start: the person did their
+# part, so no freeze or deletion for not paying comes while one is open (D160).
+PROOF_WAITING_STATES: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
+
+# Why the person is on their plan: a paid period, the free month, the 3 extra days after
+# either, unpaid (frozen for not paying unless a proof waits, D160), or a test user (D160).
+type PlanReason = Literal["paid", "free_month", "grace", "unpaid", "test_user"]
 
 
 @dataclass(frozen=True)
 class PlanToday:
     plan: PlanName
     reason: PlanReason
-    # The last day of Pribadi, paid periods that follow on without a gap included; for
-    # grace, the day it ended. None on Gratis.
+    # The last day of Pribadi, paid periods that follow on without a gap included; in the
+    # extra days and while unpaid, the day it ended. None for a test user.
     ends_on: date | None
     today: date  # the person's own day
     zone: ZoneInfo
     # D160: when the account freezes for not paying and is deleted, if nothing more is paid;
-    # past while unpaid. None for a test user, or with no end to count from.
+    # past while unpaid. None for a test user.
     unpaid: UnpaidDates | None = None
     # D160: a proof waits for the admin's check, which stops the freeze and the deletion.
     is_proof_waiting: bool = False
@@ -82,37 +90,52 @@ async def plan_on(
     today = now.astimezone(zone).date()
     if starts_on is None or not plans_are_on(starts_on, today):
         return None
-    stretches = await _paid_stretches(connection, user_id, today)
-    free_month: tuple[date, date] | None = None
-    if person.created_at.astimezone(zone).date() < starts_on:
-        free_month = (starts_on, last_day_of_month_from(starts_on))
-        stretches.append(free_month)
-    found = _plan_from(_joined(stretches), today, zone)
-    if found.reason == "paid" and free_month is not None and today <= free_month[1]:
-        found = PlanToday(found.plan, "free_month", found.ends_on, today, zone)
-    return _with_d160_fields(found, is_test_user=person.is_test_user)
+    if person.is_test_user:
+        return PlanToday(PlanName.PRIBADI, "test_user", None, today, zone, is_test_user=True)
+    first_day = max(person.created_at.astimezone(zone).date(), starts_on)
+    free_month = (first_day, last_day_of_month_from(first_day))
+    found = _plan_from(_joined([*await _paid_stretches(connection, user_id), free_month]), today)
+    if found.reason == "paid" and today <= free_month[1]:
+        found = replace(found, reason="free_month")
+    if found.reason == "unpaid":
+        found = replace(found, is_proof_waiting=await _is_proof_waiting(connection, user_id))
+    return PlanToday(
+        found.plan, found.reason, found.ends_on, today, zone, found.unpaid, found.is_proof_waiting
+    )
 
 
-def _with_d160_fields(found: PlanToday, *, is_test_user: bool) -> PlanToday:
-    """D160's fields, before its core lands: the test user mark, and the unpaid dates
-    counted from the plan's end. The freeze itself isn't applied yet."""
-    if is_test_user or found.ends_on is None:
-        return replace(found, is_test_user=is_test_user)
-    return replace(found, unpaid=unpaid_dates(found.ends_on))
+@dataclass(frozen=True)
+class _Found:
+    plan: PlanName
+    reason: PlanReason
+    ends_on: date
+    unpaid: UnpaidDates
+    is_proof_waiting: bool = False
 
 
 async def _paid_stretches(
-    connection: AsyncConnection, user_id: uuid.UUID, today: date
+    connection: AsyncConnection, user_id: uuid.UUID
 ) -> list[tuple[date, date]]:
-    """The person's paid periods that haven't ended more than the grace ago."""
+    """Every paid period of the person's: the newest end, however long ago, names the days
+    an unpaid account freezes and is deleted."""
     rows = await connection.execute(
         select(paid_periods.c.first_day, paid_periods.c.last_day).where(
-            paid_periods.c.user_id == user_id,
-            paid_periods.c.plan == PlanName.PRIBADI,
-            paid_periods.c.last_day >= today - GRACE,
+            paid_periods.c.user_id == user_id, paid_periods.c.plan == PlanName.PRIBADI
         )
     )
     return [(row.first_day, row.last_day) for row in rows]
+
+
+async def _is_proof_waiting(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    waiting = await connection.scalar(
+        select(payment_requests.c.request_id)
+        .where(
+            payment_requests.c.user_id == user_id,
+            payment_requests.c.state.in_(PROOF_WAITING_STATES),
+        )
+        .limit(1)
+    )
+    return waiting is not None
 
 
 def _joined(stretches: list[tuple[date, date]]) -> list[tuple[date, date]]:
@@ -126,11 +149,17 @@ def _joined(stretches: list[tuple[date, date]]) -> list[tuple[date, date]]:
     return joined
 
 
-def _plan_from(stretches: list[tuple[date, date]], today: date, zone: ZoneInfo) -> PlanToday:
+def _plan_from(stretches: list[tuple[date, date]], today: date) -> _Found:
+    """Paid while a stretch covers today; else the extra days or unpaid, counted from the
+    newest end before today. The free month is a stretch, so one has begun by today, except
+    when `now` is from before the account was made (a clock behind): that counts as the
+    free month's first stretch."""
     for first, last in stretches:
         if first <= today <= last:
-            return PlanToday(PlanName.PRIBADI, "paid", last, today, zone)
-    ended = [last for _, last in stretches if last < today <= last + GRACE]
-    if ended:
-        return PlanToday(PlanName.PRIBADI, "grace", max(ended), today, zone)
-    return PlanToday(PlanName.GRATIS, "gratis", None, today, zone)
+            return _Found(PlanName.PRIBADI, "paid", last, unpaid_dates(last))
+    if today < stretches[0][0]:
+        first_end = stretches[0][1]
+        return _Found(PlanName.PRIBADI, "paid", first_end, unpaid_dates(first_end))
+    ended = max(last for _, last in stretches if last < today)
+    reason: PlanReason = "grace" if today <= ended + GRACE else "unpaid"
+    return _Found(PlanName.PRIBADI, reason, ended, unpaid_dates(ended))

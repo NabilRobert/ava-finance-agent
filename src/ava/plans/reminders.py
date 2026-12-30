@@ -3,8 +3,8 @@
 For a paid stretch and for the free month, worked out in the person's own zone as
 plan_on is:
 - `ends_soon` from 3 days before the last day;
-- `last_day` on the last day, when the 3 days' grace begin tomorrow;
-- `on_gratis` the day after the grace, now on Gratis.
+- `last_day` on the last day, when the 3 days' grace begin tomorrow.
+`on_gratis` (now on Gratis) is no longer owed: there is no free plan since D160.
 
 plan_on already joins paid periods that follow on, so a renewal that was paid moves the
 end and no reminder is owed for the old one. A renewal waiting for the admin (the proof
@@ -19,7 +19,7 @@ tells it in its own way (D138); the bell gets its own copy as each is written (D
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Final
 
 from sqlalchemy import exists, or_, select
@@ -60,6 +60,10 @@ WAITING_FOR_THE_ADMIN: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
 # Wide enough to hold every zone's today, and the grace's last day yesterday.
 _NEAR_BEFORE: Final = GRACE + timedelta(days=2)
 _NEAR_AFTER: Final = timedelta(days=ENDS_SOON_DAYS + 1)
+# A free month runs from the day one joins (D160): anyone who joined within this much may
+# have its end near today. A month is at most 31 days, then the margin above, then a day for
+# the zones.
+_FREE_MONTH_REACH: Final = timedelta(days=31) + _NEAR_BEFORE + timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -68,17 +72,14 @@ class OwedReminder:
     ends_on: date  # the last day of the plan it is about
 
 
-def reminder_owed(
-    today: PlanToday, yesterday: PlanToday | None, local_time: time
-) -> OwedReminder | None:
-    """The reminder today brings, from today's plan and yesterday's; None for none."""
+def reminder_owed(today: PlanToday, local_time: time) -> OwedReminder | None:
+    """The reminder today brings, from today's plan; None for none. Since D160 there is no
+    free plan to be moved to, so nothing is owed after the extra days."""
     if local_time < OWED_FROM:
         return None
     if today.reason in ("paid", "free_month"):
         return _before_the_end(today)
-    if today.reason == "gratis":
-        return _after_the_grace(yesterday)
-    return None  # in the grace: last_day said so
+    return None  # in the extra days: last_day said so
 
 
 def _before_the_end(today: PlanToday) -> OwedReminder | None:
@@ -90,13 +91,6 @@ def _before_the_end(today: PlanToday) -> OwedReminder | None:
     if days_left <= ENDS_SOON_DAYS:
         return OwedReminder(ReminderKind.ENDS_SOON, today.ends_on)
     return None
-
-
-def _after_the_grace(yesterday: PlanToday | None) -> OwedReminder | None:
-    """On Gratis today: owed only if yesterday was the grace's last day."""
-    if yesterday is None or yesterday.reason != "grace" or yesterday.ends_on is None:
-        return None
-    return OwedReminder(ReminderKind.ON_GRATIS, yesterday.ends_on)
 
 
 async def write_owed_reminders(connection: AsyncConnection, now: datetime, starts_on: date) -> int:
@@ -136,7 +130,9 @@ async def _write(
 
 
 def gratis_on(ends_on: date) -> date:
-    """The first day on Gratis after a plan's last day: the day after the grace."""
+    """The day after the extra days: before D160 the first day on Gratis, now the day the
+    account freezes for not paying (unpaid_dates' frozen_on). Kept for the words that still
+    name it, until they are rewritten."""
     return ends_on + GRACE + timedelta(days=1)
 
 
@@ -146,15 +142,15 @@ async def _owed_to(
     today = await plan_on(connection, user_id, now, starts_on)
     if today is None:
         return None
-    yesterday = await plan_on(connection, user_id, now - timedelta(days=1), starts_on)
-    return reminder_owed(today, yesterday, now.astimezone(today.zone).time())
+    return reminder_owed(today, now.astimezone(today.zone).time())
 
 
 async def _people_near_an_end(
     connection: AsyncConnection, now: datetime, starts_on: date
 ) -> list[uuid.UUID]:
     """Everyone a plan's end may bring a reminder today: a paid period ending near today, or
-    the free month, when it ends near today. More than that is fine: plan_on decides."""
+    a free month that may: they joined lately, or before the start, whose free month ends
+    near today. More than that is fine: plan_on decides."""
     today = now.date()
     near = (today - _NEAR_BEFORE, today + _NEAR_AFTER)
     ending_near = exists().where(
@@ -165,7 +161,9 @@ async def _people_near_an_end(
     is_free_month_near = near[0] <= free_month_ends <= near[1]
     # Joined before the start in some zone: a day's margin past WIB's midnight.
     joined_early = users.c.created_at < made_since(starts_on) + timedelta(days=1)
-    whose = or_(ending_near, joined_early) if is_free_month_near else ending_near
+    joined_lately = users.c.created_at >= datetime.combine(today - _FREE_MONTH_REACH, time(0), UTC)
+    near_ends = [ending_near, joined_lately, *([joined_early] if is_free_month_near else [])]
+    whose = or_(*near_ends)
     rows = await connection.scalars(
         select(users.c.user_id).where(
             whose,

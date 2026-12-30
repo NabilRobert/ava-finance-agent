@@ -27,6 +27,7 @@ from ava.plans.catalog import (
     price_of,
     questions_a_day_after,
 )
+from ava.plans.former_gratis import FORMER_GRATIS_QUESTIONS_A_DAY, FORMER_GRATIS_RECEIPTS_A_MONTH
 from ava.plans.plan_on import GRACE
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminders import ENDS_SOON_DAYS, OWED_FROM, gratis_on
@@ -74,11 +75,12 @@ def placeholder_values(facts: AnswerFacts) -> dict[str, str]:
 
 def _rule_values(language: Language) -> dict[str, str]:
     """The catalog's and Ava's rules, the same for everyone."""
-    gratis, pribadi = PLANS[PlanName.GRATIS], PLANS[PlanName.PRIBADI]
+    pribadi = PLANS[PlanName.PRIBADI]
     return {
         "monthly": money(pribadi.price_minor, pribadi.currency),
-        "gratis_questions": str(gratis.ai_questions),
-        "gratis_receipts": str(gratis.receipts_per_month),
+        # Stopgap until the Gratis words go (D160).
+        "gratis_questions": str(FORMER_GRATIS_QUESTIONS_A_DAY),
+        "gratis_receipts": str(FORMER_GRATIS_RECEIPTS_A_MONTH),
         "pribadi_questions": str(pribadi.ai_questions),
         "pribadi_per_day": str(pribadi.ai_questions_per_day),
         "pribadi_receipts": str(pribadi.receipts_per_month),

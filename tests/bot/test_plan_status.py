@@ -18,9 +18,10 @@ from bot.plan_lines import PLAN_LINES, written_day
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.plan_chats import PayingPerson
-from ..support.plans import add_paid_period
+from ..support.plans import add_paid_period, move_join_day
 
 EN = PLAN_LINES["en"]
+PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
 # How each language says "you can use it until a day". In grace the day shown is the one
 # Pribadi ended, already past, so the grace line must never put it there (bug 190).
 UNTIL_A_DAY: dict[Language, str] = {"id": "sampai {day}", "en": "until {day}", "ja": "{day} まで"}
@@ -45,14 +46,17 @@ async def _asks(talk: Conversation, text: str = "paket") -> str:
 
 
 async def test_it_names_the_plan_and_what_is_left(talk: Conversation) -> None:
+    """Just joined: their own free month of Pribadi (D160)."""
     said = await _asks(talk)
-    left = [EN.left_today.format(questions=3), EN.left_receipts.format(receipts=10)]
-    assert said.startswith("\n".join([EN.on_gratis, *left]))
+    left = [EN.left_today.format(questions=30), EN.left_month.format(questions=300, receipts=100)]
+    assert said.startswith(EN.on_free_month.partition("{day}")[0])
+    assert "\n".join(left) in said
 
 
 async def test_once_paid_it_says_until_when_and_how_to_renew(
     talk: Conversation, person: PayingPerson
 ) -> None:
+    await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     await person.is_on()
     said = await _asks(talk)
     assert said.startswith(EN.on_paid.partition("{day}")[0])
@@ -113,6 +117,7 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
 async def test_in_grace_it_names_the_graces_last_day_not_the_ended_one(talk: Conversation) -> None:
     today = datetime.now(UTC).astimezone(ZoneInfo(DEFAULT_TIME_ZONE)).date()
     ended = today - timedelta(days=2)
+    await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     await add_paid_period(talk.databases, await talk.user_id(), ended - timedelta(days=29), ended)
     said, day = await _asks(talk), written_day(ended.isoformat(), "en")
     grace_end = written_day((ended + GRACE).isoformat(), "en")

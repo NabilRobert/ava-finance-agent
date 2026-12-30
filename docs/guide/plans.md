@@ -1,8 +1,10 @@
-# Plans and their limits (D129 to D131)
+# Plans and their limits (D129 to D131, D160)
 
-Yosan has two plans: Gratis, free, and Pribadi, Rp40.000 a month. A plan sets how many
-questions a model answers for you and how many receipt photos you keep. Everything else is
-the same on both, and entries always save.
+Yosan has one plan, Pribadi, Rp40.000 a month. Gratis, the free plan, went with D160: the
+first month of Pribadi is free instead, then 3 extra days, and after those an account with
+nothing paid is unpaid (frozen for not paying, then deleted; see "Which plan" below). Test
+users (`users.is_test_user`) are on Pribadi and never pay. A plan sets how many questions a
+model answers for you and how many receipt photos you keep.
 
 Plans begin on one day, `AVA_PLANS_START_ON`. Unset, or a day still to come, nothing
 changes for anyone: the old limits apply, and the plan routes answer 404. The tests check
@@ -16,23 +18,19 @@ sent while the day was empty still count toward that month once it is back, sinc
 counted from stored receipts; questions asked then don't, since only questions asked under a
 plan are marked (bug 175, left as it is).
 
-Someone who buys Pribadi mid-month keeps the AI questions they asked on Gratis earlier that
-month: they count toward the 300. That's at most 3 a day, so it's left as it is.
-
 ## The numbers
 
 All in `src/ava/plans/catalog.py`, the one place the API, the pages and the chats read them.
 
-| | Gratis | Pribadi |
-|---|---|---|
-| Price a month | 0 | Rp40.000 |
-| Questions a model answers | 3 a day | 300 a month, at most 30 a day; then 3 a day until the 1st |
-| Receipt photos | 10 a month | 100 a month |
-| One person's share of today's AI budget | a quarter | half |
+| | Pribadi |
+|---|---|
+| Price a month | Rp40.000 (the first month free) |
+| Questions a model answers | 300 a month, at most 30 a day; then 3 a day until the 1st |
+| Receipt photos | 100 a month |
+| One person's share of today's AI budget | half |
 
 Two limits stay as they were for everyone: 10 questions in 10 minutes, and 50 MB of
-receipts a day with the disk floor. Gratis people together spend at most half of today's
-AI budget, so Pribadi always has room.
+receipts a day with the disk floor. While no plan applies, one person's share is a quarter.
 
 ## The flow: a question once plans have started
 
@@ -55,27 +53,32 @@ flowchart LR
    takes the person's lock, counts (`plans/usage.py: ai_questions_used`), and asks
    `plans/allowance.py: allowance_today` how many are left today. Past them it refuses with
    `question_limit` (or `daily_limit` for Pribadi's 30) and the day they come back. Once
-   Pribadi's 300 are used it gives 3 a day, as Gratis has, but none more on the day that
-   crossed 300. A question left mid-answer still counts; one Ava failed doesn't. It then writes a
+   Pribadi's 300 are used it gives 3 a day (`ai_questions_a_day_after`), but none more on the
+   day that crossed 300. A question left mid-answer still counts; one Ava failed doesn't. It then writes a
    `model_questions` row, the count's marker.
-4. **The budget.** `ensure_budget`, then `plans/gratis_share.py: ensure_shares`: the
-   person's share, and on Gratis the Gratis half.
+4. **The budget.** `ensure_budget`, then `plans/plan_shares.py: ensure_shares`: the
+   person's share.
 5. **The reply.** A refusal goes back with `back_on`. Telegram and WhatsApp say the day with
    `bot/limit_lines.py`; the web with `ChatTurn.vue` and `lib/dates.ts: fullDate`.
 
 Receipts work the same way in `entries/attach.py: _check_plan`, before the file is stored.
 The entry is already saved, so a refusal costs only the photo. The categoriser's guesses
-meet the same shares (`entries/categories.py: _guess`); past them an entry goes in Lainnya.
+meet the same share (`entries/categories.py: _guess`); past it an entry goes in Lainnya.
 
 ## Which plan, on which day
 
 `plans/plan_on.py: plan_on` works it out each time; nothing is switched on or off.
 
+- **Test user:** `users.is_test_user`, set for everyone there at the deploy (migration 0095).
+  Pribadi with no end, never charged, reminded, frozen or deleted.
 - **Paid:** a `paid_periods` row covers today. The payments part writes them (D134).
-- **Free month:** someone who joined before the start has Pribadi for a month from it.
-  It is worked out from `users.created_at`, with no rows written.
-- **Grace:** 3 days of Pribadi after a paid stretch or the free month ends.
-- **Gratis:** otherwise.
+- **Free month:** a month of Pribadi from the day one joined, or from the start for someone
+  who joined before it. It is worked out from `users.created_at`, with no rows written.
+- **Grace (the extra days):** 3 days of Pribadi after a paid stretch or the free month ends.
+- **Unpaid:** otherwise. `unpaid` carries the day the account freezes for not paying and the
+  day it is deleted (`plans/unpaid.py: unpaid_dates`), counted from the newest end however
+  long ago, and `is_proof_waiting` says a proof waits for the admin (sent, or approved and
+  not yet on), which holds off both.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).
@@ -99,7 +102,7 @@ new people yet. Deleting a business gives none of its use back.
 - What the model reads about plans: the "Plans" part of `src/ava/ask/help/personal.md`.
 - How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
-- The Gratis half: `GRATIS_SHARE` in `src/ava/plans/gratis_share.py`.
+- The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.
 - A reminder's words: `src/bot/ending_lines.py` for the chats, `src/ava/plans/plan_email_words.py`
   for the emails, the web's `i18n/*` for the pop-up.
@@ -113,8 +116,9 @@ and every plan's numbers from the catalogue.
 
 ## Reminders when a plan ends
 
-Someone whose Pribadi is ending hears it three times on their own clock: 3 days before the
-last day, on the last day, and once they are on Gratis (D137). Each channel tells it its own
+Someone whose Pribadi is ending hears it on their own clock: 3 days before the last day and
+on the last day (D137). The reminder "now on Gratis" (`on_gratis`) is no longer owed since
+D160; its kind stays for older rows. Each channel tells it its own
 way (D138).
 
 ```mermaid

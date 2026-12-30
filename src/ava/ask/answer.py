@@ -71,7 +71,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.metadata.writer import record_route
-from ava.plans.gratis_share import ShareCheck, ensure_shares
+from ava.plans.plan_shares import ShareCheck, ensure_shares
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused

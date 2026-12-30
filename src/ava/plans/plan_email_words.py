@@ -15,7 +15,7 @@ from ava.agreement import Language
 from ava.ask.plain_periods import Period
 from ava.ask.plain_replies import period_text
 from ava.content.sheet_tables import DEFAULT_THEME
-from ava.plans.catalog import PLANS, PlanName
+from ava.plans.former_gratis import FORMER_GRATIS_QUESTIONS_A_DAY, FORMER_GRATIS_RECEIPTS_A_MONTH
 from ava.signin.email_sender import PlanEmail, PlanEmailKind
 from ava.signin.email_words import CODE_EMAILS, SIGN_OFF, about_url, plain
 from ava.signin.welcome_email import WelcomeEmailParts
@@ -159,10 +159,11 @@ def plan_email_parts(email: PlanEmail, web_url: str) -> WelcomeEmailParts:
 
 
 def _step(words: PlanEmailWords, email: PlanEmail) -> str:
-    gratis = PLANS[PlanName.GRATIS]
     day = "" if email.day is None else _written(email.day, email.language)
     return words.step.format(
-        day=day, questions=gratis.ai_questions_per_day, receipts=gratis.receipts_per_month
+        day=day,
+        questions=FORMER_GRATIS_QUESTIONS_A_DAY,  # stopgap until the Gratis words go (D160)
+        receipts=FORMER_GRATIS_RECEIPTS_A_MONTH,
     )
 
 

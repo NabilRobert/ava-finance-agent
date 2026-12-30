@@ -1,6 +1,7 @@
 """Which reminders a plan's end brings, and writing them down once (src/ava/plans/reminders.py,
-D137): 3 days before the last day, on it, and the day after the grace, from 08:00 in the
-person's zone; none once the plan goes on or a renewal waits for the admin."""
+D137): 3 days before the last day and on it, from 08:00 in the person's zone; none once the
+plan goes on or a renewal waits for the admin. Since D160 no free plan follows the extra days,
+so nothing more is owed after them."""
 
 import uuid
 from datetime import UTC, date, datetime, time
@@ -37,8 +38,7 @@ ASKED_AT = _at(date(2027, 3, 18))  # the renewal, two days before the end
 
 
 def _plan(reason: PlanReason, today: date, ends_on: date | None) -> PlanToday:
-    plan = PlanName.GRATIS if reason == "gratis" else PlanName.PRIBADI
-    return PlanToday(plan, reason, ends_on, today, WIB)
+    return PlanToday(PlanName.PRIBADI, reason, ends_on, today, WIB)
 
 
 async def _paying(databases: Databases) -> uuid.UUID:
@@ -64,43 +64,34 @@ async def _written(databases: Databases, user_id: uuid.UUID) -> list[OwedReminde
 
 def test_three_days_before_the_end_says_it_ends_soon() -> None:
     today = _plan("paid", date(2027, 3, 17), PAID_ENDS)
-    owed = reminder_owed(today, None, MORNING)
+    owed = reminder_owed(today, MORNING)
     assert owed == OwedReminder(ReminderKind.ENDS_SOON, PAID_ENDS)
 
 
 def test_four_days_before_the_end_says_nothing() -> None:
-    assert reminder_owed(_plan("paid", date(2027, 3, 16), PAID_ENDS), None, MORNING) is None
+    assert reminder_owed(_plan("paid", date(2027, 3, 16), PAID_ENDS), MORNING) is None
 
 
 def test_the_last_day_says_it_is_the_last_day() -> None:
-    owed = reminder_owed(_plan("free_month", date(2027, 2, 28), date(2027, 2, 28)), None, MORNING)
+    owed = reminder_owed(_plan("free_month", date(2027, 2, 28), date(2027, 2, 28)), MORNING)
     assert owed == OwedReminder(ReminderKind.LAST_DAY, date(2027, 2, 28))
 
 
 def test_the_grace_says_nothing_more() -> None:
-    assert reminder_owed(_plan("grace", date(2027, 3, 22), PAID_ENDS), None, MORNING) is None
+    assert reminder_owed(_plan("grace", date(2027, 3, 22), PAID_ENDS), MORNING) is None
 
 
-def test_the_day_after_the_grace_says_gratis_has_begun() -> None:
-    yesterday = _plan("grace", date(2027, 3, 23), PAID_ENDS)
-    owed = reminder_owed(_plan("gratis", date(2027, 3, 24), None), yesterday, MORNING)
-    assert owed == OwedReminder(ReminderKind.ON_GRATIS, PAID_ENDS)
+def test_the_day_after_the_extra_days_says_nothing() -> None:
+    assert reminder_owed(_plan("unpaid", date(2027, 3, 24), PAID_ENDS), MORNING) is None
 
 
-def test_gratis_after_gratis_says_nothing() -> None:
-    yesterday = _plan("gratis", date(2027, 3, 25), None)
-    assert reminder_owed(_plan("gratis", date(2027, 3, 26), None), yesterday, MORNING) is None
-
-
-def test_gratis_says_nothing_unless_yesterday_was_the_grace() -> None:
-    # A paid period the admin took back leaves no grace: there is no plan end to tell.
-    yesterday = _plan("paid", date(2027, 3, 23), date(2027, 3, 23))
-    assert reminder_owed(_plan("gratis", date(2027, 3, 24), None), yesterday, MORNING) is None
+def test_a_test_user_is_never_reminded() -> None:
+    assert reminder_owed(_plan("test_user", date(2027, 3, 20), None), MORNING) is None
 
 
 def test_nothing_is_owed_before_eight_in_the_morning() -> None:
     today = _plan("paid", date(2027, 3, 20), PAID_ENDS)
-    assert reminder_owed(today, None, time(7, 59)) is None
+    assert reminder_owed(today, time(7, 59)) is None
 
 
 async def test_a_reminder_owed_is_written_once(databases: Databases) -> None:
@@ -169,10 +160,21 @@ async def test_the_free_month_ends_with_its_reminders(databases: Databases) -> N
     ]
 
 
-async def test_gratis_begins_with_a_reminder_after_the_grace(databases: Databases) -> None:
+async def test_nothing_is_written_the_day_after_the_extra_days(databases: Databases) -> None:
     user_id = await _paying(databases)
     await _write(databases, _at(date(2027, 3, 24)))
-    assert await _written(databases, user_id) == [OwedReminder(ReminderKind.ON_GRATIS, PAID_ENDS)]
+    assert await _written(databases, user_id) == []
+
+
+async def test_a_newcomers_own_free_month_ends_with_reminders(databases: Databases) -> None:
+    """Joined 10 February, after the start: their month runs to 9 March."""
+    user_id = await person_who_joined(databases, JOINED_AFTER)
+    await _write(databases, _at(date(2027, 3, 6)))
+    await _write(databases, _at(date(2027, 3, 9)))
+    assert await _written(databases, user_id) == [
+        OwedReminder(ReminderKind.ENDS_SOON, date(2027, 3, 9)),
+        OwedReminder(ReminderKind.LAST_DAY, date(2027, 3, 9)),
+    ]
 
 
 async def test_someone_frozen_is_not_reminded(databases: Databases) -> None:

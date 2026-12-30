@@ -57,6 +57,7 @@ MINE: MyPlanRequestJson = {
     "request": REQUEST,
     "has_email": True,
     "has_username": True,
+    "has_telegram": True,
     "contact_number": None,
     "suggested_number": None,
     "can_remove_number": False,

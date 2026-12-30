@@ -1,7 +1,7 @@
 """The plans at Ask's door (src/ava/ask/plan_gate.py, D129): only a question a model answers
-counts. Gratis gets 3 a day and is told the day they come back; plain answers, small talk and
-cached answers never stop. Pribadi keeps the old 30 a day, counting model answers only.
-Unset, or set to a day to come, Ask keeps the old rule for everyone."""
+counts. Past the day's number one is told the day they come back; plain answers, small talk and
+cached answers never stop. Pribadi keeps the old 30 a day, counting model answers only; here it
+is 3, for speed. Unset, or set to a day to come, Ask keeps the old rule for everyone."""
 
 import json
 import uuid
@@ -50,28 +50,35 @@ async def _counted(databases: Databases, user_id: uuid.UUID) -> int:
         return int(await connection.scalar(query) or 0)
 
 
-async def _gratis(databases: Databases) -> uuid.UUID:
+@pytest.fixture(autouse=True)
+def _three_a_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    three_a_day = replace(PLANS[PlanName.PRIBADI], ai_questions_per_day=3)
+    monkeypatch.setitem(PLANS, PlanName.PRIBADI, three_a_day)
+
+
+async def _newcomer(databases: Databases) -> uuid.UUID:
+    """In their free month (D160)."""
     return await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=5))
 
 
-async def test_gratis_s_fourth_model_question_is_refused_until_tomorrow(
+async def test_the_fourth_model_question_of_the_day_is_refused_until_tomorrow(
     databases: Databases,
 ) -> None:
-    me = await _gratis(databases)
+    me = await _newcomer(databases)
     async with ava_client(databases.app, _services(STARTED)) as client:
         answered = [(await _ask(client, me, asked)).status_code for asked in MODEL_QUESTIONS[:3]]
         fourth = await _ask(client, me, MODEL_QUESTIONS[3])
     assert answered == [200, 200, 200]
-    assert (fourth.status_code, fourth.json()["reason"]) == (429, "question_limit")
+    assert (fourth.status_code, fourth.json()["reason"]) == (429, "daily_limit")
     tomorrow = datetime.now(ZoneInfo(JAKARTA)).date() + timedelta(days=1)
     assert fourth.json()["back_on"] == tomorrow.isoformat()
     assert await _counted(databases, me) == 3
 
 
-async def test_gratis_past_its_questions_still_gets_plain_answers_and_small_talk(
+async def test_past_the_days_questions_plain_answers_and_small_talk_still_come(
     databases: Databases,
 ) -> None:
-    me = await _gratis(databases)
+    me = await _newcomer(databases)
     async with ava_client(databases.app, _services(STARTED)) as client:
         for asked in MODEL_QUESTIONS[:3]:
             await _ask(client, me, asked)
@@ -81,8 +88,8 @@ async def test_gratis_past_its_questions_still_gets_plain_answers_and_small_talk
     assert (greeted.status_code, _last_event(greeted)["type"]) == (200, "done")
 
 
-async def test_plain_questions_use_none_of_gratis_s_questions(databases: Databases) -> None:
-    me = await _gratis(databases)
+async def test_plain_questions_use_none_of_the_days_questions(databases: Databases) -> None:
+    me = await _newcomer(databases)
     async with ava_client(databases.app, _services(STARTED)) as client:
         for _ in range(4):
             await _ask(client, me, "pengeluaran bulan ini")
@@ -111,7 +118,7 @@ async def test_pribadi_keeps_a_daily_ceiling_on_model_answers_only(
 async def test_with_plans_unset_every_question_meets_the_old_daily_rule(
     databases: Databases,
 ) -> None:
-    me = await _gratis(databases)
+    me = await _newcomer(databases)
     async with ava_client(databases.app, _services(None, per_day=2)) as client:
         for _ in range(2):
             await _ask(client, me, "pengeluaran bulan ini")
@@ -121,7 +128,7 @@ async def test_with_plans_unset_every_question_meets_the_old_daily_rule(
 
 
 async def test_with_plans_starting_later_nothing_changes(databases: Databases) -> None:
-    me = await _gratis(databases)
+    me = await _newcomer(databases)
     later = datetime.now(UTC).date() + timedelta(days=30)
     async with ava_client(databases.app, _services(later)) as client:
         answered = [(await _ask(client, me, asked)).status_code for asked in MODEL_QUESTIONS]
@@ -129,8 +136,8 @@ async def test_with_plans_starting_later_nothing_changes(databases: Databases) -
     assert await _counted(databases, me) == 0
 
 
-async def test_a_cached_answer_uses_none_of_gratis_s_questions(databases: Databases) -> None:
-    me = await _gratis(databases)
+async def test_a_cached_answer_uses_none_of_the_days_questions(databases: Databases) -> None:
+    me = await _newcomer(databases)
     async with ava_client(databases.app, _services(STARTED)) as client:
         for _ in range(3):
             await _ask(client, me, MODEL_QUESTIONS[0])

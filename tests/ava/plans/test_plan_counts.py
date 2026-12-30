@@ -1,5 +1,6 @@
 """What the plans count (src/ava/plans/usage.py, D129): nothing from before plans started
-(bug 163), and a question the person left mid-answer, but not one Ava failed (bug 168)."""
+(bug 163), and a question the person left mid-answer, but not one Ava failed (bug 168).
+Pribadi's day is 3 questions here, for speed."""
 
 import asyncio
 import uuid
@@ -7,12 +8,14 @@ from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ava.ask.answer import AskServices, Question, answer_stream, prepare
 from ava.limits.rate_limits import PersonLimits
 from ava.plans.admission import admit_receipt
+from ava.plans.catalog import PLANS, PlanName
 from ava.plans.plan_on import plan_on
 from ava.request.gates import Admission, RefusedError
 
@@ -24,6 +27,13 @@ from ...support.scripted_model import failing_model, services_with
 ROOMY_WINDOW = 100  # the 10-minute burst guard out of the way
 STARTED = datetime.now(UTC).date() - timedelta(days=60)
 QUESTIONS = [f"kenapa pengeluaranku naik di minggu ke-{week}?" for week in range(1, 6)]
+
+
+@pytest.fixture
+def three_a_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(
+        PLANS, PlanName.PRIBADI, replace(PLANS[PlanName.PRIBADI], ai_questions_per_day=3)
+    )
 
 
 def _answers_then_lingers() -> FunctionModel:
@@ -58,14 +68,16 @@ async def _admitted(databases: Databases, user_id: uuid.UUID, services: AskServi
     return admitted
 
 
-async def test_a_question_left_mid_answer_still_uses_one_of_gratis_s(
+@pytest.mark.usefixtures("three_a_day")
+async def test_a_question_left_mid_answer_still_uses_one_of_the_days(
     databases: Databases,
 ) -> None:
     me = await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=5))
     assert await _admitted(databases, me, _services(_answers_then_lingers())) == 3
 
 
-async def test_a_question_whose_model_failed_uses_none_of_gratis_s(databases: Databases) -> None:
+@pytest.mark.usefixtures("three_a_day")
+async def test_a_question_whose_model_failed_uses_none_of_the_days(databases: Databases) -> None:
     me = await person_who_joined(databases, datetime.now(UTC) - timedelta(minutes=5))
     assert await _admitted(databases, me, _services(failing_model())) == len(QUESTIONS)
 

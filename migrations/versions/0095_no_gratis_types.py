@@ -16,6 +16,9 @@ The lists are written out, as 0078 and 0080 do: a migration is a snapshot.
 The downgrade turns `unpaid` refusals into `frozen` ones and deletes the new kinds' rows,
 or the old CHECKs refuse them, then drops the two columns.
 
+Never take 0095 down and up again on the live database once new people have joined: the
+upgrade marks every account there at that moment as a test user, so they would never pay.
+
 Written by hand.
 
 Revision ID: 0095

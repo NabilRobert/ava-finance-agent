@@ -14,7 +14,7 @@ type RequestStateName = Literal[
 ]
 type ActivationStatusName = Literal["active", "wrong_code", "no_code", "already_active"]
 type PaymentStandingName = Literal["active", "upcoming", "ended"]
-type PlanNameText = Literal["gratis", "pribadi"]
+type PlanNameText = Literal["pribadi"]
 type NumberProblemName = Literal["not_a_number", "too_short", "too_long", "no_country"]
 
 
@@ -65,6 +65,7 @@ class MyPlanRequestJson(TypedDict):
     request: PlanRequestJson | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet (D144)
+    has_telegram: bool  # False: Yosan can't write first, so "sudah bayar" is asked for (D160)
     contact_number: str | None  # E.164; None: a sign-up asks for one (D153). Never log it.
     suggested_number: str | None  # WhatsApp's, to confirm; None: it gave none, or one is given
     can_remove_number: bool  # False while they use or pay for a paid plan, or have none
@@ -165,8 +166,8 @@ class PlanJson(TypedDict):
     """The parts of GET /v1/plan the chats read."""
 
     plan: PlanNameText
-    reason: Literal["paid", "free_month", "grace", "unpaid", "test_user", "gratis"]
-    ends_on: str | None  # None on Gratis
+    reason: Literal["paid", "free_month", "grace", "unpaid", "test_user"]
+    ends_on: str | None  # None for a test user
     # D160: ISO dates, frozen for not paying from, and deleted on. None for a test user.
     frozen_on: str | None
     deleted_on: str | None

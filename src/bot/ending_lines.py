@@ -9,7 +9,7 @@ end, signing up again once on Gratis. Never the bank details: they are on the Pa
 from dataclasses import dataclass
 from typing import Final
 
-from ava.plans.catalog import PLANS, PlanName
+from ava.plans.former_gratis import FORMER_GRATIS_QUESTIONS_A_DAY, FORMER_GRATIS_RECEIPTS_A_MONTH
 from ava_client.plan_reminders import PlanReminderJson
 from bot.language import Language
 from bot.plan_chat import SignUpHere
@@ -68,9 +68,8 @@ def ending_text(
     elif kind == "last_day":
         said = lines.last_day.format(day=written_day(reminder["gratis_on"], language))
     else:
-        gratis = PLANS[PlanName.GRATIS]
-        said = lines.on_gratis.format(
-            questions=gratis.ai_questions_per_day, receipts=gratis.receipts_per_month
+        said = lines.on_gratis.format(  # stopgap until the Gratis words go (D160)
+            questions=FORMER_GRATIS_QUESTIONS_A_DAY, receipts=FORMER_GRATIS_RECEIPTS_A_MONTH
         )
     next_step = plan_lines.to_sign_up if kind == "on_gratis" else plan_lines.to_renew
     return f"{said}{lines.between}{next_step.format(web=web)}"

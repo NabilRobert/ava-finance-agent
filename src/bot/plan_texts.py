@@ -18,10 +18,14 @@ from bot.language import Language
 # The person's state, as the variants are named: their request's state while one is open,
 # else why they are on their plan (src/ava/plans/plan_on.py: PlanReason).
 type PlanState = Literal[
-    "gratis", "paid", "free_month", "grace", "unpaid", "test_user",
+    "paid", "free_month", "grace", "unpaid", "test_user",
     "waiting_payment", "proof_sent", "rejected", "approved",
 ]  # fmt: skip
 type Channel = Literal["telegram", "whatsapp"]
+
+# Stopgap (D160): the texts still name the old Gratis state's lines "gratis"; someone unpaid
+# reads those until the texts are rewritten, then this goes.
+_FORMER_STATE_NAMES: Final[dict[str, str]] = {"unpaid": "gratis"}
 
 TEXTS: Final = files("bot.plan_answer_texts")
 TELEGRAM_PREFIX: Final = "telegram_"
@@ -40,12 +44,13 @@ class CaseTexts(RootModel[dict[str, str]]):
         price/per_length's with_length, never reaches it (D140). Then the sub-variants asked
         for, each state's line, and the case's text. `states` runs from the most specific:
         an open request's state, then the plan's."""
+        names = [_FORMER_STATE_NAMES.get(state, state) for state in states]
         wanted: list[str] = []
         if channel == "telegram":
             wanted += [f"{TELEGRAM_PREFIX}{sub}" for sub in subs]
-            wanted += [f"{TELEGRAM_PREFIX}{state}" for state in states]
+            wanted += [f"{TELEGRAM_PREFIX}{name}" for name in names]
             wanted.append("telegram")
-        wanted += [*subs, *states, "text"]
+        wanted += [*subs, *names, "text"]
         for name in wanted:
             found = self.root.get(name)
             if found is not None:

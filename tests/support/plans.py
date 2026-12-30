@@ -32,6 +32,14 @@ async def person_who_joined(
     return user_id
 
 
+async def move_join_day(databases: Databases, user_id: uuid.UUID, joined: datetime) -> None:
+    """As if they had joined then: before D160's free month, say, to be past it."""
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(created_at=joined)
+        )
+
+
 async def add_paid_period(
     databases: Databases, user_id: uuid.UUID, first_day: date, last_day: date
 ) -> None:

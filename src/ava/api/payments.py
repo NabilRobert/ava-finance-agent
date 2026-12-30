@@ -60,6 +60,7 @@ from ava.payments.vocabulary import RequestState
 from ava.plans.plan_on import plans_are_on
 from ava.request.gates import Admission, RefusedError, Use
 from ava.request.owners import owner_today
+from ava.whatsapp.notices import has_telegram
 
 router = APIRouter(prefix="/v1/people/{user_id}/plan-request")
 CREATED: Final = 201
@@ -111,6 +112,7 @@ async def my_request(
         newest = await newest_request(connection, user_id)
         is_email_set = await has_email(connection, user_id)
         is_username_set = await has_username(connection, user_id)
+        is_on_telegram = await has_telegram(connection, user_id)
         contact = await contact_number_of(connection, user_id, now, starts_on)
         choices = await choices_for(connection, user_id, now, starts_on)
     is_to_be_paid = newest is not None and newest.state in TO_BE_PAID
@@ -118,6 +120,7 @@ async def my_request(
         request=None if newest is None else request_response(newest),
         has_email=is_email_set,
         has_username=is_username_set,
+        has_telegram=is_on_telegram,
         contact_number=contact.number,
         suggested_number=contact.suggestion,
         can_remove_number=contact.can_remove,
