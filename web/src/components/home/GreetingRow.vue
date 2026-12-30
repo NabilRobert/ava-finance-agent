@@ -10,9 +10,11 @@ defineProps<{ name: string | null; greeting: string; onBrand?: boolean; isBusine
 </script>
 
 <template>
-  <div class="flex items-center gap-3">
+  <!-- With larger text the row no longer holds everything: the name keeps room for a word, and
+       what ends the row wraps to the right of the next line (bug 263). -->
+  <div class="flex flex-wrap items-center justify-end gap-3">
     <PersonAvatar :name="name" />
-    <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+    <span class="flex min-w-14 flex-1 flex-col items-start gap-0.5">
       <span class="text-[13px]" :class="onBrand ? 'text-on-brand-muted' : 'text-muted'">{{ greeting }}</span>
       <ScopeSwitch v-if="onBrand && isBusiness" class="-ml-2.5 max-w-[calc(100%+10px)]" look="onBrandTitle" />
       <span v-else class="max-w-full truncate text-[17px] font-bold">{{ name }}</span>

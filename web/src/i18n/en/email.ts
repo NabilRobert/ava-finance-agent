@@ -22,7 +22,7 @@ export default {
       // What Yosan is, on the choice screen (WhatYosanIs). Only what the About page says.
       about: {
         lead: 'Yosan is a money notebook you fill in by chat.',
-        chat: 'Note spending and income by chat, on Telegram or the web',
+        chat: 'Note spending and income by chat, on {chats} or the web',
         see: 'See where your money goes, and ask about it any time',
         yours: 'Your data stays yours: delete it any time',
       },

@@ -8,20 +8,22 @@
 // and waiting, nor AboutPage's people: a WhatsApp no account knows would open a second
 // account in the chat, so they connect theirs with a code from Account instead.
 import { ArrowRight } from 'lucide-vue-next'
+import { computed } from 'vue'
 import ChatOnWhatsApp from '@/components/signin/ChatOnWhatsApp.vue'
 import SignUpPrice from '@/components/signin/SignUpPrice.vue'
 import StepList from '@/components/ui/StepList.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 import { useAboutSteps } from '@/lib/about'
-import { useWhatsAppLinks } from '@/lib/whatsapp'
+import { chatNames, useWhatsAppLinks } from '@/lib/whatsapp'
 
 // signedIn: true when they're signed in but have no pages yet, so the button opens Yosan
 // rather than offering to sign in; null when it isn't known (Yosan couldn't be reached).
 // Chat on WhatsApp waits for a known false: an unknown visitor may be signed in (bug hunt 112).
 defineProps<{ signedIn: boolean | null }>()
 
-const steps = useAboutSteps()
 const { greeting: whatsappGreeting } = useWhatsAppLinks()
+const chats = computed(() => chatNames(whatsappGreeting.value !== null))
+const steps = useAboutSteps(chats)
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const { greeting: whatsappGreeting } = useWhatsAppLinks()
     hides-about-link
     data-test="public-about"
   >
-    <p class="m-0 text-base leading-normal text-pretty">{{ $t('about.public.intro') }}</p>
+    <p class="m-0 text-base leading-normal text-pretty">{{ $t('about.public.intro', { chats }) }}</p>
     <StepList :steps="steps" />
     <SignUpPrice />
     <RouterLink to="/" class="btn btn-primary no-underline" data-test="about-way-in">
