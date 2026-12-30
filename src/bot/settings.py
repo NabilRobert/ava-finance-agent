@@ -3,6 +3,7 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ava.support_email import SupportEmail
 from bot.reply_limit import REPLIES_PER_CHAT_SECOND, REPLIES_PER_SECOND
 
 
@@ -26,6 +27,8 @@ class BotSettings(BaseSettings):
     # Whether /lapor sends reports and ideas (D98); Ava, the web and WhatsApp read the same
     # REPORTS_ON. Off until agreement v8, which names reports, is live.
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # The email help and a few replies end with, from the agreement's contact (support_email.py).
+    support_email: SupportEmail = Field(default=None, validation_alias="AVA_OPERATOR_CONTACT")
     # The reply cap (D67, reply_limit.py): in total and in one chat, per second.
     replies_per_second: int = Field(
         default=REPLIES_PER_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_SECOND"

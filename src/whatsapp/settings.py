@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ava.support_email import SupportEmail
+
 MIN_SECRET_CHARS: Final = 32  # WAHA's alert asks for 64 for its API key; 32 random is a floor.
 PLACEHOLDER_PREFIX: Final = "change-me"
 
@@ -47,6 +49,8 @@ class WhatsAppSettings(BaseSettings):
     # Whether "aset" works (D51): the same line the bot reads for /aset, so assets open on
     # both chats together. Off, "aset" gets help.
     assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")
+    # The email help and a few replies end with, from the agreement's contact (support_email.py).
+    support_email: SupportEmail = Field(default=None, validation_alias="AVA_OPERATOR_CONTACT")
 
     def checked(self) -> "CheckedSettings":
         """The settings once every one is present and safe; raises SettingsError otherwise."""
@@ -66,6 +70,7 @@ class WhatsAppSettings(BaseSettings):
             is_web_signup_on=self.web_signup_on,
             is_reports_on=self.reports_on,
             is_assets_open=self.assets_open,
+            support_email=self.support_email,
         )
 
 
@@ -83,6 +88,7 @@ class CheckedSettings:
     is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94)
     is_reports_on: bool = False  # REPORTS_ON (D98)
     is_assets_open: bool = False  # BOT_ASSETS_OPEN (D51)
+    support_email: str | None = None  # AVA_OPERATOR_CONTACT; None: not set, or no email
 
 
 def _required(value: str | None, name: str) -> str:

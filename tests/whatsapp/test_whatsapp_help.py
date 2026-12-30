@@ -18,11 +18,12 @@ from whatsapp.newcomer_guide import reminder_text
 from whatsapp.words import WORDS, Word, read_word
 
 from ..conftest import Databases
+from ..support.ava_client import SUPPORT_EMAIL
 from ..support.whatsapp_fixtures import new_lid
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import is_agreement, talk
 
-HELP_LENGTH_BUDGET = 2_000  # about two phone screens: one message, read without scrolling far
+HELP_LENGTH_BUDGET = 2_100  # about two phone screens with every group on, support email too
 
 
 async def _thread_rows(databases: Databases) -> int:
@@ -45,7 +46,7 @@ def test_every_word_and_group_is_described_in_every_language(language: Language)
 
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 def test_help_names_every_word_in_the_persons_language_and_fits_a_phone(language: Language) -> None:
-    text = help_text(Voice(language), is_reports_on=True, is_assets_open=True)
+    text = help_text(Voice(language), True, True, is_plans_on=True, support_email=SUPPORT_EMAIL)
     for word in Word:
         assert f"*{WORDS[word][language][0]}*" in text, word
     assert len(text) <= HELP_LENGTH_BUDGET

@@ -33,6 +33,7 @@ from ava_client.whatsapp_notices import PlanNoticeJson
 from bot.language import Language
 from bot.plan_lines import PLAN_LINES, PlanLines, approved_lines, rejected_text, written_day
 from bot.replies import LINES, money
+from bot.support_lines import SUPPORT_LINES, with_support
 
 NOT_FOUND = 404
 TOO_LARGE = 413
@@ -57,6 +58,7 @@ class PlanChat:
     language: Language
     web_word: str  # what brings the web's sign-in link in this chat
     sign_up_here: SignUpHere | None = None  # None: this chat only points to the web (D140)
+    support_email: str | None = None  # None: not set, or Telegram (D140)
 
     @property
     def lines(self) -> PlanLines:
@@ -154,7 +156,8 @@ def next_step(chat: PlanChat, request: PlanRequestJson) -> list[str]:
     if request["state"] == "proof_sent":
         return [lines.checking]
     if request["state"] == "rejected":
-        return [rejected_text(chat.language, request["reject_reason"] or "")]
+        reason = request["reject_reason"] or ""
+        return [rejected_text(chat.language, reason, chat.support_email)]
     if request["state"] == "approved" and request["code"] is not None:
         return approved_lines(
             chat.language, request["code"], request["starts_by"], request["active_until"]
@@ -211,13 +214,13 @@ def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> s
     return line.format(web=chat.web_word)
 
 
-def plan_notice(notice: PlanNoticeJson, language: Language) -> list[str]:
+def plan_notice(notice: PlanNoticeJson, language: Language, support_email: str | None) -> list[str]:
     """What a person hears with their next WhatsApp reply (D141)."""
     lines = PLAN_LINES[language]
     if notice["state"] == "approved" and notice["code"] is not None:
         return approved_lines(language, notice["code"], notice["starts_by"], notice["active_until"])
     if notice["state"] == "rejected":
-        return [rejected_text(language, notice["reason"] or "")]
+        return [rejected_text(language, notice["reason"] or "", support_email)]
     if notice["state"] == "undone":
         return [lines.undone]
     return [lines.active.format(day=written_day(notice["active_until"], language))]
@@ -230,7 +233,8 @@ async def send_proof(chat: PlanChat, upload: Upload) -> tuple[bool, list[str]]:
     except httpx.HTTPError:
         return False, [chat.lines.proof_failed.format(web=chat.web_word)]
     if refused is None:
-        return True, [chat.lines.proof_kept]
+        line = SUPPORT_LINES[chat.language].payment
+        return True, [with_support(chat.lines.proof_kept, line, chat.support_email)]
     if refused.reason in ("already_approved", "no_open_request"):  # it changed meanwhile
         status = await plan_status(chat)
         return False, status or [chat.lines.question_gone]
