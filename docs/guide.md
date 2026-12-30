@@ -300,6 +300,7 @@ them, it reports what it finds.
 | User agreement | The terms and privacy notice a person accepts before Yosan keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
+| Support email | Where people are told to write for help: `AVA_OPERATOR_CONTACT` again, when it is an email address. Blank, `CHANGE_ME` or a phone number counts as not set, and then no line names it. It ends help and the thanks for a report on both chats and, on WhatsApp alone (D140), a payment's proof received or turned down. On the web it is on the foot of the signed-out screens, on Paket and on Account | `src/ava/support_email.py: SupportEmail`, `src/bot/support_lines.py`, `web/src/components/ui/HelpContact.vue` |
 | Open sign-up | A newcomer from Telegram is let in when they accept the agreement (D78). The admin hears of each one, with a Block button, and gets a daily "New today: N" | `src/ava/people/approvals.py`, `src/bot/decisions.py`, `src/bot/newcomer_count.py` |
 | Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, its Telegram name and username are forgotten (D36), and its data is deleted 7 days later (`BLOCK_GRACE`) unless the admin unblocks it (D91). The bot then stays silent to them, and their /undo can't cancel the deletion | `src/ava/people/approvals.py: block_person`, `ava people block` |
 | Unblock | The admin reopening a blocked account while its data still exists: approved again, the deletion cancelled (D91) | `src/ava/people/approvals.py: unblock_person` |
@@ -530,7 +531,8 @@ them, it reports what it finds.
   newcomer guide's `src/whatsapp/newcomer_lines.py`, the first setup's
   `src/whatsapp/setup_lines.py`, a draft edit's are `src/whatsapp/edit_lines.py`, and help's
   are `src/whatsapp/help_lines.py` (a new word also needs a place in `HELP_GROUPS`,
-  `src/whatsapp/help_list.py`). How an edit is read (field numbers, the
+  `src/whatsapp/help_list.py`). The lines that give the support email are
+  `src/bot/support_lines.py`, for both chats. How an edit is read (field numbers, the
   split by amount, the words that name a built-in category) is
   `src/whatsapp/edit_reading.py`. The typed words are the table in `src/whatsapp/words.py`; the
   connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in

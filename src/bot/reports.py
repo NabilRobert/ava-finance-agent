@@ -34,8 +34,10 @@ from ava_client.reports import ReportKindName, ReportOutcome, send_report
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.commands import TelegramCommand
+from bot.language import language_of
 from bot.people import BotContext
 from bot.report_lines import ReportLines, report_lines_for
+from bot.support_lines import SUPPORT_LINES, with_support
 from bot.typo_lines import SPELLINGS
 
 COMMAND: Final = TelegramCommand.REPORT
@@ -118,9 +120,11 @@ async def on_text(message: Message, state: FSMContext) -> None:
     await message.answer(lines.confirm.format(text=text), reply_markup=_confirm_buttons(lines))
 
 
-def _outcome_line(outcome: ReportOutcome, lines: ReportLines, who: User) -> str:
+def _outcome_line(
+    outcome: ReportOutcome, lines: ReportLines, who: User, support_email: str | None
+) -> str:
     if outcome == "sent":
-        return lines.sent
+        return with_support(lines.sent, SUPPORT_LINES[language_of(who)].report, support_email)
     if outcome == "sensitive_number":
         return replies.lines_for(who).sensitive
     if outcome == "daily_limit":
@@ -153,7 +157,8 @@ async def on_send(
         return
     kind, text = waiting
     outcome = await send_report(context.client, tapped.user_id, kind, text, "telegram")
-    await tapped.shown.answer(_outcome_line(outcome, lines, callback.from_user))
+    line = _outcome_line(outcome, lines, callback.from_user, context.support_email)
+    await tapped.shown.answer(line)
 
 
 async def on_drop(callback: CallbackQuery, state: FSMContext, tapped: Tapped) -> None:

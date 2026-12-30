@@ -136,6 +136,7 @@ async def _run(settings: BotSettings) -> None:
             web_url=settings.web_url,
             assets_open=settings.assets_open,
             reports_on=settings.reports_on,
+            support_email=settings.support_email,
         )
         bot = Bot(token)
         # At most 1 new message a second in one chat and 25 a second in total (D67).

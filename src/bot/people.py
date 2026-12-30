@@ -44,6 +44,7 @@ class BotContext:
     waiting_texts: dict[str, str] = field(default_factory=dict[str, str])
     assets_open: bool = False  # /aset switches assets on only once they open (BOT_ASSETS_OPEN)
     reports_on: bool = False  # /lapor is there (REPORTS_ON, D98); a tip may name it (D152)
+    support_email: str | None = None  # AVA_OPERATOR_CONTACT; None: no line names it
     holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # A draft's own categories as its 🏷️ buttons list them, by draft id (D60).
     category_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])

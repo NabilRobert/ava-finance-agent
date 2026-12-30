@@ -244,6 +244,7 @@ def test_the_bot_holds_no_model_or_database_keys() -> None:
         "web_url",  # an address for /web's link, not a secret
         "assets_open",  # the release switch for /aset (BOT_ASSETS_OPEN), not a secret
         "reports_on",  # the switch for /lapor (REPORTS_ON, D98), not a secret
+        "support_email",  # the agreement's public contact (AVA_OPERATOR_CONTACT), not a secret
         "replies_per_second",  # the reply cap's numbers (D67), not secrets
         "replies_per_chat_second",
     }

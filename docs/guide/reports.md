@@ -38,7 +38,9 @@ flowchart LR
 2. **Sending.** The web back end adds the person's id from the session and the web channel
    (`src/web/routes/reports.py: send_report`); the chats call
    `src/ava_client/reports.py: send_report` with their own channel. Only someone let in
-   reaches this: Ava's gates refuse the others (`src/ava/api/shared.py: refusal_of`).
+   reaches this: Ava's gates refuse the others (`src/ava/api/shared.py: refusal_of`). The
+   chats' thanks also give the support email, for someone who needs an answer by email
+   (`src/bot/support_lines.py`).
 3. **Keeping it.** `src/ava/reports/sending.py: send_report` refuses a text that looks like a
    card or account number (`parsing/sensitive.py: looks_sensitive`, the entries' own check),
    then locks the person's `users` row, so two reports at once can't both be the fifth, and

@@ -44,7 +44,9 @@ SIGN_UP_TOPICS: Final = (PlanTopic.SIGN_UP, PlanTopic.RENEW)
 
 def _chat(context: ChatContext, user_id: str, voice: Voice) -> PlanChat:
     here = sign_up_here(voice.language)
-    return PlanChat(context.client, user_id, voice.language, voice.word(Word.WEB), here)
+    web = voice.word(Word.WEB)
+    email = context.support_email
+    return PlanChat(context.client, user_id, voice.language, web, here, email)
 
 
 async def is_plans_on(context: ChatContext, user_id: str, voice: Voice) -> bool:

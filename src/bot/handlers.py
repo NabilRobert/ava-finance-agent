@@ -41,6 +41,7 @@ from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.frozen import is_frozen, is_frozen_response
 from bot.holding_deletion import undo_holdings_deletion
+from bot.language import language_of
 from bot.lines import Lines
 from bot.name_wait_photos import settle_waiting_photo
 from bot.people import DECLINED, BotContext, approved_user, known_user
@@ -53,6 +54,7 @@ from bot.plan_messages import (
 )
 from bot.report_lines import question_too_long, report_lines_for
 from bot.reports import IDLE_OR_REPORT_WAITING
+from bot.support_lines import help_line
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button, read_connection, whatsapp_too
 
@@ -236,9 +238,10 @@ async def on_help(message: Message, context: BotContext, user_id: str) -> None:
     lines = replies.lines_for(message.from_user)
     whatsapp = whatsapp_too(await read_connection(context, user_id), lines, "help")
     plan = await plan_help(message, context, user_id)
+    support = help_line(language_of(message.from_user), context.support_email)
     # No preview card for the wa.me link: the help is a list, not an invitation.
     await message.answer(
-        **sendable(layout.help_message(lines, plan, whatsapp)),
+        **sendable(layout.help_message(lines, plan, whatsapp, support)),
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 

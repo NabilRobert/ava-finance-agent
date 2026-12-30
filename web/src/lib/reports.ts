@@ -10,12 +10,18 @@ import { reactive } from 'vue'
 import { i18n } from '@/i18n'
 import { ApiError, getJson, patchJson, postJson } from './api'
 import { failureMessage } from './failure'
+import type { Me } from './types'
 
 // The same limits Ava keeps (src/ava/content/report_tables.py, src/ava/reports/vocabulary.py).
 export const MAX_REPORT_CHARS = 2000
 export const MAX_NOTE_CHARS = 1000
 export const MAX_REASON_CHARS = 500
 export const REPORTS_PER_DAY = 5
+
+/** Whether Laporkan / Usulkan, and "lapor" in the chats, take this person's report. */
+export function canReport(me: Me | null): boolean {
+  return me?.reports === true && me.status === 'approved'
+}
 
 // What a person sends from the form; the inbox also holds code reports (D97).
 export const REPORT_KINDS = ['bug', 'idea'] as const

@@ -39,7 +39,15 @@ flowchart TD
    and links to "What is Yosan?", except on screens where a step is under way (the code
    page, a sign-in link, the agreement, setup, Connect Telegram), which pass
    `hides-about-link`; on a phone, "What is Yosan?" takes the privacy line's place, so the
-   foot stays two lines and the sign-in page fits a 390×844 screen in every language. The emailed-code step is kept for the tab
+   foot stays two lines and the sign-in page fits a 390×844 screen in every language.
+   For someone signed out the foot also gives the support email (`supportEmail`), a third
+   line on a phone; the padding around the foot shrinks to make room for it, and
+   `web/e2e/specs/signInFit.spec.ts` checks that the page still doesn't scroll. The same line
+   (`web/src/components/ui/HelpContact.vue`, words in `web/src/i18n/*/support.ts`) is on Paket
+   under the payment step and on Account under "Laporkan / Usulkan", where it names "lapor"
+   too while reports are on. The address is `/api/me`'s `support_email`, read from
+   `AVA_OPERATOR_CONTACT` (`src/ava/support_email.py`); while that isn't an email address,
+   nothing shows. The emailed-code step is kept for the tab
    (`web/src/lib/codeStep.ts`), so a look at the agreement and back finds the code page,
    only while its newest code ("Send again" included) still works, and forgotten whenever `/api/me` says signed in, so a
    sign-in from another tab never leaves the old address behind;

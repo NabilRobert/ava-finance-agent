@@ -91,6 +91,7 @@ class BotSettingsResponse(BaseModel):
     # Ava's list, asked for when the web back end starts (bot/language.py: offered).
     languages: list[Language]
     fallback_language: Language
+    support_email: str | None  # whom to write to for help; None: not set, so no page names it
 
 
 class SignedOutResponse(BotSettingsResponse):
@@ -221,6 +222,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         web_signup=email_signin and settings.web_signup_on,
         languages=list(offered()),
         fallback_language=FALLBACK_LANGUAGE,
+        support_email=settings.support_email,
     )
     person = await _signed_in_person(request)
     if person is None:

@@ -152,8 +152,9 @@ def welcome(lines: Lines) -> Text:
 
 def help_message(lines: Lines, *more: str | None) -> Text:
     """`/help`: what the bot does, then each command on its own line, then the lines for
-    "paket" (bot/plan_messages.py: plan_help) and WhatsApp (bot/whatsapp_connect.py:
-    whatsapp_too); a None is left out, as while plans or WhatsApp are off."""
+    "paket" (bot/plan_messages.py: plan_help), WhatsApp (bot/whatsapp_connect.py:
+    whatsapp_too) and the support email (bot/support_lines.py); a None is left out, as while
+    plans or WhatsApp are off."""
     commands = "\n".join(f"/{command} — {description}" for command, description in lines.commands)
     parts = [lines.help_intro, commands, *(each for each in more if each is not None)]
     return Text("\n\n".join(parts))
