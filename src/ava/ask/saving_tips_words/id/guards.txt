@@ -1,0 +1,40 @@
+# Anywhere in the message, these send it to the model instead (fix 5): the tips answer this
+# month's spending in general, not a goal, another period or another question.
+# a goal
+nikah
+menikah
+liburan
+beli rumah
+rumah baru
+renovasi rumah
+kpr
+mobil
+dp
+kuliah
+sekolah anak
+umroh
+umrah
+haji
+pensiun
+dana darurat
+beli
+# another period
+bulan depan
+minggu depan
+tahun depan
+tahun ini
+minggu ini
+hari ini
+besok
+kemarin
+bulan lalu
+# another question
+berapa
+brp
+kapan
+kenapa
+knp
+mengapa
+siapa
+investasi
+saham

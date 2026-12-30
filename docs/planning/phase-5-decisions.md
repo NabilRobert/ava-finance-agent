@@ -6285,6 +6285,20 @@ word now needs a first person or an act before it, with at most two small words 
 tried suicide once", "thinking about suicide", "aku kepikiran suicide"), built like fix 2's
 phrases; "suicidal" stays harm, and "suicide squad" and "suicide boys" are names.
 
+**Decided, fix 5: words around the tips ask.** Reading the message whole answered 0 of 25 real
+wordings. Now the message is read by clause (`saving_tips.py: asks_for_saving_tips`):
+- **The ask's clause, and every clause after it, are read whole,** with the words that change
+  nothing added (`around.txt`: politeness, how they feel about their spending, why they ask,
+  who they are). So "tips hemat baterai" and "what should i cut first, the cake or the bread"
+  still go to the model.
+- **A clause before the ask may say anything:** "duh gaji abis mulu, tips hemat pls".
+- **The guards hold anywhere** (`guards.txt`): a digit, a goal ("beli mobil", "nikah"),
+  another period ("tahun depan"), another question ("berapa", "kenapa"). A money choice in
+  the clause before is still refused as advice.
+- 64 sentences of my own get the tips and 30 stay with the model
+  (`tests/ava/ask/test_saving_tips_wordings.py`); 34 of 40 wordings written afterwards, which
+  the lists were not tuned on, got them too. The tip texts are unchanged.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

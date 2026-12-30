@@ -1,9 +1,11 @@
 """Saving tips answered by code (D156 part 2): "gimana biar hemat", "aku harus kurangin
 apa", "saran biar ga boros", "how can i save more".
 
-The router asks `asks_for_saving_tips`: only a message read whole gets the tips, so one with
-a goal, an amount or a date in it ("biar bisa nabung 5jt buat nikah") still goes to the model,
-and "tips hemat baterai" is no money question at all. Then answer_by_code (ask/routes.py)
+The router asks `asks_for_saving_tips`. The ask's clause and every clause after it are read
+whole, so "tips hemat baterai" is no money question at all. A clause before it may say
+anything: why they ask, how they feel, who they are ("aku anak kos, tips ngirit dong", fix
+5). A goal, an amount, another period or another question anywhere ("biar bisa nabung 5jt
+buat nikah") still sends the message to the model (guards.txt). Then answer_by_code (ask/routes.py)
 calls `answer_saving_tips`, which runs the plain answers' own entries search for this month
 (last month when this one has little noted yet), notes what it found for the answer's check,
 and has saving_tips_reply.py write the tips. No model is called.
@@ -17,9 +19,10 @@ from typing import Final, Literal
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.chat_memory import RememberedTurn
+from ava.ask.phrase_matching import has_phrase, phrase_table
 from ava.ask.plain_periods import Period, period_of_word
 from ava.ask.plain_tokens import normalized
-from ava.ask.role_words import RoleFile, load_phrases, read_roles
+from ava.ask.role_words import RoleFile, load_phrases, phrase_lines, read_roles, spaced
 from ava.ask.saving_tips_reply import WORDS, LinePicker, Spending, write_tips
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
@@ -29,9 +32,10 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 
-type TipsRole = Literal["saves", "cuts", "asks", "fillers"]
+type TipsRole = Literal["saves", "cuts", "asks", "fillers", "around"]
 
-ROLES: Final[tuple[TipsRole, ...]] = ("saves", "cuts", "asks", "fillers")
+# around: why they ask, how they feel, who they are, politeness (fix 5); they change nothing.
+ROLES: Final[tuple[TipsRole, ...]] = ("saves", "cuts", "asks", "fillers", "around")
 PHRASES: Final = load_phrases(
     WORDS,
     [
@@ -41,6 +45,16 @@ PHRASES: Final = load_phrases(
     ],
 )
 WANTS: Final[frozenset[TipsRole]] = frozenset({"saves", "cuts"})
+ASKING: Final[frozenset[TipsRole]] = frozenset({"saves", "cuts", "asks"})
+GUARDS: Final = phrase_table(
+    tuple(
+        spaced(phrase)
+        for language in ("id", "en")
+        for phrase in phrase_lines(WORDS, (language, "guards.txt"))
+    )
+)
+# Where one clause ends and the next begins: a mark, or a word that starts a new thought.
+CLAUSE_BREAK: Final = re.compile(r"[,.;:!?\n]+|\s(?:tapi|terus|jadi|but|so)\s")
 ANY_WORD: Final = re.compile(r"\w")
 DIGIT: Final = re.compile(r"\d")
 # Fewer spending entries than this, and the month is too new to say what is biggest: the
@@ -50,11 +64,21 @@ OTHER_NAMES: Final = 3  # Lainnya's biggest entries named in its line
 
 
 def asks_for_saving_tips(text: str) -> bool:
-    """Whether `text`, read whole, only asks how to save or what to cut."""
-    roles, rest = read_roles(normalized(text), PHRASES)
-    if ANY_WORD.search(rest):
-        return False  # a word, a goal or an amount the tips don't answer: the model's
-    return bool(roles & WANTS) and ("asks" in roles or "cuts" in roles)
+    """Whether `text` only asks how to save or what to cut, with nothing but context around."""
+    plain = normalized(text)
+    if DIGIT.search(plain) or has_phrase(GUARDS, plain):
+        return False  # an amount, a goal, another period or question: the model's
+    found: set[TipsRole] = set()
+    for clause in CLAUSE_BREAK.split(plain):
+        roles, rest = read_roles(clause, PHRASES)
+        if not found and not roles & ASKING:
+            continue  # context before the ask: why, how they feel, who they are
+        if ANY_WORD.search(rest):
+            # a word the ask doesn't explain, in its clause or after it: "tips hemat
+            # baterai", "what should i cut first, the cake or the bread"
+            return False
+        found |= roles
+    return bool(found & WANTS) and ("asks" in found or "cuts" in found)
 
 
 async def answer_saving_tips(deps: AskDeps, earlier: Sequence[RememberedTurn], today: date) -> str:

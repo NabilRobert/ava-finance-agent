@@ -1,6 +1,7 @@
-"""Which messages get the saving tips (D156 part 2, ask/saving_tips.py): only one read whole
-as asking how to save or what to cut. A goal, an amount, a date or any other word, and the
-model answers as before. Every message is made up."""
+"""Which messages get the saving tips (D156 part 2, ask/saving_tips.py): one asking how to
+save or what to cut. A goal, an amount, a date or any other word in the ask, and the model
+answers as before; words around the ask are in test_saving_tips_wordings.py. Every message is
+made up."""
 
 import pytest
 

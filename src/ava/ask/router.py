@@ -223,9 +223,10 @@ def _fixed_route(text: str, has_earlier_turns: bool, own_names: Iterable[str]) -
 
 def _read_by_roles(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
     """D156's readers, before help so "gimana cara masak" is no how-to about Yosan: saving
-    tips (read whole, so nothing else in the message is left unanswered), then a question
-    about something other than money."""
-    if asks_for_saving_tips(text):
+    tips (nothing else asked, so nothing is left unanswered; a money choice in a clause
+    before the ask is still refused as advice), then a question about something other than
+    money."""
+    if asks_for_saving_tips(text) and not is_money_choice(text, own_names):
         return Route.SAVING_TIPS
     if is_off_topic(text, own_names) and not asks_about_money:
         return Route.OFF_TOPIC
