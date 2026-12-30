@@ -87,7 +87,7 @@ def test_dapet_before_money_is_still_income() -> None:
 )
 def test_a_total_that_a_count_times_the_price_each_makes_wins(message: str, amount: int) -> None:
     entry = _entry(message)  # bug 238
-    assert (entry.amount_minor, entry.currency.value) == (amount, "IDR")
+    assert (entry.amount_minor, entry.currency) == (amount, "IDR")  # a StrEnum equals its value
 
 
 @pytest.mark.parametrize(
