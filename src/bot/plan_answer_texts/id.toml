@@ -369,7 +369,7 @@ proof_sent = "Buktimu sedang dicek, biasanya {check_days} hari kerja. Kabarnya m
 paid = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
 paid_next = "Pembayaranmu sudah disetujui, jadi tidak ada yang menunggu dicek. Paket Pribadimu berjalan dari {first_day} sampai {last_day}."
 free_month = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
-unpaid = "Belum ada pembayaran yang menunggu dicek. Akunmu dibekukan sejak {frozen_on}. Untuk membayar, kirim “perpanjang”. Kalau sudah transfer, daftar dulu, lalu kirim foto buktinya ke sini."
+unpaid = "Belum ada pembayaran yang menunggu dicek. Akunmu dibekukan sejak {frozen_on}. Untuk membayar, kirim “{renew_word}”. Kalau sudah transfer, daftar dulu, lalu kirim foto buktinya ke sini."
 telegram_unpaid = "Belum ada pembayaran yang menunggu dicek. Akunmu dibekukan sejak {frozen_on}. Untuk membayar, buka halaman {paket_page} (kirim “{web}”)."
 test_user = "Kamu pengguna uji coba, jadi tidak ada pembayaran yang perlu dicek."
 

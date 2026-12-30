@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from ava.parsing.plan_words import RENEW_WORDS
 from ava.people.phone_numbers import NumberProblem
 from bot.language import Language
 from bot.plan_chat import SignUpHere
@@ -39,8 +40,9 @@ class PlanSignUpLines:
 
 PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
     "id": PlanSignUpLines(
-        to_go_on="Untuk lanjut, kirim “perpanjang”.",
-        to_renew="Mau memperpanjang? Kirim “perpanjang”. Hari yang sudah dibayar tidak hilang.",
+        to_go_on=f"Untuk lanjut, kirim “{RENEW_WORDS['id']}”.",
+        to_renew=f"Mau memperpanjang? Kirim “{RENEW_WORDS['id']}”. Hari yang sudah "
+        "dibayar tidak hilang.",
         ask_when_paid="Yosan tidak bisa mengirim kabar duluan di WhatsApp. Kirim “sudah bayar” ke "
         "Yosan untuk melihat apakah paketmu sudah aktif.",
         which_length="Pribadi untuk berapa lama?",
@@ -70,14 +72,14 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         to_cancel="Permintaan Pribadimu sudah dibuat. Untuk membatalkannya, buka halaman Paket "
         "di web (kirim “{web}”). Kalau tidak jadi, jangan transfer.",
         too_late="Pertanyaan tentang Pribadi tadi sudah lewat, jadi belum ada permintaan yang "
-        "dibuat. Kirim “perpanjang” untuk mulai lagi.",
+        f"dibuat. Kirim “{RENEW_WORDS['id']}” untuk mulai lagi.",
         too_many="Kamu sudah terlalu sering mendaftar hari ini, jadi permintaan ini tidak "
         "dibuat. Coba lagi besok.",
         failed="Yosan belum bisa memprosesnya. Kirim jawabanmu sekali lagi sebentar lagi.",
     ),
     "en": PlanSignUpLines(
-        to_go_on="To go on, send “renew”.",
-        to_renew="Want to renew? Send “renew”. Days you've paid for aren't lost.",
+        to_go_on=f"To go on, send “{RENEW_WORDS['en']}”.",
+        to_renew=f"Want to renew? Send “{RENEW_WORDS['en']}”. Days you've paid for aren't lost.",
         ask_when_paid="Yosan can't write to you first on WhatsApp. Send “already paid” to Yosan to "
         "see whether your plan is active.",
         which_length="How long do you want Pribadi for?",
@@ -107,14 +109,15 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         to_cancel="Your Pribadi request is already made. To cancel it, open the web's Plan "
         "page (send “{web}”). If you don't want it, don't transfer.",
         too_late="That question about Pribadi has run out, so no request was made. Send "
-        "“renew” to start again.",
+        f"“{RENEW_WORDS['en']}” to start again.",
         too_many="You've signed up too many times today, so this request wasn't made. Try "
         "again tomorrow.",
         failed="Yosan couldn't do that yet. Send your answer once more in a moment.",
     ),
     "ja": PlanSignUpLines(
-        to_go_on="続けるには「更新」と送ってください。",
-        to_renew="延長するには「更新」と送ってください。お支払い済みの日数はなくなりません。",
+        to_go_on=f"続けるには「{RENEW_WORDS['ja']}」と送ってください。",
+        to_renew=f"延長するには「{RENEW_WORDS['ja']}」と送ってください。"
+        "お支払い済みの日数はなくなりません。",
         ask_when_paid="Yosan から先に WhatsApp でお知らせすることはできません。プランが有効に"
         "なったかは「振込済み」と送って確認してください。",
         which_length="Pribadi を何か月使いますか？",
@@ -144,7 +147,7 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         to_cancel="Pribadi のお申し込みは受付済みです。取り消すには、ウェブのプランのページを"
         "開いてください（「{web}」と送信）。不要な場合は振り込まないでください。",
         too_late="Pribadi についての質問は期限切れのため、申し込みはしていません。"
-        "もう一度始めるには「更新」と送ってください。",
+        f"もう一度始めるには「{RENEW_WORDS['ja']}」と送ってください。",
         too_many="今日は申し込みの回数が多すぎるため、受け付けませんでした。"
         "明日もう一度お試しください。",
         failed="まだ処理できませんでした。少し後でもう一度答えを送ってください。",

@@ -369,7 +369,7 @@ proof_sent = "Your proof is being checked, usually within {check_days} working d
 paid = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
 paid_next = "Your payment is approved, so nothing is waiting to be checked. Your Pribadi plan runs from {first_day} until {last_day}."
 free_month = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
-unpaid = "No payment is waiting to be checked. Your account has been frozen since {frozen_on}. To pay, send “renew”. If you have already transferred, sign up first, then send a photo of the proof here."
+unpaid = "No payment is waiting to be checked. Your account has been frozen since {frozen_on}. To pay, send “{renew_word}”. If you have already transferred, sign up first, then send a photo of the proof here."
 telegram_unpaid = "No payment is waiting to be checked. Your account has been frozen since {frozen_on}. To pay, open the {paket_page} page (send “{web}”)."
 test_user = "You're a test user, so there's no payment to check."
 

@@ -16,27 +16,43 @@ from ava_client.plan_reminders import PlanReminderJson, ReminderKindName
 from bot.language import Language
 from bot.plan_chat import SignUpHere
 from bot.plan_lines import PLAN_LINES, written_day
-from bot.plan_texts import load_texts
+from bot.plan_texts import Channel, load_texts
 
 # These say the plan runs, so there is nothing to go on with.
 NOTHING_TO_DO: Final[frozenset[ReminderKindName]] = frozenset({"plan_started", "active_again"})
 # What goes between two sentences: a space, or none in Japanese.
 BETWEEN: Final[dict[Language, str]] = {"id": " ", "en": " ", "ja": ""}
 
+# Inside the last warning: until the deletion, paying opens the account again. Telegram takes
+# no payments (D140), so it says "renew", as its other reminders do.
+OPEN_AGAIN: Final[dict[Language, dict[Channel, str]]] = {
+    "id": {
+        "whatsapp": "Bayar sebelum {deleted_on} untuk membukanya lagi.",
+        "telegram": "Perpanjang sebelum {deleted_on} untuk membukanya lagi.",
+    },
+    "en": {
+        "whatsapp": "Pay before {deleted_on} to open it again.",
+        "telegram": "Renew before {deleted_on} to open it again.",
+    },
+    "ja": {
+        "whatsapp": "{deleted_on}より前にお支払いいただくと、また使えるようになります。",
+        "telegram": "{deleted_on}より前に延長すると、また使えるようになります。",
+    },
+}
 FROZEN_ID: Final = (
     "Akunmu dibekukan karena masa pakainya habis. Akun dan semua datanya akan dihapus "
-    "{deleted_on} dan tidak bisa dikembalikan. Untuk menyimpan salinannya, buka {account_page} "
-    "di web, lalu {export_button}."
+    "{deleted_on} dan tidak bisa dikembalikan. {open_again} Untuk menyimpan salinannya, "
+    "buka {account_page} di web, lalu {export_button}."
 )
 FROZEN_EN: Final = (
     "Your account is frozen because its time ended. The account and all its data will be "
-    "deleted on {deleted_on} and can't be brought back. To keep a copy, open {account_page} on "
-    "the web, then {export_button}."
+    "deleted on {deleted_on} and can't be brought back. {open_again} To keep a copy, "
+    "open {account_page} on the web, then {export_button}."
 )
 FROZEN_JA: Final = (
     "利用期間が終わったため、アカウントは凍結されています。アカウントとすべてのデータは"
-    "{deleted_on}に削除され、元に戻せません。コピーを残すには、ウェブの{account_page}を開き、"
-    "{export_button}を選んでください。"
+    "{deleted_on}に削除され、元に戻せません。{open_again}"
+    "コピーを残すには、ウェブの{account_page}を開き、{export_button}を選んでください。"
 )
 # "on_gratis" is owed to no one since D160; it goes when Ava drops the kind.
 ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
@@ -129,11 +145,14 @@ def ending_text(
     kind = reminder["kind"]
     is_used = is_free_month_used and kind == "extra_day"
     line = USED_FREE_MONTH[language] if is_used else ENDING_LINES[language][kind]
+    open_again = OPEN_AGAIN[language]["telegram" if here is None else "whatsapp"]
+    deleted_on = written_day(reminder["deleted_on"], language)
     said = line.format(
+        open_again=open_again.format(deleted_on=deleted_on),
         ends_on=written_day(reminder["ends_on"], language),
         grace_end=written_day(_day_before(reminder["frozen_on"]), language),
         frozen_on=written_day(reminder["frozen_on"], language),
-        deleted_on=written_day(reminder["deleted_on"], language),
+        deleted_on=deleted_on,
         grace_days=GRACE_DAYS,
         **load_texts(language).names,
     )

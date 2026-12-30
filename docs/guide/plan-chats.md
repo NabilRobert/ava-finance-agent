@@ -100,8 +100,9 @@ While a proof is being checked the account stays open, so "paket" says that and 
 is frozen (`bot/plan_chat.py: is_frozen_for_not_paying`). A test user is never asked to pay.
 
 The reminders before the freeze and the last warning before the deletion name the same two
-days (`bot/ending_lines.py`). WhatsApp's end with "kirim “perpanjang”", Telegram's with the
-web's Paket page.
+days (`bot/ending_lines.py`). The last warning also says that paying before that day opens
+the account again; Telegram takes no payments (D140), so there it says "renew". WhatsApp's
+reminders end with "kirim “perpanjang”", Telegram's with the web's Paket page.
 
 An account paused at the person's own request (D102) keeps its own line, which names no
 payment and no deletion.

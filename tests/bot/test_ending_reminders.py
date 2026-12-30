@@ -83,6 +83,15 @@ def test_the_last_warning_says_it_cannot_be_undone_and_how_to_keep_a_copy() -> N
     assert "buka Akun di web, lalu Ekspor data" in text
 
 
+def test_the_last_warning_says_paying_before_that_day_opens_it_again() -> None:
+    """Telegram takes no payments (D140), so it says to renew."""
+    reminder = _reminder("before_deletion")
+    on_whatsapp = ending_text(reminder, "id", "web", sign_up_here("id"))
+    assert "Bayar sebelum 23 April 2027 untuk membukanya lagi." in on_whatsapp
+    on_telegram = ending_text(reminder, "id", "/web")
+    assert "Perpanjang sebelum 23 April 2027 untuk membukanya lagi." in on_telegram
+
+
 @pytest.mark.parametrize("kind", ["plan_started", "active_again"])
 def test_a_plan_that_runs_names_its_last_day_and_asks_for_nothing(kind: ReminderKindName) -> None:
     text = ending_text(_reminder(kind), "id", "/web")

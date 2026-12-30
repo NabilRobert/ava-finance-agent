@@ -65,8 +65,8 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
             "Akun Yosan-mu akan dihapus {deleted_on}",
             "akan dihapus",
             "Akunmu dibekukan karena masa pakainya habis. Akun dan semua datanya akan dihapus "
-            "**{deleted_on}** dan tidak bisa dikembalikan. Untuk menyimpan salinannya, buka Akun "
-            "di web, lalu Ekspor data.",
+            "**{deleted_on}** dan tidak bisa dikembalikan. Bayar sebelum **{deleted_on}** untuk "
+            "membukanya lagi. Untuk menyimpan salinannya, buka Akun di web, lalu Ekspor data.",
         ),
         "plan_started": PlanEmailWords(
             "Paket Pribadimu sudah aktif",
@@ -117,8 +117,8 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
             "Your Yosan account will be deleted on {deleted_on}",
             "will be deleted",
             "Your account is frozen because its time ended. The account and all its data will be "
-            "deleted on **{deleted_on}** and can't be brought back. To keep a copy, open Account "
-            "on the web, then Export data.",
+            "deleted on **{deleted_on}** and can't be brought back. Pay before **{deleted_on}** to "
+            "open it again. To keep a copy, open Account on the web, then Export data.",
         ),
         "plan_started": PlanEmailWords(
             "Your Pribadi plan is active",
@@ -167,8 +167,9 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
             "Yosan のアカウントは{deleted_on}に削除されます",
             "削除されます",
             "利用期間が終わったため、アカウントは凍結されています。アカウントとすべてのデータは"
-            "**{deleted_on}**に削除され、元に戻せません。コピーを残すには、ウェブのアカウントを開"
-            "き、データを書き出すを選んでください。",
+            "**{deleted_on}**に削除され、元に戻せません。**{deleted_on}**より前に"
+            "お支払いいただくと、また使えるようになります。コピーを残すには、"
+            "ウェブのアカウントを開き、データを書き出すを選んでください。",
         ),
         "plan_started": PlanEmailWords(
             "Pribadi プランが有効になりました",

@@ -49,7 +49,8 @@ class PlanLines:
     # "paket": the plan, what is left, and what to do next
     on_paid: str  # {day}
     on_free_month: str  # {day}
-    on_grace: str  # {grace_end}: the grace's last day; the day Pribadi ended is past (bug 190)
+    # {frozen_on}, {grace_end}: the grace's last day; the day Pribadi ended is past (bug 190)
+    on_grace: str
     on_unpaid: str  # {frozen_on} {deleted_on}: frozen for not paying (D160)
     on_check: str  # past the extra days, but open while a proof is checked (D160)
     on_test_user: str  # never pays (D160)
@@ -113,7 +114,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_paid="Paketmu: Pribadi, sampai {day}.",
         on_free_month="Paketmu: Pribadi, gratis sampai {day}.",
         on_grace="Paket Pribadimu sudah berakhir, tapi batas Pribadi masih berlaku sampai "
-        "{grace_end}.",
+        "{grace_end}. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}.",
         on_unpaid="Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau tetap "
         "begitu, akun dan semua datanya dihapus {deleted_on}.",
         on_check="Masa pakai Yosan-mu sudah habis, tapi akunmu tetap terbuka selama buktimu dicek.",
@@ -172,7 +173,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "web's Plan page ({web}).",
         on_paid="Your plan: Pribadi, until {day}.",
         on_free_month="Your plan: Pribadi, free until {day}.",
-        on_grace="Your Pribadi plan has ended, but Pribadi's limits still apply until {grace_end}.",
+        on_grace="Your Pribadi plan has ended, but Pribadi's limits still apply until {grace_end}. "
+        "If it isn't renewed, your account is frozen from {frozen_on}.",
         on_unpaid="Your account has been frozen since {frozen_on} because its time ended. If it "
         "stays that way, the account and all its data are deleted on {deleted_on}.",
         on_check="Your time with Yosan has ended, but your account stays open while your proof is "
@@ -236,7 +238,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "ウェブのプランのページからアップロードしてください（{web}）。",
         on_paid="プラン：Pribadi（{day} まで）",
         on_free_month="プラン：Pribadi（{day} まで無料）",
-        on_grace="Pribadi プランは終了しましたが、{grace_end}までは Pribadi の上限で使えます。",
+        on_grace="Pribadi プランは終了しましたが、{grace_end}までは Pribadi の上限で使えます。"
+        "延長しない場合、アカウントは{frozen_on}から凍結されます。",
         on_unpaid="利用期間が終わったため、アカウントは{frozen_on}から凍結されています。このままの場合、"
         "アカウントとすべてのデータは{deleted_on}に削除されます。",
         on_check="Yosan の利用期間は終わりましたが、証明の確認中はアカウントを使えます。",

@@ -14,7 +14,7 @@ from typing import Final
 
 from ava.agreement import REQUIRED_VERSION
 from ava.deletion.owners import GRACE_PERIOD as UNDO_PERIOD
-from ava.parsing.plan_words import PLAN_WORDS
+from ava.parsing.plan_words import PLAN_WORDS, RENEW_WORDS
 from ava.payments.kept_payments import RECORD_RETENTION
 from ava.payments.periods import WAIT_FOR_THE_CODE
 from ava.payments.proof_files import PROOF_RETENTION
@@ -96,6 +96,7 @@ def _rule_values(language: Language) -> dict[str, str]:
         "reminder_hour": OWED_FROM.strftime("%H.%M" if language == "id" else "%H:%M"),
         "agreement_version": str(REQUIRED_VERSION),
         "plan_word": PLAN_WORDS[language][0],
+        "renew_word": RENEW_WORDS[language],
     }
 
 

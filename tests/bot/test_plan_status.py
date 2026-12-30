@@ -125,7 +125,8 @@ async def test_in_grace_it_names_the_graces_last_day_not_the_ended_one(talk: Con
     await add_paid_period(talk.databases, await talk.user_id(), ended - timedelta(days=29), ended)
     said, day = await _asks(talk), written_day(ended.isoformat(), "en")
     grace_end = written_day((ended + GRACE).isoformat(), "en")
-    assert said.startswith(EN.on_grace.format(grace_end=grace_end))
+    frozen_on = written_day(unpaid_dates(ended).frozen_on.isoformat(), "en")
+    assert said.startswith(EN.on_grace.format(grace_end=grace_end, frozen_on=frozen_on))
     assert UNTIL_A_DAY["en"].format(day=day) not in said
 
 
