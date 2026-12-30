@@ -21,6 +21,7 @@ from ava.parsing.plan_questions import read_plan_length
 from ava.parsing.typed_words import normal_word
 from ava_client.payments import MyPlanRequestJson, PlanChoiceJson, PlanRequestJson, Refused
 from bot import plan_chat
+from bot.plan_answers import nothing_to_pay
 from bot.plan_lines import PLAN_LINES
 from bot.replies import money
 from whatsapp import plan_number_step
@@ -38,9 +39,15 @@ CONFLICT: Final = 409  # Ava's answer when a request's state, or a missing email
 async def start(turn: PlanTurn, months: int | None) -> list[str] | None:
     """The price of `months`, or which lengths there are; None: none was named. What is in
     the way (no email or username yet, a request already open, no account to pay to) is
-    said as "paket" says it. The reply is None while plans are off."""
-    mine = await turn.chat.payments.mine(turn.chat.user_id)
-    return None if mine is None else await _offer(turn, mine, months)
+    said as "paket" says it, and a test user has nothing to pay (D160). The reply is None
+    while plans are off."""
+    chat = turn.chat
+    plan, mine = await chat.payments.plan(chat.user_id), await chat.payments.mine(chat.user_id)
+    if plan is None or mine is None:
+        return None
+    if plan["is_test_user"]:
+        return [nothing_to_pay(chat.language)]
+    return await _offer(turn, mine, months)
 
 
 async def _offer(turn: PlanTurn, mine: MyPlanRequestJson, months: int | None) -> list[str] | None:

@@ -14,6 +14,7 @@ from ava.parsing.typed_words import normal_word
 from bot import plan_chat
 from bot.plan_answers import AnswerRules, answer_plan_message
 from bot.plan_chat import PlanChat
+from bot.plan_standing import is_opened
 
 # What makes payment words a payment already made. "bayar" or "pembayaran" without one of
 # these is a question about paying, answered as before.
@@ -35,13 +36,16 @@ def says_it_is_paid(text: str) -> bool:
 
 
 async def where_the_payment_stands(chat: PlanChat, rules: AnswerRules) -> list[str] | None:
-    """No proof yet, being checked, rejected with the reason, or approved; with no request
-    open, until which day the plan is active or that there is no payment. None while plans
-    are off."""
+    """No proof yet, being checked, rejected with the reason, approved, or open again by an
+    approval; with no request open, until which day the plan is active or that there is no
+    payment. None while plans are off."""
     request = await plan_chat.open_request(chat)
     if request is None:
         reply = await answer_plan_message(chat, WHERE_IT_STANDS, rules)
         return None if reply is None else reply.lines
     if request["state"] == "waiting_payment":
         return [chat.lines.send_photo]
+    is_approved = request["state"] == "approved"
+    if is_approved and await is_opened(chat.payments, chat.user_id):  # no code to ask for
+        return [plan_chat.opened_text(chat.language, request["active_until"])]
     return rules.step(chat, request)
