@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
+from bot.frozen import InChat
 from bot.language import LANGUAGES
 from bot.layout import welcome
 from bot.lines_en import EN
@@ -77,8 +78,10 @@ def test_a_question_in_another_language_gets_the_fixed_line_in_the_person_s() ->
     streamed = _Streamed.__new__(_Streamed)
     streamed.pieces = []
     refusal: dict[str, object] = {"status": "refused", "reason": "unsupported_language"}
-    assert _final_text(streamed, refusal, JA, "ja").as_kwargs()["text"] == JA.other_language
-    assert _final_text(streamed, refusal, EN, "en").as_kwargs()["text"] == EN.other_language
+    japanese = _final_text(streamed, refusal, JA, InChat("ja", "telegram"))
+    assert japanese.as_kwargs()["text"] == JA.other_language
+    english = _final_text(streamed, refusal, EN, InChat("en", "telegram"))
+    assert english.as_kwargs()["text"] == EN.other_language
 
 
 @pytest.mark.usefixtures("japanese_on")

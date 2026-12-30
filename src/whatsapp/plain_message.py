@@ -4,6 +4,7 @@ question for Ask.
 """
 
 from ava.ask.kind_line import kind_line_for, kind_line_text
+from bot.frozen import is_unpaid
 from bot.report_lines import question_too_long, report_lines_in
 from bot.typo_lines import GuessedCommand, typo_question
 from whatsapp import draft_editing, drafts, plan_messages
@@ -64,14 +65,15 @@ async def draft_or_question(
     """The text's draft, its name question when it's a bare amount (D112), or its answer."""
     assert message.text is not None  # the caller checked
     draft = await drafts.draft_from(context, user_id, message)
-    if draft.get("status") == "not_an_entry":
-        is_complaint = draft.get("is_complaint") is True
-        # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
-        about_plan = None
-        if not is_complaint and kind_line_for(message.text) is None:
-            about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
+    is_complaint = draft.get("is_complaint") is True
+    # Frozen for not paying, their plan is still answered for: how else would they pay (D160)?
+    # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
+    may_be_about_plan = draft.get("status") == "not_an_entry" or is_unpaid(draft)
+    if may_be_about_plan and not is_complaint and kind_line_for(message.text) is None:
+        about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
         if about_plan is not None:  # "paket", "sudah transfer" (D134)
             return about_plan
+    if draft.get("status") == "not_an_entry":
         typo = _typo_question(context, user_id, message.text, voice)
         if typo is not None:
             return [typo]

@@ -16,7 +16,7 @@ from ava_client.sheet import Sheet, SheetStateAnswer, SheetSwitchAnswer
 from bot.approval import Tapped, approved_router
 from bot.asset_cards import notice_message
 from bot.cell import sendable
-from bot.frozen import is_frozen
+from bot.frozen import on_telegram, read_frozen
 from bot.language import language_of
 from bot.people import BotContext
 from bot.replies import lines_for
@@ -53,8 +53,9 @@ async def _refusal(
     what `_why_refused` finds."""
     if answer.get("reason") == RATE_LIMITED:
         return lines_for(who).slow_down
-    if is_frozen(answer):  # else the notice would show again, and be refused again
-        return lines_for(who).frozen
+    frozen = read_frozen(answer)
+    if frozen is not None:  # else the notice would show again, and be refused again
+        return frozen.line(on_telegram(who))
     return _why_refused(await sheet.state(tapped.user_id), lines)
 
 

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ava_client import AvaClient
 from ava_client.whatsapp import WhatsApp
 from bot import replies
+from bot.frozen import InChat
 from bot.language import Language, offered
 from bot.lines import Lines
 from whatsapp.admin_notice import LoggedNewcomerNotice, NewcomerNotice
@@ -49,6 +50,10 @@ class Voice:
     @property
     def bot(self) -> Lines:
         return replies.LINES[self.language]
+
+    @property
+    def chat(self) -> InChat:
+        return InChat(self.language, "whatsapp")
 
     @property
     def own(self) -> WhatsAppLines:

@@ -14,7 +14,7 @@ from typing import Final
 
 from ava_client.whatsapp import ChatPersonJson
 from bot.answers import HTTP_NOT_FOUND, HTTP_OK, THUMBS, Thumb
-from bot.frozen import is_frozen_response
+from bot.frozen import read_frozen_response
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
 
@@ -57,8 +57,9 @@ async def rate_last_answer(
     if response.status_code == HTTP_OK:
         context.state.invitations.settle(user_id, person["today"])
         return [voice.bot.answer_rated]
-    if is_frozen_response(response):
-        return [voice.bot.frozen]
+    frozen = read_frozen_response(response)
+    if frozen is not None:
+        return [frozen.line(voice.chat)]
     if response.status_code == HTTP_NOT_FOUND:  # gone, or not this person's (bug 150)
         context.state.answers.forget(message.chat_id)
         return [voice.bot.rating_gone]

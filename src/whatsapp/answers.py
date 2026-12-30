@@ -83,7 +83,7 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
                 question.text, event, is_repeat
             )  # no "was this helpful?" under a complaint's apology (D158)
         else:
-            return refusal_line(event, voice.bot, voice.language)
+            return refusal_line(event, voice.bot, voice.chat)
     whole = "".join(pieces)
     # The kind line goes as plain lines, never boxed (D156).
     is_kind_line = kind_line_for(question.text) is not None

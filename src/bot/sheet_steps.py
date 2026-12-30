@@ -19,9 +19,8 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, U
 
 from ava_client.sheet import Answered, Sheet, SheetCheckAnswer
 from bot.cell import sendable
-from bot.frozen import is_frozen
+from bot.frozen import on_telegram, read_frozen
 from bot.people import BotContext
-from bot.replies import lines_for
 from bot.sheet_cards import minutes_left
 from bot.sheet_lines import sheet_lines_for
 from bot.sheet_walk import (
@@ -84,7 +83,8 @@ async def show_step(
 
 def _refusal_line(answer: Answered, who: User | None) -> str:
     """Why Yosan refused a step: the account frozen (D102), else the sheet is gone."""
-    return lines_for(who).frozen if is_frozen(answer) else sheet_lines_for(who).gone
+    frozen = read_frozen(answer)
+    return sheet_lines_for(who).gone if frozen is None else frozen.line(on_telegram(who))
 
 
 def _code_shown(code: str, expires_at: str) -> Filled:
