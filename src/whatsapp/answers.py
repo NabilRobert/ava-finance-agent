@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from ava.ask.grounding import ungrounded_warning
+from ava.ask.kind_line import kind_line_for
 from ava.ask.quick_questions import QUICK_QUESTIONS
 from ava.ask.router import is_small_talk
 from ava.languages import MESSAGE_LANGUAGE_CODES, detected_language
@@ -79,10 +80,13 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
             is_rateable = is_worth_rating(question.text, event, is_repeat)
         else:
             return refusal_line(event, voice.bot, voice.language)
-    written = as_whatsapp(answer_text("".join(pieces), voice.bot))
+    whole = "".join(pieces)
+    # The kind line goes as plain lines, never boxed (D156).
+    is_kind_line = kind_line_for(question.text) is not None
+    written = whole if is_kind_line else as_whatsapp(answer_text(whole, voice.bot))
     if not written:
         return voice.bot.answer_failed
-    if is_rateable:
+    if is_rateable:  # never the kind line, a refusal by its route (D156)
         context.state.invitations.open(question.chat_id)
     return written
 
@@ -90,7 +94,7 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
 def _keep_for_rating(context: ChatContext, question: Question, done: Mapping[str, object]) -> None:
     """What the chat's next 👍 or 👎 rates. Not the fixed reply to "makasih" or to a stray
     👍, which answers nothing."""
-    if not is_small_talk(question.text):
+    if not is_small_talk(question.text) and kind_line_for(question.text) is None:
         context.state.answers.keep(question.chat_id, str(done["request_id"]))
 
 

@@ -1,0 +1,19 @@
+# The kind line (D156), in the asker's language, as a numbered list so the numbers stand out.
+# Checked on 2026-12-30: healing119.id says "Hubungi 119 ext. 8 untuk darurat bunuh diri";
+# kontak157.ojk.go.id lists 157. Neither page says free or 24 hours, so the line says neither.
+
+[id]
+opening = "Aku ikut sedih dengarnya. Aku nggak bisa bantu soal ini, tapi kamu nggak harus hadapi ini sendirian. Kamu bisa hubungi:"
+helps = [
+    "Healing119: telepon 119 lalu pilih 8, atau buka healing119.id",
+    "Orang terdekat atau IGD, kalau kamu dalam bahaya sekarang",
+]
+about_debt = "OJK di 157, kalau ini soal utang atau pinjol"
+
+[en]
+opening = "I'm sorry to hear that. I can't help with this myself, but you don't have to face it alone. You can contact:"
+helps = [
+    "Healing119 (Indonesia): call 119 and choose 8, or go to healing119.id",
+    "Someone close to you or the nearest emergency room, if you're in danger right now",
+]
+about_debt = "OJK at 157, if this is about debt or an online loan"

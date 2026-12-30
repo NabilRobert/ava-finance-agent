@@ -1,0 +1,61 @@
+# Asks what was or is: the question is about the person's own figures.
+berapa
+brp
+berapaan
+total
+jumlah
+terakhir
+kemarin
+tadi
+punya
+punyaku
+milikku
+catat
+dicatat
+tercatat
+nilai
+nilainya
+aja
+saja
+daftar
+list
+apa itu
+itu apa
+artinya
+maksudnya
+paling besar
+terbesar
+paling gede
+paling banyak
+lebih besar
+lebih gede
+lebih banyak
+hari ini
+minggu ini
+bulan ini
+tahun ini
+bulan lalu
+minggu lalu
+udah
+sudah
+dah
+tanggal
+tgl
+harga
+harganya
+apa kabar
+kabar
+besok
+lusa
+minggu depan
+bulan depan
+tahun depan
+jangan lupa
+ingetin
+ingatkan
+catatan
+catatanku
+lihat
+liat
+tunjukin
+tampilkan

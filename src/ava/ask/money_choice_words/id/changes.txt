@@ -1,0 +1,7 @@
+# A change in what is held ("naik", "rugi"): a fact, unless an advising word asks
+# what to do about it ("sahamku turun, jual aja?"); a choosing word does not
+# ("saham mana yang naik" asks which of theirs went up).
+naik
+turun
+untung
+rugi

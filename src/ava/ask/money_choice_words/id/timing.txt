@@ -1,0 +1,5 @@
+# Now: it asks only beside an act ("jual emas sekarang?").
+sekarang
+skrg
+skg
+saat ini

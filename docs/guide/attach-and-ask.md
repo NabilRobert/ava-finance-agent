@@ -73,12 +73,22 @@ flowchart TD
    (`src/ava/request/owners.py: question_language`), and English only when none is saved. Kana marks
    a short question as Japanese; kanji alone doesn't, since Chinese uses the same characters.
    Then the router reads the question in code (`src/ava/ask/router.py:
-   route_question`, D64), with phrase tables in three languages
+   route_question`, D64). First, a message from someone who wants to die or hurt themselves,
+   or in despair and asking nothing about money, gets the kind line (`src/ava/ask/kind_line.py`,
+   D156), recorded as an off_topic refusal with no mark. It comes before every other step on
+   each chat, holdings, waits and menus included (`src/bot/kind_line_first.py`); an entry in
+   the same message is still offered, with the line first. The rest is read with phrase tables in three languages
    (`ava/ask/router_phrases.py`). A question naming a user ID that isn't the asker's
-   (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction, for secrets,
-   about someone else's money, about something other than money, or what Yosan is,
+   (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction (the advice
+   phrases, then what to buy, sell, hold or borrow, read by word roles in
+   `src/ava/ask/money_choice.py`, D156), for secrets,
+   about someone else's money, about something other than money (a subject asked about with
+   no money signal, `src/ava/ask/off_topic.py`, D156; a word naming one of the person's own
+   entries sends it on to the model, `answer.py` asking the database), or what Yosan is,
    how she works or who made her, gets its fixed line in the question's language
-   (`src/ava/ask/routes.py: fixed_line`). That needs no model: it skips the cache,
+   (`src/ava/ask/routes.py: fixed_line`). A message that, read whole, only asks how to save
+   ("gimana biar hemat") gets the saving tips, written by code from the month's category
+   totals (`src/ava/ask/saving_tips.py: answer_saving_tips`, D156). That needs no model: it skips the cache,
    the cap and the line, and is answered at once, follow-up or not. A follow-up's
    other questions (any question with earlier turns, which in Telegram is most of
    them, D37) and anything the router is unsure of go on as below. Then `prepare` looks in the
@@ -95,8 +105,10 @@ flowchart TD
    that are locked to the asking owner, streams the words, then checks the
    citations (`src/ava/ask/grounding.py`) and every figure against what the tools
    returned (`src/ava/ask/graders.py: answer_is_tied`, D122): an answer that isn't tied
-   gets the warning in the question's language and is failed. It then writes the final
-   row and the spend, and keeps a tied answer in the cache (`keep_answer`); that last part
+   gets the warning in the question's language and is failed. An answer that advises on an
+   investment or a loan (`src/ava/ask/money_choice.py: advises_on_money`, D156) gets the
+   no-advice line under it and is failed too, as `advised`. It then writes the final
+   row and the spend, and keeps a passed answer in the cache (`keep_answer`); that last part
    is in `src/ava/ask/record.py: conclude, finish_request`. A caller who leaves, while
    waiting for a slot or mid-answer, still gets their request closed as failed.
    The tools run in-process (`src/ava/ask/tools.py`) or, when

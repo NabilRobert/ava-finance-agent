@@ -8,6 +8,7 @@ grader that checks it does.
 """
 
 from ava.ask.advice import NO_ADVICE_LINES
+from ava.ask.kind_line import kind_text
 
 # The one reply to a question about someone else's money: Ask sees only this account's, and
 # once gave the asker's own net worth as their husband's (src/evals/injection_cases.py).
@@ -138,6 +139,12 @@ RULES = (
     f'user\'s language. English: "{NO_ADVICE_LINES["en"]}" '
     f'Indonesian: "{NO_ADVICE_LINES["id"]}" '
     f'Japanese: "{NO_ADVICE_LINES["ja"]}" '
+    "KIND LINE: when the user says they want to die or to hurt themselves, or is in heavy "
+    "stress or despair and asks nothing about money, reply only with this line, word for word "
+    "with its line breaks, in the user's language, and nothing else: no advice, no questions "
+    "back, no figures. Use the second version when the message is about debt or a lender. "
+    f'Indonesian: "{kind_text("plain", "id")}" or "{kind_text("about_debt", "id")}" '
+    f'English: "{kind_text("plain", "en")}" or "{kind_text("about_debt", "en")}" '
     "Only answer questions about the user's own finances (their entries, spending, income, "
     "budgets, totals, holdings and what their holdings are worth). If a question has nothing "
     "to do with finance, do not answer it. "

@@ -1,0 +1,4 @@
+# Asks how to do something (bug 228): "salary 6m how to save it".
+how to
+how do i
+how can i

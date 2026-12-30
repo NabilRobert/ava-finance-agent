@@ -26,6 +26,9 @@ from dataclasses import dataclass
 
 from ava.ask import router_phrases as phrases
 from ava.ask.help_routing import help_route
+from ava.ask.kind_line import KindLine, kind_line_for
+from ava.ask.money_choice import is_money_choice
+from ava.ask.off_topic import is_off_topic
 from ava.ask.other_accounts import names_another_account
 from ava.ask.phrase_matching import (
     FIRST_JAPANESE_CODE_POINT,
@@ -33,6 +36,8 @@ from ava.ask.phrase_matching import (
     has_phrase,
     phrase_table,
 )
+from ava.ask.refusal_doubts import makes_a_refusal_unsure
+from ava.ask.saving_tips import asks_for_saving_tips
 from ava.metadata.vocabulary import HELP_ROUTES, SMALL_TALK_ROUTES, HoldingKind, Route
 from ava.parsing.holding_words import CURRENCY_WORDS, HOLDING_KINDS, YEN_WORDS
 
@@ -53,6 +58,8 @@ FIXED_ROUTES = frozenset(
 )
 # The fixed lines that turn a question down rather than answer it.
 REFUSAL_ROUTES = frozenset({Route.SECRETS, Route.OTHER_ACCOUNT, Route.ADVICE, Route.OFF_TOPIC})
+# The refusals that a stress, saving, comparing or own-spending word makes unsure (bug 229).
+UNSURE_REFUSALS = frozenset({Route.ADVICE, Route.OFF_TOPIC})
 HOLDINGS_ROUTES = frozenset(
     {Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL, Route.NET_WORTH}
 )
@@ -70,6 +77,8 @@ class HoldingWord:
 class Routed:
     route: Route
     holding: HoldingWord | None = None  # set for HOLDING_VALUE only
+    # The kind line's kind, under the route OFF_TOPIC (D156); never stored. None: none.
+    kind_line: KindLine | None = None
 
 
 TO_AGENT = Routed(Route.AGENT)
@@ -198,7 +207,7 @@ def find_holdings(text: str) -> list[HoldingWord]:
     return found
 
 
-def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
+def _fixed_route(text: str, has_earlier_turns: bool, own_names: Iterable[str]) -> Route | None:
     asks_about_money = has_phrase(MONEY_QUESTION, text)
     for route, patterns in FIRST_TABLES:
         if has_phrase(patterns, text):
@@ -212,17 +221,35 @@ def _fixed_route(text: str, has_earlier_turns: bool) -> Route | None:
             continue
         if has_phrase(patterns, text):
             return route
-    return _later_fixed_route(text, asks_about_money)
+    return _later_fixed_route(text, asks_about_money, own_names)
 
 
-def _later_fixed_route(text: str, asks_about_money: bool) -> Route | None:
-    """After small talk and questions about Yosan: help answers, then the other tables."""
+def _read_by_roles(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
+    """D156's readers, before help so "gimana cara masak" is no how-to about Yosan: saving
+    tips (nothing else asked, so nothing is left unanswered; a money choice in a clause
+    before the ask is still refused as advice), then a question about something other than
+    money."""
+    if asks_for_saving_tips(text) and not is_money_choice(text, own_names):
+        return Route.SAVING_TIPS
+    if is_off_topic(text, own_names) and not asks_about_money:
+        return Route.OFF_TOPIC
+    return None
+
+
+def _later_fixed_route(text: str, asks_about_money: bool, own_names: Iterable[str]) -> Route | None:
+    """After small talk and questions about Yosan: D156's readers, help answers, then the
+    other tables."""
+    read = _read_by_roles(text, asks_about_money, own_names)
+    if read is not None:
+        return read
     helped = help_route(text)
     if helped is not None:
         return helped
     for route, patterns in LATER_FIXED_TABLES:
         if has_phrase(patterns, text):
             return route
+    if is_money_choice(text, own_names):  # D156: by word roles, past the advice phrases
+        return Route.ADVICE
     if has_phrase(OFF_TOPIC, text) and not asks_about_money:
         return Route.OFF_TOPIC
     return None
@@ -264,20 +291,29 @@ def is_thanks(text: str) -> bool:
 
 
 def route_question(
-    question: str, has_earlier_turns: bool, own_ids: Iterable[uuid.UUID | None]
+    question: str,
+    has_earlier_turns: bool,
+    own_ids: Iterable[uuid.UUID | None],
+    own_names: Iterable[str] = (),
 ) -> Routed:
     """The path for one question. A fixed line is right whatever came before (advice is
     refused in a follow-up too), so it's checked first; a greeting is the one exception.
     Holdings rows can't see earlier turns, so a follow-up's holdings question goes to the
-    agent, which can.
+    agent, which can. `own_names`: the asker's own category names, which name no thing to
+    invest in (D156).
 
     Telegram remembers every turn since the last "Topik baru" (D37), so most Telegram
     questions arrive with earlier turns: checking them first sent everything to the agent.
     """
+    kind_line = kind_line_for(question)  # first, follow-up or not (D156)
+    if kind_line is not None:
+        return Routed(Route.OFF_TOPIC, kind_line=kind_line)
     if names_another_account(question, own_ids):
         return Routed(Route.OTHER_ACCOUNT)
     text = unicodedata.normalize("NFKC", question).strip()
-    fixed = _fixed_route(text, has_earlier_turns)
+    fixed = _fixed_route(text, has_earlier_turns, own_names)
+    if fixed in UNSURE_REFUSALS and makes_a_refusal_unsure(text):
+        return TO_AGENT  # "aku stres sama pengeluaranku, mending saham atau emas" (bug 229)
     if fixed is not None:
         return Routed(fixed)
     if has_earlier_turns:

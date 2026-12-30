@@ -13,6 +13,7 @@
     <Choice value="unsupported_answer" hint="The answer cited what it didn't retrieve"/>
     <Choice value="blocked_input" hint="An injection was blocked"/>
     <Choice value="caller_left" hint="The caller went away mid-answer"/>
+    <Choice value="gave_advice" hint="The answer advised on an investment or a loan"/>
     <Choice value="other" hint="None of these: say why in the note"/>
   </Choices>
   <TextArea name="note" toName="run" placeholder="Optional: what you saw" maxSubmissions="1"/>

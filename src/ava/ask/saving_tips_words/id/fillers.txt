@@ -1,0 +1,29 @@
+# Words that change nothing: the message is read whole, and only these may be left.
+aku
+saya
+gue
+gw
+aq
+biar
+supaya
+agar
+harus
+sebaiknya
+mending
+dong
+donk
+ya
+yah
+sih
+nih
+deh
+dulu
+yang
+bisa
+lebih
+pengeluaran
+pengeluaranku
+pengeluaran aku
+kasih
+minta
+ada

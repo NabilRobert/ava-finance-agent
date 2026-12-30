@@ -55,6 +55,9 @@ class Route(StrEnum):
     # D155: the same, answered only after a second look (small talk left out, a slip read
     # as the word it is near), kept apart to count how each question ended.
     RECIPE_SECOND_LOOK = "recipe_second_look"
+    # D156: "gimana biar hemat", read whole and answered from the month's biggest categories
+    # that can be cut, no model (ask/saving_tips.py).
+    SAVING_TIPS = "saving_tips"
 
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
@@ -64,7 +67,13 @@ SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
 # question's is one fixed line pointing to Paket (D147), which a judge's call would only cost.
 # Answers code writes from figures it looked up itself, checked like the model's (D125, D155).
 CODE_FIGURE_ROUTES = frozenset(
-    {Route.PLAIN_QUESTION, Route.PLAIN_HOLDINGS, Route.RECIPE_QUESTION, Route.RECIPE_SECOND_LOOK}
+    {
+        Route.PLAIN_QUESTION,
+        Route.PLAIN_HOLDINGS,
+        Route.RECIPE_QUESTION,
+        Route.RECIPE_SECOND_LOOK,
+        Route.SAVING_TIPS,
+    }
 )
 UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, *CODE_FIGURE_ROUTES, Route.PLAN_QUESTION})
 # D124: how-to questions with a fixed answer; still counted and judged like any question.
@@ -180,6 +189,9 @@ class ErrorType(StrEnum):
     DATABASE_ERROR = "database_error"
     EMPTY_RETRIEVAL = "empty_retrieval"
     UNGROUNDED = "ungrounded"
+    # The model's answer advised on an investment or a loan (D156): shown with the no-advice
+    # line under it, failed, never cached.
+    ADVISED = "advised"
     INJECTION_BLOCKED = "injection_blocked"
     # The work stopped before it finished, e.g. the caller disconnected mid-answer.
     CANCELLED = "cancelled"

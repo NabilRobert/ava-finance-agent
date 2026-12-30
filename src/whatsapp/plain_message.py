@@ -3,6 +3,7 @@ an edit to the open draft, a number picking an amount, a holding (D119), an entr
 question for Ask.
 """
 
+from ava.ask.kind_line import kind_line_for, kind_line_text
 from bot.report_lines import question_too_long, report_lines_in
 from whatsapp import draft_editing, drafts, plan_messages
 from whatsapp.answers import Question, answer
@@ -22,7 +23,10 @@ async def answer_plain(
         if proof is not None:  # a plan's payment (D133)
             return proof
         holding = await _holding(context, user_id, message, voice)
-        return holding or await drafts.photo_entry(context, user_id, message, voice)
+        if holding is not None:
+            return holding
+        entry = await drafts.photo_entry(context, user_id, message, voice)
+        return [*_kind_line_above(message.text, voice), *entry]  # the caption's (D156)
     if message.text is None:
         return []  # a sticker or a voice note: nothing to read
     about_draft = await _about_open_draft(context, user_id, message.text, voice)
@@ -47,8 +51,10 @@ async def _holding(
         return None
     offered = await offer_holding(AssetTurn(context, user_id, message, voice), message.text)
     if offered is None and not context.is_assets_open:
-        return drafts.closed_assets_reply(message.text, voice)
-    return offered
+        offered = drafts.closed_assets_reply(message.text, voice)
+    if offered is None:
+        return None
+    return [*_kind_line_above(message.text, voice), *offered]  # a holding beside the line
 
 
 async def draft_or_question(
@@ -57,13 +63,38 @@ async def draft_or_question(
     """The text's draft, its name question when it's a bare amount (D112), or its answer."""
     assert message.text is not None  # the caller checked
     draft = await drafts.draft_from(context, user_id, message)
+    kind_line = kind_line_for(message.text)
     if draft.get("status") == "not_an_entry":
-        about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
+        # The kind line's message is never a plan's (D156): Ask gives the line.
+        about_plan = None
+        if kind_line is None:
+            about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
         if about_plan is not None:  # "paket", "sudah transfer" (D134)
             return about_plan
         question = Question(message.text, message.request_key("ask"), message.chat_id)
         return await _ask(context, user_id, question, voice)
-    return await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
+    shown = await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
+    # The entry is offered as ever, with the kind line first (D156): this message never
+    # reaches Ask, and nothing is recorded of it.
+    return [*_kind_line_above(message.text, voice), *shown]
+
+
+def _kind_line_above(text: str | None, voice: Voice) -> list[str]:
+    """The kind line as its own message, when the words call for it (D156); else nothing."""
+    line = None if text is None else kind_line_text(text, voice.language)
+    return [] if line is None else [line]
+
+
+async def answer_kind_line_first(
+    context: ChatContext, user_id: str, message: IncomingMessage, voice: Voice
+) -> list[str] | None:
+    """A text whose words call for the kind line (D156), before any open question, an edit to
+    the open draft, an amount picked or the holding step: an entry with the line first, or
+    Ask's line. None for any other message. What waited goes on waiting."""
+    if message.has_media or message.text is None or kind_line_for(message.text) is None:
+        return None
+    holding = await _holding(context, user_id, message, voice)  # only with its amount
+    return holding or await draft_or_question(context, user_id, message, voice)
 
 
 async def _ask(context: ChatContext, user_id: str, question: Question, voice: Voice) -> list[str]:

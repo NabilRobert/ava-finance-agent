@@ -1,0 +1,123 @@
+# Words around the ask that change nothing (fix 5): why they ask, how they feel about their
+# spending, who they are, politeness. A goal, an amount, another period or a subject that
+# isn't money is never here, so a message holding one still goes to the model.
+# politeness
+kak
+ka
+kakak
+min
+admin
+bang
+mas
+mbak
+mba
+sis
+gan
+halo
+hai
+hallo
+permisi
+tolong
+mohon
+pls
+plis
+makasih
+terima kasih
+thanks
+sebelumnya
+mau nanya
+numpang nanya
+nanya
+boleh
+ga
+gak
+nggak
+ngga
+kah
+# how they feel about their spending
+boros
+boros banget
+boros parah
+ngerasa boros
+merasa boros
+kebanyakan
+kebanyakan jajan
+pusing
+bingung
+capek
+cape
+sadar
+jujur
+kayaknya
+sepertinya
+parah
+banget
+bgt
+terus
+selalu
+sering
+# why they ask
+soalnya
+karena
+karna
+gara gara
+gaji
+gajian
+habis
+abis
+cepet
+cepat
+akhir bulan
+bokek
+boncos
+tiap bulan
+setiap bulan
+kurang
+uang
+duit
+uangku
+duitku
+# who they are
+mahasiswa
+pelajar
+anak kos
+anak kost
+ibu rumah tangga
+irt
+karyawan
+pegawai
+freelancer
+baru kerja
+fresh graduate
+sebagai
+ibu dua anak
+ibu
+bapak
+# small words
+mau
+pengen
+pengin
+ingin
+mulai
+itu
+bulan ini
+buat aku
+untuk aku
+aja
+tapi
+susah
+lagi
+mulu
+tuh
+duh
+langsung
+kira kira
+kira-kira
+sehari
+sebulan
+per hari
+per bulan
+setiap hari
+tiap hari
+seminggu
+per minggu

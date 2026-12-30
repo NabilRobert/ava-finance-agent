@@ -25,6 +25,7 @@ from bot.announcements import run_announcements
 from bot.daily_summary import run_daily_summaries
 from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
+from bot.kind_line_first import kind_line_router
 from bot.language import Language, ask_ava_for_languages, offered
 from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
@@ -83,6 +84,7 @@ def build_dispatcher(context: BotContext, is_reports_on: bool = False) -> Dispat
     dispatcher.message.filter(F.chat.type == ChatType.PRIVATE)
     dispatcher.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
     dispatcher.include_routers(
+        kind_line_router(),  # the kind line before any other step takes the message (D156)
         plan_router(),  # a plan's code (D134) before a wait for a name or an amount takes it
         usernames_router(),  # "username citra" (D144), before those waits too
         buttons.buttons_router(),

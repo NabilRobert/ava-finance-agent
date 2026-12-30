@@ -1,0 +1,85 @@
+# The saving tips' texts (D156 part 2), one table a language. {period}, {category},
+# {amount} and {names} are filled in by ask/saving_tips_reply.py. No figure may be written
+# here: every figure in a tip is one the search found, and the answer's check reads them.
+# Each category that can be cut has at least three lines, worded unlike any other's, so two
+# lines in one answer never read alike and an answer is never the same twice in a row.
+
+[id]
+this_month = "bulan ini"
+last_month = "bulan lalu"
+heading = "Yang bisa dikurangi {period}:"
+item = "{number}. {category}, {amount}. {line}"
+own_category = "Coba kurangi {category} dulu."
+biggest_is_a_need = "Yang paling besar {category}, {amount}, tapi itu kebutuhan."
+other_holds = "Lainnya, {amount}, isinya {names}."
+other_holds_no_names = "Lainnya, {amount}, isinya catatan tanpa kategori."
+names_joined = ", "
+only_needs = "Semua pengeluaran {period} kebutuhan, jadi tidak ada yang aku sarankan dikurangi."
+uses_last_month = "Bulan ini catatannya masih sedikit, jadi aku pakai bulan lalu."
+nothing_noted = "Belum ada pengeluaran yang dicatat. Catat dulu pengeluaranmu di sini, lalu tanya lagi."
+
+[id.currencies]
+IDR = "Rupiah"
+JPY = "Yen"
+
+[id.cut_lines]
+Makan = [
+    "Coba kurangi makan di luar dulu.",
+    "Bagian makan masih bisa ditekan.",
+    "Jajan makan bisa dipangkas sedikit.",
+]
+Transport = [
+    "Ongkos transport bisa dihemat.",
+    "Coba tekan biaya jalan dulu.",
+    "Perjalanan yang tidak perlu bisa dikurangi.",
+]
+Belanja = [
+    "Belanja bisa ditahan dulu.",
+    "Coba batasi belanja bulan depan.",
+    "Kurangi belanja yang tidak mendesak.",
+]
+Hiburan = [
+    "Hiburan bisa dikurangi sedikit.",
+    "Coba jeda dulu sebagian hiburan.",
+    "Pengeluaran hiburan bisa diturunkan.",
+]
+
+[en]
+this_month = "this month"
+last_month = "last month"
+heading = "What you could cut back on {period}:"
+item = "{number}. {category}, {amount}. {line}"
+own_category = "Try cutting back on {category} first."
+biggest_is_a_need = "The biggest is {category}, {amount}, but that's a need."
+other_holds = "Lainnya, {amount}, holds {names}."
+other_holds_no_names = "Lainnya, {amount}, holds entries with no category."
+names_joined = ", "
+only_needs = "Everything spent {period} is a need, so there's nothing I'd suggest cutting."
+uses_last_month = "Little is noted this month yet, so this uses last month."
+nothing_noted = "No spending is noted yet. Note what you spend here first, then ask again."
+
+[en.currencies]
+IDR = "Rupiah"
+JPY = "Yen"
+
+[en.cut_lines]
+Makan = [
+    "Try eating out less for now.",
+    "Food spending has room to come down.",
+    "Cut back a little on food.",
+]
+Transport = [
+    "Transport costs can be trimmed.",
+    "Try spending less on getting around.",
+    "Skip the trips you don't need.",
+]
+Belanja = [
+    "Shopping can wait for now.",
+    "Try holding off on shopping you don't need.",
+    "Set a limit on shopping next month.",
+]
+Hiburan = [
+    "Spend a bit less on fun for now.",
+    "Entertainment is an easy one to ease off.",
+    "Pause some entertainment for a while.",
+]

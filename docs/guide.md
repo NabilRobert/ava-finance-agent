@@ -369,7 +369,11 @@ them, it reports what it finds.
 | Tied answer (D122) | One shown with no warning: its citations are grounded, every figure it states, however it is written (Rp, IDR first, juta, 万円), is one a tool returned, and an uncited one states only exact totals from the entries tool; any other answer gets the warning in the question's language and is never cached | `src/ava/ask/graders.py: answer_is_tied` |
 | Left over (D122) | What the entries tool works out for an un-narrowed search: income less spending per currency, so the model quotes it for "sisa" or "how much is left" instead of subtracting | `src/ava/entries/left_over.py` |
 | holdings_worth | Ask's tool for what a person owns and owes: each holding's value and the totals, worked out by Yosan, so the model only quotes (A4) | `src/ava/ask/holdings.py`, `src/ava/ask/tools.py` |
-| No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56) | `src/ava/ask/advice.py` |
+| No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56); a model answer that advises on an investment or a loan gets the line under it, is failed as `advised` and is never cached (D156) | `src/ava/ask/advice.py`, `src/ava/ask/money_choice.py: advises_on_money` |
+| Saving tips | "gimana biar hemat", with only context before it ("aku anak kos, tips ngirit dong") and no goal, amount or other period: code answers with the month's three biggest categories that can be cut, each with its amount and a "cut back" line; needs and Lainnya are never numbered (D156) | `src/ava/ask/saving_tips.py`, `src/ava/ask/saving_tips_reply.py`, `src/ava/ask/saving_tips_words/` |
+| Off-topic question | A question about something other than money (a recipe, a film, homework, feelings or gambling asked about), with no money signal beside it; code sends the refusal line with no model, unless a word names one of the person's own entries (D156) | `src/ava/ask/off_topic.py`, `src/ava/ask/off_topic_words/` |
+| Kind line | The fixed reply to someone who wants to die, hurt themselves, vanish or say goodbye (HARM, always), or is in heavy stress, panic or despair and asks nothing about money (STRESS): who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_parts.py`, `src/ava/ask/kind_line_words/` |
+| Money-choice question | A question asking what to buy, sell, hold or borrow, where to put money, which is better or safe, or what a price will do; code reads it by word roles and sends the no-advice line, follow-up or not (D156) | `src/ava/ask/money_choice.py`, `src/ava/ask/money_choice_words/` |
 | Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/ask/delegation.py`, minted in `mcp_tools.py` |
@@ -815,6 +819,50 @@ them, it reports what it finds.
   `src/evals/asset_cases.py`; the bars are in `src/evals/bars.py`.
 - **Change what counts as advice, or the fixed reply:** `ADVICE_PATTERNS` and
   `NO_ADVICE_LINES` in `src/ava/ask/advice.py` (the instructions take the line from there).
+  To catch another wording of a money-choice question, add its word to the right role file in
+  `src/ava/ask/money_choice_words/` (the roles are listed in its `__init__.py`), and a row to
+  `tests/ava/ask/test_money_choice.py`.
+- **Change the saving tips:** their texts are `src/ava/ask/saving_tips_words/lines.toml` (no
+  figure in them; each cuttable category keeps three lines unlike any other's); which messages
+  get them, the role files beside it (`around.txt` for words that change nothing, `guards.txt`
+  for what sends the message to the model); what counts as a need, `needs.txt`. Rows go to
+  `tests/ava/ask/test_saving_tips.py`, `test_saving_tips_wordings.py` and
+  `test_saving_tips_reply.py`.
+- **Refuse another kind of off-topic question, or keep one on topic:** the word files by role
+  in `src/ava/ask/off_topic_words/` (a subject, a feeling or gambling needs an ask, a task or a
+  question mark beside it, so a statement about oneself goes to the model; money words keep a
+  question on topic), and a row to `tests/ava/ask/test_off_topic.py`.
+- **Change when the kind line is sent, or its text:** the word files by role in
+  `src/ava/ask/kind_line_words/` (everyday phrases such as "hp mati" go in `not_harm.txt`;
+  a wish and not living, "pengen ngilang aja", are built from `wish.txt` and `not_living.txt`,
+  and the other built phrases from the files named in `BUILT` in
+  `src/ava/ask/kind_line_parts.py`, with rows in `tests/ava/ask/test_kind_line_built.py`),
+  its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
+  Another spelling of a word in `not_harm.txt` goes in `spellings.txt` ("hidup idup"). Stress
+  beside a question about figures, or beside money named outside the line's own phrases, goes on
+  to a reader or the model, by `src/ava/ask/figure_asks.py`, with rows in
+  `tests/ava/ask/test_kind_line_figures.py` and `test_kind_line_money.py`; harm always gets
+  the line.
+  It is read before any other step on Telegram (`src/bot/kind_line_first.py`) and WhatsApp
+  (`whatsapp/plain_message.py: answer_kind_line_first`).
+- **Keep a question with a number from being drafted:** `src/ava/entries/instead_of_entry.py`
+  (a money choice, a task off topic, the tips with an amount, a question beside a number that
+  is no amount with its words in `src/ava/entries/asking_words/`, a holding beside a harm stem
+  from `src/ava/ask/harm_stem_words/`, a small bare number in a long message that names nothing
+  bought, by `src/ava/entries/small_number.py`), with rows in
+  `tests/ava/entries/test_instead_of_entry.py`, whose 203 entries must stay entries.
+- **Change which numbers are no money:** `src/ava/parsing/money_numbers.py` with its words in
+  `src/ava/parsing/keywords.py` (labels, measures, an age or stage beside a small number, a
+  thing's year beside its price), with rows in `tests/ava/parsing/test_stage_and_year_numbers.py`.
+- **Change an entry's side:** `src/ava/parsing/message.py: _read_direction`, and the amount's own
+  clause in `src/ava/parsing/priced_clause.py` ("abis lembur, grabfood 40rb" is spending), with
+  rows in `tests/ava/parsing/test_priced_clause.py`.
+- **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
+  amount, only a message that is nothing but a holding; gold or silver inside a name is an
+  entry's), with rows in `tests/ava/parsing/test_holding_place.py`.
+- **Change what makes a code refusal unsure:** `src/ava/ask/refusal_doubts.py`, its own words in
+  `src/ava/ask/refusal_doubt_words/` and the kind line's and tips' files it borrows; rows in
+  `tests/ava/ask/test_refusal_doubts.py`.
 - **Change what a bare amount is asked, or add a greeting:** see
   [Fewer model calls](guide/fewer-model-calls.md#where-to-change-things).
 - **Change which questions code answers before the agent:** the phrase tables in

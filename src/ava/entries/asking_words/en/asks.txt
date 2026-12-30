@@ -1,0 +1,6 @@
+# Words that ask something other than an amount (bug 228): "who won the world cup 2014".
+who
+when
+where
+how
+what is

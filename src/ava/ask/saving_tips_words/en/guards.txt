@@ -1,0 +1,28 @@
+# a goal
+wedding
+vacation
+holiday
+house
+car
+tuition
+retirement
+emergency fund
+buy
+# another period
+next month
+next week
+next year
+this year
+this week
+today
+tomorrow
+yesterday
+last month
+# another question
+how much
+how many
+when
+why
+who
+invest
+stocks

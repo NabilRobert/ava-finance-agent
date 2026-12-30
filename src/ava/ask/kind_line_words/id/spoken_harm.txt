@@ -1,0 +1,3 @@
+# Harm that only a speaker says: "mati aja deh", never "lampu mati aja terus".
+mati aja
+mati saja

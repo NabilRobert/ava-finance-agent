@@ -134,6 +134,7 @@ export interface Draft {
   why?: string
   request_id?: string // links the draft to its exchange in the Ask thread (D37)
   confirm_currency?: boolean // "25rb" from someone whose home is yen: read as rupiah (D39)
+  kind_line?: string | null // D156: shown above the draft or note when its words call for one
 }
 
 export interface SavedEntry extends Entry {

@@ -1,0 +1,7 @@
+# "About to", before not living, joining or a fall; spoken only (kind_line_parts.py):
+# "aku mau ngilang", never "kulkas mau mati".
+mau
+bakal
+akan
+udah mau
+hampir

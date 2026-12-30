@@ -1,0 +1,6 @@
+# A change in what is held ("went down"): a fact, unless an advising word asks what to
+# do about it ("my gold went down, should i sell?").
+went up
+went down
+worth more
+worth less

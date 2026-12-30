@@ -1,0 +1,56 @@
+# What may stand before a spoken phrase in its clause: a first person, a feeling, a small word or a time.
+aku
+aq
+ak
+gue
+gua
+gw
+saya
+i
+i'm
+im
+i am
+i'd
+rasanya
+rasa
+kayaknya
+kyknya
+udah
+udh
+sudah
+aja
+pokoknya
+sumpah
+jujur
+ya
+deh
+sih
+beneran
+bener
+tapi
+terus
+trus
+jadi
+kadang
+sering
+cuma
+be
+just
+really
+honestly
+sometimes
+so
+and
+but
+maybe
+probably
+feel like
+i feel like
+besok
+nanti
+sekarang
+malam ini
+hari ini
+tonight
+today
+now

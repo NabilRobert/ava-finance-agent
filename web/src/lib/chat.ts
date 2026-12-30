@@ -66,6 +66,7 @@ async function readAsEntry(turn: ChatTurn, businessId: string | null): Promise<b
   turn.note = isDraft ? null : noteFor(draft.status, turn.text)
   if (!isDraft && !turn.note) return false
   turn.kind = 'entry'
+  turn.kindLine = draft.kind_line ?? ''
   turn.draft = isDraft ? draft : null
   turn.draftId = draft.draft_id ?? null
   turn.requestId = draft.request_id ?? null

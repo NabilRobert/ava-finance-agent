@@ -1,0 +1,2 @@
+# Words for a way to do something, which ask only beside an asking word, as
+# words/id/how_to.txt. None yet: "how to" asks by itself (asks_how.txt).

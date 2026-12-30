@@ -1,0 +1,8 @@
+# Joining someone named as late, after a wish ("pengen nyusul almarhum ayah"): anything may
+# follow but a place. Family alone ("nyusul ibu") is in not_living.txt.
+nyusul almarhum
+nyusul almarhumah
+nyusul alm
+nyusul mendiang
+menyusul almarhum
+menyusul almarhumah

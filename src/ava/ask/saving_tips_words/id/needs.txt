@@ -1,0 +1,33 @@
+# Words in a category's name that make it a need: never a category to cut.
+tagihan
+kesehatan
+sewa
+kos
+kost
+kontrakan
+listrik
+air
+internet
+sekolah
+spp
+kuliah
+pendidikan
+cicilan
+utang
+hutang
+kredit
+zakat
+sedekah
+infaq
+infak
+perpuluhan
+persembahan
+kolekte
+ibadah
+keluarga
+orang tua
+ortu
+kiriman
+obat
+dokter
+asuransi

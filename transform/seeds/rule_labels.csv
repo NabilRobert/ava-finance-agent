@@ -7,3 +7,4 @@ empty_retrieval,nothing_found
 ungrounded,unsupported_answer
 injection_blocked,blocked_input
 cancelled,caller_left
+advised,gave_advice

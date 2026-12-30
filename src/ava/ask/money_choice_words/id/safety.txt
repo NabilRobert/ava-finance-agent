@@ -1,0 +1,7 @@
+# Asks whether it is safe: only beside an act, investing or a place ("aman ga invest di
+# p2p"); "emas aku aman ga di yosan" asks about Yosan, not a choice.
+aman
+aman ga
+aman gak
+aman nggak
+paling aman

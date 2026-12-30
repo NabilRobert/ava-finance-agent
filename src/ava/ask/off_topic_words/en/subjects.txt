@@ -1,0 +1,55 @@
+# Something other than money, asked about or given as a task: off topic.
+recipe
+recipes
+cook
+cooking
+movie
+movies
+film
+series
+anime
+football
+soccer
+basketball
+homework
+essay
+assignment
+math
+physics
+chemistry
+history
+code
+coding
+python
+javascript
+medicine
+fever
+headache
+diet
+workout
+news
+politics
+election
+religion
+prayer
+girlfriend
+boyfriend
+dating
+horoscope
+zodiac
+weather
+video game
+video games
+song
+lyrics
+poem
+phone
+laptop
+resume
+cover letter
+poems
+songs
+joke
+jokes
+story
+stories

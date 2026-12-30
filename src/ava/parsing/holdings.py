@@ -26,6 +26,14 @@ from typing import Final, Literal
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.amount import clean_text
 from ava.parsing.holding_amounts import read_amount
+from ava.parsing.holding_place import (
+    WEIGHED_KINDS,
+    holding_words,
+    is_amount_word,
+    is_inside_a_name,
+    is_only_a_holding,
+    metal_words,
+)
 from ava.parsing.holding_words import (
     ALWAYS_A_HOLDING,
     BALANCE_WORDS,
@@ -139,22 +147,12 @@ def _currency_of(cleaned: str, is_plainly_a_holding: bool) -> str | None:
     return None
 
 
-# Words that are part of an amount, not of the name: "10 gram", "2 jt", "$ 300".
-AMOUNT_WORDS = {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "rb", "ribu", "k", "m",
-                "miliar", "$", "€", "¥"}  # fmt: skip
-
-
-def _is_amount_word(word: str) -> bool:
-    lowered = word.lower()
-    return bool(re.search(r"\d", word)) or lowered in AMOUNT_WORDS or lowered in HAVE_WORDS
-
-
 def _name_part(word: str) -> str:
     """The word as the card shows it, or "" for an amount. Japanese is written without
     spaces, so an amount glued to its end ("貯金5jt") is cut off and digits inside a
     Japanese name ("24金") are kept."""
     if not _is_japanese(word):
-        return "" if _is_amount_word(word) else word
+        return "" if is_amount_word(word) else word
     return _GLUED_AMOUNT.sub("", word)
 
 
@@ -208,18 +206,23 @@ def read_holding(
     if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
-    found = _kind_of(
-        body, own_kinds if is_plain else _not_spending(own_kinds), is_plain or has_have
-    )
+    kinds_read = own_kinds if is_plain else _not_spending(own_kinds)
+    found = _kind_of(body, kinds_read, is_plain or has_have)
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
         return None
+    is_weighed = found is not None and found.kind in WEIGHED_KINDS
+    if not is_plain and is_weighed and is_inside_a_name(body, metal_words()):
+        return None  # "kopi emas 20rb" is coffee (bug 226)
     if not is_plain and _has_any(body, TRADE_WORDS):
         return ASK_KIND
     kind = found.kind if found else None
     if kind is None and currency is not None:
         kind = HoldingKind.FOREIGN_CURRENCY
     unit, amount = read_amount(_without_name(body, found), kind, currency, home)
+    names = holding_words(name for name, _ in kinds_read)
+    if amount is None and not is_plain and not is_only_a_holding(body, names):
+        return None  # "ayahku baru wafat, rumah jadi sepi" is no holding (bug 225)
     side = found.side if found else HoldingSide.OWNED
     custom_kind = found.custom_kind if found else None
     return HoldingRead(side, kind, unit, amount, _name(text), custom_kind)

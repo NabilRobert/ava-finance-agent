@@ -1,0 +1,1 @@
+# One word, its other spellings after it, read alike in not_harm.txt (bug 232). None yet.

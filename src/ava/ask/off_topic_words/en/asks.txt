@@ -1,0 +1,16 @@
+# Asks about something, or orders it.
+how
+how to
+what
+which
+who
+when
+where
+recommend
+suggest
+tips
+tell me
+can you
+could you
+help me
+explain

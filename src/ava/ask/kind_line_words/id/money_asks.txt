@@ -1,0 +1,11 @@
+# Asks about money: with it, stress gets its figures ("stres, pengeluaran aku bulan ini berapa").
+berapa
+brp
+total
+pengeluaran
+pemasukan
+saldo
+catat
+catatin
+dicatat
+sisa

@@ -103,6 +103,9 @@ YEN_WORDS = ("yen", "円")
 ALWAYS_A_HOLDING = ("aset", "asset", "資産")
 # "I have ...": a holding whose kind the person picks if no other word gives it.
 HAVE_WORDS = ("punya", "i have", "持っている")
+# What may stand before the holding word of a message that is nothing but a holding:
+# "aku punya tanah di bogor" (bug 225).
+LEADING_HAVE_WORDS = ("aku punya", "saya punya", *HAVE_WORDS)
 # "saldo" (balance) is savings only when no other holding word says more: "saldo ovo" is
 # the OVO wallet, "saldo bca" a bank account.
 BALANCE_WORDS = ("saldo", "balance", "残高")

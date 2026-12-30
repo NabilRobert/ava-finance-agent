@@ -1,0 +1,5 @@
+money
+cash
+savings
+million
+thousand

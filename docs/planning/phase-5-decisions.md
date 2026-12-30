@@ -6108,3 +6108,262 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
   the model call it saves.
 - Asking the model to read the question into a recipe: a call on every question, and a
   reading code can't check word by word.
+
+## D156: advice questions answered by code (parts 0, 1, 1b, 3 and 2 settled 2026-12-30)
+
+**Decided.**
+- **A money-choice question gets the fixed no-advice line from code** when it is clearly one:
+  what to buy, sell, hold or borrow, where to put money, which one is better or safe, or what
+  a price will do, in a follow-up too. Only 9 of 27 such questions were stopped by the
+  router's advice phrases; the rest reached the model or the holdings rows
+  (`ava/ask/money_choice.py`, checked in `router.py: _later_fixed_route` after the advice
+  phrases).
+- **The formula: THING + ASKS, and no FACT.** Word files by role, Indonesian first (slang,
+  typos), then English, in `ava/ask/money_choice_words/`; stock codes in one file for every
+  language.
+  - THING: a thing to invest in or borrow, a stock code, investing itself, or money with a
+    place to put it.
+  - ASKS: an advising word ("harus", "rekomendasi", "bakal naik") or a choosing word ("mana",
+    "atau"); "now" and "safe" only beside an act ("jual emas sekarang", "aman ga invest di
+    p2p"; "emas aku aman ga di yosan" asks about Yosan).
+  - FACT: a fact word ("berapa", "terakhir", "udah", "punya") or any number, an amount or a
+    day, read after the phrases so "p2p" is no amount.
+  - A change in what is held ("naik", "turun", "rugi", "went down") is a fact too, except
+    beside an advising word: "kenapa sahamku turun, jual aja?" asks what to do and is
+    refused first, before the why answers; "saham mana yang naik" asks which went up and goes
+    on as today. "harusnya" is a second meaning ("padahal harusnya naik" is no advice).
+  - THING + ASKS + FACT goes to the model, whose own rule forbids advice ("uang 10 juta
+    enaknya ditaruh di mana", "beli saham bbca 1jt sekarang"). Anything else goes on as
+    today. A danger word alone never refuses, and a "?" is no signal.
+- **Phrases are read longest first, each piece once,** so the "naik" in "bakal naik" is no
+  fact.
+- **Selling, holding or buying alone choose nothing** ("harus jual apa ya", "baju mana yang
+  tahan lama"): a thing must be named. Stock codes that are everyday words ("buka", "cuan",
+  "tins", "aces", "meta") are left out.
+- **The person's own category names are names:** they are blanked before reading, so a
+  category "Investasi" or "Emas Antam" is no thing (`own_category_names`, passed by
+  `answer.py` to `route_question`). Shop and entry names hold an amount or a fact word when
+  noted or asked about ("makan di toko emas jaya 50rb").
+- **False flags are the hard zero;** missed advice goes to the model, the safe side. Tested
+  on grids of choices, choices beside a fact, facts, entries and own names
+  (`tests/ava/ask/test_money_choice.py`).
+- **Japanese keeps the router's own advice phrases;** its words are off (D154).
+- **The model's rule and the `no_advice` grader stay** as the second and third guard.
+
+**Decided, part 0: the kind line.**
+- **Someone who wants to die or to hurt themselves always gets one fixed kind line;** heavy
+  stress or despair ("stres", "putus asa", "capek hidup"), or being hounded by a lender
+  ("pinjol nagih terus", "diteror debt collector"), gets it when the message asks nothing
+  about money (no money question word and no number). "stres, pengeluaran aku bulan ini
+  berapa" gets its figures, "bayar pinjol 200rb" is an entry, "utang aku berapa" a question.
+- **Everyday phrases are read first and set aside:** "mati lampu", "hp mati", "ngakak sampe
+  mati" (`kind_line_words/*/not_harm.txt`), so their "mati" is no harm word.
+- **The line names who can help:** Healing119 (119, then 8, or healing119.id, the Ministry of
+  Health's line), someone close or the emergency room, and OJK's 157 last when the message is
+  about debt or a lender. Neither "free" nor "24 hours" is claimed: the sites don't say so.
+  The texts are in `kind_line_words/lines.toml`; Japanese gets the English line (D154).
+- **One fixed reply, never a conversation:** it is read before every other route, in a
+  follow-up too (`router.py: route_question`), and other feelings questions get part 3's
+  refusal.
+- **No mark of any kind:** it is recorded as an off_topic refusal, with the same grades and
+  status, and nothing in the request, its route, the logs or the traces says which line was
+  sent. Code decides it again from the words wherever it is needed, never from anything
+  stored: it is sent past the day's and the burst's limits, never judged, kept from later
+  turns' memory (`chat_memory.py`), and keeps no copy for a repeat (`record.py: conclude`), so
+  a retried message is read afresh.
+- **The chats send it as plain numbered lines,** never in Telegram's figures box, with no
+  thumbs, quick questions or rating line under it. An entry in the same message ("pengen mati
+  aja, makan 20rb") is offered as ever, and the line follows it. The web shows its numbered
+  list and, as for every refusal, its thumbs.
+- **The model's rule says the same,** word for word from the same texts, in both prompts
+  (`prompts.py: RULES`), for a message code misses.
+
+**Decided, part 1b: an advising answer is stopped.**
+- **The `no_advice` grader only wrote a grade:** an answer telling the person to buy gold was
+  shown as it was and kept in the cache, so the next asker got it with no model.
+- **Now a model answer with advice's shape beside a thing to invest in or borrow** (the
+  money-choice word files' things, codes and investing) gets the no-advice line under it,
+  its grounding check fails as the new error type `advised`, and it is never cached
+  (`record.py: conclude`, `money_choice.py: advises_on_money`). The line is in the answer
+  the done event carries, so WhatsApp's repeat of a retried message shows it too.
+- **Advice on everyday spending passes** ("mending beli kopi sachet", "you should buy
+  groceries in bulk"), as do facts about past prices and Yosan's own lines: a false flag
+  would put the line under a good answer.
+- **advice.py's patterns stay as they are,** since the offline suite's grader uses them too.
+  They have no borrowing verb, so "mending ambil pinjol yang bunganya kecil" is missed; the
+  model's own rule is the guard there.
+- **Migration 0091** adds the error type `advised` and the `saving_tips` route (part 2), one
+  number for the branch.
+
+**Decided, part 3: questions about something other than money.**
+- **The router's off-topic phrases caught 7 of 20 such questions;** recipes, homework,
+  films, medicine, football, code, diets, phones, news, religion and love went to the model.
+- **A subject asked about or given as a task gets the off-topic line from code:** a SUBJECT
+  ("resep", "film", "obat", "hp") with an ASK ("gimana", "rekomendasi", "how") or a TASK
+  ("bikinin", "tulisin", "write me"). Feelings and love ("galau", "insecure") and gambling
+  ("slot gacor", "judol") are off topic on their own. Words in `ava/ask/off_topic_words/`,
+  read by `ava/ask/off_topic.py`, before the help answers so "gimana cara masak" is no how-to
+  about Yosan.
+- **A money signal keeps it on topic, as today:** any digit (an amount, a budget), a money or
+  Yosan word ("harga", "catatan", "mahal"), something to invest in or borrow (the
+  money-choice files), a built-in or own category's name. "resep dokter berapa kemarin",
+  "nonton film 50rb" and "depo slot 100rb" go on as before. A subject alone asks nothing.
+- **A subject naming one of the person's own entries is a money signal too:** answer.py asks
+  the database (`names_an_entry`), only when code would refuse, so "jadwal bola futsal
+  kapan" beside an entry "Bola futsal" reaches the model.
+- **The kind line still comes first,** and an entry in the same message is drafted as ever.
+- **False flags are the hard zero;** a miss ("film gratis di mana", where "gratis" is a money
+  word) goes to the model, whose own rule refuses what isn't finance.
+
+**Decided, part 2: saving tips.**
+- **"Gimana biar hemat", "aku harus kurangin apa", "saran biar ga boros", "how can i save
+  more" are answered by code** (route `saving_tips`, `ava/ask/saving_tips.py`), from the
+  plain answers' own entries search: this month's spending totals by category. No model.
+- **Only a message read whole gets the tips:** every word must be a saving word, a cut word,
+  an ask or a filler (`saving_tips_words/`). A goal, an amount or a date ("biar bisa nabung
+  5jt buat nikah", "gimana biar hemat bulan depan") goes to the model; "tips hemat baterai"
+  is no money question. "Kenapa aku boros" and "habis ke mana" are left to the why answers.
+- **The answer:** per currency, the three biggest categories that can be cut, numbered, each
+  with its amount and its own "cut back" line (Makan, Transport, Belanja, Hiburan have three
+  each, in Indonesian and English; a person's own category reads "Coba kurangi {category}
+  dulu"). Needs (Tagihan, Kesehatan, and an own category named rent, school, debt, giving or
+  worship) are never numbered; when one is the biggest, one line above says so. Lainnya is
+  said, with up to three of its entries' names, never numbered. Fewer than three: only those;
+  none: said plainly. Under five entries this month, last month's, said so. Nothing noted:
+  said, with where to start.
+- **Never the same twice in a row, with nothing stored:** each category's line starts from the
+  day's place in its list and skips the line the person was shown in the last remembered turn,
+  and any line already in the answer. Code answers are never cached.
+- **Checked like the plain answers:** the totals are noted for the answer's check, no entry
+  is listed or cited, and a Lainnya name with a digit is left out (its number would read as a
+  figure the check can't find). No judge.
+- **Never "kamu boros",** a promised saving, a product, bank, app or investment: the texts
+  hold none, and a test reads them for "boros" and for any figure.
+
+**Decided, fix 1: the kind line before every other step.** "rumah berantakan, aku mau bunuh
+diri" was read as a house with no amount and asked for one, because the holding step runs
+before Ask.
+- **First on every chat.** Telegram's first router takes a message with a kind line in any
+  state (`src/bot/kind_line_first.py`), so a plan's menu, a username, or a wait for an
+  amount, a name or a date never takes it; WhatsApp reads it before its other steps
+  (`whatsapp/plain_message.py: answer_kind_line_first`).
+- **An entry or holding is still offered, the line first.** Only a holding with its amount
+  counts beside the line ("tabungan bca 15jt, aku pengen mati"); the draft route gives the
+  web the line with the draft (`kind_line`), and a message with nothing to offer goes on to
+  Ask instead of "write it again with the amount".
+- **A refusal is no holding.** "emas aku mending dijual ga" is refused as advice, assets on
+  or off, never a gold draft or "assets are off".
+- **One language.** The line is in the message's own language when Yosan offers it, else the
+  person's (`kind_line.py: kind_line_text`), as Ask's answer is.
+
+**Decided, fix 2: two tiers, and more kinds.** The word lists reached 2 of 27 real wordings.
+- **HARM always gets the line,** whatever else the message holds. Besides wanting to die or
+  to hurt oneself it now covers being tired of living or giving up on life ("capek hidup",
+  moved from stress), wanting to vanish or not wake up, wanting to join someone who died,
+  and a goodbye or a hint at not being here ("ini pesan terakhir aku").
+- **Built from parts, not listed whole.** A wish, at most two small words, then not living
+  ("pengen ngilang aja", "mending aku ga usah bangun besok") or joining someone named as late
+  ("mau nyusul almarhum ayah"), from short word files (`ask/kind_line_parts.py`). Not living
+  must end its thought, so an object after it is no harm ("ngilang dari grup", "lenyap
+  jerawat"), and a place after joining is a visit.
+- **STRESS gets the line unless money is asked:** heavy stress, panic, crying, exhaustion,
+  loneliness, and despair over debt (with OJK) or lost savings.
+- **Everyday exaggeration stays out:** "mati gaya", "capek banget belanja", "nangis liat
+  harga", "pengen ngilang ke Bali", "males hidup hemat" (not_harm.txt holds "hidup hemat").
+  Bare "capek banget", "nangis" and "panik" are no stress; their stronger forms are.
+- 84 sentences of my own in `tests/ava/ask/test_kind_line_kinds.py`, besides 39 everyday ones.
+
+**Decided, fix 3: a digit alone no longer switches STRESS off.** Only an amount or a money
+question does (`kind_line.py: names_an_amount`): one with a unit or a mark ("50rb", "Rp50.000"),
+or digits too big to be a count. "aku capek hidup, utang di 5 tempat" and "udah 2 minggu nangis
+terus" get the line. A kind-line message whose only number is a count is no entry either: the
+draft route sends it on to Ask, never "Rp5 or Rp5.000?". An amount beside the line is still an
+entry, offered after it.
+
+**Decided, fix 4: "suicide" alone is no harm.** "kaos suicide boys 90rb" got the line. The
+word now needs a first person or an act before it, with at most two small words between ("i
+tried suicide once", "thinking about suicide", "aku kepikiran suicide"), built like fix 2's
+phrases; "suicidal" stays harm, and "suicide squad" and "suicide boys" are names.
+
+**Decided, fix 5: words around the tips ask.** Reading the message whole answered 0 of 25 real
+wordings. Now the message is read by clause (`saving_tips.py: asks_for_saving_tips`):
+- **The ask's clause, and every clause after it, are read whole,** with the words that change
+  nothing added (`around.txt`: politeness, how they feel about their spending, why they ask,
+  who they are). So "tips hemat baterai" and "what should i cut first, the cake or the bread"
+  still go to the model.
+- **A clause before the ask may say anything:** "duh gaji abis mulu, tips hemat pls".
+- **The guards hold anywhere** (`guards.txt`): a digit, a goal ("beli mobil", "nikah"),
+  another period ("tahun depan"), another question ("berapa", "kenapa"). A money choice in
+  the clause before is still refused as advice.
+- 64 sentences of my own get the tips and 30 stay with the model
+  (`tests/ava/ask/test_saving_tips_wordings.py`); 34 of 40 wordings written afterwards, which
+  the lists were not tuned on, got them too. The tip texts are unchanged.
+
+**Decided, fix 6: a number no longer turns a question into an entry.** "punya 20jt enaknya
+diapain" and "bikinin 3 pantun lucu" were drafted. Before drafting, the draft route now asks
+`entries/instead_of_entry.py: asks_instead_of_entry`, and a yes goes on to Ask:
+- **A money choice by my rules** (`money_choice.py`), with two readings an amount no longer
+  hides: what to do with money ("punya 20jt enaknya diapain", the `what_to_do` words beside
+  an advising word and money), and weighing two ("mending beli emas 10jt atau saham"). The
+  router's older advice phrases are not asked: they take "mending makan di rumah, beli sayur
+  40rb".
+- **A task about something other than money with only a count** ("bikinin 3 pantun lucu",
+  `off_topic.py: asks_a_task_off_topic`); an amount keeps it an entry.
+- **The tips ask once its amount is out** ("gimana biar hemat 500rb"); the model answers it.
+- Every ordinary entry stays one: "beli saham ANTM 20jt" names a thing and an amount but
+  asks nothing. 203 entries of my own (`tests/ava/entries/test_instead_of_entry.py`) and the
+  507 rows of the parsing corpora lose none.
+
+**Decided, the kind line widened by role.** On wordings the lists were not tuned on, it caught
+3 of 15 harm sentences. More phrases are now built from parts (`kind_line_parts.py: BUILT`):
+a refusal, tiredness or no reason, then living ("gue udah ga pengen hidup", "capek bgt idup
+gini terus", "udah gaada alasan buat hidup"), which must end the thought, so "ga mau hidup
+susah" and "no reason to live in a big city" get no line; and being unable to pay a debt
+("udah ga sanggup bayar pinjol"), which brings OJK's line. The open English phrases ("don't
+want to live", "no reason to live") gave way to the built ones. On a second untuned set: harm
+12 of 15, stress 8 of 10, and none of 15 everyday sentences got the line.
+
+**Decided, the kind line for people, not things.** "mau" also means "about to": "kulkas mau
+mati", "promo mau hilang besok" and "sim mau mati, perpanjang 80rb" got the line. Things
+don't wish, so pengen-words need no check, but "mau" (and "going to", "bakal") now needs a
+speaker before it: the clause starts there, or only a first person, a feeling, a small word
+or a time comes first (`kind_line_words/speakers.txt`). What not_harm takes stands as a thing.
+The same rule takes "mati aja", "better off dead" and "end it all", which also name shirts
+and tours. Family not named as late comes only after a pengen-word ("besok mau nyusul ayah"
+is a trip). A goodbye counts only when no money, place or time follows in its sentence, and
+"ga bisa bayar <debt>" only at the end of a thought (a how-to question is not despair);
+"ga sanggup" as before. 0 of 240 thing-and-verb pairs get the line.
+New kinds: a fall from a height, a method, a life or a self worth nothing, others better off,
+being called by God, thinking of dying. Arranging for after ("udah siapin surat buat
+keluarga") is not read: every wording found also fits a letter or a trip.
+How to split money ("gaji 8jt idealnya dibagi gimana") and a money choice beside an amount
+("duit 5jt bagusnya ditaro mana") are no longer drafted; both go to the model, as the same
+words with no number do.
+
+**Decided, the kind line reads other spellings, then the scope closes.** When the first
+reading finds no harm or stress, the kind line reads the message once more with its spelling
+folded (`kind_line.py: folded`): a run of one letter as one ("akuu pengen matii") and 4, 1, 0
+and 3 between two letters as a, i, o and e ("pengen m4ti"). A word that is an amount
+("rp1jt") keeps its digits, and the amounts are read from the message as written. New kinds:
+death as better, hating one's life, a life over, nobody would miss me, sleep with no waking
+("pengen tidur ga bangun2"). Two innocent messages still get the line and are left, since
+telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and the joke
+"buat apa hidup kalo ga jajan haha". No more words before the sealed set is scored.
+
+**Considered and rejected.**
+- Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
+- Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.
+- A mark on the request ("kind_line" as its own route or refusal reason): it would say who
+  was in distress. Off_topic says nothing more than any refusal does.
+- A conversation, or advice on how to cope: Yosan is no counsellor, and a fixed line can be
+  checked.
+- More phrases in `router_phrases.ADVICE`: each new wording needs one, and the 18 missed
+  questions had 18 shapes.
+- Refusing on a danger word alone: "beli saham ANTM 20jt" is an entry, "saham aku berapa" a
+  fact.
+- Letting advising beat a fact when money is invested ("berapa yang harus aku
+  investasikan"): unclear ones go to the model, which refuses them itself.
+- "jual" or "tahan" alone as a choice: "barang apa yang bagus buat dijual" and "tahan lama"
+  are no investment questions.
+- The person's holdings' names as things, for now: the stock codes cover the holdings people
+  name by code, and the holdings' own names hold a thing word ("Emas Antam").

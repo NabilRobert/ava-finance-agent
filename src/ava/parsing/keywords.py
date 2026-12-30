@@ -46,6 +46,12 @@ NUMBER_LABEL_WORDS: Final = frozenset(
     "tgl tanggal jam pukul tahun thn no nomor kode lantai kamar meja "
     "part season eps episode chapter vol volume jilid".split()
 )
+# A small number beside one of these is an age, a stage or a span, never money: "umurku 47",
+# "semester 5", "anak ke 3", "udah 6 taun" (bug 230). Only under MIN_UNITLESS_RUPIAH, so
+# "bayar semester 5000000" stays an entry.
+STAGE_LABEL_WORDS: Final = frozenset("umur umurku usia usiaku semester kelas".split())
+STAGE_LABEL_PHRASES: Final = ("anak ke",)
+STAGE_MEASURE_WORDS: Final = frozenset("taun thn bln semester".split())
 # A number right before one of these counts something else: "5 kg", "2 orang", "6 months"
 # (a span, never an amount: bug 211).
 MEASURE_WORDS: Final = frozenset(
@@ -84,6 +90,10 @@ FOREIGN_CURRENCY_PATTERN: Final = (
 PER_ITEM_PATTERN: Final = (
     r"@|(?<![a-z])[0-9]+ ?[x\u00d7](?![a-z])|(?<![a-z0-9])[x\u00d7] ?[0-9]"
     r"|\b(?:per|tiap|setiap|masing|each)\b|(?:rb|ribu|k|jt|juta|[0-9])/[a-z]"
+)
+# How often, after a times sign: "2x seminggu" is twice a week, no price per item (bug 227).
+HOW_OFTEN_WORDS: Final = frozenset(
+    "sehari seminggu sepekan sebulan setahun daily weekly monthly yearly".split()
 )
 # Money that hasn't moved, isn't the person's, or is being denied: "gak dapat 25rb".
 NOT_A_TRANSACTION_PATTERN: Final = (

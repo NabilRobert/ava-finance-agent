@@ -1,0 +1,7 @@
+# Words that may mean self-harm, once not_harm.txt is taken out (bug 225).
+die
+dying
+died
+kill
+killing
+end it

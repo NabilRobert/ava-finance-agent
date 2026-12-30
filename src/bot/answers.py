@@ -22,6 +22,7 @@ from aiogram.types import (
 )
 from aiogram.utils.formatting import Text
 
+from ava.ask.kind_line import kind_line_for, kind_line_text
 from ava.ask.quick_questions import QUICK_QUESTIONS
 from ava_client import AvaClient
 from bot import replies
@@ -132,6 +133,8 @@ async def stream_answer(
     streamed = _Streamed(placeholder)
     final = Text(lines.answer_failed)
     buttons: InlineKeyboardMarkup | None = None
+    # The kind line: plain lines, never boxed, with no thumbs or quick questions (D156).
+    is_kind_line = kind_line_for(question) is not None
     async for event in client.ask(user_id, question, channel=CHANNEL):
         if event.get("type") == "text":
             streamed.pieces.append(str(event["text"]))
@@ -139,9 +142,11 @@ async def stream_answer(
             await streamed.show(partial)
             continue
         final = _final_text(streamed, event, lines, language_of(who))
-        if event.get("type") == "done" and event.get("request_id"):
+        if event.get("type") == "done" and event.get("request_id") and not is_kind_line:
             request_id = uuid.UUID(str(event["request_id"]))
             buttons = answer_buttons(request_id, language_of(who))
+    if is_kind_line and streamed.pieces:
+        final = Text("".join(streamed.pieces))
     await streamed.finish(final, buttons)
 
 
@@ -175,3 +180,11 @@ async def on_quick(
     await callback.answer()
     question = QUICK_QUESTIONS[callback_data.kind][language_of(callback.from_user)].question
     await stream_answer(tapped.shown, context.client, tapped.user_id, question, callback.from_user)
+
+
+async def send_kind_line(message: Message, text: str) -> None:
+    """The kind line above an entry's draft, when its words call for one (D156): a message
+    that is an entry never reaches Ask, and nothing is recorded of it."""
+    line = kind_line_text(text, language_of(message.from_user))
+    if line is not None:
+        await message.answer(line)

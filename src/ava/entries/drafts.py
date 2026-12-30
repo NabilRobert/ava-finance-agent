@@ -25,6 +25,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.ask.kind_line import kind_line_for
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
@@ -37,10 +38,11 @@ from ava.entries.draft_changes import (
     StoredChanges,
     draft_as_shown,
 )
+from ava.entries.instead_of_entry import asks_instead_of_entry
 from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting, wait_changes
 from ava.entries.question_check import is_plain_question
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
-from ava.parsing.amount import AmbiguityReason, Currency
+from ava.parsing.amount import AmbiguityReason, Currency, names_an_amount
 from ava.parsing.home_currency import apply_home_currency
 from ava.parsing.message import (
     AmbiguousEntry,
@@ -181,13 +183,14 @@ async def _entry_unless_question(
     connection: AsyncConnection, request: DraftRequest, home: Currency
 ) -> tuple[ParsedEntry | AmbiguousEntry | None, bool]:
     """The parser's reading, and True with no reading when the number it found sits in a
-    plain question ("3 pengeluaran terbesar bulan ini", bug hunt 158) or a plan question
-    ("extend my plan 3 months", D147): that is asked. A plan question holds no price, so
-    this is never an entry, with plans on or off."""
+    plain question ("3 pengeluaran terbesar bulan ini", bug hunt 158), a plan question
+    ("extend my plan 3 months", D147), or a money choice, a task or the tips (D156, fix 6:
+    "punya 20jt enaknya diapain"): that is asked. A plan question holds no price, so this
+    is never an entry, with plans on or off."""
     parsed = _read_for_owner(request.admission, request.text, home)
     if parsed is None:
         return None, False
-    if read_plan_question(request.text) is not None:
+    if read_plan_question(request.text) is not None or asks_instead_of_entry(request.text):
         return None, True
     if await is_plain_question(connection, request.admission, request.text):
         return None, True
@@ -214,9 +217,9 @@ async def _read_message(
         return replied
     if parsed is None:
         return {"status": "not_an_entry"}
-    nothing_to_offer = _nothing_to_offer(parsed)
-    if nothing_to_offer is not None:
-        return nothing_to_offer
+    note = _note_instead(request.text, parsed)
+    if note is not None:
+        return note
     await _count_entry(request.admission, categorising)
     now = await owner_now(connection, request.admission.user_id)
     if isinstance(parsed, ParsedEntry) and not parsed.description:
@@ -232,6 +235,16 @@ async def _read_message(
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
+
+
+def _note_instead(text: str, parsed: ParsedEntry | AmbiguousEntry) -> DraftNote | None:
+    """What is said instead of a draft; None when there is one to offer. The kind line's
+    message with no real amount ("utang di 5 tempat, aku stres") goes on to Ask, which gives
+    the line, never "Rp5 or Rp5.000?" or "write it again with the amount" (D156)."""
+    nothing_to_offer = _nothing_to_offer(parsed)
+    if kind_line_for(text) and (nothing_to_offer or not names_an_amount(text)):
+        return {"status": "not_an_entry"}
+    return nothing_to_offer
 
 
 def _nothing_to_offer(parsed: ParsedEntry | AmbiguousEntry) -> DraftNote | None:

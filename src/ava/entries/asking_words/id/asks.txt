@@ -1,0 +1,9 @@
+# Kata tanya yang tidak menanyakan jumlah (bug 228): "siapa juara piala dunia 2014".
+siapa
+kapan
+di mana
+dimana
+gimana
+bagaimana
+gmn
+apa itu

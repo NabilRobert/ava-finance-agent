@@ -1,11 +1,12 @@
 """What Ask does with a question the router took (D64): a fixed line, or the holdings rows.
 
-`answer_by_code` gives the answers code writes whole, in order: once plans apply, a plan
-question's line pointing to Paket (D147, plan_answer.py), read ahead of the route so
-Yosan's own account number is no secret; a fixed route's line; then a plain money answer
-for the agent's route (D125, plain_answer.py), then one by recipe while AVA_QUESTION_RECIPES_ON
-is set (D155, recipes/answer.py); then a holdings answer for the agent's or a holdings route
-(D155, holdings_answer.py).
+`answer_by_code` gives the answers code writes whole, in order: the kind line (D156) and,
+once plans apply, a plan question's line pointing to Paket (D147, plan_answer.py), read
+ahead of the route so Yosan's own account number is no secret; a fixed route's line, the
+refusals among them; the saving tips where the route says so; then, for the agent's route,
+where the money went (where_went.py, bug 216), a plain money answer (D125, plain_answer.py)
+and one by recipe while AVA_QUESTION_RECIPES_ON is set (D155, recipes/answer.py); then a
+holdings answer for the agent's or a holdings route (D155, holdings_answer.py).
 
 The router (ask/router.py) reads the question; this module answers it. A fixed route gets
 its line in the question's language, from where the lines already live: the no-advice
@@ -29,6 +30,7 @@ from ava.ask.help_answers import AskContext, help_answer
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
 from ava.ask.holdings_answer import answer_holdings
 from ava.ask.holdings_reader import held_lines
+from ava.ask.kind_line import kind_text
 from ava.ask.plain_answer import answer_plainly
 from ava.ask.plan_answer import plan_answer
 from ava.ask.prompts import (
@@ -40,6 +42,7 @@ from ava.ask.prompts import (
 )
 from ava.ask.recipes.answer import answer_by_recipe, answer_where_went
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
+from ava.ask.saving_tips import answer_saving_tips
 from ava.ask.tools import AskDeps, look_up_holdings
 from ava.metadata.vocabulary import ChatChannel
 from ava.request.channel import current_channel
@@ -61,7 +64,10 @@ FIXED_LINES: dict[Route, dict[str, str]] = {
 def fixed_line(
     routed: Routed, language: str, context: AskContext, channel: ChatChannel | None
 ) -> str | None:
-    """The route's fixed line in the question's language; None for any other route."""
+    """The route's fixed line in the question's language; None for any other route. The kind
+    line, under OFF_TOPIC, is its own (D156)."""
+    if routed.kind_line is not None:
+        return kind_text(routed.kind_line, language)
     lines = FIXED_LINES.get(routed.route)
     if lines is not None:
         return lines[language]
@@ -78,13 +84,15 @@ async def answer_by_code(
     """Code's own answer, if it has one, and the route it took; None for the model's."""
     is_follow_up = bool(earlier)
     channel = current_channel()
-    if plans_apply:
+    fixed = fixed_line(routed, deps.language, deps.context, channel)
+    if plans_apply and routed.kind_line is None:  # the kind line comes first (D156)
         line = plan_answer(asked, deps.language, channel)
         if line is not None:
             return line, Routed(Route.PLAN_QUESTION)
-    fixed = fixed_line(routed, deps.language, deps.context, channel)
     if fixed is not None:
         return fixed, routed
+    if routed.route == Route.SAVING_TIPS and deps.today is not None:  # today: set by the gates
+        return await answer_saving_tips(deps, earlier, deps.today), routed
     if routed.route == Route.AGENT:
         by_code = await _entries_by_code(deps, asked, earlier)
         if by_code is not None:
