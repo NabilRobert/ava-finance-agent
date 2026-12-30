@@ -26,7 +26,7 @@ from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
 from ava.languages import detected_language
 from ava.offered_languages import is_offered
-from ava.parsing.amount import clean_text, find_amounts
+from ava.parsing.amount import names_an_amount
 
 type KindRole = Literal["harm", "despair", "hounded", "debt", "money_asks"]
 # Which kind line a message gets: the plain one, or the one ending with OJK's number.
@@ -84,14 +84,6 @@ def kind_line_for(text: str) -> KindLine | None:
     if "harm" not in roles and not is_in_despair:
         return None
     return "about_debt" if roles & {"debt", "hounded"} else "plain"
-
-
-def names_an_amount(text: str) -> bool:
-    """Whether `text` holds an amount: one with a unit or a mark ("20rb", "Rp50.000"), or
-    digits too big to be a count ("50000"). A count or a day is none: "utang di 5 tempat",
-    "tgl 25" and "3 bulan" leave stress its line (fix 3)."""
-    found = find_amounts(clean_text(text))
-    return any(not amount.is_bare or isinstance(amount.value, int) for amount in found)
 
 
 def kind_line_text(text: str, own_language: str) -> str | None:

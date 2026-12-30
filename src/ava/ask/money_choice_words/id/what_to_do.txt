@@ -1,0 +1,14 @@
+# Asks what to do with money (fix 6): beside an advising or choosing word and money or an
+# amount, a choice even with a number ("punya 20jt enaknya diapain").
+diapain
+diapakan
+diapain ya
+buat apa
+buat apa ya
+dipake apa
+dipakai apa
+dipake buat apa
+dipakai buat apa
+dipake untuk apa
+dipakai untuk apa
+untuk apa

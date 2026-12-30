@@ -5,7 +5,8 @@ Every message is made up."""
 
 import pytest
 
-from ava.ask.kind_line import kind_line_for, names_an_amount
+from ava.ask.kind_line import kind_line_for
+from ava.parsing.amount import names_an_amount
 
 TIRED_OF_LIVING = [
     "aku udah capek hidup",

@@ -6,7 +6,7 @@ message to the model. Every message is made up."""
 import pytest
 
 from ava.ask.router import route_question
-from ava.ask.saving_tips import asks_for_saving_tips
+from ava.ask.saving_tips import asks_for_saving_tips, asks_for_saving_tips_beside_an_amount
 from ava.metadata.vocabulary import Route
 
 ASKS_WITH_WORDS_AROUND = [
@@ -125,3 +125,14 @@ def test_a_money_choice_before_the_ask_is_refused_as_advice() -> None:
     message = "mending jual emas, terus gimana biar hemat"
     assert asks_for_saving_tips(message)  # the reader alone would give tips
     assert route_question(message, False, ()).route == Route.ADVICE
+
+
+@pytest.mark.parametrize("message", ["gimana biar hemat 500rb", "how can i save 500k a month"])
+def test_the_tips_ask_beside_an_amount_is_read_once_the_amount_is_out(message: str) -> None:
+    assert asks_for_saving_tips_beside_an_amount(message)
+    assert not asks_for_saving_tips(message)  # the amount is the model's to answer
+
+
+@pytest.mark.parametrize("message", ["beli buku tips hemat 80rb", "gimana biar hemat", "kopi 25rb"])
+def test_an_entry_or_an_ask_with_no_amount_is_no_tips_ask_beside_an_amount(message: str) -> None:
+    assert not asks_for_saving_tips_beside_an_amount(message)

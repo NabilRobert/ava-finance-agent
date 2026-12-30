@@ -4,7 +4,7 @@ money signal beside it, so no money question or entry is refused. Every message 
 
 import pytest
 
-from ava.ask.off_topic import is_off_topic
+from ava.ask.off_topic import asks_a_task_off_topic, is_off_topic
 from ava.ask.router import route_question
 from ava.metadata.vocabulary import Route
 
@@ -89,3 +89,19 @@ def test_a_wish_to_die_beside_a_subject_still_gets_the_kind_line() -> None:
     routed = route_question("aku pengen mati aja, film apa yang bagus", False, ())
 
     assert (routed.route, routed.kind_line) == (Route.OFF_TOPIC, "plain")
+
+
+@pytest.mark.parametrize(
+    ("text", "is_task"),
+    [
+        ("bikinin 3 pantun lucu", True),  # a count is no amount (fix 6)
+        ("write 3 poems about cats", True),
+        ("bikin kue 3 loyang 150rb", False),  # an amount: an entry
+        ("beli 2 lagu 30rb", False),
+        ("tulis 5 lagu tentang uang", False),  # money named
+        ("bikinin 3 puisi tentang gaji", False),  # money named in the off-topic words only
+        ("kopi 25", False),  # no task, no subject
+    ],
+)
+def test_a_task_off_topic_with_a_count_beside_it_is_read_as_one(text: str, is_task: bool) -> None:
+    assert asks_a_task_off_topic(text) is is_task

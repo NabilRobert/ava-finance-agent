@@ -91,3 +91,5 @@ laptop
 caption
 surat lamaran
 cv
+cerita lucu
+dongeng

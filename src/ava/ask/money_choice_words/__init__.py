@@ -20,6 +20,9 @@ chat (slang and typos too); a line starting with "#" is a note. The roles:
   only beside an act, investing or a place too;
 - facts: asks what was or is ("berapa", "terakhir", "punya", "udah"). Any digit counts as
   one too. A fact beside an asking word leaves the question to the model;
+- what_to_do: asks what to do with money ("diapain", "buat apa"); beside an advising or
+  choosing word and money or an amount it asks a choice, a number or a fact beside it too
+  ("punya 20jt enaknya diapain");
 - changes: a change in what is held ("naik", "rugi", "went down"): a fact too, except beside
   an advising word, which asks what to do about it ("kenapa sahamku turun, jual aja?").
 

@@ -32,8 +32,10 @@ entry. A number in a plain question ("**3** pengeluaran terbesar bulan ini",
 Rp3.000, or drafted Rp2.025 (bug 158). Now `ava/entries/drafts.py: _entry_unless_question`
 asks `ava/entries/question_check.py: is_plain_question` whenever the parser found a
 number. If `read_plain` (below) reads the message, with the person's own categories, it
-is no entry and goes on to Ask. A waiting bare amount still waits: the question doesn't
-name it (`name_wait.py: NextMessage.is_question`).
+is no entry and goes on to Ask. So does a money choice, a task about something other than
+money, or the saving tips with a number in them ("punya 20jt enaknya diapain", "bikinin 3
+pantun lucu"; `ava/entries/instead_of_entry.py`, D156). A waiting bare amount still waits:
+the question doesn't name it (`name_wait.py: NextMessage.is_question`).
 
 One shape stays an entry: a category with only a bare year after it ("parkir 2000",
 "makan 2025"). Ask reads that as the category in that year, but Rp2.000 is an everyday

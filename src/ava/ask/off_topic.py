@@ -32,6 +32,7 @@ from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles, spaced
 from ava.content.tables import ledger_entries
 from ava.entries.search import owned_by
 from ava.metadata.records import Owner
+from ava.parsing.amount import names_an_amount
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 
 type OffTopicRole = Literal["subjects", "asks", "tasks", "feelings", "gambling", "money"]
@@ -72,6 +73,17 @@ def is_off_topic(text: str, own_names: Iterable[str] = ()) -> bool:
     if roles & REFUSED_ALONE:
         return True
     return "subjects" in roles and bool(roles & ASKED)
+
+
+def asks_a_task_off_topic(text: str) -> bool:
+    """A task about something other than money with a count beside it, "bikinin 3 pantun
+    lucu" (fix 6): is_off_topic takes any digit as money, but a count is no amount. Asked
+    only of a message the parser found a number in; an amount beside it ("bikin kue 3
+    loyang 150rb") keeps it an entry."""
+    if names_an_amount(text) or roles_in(text) & MONEY_CHOICE_ROLES:
+        return False
+    roles, _rest = read_roles(normalized(text), PHRASES)
+    return bool(roles & ASKED) and "subjects" in roles and "money" not in roles
 
 
 def _has_money_signal(text: str, own_names: Iterable[str]) -> bool:

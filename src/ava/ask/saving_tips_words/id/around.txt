@@ -113,3 +113,11 @@ duh
 langsung
 kira kira
 kira-kira
+sehari
+sebulan
+per hari
+per bulan
+setiap hari
+tiap hari
+seminggu
+per minggu

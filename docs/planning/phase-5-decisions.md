@@ -6299,6 +6299,21 @@ wordings. Now the message is read by clause (`saving_tips.py: asks_for_saving_ti
   (`tests/ava/ask/test_saving_tips_wordings.py`); 34 of 40 wordings written afterwards, which
   the lists were not tuned on, got them too. The tip texts are unchanged.
 
+**Decided, fix 6: a number no longer turns a question into an entry.** "punya 20jt enaknya
+diapain" and "bikinin 3 pantun lucu" were drafted. Before drafting, the draft route now asks
+`entries/instead_of_entry.py: asks_instead_of_entry`, and a yes goes on to Ask:
+- **A money choice by my rules** (`money_choice.py`), with two readings an amount no longer
+  hides: what to do with money ("punya 20jt enaknya diapain", the `what_to_do` words beside
+  an advising word and money), and weighing two ("mending beli emas 10jt atau saham"). The
+  router's older advice phrases are not asked: they take "mending makan di rumah, beli sayur
+  40rb".
+- **A task about something other than money with only a count** ("bikinin 3 pantun lucu",
+  `off_topic.py: asks_a_task_off_topic`); an amount keeps it an entry.
+- **The tips ask once its amount is out** ("gimana biar hemat 500rb"); the model answers it.
+- Every ordinary entry stays one: "beli saham ANTM 20jt" names a thing and an amount but
+  asks nothing. 203 entries of my own (`tests/ava/entries/test_instead_of_entry.py`) and the
+  507 rows of the parsing corpora lose none.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

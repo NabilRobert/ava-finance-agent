@@ -40,3 +40,9 @@ run out of money
 trying to
 trying
 be
+a day
+a month
+a week
+per day
+per month
+per week

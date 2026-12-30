@@ -179,6 +179,14 @@ def test_a_category_of_ones_own_is_a_name_not_a_thing_to_invest_in() -> None:
         ("beli saham apa ya?", True),  # a "?" changes nothing
         ("aman ga invest di p2p", True),  # the 2 in p2p is no amount
         ("emas aku aman ga di yosan", False),  # safe, but nothing done: asks about Yosan
+        ("punya 20jt enaknya diapain", True),  # what to do with money, an amount beside it
+        ("bonus 3jt mending buat apa", True),
+        ("uang aku enaknya diapain", True),  # money named, no amount
+        ("hp rusak enaknya diapain", False),  # what to do, but with no money
+        ("tabungan buat apa", False),  # what savings are for: no advising or choosing word
+        ("mending beli emas 10jt atau saham", True),  # weighing two, an amount beside it
+        ("uang 5jt mending ditabung atau diinvestasikan", True),
+        ("beli emas atau perak 1jt", False),  # two things, but no advising word: an entry
     ],
 )
 def test_money_choice_reads_its_rule(text: str, is_choice: bool) -> None:

@@ -4,3 +4,5 @@ make me
 translate
 do my
 solve
+write
+give me

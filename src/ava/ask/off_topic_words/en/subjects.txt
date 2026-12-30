@@ -47,3 +47,9 @@ phone
 laptop
 resume
 cover letter
+poems
+songs
+joke
+jokes
+story
+stories

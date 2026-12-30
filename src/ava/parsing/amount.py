@@ -327,6 +327,15 @@ def find_amounts(cleaned: str, caps: AmountCaps = ENTRY_CAPS) -> list[FoundAmoun
     return amounts
 
 
+def names_an_amount(text: str) -> bool:
+    """Whether `text` holds an amount: one with a unit or a mark ("20rb", "Rp50.000"), or
+    digits too big to be a count ("50000"). A count or a day is none ("5 tempat", "tgl 25",
+    "3 pantun"): the kind line and the readers of questions with a number tell them apart
+    by it (D156)."""
+    found = find_amounts(clean_text(text))
+    return any(not amount.is_bare or isinstance(amount.value, int) for amount in found)
+
+
 def read_one_amount(text: str) -> FoundAmount | Ambiguous | None:
     """The one amount a text is, with its marks: Ambiguous for foreign digits, and None
     if the text is not exactly one amount ("makan 25rb" is a sentence, not an amount)."""

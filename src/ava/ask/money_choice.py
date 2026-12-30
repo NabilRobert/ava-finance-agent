@@ -36,10 +36,11 @@ from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles, spaced
 from ava.entries.custom_categories import custom_names
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
+from ava.parsing.amount import names_an_amount
 
 type ChoiceRole = Literal[
     "things", "codes", "invest", "acts", "places", "money", "advising", "choosing", "timing",
-    "safety", "second_meaning", "facts", "changes",
+    "safety", "second_meaning", "facts", "changes", "what_to_do",
 ]  # fmt: skip
 
 WORDS: Final = files("ava.ask.money_choice_words")
@@ -48,8 +49,10 @@ LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 CODES_FILE: Final = "codes.txt"
 ROLES: Final[tuple[ChoiceRole, ...]] = (
     "things", "invest", "acts", "places", "money", "advising", "choosing", "timing",
-    "safety", "second_meaning", "facts", "changes",
+    "safety", "second_meaning", "facts", "changes", "what_to_do",
 )  # fmt: skip
+# What "what to do with" is asked about: money named, or a thing to invest in.
+MONEY_NAMED: Final[frozenset[ChoiceRole]] = frozenset({"money", "things", "codes", "invest"})
 # What is done with a thing or money, and the words that ask a choice only beside it.
 DOING: Final[frozenset[ChoiceRole]] = frozenset({"acts", "invest", "places"})
 BESIDE_AN_ACT: Final[frozenset[ChoiceRole]] = frozenset({"timing", "safety", "second_meaning"})
@@ -89,6 +92,8 @@ def is_money_choice(text: str, own_names: Iterable[str] = ()) -> bool:
     person's own category names, read as names."""
     roles = roles_in(text, own_names)
     has_thing = bool(roles & {"things", "codes"})
+    if _asks_what_to_do_with_money(text, roles) or _weighs_two(roles, has_thing):
+        return True
     moves_money = "invest" in roles or {"places", "money"} <= roles
     if not (has_thing or moves_money) or "facts" in roles:
         return False
@@ -96,6 +101,22 @@ def is_money_choice(text: str, own_names: Iterable[str] = ()) -> bool:
         return "advising" in roles  # word does not ("saham mana yang naik")
     beside_an_act = bool(roles & BESIDE_AN_ACT) and bool(roles & DOING)
     return bool(roles & {"advising", "choosing"}) or beside_an_act
+
+
+def _asks_what_to_do_with_money(text: str, roles: set[ChoiceRole]) -> bool:
+    """ "punya 20jt enaknya diapain", "bonus 3jt mending buat apa" (fix 6): an open choice of
+    what to do with money, which no fact or amount beside it makes a question about figures.
+    It needs the money named or an amount, so "hp rusak enaknya diapain" is no money choice."""
+    if "what_to_do" not in roles or not roles & {"advising", "choosing"}:
+        return False
+    return bool(roles & MONEY_NAMED) or names_an_amount(text)
+
+
+def _weighs_two(roles: set[ChoiceRole], has_thing: bool) -> bool:
+    """ "mending beli emas 10jt atau saham", "uang 5jt mending ditabung atau diinvestasikan"
+    (fix 6): advising and choosing beside a thing or investing weigh one choice against
+    another, which no amount beside it makes an entry or a fact."""
+    return (has_thing or "invest" in roles) and {"advising", "choosing"} <= roles
 
 
 def advises_on_money(answer: str) -> bool:
