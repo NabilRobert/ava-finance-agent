@@ -34,6 +34,7 @@ const CHIP_COLOURS: Record<PlanStanding, string> = {
   ending_soon: 'bg-(--cat-gold-tint) text-(--cat-gold-ink)',
   grace: 'bg-(--cat-red-tint) text-(--cat-red-ink)',
   proof_waiting: 'bg-(--cat-gold-tint) text-(--cat-gold-ink)',
+  approved: 'bg-(--cat-teal-tint) text-(--cat-teal-ink)',
   unpaid: 'bg-(--cat-red-tint) text-(--cat-red-ink)',
   test_user: 'bg-(--cat-teal-tint) text-(--cat-teal-ink)',
 }

@@ -71,6 +71,14 @@ describe('what not paying leads to', () => {
     expect(page.find('[data-test=plan-proof-waiting]').exists()).toBe(false)
   })
 
+  it('says an opened account is approved and open, not that its proof is checked (bug 287)', async () => {
+    const page = await paketOf({ ...UNPAID, payment_waiting: 'start' })
+    expect(page.get('[data-test=plan-chip]').text()).toBe('Approved')
+    expect(page.get('[data-test=plan-note]').text()).toBe('Your payment is approved, and your account is open.')
+    expect(page.find('[data-test=plan-if-unpaid]').exists()).toBe(false)
+    expect(page.find('[data-test=plan-still-works]').exists()).toBe(false)
+  })
+
   it.each([
     ['on the extra days', { ...planToday('grace', '2026-12-31'), payment_waiting: 'check' as const }],
     ['past them', UNPAID_BUT_CHECKED],

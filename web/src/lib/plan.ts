@@ -217,7 +217,8 @@ function daysBetween(fromDay: string, toDay: string): number {
 // How the plan stands today, for the card at the top: paid and ending within the week reads
 // as "ending soon", so the person can sign up again before it lapses. Past the end, a proof
 // being checked comes before the reason, as it keeps the account open.
-export type PlanStanding = 'free_month' | 'active' | 'ending_soon' | 'grace' | 'proof_waiting' | 'unpaid' | 'test_user'
+export type PlanStanding =
+  'free_month' | 'active' | 'ending_soon' | 'grace' | 'proof_waiting' | 'approved' | 'unpaid' | 'test_user'
 
 // Still in the free month, with days already paid for after it: `ends_on` is their last day,
 // so every text about it is the paid plan's. Calling it the free month's would be wrong.
@@ -231,7 +232,10 @@ export const isOnlyFreeMonth = (plan: PlanToday): boolean => plan.reason === 'fr
 
 export function planStanding(plan: PlanToday): PlanStanding {
   const isPastTheEnd = plan.reason === 'grace' || plan.reason === 'unpaid'
-  if (isPastTheEnd && plan.payment_waiting !== null) return 'proof_waiting'
+  // Past the end a payment that waits holds the account: a proof still checked, or one approved
+  // whose days are to come, which opened it (bug 287). Neither is frozen, nor warned of it.
+  if (isPastTheEnd && plan.payment_waiting === 'check') return 'proof_waiting'
+  if (isPastTheEnd && plan.payment_waiting === 'start') return 'approved'
   if (plan.reason !== 'paid' && !doPaidDaysFollow(plan)) return plan.reason
   const isEndingSoon = plan.ends_on !== null && daysBetween(plan.today, plan.ends_on) < ENDING_SOON_DAYS
   return isEndingSoon ? 'ending_soon' : 'active'

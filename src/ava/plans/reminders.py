@@ -165,7 +165,9 @@ async def _people_near_an_end(
 ) -> list[uuid.UUID]:
     """Everyone a plan's end may bring a reminder today: a paid period ending near today, or
     a free month that may: they joined lately, or before the start, whose free month ends
-    near today. More than that is fine: plan_on decides."""
+    near today, or one cut short that ends near today however long ago they joined (bug 279;
+    never before the day before plans started, as plan_on: _free_month_end). More than that
+    is fine: plan_on decides."""
     today = now.date()
     near = (today - _NEAR_BEFORE, today + _NEAR_AFTER)
     ending_near = exists().where(
@@ -177,7 +179,14 @@ async def _people_near_an_end(
     # Joined before the start in some zone: a day's margin past WIB's midnight.
     joined_early = users.c.created_at < made_since(starts_on) + timedelta(days=1)
     joined_lately = users.c.created_at >= datetime.combine(today - _FREE_MONTH_REACH, time(0), UTC)
-    near_ends = [ending_near, joined_lately, *([joined_early] if is_free_month_near else [])]
+    cut_end = func.greatest(users.c.free_month_ends_on, starts_on - timedelta(days=1))
+    is_cut_near = users.c.free_month_ends_on.is_not(None) & cut_end.between(*near)
+    near_ends = [
+        ending_near,
+        joined_lately,
+        is_cut_near,
+        *([joined_early] if is_free_month_near else []),
+    ]
     whose = or_(*near_ends)
     rows = await connection.scalars(
         select(users.c.user_id).where(

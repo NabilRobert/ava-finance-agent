@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from typing import Final, Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, Exists, exists, or_, select
+from sqlalchemy import ColumnElement, Exists, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
@@ -36,8 +36,6 @@ GRACE: Final = timedelta(days=GRACE_DAYS)  # after a paid period or the free mon
 # part, so no freeze or deletion for not paying comes while one is open (D160).
 PaymentWaiting = Literal["check", "start"]
 PROOF_WAITING_STATES: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
-# The admin said no to these: the deletion waits a week after (plans/unpaid.py: deletion_day).
-TURNED_DOWN_STATES: Final = (RequestState.REJECTED, RequestState.UNDONE)
 
 # Why the person is on their plan: a paid period, the free month, the 3 extra days after
 # either, unpaid (frozen for not paying unless a proof waits, D160), or a test user (D160).
@@ -133,9 +131,13 @@ async def plan_on(
 
 def _free_month_end(first_day: date, used_on: date | None) -> date:
     """A month from the first day, or less for someone whose free month was used before
-    (plans/free_month_list.py): it ended the day before the match, maybe before it began."""
+    (plans/free_month_list.py): it ended the day before the match. Never before the day
+    before its first day, so a match stored while plans were off still leaves everyone the
+    extra days, not a freeze on the first day of plans."""
     full = last_day_of_month_from(first_day)
-    return full if used_on is None else min(full, used_on)
+    if used_on is None:
+        return full
+    return max(min(full, used_on), first_day - timedelta(days=1))
 
 
 def _is_cut(first_day: date, used_on: date | None) -> bool:
@@ -185,24 +187,37 @@ async def _with_decisions(
     """What the person's requests change: a proof waiting stops the freeze, and the last one
     turned down moves the deletion day (D160)."""
     rows = await connection.execute(
-        select(
-            payment_requests.c.state, payment_requests.c.decided_at, payment_requests.c.starts_by
-        ).where(
+        select(payment_requests.c.state, payment_requests.c.starts_by).where(
             payment_requests.c.user_id == user_id,
-            payment_requests.c.state.in_((*PROOF_WAITING_STATES, *TURNED_DOWN_STATES)),
+            payment_requests.c.state.in_(PROOF_WAITING_STATES),
         )
     )
-    waiting: set[RequestState] = set()
-    turned_down: list[date] = []
-    for row in rows:
-        if row.state in PROOF_WAITING_STATES:
-            if _is_still_waiting(row.state, row.starts_by, today):
-                waiting.add(row.state)
-        elif row.decided_at is not None:
-            turned_down.append(row.decided_at.astimezone(zone).date())
-    deleted_on = deletion_day(found.unpaid, max(turned_down, default=None))
+    waiting = {row.state for row in rows if _is_still_waiting(row.state, row.starts_by, today)}
+    turned_down = await turned_down_at(connection, user_id)
+    turned_down_on = None if turned_down is None else turned_down.astimezone(zone).date()
+    deleted_on = deletion_day(found.unpaid, turned_down_on)
     unpaid = replace(found.unpaid, deleted_on=deleted_on)
     return replace(found, unpaid=unpaid, payment_waiting=_waiting_for(waiting))
+
+
+async def turned_down_at(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
+    """The newest proof turned down or approval undone; None: there was none. The deletion
+    waits a week after it (plans/unpaid.py: deletion_day).
+
+    A request cancelled after its proof was sent counts too (bug 278): cancelling writes over
+    the time it was turned down, and must not bring the deletion forward, even into the past.
+    The one rule for plan_on and the deletion job (plans/unpaid_facts.py)."""
+    was_cancelled_after_a_proof = and_(
+        payment_requests.c.state == RequestState.CANCELLED,
+        payment_requests.c.proof_sent_at.is_not(None),
+    )
+    was_turned_down = payment_requests.c.state.in_((RequestState.REJECTED, RequestState.UNDONE))
+    return await connection.scalar(
+        select(func.max(payment_requests.c.decided_at)).where(
+            payment_requests.c.user_id == user_id,
+            or_(was_turned_down, was_cancelled_after_a_proof),
+        )
+    )
 
 
 def _is_still_waiting(state: RequestState, starts_by: date | None, today: date) -> bool:
