@@ -177,9 +177,7 @@ async def test_an_approval_that_opened_the_account_leaves_nothing_to_press(
 ) -> None:
     await _is_past_the_extra_days(talk)
     await person.is_approved()
-    last_day = (await person.newest()).last_day
-    assert last_day is not None
-    active_again = opened_text("en", last_day.isoformat())
+    active_again = opened_text("en", *await person.paid_days())
     assert await _asks(talk) == f"{active_again}\n" + "\n".join(
         [EN.left_today.format(questions=30), EN.left_month.format(questions=300, receipts=100)]
     )

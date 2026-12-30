@@ -47,5 +47,6 @@ async def where_the_payment_stands(chat: PlanChat, rules: AnswerRules) -> list[s
         return [chat.lines.send_photo]
     is_approved = request["state"] == "approved"
     if is_approved and await is_opened(chat.payments, chat.user_id):  # no code to ask for
-        return [plan_chat.opened_text(chat.language, request["active_until"])]
+        days = request["first_day"], request["active_until"]
+        return [plan_chat.opened_text(chat.language, *days)]
     return rules.step(chat, request)

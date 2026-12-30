@@ -187,8 +187,8 @@ async def _answer_payment(message: Message, context: BotContext, chat: PlanChat)
         return False
     if request["state"] == "approved" and await is_opened(chat.payments, chat.user_id):
         # Paid, and the account is open: nothing is left to do on the web (D160).
-        opened = plan_chat.opened_text(chat.language, request["active_until"])
-        await message.answer(opened, parse_mode=None)
+        days = request["first_day"], request["active_until"]
+        await message.answer(plan_chat.opened_text(chat.language, *days), parse_mode=None)
         return True
     await message.answer(await _pay_elsewhere(context, chat), parse_mode=None)
     return True

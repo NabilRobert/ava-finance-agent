@@ -278,7 +278,12 @@ def test_dikembalikan_is_told_with_the_day_in_jakarta_and_never_without_one() ->
         "returned_at": None,
         "proofs_left": 3,
     }
-    decided: DecisionJson = {"request": request, "telegram_user_id": TELEGRAM_ID, "language": "id"}
+    decided: DecisionJson = {
+        "request": request,
+        "telegram_user_id": TELEGRAM_ID,
+        "language": "id",
+        "is_opened": False,
+    }
     assert told_text("returned", decided) is None
     request["returned_at"] = "2027-02-01T18:00:00Z"
     assert told_text("returned", decided) == returned_text("id", 1, "2027-02-02")

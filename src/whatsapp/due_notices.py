@@ -121,7 +121,7 @@ async def _decision(
     if decision is None:
         return []
     if decision["state"] == "approved" and await is_opened(PlanPayments(context.client), user_id):
-        return [opened_text(voice.language, decision["active_until"])]
+        return [opened_text(voice.language, decision["starts_by"], decision["active_until"])]
     return plan_notice(decision, voice.language, context.support_email)
 
 

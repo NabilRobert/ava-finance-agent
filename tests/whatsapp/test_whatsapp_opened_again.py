@@ -1,5 +1,6 @@
-"""An approval opens an account frozen for not paying at once (D160): WhatsApp says until
-which day, once, and asks for no code; someone who asks for the code still gets it."""
+"""An approval opens an account frozen for not paying at once (D160): WhatsApp says it is
+open now and which days the plan runs, once, and asks for no code; someone who asks for the
+code still gets it."""
 
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
@@ -39,9 +40,7 @@ async def opened(
 
 
 async def _active_again(plan: PlanTalk) -> str:
-    last_day = (await plan.person.newest()).last_day
-    assert last_day is not None
-    return opened_text("id", last_day.isoformat())
+    return opened_text("id", *await plan.person.paid_days())
 
 
 @pytest.mark.parametrize(
