@@ -361,6 +361,26 @@ async def test_a_payment_approved_while_the_job_runs_wins(databases: Databases, 
     assert run.deleted == 0 and await runs.has(user_id) and runs.heard == []
 
 
+async def test_someone_who_pays_while_the_job_runs_uses_none_of_the_cap(
+    databases: Databases, runs: Runs
+) -> None:
+    # Theirs is the oldest day, so the job comes to them first.
+    paying = await unpaid_person(databases)
+    long_ago = DELETED_ON - 20 * A_DAY
+    request_id = await add_request(databases, paying, RequestState.REJECTED, long_ago)
+    next_day = DELETED_ON + A_DAY
+    for _ in range(MAX_UNPAID_DELETIONS_PER_DAY):
+        other = await unpaid_person(databases, is_warned=False)
+        await tell_day(databases, other, WARNED_ON, next_day)
+    async with databases.app.begin() as approving:
+        await _approve(approving, request_id, noon(next_day))
+        job = asyncio.create_task(runs.on(next_day))
+        await _wait_until_the_job_waits_for_a_lock(databases)
+    run = await job
+    assert (run.deleted, run.waiting) == (MAX_UNPAID_DELETIONS_PER_DAY, 0)
+    assert await runs.has(paying)
+
+
 async def test_a_deletion_takes_the_persons_payments_with_it(
     databases: Databases, runs: Runs
 ) -> None:
