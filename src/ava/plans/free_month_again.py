@@ -4,11 +4,12 @@ The admin types one identifier, read as the blocked list reads it
 (deletion/blocked_list.py: candidates). Its fingerprint goes, which helps the next sign-up.
 Someone who already has an account had their month cut when they signed up
 (plans/free_month_list.py), so that is undone too: the month ends a full month from its first
-day again. All of that account's identifiers leave the list together, or connecting another
-chat later would cut the month once more.
+day again. The account is marked too (`users.is_free_month_given`): a deleted account may have
+left identifiers this one doesn't have yet, and connecting one later would cut the month once
+more. They can't be found now, as a fingerprint doesn't say whose it is.
 
-Without an account only what was typed can be found: a fingerprint doesn't say whose it is, so
-nothing links it to the person's other identifiers.
+All the identifiers the account has leave the list with the typed one. Without an account
+there is nobody to mark, so only what was typed is let through.
 
 The month given back is the one from their first day, not a new one from today, so it may be
 over already. The answer therefore names its last day, as plan_on works it out.
@@ -37,7 +38,6 @@ from ava.deletion.blocked_list import (
     identifiers_of,
     normalised,
 )
-from ava.payments.requests import take_turn
 from ava.plans.free_month_list import free_month_list_key
 from ava.plans.plan_on import plan_on
 
@@ -126,14 +126,18 @@ async def _accounts_with(
 
 
 async def _restore_free_month(connection: AsyncConnection, user_id: uuid.UUID) -> AccountOutcome:
-    """Clears the day the free month was cut to; plan_on then counts the full month."""
-    await take_turn(connection, user_id)  # a payment approved at this moment goes first or after
+    """Marks the person, so nothing cuts their free month from now on, and clears the day it was
+    cut to; plan_on then counts the full month. With paid days that day stays as it is."""
+    person = users.c.user_id == user_id
+    # First, as it holds their row: a payment being approved or a chat connecting at this moment
+    # is over before the paid days are read, or waits until the gift is kept.
+    await connection.execute(update(users).where(person).values(is_free_month_given=True))
     has_paid_days = exists().where(paid_periods.c.user_id == user_id)
     if await connection.scalar(select(has_paid_days)):
         return AccountOutcome.PAID
     cleared = await connection.execute(
         update(users)
-        .where(users.c.user_id == user_id, users.c.free_month_ends_on.is_not(None))
+        .where(person, users.c.free_month_ends_on.is_not(None))
         .values(free_month_ends_on=None)
     )
     return AccountOutcome.CHANGED if cleared.rowcount else AccountOutcome.UNCHANGED

@@ -1,5 +1,6 @@
 """Migration 0099 (D161): Ava's own login may take an entry off the free-month list, never
-write or change one, and going down takes that back."""
+write or change one, and mark the person whose free month the admin gave. Going down takes both
+back."""
 
 import asyncio
 import uuid
@@ -16,18 +17,24 @@ GRANTS = (
     "SELECT string_agg(privilege, ',') FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'])"
     " AS privilege WHERE has_table_privilege('ava_app', 'free_month_fingerprints', privilege)"
 )
+MAY_MARK = (
+    "SELECT count(*) FROM information_schema.column_privileges WHERE grantee = 'ava_app'"
+    " AND table_name = 'users' AND column_name = 'is_free_month_given'"
+    " AND privilege_type = 'UPDATE'"
+)
 
 
-async def _grants(database: str) -> object:
+async def _grants(database: str) -> tuple[object, object]:
+    """Ava's rights on the list, and whether it may mark a person (1, or 0 with no such column)."""
     engine = create_async_engine(database_url("ava_owner", database))
     try:
         async with engine.connect() as connection:
-            return await connection.scalar(text(GRANTS))
+            return await connection.scalar(text(GRANTS)), await connection.scalar(text(MAY_MARK))
     finally:
         await engine.dispose()
 
 
-def test_ava_may_only_read_and_remove_free_month_entries(template_database: str) -> None:
+def test_ava_may_remove_free_month_entries_and_mark_the_person(template_database: str) -> None:
     name = f"ava_0099_{uuid.uuid4().hex[:8]}"
     create = f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner'
     asyncio.run(run_as_admin(create))
@@ -43,4 +50,4 @@ def test_ava_may_only_read_and_remove_free_month_entries(template_database: str)
         again = asyncio.run(_grants(name))
     finally:
         asyncio.run(run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-    assert (now, kept_below, again) == ("SELECT,DELETE", "SELECT", "SELECT,DELETE")
+    assert (now, kept_below, again) == (("SELECT,DELETE", 1), ("SELECT", 0), ("SELECT,DELETE", 1))

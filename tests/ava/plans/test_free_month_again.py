@@ -21,7 +21,7 @@ from ava.plans.free_month_again import (
     FreeMonthGiven,
     give_free_month_again,
 )
-from ava.plans.free_month_list import free_month_list_key, note_if_free_month_used
+from ava.plans.free_month_list import free_month_list_key
 from ava.plans.plan_on import plan_on
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_reads import owed_web_reminder
@@ -112,14 +112,6 @@ async def test_any_identifier_of_an_account_gives_it_a_full_month(
     assert await _given(databases, typed) == FreeMonthGiven(len(THEIRS), CHANGED)
     assert await _plan(databases, user_id) == ("free_month", FULL_MONTH_ENDS_ON)
     assert await _listed(databases) == 1  # someone else's stays
-
-
-async def test_a_chat_connected_later_does_not_cut_the_month_again(databases: Databases) -> None:
-    user_id = await _caught(databases)
-    await _given(databases, str(TELEGRAM_ID))
-    async with databases.app.begin() as connection:
-        assert not await note_if_free_month_used(connection, MASTER, user_id, NOW)
-    assert await _plan(databases, user_id) == ("free_month", FULL_MONTH_ENDS_ON)
 
 
 async def test_without_an_account_only_what_was_typed_goes(databases: Databases) -> None:

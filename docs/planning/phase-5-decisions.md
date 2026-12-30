@@ -6552,6 +6552,10 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   types an id, number or email, as for the blocked list. An account it belongs to gets a full
   month from its first day, and all its identifiers leave the list together. Without an account
   only what was typed can be found. Ava's login may now delete from the list (0099).
+- **The gift is kept on the person** (`users.is_free_month_given`, 0099): a deleted account's
+  other chats can still be on the list, and connecting one later must not cut the month again
+  (bug 290). It goes with the account: once deleted and signed up again, they are listed and cut
+  as anyone.
 - **The card says what they really have:** the month's last day, or that it is over already and
   the admin can make them a test user. It never gives a new month from today.
 - **Paid days are never touched:** someone who has paid keeps their days and their month as they

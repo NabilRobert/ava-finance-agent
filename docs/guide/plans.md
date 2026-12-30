@@ -139,7 +139,7 @@ flowchart LR
    `note_if_free_month_used` fingerprints all of the person's identifiers. On a match it sets
    `users.free_month_ends_on` to the day before, once. It leaves someone alone who has paid
    days, or a proof waiting or approved: cutting their free month would leave unpaid days
-   before what they paid for.
+   before what they paid for. It also leaves alone someone the admin gave the month to (below).
 3. `plan_on` ends the free month there, so the 3 extra days start that day, but never
    before the day before its first day: a match stored while plans were off still leaves
    the extra days (`plan_on.py: _free_month_end`). A match after the month ended by itself
@@ -158,17 +158,19 @@ month list", which shows only while plans are on.
 2. Ava (`src/ava/api/free_month_list.py: give_again`) reads it as the blocked list does and
    looks for the account it belongs to
    (`src/ava/plans/free_month_again.py: give_free_month_again`).
-3. **With an account:** all its identifiers leave the list, or connecting another chat later
-   would cut the month again. `users.free_month_ends_on` is cleared in the same transaction, so
-   the month ends a full month from its first day, and a reminder about the cut month is no
-   longer told. Someone with paid days keeps both their days and their month as they are.
+3. **With an account:** all its identifiers leave the list. In the same transaction
+   `users.free_month_ends_on` is cleared, so the month ends a full month from its first day, and
+   a reminder about the cut month is no longer told. `users.is_free_month_given` is set too: a
+   chat from the deleted account may still be on the list, and connecting it later must not cut
+   the month again (`note_if_free_month_used` leaves the person alone). Someone with paid days
+   is marked the same way, and keeps both their days and their month as they are.
    It is the month from their first day, not a new one, so it may be over already: the answer
    carries its last day from `plan_on` and whether it has passed for them, and the card names
    it (`web/src/lib/fingerprintList.ts: outcomeOf`). To help someone that late, make them a
    test user.
 4. **Without one:** only what was typed leaves the list. A fingerprint doesn't say whose it is,
    so the person's other identifiers stay, and connecting one later cuts the month again. The
-   admin then types that one too.
+   admin then types either, which marks the account.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).

@@ -7,9 +7,9 @@ first keeps a keyed fingerprint of each identifier they had, as the blocked list
 identifier is added (Telegram's registration, Connect Telegram, WhatsApp's sign-up and
 connect, a web sign-up or a new email), `note_if_free_month_used` checks all the person's
 identifiers. On a match their free month ends the day before (`users.free_month_ends_on`), so
-their 3 extra days start that day. Set once, never moved (only the admin clears it,
-plans/free_month_again.py), never for a test user; paid days
-are untouched (plans/plan_on.py).
+their 3 extra days start that day. Set once, never moved, never for a test user, nor for
+someone the admin gave the month to (`users.is_free_month_given`, plans/free_month_again.py,
+which also clears it); paid days are untouched (plans/plan_on.py).
 """
 
 import uuid
@@ -74,29 +74,39 @@ async def note_if_free_month_used(
 ) -> bool:
     """After an identifier is added: on a match, the person's free month ends the day before
     today, in their own zone. True on a match, whether the day was set now or before. Left
-    alone for someone with paid days, or a proof waiting or approved (bug 273): cutting the
+    alone for someone the admin gave the month to (bug 290), for a test user, and for someone
+    with paid days, or a proof waiting or approved (bug 273): cutting the
     free month would leave unpaid days before what they paid for. `user_id` None: no account
     was made or linked, so nothing to do."""
     if user_id is None:
         return False
     person = (
         await connection.execute(
-            select(users.c.time_zone, users.c.is_test_user, users.c.free_month_ends_on).where(
-                users.c.user_id == user_id
-            )
+            select(
+                users.c.time_zone,
+                users.c.is_test_user,
+                users.c.free_month_ends_on,
+                users.c.is_free_month_given,
+            ).where(users.c.user_id == user_id)
         )
     ).one()
     today = now.astimezone(ZoneInfo(person.time_zone or DEFAULT_TIME_ZONE)).date()
-    if person.is_test_user or await _has_paid(connection, user_id, today):
+    is_left_alone = person.is_test_user or person.is_free_month_given
+    if is_left_alone or await _has_paid(connection, user_id, today):
         return False
     if not await _is_listed(connection, free_month_list_key(master_key), user_id):
         return False
-    await connection.execute(
+    # Asked again here: the admin may have given the month since the list was read.
+    cut = await connection.execute(
         update(users)
-        .where(users.c.user_id == user_id, users.c.free_month_ends_on.is_(None))
+        .where(
+            users.c.user_id == user_id,
+            users.c.free_month_ends_on.is_(None),
+            users.c.is_free_month_given.is_(False),
+        )
         .values(free_month_ends_on=today - timedelta(days=1))
     )
-    return True
+    return bool(cut.rowcount) or person.free_month_ends_on is not None
 
 
 async def _has_paid(connection: AsyncConnection, user_id: uuid.UUID, today: date) -> bool:
