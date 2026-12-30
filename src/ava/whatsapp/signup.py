@@ -30,7 +30,7 @@ from ava.agreement.registration import StaleAgreementError
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.whatsapp.connect import (
     WhatsAppChat,
     find_chat_owner,

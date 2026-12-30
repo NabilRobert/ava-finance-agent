@@ -86,7 +86,7 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
                 question.text, event, is_repeat
             )  # no "was this helpful?" under a complaint's apology (D158)
         else:
-            return refusal_line(event, voice.bot, voice.language)
+            return refusal_line(event, voice.bot, voice.chat)
     if kind_text is not None:
         return kind_text
     whole = "".join(pieces)

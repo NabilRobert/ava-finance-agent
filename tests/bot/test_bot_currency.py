@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from ava.content.tables import ledger_entries, users
 from ava.parsing.amount import Currency
 from bot import layout, replies
+from bot.frozen import InChat
 from bot.lines_en import EN
 
 from ..conftest import Databases
@@ -100,5 +101,5 @@ def test_a_gone_draft_says_its_saved_yen_amount_in_yen() -> None:
         "outcome": "saved",
         "entry": {"transaction_name": "ramen", "amount_minor": 1200, "currency": "JPY"},
     }
-    row = layout.gone_card(gone, EN).as_kwargs()["text"].split("\n")[1]
+    row = layout.gone_card(gone, EN, InChat("en", "telegram")).as_kwargs()["text"].split("\n")[1]
     assert row.startswith("ramen") and row.endswith("¥1,200")

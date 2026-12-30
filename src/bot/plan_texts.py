@@ -18,7 +18,8 @@ from bot.language import Language
 # The person's state, as the variants are named: their request's state while one is open,
 # else why they are on their plan (src/ava/plans/plan_on.py: PlanReason).
 type PlanState = Literal[
-    "gratis", "paid", "free_month", "grace",
+    "paid", "free_month", "grace", "unpaid", "test_user",
+    "paid_next",  # in the free month, with paid days that follow it
     "waiting_payment", "proof_sent", "rejected", "approved",
 ]  # fmt: skip
 type Channel = Literal["telegram", "whatsapp"]

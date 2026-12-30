@@ -256,11 +256,18 @@ async def _read(
 
 
 async def draft_holding(
-    engine: AsyncEngine, request: HoldingDraftRequest, caller_key: str, limits: PersonLimits | None
+    engine: AsyncEngine,
+    request: HoldingDraftRequest,
+    caller_key: str,
+    limits: PersonLimits | None,
+    *,
+    starts_on: date | None,
 ) -> RecordedAnswer:
     recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_DRAFT)
     work = partial(_read, request=request, limits=limits)
-    return await recorded_request(engine, Gate(request.admission, caller_key), recorder, work)
+    return await recorded_request(
+        engine, Gate(request.admission, caller_key, starts_on), recorder, work
+    )
 
 
 async def count_open(connection: AsyncConnection, user_id: uuid.UUID) -> int:

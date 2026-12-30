@@ -1,8 +1,10 @@
-# Plans and their limits (D129 to D131)
+# Plans and their limits (D129 to D131, D160)
 
-Yosan has two plans: Gratis, free, and Pribadi, Rp40.000 a month. A plan sets how many
-questions a model answers for you and how many receipt photos you keep. Everything else is
-the same on both, and entries always save.
+Yosan has one plan, Pribadi, Rp40.000 a month. Gratis, the free plan, went with D160: the
+first month of Pribadi is free instead, then 3 extra days, and after those an account with
+nothing paid is unpaid (frozen for not paying, then deleted; see "Which plan" below). Test
+users (`users.is_test_user`) are on Pribadi and never pay. A plan sets how many questions a
+model answers for you and how many receipt photos you keep.
 
 Plans begin on one day, `AVA_PLANS_START_ON`. Unset, or a day still to come, nothing
 changes for anyone: the old limits apply, and the plan routes answer 404. The tests check
@@ -16,23 +18,19 @@ sent while the day was empty still count toward that month once it is back, sinc
 counted from stored receipts; questions asked then don't, since only questions asked under a
 plan are marked (bug 175, left as it is).
 
-Someone who buys Pribadi mid-month keeps the AI questions they asked on Gratis earlier that
-month: they count toward the 300. That's at most 3 a day, so it's left as it is.
-
 ## The numbers
 
 All in `src/ava/plans/catalog.py`, the one place the API, the pages and the chats read them.
 
-| | Gratis | Pribadi |
-|---|---|---|
-| Price a month | 0 | Rp40.000 |
-| Questions a model answers | 3 a day | 300 a month, at most 30 a day; then 3 a day until the 1st |
-| Receipt photos | 10 a month | 100 a month |
-| One person's share of today's AI budget | a quarter | half |
+| | Pribadi |
+|---|---|
+| Price a month | Rp40.000 (the first month free) |
+| Questions a model answers | 300 a month, at most 30 a day; then 3 a day until the 1st |
+| Receipt photos | 100 a month |
+| One person's share of today's AI budget | half |
 
 Two limits stay as they were for everyone: 10 questions in 10 minutes, and 50 MB of
-receipts a day with the disk floor. Gratis people together spend at most half of today's
-AI budget, so Pribadi always has room.
+receipts a day with the disk floor. While no plan applies, one person's share is a quarter.
 
 ## The flow: a question once plans have started
 
@@ -55,27 +53,70 @@ flowchart LR
    takes the person's lock, counts (`plans/usage.py: ai_questions_used`), and asks
    `plans/allowance.py: allowance_today` how many are left today. Past them it refuses with
    `question_limit` (or `daily_limit` for Pribadi's 30) and the day they come back. Once
-   Pribadi's 300 are used it gives 3 a day, as Gratis has, but none more on the day that
-   crossed 300. A question left mid-answer still counts; one Ava failed doesn't. It then writes a
+   Pribadi's 300 are used it gives 3 a day (`ai_questions_a_day_after`), but none more on the
+   day that crossed 300. A question left mid-answer still counts; one Ava failed doesn't. It then writes a
    `model_questions` row, the count's marker.
-4. **The budget.** `ensure_budget`, then `plans/gratis_share.py: ensure_shares`: the
-   person's share, and on Gratis the Gratis half.
+4. **The budget.** `ensure_budget`, then `plans/plan_shares.py: ensure_shares`: the
+   person's share.
 5. **The reply.** A refusal goes back with `back_on`. Telegram and WhatsApp say the day with
    `bot/limit_lines.py`; the web with `ChatTurn.vue` and `lib/dates.ts: fullDate`.
 
 Receipts work the same way in `entries/attach.py: _check_plan`, before the file is stored.
 The entry is already saved, so a refusal costs only the photo. The categoriser's guesses
-meet the same shares (`entries/categories.py: _guess`); past them an entry goes in Lainnya.
+meet the same share (`entries/categories.py: _guess`); past it an entry goes in Lainnya.
 
 ## Which plan, on which day
 
 `plans/plan_on.py: plan_on` works it out each time; nothing is switched on or off.
 
+- **Test user:** `users.is_test_user`, set for everyone there at the deploy (migration 0095).
+  Pribadi with no end, never charged, reminded, frozen or deleted.
 - **Paid:** a `paid_periods` row covers today. The payments part writes them (D134).
-- **Free month:** someone who joined before the start has Pribadi for a month from it.
-  It is worked out from `users.created_at`, with no rows written.
-- **Grace:** 3 days of Pribadi after a paid stretch or the free month ends.
-- **Gratis:** otherwise.
+- **Free month:** a month of Pribadi from the day one joined, or from the start for someone
+  who joined before it. It is worked out from `users.created_at`, with no rows written.
+  Once per person: someone whose identifiers had a free month before ends theirs on
+  `users.free_month_ends_on` (see "The free month once" below).
+- **Grace (the extra days):** 3 days of Pribadi after a paid stretch or the free month ends.
+- **Unpaid:** otherwise. `unpaid` carries the day the account freezes for not paying and the
+  day it is deleted (`plans/unpaid.py: unpaid_dates`), counted from the newest end however
+  long ago, and `payment_waiting` says a payment waits (`check`: a proof the admin has yet to
+  look at; `start`: approved, its days still to come on the person's own today, whatever the
+  request reads, as nothing settles it to active until a page is read; bug 277), which holds
+  off both. A proof turned down, an approval undone or a request cancelled after its proof
+  moves the deletion to at least a week after that decision (`plans/unpaid.py:
+  deletion_day`; the one rule is `plan_on.py: turned_down_at`, bug 278).
+
+An approval while frozen opens the account at once, with no code: an approved request holds
+off the freeze like a waiting proof. Its paid days begin by themselves 3 days later, or on
+the day the code comes (`payments/periods.py: first_day_from`).
+
+## The free month once
+
+```mermaid
+flowchart LR
+    A[Account deleted] --> B[free_month_fingerprints]
+    C[Newcomer signs up] --> D{Matches?}
+    B --> D
+    D -->|yes| E[Extra days at once]
+```
+
+1. The daily purge deletes someone (`deletion/owners.py: _delete_owner`). Just before, it
+   calls `plans/free_month_list.py: keep_free_month_used`: if plans are on and they are not a
+   test user, each identifier (Telegram id, WhatsApp id, phone, email's key) is kept as a
+   keyed fingerprint in `free_month_fingerprints`, with the list's own key
+   (`free_month_list_key`).
+2. Whenever an identifier is added (Telegram's registration of a new account, Connect
+   Telegram, WhatsApp's sign-up and connect, a web sign-up, adding an email),
+   `note_if_free_month_used` fingerprints all of the person's identifiers. On a match it sets
+   `users.free_month_ends_on` to the day before, once. It leaves someone alone who has paid
+   days, or a proof waiting or approved: cutting their free month would leave unpaid days
+   before what they paid for.
+3. `plan_on` ends the free month there, so the 3 extra days start that day, but never
+   before the day before its first day: a match stored while plans were off still leaves
+   the extra days (`plan_on.py: _free_month_end`). A match after the month ended by itself
+   cuts nothing. The reminder loop looks at a cut month that ends near today however long
+   ago the person joined (`reminders.py: _people_near_an_end`, bug 279). Each reminder keeps plan_on's
+   `is_free_month_used` on its row, so every channel reads the same answer.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).
@@ -99,8 +140,10 @@ new people yet. Deleting a business gives none of its use back.
 - What the model reads about plans: the "Plans" part of `src/ava/ask/help/personal.md`.
 - How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
-- The Gratis half: `GRATIS_SHARE` in `src/ava/plans/gratis_share.py`.
+- The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.
+- When a plan's start is told: `src/ava/plans/plan_starts.py`.
+- The week after a proof turned down: `NOTICE_AFTER_A_DECISION` in `src/ava/plans/unpaid.py`.
 - A reminder's words: `src/bot/ending_lines.py` for the chats, `src/ava/plans/plan_email_words.py`
   for the emails, the web's `i18n/*` for the pop-up.
 - How many plan emails a day: `DAILY_PLAN_EMAILS` in `src/ava/plans/plan_emails.py`.
@@ -113,9 +156,20 @@ and every plan's numbers from the catalogue.
 
 ## Reminders when a plan ends
 
-Someone whose Pribadi is ending hears it three times on their own clock: 3 days before the
-last day, on the last day, and once they are on Gratis (D137). Each channel tells it its own
-way (D138).
+Someone whose Pribadi is ending hears it on their own clock, once a day (D137, D160): on
+each of the 3 days before the last day (`ends_soon`), on the last day (`last_day`), on the
+first two extra days (`extra_day`) and on the third (`last_extra_day`: it freezes tomorrow).
+Nothing while frozen: the last warning before the deletion (`before_deletion`) goes out only
+with the job that deletes. Gratis's "now on Gratis" kind went with 0097. A plan that begins says so (`plan_started`, or `active_again` after a
+freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
+from 08:00 on its first day. `active_again` is said only by the approval, and only when this
+try began on or after the first frozen day: its earliest proof since the last decision, or
+the approval itself with none since (`plan_starts.py: opens_a_frozen_account`, worked out in
+`approve` before the request is written over; bug 288). A proof sent in the extra days held
+the freeze off, and a second photo of it changes nothing (bug 280). The loop and a code
+always say `plan_started`. An account the approval opens gets one
+email, `active_again`; its "approved" one is marked sent (`payments/decisions.py:
+_skip_approved_email`, bug 281). Each channel tells it its own way (D138).
 
 ```mermaid
 flowchart LR
@@ -126,7 +180,7 @@ flowchart LR
 
 1. Every 10 minutes Ava's loop (`plans/reminder_loop.py: run_plan_reminders`) asks
    `plans/reminders.py: write_owed_reminders` who is owed one now. From 08:00 on the day,
-   it writes a row in `plan_reminders` (person, kind, last day) and a copy in the bell
+   it writes a row in `plan_reminders` (person, kind, last day, the day owed) and a copy in the bell
    (`bell/person_notices.py: add_notice`). A renewal paid or waiting for the admin means none.
 2. Telegram: the bot asks `GET /v1/plan-reminders/telegram` every 10 minutes
    (`bot/ending_reminders.py`), sends the words of `bot/ending_lines.py: ending_text`, and
@@ -138,7 +192,8 @@ flowchart LR
    day, so the grace never shows an end still to come (bug 191).
 5. Email: after writing, the loop calls `plans/plan_emails.py: send_plan_emails`. It emails
    the approved payments, then the reminders owed today, to people who accepted agreement
-   v11, at most 50 in 24 hours. Each email is claimed (its `emailed_at` set) before it goes.
+   v11, at most 50 in 24 hours. The words (`plans/plan_email_words.py`) are the chats' own,
+   with a link to the Paket page. Each email is claimed (its `emailed_at` set) before it goes.
 
 Every read asks `plans/reminder_reads.py: still_true_reminders`, so a reminder a renewal
 took back is told nowhere.

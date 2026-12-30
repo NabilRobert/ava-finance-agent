@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
 from ava.deletion.blocked_list import blocked_list_key
-from ava.deletion.owners import purge_due_deletions
+from ava.deletion.owners import DeletionLists, purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.people.approvals import block_person
 from ava.whatsapp.terms import NOTICE_VERSION
@@ -46,7 +46,9 @@ async def _purge_blocked(chat: Talk, databases: Databases, tmp_path: Path) -> No
         await block_person(connection, uuid.UUID(user_id), datetime.now(UTC))
     later = datetime.now(UTC) + AFTER_THE_BLOCK
     key = blocked_list_key(base64.b64decode(MASTER_KEY))
-    run = await purge_due_deletions(databases.owner, later, FileStore(tmp_path), blocked_key=key)
+    run = await purge_due_deletions(
+        databases.owner, later, FileStore(tmp_path), lists=DeletionLists(key)
+    )
     assert len(run.deleted) == 1
 
 

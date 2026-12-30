@@ -1,4 +1,4 @@
-# about: what Pribadi is and how it differs from Gratis (D147). Lines before a "[case]" are
+# about: what Pribadi is (D147, D160). Lines before a "[case]" are
 # the topic in general; "!": beside a plan word or alone; "+": only beside a plan word.
 プリバディとは
 pribadiとは

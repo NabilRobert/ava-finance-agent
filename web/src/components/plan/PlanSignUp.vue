@@ -1,16 +1,16 @@
 <script setup lang="ts">
-// Signing up for Pribadi (D135), under Pilihan paket's two plans (PlanCompare's `offer`), not
-// in a column of its own: Ava's lengths (1 bulan, 3 bulan, 6 bulan, 1 tahun) to tap, each
+// Signing up for Pribadi (D135), under the plan's own card (PlanOffers's `offer` slot): Ava's
+// lengths (1 bulan, 3 bulan, 6 bulan, 1 tahun) to tap, each
 // with its price, the first chosen, and one button. Ava fixes the amount when the request
 // is made; the page shows Ava's figures and does no sums. Someone whose plan still runs (paid,
 // or the free month) extends instead: the title and button say Perpanjang, and pressing it
 // asks first, with until when the plan runs and the days the new length would give. Nothing
-// is opened before Ya, perpanjang. Gratis and the grace sign up with no question.
+// is opened before Ya, perpanjang. The extra days and a frozen account sign up with no question.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
-import { lengthText, type LengthChoice, type PlanToday } from '@/lib/plan'
+import { isOnlyFreeMonth, lengthText, type LengthChoice, type PlanToday } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import BusyLabel from '../ui/BusyLabel.vue'
 import ConfirmBox from '../ui/ConfirmBox.vue'
@@ -24,7 +24,7 @@ const months = ref(props.choices[0]?.months ?? 0)
 const isAsking = ref(false)
 const chosen = computed(() => props.choices.find((choice) => choice.months === months.value) ?? null)
 const day = (iso: string): string => dayWithYear(iso, locale.value as Lang)
-// Only a plan that still runs has an end to extend from; the grace signs up as new.
+// Only a plan that still runs has an end to extend from; after it, a sign-up is new.
 const runsUntil = computed(() => {
   const { reason, ends_on: endsOn } = props.today
   return (reason === 'paid' || reason === 'free_month') && endsOn ? endsOn : null
@@ -33,13 +33,13 @@ const words = computed(() => (runsUntil.value ? 'extend' : 'signUp'))
 // Under the lengths, so nobody thinks they pay twice: the new months follow on from the end.
 const startsAfter = computed(() => {
   if (!runsUntil.value) return ''
-  const key = props.today.reason === 'free_month' ? 'plan.choose.afterFreeMonth' : 'plan.choose.afterPaid'
+  const key = isOnlyFreeMonth(props.today) ? 'plan.choose.afterFreeMonth' : 'plan.choose.afterPaid'
   return t(key, { date: day(runsUntil.value) })
 })
 
 const question = computed(() => {
   if (!runsUntil.value) return ''
-  const key = props.today.reason === 'free_month' ? 'plan.extend.freeMonth' : 'plan.extend.paid'
+  const key = isOnlyFreeMonth(props.today) ? 'plan.extend.freeMonth' : 'plan.extend.paid'
   return t(key, { day: day(runsUntil.value) })
 })
 const newDays = computed(() => {

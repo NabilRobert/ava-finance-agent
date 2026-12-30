@@ -39,16 +39,32 @@ const bell: typeof bellId = {
         note: '{who} sent a proof for {length}. Check it in Payments.',
       },
       plan_ends_soon: {
-        title: 'Pribadi ends soon',
-        note: 'Your Pribadi runs until {ends_on}. Renew it in Plan to carry on.',
+        title: 'Your time ends soon',
+        note: 'It runs until {ends_on}. If it isn’t paid, your account is frozen from {frozen_on} and deleted on {deleted_on}.',
       },
       plan_ends_today: {
-        title: 'Last day of Pribadi',
-        note: 'Your Pribadi runs until {ends_on}. All your entries stay saved.',
+        title: 'The last day of your time',
+        note: 'It runs until {ends_on}. If it isn’t paid, your account is frozen from {frozen_on} and deleted on {deleted_on}.',
       },
-      plan_ended: {
-        title: "You're on Gratis now",
-        note: "From {gratis_on} you're on Gratis. All your entries stay saved.",
+      plan_extra_day: {
+        title: 'Your time has ended',
+        note: 'It ended {ends_on}. If it isn’t paid, your account is frozen from {frozen_on} and deleted on {deleted_on}.',
+      },
+      plan_freezes_tomorrow: {
+        title: 'Your account is frozen from {frozen_on}',
+        note: 'There is no payment yet. If it still isn’t paid, the account and all its data are deleted on {deleted_on}.',
+      },
+      plan_deletion_soon: {
+        title: 'Your account is deleted on {deleted_on}',
+        note: 'Frozen since {frozen_on} because it isn’t paid for. Pay on Plan, or download your data in Account.',
+      },
+      plan_started: {
+        title: 'Your Pribadi is active',
+        note: 'It runs until {ends_on}. Happy recording!',
+      },
+      plan_active_again: {
+        title: 'Your account is open again',
+        note: 'Open now. Your paid days run from {first_day} to {ends_on}.',
       },
     },
   },

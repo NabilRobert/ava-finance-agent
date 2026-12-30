@@ -110,6 +110,19 @@ async def test_without_a_username_a_person_is_told_to_choose_one(databases: Data
     assert (mine["request"], mine["has_email"], mine["has_username"]) == (None, True, False)
 
 
+@pytest.mark.parametrize("has_telegram", [False, True])
+async def test_mine_says_whether_they_have_telegram(
+    databases: Databases, has_telegram: bool
+) -> None:
+    """With no Telegram, Yosan can't write first, so the chats ask for "sudah bayar" (D160)."""
+    payer = await add_payer(databases)
+    if has_telegram:
+        await add_telegram(databases, payer.user_id, "Citra Contoh", CURRENT_VERSION)
+    async with paying_ava(databases) as client:
+        mine = (await client.get(payer.path, headers=headers())).json()
+    assert mine["has_telegram"] is has_telegram
+
+
 async def test_once_a_username_is_chosen_the_sign_up_goes_on(databases: Databases) -> None:
     payer = await add_payer(databases)
     await add_yosan_username(databases, payer.user_id, None)
@@ -217,7 +230,7 @@ async def test_the_bank_details_show_only_while_there_is_something_to_pay(
 @pytest.mark.parametrize(
     "body",
     [
-        {"plan": "gratis", "months": 1},
+        {"plan": "gratis", "months": 1},  # gone since D160
         {"plan": "usaha", "months": 1},
         {"plan": "pribadi", "months": 0},
         {"plan": "pribadi", "months": 2},

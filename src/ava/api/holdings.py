@@ -37,6 +37,7 @@ from ava.api.holding_models import (
 from ava.api.shared import (
     CallerKey,
     IdempotencyKey,
+    plans_start_of,
     refusal_of,
     refused_read,
     result_response,
@@ -88,6 +89,7 @@ async def draft_from_message(
         HoldingDraftRequest(admission, body.text),
         state.keys.caller_key,
         state.services.limits,
+        starts_on=plans_start_of(request),
     )
     return result_response(result)
 
@@ -109,7 +111,9 @@ async def change(
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, None)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "record")
+        refusal = await refusal_of(
+            connection, admission, "record", starts_on=plans_start_of(request)
+        )
         if refusal is None:
             refusal = await _assets_off(connection, admission)
     if refusal is not None:
@@ -135,7 +139,10 @@ async def confirm(
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, user_id, None)
     result = await confirm_holding_draft(
-        state.engine, ConfirmRequest(admission, draft_id), state.keys.caller_key
+        state.engine,
+        ConfirmRequest(admission, draft_id),
+        state.keys.caller_key,
+        starts_on=plans_start_of(request),
     )
     if result.get("status") == "problem":
         return JSONResponse(result, status_code=CONFLICT)
@@ -152,7 +159,10 @@ async def discard(
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
     if refusal is not None:
         return refusal
@@ -188,7 +198,12 @@ async def read_worth(
 ) -> WorthResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         home = (await home_currency_of(connection, user_id)) or "IDR"
@@ -207,7 +222,12 @@ async def read_history(
     """The Assets page's line: the totals only, no lines, so 100 holdings stay quick."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         day = await person_day(connection, user_id)

@@ -10,9 +10,10 @@ Tanya sends one line pointing to the Paket page.
 
 ## What the person sees
 
-- **One question:** one message with the answer for their state (Gratis, paid, free
-  month, grace, an open request). "brp harga paket 3 bulan" on WhatsApp names the price
-  of 3 months. Telegram names no price, amount or code (D140), so it points to the web.
+- **One question:** one message with the answer for their state (paid, free
+  month, extra days, frozen for not paying, test user, an open request). "brp harga paket
+  3 bulan" on WhatsApp names the price of 3 months. Telegram names no price, amount or code
+  (D140), so it points to the web.
 - **Two questions in one message** get two answers, in the order asked (R21). Three or
   more get the menu.
 - **The plan named alone** ("paket yosan", "langganan yosan") gets the menu: eight

@@ -9,9 +9,9 @@ from aiogram.types import CallbackQuery
 
 from ava_client.sheet import Sheet
 from bot.approval import Tapped, approved_router
-from bot.language import language_of, offered
+from bot.frozen import alert, on_telegram
+from bot.language import offered
 from bot.people import BotContext
-from bot.replies import lines_for
 from bot.sheet_answers import disconnect_reply, refresh_reply, retry_text
 from bot.sheet_button_data import (
     DisconnectSheet,
@@ -30,9 +30,12 @@ OK = 200
 
 async def on_refresh(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
     lines = sheet_lines_for(callback.from_user)
-    frozen = lines_for(callback.from_user).frozen
-    reply = await refresh_reply(Sheet(context.client), tapped.user_id, lines, frozen)
-    await callback.answer(reply, show_alert=reply != lines.refreshing)
+    chat = on_telegram(callback.from_user)
+    reply = await refresh_reply(Sheet(context.client), tapped.user_id, lines, chat)
+    if reply == lines.refreshing:
+        await callback.answer(reply)
+    else:
+        await alert(callback, tapped.shown, reply)
 
 
 async def on_language(
@@ -86,8 +89,8 @@ async def on_disconnect(
     if callback_data.step == Step.NO:
         await tapped.shown.edit_text(lines.cancelled)
         return
-    frozen = lines_for(callback.from_user).frozen
-    reply = await disconnect_reply(Sheet(context.client), tapped.user_id, lines, frozen)
+    chat = on_telegram(callback.from_user)
+    reply = await disconnect_reply(Sheet(context.client), tapped.user_id, lines, chat)
     await tapped.shown.edit_text(reply)
 
 
@@ -95,10 +98,10 @@ async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped)
     """🔁 on a lost or paused sheet: one write now. Still refused, the lost message stays with
     its buttons; the answer says what's still wrong."""
     lines = sheet_lines_for(callback.from_user)
-    frozen = lines_for(callback.from_user).frozen
+    chat = on_telegram(callback.from_user)
     await callback.answer()
     answer = await Sheet(context.client).retry(tapped.user_id)
-    text = retry_text(answer, lines, language_of(callback.from_user), frozen)
+    text = retry_text(answer, lines, chat)
     if text in (lines.back, lines.gone):
         await tapped.shown.edit_text(text)
         return

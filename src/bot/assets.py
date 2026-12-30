@@ -51,6 +51,7 @@ from bot.asset_lines import AssetLines, asset_lines_for
 from bot.assets_switch import keep_waiting, on_aset, on_switch, show_notice, switch_on
 from bot.cell import sendable
 from bot.commands import TelegramCommand
+from bot.frozen import on_telegram
 from bot.holding_answers import (
     left_out_text,
     not_drafted_line,
@@ -103,7 +104,7 @@ async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> b
         if message.photo:
             await message.answer(lines.photo_not_kept)
         return True
-    why = not_drafted_line(draft, language_of(message.from_user))
+    why = not_drafted_line(draft, on_telegram(message.from_user))
     if why is None:
         return False  # not a holding, or assets off: an entry or a question, as before
     await message.answer(why)
@@ -121,8 +122,10 @@ async def offer_holding(message: Message, context: BotContext, user_id: str, tex
         return False
     await send_kind_line(message, text)  # a holding beside the kind line: the line first (D156)
     if read == ASK_KIND:
-        lines, language = asset_lines_for(message.from_user), language_of(message.from_user)
-        refused = await refusal_before_asking(Holdings(context.client), user_id, text, language)
+        lines = asset_lines_for(message.from_user)
+        refused = await refusal_before_asking(
+            Holdings(context.client), user_id, text, on_telegram(message.from_user)
+        )
         if refused is not None:
             await message.answer(refused)
             return True
@@ -188,7 +191,7 @@ async def _edit_card(tapped: Tapped, draft: ChangeAnswer, who: User | None) -> N
     """The changed card, or why not: a change answers {"detail": ...} for a draft already
     saved or dropped from another card, and an old card keeps its buttons."""
     if "draft_id" not in draft:
-        await tapped.shown.edit_text(unchanged_line(draft, language_of(who)))
+        await tapped.shown.edit_text(unchanged_line(draft, on_telegram(who)))
         return
     lines = asset_lines_for(who)
     await tapped.shown.edit_text(
@@ -210,7 +213,7 @@ async def on_save(
     if saved.get("status") == "saved":
         await tapped.shown.edit_text(saved_text(tapped.shown.text or "", language))
     else:
-        await tapped.shown.edit_text(unsaved_line(saved, language))
+        await tapped.shown.edit_text(unsaved_line(saved, on_telegram(callback.from_user)))
     await callback.answer()
 
 

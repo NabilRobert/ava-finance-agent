@@ -22,26 +22,7 @@ akun terhubung
 sudah terhubung
 udah terhubung
 akun terpisah
-[still_gratis]
-statusnya masih gratis
-status masih gratis
-status saya masih gratis
-statusku masih gratis
-masih gratis
-kok masih gratis
-tetap gratis
-tetep gratis
-kok tetap gratis
-masih paket gratis
-masih di gratis
-masih di paket gratis
-masih tertulis gratis
-tertulis gratis
-kok gratis
-statusnya gratis
-status gratis
-masih muncul gratis
-muncul gratis
+[paid_not_active]
 belum berubah
 blm berubah
 belum pribadi

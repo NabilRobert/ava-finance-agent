@@ -8,6 +8,7 @@ import { i18n } from '@/i18n'
 import { ApiError } from './api'
 import { useBusyAction } from './busyAction'
 import { failureMessage } from './failure'
+import { ownPlan } from './ownPlan'
 import {
   activateNow,
   cancelRequest,
@@ -67,6 +68,7 @@ function usePlanData() {
     hasFailed.value = false
     try {
       ;[summary.value, view.value] = await Promise.all([readPlan(), readPlanRequest()])
+      ownPlan.today = summary.value // the shell's banner follows what this page reads
     } catch (error) {
       isOff.value = error instanceof ApiError && error.status === NOT_FOUND
       hasFailed.value = !isOff.value

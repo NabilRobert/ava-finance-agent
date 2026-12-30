@@ -10,6 +10,7 @@ from ava.ask.answer import AskServices
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.tables import requests
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
+from bot.frozen import InChat
 from bot.lines_en import EN
 from bot.newcomer_limit import NewcomerLimit
 from bot.reply_limit import REPLIES_PER_SECOND
@@ -70,7 +71,8 @@ def test_the_bot_says_to_slow_down_when_ava_refuses_for_the_limit() -> None:
     streamed = _Streamed.__new__(_Streamed)
     streamed.pieces = []
     refusal: dict[str, object] = {"type": "refused", "status": "refused", "reason": "rate_limited"}
-    assert _final_text(streamed, refusal, EN, "en").as_kwargs()["text"] == EN.slow_down
+    english = _final_text(streamed, refusal, EN, InChat("en", "telegram"))
+    assert english.as_kwargs()["text"] == EN.slow_down
 
 
 def test_newcomers_together_get_at_most_half_the_bots_replies() -> None:

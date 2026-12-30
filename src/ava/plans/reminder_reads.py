@@ -7,7 +7,7 @@
   reply (`owed_whatsapp_reminder`), since Yosan never writes first there;
 - the web shows the newest one not closed yet for a week, since its words carry dates. Not
   one that says the end is still to come once the person's day is past it (bug 191): the
-  grace is explained on the Paket page, and on_gratis follows on the first Gratis day.
+  extra days and the freeze are explained on the Paket page.
 
 Every read leaves out a reminder that stopped being true after it was written: a renewal
 was paid (a later paid period) or now waits for the admin. A person paused or waiting to
@@ -19,20 +19,30 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import ColumnElement, Date, Select, cast, exists, func, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Date,
+    Label,
+    Select,
+    cast,
+    exists,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.offered_languages import handed_out_language
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
-from ava.plans.reminder_kinds import ReminderKind
-from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on
+from ava.plans.plan_on import proof_waits
+from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.request.gates import not_pending
 
 SHOWN_ON_THE_WEB_FOR: Final = timedelta(days=7)
@@ -45,7 +55,9 @@ class DueReminder:
     user_id: uuid.UUID
     kind: ReminderKind
     ends_on: date  # the plan's last day
-    gratis_on: date  # the first day on Gratis, after the grace
+    # D160: the end is a free month cut short, as one was used before (part 2 words it).
+    is_free_month_used: bool = False
+    first_day: date | None = None  # of the paid period ending then; None for a free month
 
 
 @dataclass(frozen=True)
@@ -67,7 +79,9 @@ async def due_telegram_reminders(
     rows = await connection.execute(query)
     return [
         TelegramReminder(
-            _due(row.user_id, row.kind, row.ends_on), int(row.telegram_user_id), row.language
+            _due(row.user_id, row.kind, row.ends_on, row.is_free_month_used, row.first_day),
+            int(row.telegram_user_id),
+            row.language,
         )
         for row in rows
     ]
@@ -81,14 +95,14 @@ async def owed_whatsapp_reminder(
         users.c.user_id == user_id, users.c.telegram_user_id.is_(None)
     )
     row = (await connection.execute(query)).first()
-    return None if row is None else _due(row.user_id, row.kind, row.ends_on)
+    return None if row is None else _due(*row)
 
 
 async def owed_web_reminder(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> DueReminder | None:
     query = (
-        still_true_reminders()
+        still_true_reminders(now)
         .where(
             users.c.user_id == user_id,
             plan_reminders.c.seen_on_web_at.is_(None),
@@ -99,12 +113,13 @@ async def owed_web_reminder(
         .limit(1)
     )
     row = (await connection.execute(query)).first()
-    return None if row is None else _due(row.user_id, row.kind, row.ends_on)
+    return None if row is None else _due(*row)
 
 
 async def mark_told_in_chat(
     connection: AsyncConnection, reminder: DueReminder, now: datetime
 ) -> None:
+    """Every untold row of the kind and end: the earlier days' are no longer owed (D160)."""
     await connection.execute(
         update(plan_reminders)
         .where(_is_the_one(reminder), plan_reminders.c.told_in_chat_at.is_(None))
@@ -116,7 +131,7 @@ async def mark_seen_on_web(
     connection: AsyncConnection, reminder: DueReminder, now: datetime
 ) -> None:
     """Closing the pop-up closes the older ones too: the newest said all they said."""
-    shown_owed_at = select(plan_reminders.c.owed_at).where(_is_the_one(reminder))
+    shown_owed_at = select(func.max(plan_reminders.c.owed_at)).where(_is_the_one(reminder))
     await connection.execute(
         update(plan_reminders)
         .where(
@@ -148,37 +163,56 @@ def _day_of_person(moment: datetime | ColumnElement[datetime]) -> ColumnElement[
     return cast(func.timezone(zone, moment), Date)
 
 
-def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
+def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date, bool, date | None]:
     return (
-        still_true_reminders()
+        still_true_reminders(now)
         .where(plan_reminders.c.told_in_chat_at.is_(None), owed_today(now))
         .ext(distinct_on(users.c.user_id))
         .order_by(users.c.user_id, plan_reminders.c.owed_at.desc())
     )
 
 
-def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
+def still_true_reminders(
+    now: datetime,
+) -> Select[uuid.UUID, ReminderKind, date, bool, date | None]:
     """Reminders whose person, kind and end are still true: no renewal paid or waiting for
     the admin since, and a person let in, neither paused nor waiting to be deleted."""
     renewed = exists().where(
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day > plan_reminders.c.ends_on,
     )
-    waiting = exists().where(
-        payment_requests.c.user_id == plan_reminders.c.user_id,
-        payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
+    waiting = proof_waits(plan_reminders.c.user_id, _day_of_person(now))
+    start_holds = exists().where(
+        paid_periods.c.user_id == plan_reminders.c.user_id,
+        paid_periods.c.last_day == plan_reminders.c.ends_on,
     )
     return (
-        select(users.c.user_id, plan_reminders.c.kind, plan_reminders.c.ends_on)
+        select(
+            users.c.user_id,
+            plan_reminders.c.kind,
+            plan_reminders.c.ends_on,
+            is_free_month_used(),
+            _first_paid_day(),
+        )
         .join(users, users.c.user_id == plan_reminders.c.user_id)
         .where(
             ~renewed,
-            ~waiting,
+            # A plan's start is true whatever waits (an approval that began it today is
+            # "approved" until the next read settles it), but only while its days hold:
+            # an undo or a code that moves them leaves it untrue (bug 275).
+            plan_reminders.c.kind.not_in(PLAN_STARTS) & ~waiting
+            | plan_reminders.c.kind.in_(PLAN_STARTS) & start_holds,
             users.c.approval_status == ApprovalStatus.APPROVED,
             not_pending(OwnerKind.USER, users.c.user_id),
             not_frozen(users.c.user_id),
         )
     )
+
+
+def is_free_month_used() -> ColumnElement[bool]:
+    """The reminder's end is the person's free month cut short (D160): plan_on's answer,
+    kept on the row when it was owed, so there is one rule."""
+    return plan_reminders.c.is_free_month_used
 
 
 def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:
@@ -189,5 +223,21 @@ def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:
     )
 
 
-def _due(user_id: uuid.UUID, kind: ReminderKind, ends_on: date) -> DueReminder:
-    return DueReminder(user_id, kind, ends_on, gratis_on(ends_on))
+def _first_paid_day() -> Label[date | None]:
+    """The first day of the paid period a reminder ends with: what a plan start says the
+    days run from (D160). None when no paid period ends there, as for a free month's end."""
+    return (
+        select(func.min(paid_periods.c.first_day))
+        .where(
+            paid_periods.c.user_id == plan_reminders.c.user_id,
+            paid_periods.c.last_day == plan_reminders.c.ends_on,
+        )
+        .scalar_subquery()
+        .label("first_day")
+    )
+
+
+def _due(
+    user_id: uuid.UUID, kind: ReminderKind, ends_on: date, is_used: bool, first_day: date | None
+) -> DueReminder:
+    return DueReminder(user_id, kind, ends_on, is_used, first_day)

@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Literal
+from typing import Final, Literal
 
 from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -27,23 +27,45 @@ from ava.content.tables import (
 from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
 from ava.parsing.amount import Currency
+from ava.plans.plan_on import plan_on
+from ava.plans.unpaid import UnpaidDates
 from ava.request.json_types import JsonObject
 
 # What a request does with the person's data, for G3's Freeze check (D102). "record" adds
 # something new or reaches the model (an entry, a receipt, a holding, a question): refused
 # while frozen. "read" and "correct" (changing or deleting what they have, a report, a
-# setting) stay open, as they are the person's rights. Every caller says which, so no
-# route is left open by a default.
-type Use = Literal["read", "correct", "record"]
+# setting) stay open, as they are the person's rights. "pay" (signing up for a plan, sending a
+# proof) is refused by a Freeze like "record", but stays open while an account is frozen for
+# not paying (D160), which "record" is refused by too. Every caller says which, so no route
+# is left open by a default.
+type Use = Literal["read", "correct", "record", "pay"]
+# The uses D102's Freeze refuses.
+REFUSED_BY_A_FREEZE: Final = ("record", "pay")
 
 
 class RefusedError(Exception):
-    def __init__(self, reason: RefusalReason, back_on: date | None = None) -> None:
+    def __init__(
+        self,
+        reason: RefusalReason,
+        back_on: date | None = None,
+        unpaid: UnpaidDates | None = None,
+    ) -> None:
         super().__init__(reason.value)
         self.reason = reason
         # The person's day it comes back, for a plan's limit (D129); None for the rest,
         # whose replies already say when ("tomorrow", "in a few minutes").
         self.back_on = back_on
+        # Frozen for not paying (D160): since when, and the deletion day. None otherwise.
+        self.unpaid = unpaid
+
+    def unpaid_fields(self) -> dict[str, str]:
+        """The refusal's dates for the frozen reply (D160); none unless frozen for not paying."""
+        if self.unpaid is None:
+            return {}
+        return {
+            "frozen_on": self.unpaid.frozen_on.isoformat(),
+            "deleted_on": self.unpaid.deleted_on.isoformat(),
+        }
 
 
 @dataclass(frozen=True)
@@ -108,9 +130,12 @@ def not_pending(kind: OwnerKind, owner_id: object) -> ColumnElement[bool]:
     )
 
 
-async def check_people(connection: AsyncConnection, admission: Admission, use: Use) -> None:
+async def check_people(
+    connection: AsyncConnection, admission: Admission, use: Use, *, starts_on: date | None
+) -> None:
     """G3: the user exists and is let in (at once since D78), accepted the agreement (D35), and
-    they aren't frozen if the request records (D102).
+    they aren't frozen if the request records or pays (D102), nor frozen for not paying (D160)
+    if it records. `starts_on` is the plans' start (AVA_PLANS_START_ON); None: plans off.
 
     G4: a business request comes from a member.
 
@@ -143,13 +168,26 @@ async def check_people(connection: AsyncConnection, admission: Admission, use: U
     is_asked = person.telegram_user_id is not None or person.has_accepted_before
     if is_asked and not person.has_accepted:
         raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
-    if person.frozen_at is not None and use == "record":
+    if person.frozen_at is not None and use in REFUSED_BY_A_FREEZE:
         raise RefusedError(RefusalReason.FROZEN)
+    if use == "record" and starts_on is not None:
+        await _refuse_if_unpaid(connection, admission.user_id, starts_on)
     if admission.business_id is not None:
         await _check_membership(connection, admission.user_id, admission.business_id)
     # Past G3 and G4 the owner is known: row-level security shows only their rows (D38).
     owner = owner_for(admission.user_id, admission.business_id)
     await scope_to(connection, owner, admission.user_id)
+
+
+async def _refuse_if_unpaid(
+    connection: AsyncConnection, user_id: uuid.UUID, starts_on: date
+) -> None:
+    """D160: nothing is recorded or answered while frozen for not paying, unless a proof waits
+    for the admin. Worked out from the dates each time, so a payment opens it at once."""
+    today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)
+    if today is None or today.reason != "unpaid" or today.is_payment_waiting:
+        return
+    raise RefusedError(RefusalReason.UNPAID, unpaid=today.unpaid)
 
 
 async def is_pending_deletion(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
@@ -186,13 +224,18 @@ def stored_key(admission: Admission, kind: RequestKind) -> str:
 
 
 async def admit(
-    connection: AsyncConnection, admission: Admission, caller_key: str, kind: RequestKind
+    connection: AsyncConnection,
+    admission: Admission,
+    caller_key: str,
+    kind: RequestKind,
+    *,
+    starts_on: date | None,
 ) -> JsonObject | None:
     """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5);
     None for a new key, so the request goes ahead. Every kind here records or asks."""
     _check_keys(admission, caller_key)
     _check_transaction(admission)
-    await check_people(connection, admission, "record")
+    await check_people(connection, admission, "record", starts_on=starts_on)
     return await _stored_response(connection, stored_key(admission, kind))
 
 

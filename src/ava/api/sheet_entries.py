@@ -30,7 +30,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
-from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, refused_read, state_of
 from ava.api.sheet import STALE_NOTICE, admission_for, not_ready, sheet_services_of
 from ava.api.sheet_models import SheetNoticeResponse, SheetSwitchResponse
 from ava.content.sheet_tables import sheet_connections
@@ -106,7 +106,9 @@ async def choose_entries(
     async with state_of(request).engine.begin() as connection:
         # Switching off withdraws a use of their data, so a Freeze doesn't stop it (D102).
         use: Use = "record" if body.is_on else "correct"
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), use)
+        refusal = await refusal_of(
+            connection, admission_for(user_id, caller_key), use, starts_on=plans_start_of(request)
+        )
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal

@@ -48,8 +48,27 @@ class WelcomeEmail:
     is_whatsapp_on: bool  # Yosan has a WhatsApp number, so the email names it too
 
 
-# A plan email's kinds: the three reminders (ava/plans/reminder_kinds.py) and "approved".
-type PlanEmailKind = Literal["ends_soon", "last_day", "on_gratis", "approved"]
+# A plan email's kinds: the reminders (ava/plans/reminder_kinds.py) and "approved".
+type PlanEmailKind = Literal[
+    "ends_soon",
+    "last_day",
+    "extra_day",
+    "last_extra_day",
+    "before_deletion",
+    "plan_started",
+    "active_again",
+    "approved",
+]
+
+
+@dataclass(frozen=True)
+class PlanEmailDays:
+    """The days a reminder's words name (D160)."""
+
+    ends_on: date  # the plan's last day
+    frozen_on: date  # the first day frozen for not paying, after the extra days
+    deleted_on: date  # the day the account and its data are deleted
+    first_day: date | None = None  # of the paid period ending then; None for a free month
 
 
 @dataclass(frozen=True)
@@ -59,9 +78,10 @@ class PlanEmail:
     to: str  # the account's email
     language: Language  # the person's kept language
     kind: PlanEmailKind
-    # The day its words name: the plan's last day for ends_soon, the first day on Gratis for
-    # last_day. None for on_gratis and approved, whose words name no day.
-    day: date | None
+    days: PlanEmailDays | None  # None for approved, whose words name no day
+    # Their free month was used before, so they begin in the extra days (D160): "extra_day"
+    # says why. From the reminder (plans/reminder_reads.py: is_free_month_used).
+    is_free_month_used: bool = False
 
 
 class SendingRefused(Exception):

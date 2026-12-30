@@ -11,7 +11,7 @@ shows it. A return has a WhatsApp mark of its own, so an undo followed by a retu
 import secrets
 import uuid
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Final
 
@@ -41,6 +41,13 @@ from ava.payments.vocabulary import (
     RequestProblem,
     RequestState,
 )
+from ava.plans.plan_starts import (
+    forget_untrue_starts,
+    mark_opened_told,
+    opens_a_frozen_account,
+    write_approval_start,
+)
+from ava.plans.reminder_kinds import ReminderKind
 from ava.request.gates import not_pending
 from ava.whatsapp.notices import has_whatsapp
 
@@ -65,6 +72,7 @@ class Decision:
     request: PlanRequest
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+    is_opened: bool = False  # Telegram is told the frozen account is open: nothing to press
 
 
 async def approve(
@@ -76,11 +84,38 @@ async def approve(
     if request.state in (RequestState.APPROVED, RequestState.ACTIVE):
         return await _nothing_new(connection, request)
     _require(request, UNPAID_STATES)
+    is_opening = await opens_a_frozen_account(connection, request, now, starts_on)  # bug 288
     starts_by = await next_first_day(connection, request.user_id, now, now, starts_on)
     await _keep_unused_code(connection, request, starts_by)
     await _decide(connection, request, RequestState.APPROVED, now)
     await place_period(connection, request, starts_by, now)
-    return await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
+    decision = await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
+    # D160: told at once when the days begin today, or the approval opens a frozen account.
+    told = await write_approval_start(
+        connection, request.user_id, now, starts_on, is_opening=is_opening
+    )
+    if told == ReminderKind.ACTIVE_AGAIN:
+        await _skip_approved_email(connection, request.request_id, now)
+    if decision.telegram_user_id is None:
+        return decision
+    return replace(
+        decision,
+        is_opened=await mark_opened_told(
+            connection, request.user_id, decision.request.last_day, now
+        ),
+    )
+
+
+async def _skip_approved_email(
+    connection: AsyncConnection, request_id: uuid.UUID, now: datetime
+) -> None:
+    """Bug 281: an account the approval opened gets one email, "active again", which says
+    it all; the "approved" one is marked sent so it never goes too."""
+    await connection.execute(
+        update(payment_requests)
+        .where(payment_requests.c.request_id == request_id)
+        .values(approved_emailed_at=now)
+    )
 
 
 async def reject(
@@ -105,6 +140,7 @@ async def undo(
     _require(request, [RequestState.APPROVED, RequestState.ACTIVE])
     await _decide(connection, request, RequestState.UNDONE, now)
     await take_back_period(connection, request, now, starts_on)
+    await forget_untrue_starts(connection, request.user_id)  # bug 275
     return await _something_new(connection, request, NoticeKind.PAYMENT_UNDONE)
 
 

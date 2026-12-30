@@ -37,17 +37,16 @@ BUSINESS: list[tuple[str, tuple[str, ...]]] = [
 
 ONE_ACCOUNT: list[tuple[str, tuple[str, ...]]] = [
     ("web sama telegram satu akun?", ()),
-    ("udah bayar tapi masih gratis", ("still_gratis",)),
-    ("kok statusnya masih gratis", ("still_gratis",)),
+    ("udah bayar tapi masih gratis", ("paid_not_active",)),
     ("paketnya berlaku di wa juga?", ("all_chats",)),
     ("ganti nomor wa gimana paketnya", ("new_number",)),
     ("cara hapus nomor hp gimana", ("contact_number",)),
     ("nomorku bisa dihapus ga", ("contact_number",)),
     ("ganti nomor kontak dimana", ("contact_number",)),
     ("how do i remove my phone number", ("contact_number",)),
-    ("paid but still free", ("still_gratis",)),
+    ("paid but still free", ("paid_not_active",)),
     ("does my plan work on whatsapp too", ("all_chats",)),
-    ("まだ無料のままです", ("still_gratis",)),
+    ("払ったのに無料です", ("paid_not_active",)),
 ]
 
 WEB_ACCESS: list[tuple[str, tuple[str, ...]]] = [

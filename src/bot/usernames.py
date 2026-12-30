@@ -13,9 +13,9 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from ava.parsing.username_words import read_username_word
 from bot.approval import Tapped, approved_router
 from bot.button_data import UseUsername
+from bot.frozen import on_telegram
 from bot.language import Language, language_of
 from bot.people import BotContext
-from bot.replies import lines_for
 from bot.username_chat import UsernameAnswer, UsernameChat, button_reply, username_reply
 from bot.username_lines import USERNAME_LINES
 
@@ -39,7 +39,7 @@ def _offer(answer: UsernameAnswer, language: Language) -> InlineKeyboardMarkup |
 async def on_username(message: Message, context: BotContext, user_id: str) -> None:
     who = message.from_user
     language = language_of(who)
-    chat = UsernameChat(context.client, user_id, language, lines_for(who).frozen)
+    chat = UsernameChat(context.client, user_id, language, on_telegram(who))
     answer = await username_reply(chat, read_username_word(message.text or "") or "")
     await message.answer(answer.text, parse_mode=None, reply_markup=_offer(answer, language))
 
@@ -50,7 +50,7 @@ async def on_use(
     await callback.answer()
     who = callback.from_user
     language = language_of(who)
-    chat = UsernameChat(context.client, tapped.user_id, language, lines_for(who).frozen)
+    chat = UsernameChat(context.client, tapped.user_id, language, on_telegram(who))
     answer = await button_reply(chat, callback_data.name)
     try:  # the question stays readable; only its button goes, so it isn't tapped twice
         await tapped.shown.edit_reply_markup(reply_markup=None)

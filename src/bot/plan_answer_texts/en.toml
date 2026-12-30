@@ -66,27 +66,35 @@ general = "compare"
 more = "You can also ask whether Pribadi is unlimited, or whether its AI is better."
 
 [about.cases.compare]  # case 1
-text = "Yosan has Gratis and Pribadi. Gratis: {gratis_questions} AI questions a day and {gratis_receipts} receipt photos a month. Pribadi, {monthly} a month: {pribadi_questions} AI questions a month (at most {pribadi_per_day} a day) and {pribadi_receipts} receipt photos a month. Recording stays free on both."
-telegram = "Yosan has Gratis and Pribadi. Gratis: {gratis_questions} AI questions a day and {gratis_receipts} receipt photos a month. Pribadi: {pribadi_questions} AI questions a month (at most {pribadi_per_day} a day) and {pribadi_receipts} receipt photos a month. Recording stays free. The price is on the web's {paket_page} page (send “{web}”)."
+text = "Yosan has one plan, Pribadi, {monthly} a month: {pribadi_questions} AI questions a month (at most {pribadi_per_day} a day) and {pribadi_receipts} receipt photos a month. The first month is free and includes the same. After that there's no free plan."
+telegram = "Yosan has one plan, Pribadi: {pribadi_questions} AI questions a month (at most {pribadi_per_day} a day) and {pribadi_receipts} receipt photos a month. The first month is free and includes the same. After that there's no free plan. The price is on the web's {paket_page} page (send “{web}”)."
 
 [about.cases.unlimited]  # case 61
-text = "No, Pribadi has limits too: {pribadi_questions} AI questions a month, at most {pribadi_per_day} a day, then {after_month} a day until the month turns, and {pribadi_receipts} receipt photos a month. Recording isn't limited by any plan."
+text = "No, Pribadi has limits too: {pribadi_questions} AI questions a month, at most {pribadi_per_day} a day, then {after_month} a day until the month turns, and {pribadi_receipts} receipt photos a month. The number of entries isn't limited."
 
 [about.cases.better_ai]  # case 91
-text = "The AI is the same on Gratis and Pribadi. Only the number of AI questions and receipt photos differs."
+text = "The AI is the same for everyone, also in the free month."
 
 [free_stuff]
-general = "recording"
-more = "You can also ask about old receipts or features on Gratis."
+general = "free_plan"
+more = "You can also ask about old receipts, or features in the free month."
+
+[free_stuff.cases.free_plan]  # D160
+text = "There's no free plan. Only the first month is free, once per person, with what Pribadi includes. After that it's {monthly} a month."
+telegram = "There's no free plan. Only the first month is free, once per person, with what Pribadi includes. After that Yosan is paid. The price is on the web's {paket_page} page (send “{web}”)."
+test_user = "You're a test user: you use Pribadi without paying."
+telegram_test_user = "You're a test user: you use Pribadi without paying."
 
 [free_stuff.cases.recording]  # case 50
-text = "Yes, recording income and spending stays free, on any plan."
+text = "Recording is free in your first month. After that it's part of Pribadi. An unpaid account is frozen, and Yosan doesn't record."
+test_user = "Yes. You're a test user, so recording stays without paying."
 
 [free_stuff.cases.old_receipts]  # case 92
-text = "Yes. When a plan ends, all your entries and old receipt photos stay. Gratis's limit only applies to new photos."
+text = "All your entries and old receipt photos stay after your time ends, also while the account is frozen. If it's frozen for {frozen_days} days and still unpaid, the account and all its data are deleted."
+test_user = "Yes, all your entries and old receipt photos stay."
 
 [free_stuff.cases.features]  # case 93
-text = "Yes. Assets, the Google Sheet and downloads are the same on Gratis and Pribadi. Only the number of AI questions and receipt photos differs."
+text = "Every feature works, also in the free month: assets, the Google Sheet and downloads."
 
 [price]
 general = "per_length"
@@ -129,8 +137,12 @@ general = "trial"
 more = ""
 
 [free_month.cases.trial]  # case 3
-text = "The free month was given once, to everyone who used Yosan before paid plans began. There's no other trial, but Gratis stays free."
+text = "Everyone gets one free month when they start using Yosan, with what Pribadi includes. It can only be used once."
 free_month = "Your free month runs until {day}. If you sign up for Pribadi now, the paid months start on {next_day}, so no day is lost."
+paid = "The free month can only be used once. You're on Pribadi now, paid until {day}."
+grace = "The free month can only be used once. You're in your extra days now, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}."
+unpaid = "The free month can only be used once, and your time has ended. Your account has been frozen since {frozen_on}, and opens again as soon as your payment is approved."
+test_user = "You're a test user: you use Pribadi without paying, so there's no free month to end."
 
 [sign_up]
 general = "steps"
@@ -143,6 +155,8 @@ paid = "Renew on the web's {paket_page} page (send “{web}”). The new months 
 free_month = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
 telegram_paid = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
 telegram_free_month = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
+test_user = "You're a test user, so you don't need to sign up or pay."
+telegram_test_user = "You're a test user, so you don't need to sign up or pay."
 
 [sign_up.cases.why_email]  # case 30
 text = "The email is for news of your payment and plan reminders. The Yosan username lets the operator recognise your payment. A WhatsApp or phone number is needed to sign up, and only the operator uses it, to reach you if something is wrong with your payment, plan or account."
@@ -156,9 +170,10 @@ more = "You can also ask about changing the length, or how early you can renew."
 
 [renew.cases.how]  # case 5
 text = "Renew on the web's {paket_page} page (send “{web}”). The new months start on {next_day}, after your current plan ends, so days you've paid for aren't lost."
-gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
-telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
-grace = "Your Pribadi plan ended on {day}. Sign up again on the {paket_page} page (send “{web}”): it starts as soon as your payment is approved."
+grace = "You're in your extra days, until {grace_end}. Sign up on the {paket_page} page (send “{web}”): the plan starts as soon as your payment is approved."
+unpaid = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page. Your account opens again as soon as your payment is approved."
+telegram_unpaid = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram. Your account opens again as soon as your payment is approved."
+test_user = "You're a test user, so there's nothing to renew or pay."
 
 [renew.cases.change_length]  # case 6
 text = "You haven't signed up yet. The length is chosen when you sign up on the {paket_page} page."
@@ -168,13 +183,14 @@ rejected = "Want another length? Press “{cancel_button}” on the {paket_page}
 approved = "An approved length can't be changed, but you can add another length any time. Its days follow on after your current plan."
 paid = "An approved length can't be changed, but you can add another length any time. Its days follow on after your current plan."
 free_month = "An approved length can't be changed, but you can add another length any time. Its days follow on after your current plan."
-grace = "Your plan ended on {day}, so there's no length to change. When you sign up again on the {paket_page} page, choose the length you want: it starts as soon as your payment is approved."
+grace = "You're in your extra days, so there's no length to change. When you sign up on the {paket_page} page, choose the length you want: it starts as soon as your payment is approved."
 
 [renew.cases.longer_mid]  # case 51
 text = "A running plan can't be made longer, but you can sign up for another length now. Its months start on {next_day}, after your current plan ends."
-gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page."
-telegram_gratis = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram."
-grace = "Your Pribadi plan ended on {day}. Sign up again on the {paket_page} page (send “{web}”): it starts as soon as your payment is approved."
+grace = "You're in your extra days, until {grace_end}. Sign up on the {paket_page} page (send “{web}”): the plan starts as soon as your payment is approved."
+unpaid = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length ({lengths} months) and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) send a photo of the proof here, or upload it on the {paket_page} page. Your account opens again as soon as your payment is approved."
+telegram_unpaid = "To sign up for Pribadi: 1) send “{web}”, then open the {paket_page} page; 2) choose the length and give your WhatsApp or phone number; 3) transfer to the account shown there; 4) upload the proof on the {paket_page} page. Payment isn't possible on Telegram. Your account opens again as soon as your payment is approved."
+test_user = "You're a test user, so there's nothing to renew or pay."
 
 [renew.cases.how_early]  # case 68
 text = "Any time, as long as no other sign-up is still open. The new months follow on after your current plan ends, so no day is lost."
@@ -184,40 +200,39 @@ general = "my_plan"
 more = "You can also ask about your payment history, or a date that looks wrong."
 
 [status.cases.my_plan]  # case 7
-text = "Your plan: Gratis."
+text = "Your plan: Pribadi."
 paid = "Your plan: Pribadi, until {day}."
 free_month = "Your plan: Pribadi, free until {day}."
-grace = "Your Pribadi plan ended on {day}, but Pribadi's limits still apply until {grace_end}."
+grace = "You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}."
+unpaid = "Your account has been frozen since {frozen_on} because its time ended. If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+test_user = "Your plan: Pribadi, as a test user. You don't need to pay."
 
 [status.cases.history]  # case 62
 text = "Your payments are on the web's {paket_page} page, under “{history_title}”: the dates, length, amount and where each stands. Send “{web}” for the link."
 
 [status.cases.end_date]  # case 86
 text = "Your plan ends on {day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
-gratis = "You're on Gratis, so your plan has no end date. If something looks wrong, send “{report}”."
-grace = "Your plan ended on {day}; Pribadi's limits still apply until {grace_end}, and from {gratis_on} you're back on Gratis. Plan months follow the calendar in your time zone ({zone}). If it still looks wrong, send “{report}”."
+approved = "Your plan ends on {last_day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
+grace = "Your extra days run until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}. Days follow the calendar in your time zone ({zone}). If it still looks wrong, send “{report}”."
+unpaid = "Your time has ended, and your account has been frozen since {frozen_on}. If it isn't paid for, the account and all its data are deleted on {deleted_on}. Days follow the calendar in your time zone ({zone}). If something looks wrong, send “{report}”."
+test_user = "You're a test user, so your plan has no end date. If something looks wrong, send “{report}”."
 
 [limits]
 general = "why_limited"
 more = "You can also ask what counts, when it comes back, or about extras."
 
 [limits.cases.why_limited]  # case 8
-text = "On Gratis, the AI answers {gratis_questions} questions a day, and you can keep {gratis_receipts} receipt photos a month. Left today: {questions_left} AI questions. Questions come back at midnight ({zone}), and recording still works."
-paid = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
-free_month = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
-grace = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
+text = "On Pribadi, the AI answers {pribadi_questions} questions a month, at most {pribadi_per_day} a day; once they're used, {after_month} a day until the month turns. Receipt photos: {pribadi_receipts} a month. Left today: {questions_left} AI questions. Recording still works."
+unpaid = "Your account has been frozen since {frozen_on} because its time ended, so Yosan can't answer or record. It opens again as soon as your payment is approved."
 
 [limits.cases.extra]  # case 48
-text = "Extra questions or photos aren't sold. Pribadi gives more: {pribadi_questions} AI questions and {pribadi_receipts} receipt photos a month."
+text = "Extra questions or photos aren't sold. Everyone gets {pribadi_questions} AI questions and {pribadi_receipts} receipt photos a month."
 
 [limits.cases.what_counts]  # case 49
 text = "Only questions the AI answers count. Fixed answers like this one, simple sums, small talk and repeat answers to the same question don't."
 
 [limits.cases.reset_time]  # case 87
-text = "Questions come back each midnight, and receipt photos at the start of each month, in your time zone ({zone})."
-paid = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
-free_month = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
-grace = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
+text = "The daily limit comes back at midnight; the monthly one and receipt photos at the start of each month, in your time zone ({zone})."
 
 [limits.cases.count_wrong]  # case 88
 text = "Today you've used {questions_used} AI questions, with {questions_left} left. Only questions the AI answers count. If it still looks wrong, send “{report}”."
@@ -233,23 +248,27 @@ text = "Your plan's end date and when limits come back use your time zone in Yos
 
 [plan_end]
 general = "what_happens"
-more = "You can also ask about renewing by itself, the extra days, or going to Gratis now."
+more = "You can also ask about renewing by itself, the extra days, or ending a plan now."
 
 [plan_end.cases.what_happens]  # case 9
-text = "When Pribadi ends, you go back to Gratis after {grace_days} extra days. All your entries stay."
-paid = "Your plan ends on {day}. After {grace_days} extra days, from {gratis_on} you're back on Gratis. All your entries stay."
-free_month = "Your plan ends on {day}. After {grace_days} extra days, from {gratis_on} you're back on Gratis. All your entries stay."
-grace = "Your plan ended on {day}; from {gratis_on} you're back on Gratis. All your entries stay."
+text = "After your time ends, you have {grace_days} extra days. An unpaid account is then frozen: Yosan doesn't record or answer. After {frozen_days} frozen days, the account and all its data are deleted."
+paid = "Your time ends on {day}, then you have {grace_days} extra days. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+free_month = "Your free month ends on {day}, then you have {grace_days} extra days. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+grace = "You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+unpaid = "Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+test_user = "You're a test user, so your time doesn't end. Your account isn't frozen or deleted for not paying."
 
 [plan_end.cases.auto_renew]  # case 10
-text = "No. A plan doesn't renew by itself, and nothing is charged automatically. If you don't renew, you go back to Gratis."
+text = "No. A plan doesn't renew by itself, and nothing is charged automatically. If you don't renew, the account is frozen after {grace_days} extra days."
+test_user = "No. You're a test user, so nothing is charged."
 
 [plan_end.cases.grace]  # case 47
-text = "After a plan's last day, you get {grace_days} extra days with Pribadi's limits. Then you're back on Gratis."
-grace = "Your plan ended on {day}, and you're in its {grace_days} extra days: Pribadi's limits still apply until {grace_end}, then from {gratis_on} you're on Gratis."
+text = "After your last day, you have {grace_days} extra days with Pribadi's limits. An unpaid account is then frozen."
+grace = "You're in your {grace_days} extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}."
+unpaid = "Your extra days have ended, and your account has been frozen since {frozen_on}. It opens again as soon as your payment is approved."
 
-[plan_end.cases.to_gratis_now]  # case 95
-text = "A plan can't be ended early. If you stop using it, the days left stay usable but aren't paid out."
+[plan_end.cases.end_now]  # case 95
+text = "A plan can't be ended early, and there's no free plan. If you stop using it, the days left stay usable but aren't paid out."
 
 [start_day]
 general = "when"
@@ -266,6 +285,8 @@ grace = "If you pay now, the plan starts as soon as your payment is approved."
 telegram_paid = "Months you pay for now start on {next_day}, the day after your current plan ends."
 telegram_free_month = "Months you pay for now start on {next_day}, the day after your current plan ends."
 telegram_grace = "If you pay now, the plan starts as soon as your payment is approved."
+unpaid = "Your account opens again as soon as your payment is approved. There's no code to send."
+telegram_unpaid = "Your account opens again as soon as your payment is approved."
 
 [start_day.cases.two_plans]  # case 67
 text = "Only one sign-up can be open at a time. Paid months follow one after another and never run at the same time."
@@ -348,6 +369,13 @@ text = "No payment is waiting to be checked. Send “{plan_word}” to see your 
 waiting_payment = "No proof has come in yet. After the transfer, send a photo of it here."
 telegram_waiting_payment = "No proof has come in yet. After the transfer, upload the proof on the {paket_page} page (send “{web}”)."
 proof_sent = "Your proof is being checked, usually within {check_days} working days. The news comes in this chat and on the {paket_page} page."
+approved = "Your payment is approved, so nothing is waiting to be checked. Your Pribadi plan runs from {first_day} until {last_day}."
+paid = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
+paid_next = "Your payment is approved, so nothing is waiting to be checked. Your Pribadi plan runs from {first_day} until {last_day}."
+free_month = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
+unpaid = "No payment is waiting to be checked. Your account has been frozen since {frozen_on}. To pay, send “{renew_word}”. If you have already transferred, sign up first, then send a photo of the proof here."
+telegram_unpaid = "No payment is waiting to be checked. Your account has been frozen since {frozen_on}. To pay, open the {paket_page} page (send “{web}”)."
+test_user = "You're a test user, so there's no payment to check."
 
 [payment_check.cases.pending_transfer]  # case 37
 text = "Yosan can't see your bank account: what's checked is the proof you send. If the transfer is pending or failed, wait until it goes through at your bank, then send the proof."
@@ -431,20 +459,27 @@ general = "cancel"
 more = "You can also ask about an unpaid sign-up, or pausing a plan."
 
 [stop.cases.cancel]  # case 21
-text = "You're on Gratis, so there's nothing to stop."
+text = "Plans don't renew by themselves, so there's nothing to cancel. To stop using Yosan, send “{delete_word}” to delete your account."
 waiting_payment = "A sign-up that isn't approved yet can be cancelled with “{cancel_button}” on the {paket_page} page (send “{web}”). If you've transferred, don't cancel: just send the proof."
 proof_sent = "A sign-up that isn't approved yet can be cancelled with “{cancel_button}” on the {paket_page} page (send “{web}”). If you've transferred, don't cancel: just send the proof."
 rejected = "A sign-up that isn't approved yet can be cancelled with “{cancel_button}” on the {paket_page} page (send “{web}”). If you've transferred, don't cancel: just send the proof."
 approved = "Your payment is already approved, so the sign-up can't be cancelled any more. The days left aren't paid out."
-paid = "Plans don't renew by themselves, so there's nothing to cancel. Your plan ends on {day}, and from {gratis_on} you're back on Gratis."
-free_month = "Plans don't renew by themselves, so there's nothing to cancel. Your plan ends on {day}, and from {gratis_on} you're back on Gratis."
-grace = "Plans don't renew by themselves, so there's nothing to cancel. From {gratis_on} you're back on Gratis, and all your entries stay."
+paid = "Plans don't renew by themselves, so there's nothing to cancel. Your time ends on {day}. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+free_month = "Nothing is charged automatically, so there's nothing to cancel. Your free month ends on {day}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+grace = "Nothing is charged automatically, so there's nothing to cancel. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+unpaid = "Nothing is charged automatically, so there's nothing to cancel. Your account is already frozen, and is deleted with all its data on {deleted_on} if it isn't paid for. To delete it now, send “{delete_word}”."
 
 [stop.cases.expire]  # case 43
 text = "You have no sign-up waiting for payment."
-waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
-proof_sent = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
-rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
+waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+proof_sent = "While your proof of payment is being checked, your account isn't frozen or deleted."
+rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+approved = "Your payment is approved, so there is nothing to pay now."
+paid = "You have no sign-up waiting for payment. Your time ends on {day}, then you have {grace_days} extra days. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+free_month = "You have no sign-up waiting for payment. Your free month ends on {day}, then you have {grace_days} extra days. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+grace = "You have no sign-up waiting for payment. You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+unpaid = "You have no sign-up waiting for payment. Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+test_user = "You're a test user, so your time doesn't end. Your account isn't frozen or deleted for not paying."
 
 [stop.cases.by_accident]  # case 66
 text = "If you haven't transferred yet, just cancel with “{cancel_button}” on the {paket_page} page. If you already have, that payment isn't approved and the money is returned within {money_back_days} working days."
@@ -488,10 +523,10 @@ text = "Pribadi is Yosan's only paid plan."
 text = "Questions and receipt photos you send in a business made since plans began count on your own plan. Such a business can't invite members for the time being."
 
 [one_account]
-general = "still_gratis"
+general = "paid_not_active"
 more = "You can also ask about the plan on every chat, or a new number."
 
-[one_account.cases.still_gratis]  # case 31
+[one_account.cases.paid_not_active]  # case 31
 text = "This account has no Pribadi payment. You may have signed up from another account, such as a chat not connected to this one: send “{report}” so the operator can look."
 proof_sent = "Your proof is being checked, usually within {check_days} working days. The news comes in this chat and on the {paket_page} page."
 approved = "Your payment is approved; your plan starts when you switch it on, or by itself on {starts_by}."
@@ -529,22 +564,34 @@ more = ""
 [delete_account.cases.with_plan]  # case 35
 text = "You can delete your account any time: send “{delete_word}”, or use “{delete_button}” on the {account_page} page. You have {undo_days} days to change your mind with “{undo_word}”. The plan's days left aren't paid out, and your proofs are deleted too. If a payment of yours was ever approved, Yosan keeps its record (username, name, date, amount, length, code, any return) for {record_years} years, only for the operator."
 
+[delete_account.cases.unpaid_deletion]  # D160
+text = "An account is only deleted if you ask for it, or if it's still unpaid {frozen_days} days after it was frozen."
+paid = "Your account isn't deleted as long as you renew. If you don't, it freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+free_month = "Your account isn't deleted if you pay after the free month. If you don't, it freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+grace = "If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+unpaid = "If it isn't paid for, the account and all its data are deleted on {deleted_on}. To keep a copy, open the web's {account_page} page (send “{web}”), then “{export_button}”."
+proof_sent = "While your proof of payment is being checked, your account isn't frozen or deleted."
+test_user = "You're a test user, so your account isn't deleted for not paying."
+
 [paused]
 general = "paid_while_paused"
 more = ""
 
 [paused.cases.paid_while_paused]  # case 36
 text = "Your account isn't paused. Plan days aren't added back while an account is paused, since the pause is your own request. Send “{plan_word}” to see your plan."
+grace = "Your account isn't frozen. You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}."
+unpaid = "Your account has been frozen since {frozen_on} because its time ended. It opens again as soon as your payment is approved. If it isn't paid for, the account and all its data are deleted on {deleted_on}."
 
 [reminders]
 general = "when"
 more = "You can also ask about switching reminders off, or one that came after paying."
 
 [reminders.cases.when]  # case 105
-text = "Reminders come {reminder_days} days before your plan's last day, on the last day, and when you're back on Gratis, from {reminder_hour} ({zone}). They come in the chat, on the web and by email if you have one. Nothing to switch on."
+text = "Reminders come every day, from {reminder_days} days before your time ends to the last extra day, from {reminder_hour} ({zone}). They come in the chat, on the web and by email if you have one. If the account is frozen, one more comes before it's deleted. Nothing to switch on."
+test_user = "You're a test user, so there are no reminders to pay."
 
 [reminders.cases.off]  # case 53
-text = "Plan reminders can't be switched off; there are only {reminder_count} for each plan end."
+text = "These reminders can't be switched off, but they stop once you send a proof of payment."
 
 [reminders.cases.after_paying]  # case 45
 text = "Reminders stop once the proof of your renewal is sent. If you've transferred but not sent the proof yet, send it now."

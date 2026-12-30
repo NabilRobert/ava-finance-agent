@@ -3,7 +3,8 @@ does with their data, and only the known corrections may leave a frozen person t
 
 A new route that changes something is refused while frozen unless it's added here on
 purpose: reading is "read", and a change is "record" unless it corrects or deletes what the
-person already has. Routes behind admit() always record (request/gates.py).
+person already has, or is part of paying ("pay": refused by a Freeze, open while frozen for
+not paying, D160). Routes behind admit() always record (request/gates.py).
 
 The routes come from Ava's own routers (api/app.py: ROUTERS), so paths built from
 constants read as served. The uses come from the code: the guard's third argument, given by
@@ -56,13 +57,25 @@ CORRECTIONS: set[Route] = {
     ("DELETE", "/v1/people/{user_id}/contact-number"),  # taking back what they gave (D153)
     ("POST", "/v1/people/{user_id}/whatsapp/codes"),  # connecting a chat records nothing
     ("POST", "/v1/people/{user_id}/bell/seen"),  # clearing the bell keeps nothing new (D142)
+    ("POST", "/v1/plan/reminder-seen"),  # closing the pop-up keeps nothing new (bug 272)
 }
 # Routes with two uses, one a Freeze refuses and one it allows: a switch whose "on" records
 # and whose "off" withdraws a use, and a number whose first is new and whose change corrects.
 TWO_USES: set[Route] = {
     ("POST", "/v1/people/{user_id}/sheet/choice"),
     ("POST", "/v1/people/{user_id}/sheet/entries"),
-    ("PUT", "/v1/people/{user_id}/contact-number"),  # the agreement: changed at any time (D153)
+}
+# Paying: signing up, sending a proof, typing the code (D160), and the number given for it,
+# whose change corrects (the agreement: changed at any time, D153).
+PAYING: set[Route] = {
+    ("POST", "/v1/people/{user_id}/plan-request"),
+    ("POST", "/v1/people/{user_id}/plan-request/proofs"),
+    ("POST", "/v1/people/{user_id}/plan-request/activation"),
+}
+# A first username is for paying too, as a sign-up needs one (bug 268).
+PAY_OR_CORRECT: set[Route] = {
+    ("PUT", "/v1/people/{user_id}/contact-number"),
+    ("POST", "/v1/people/{user_id}/username"),
 }
 # Helpers that show what admit() just saved: a read, as the save itself was gated.
 READS_AFTER_SAVE = {("holding_edits", "_saved")}
@@ -167,6 +180,10 @@ def _expected(route: Route) -> frozenset[str]:
         return frozenset({"read"})
     if route in TWO_USES:
         return frozenset({"record", "correct"})
+    if route in PAYING:
+        return frozenset({"pay"})
+    if route in PAY_OR_CORRECT:
+        return frozenset({"pay", "correct"})
     return frozenset({"correct" if route in CORRECTIONS else "record"})
 
 
@@ -200,4 +217,4 @@ def test_reads_read_and_only_the_known_corrections_correct() -> None:
 
 def test_every_listed_correction_and_two_use_route_is_still_a_route() -> None:
     routes = {route for call in _guard_calls() for route in call.routes}
-    assert (CORRECTIONS | TWO_USES) - routes == set()
+    assert (CORRECTIONS | TWO_USES | PAYING | PAY_OR_CORRECT) - routes == set()

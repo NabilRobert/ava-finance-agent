@@ -33,7 +33,16 @@ export interface Me {
   fallback_language?: Lang // what a page in a language not offered shows instead
   reports?: boolean // REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
   support_email?: string | null // whom to write to for help; null: not set, so nothing shows
+  offer?: SignUpOffer | null // what Yosan costs, said before sign-up (D160); null: plans are off
   plans?: boolean // PLANS_START_ON has come: the menu offers Paket (D135)
+}
+
+// What a person joining today agrees to pay after the free month (D160), from Ava's catalogue.
+export interface SignUpOffer {
+  price_minor: number // a month
+  currency: string
+  extra_days: number // after the free month or a paid plan, before the freeze
+  frozen_days: number // from the first frozen day to the deletion
 }
 
 // Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the
@@ -53,6 +62,11 @@ export interface ApprovedPerson {
   deletion_requested_by: 'person' | 'admin' | 'block' | null
   frozen_at: string | null // when the admin froze it at their request (D102); null when not
   frozen_reason: string | null // the admin's own words; null when not frozen
+  is_test_user: boolean // never pays, so never frozen or deleted for it (D160)
+  // The first day frozen for not paying and the day the account is deleted, as ISO dates; they
+  // may still be ahead. Null for a test user, while plans are off, or while nothing ends.
+  unpaid_frozen_on: string | null
+  unpaid_deleted_on: string | null
 }
 
 // A receipt kept with an entry (D32): what it is, never what it says.

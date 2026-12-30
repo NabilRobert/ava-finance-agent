@@ -148,6 +148,11 @@ export default {
     notYou: 'Bukan kamu? Masuk dengan akun lain',
     onlyYou: 'Hanya kamu yang membaca',
     startFree: 'Mulai gratis',
+    // Once plans have a start date (D160): SignUpPrice, and the chip in place of startFree.
+    firstMonthFree: 'Bulan pertama gratis',
+    price: 'Bulan pertama gratis, lalu {price} sebulan.',
+    priceIfUnpaid:
+      'Kalau tidak dibayar, akunmu dibekukan setelah {extraDays} hari tambahan, lalu dihapus bersama datanya {frozenDays} hari kemudian.',
     kicker: 'Masuk',
     head: 'Buka bukumu.',
     linkKicker: 'Tautan dari chat',

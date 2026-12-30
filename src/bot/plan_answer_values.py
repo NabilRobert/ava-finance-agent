@@ -9,12 +9,12 @@ than reading "None" to someone.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Final
 
 from ava.agreement import REQUIRED_VERSION
 from ava.deletion.owners import GRACE_PERIOD as UNDO_PERIOD
-from ava.parsing.plan_words import PLAN_WORDS
+from ava.parsing.plan_words import PLAN_WORDS, RENEW_WORDS
 from ava.payments.kept_payments import RECORD_RETENTION
 from ava.payments.periods import WAIT_FOR_THE_CODE
 from ava.payments.proof_files import PROOF_RETENTION
@@ -28,8 +28,8 @@ from ava.plans.catalog import (
     questions_a_day_after,
 )
 from ava.plans.plan_on import GRACE
-from ava.plans.reminder_kinds import ReminderKind
-from ava.plans.reminders import ENDS_SOON_DAYS, OWED_FROM, gratis_on
+from ava.plans.reminders import ENDS_SOON_DAYS, OWED_FROM
+from ava.plans.unpaid import FROZEN_FOR
 from ava.signin.web_signin import SIGNIN_LIFETIME
 from ava_client.payments import MyPlanRequestJson, PlanJson, PlanRequestJson
 from bot.language import Language
@@ -74,16 +74,15 @@ def placeholder_values(facts: AnswerFacts) -> dict[str, str]:
 
 def _rule_values(language: Language) -> dict[str, str]:
     """The catalog's and Ava's rules, the same for everyone."""
-    gratis, pribadi = PLANS[PlanName.GRATIS], PLANS[PlanName.PRIBADI]
+    pribadi = PLANS[PlanName.PRIBADI]
     return {
         "monthly": money(pribadi.price_minor, pribadi.currency),
-        "gratis_questions": str(gratis.ai_questions),
-        "gratis_receipts": str(gratis.receipts_per_month),
         "pribadi_questions": str(pribadi.ai_questions),
         "pribadi_per_day": str(pribadi.ai_questions_per_day),
         "pribadi_receipts": str(pribadi.receipts_per_month),
         "after_month": str(questions_a_day_after(pribadi)),
         "grace_days": str(GRACE.days),
+        "frozen_days": str(FROZEN_FOR.days),
         "wait_days": str(WAIT_FOR_THE_CODE.days),
         "proofs_per_try": str(MAX_PROOFS_PER_TRY),
         "check_days": check_days(language),
@@ -95,9 +94,9 @@ def _rule_values(language: Language) -> dict[str, str]:
         "link_minutes": str(int(SIGNIN_LIFETIME.total_seconds()) // SECONDS_IN_A_MINUTE),
         "reminder_days": str(ENDS_SOON_DAYS),
         "reminder_hour": OWED_FROM.strftime("%H.%M" if language == "id" else "%H:%M"),
-        "reminder_count": str(len(ReminderKind)),
         "agreement_version": str(REQUIRED_VERSION),
         "plan_word": PLAN_WORDS[language][0],
+        "renew_word": RENEW_WORDS[language],
     }
 
 
@@ -112,7 +111,11 @@ def _plan_values(facts: AnswerFacts) -> dict[str, str]:
         ended = date.fromisoformat(plan["ends_on"])
         values["day"] = written_day(plan["ends_on"], language)
         values["grace_end"] = written_day((ended + GRACE).isoformat(), language)
-        values["gratis_on"] = written_day(gratis_on(ended).isoformat(), language)
+        values |= _paid_days(plan["free_month_ends_on"], plan["ends_on"], language)
+    if plan["frozen_on"] is not None:
+        values["frozen_on"] = written_day(plan["frozen_on"], language)
+    if plan["deleted_on"] is not None:
+        values["deleted_on"] = written_day(plan["deleted_on"], language)
     choices = facts.mine["choices"]
     if choices:
         values["next_day"] = written_day(choices[0]["first_day"], language)
@@ -121,6 +124,18 @@ def _plan_values(facts: AnswerFacts) -> dict[str, str]:
         values["months"] = str(facts.months)
         values["amount"] = money(price_of(pribadi, facts.months), pribadi.currency)
     return values
+
+
+def _paid_days(free_until: str | None, ends_on: str, language: Language) -> dict[str, str]:
+    """The paid days after the free month, whatever became of the newest request; none when
+    the free month's last day (`free_until`, None for a test user) is not known."""
+    if free_until is None:
+        return {}
+    first_day = (date.fromisoformat(free_until) + timedelta(days=1)).isoformat()
+    return {
+        "first_day": written_day(first_day, language),
+        "last_day": written_day(ends_on, language),
+    }
 
 
 def _request_values(request: PlanRequestJson | None, language: Language) -> dict[str, str]:
@@ -134,6 +149,7 @@ def _request_values(request: PlanRequestJson | None, language: Language) -> dict
     }
     optional = {
         "starts_by": request["starts_by"],
+        "first_day": request["first_day"],
         "last_day": request["active_until"],
         "returned_day": None if request["returned_at"] is None else request["returned_at"][:10],
     }

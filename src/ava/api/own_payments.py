@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from ava.api.payments import NO_STORE, proof_keeper, require_plans_on
 from ava.api.proof_answer import proof_answer
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.payments.admin_filters import PaymentStanding
 from ava.payments.own_payments import OwnPayment, own_payments
 from ava.payments.vocabulary import RequestState
@@ -103,7 +103,12 @@ async def payments(
     response.headers.update(NO_STORE)
     async with state_of(request).engine.begin() as connection:
         await require_plans_on(request, connection, user_id)
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         page = await own_payments(connection, user_id, before, datetime.now(UTC))
@@ -121,7 +126,12 @@ async def own_proof(
     state = state_of(request)
     async with state.engine.begin() as connection:
         await require_plans_on(request, connection, user_id)
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         return await proof_answer(connection, (request_id, proof_id), proof_keeper(state), user_id)

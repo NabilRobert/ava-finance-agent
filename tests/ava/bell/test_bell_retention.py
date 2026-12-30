@@ -23,7 +23,7 @@ async def _notice(
 ) -> uuid.UUID:
     user_id = await add_person(databases.app)
     async with databases.app.begin() as connection:
-        notice_id = await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {})
+        notice_id = await add_notice(connection, user_id, NoticeKind.PLAN_DELETION_SOON, {})
         await connection.execute(
             update(person_notices)
             .where(person_notices.c.notice_id == notice_id)

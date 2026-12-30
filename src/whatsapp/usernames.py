@@ -21,5 +21,5 @@ async def reply_about_username(
     typed = read_username_word(message.text)
     if typed is None:
         return None
-    chat = UsernameChat(context.client, user_id, voice.language, voice.bot.frozen)
+    chat = UsernameChat(context.client, user_id, voice.language, voice.chat)
     return [(await username_reply(chat, typed)).text]

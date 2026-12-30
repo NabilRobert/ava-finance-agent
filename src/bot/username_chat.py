@@ -18,7 +18,7 @@ from ava_client.usernames import (
     read_username,
     save_username,
 )
-from bot.frozen import is_frozen_response
+from bot.frozen import InChat, read_frozen_response
 from bot.language import Language
 from bot.plan_lines import written_day
 from bot.username_lines import USERNAME_LINES, UsernameLines
@@ -37,7 +37,7 @@ class UsernameChat:
     client: AvaClient
     user_id: str
     language: Language
-    frozen_line: str  # the chat's own paused line (D102)
+    chat: InChat  # the frozen line is each chat's own (D102, D160)
 
 
 async def username_reply(chat: UsernameChat, typed: str) -> UsernameAnswer:
@@ -72,8 +72,9 @@ async def button_reply(chat: UsernameChat, suggestion: str) -> UsernameAnswer:
 
 async def _saved(chat: UsernameChat, typed: str, *, only_if_unset: bool) -> UsernameAnswer:
     response = await save_username(chat.client, chat.user_id, typed, only_if_unset=only_if_unset)
-    if is_frozen_response(response):
-        return UsernameAnswer(chat.frozen_line)
+    frozen = read_frozen_response(response)
+    if frozen is not None:
+        return UsernameAnswer(frozen.line(chat.chat))
     response.raise_for_status()
     return saved_answer(response.json(), typed_username(typed), chat.language)
 

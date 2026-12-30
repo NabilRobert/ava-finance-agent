@@ -1,4 +1,4 @@
-# Signing up for Pribadi from Gratis. "+daftar": "daftar" is also a list ("daftar pengeluaran"),
+# Signing up for Pribadi. "+daftar": "daftar" is also a list ("daftar pengeluaran"),
 # so it counts only beside a plan word.
 +daftar
 !upgrade

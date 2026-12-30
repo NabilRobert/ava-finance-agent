@@ -2,6 +2,8 @@
 // dan memutuskannya. Tombol /web di Telegram mengatakan hal yang sama di src/bot/lines_id.py.
 export default {
   whatsapp: {
+    // Where to write to Yosan, as a sentence goes on after it (whatsapp.ts: useChatNames)
+    chats: { both: 'WhatsApp, Telegram', telegram: 'Telegram' },
     // WhatsApp as a web sign-up's first chat, under Connect Telegram (D87)
     firstChat: {
       body: 'Lebih suka WhatsApp? Hubungkan itu saja. Yosan hanya membalas di sana, tidak pernah menulis duluan.',

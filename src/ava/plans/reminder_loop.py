@@ -18,6 +18,7 @@ from typing import Final
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.plans.plan_emails import send_plan_emails
+from ava.plans.plan_starts import write_plan_starts
 from ava.plans.reminders import write_owed_reminders
 from ava.signin.email_sender import EmailSender
 
@@ -30,6 +31,7 @@ async def write_reminders_now(engine: AsyncEngine, starts_on: date, now: datetim
     try:
         async with engine.begin() as connection:
             written = await write_owed_reminders(connection, now, starts_on)
+            written += await write_plan_starts(connection, now, starts_on)
     except Exception:
         log.exception("writing the plan reminders failed; trying again later")
         return

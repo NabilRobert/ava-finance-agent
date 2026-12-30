@@ -137,6 +137,7 @@ def create_whatsapp_app(
         is_reports_on=settings.is_reports_on,
         is_assets_open=settings.is_assets_open,
         support_email=settings.support_email,
+        is_offer_told=settings.is_offer_told,
     )
     admin_alerts = alerts or alerts_from(pipeline_settings)
     watch = BanWatch(admin_alerts)

@@ -8,6 +8,7 @@ back, so `refused` records it in a transaction of its own; asking and attaching 
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -28,6 +29,7 @@ type Work = Callable[[AsyncConnection, Recorder], Awaitable[JsonBody]]
 class Gate:
     admission: Admission
     caller_key: str
+    starts_on: date | None  # the plans' start, for the freeze for not paying (D160)
 
 
 async def recorded_request(
@@ -37,7 +39,9 @@ async def recorded_request(
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, gate.caller_key, recorder.kind)
+                repeat = await admit(
+                    connection, admission, gate.caller_key, recorder.kind, starts_on=gate.starts_on
+                )
             if repeat is not None:
                 return repeat
             response: JsonObject = {
@@ -90,4 +94,6 @@ async def refused(
     back_on = refusal.back_on if isinstance(refusal, RefusedError) else None
     if back_on is not None:
         response["back_on"] = back_on.isoformat()
+    if isinstance(refusal, RefusedError):
+        response.update(refusal.unpaid_fields())  # frozen for not paying (D160)
     return response

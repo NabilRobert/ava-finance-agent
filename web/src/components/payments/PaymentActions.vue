@@ -33,9 +33,7 @@ const who = computed(() => {
 const endsOn = computed(() => {
   const day = props.item.ends_on_if_approved
   if (!day) return ''
-  // Only someone on Gratis waits for the code, so only their end date can come sooner.
-  const words = props.item.plan_now === 'gratis' ? 'approveEndsLatest' : 'approveEnds'
-  return t(`payments.confirm.${words}`, { date: dayWithYear(day, locale.value as Lang) })
+  return t('payments.confirm.approveEnds', { date: dayWithYear(day, locale.value as Lang) })
 })
 
 function act(action: PaymentAction, reason: string): void {

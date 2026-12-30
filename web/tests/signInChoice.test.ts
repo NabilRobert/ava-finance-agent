@@ -12,13 +12,11 @@ import { ApiError } from '@/lib/api'
 import { keptCodeStep } from '@/lib/codeStep'
 import * as email from '@/lib/emailSignin'
 import type { TelegramLoginUser } from '@/lib/telegram'
-import emailEn from '@/i18n/en/email'
-import emailId from '@/i18n/id/email'
-import emailJa from '@/i18n/ja/email'
 import { createAvaRouter } from '@/router'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(), // unanswered: Yosan has no WhatsApp number
   login: vi.fn(),
   signUpWithProvenTelegram: vi.fn(),
 }))
@@ -118,13 +116,10 @@ describe('the choice before signing in', () => {
     expect(html.indexOf('what-yosan-is')).toBeLessThan(html.indexOf('choose-sign-in'))
   })
 
-  // The About page names Telegram and the web; WhatsApp waits until it is live.
-  it.each([
-    ['id', emailId],
-    ['en', emailEn],
-    ['ja', emailJa],
-  ])('claims no WhatsApp in %s, which Yosan does not offer yet', (_lang, messages) => {
-    expect(Object.values(messages.email.way.about).join(' ')).not.toMatch(/whatsapp/i)
+  it('names WhatsApp first while Yosan has a number there', async () => {
+    vi.mocked(api.getJson).mockResolvedValueOnce({ is_on: true, chat_link: 'https://wa.me/6280000000000' })
+    const point = (await openSignIn()).get('[data-test=what-yosan-is] li')
+    expect(point.text()).toBe('Note spending and income by chat, on WhatsApp, Telegram or the web')
   })
 
   it('says it only on the choice, not once a way is picked', async () => {

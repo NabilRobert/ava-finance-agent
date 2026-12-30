@@ -6,7 +6,7 @@ rule: 30 a day, every question counted, fixed lines too. Once plans apply, only 
 a model answers counts: fixed lines, plain answers (D125) and cached answers are free and
 never stop. The model's question is counted against the plan (3 a day on Gratis, 300 a
 month on Pribadi, at most 30 a day), all from plans/catalog.py. The budget's shares come
-after, in plans/gratis_share.py.
+after, in plans/plan_shares.py.
 """
 
 import uuid

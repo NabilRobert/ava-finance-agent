@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
@@ -45,6 +46,7 @@ REFUSAL_STATUS = {
     RefusalReason.ASSETS_OFF: 403,
     RefusalReason.TOO_MANY_HOLDINGS: 409,
     RefusalReason.FROZEN: 403,
+    RefusalReason.UNPAID: 403,  # frozen for not paying (D160)
 }
 SERVICE_UNAVAILABLE = 503
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
@@ -152,8 +154,13 @@ def require_admin(state: AvaState, admin_key: str | None) -> None:
         raise HTTPException(status_code=401, detail="missing or wrong X-Admin-Key")
 
 
+def plans_start_of(request: Request) -> date | None:
+    """The plans' start (AVA_PLANS_START_ON) the gates need; None while plans are off."""
+    return state_of(request).services.plans_start_on
+
+
 async def refusal_of(
-    connection: AsyncConnection, admission: Admission, use: Use
+    connection: AsyncConnection, admission: Admission, use: Use, *, starts_on: date | None
 ) -> JSONResponse | None:
     """G3 and G4 outside admit(), as the refusal to return; None when the person may go on.
     `use` says what the route does with their data, for the Freeze (gates.py: Use).
@@ -161,7 +168,7 @@ async def refusal_of(
     These record no request, so a refusal here isn't counted as a refused request.
     """
     try:
-        await check_people(connection, admission, use)
+        await check_people(connection, admission, use, starts_on=starts_on)
     except RefusedError as refusal:
         return refused_read(refusal)
     return None
@@ -169,6 +176,6 @@ async def refusal_of(
 
 def refused_read(refusal: RefusedError) -> JSONResponse:
     return JSONResponse(
-        {"status": "refused", "reason": refusal.reason.value},
+        {"status": "refused", "reason": refusal.reason.value, **refusal.unpaid_fields()},
         status_code=REFUSAL_STATUS[refusal.reason],
     )

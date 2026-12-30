@@ -10,7 +10,7 @@ and it isn't exported: it says only that Yosan reminded them.
 The "approved" email is marked on its request instead (`payment_requests.approved_emailed_at`).
 """
 
-from sqlalchemy import Column, Date, DateTime, Enum, ForeignKey, Table, Uuid
+from sqlalchemy import Boolean, Column, Date, DateTime, Enum, ForeignKey, Table, Uuid, false
 
 from ava.database.schema import metadata, stored_values
 from ava.plans.reminder_kinds import ReminderKind
@@ -38,6 +38,10 @@ plan_reminders = Table(
     ),
     Column("ends_on", Date, primary_key=True),  # the last day of the plan it is about
     Column("owed_at", DateTime(timezone=True), nullable=False),
+    # The person's day it was owed (D160: daily reminders, so part of the key since 0097).
+    Column("owed_on", Date, primary_key=True),
+    # Its end was a free month cut short (D160), as plan_on said when it was owed.
+    Column("is_free_month_used", Boolean, nullable=False, server_default=false()),
     # None until that channel has told the person.
     Column("told_in_chat_at", DateTime(timezone=True), nullable=True),
     Column("emailed_at", DateTime(timezone=True), nullable=True),

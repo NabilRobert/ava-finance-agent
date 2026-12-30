@@ -1,6 +1,6 @@
-"""Agreement v11 (D139): paid plans. Yosan is no longer a free trial, and it keeps new kinds of
-data: a username, payments and proofs of transfer, and a payment's record after the account is
-deleted. So everyone accepts again, unlike v6 to v10."""
+"""Agreement v11 (D139, D160): Yosan is a paid service with a free month, and it
+keeps new kinds of data: a username, payments and proofs of transfer, and a payment's record
+after the account is deleted. So everyone accepts again, unlike v6 to v10."""
 
 import re
 from datetime import UTC, date, datetime, timedelta
@@ -15,7 +15,10 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.entries.shared_words import MIN_PEOPLE
 from ava.metadata.vocabulary import AgreementChannel
 from ava.plans.catalog import MONEY_BACK_WORKING_DAYS, PAYMENT_CHECK_WORKING_DAYS
+from ava.plans.reminders import ENDS_SOON_DAYS
+from ava.plans.unpaid import FROZEN_FOR, GRACE_DAYS
 from ava.signin.email_terms import NOTICE_VERSION
+from bot.agreement_points import FINGERPRINT_POINT, UNPAID_POINT
 from bot.tell_terms import counts_lines
 from whatsapp.sign_up_lines import ID
 
@@ -54,7 +57,11 @@ NO_LONGER_TRUE: dict[Language, tuple[str, ...]] = {
 # What v11 must say in each language, in the order of the approved text.
 NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
     "id": (
-        "Yosan punya paket Gratis dan paket berbayar.",
+        "Yosan adalah layanan berbayar. Bulan pertama gratis",
+        "tetap bisa memakai Yosan tanpa membayar",
+        "Akun dibuka lagi begitu pembayaran Anda disetujui.",
+        "Satu pengingat terakhir dikirim 7 hari sebelum penghapusan.",
+        "agar bulan gratis hanya bisa dipakai sekali",
         "### Paket berbayar",
         "Pembayaran tidak diterima lewat Telegram.",
         "tidak diperpanjang otomatis",
@@ -68,13 +75,17 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "dihapus satu tahun setelah pembayarannya diputuskan",
         "**Nomor kontak Anda, jika Anda mendaftar paket berbayar.**",
         "kecuali jika Anda memberikannya sebagai nomor kontak untuk paket berbayar",
-        "kabar tentang pembayaran Anda, dan pengingat sebelum dan saat paket Anda berakhir",
+        "kabar tentang pembayaran Anda, dan pengingat sebelum dan saat masa pakai Anda berakhir",
         "Satu-satunya pengecualian adalah bukti transfer",
         "username dan nama Anda, tanggal, jumlah, lama paket, kode",
         "dihapus setelah 10 tahun",
     ),
     "en": (
-        "Yosan has a free plan (Gratis) and paid plans.",
+        "Yosan is a paid service. The first month is free",
+        "can keep using Yosan without paying",
+        "The account opens again as soon as your payment is approved.",
+        "One last reminder is sent 7 days before the deletion.",
+        "so the free month can only be used once",
         "### Paid plans",
         "Payment isn't accepted through Telegram.",
         "doesn't renew by itself",
@@ -88,13 +99,17 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "deleted one year after the payment is decided",
         "**Your contact number, if you sign up for a paid plan.**",
         "unless you give it as your contact number for a paid plan",
-        "news about your payment, and reminders before and when your plan ends",
+        "news about your payment, and reminders before and when your time ends",
         "The only exception is the proof of transfer",
         "your username and name, the date, the amount, the plan's length, the code",
         "deleted after 10 years",
     ),
     "ja": (
-        "Yosan には無料プラン（Gratis）と有料プランがあります。",
+        "Yosan は有料のサービスです。最初の1か月は無料で",
+        "支払わずに Yosan を使い続けられます",
+        "お支払いが承認されると、アカウントはすぐに再開します。",
+        "最後のお知らせは削除の7日前に1回送ります。",
+        "無料の1か月を一度しか使えないようにするため",
         "### 有料プラン",
         "Telegram ではお支払いを受け付けません。",
         "自動では更新されません",
@@ -106,7 +121,7 @@ NEW_PASSAGES: dict[Language, tuple[str, ...]] = {
         "お支払いの可否が決まってから1年後に削除されます",
         "**連絡先の電話番号（有料プランに申し込む場合）**",
         "有料プランの連絡先としてあなたが知らせた場合を除き",
-        "お支払いについてのお知らせ、プランが終わる前と終わるときのお知らせ",
+        "お支払いについてのお知らせ、利用期間が終わる前と終わるとき",
         "唯一の例外は、プランの支払いのために送った振込の控えです",
         "あなたのユーザー名と名前、日付、金額、プランの期間、コード",
         "10年後に削除されます",
@@ -163,6 +178,24 @@ CHECK_TIME: dict[Language, re.Pattern[str]] = {
     "en": re.compile(r"usually within (\d+)-(\d+) working days"),
     "ja": re.compile(r"通常(\d+)〜(\d+)営業日"),
 }
+# D160's days: the extra days, the frozen days before the deletion, and the first reminder.
+UNPAID_DAYS: dict[Language, tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]] = {
+    "id": (
+        re.compile(r"Anda punya (\d+) hari tambahan"),
+        re.compile(r"sudah dibekukan selama (\d+) hari"),
+        re.compile(r"setiap hari sejak (\d+) hari sebelum masa pakai berakhir"),
+    ),
+    "en": (
+        re.compile(r"you have (\d+) extra days"),
+        re.compile(r"has been frozen for (\d+) days"),
+        re.compile(r"every day from (\d+) days before your time ends"),
+    ),
+    "ja": (
+        re.compile(r"さらに(\d+)日間使えます"),
+        re.compile(r"凍結されたまま(\d+)日間"),
+        re.compile(r"利用期間が終わる(\d+)日前から"),
+    ),
+}
 WEB_LIB = Path(__file__).parents[3] / "web" / "src" / "lib"
 WHATS_NEW = WEB_LIB / "whatsNew.ts"
 FIRST_RELEASE_ID = re.compile(r"RELEASES: Release\[\] = \[\s*\{\s*id: '(\d{4}-\d{2}-\d{2})")
@@ -211,6 +244,21 @@ def test_the_check_time_is_the_same_in_every_language_and_in_avas_catalog() -> N
         assert found is not None, f"v11.{language}.md: the check time not found"
         promised.append((int(found.group(1)), int(found.group(2))))
     assert promised == [PAYMENT_CHECK_WORKING_DAYS] * len(LANGUAGES)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_unpaid_days_are_the_ones_the_code_counts(language: Language) -> None:
+    text = _flat(_text(PUBLISHED, language))
+    found = [pattern.search(text) for pattern in UNPAID_DAYS[language]]
+    days = [int(match.group(1)) for match in found if match is not None]
+    assert days == [GRACE_DAYS, FROZEN_FOR.days, ENDS_SOON_DAYS]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_v11_names_no_free_plan(language: Language) -> None:
+    text = _text(PUBLISHED, language)
+    names = ("paket Gratis", "Gratis)", "free plan", "無料プラン")
+    assert [name for name in names if name in text] == []
 
 
 def test_the_published_version_is_11_and_asks_everyone_again() -> None:
@@ -278,6 +326,7 @@ async def test_a_whatsapp_starter_is_shown_v11_and_accepts_it(databases: Databas
     async with databases.owner.connect() as connection:
         accepted = await connection.scalar(select(agreement_acceptances.c.version))
     assert f"versi {PUBLISHED}" in summary and ID.whatsapp_terms in summary
+    assert UNPAID_POINT["id"] in summary and FINGERPRINT_POINT["id"] in summary
     assert accepted == PUBLISHED
 
 

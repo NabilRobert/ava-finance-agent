@@ -35,6 +35,7 @@ from ava.api.shared import (
     SERVICE_UNAVAILABLE,
     AvaState,
     CallerKey,
+    plans_start_of,
     refusal_of,
     refused_read,
     state_of,
@@ -59,6 +60,7 @@ from ava.payments.vocabulary import RequestState
 from ava.plans.plan_on import plans_are_on
 from ava.request.gates import Admission, RefusedError, Use
 from ava.request.owners import owner_today
+from ava.whatsapp.notices import has_telegram
 
 router = APIRouter(prefix="/v1/people/{user_id}/plan-request")
 CREATED: Final = 201
@@ -90,7 +92,7 @@ async def _refusal(
     """A 404 while plans are off on the person's day; then the gates every route has. Name
     `use=` at each call: the Freeze sweep reads it there."""
     await require_plans_on(request, connection, admission.user_id)
-    return await refusal_of(connection, admission, use)
+    return await refusal_of(connection, admission, use, starts_on=plans_start_of(request))
 
 
 @router.get("", response_model=MyPlanRequestResponse)
@@ -110,6 +112,7 @@ async def my_request(
         newest = await newest_request(connection, user_id)
         is_email_set = await has_email(connection, user_id)
         is_username_set = await has_username(connection, user_id)
+        is_on_telegram = await has_telegram(connection, user_id)
         contact = await contact_number_of(connection, user_id, now, starts_on)
         choices = await choices_for(connection, user_id, now, starts_on)
     is_to_be_paid = newest is not None and newest.state in TO_BE_PAID
@@ -117,6 +120,7 @@ async def my_request(
         request=None if newest is None else request_response(newest),
         has_email=is_email_set,
         has_username=is_username_set,
+        has_telegram=is_on_telegram,
         contact_number=contact.number,
         suggested_number=contact.suggestion,
         can_remove_number=contact.can_remove,
@@ -135,7 +139,7 @@ async def sign_up_for_plan(
     can_pay = state_of(request).payments.account is not None
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), use="record"
+            request, connection, Admission(caller_key, None, user_id, None), use="pay"
         )
         if refusal is not None:
             return refusal
@@ -172,7 +176,7 @@ async def send_proof(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, None)
     async with state.engine.connect() as connection:
-        refusal = await _refusal(request, connection, admission, use="record")
+        refusal = await _refusal(request, connection, admission, use="pay")
     if refusal is not None:
         return refusal
     # One byte past the limit, so an oversized upload is refused without reading it all.
@@ -200,7 +204,7 @@ async def activate_plan(
     starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), use="record"
+            request, connection, Admission(caller_key, None, user_id, None), use="pay"
         )
         if refusal is not None:
             return refusal

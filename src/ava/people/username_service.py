@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import users
 from ava.content.username_tables import username_changes
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.usernames import MAX_LENGTH, UsernameProblem, typed_username, username_problem
 
 CHANGES_ALLOWED: Final = 3  # changes of a set username ...
@@ -202,6 +202,11 @@ async def _holder_of(connection: AsyncConnection, username: str) -> uuid.UUID | 
     return await connection.scalar(
         select(users.c.user_id).where(func.lower(users.c.yosan_username) == username)
     )
+
+
+async def has_username(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Whether they have one, held until this transaction ends, as a save holds it."""
+    return await _locked_current(connection, user_id) is not None
 
 
 async def _locked_current(connection: AsyncConnection, user_id: uuid.UUID) -> str | None:

@@ -3,6 +3,7 @@ code. WhatsApp names prices from the catalog, but never bank details: those are 
 Paket page."""
 
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import pytest
 
@@ -13,11 +14,13 @@ from ..support.ava_client import OPERATOR_CONTACT
 from ..support.payments import FAKE_NAME, FAKE_NUMBER
 from ..support.plan_answer_lines import case_line, opening, pointer
 from ..support.plan_chats import PayingPerson
+from ..support.plans import move_join_day
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import Talk, talk
 
 ID = PLAN_LINES["id"]
 WEB = "web"
+PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
 LENGTHS = "1, 3, 6 atau 12"
 
 
@@ -92,7 +95,7 @@ async def test_asking_about_the_check_with_nothing_sent_says_so(
 ) -> None:
     _, lid = await _person(databases)
     said = await _asks(chat, lid, "bukti transfer udah masuk belum")
-    assert opening("id", "payment_check/how_long") in said
+    assert opening("id", "payment_check/how_long", "free_month") in said
 
 
 async def test_asking_for_the_code_once_approved_gives_the_code(
@@ -113,10 +116,22 @@ async def test_money_back_gives_the_days_and_the_operators_contact(
     assert OPERATOR_CONTACT in said
 
 
+async def test_paid_days_after_the_free_month_are_never_called_free_or_unpaid(
+    databases: Databases, chat: Talk
+) -> None:
+    """The last day Ava names counts them (D160)."""
+    person, lid = await _person(databases)
+    await person.is_on()
+    assert ID.on_paid.partition("{day}")[0] in await _asks(chat, lid, "paket")
+    said = await _asks(chat, lid, "berhenti langganan dong")
+    assert opening("id", "stop/cancel", "paid") in said
+
+
 async def test_stopping_a_paid_plan_says_it_ends_by_itself(
     databases: Databases, chat: Talk
 ) -> None:
     person, lid = await _person(databases)
+    await move_join_day(databases, person.payer.user_id, PAST_THE_FREE_MONTH)
     await person.is_on()
     said = await _asks(chat, lid, "berhenti langganan dong")
     assert opening("id", "stop/cancel", "paid") in said

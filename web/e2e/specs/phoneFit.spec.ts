@@ -3,7 +3,7 @@
 // bar moves with the zoom (the report: Account on a Samsung phone, Samsung Internet, larger
 // text). Each page is opened as a person would open it, from the bar or from More, with
 // Yosan's answers slowed so the loading state shows. Every frame while it opens, and the page
-// once settled, must fit (support/fit.ts). The data is at the widths' limits (support/phone.ts).
+// once settled, must fit (support/fit.ts), and no text may lie on other text (fitOverlap.ts). The data is at the widths' limits (support/phone.ts).
 // The sheets, drawers and menus are opened once, at the narrowest size: phoneFitSheets.spec.ts.
 import { test, expect } from '../support/fixtures'
 import {
@@ -127,6 +127,8 @@ for (const { size, textScale } of RUNS) {
       const context = await phoneContext(browser, stack.web, size, textScale)
       const page = await context.newPage()
       await signInLongPerson(page, yosan)
+      // Before the first entry Home is another page (HomeEmpty.vue), whose steps are wordier.
+      await expectFits(page, '/, with no entries', testInfo, openByAddress(page, '/'), 'app')
       await fillForWidths(page)
       await showWhatsAppConnected(page)
       await slowYosanDown(page)

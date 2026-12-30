@@ -60,8 +60,7 @@ async def answer_disconnect(turn: AssetTurn, word: Word | None) -> list[str] | N
         return [_lines(turn).cancelled]
     if word is not Word.YES:
         return None
-    frozen = turn.voice.bot.frozen
-    return [await disconnect_reply(_sheet(turn), turn.user_id, _lines(turn), frozen)]
+    return [await disconnect_reply(_sheet(turn), turn.user_id, _lines(turn), turn.voice.chat)]
 
 
 async def _connect_on_web(turn: AssetTurn) -> list[str]:
@@ -78,10 +77,10 @@ def _ask_to_disconnect(turn: AssetTurn) -> list[str]:
 
 
 async def _update(turn: AssetTurn, connection: SheetConnectionResponse) -> str:
-    sheet, lines, frozen = _sheet(turn), _lines(turn), turn.voice.bot.frozen
+    sheet, lines, chat = _sheet(turn), _lines(turn), turn.voice.chat
     if connection["status"] == "connected":
-        return await refresh_reply(sheet, turn.user_id, lines, frozen)
-    return retry_text(await sheet.retry(turn.user_id), lines, turn.voice.language, frozen)
+        return await refresh_reply(sheet, turn.user_id, lines, chat)
+    return retry_text(await sheet.retry(turn.user_id), lines, chat)
 
 
 def _state_text(

@@ -37,7 +37,7 @@ from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.payments.vocabulary import RequestState
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 
 type PaymentView = Literal["waiting", "all"]  # Menunggu and Semua
 type PaymentStatus = Literal[

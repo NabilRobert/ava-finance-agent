@@ -5,7 +5,7 @@ any other message in between ends it, so a number is an amount again."""
 from collections.abc import AsyncGenerator
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ava.content.plan_tables import plan_question_counts
 from ava.parsing.plan_words import PLAN_WORDS
@@ -43,9 +43,26 @@ async def _counts(databases: Databases) -> set[tuple[str, str]]:
         return {(row.topic, row.outcome) for row in await connection.execute(query)}
 
 
+async def _times_answered(databases: Databases, topic: str) -> int:
+    query = select(func.sum(plan_question_counts.c.count)).where(
+        plan_question_counts.c.topic == topic, plan_question_counts.c.outcome == "answered"
+    )
+    async with databases.app.connect() as connection:
+        return int(await connection.scalar(query) or 0)
+
+
 async def test_a_length_right_after_the_price_gets_that_lengths_price(chat: Talk, lid: str) -> None:
     await _asks(chat, lid, "brp harga paket")
     assert SIX_MONTHS in await _asks(chat, lid, "kalau 6 bulan?")
+
+
+async def test_sudah_bayar_is_a_plan_answer_too_followed_up_and_counted(
+    databases: Databases, chat: Talk, lid: str
+) -> None:
+    before = await _times_answered(databases, "payment_check")
+    await _asks(chat, lid, "sudah bayar")
+    assert await _times_answered(databases, "payment_check") == before + 1
+    assert THANKS in await _asks(chat, lid, "makasih")
 
 
 async def test_another_message_in_between_ends_the_follow_up(chat: Talk, lid: str) -> None:

@@ -63,7 +63,7 @@ PLAN_END: list[tuple[str, tuple[str, ...]]] = [
     ("perpanjang otomatis gak", ("auto_renew",)),
     ("langganan otomatis potong saldo?", ("auto_renew",)),
     ("ada masa tenggang gak", ("grace",)),
-    ("bisa langsung balik ke gratis sekarang?", ("to_gratis_now",)),
+    ("bisa langsung balik ke gratis sekarang?", ("end_now",)),
     ("does it renew automatically", ("auto_renew",)),
     ("is there a grace period", ("grace",)),
     ("自動更新ですか", ("auto_renew",)),

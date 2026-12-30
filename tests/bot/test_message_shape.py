@@ -14,6 +14,7 @@ from aiogram.utils.formatting import Bold, Pre, Text
 from bot import layout
 from bot.cell import BLOCK_WIDTH, WIDE_SPACE, SendArguments, box_problems, sendable, width
 from bot.formatting import answer_text
+from bot.frozen import InChat
 from bot.lines import Lines
 from bot.lines_en import EN
 from bot.lines_id import ID
@@ -55,8 +56,8 @@ def _cards(lines: Lines) -> list[Text]:
         layout.saved_card(
             {**saved, "transaction_name": JAPANESE_NAME}, has_photo=True, lines=lines
         ),
-        layout.gone_card({"outcome": "saved", "entry": DRAFT}, lines),
-        layout.gone_card({"outcome": "discarded"}, lines),
+        layout.gone_card({"outcome": "saved", "entry": DRAFT}, lines, InChat("en", "telegram")),
+        layout.gone_card({"outcome": "discarded"}, lines, InChat("en", "telegram")),
         layout.not_saved_card("kopi · Rp35.000\nSpent", lines),
         layout.welcome(lines),
         layout.help_message(lines),

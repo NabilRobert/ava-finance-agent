@@ -21,7 +21,7 @@ from bot.asset_button_data import DescribeHolding
 from bot.asset_cards import card_buttons, holding_card
 from bot.asset_lines import asset_lines_for
 from bot.cell import sendable
-from bot.frozen import FROZEN, is_frozen
+from bot.frozen import Frozen, on_telegram, read_frozen
 from bot.people import BotContext
 
 SENSITIVE = "sensitive_number"  # Yosan's 422 for a card or account number
@@ -43,24 +43,25 @@ async def on_describe(
 
 async def _described(
     context: BotContext, user_id: str, draft_id: str, text: str
-) -> HoldingDraftResponse | str:
-    """The draft with its description, or why not: SENSITIVE, ASSETS_OFF, FROZEN or "gone"."""
+) -> HoldingDraftResponse | str | Frozen:
+    """The draft with its description, or why not: SENSITIVE, ASSETS_OFF, "gone" or Frozen."""
     draft = await Holdings(context.client).change(user_id, draft_id, description=text)
     if "draft_id" in draft:
         return draft
     if is_assets_off(draft):
         return ASSETS_OFF
-    if is_frozen(draft):
-        return FROZEN
+    frozen = read_frozen(draft)
+    if frozen is not None:
+        return frozen
     return SENSITIVE if draft.get("detail") == SENSITIVE else "gone"
 
 
-def _refusal_line(message: Message, reason: str) -> str:
+def _refusal_line(message: Message, reason: str | Frozen) -> str:
     """What the chat says when the description wasn't kept and the wait is over."""
     if reason == ASSETS_OFF:
         return asset_lines_for(message.from_user).assets_off
-    if reason == FROZEN:
-        return replies.lines_for(message.from_user).frozen
+    if isinstance(reason, Frozen):
+        return reason.line(on_telegram(message.from_user))
     return asset_lines_for(message.from_user).gone
 
 
@@ -79,7 +80,7 @@ async def on_description(
         await message.answer(replies.lines_for(message.from_user).sensitive)
         return  # still waiting: "try again" means the description, not a new entry
     await state.clear()
-    if isinstance(draft, str):
+    if isinstance(draft, str | Frozen):
         await message.answer(_refusal_line(message, draft))
         return
     await message.answer(

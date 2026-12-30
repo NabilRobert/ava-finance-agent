@@ -123,7 +123,8 @@ async def test_the_list_shows_an_automatic_start_as_active(databases: Databases)
     await approved(databases, payer, NOW)
     (before,) = await _listed(databases, "all")
     (after,) = await _listed(databases, "all", days_later(NOW, 3))
-    assert (before.request.state, before.plan_now) == ("approved", "gratis")
+    # Pribadi both times: since D160 there is no other plan to be on in between.
+    assert (before.request.state, before.plan_now) == ("approved", "pribadi")
     assert (after.request.state, after.plan_now) == ("active", "pribadi")
 
 

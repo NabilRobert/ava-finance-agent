@@ -1,4 +1,4 @@
-# paused: an account paused by the admin (D147). One case.
+# paused: an account paused, at the person's request (D102) or for not paying (D160). One case.
 [paid_while_paused]
 アカウントが停止
 アカウント停止
@@ -6,3 +6,5 @@
 凍結
 利用停止
 停止中
+アカウントは凍結
+なぜ凍結

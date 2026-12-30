@@ -1,4 +1,4 @@
-// Indonesian, the Paket page (D135): the plan today and what it has used, Gratis beside Pribadi,
+// Indonesian, the Paket page (D135): the plan today and what it has used, what Pribadi has,
 // signing up, the steps for each state of a request, and Ava's refusals keyed by their names
 // (src/ava/api/payments*.py). Every number and price is a parameter from Ava's answer. The
 // refund line is the plan note's own (it avoids "tidak ada refund", UU 8/1999 Pasal 18(1)(c)).
@@ -9,20 +9,45 @@ export default {
     loadFailed: 'Paketmu belum bisa dimuat.',
     loadFailedNote: 'Tidak ada yang berubah. Coba lagi sebentar lagi.',
     standing: {
-      gratis: 'Gratis',
-      free_month: 'Bulan gratis Pribadi',
+      free_month: 'Bulan gratis',
       active: 'Pribadi',
       ending_soon: 'Pribadi segera berakhir',
-      grace: 'Pribadi sudah berakhir',
+      grace: 'Hari tambahan',
+      proof_waiting: 'Bukti diperiksa',
+      approved: 'Disetujui',
+      unpaid: 'Dibekukan: belum dibayar',
+      test_user: 'Test user',
     },
     standingNote: {
-      gratis: 'Kamu memakai paket Gratis. Semua catatanmu tetap tersimpan.',
       free_month:
-        'Bulan gratis Pribadi berlaku sampai {date}. Kalau daftar sekarang, bulan yang kamu bayar dimulai setelahnya, jadi tidak ada hari yang dibayar dua kali. Kalau tidak melakukan apa-apa, kamu pindah ke Gratis saat bulan gratisnya selesai, dan semua catatanmu tetap ada.',
+        'Bulan gratismu berlaku sampai {date}, dengan isi dan batas paket Pribadi. Kalau daftar sekarang, bulan yang kamu bayar dimulai setelahnya, jadi tidak ada hari yang dibayar dua kali.',
       active: 'Aktif sampai {date}.',
-      ending_soon: 'Berakhir {date}, {n} hari lagi. Daftar lagi supaya tidak kembali ke Gratis.',
-      grace:
-        'Berakhir {date}. Selama beberapa hari kamu masih memakai batas Pribadi; daftar lagi sebelum kembali ke Gratis.',
+      ending_soon: 'Berakhir {date}, {n} hari lagi. Perpanjang supaya Yosan tetap berjalan.',
+      grace: 'Masa pakaimu berakhir {date}. Kamu masih bisa memakai Yosan di hari tambahan, sampai {lastExtraDay}.',
+      proof_waiting: 'Masa pakaimu berakhir {date}.',
+      approved: 'Pembayaranmu sudah disetujui, dan akunmu terbuka.',
+      unpaid:
+        'Akunmu dibekukan sejak {frozen} karena belum dibayar. Kalau tetap belum dibayar, akun dan semua datanya dihapus pada {deleted}.',
+      test_user:
+        'Yosan gratis untukmu, dengan isi dan batas paket Pribadi. Tidak ada yang perlu dibayar, dan akunmu tidak akan dibekukan atau dihapus karena pembayaran.',
+    },
+    ifUnpaid:
+      'Kalau belum dibayar, akunmu dibekukan mulai {frozen}, lalu akun dan semua datanya dihapus pada {deleted}.',
+    proofWaiting: 'Bukti bayarmu sedang diperiksa. Selama itu akunmu tidak dibekukan atau dihapus.',
+    // Frozen for not paying (D160), not the freeze a person asks for (shell.frozen).
+    unpaid: {
+      pay: 'Bayar di Paket',
+      download: 'Unduh data',
+      stillWorks:
+        'Kamu masih bisa membaca, memperbaiki, mengunduh, dan menghapus catatanmu. Akunmu dibuka lagi begitu pembayaranmu disetujui.',
+      closed: {
+        add: 'Belum bisa mencatat',
+        ask: 'Belum bisa bertanya',
+        note: 'Yosan tidak mencatat atau menjawab selama akunmu dibekukan karena belum dibayar. Akunmu dibuka lagi begitu pembayaranmu disetujui.',
+        entries: 'Lihat catatan',
+      },
+      refused:
+        'Akunmu dibekukan karena belum dibayar, jadi Yosan belum bisa mencatat atau menjawab. Bayar di halaman Paket untuk membukanya lagi.',
     },
     usage: {
       title: 'Pemakaian',
@@ -33,8 +58,8 @@ export default {
       left: 'sisa {n}',
       resets: 'mulai lagi {date}',
     },
-    compare: {
-      title: 'Pilihan paket',
+    offer: {
+      title: 'Isi dan harga paket',
       perMonth: 'sebulan',
       yours: 'Paketmu',
       entries: 'Mencatat & pertanyaan cepat',
@@ -69,7 +94,7 @@ export default {
       transfer: 'Transfer {amount} ke rekening di bawah.',
       proof: 'Unggah foto bukti bayar di sini, atau kirim ke Yosan di WhatsApp.',
       check: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja.',
-      code: 'Setelah disetujui, aktifkan Pribadi di sini, atau kirim kodenya ke Yosan di WhatsApp.',
+      approved: 'Setelah disetujui, paketmu berlaku sendiri. Kamu tidak perlu mengirim apa-apa lagi.',
     },
     payTo: {
       title: 'Transfer ke',
@@ -107,6 +132,9 @@ export default {
     proofSent: {
       title: 'Bukti terkirim',
       note: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja. Kabarnya muncul di sini dan di chat.',
+      noteWhatsApp: 'Yosan memeriksa pembayaranmu dalam {fewest}-{most} hari kerja. Hasilnya muncul di sini.',
+      askYosan:
+        'Yosan tidak bisa mengirim kabar duluan di WhatsApp. Kirim “{message}” ke Yosan untuk melihat apakah paketmu sudah aktif.',
     },
     rejected: {
       title: 'Bukti belum bisa diterima',
@@ -124,6 +152,7 @@ export default {
       activating: 'Mengaktifkan…',
       startsBy: 'Kalau tidak, Pribadi aktif sendiri pada {date}.',
       carriesOn: 'Pribadi-mu berlanjut sendiri sampai {date}. Kodenya tidak perlu dikirim untuk tetap memakainya.',
+      openedNow: 'Akunmu sudah aktif lagi sekarang. Hari berbayarmu berjalan sendiri dari {from} sampai {to}.',
     },
     activated: 'Pribadi aktif sampai {date}.',
     cancel: {
@@ -192,22 +221,45 @@ export default {
     },
     reminder: {
       ends_soon: {
-        title: 'Pribadi-mu segera berakhir',
-        note: 'Pribadi berlaku sampai {date}. Perpanjang di halaman Paket supaya tetap berjalan.',
-        open: 'Perpanjang di Paket',
+        title: 'Masa pakaimu segera berakhir',
+        note: 'Yosan berlaku untukmu sampai {date}. Kalau belum dibayar, akunmu dibekukan mulai {frozen}, lalu akun dan semua datanya dihapus pada {deleted}.',
+        open: 'Bayar di Paket',
         close: 'Nanti saja',
       },
       last_day: {
-        title: 'Pribadi-mu berakhir {date}',
-        note: 'Setelah masa tenggang, paketmu menjadi Gratis pada {gratis}. Perpanjang di halaman Paket supaya tetap berjalan.',
-        open: 'Perpanjang di Paket',
+        title: 'Masa pakaimu berakhir {date}',
+        note: 'Setelah itu ada beberapa hari tambahan. Kalau belum dibayar, akunmu dibekukan mulai {frozen}, lalu akun dan semua datanya dihapus pada {deleted}.',
+        open: 'Bayar di Paket',
         close: 'Nanti saja',
       },
-      on_gratis: {
-        title: 'Sekarang kamu di Gratis',
-        note: 'Gratis memberi {questions} pertanyaan AI sehari dan {receipts} foto struk sebulan. Semua catatanmu tetap tersimpan.',
-        noteWithoutLimits: 'Semua catatanmu tetap tersimpan, dan Pribadi bisa diaktifkan lagi kapan saja.',
-        open: 'Lihat paket',
+      extra_day: {
+        title: 'Masa pakaimu sudah berakhir',
+        note: 'Berakhir {date}, dan sekarang memakai hari tambahan. Kalau belum dibayar, akunmu dibekukan mulai {frozen}, lalu akun dan semua datanya dihapus pada {deleted}.',
+        open: 'Bayar di Paket',
+        close: 'Nanti saja',
+      },
+      last_extra_day: {
+        title: 'Akunmu dibekukan mulai {frozen}',
+        note: 'Belum ada pembayaran. Selama dibekukan, Yosan tidak mencatat atau menjawab. Kalau tetap belum dibayar, akun dan semua datanya dihapus pada {deleted}.',
+        open: 'Bayar di Paket',
+        close: 'Nanti saja',
+      },
+      before_deletion: {
+        title: 'Akunmu dihapus pada {deleted}',
+        note: 'Akunmu dibekukan sejak {frozen} karena belum dibayar. Bayar sebelum {deleted} untuk membukanya lagi. Yang sudah dihapus tidak bisa dikembalikan.',
+        open: 'Bayar di Paket',
+        close: 'Nanti saja',
+      },
+      plan_started: {
+        title: 'Pribadi-mu sudah aktif',
+        note: 'Berlaku sampai {date}. Selamat mencatat!',
+        open: 'Lihat Paket',
+        close: 'Oke',
+      },
+      active_again: {
+        title: 'Akunmu aktif lagi',
+        note: 'Berlaku sampai {date}. Yosan mencatat dan menjawab lagi untukmu.',
+        open: 'Lihat Paket',
         close: 'Oke',
       },
     },

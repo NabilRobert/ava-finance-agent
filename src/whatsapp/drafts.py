@@ -20,6 +20,7 @@ from ava.parsing.holdings import read_holding
 from ava_client import JsonObject, Upload
 from bot import layout, replies
 from bot.card_entry import CardEntry, card_entry_of
+from bot.frozen import read_frozen
 from bot.holding_answers import is_owned_savings
 from bot.limit_lines import photo_refused_line, refusal_of
 from bot.waiting_photos import is_shown
@@ -81,10 +82,12 @@ def _why_not(draft: Mapping[str, object], voice: Voice) -> str | None:
         return voice.bot.sensitive
     if draft.get("status") == "unreadable":
         return replies.unreadable_line(str(draft.get("why")), voice.bot)
+    frozen = read_frozen(draft)
+    if frozen is not None:
+        return frozen.line(voice.chat)
     reasons = {
         "awaiting_approval": voice.bot.still_waiting,
         "rate_limited": voice.bot.slow_down,
-        "frozen": voice.bot.frozen,  # paused at their request (D102)
     }
     return reasons.get(str(draft.get("reason")))
 
@@ -196,7 +199,7 @@ async def pick_amount(
         user_id, open_draft.draft_id, {"amount_minor": amount}
     )
     if not is_shown(changed):
-        return [as_whatsapp(layout.gone_card(changed, voice.bot))]
+        return [as_whatsapp(layout.gone_card(changed, voice.bot, voice.chat))]
     return shown_draft(context, user_id, changed, voice, Sent(open_draft.photo))
 
 
@@ -208,7 +211,7 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     offered = [] if has_news else offered_tips(context)
     entry = await context.client.confirm(user_id, open_draft.draft_id, offered)
     if entry.get("status") != "saved":
-        return [as_whatsapp(layout.gone_card(entry, voice.bot))]
+        return [as_whatsapp(layout.gone_card(entry, voice.bot, voice.chat))]
     tip = whatsapp_tip(entry.get("tip"), voice)  # D152; none under a photo notice
     if open_draft.photo is None:
         return [as_whatsapp(layout.saved_card(entry, False, voice.bot)), *tip]
@@ -248,7 +251,7 @@ async def drop(context: ChatContext, user_id: str, voice: Voice, key: str) -> li
         return _cancelled_in_ava(cancelled, voice)
     dropped = await context.client.discard(user_id, open_draft.draft_id)
     if dropped.get("status") != "discarded":
-        return [as_whatsapp(layout.gone_card(dropped, voice.bot))]
+        return [as_whatsapp(layout.gone_card(dropped, voice.bot, voice.chat))]
     return [as_whatsapp(layout.not_saved_card(open_draft.card, voice.bot))]
 
 
