@@ -1,7 +1,7 @@
 """The deletion day for not paying (src/ava/plans/unpaid.py: deletion_day, D160): 30 days after
-the first frozen day, or a week after a proof turned down or an approval undone if that is
-later. plan_on gives it, so the admin's list shows the same day; the list shows none while a
-proof waits, and none for a test user."""
+the first frozen day, or a week after a proof turned down, an approval undone or a request
+cancelled after its proof if that is later. plan_on gives it, so the admin's list shows the
+same day; the list shows none while a proof waits, and none for a test user."""
 
 import uuid
 from dataclasses import replace
@@ -68,10 +68,25 @@ async def test_an_undone_approval_moves_it_too(databases: Databases) -> None:
     assert await _deleted_on(databases, user_id) == date(2027, 4, 7)
 
 
-async def test_a_cancelled_request_does_not(databases: Databases) -> None:
+async def test_a_request_cancelled_before_any_proof_does_not(databases: Databases) -> None:
     user_id = await person_who_joined(databases, JOINED_BEFORE)
     await _decided(databases, user_id, RequestState.CANCELLED)
     assert await _deleted_on(databases, user_id) == date(2027, 4, 3)
+
+
+async def test_cancelling_after_a_proof_keeps_the_week_a_turn_down_gave(
+    databases: Databases,
+) -> None:
+    """Bug 278: cancelling writes over the turned-down time, and is one itself."""
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await _decided(databases, user_id, RequestState.CANCELLED)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(payment_requests)
+            .where(payment_requests.c.user_id == user_id)
+            .values(proof_sent_at=datetime(2027, 3, 30, tzinfo=UTC))
+        )
+    assert await _deleted_on(databases, user_id) == date(2027, 4, 7)
 
 
 async def _listed_days(databases: Databases) -> dict[str, tuple[str | None, str | None]]:

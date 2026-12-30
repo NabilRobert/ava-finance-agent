@@ -15,10 +15,12 @@ approved days' last day. Each end is told once, whichever way came first.
 
 import uuid
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
@@ -46,29 +48,47 @@ async def write_plan_starts(connection: AsyncConnection, now: datetime, starts_o
 
 async def write_plan_start(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
-) -> bool:
+) -> ReminderKind | None:
     """An approval's or a code's: writes the notice at any hour when the plan begins today;
-    True when it was new. Nothing while plans are off."""
+    the kind written, None when none was new. Nothing while plans are off."""
     if starts_on is None:
-        return False
+        return None
     owed = await plan_start_owed(connection, user_id, now, starts_on, is_morning_needed=False)
-    return owed is not None and await write_reminder(connection, user_id, owed, now)
+    if owed is None or not await write_reminder(connection, user_id, owed, now):
+        return None
+    return owed.kind
 
 
 async def write_approval_start(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
-) -> bool:
+) -> ReminderKind | None:
     """An approval's: the plan begins today, or a frozen account opens now with its days to
-    come (their last day from the newest paid period); True when a notice was new."""
+    come (their last day from the newest paid period); the kind written, None for none."""
     if starts_on is None:
-        return False
-    if await write_plan_start(connection, user_id, now, starts_on):
-        return True
+        return None
+    began = await write_plan_start(connection, user_id, now, starts_on)
+    if began is not None:
+        return began
+    if await _opens_a_frozen_account(connection, user_id, now, starts_on):
+        return ReminderKind.ACTIVE_AGAIN
+    return None
+
+
+async def _opens_a_frozen_account(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date
+) -> bool:
+    """Writes "active again" when the approval opens an account frozen when it was paid;
+    True when it was new."""
     today = await plan_on(connection, user_id, now, starts_on)
     last_day = await connection.scalar(
         select(func.max(paid_periods.c.last_day)).where(paid_periods.c.user_id == user_id)
     )
-    if today is None or today.reason != "unpaid" or last_day is None:
+    if today is None or today.reason != "unpaid" or today.unpaid is None or last_day is None:
+        return False
+    # Sent before the freeze, a proof held it off: the plan's start is told when its days
+    # begin, as "plan started" (bug 280).
+    frozen = (today.unpaid.frozen_on, today.zone)
+    if not await _was_paid_while_frozen(connection, user_id, last_day, *frozen):
         return False
     if await _was_told(connection, user_id, last_day):
         return False
@@ -98,7 +118,14 @@ async def plan_start_owed(
     yesterday = await plan_on(connection, user_id, now - timedelta(days=1), starts_on)
     if yesterday is not None and yesterday.reason == "paid":
         return None  # paid days carry on: nothing begins
-    was_frozen = yesterday is not None and yesterday.reason == "unpaid"
+    was_frozen = (
+        yesterday is not None
+        and yesterday.unpaid is not None
+        and yesterday.reason == "unpaid"
+        and await _was_paid_while_frozen(
+            connection, user_id, today.ends_on, yesterday.unpaid.frozen_on, today.zone
+        )
+    )
     kind = ReminderKind.ACTIVE_AGAIN if was_frozen else ReminderKind.PLAN_STARTED
     return OwedReminder(kind, today.ends_on, today.today)
 
@@ -118,6 +145,26 @@ async def forget_untrue_starts(connection: AsyncConnection, user_id: uuid.UUID) 
             ~holds,
         )
     )
+
+
+async def _was_paid_while_frozen(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    last_day: date,
+    frozen_on: date,
+    zone: ZoneInfo,
+) -> bool:
+    """The payment for the paid days ending on `last_day` came on or after the first frozen
+    day: its proof sent then, or approved then with none. Only then was the account frozen,
+    and "active again" true (bug 280); a proof sent in the extra days kept it open."""
+    paid_at = await connection.scalar(
+        select(func.coalesce(payment_requests.c.proof_sent_at, payment_requests.c.decided_at))
+        .join(paid_periods, paid_periods.c.period_id == payment_requests.c.period_id)
+        .where(payment_requests.c.user_id == user_id, paid_periods.c.last_day == last_day)
+        .order_by(payment_requests.c.decided_at.desc())
+        .limit(1)
+    )
+    return paid_at is not None and paid_at.astimezone(zone).date() >= frozen_on
 
 
 async def _was_told(connection: AsyncConnection, user_id: uuid.UUID, ends_on: date) -> bool:

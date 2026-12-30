@@ -42,6 +42,7 @@ from ava.payments.vocabulary import (
     RequestState,
 )
 from ava.plans.plan_starts import forget_untrue_starts, write_approval_start
+from ava.plans.reminder_kinds import ReminderKind
 from ava.request.gates import not_pending
 from ava.whatsapp.notices import has_whatsapp
 
@@ -83,8 +84,22 @@ async def approve(
     await place_period(connection, request, starts_by, now)
     decision = await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
     # D160: told at once when the days begin today, or the approval opens a frozen account.
-    await write_approval_start(connection, request.user_id, now, starts_on)
+    told = await write_approval_start(connection, request.user_id, now, starts_on)
+    if told == ReminderKind.ACTIVE_AGAIN:
+        await _skip_approved_email(connection, request.request_id, now)
     return decision
+
+
+async def _skip_approved_email(
+    connection: AsyncConnection, request_id: uuid.UUID, now: datetime
+) -> None:
+    """Bug 281: an account the approval opened gets one email, "active again", which says
+    it all; the "approved" one is marked sent so it never goes too."""
+    await connection.execute(
+        update(payment_requests)
+        .where(payment_requests.c.request_id == request_id)
+        .values(approved_emailed_at=now)
+    )
 
 
 async def reject(

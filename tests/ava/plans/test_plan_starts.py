@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from ava.bell.kinds import NoticeKind
 from ava.content.bell_tables import person_notices
@@ -50,17 +50,27 @@ async def _loop(databases: Databases, now: datetime) -> int:
         return await write_plan_starts(connection, now, STARTS_ON)
 
 
-async def _approved(databases: Databases, user_id: uuid.UUID, now: datetime) -> uuid.UUID:
+async def _approved(
+    databases: Databases,
+    user_id: uuid.UUID,
+    now: datetime,
+    proof_sent_at: datetime | None = None,  # None: approved with no proof
+) -> uuid.UUID:
     """The newest request's id, approved."""
     await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, now)
-    async with databases.owner.connect() as connection:
+    async with databases.owner.begin() as connection:
         request_id = await connection.scalar(
             select(payment_requests.c.request_id)
             .where(payment_requests.c.user_id == user_id)
             .order_by(payment_requests.c.created_at.desc())
             .limit(1)
         )
-    assert request_id is not None
+        assert request_id is not None
+        await connection.execute(
+            update(payment_requests)
+            .where(payment_requests.c.request_id == request_id)
+            .values(proof_sent_at=proof_sent_at)
+        )
     async with databases.app.begin() as connection:
         await approve(connection, request_id, now, STARTS_ON)
     return request_id
@@ -117,6 +127,25 @@ async def test_the_opened_account_is_told_from_when_to_when_its_paid_days_run(
     assert shown is not None and shown.first_day == date(2027, 3, 13)
     assert values is not None
     assert (values["first_day"], values["ends_on"]) == ("2027-03-13", "2027-04-12")
+
+
+async def test_a_proof_sent_in_the_extra_days_says_the_plan_began_not_open_again(
+    databases: Databases,
+) -> None:
+    """Bug 280: the proof held the freeze off, so nothing was ever frozen to open again."""
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    sent_at = _at(date(2027, 3, 2))  # in the extra days, before the freeze on 4 March
+    await _approved(databases, user_id, _at(date(2027, 3, 10)), proof_sent_at=sent_at)
+    assert await _told(databases, user_id) == []  # not "open again" at the approval
+    assert await _loop(databases, _at(date(2027, 3, 13))) == 1
+    assert await _told(databases, user_id) == [(ReminderKind.PLAN_STARTED, date(2027, 4, 12))]
+
+
+async def test_a_proof_sent_on_the_first_frozen_day_opens_it_again(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    sent_at = _at(date(2027, 3, 4), 0)  # just after midnight in Jakarta: frozen already
+    await _approved(databases, user_id, _at(date(2027, 3, 10)), proof_sent_at=sent_at)
+    assert await _told(databases, user_id) == [(ReminderKind.ACTIVE_AGAIN, date(2027, 4, 12))]
 
 
 async def test_the_days_beginning_later_say_nothing_more(databases: Databases) -> None:
