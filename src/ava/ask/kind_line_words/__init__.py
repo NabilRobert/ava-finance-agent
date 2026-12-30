@@ -11,7 +11,11 @@ Each <language>/<role>.txt lists phrases for one role, one per line, as people t
   nyusul almarhum ayah"); person_or_act and suicide, "suicide" only after a first person or
   an act ("i tried suicide"); refusing, tired or no_reason, then living or reason_to_live,
   which end the thought ("ga pengen hidup", never "ga mau hidup susah"); unable then
-  paying_debt, which is hounded ("ga sanggup bayar pinjol"); see ask/kind_line_parts.py;
+  paying_debt, which is hounded ("ga sanggup bayar pinjol"; cant.txt, "ga bisa", only at
+  the end of a thought); about_to ("mau") only after a speaker (speakers.txt), since a thing
+  can be about to die ("kulkas mau mati"); kin only after a wish; goodbye only with no money,
+  place or time after it (goodbye_spoilers.txt); falls, worthlessness and thinking of dying
+  from their own parts; see ask/kind_line_parts.py;
 - not_harm: everyday phrases that hold a harm word ("hp mati", "mati lampu", "hidup hemat",
   "ngilang ke"), read first so the word inside is no harm;
 - despair: heavy stress or despair ("stres", "putus asa"), panic, crying, exhaustion,

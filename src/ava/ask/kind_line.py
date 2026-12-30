@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict
 
 from ava.ask.kind_line_parts import built_phrases
 from ava.ask.plain_tokens import normalized
-from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
+from ava.ask.role_words import RoleFile, load_phrases, read_roles
 from ava.languages import detected_language
 from ava.offered_languages import is_offered
 from ava.parsing.amount import names_an_amount
@@ -38,6 +38,9 @@ ROLES: Final[tuple[KindRole, ...]] = ("harm", "despair", "hounded", "debt", "mon
 NOT_HARM: Final = load_phrases(
     WORDS, [RoleFile((language, "not_harm.txt"), "not_harm") for language in LANGUAGES]
 )
+# What not_harm takes stands as a thing, a word, never a clause start a spoken phrase needs:
+# "hp mau mati" is no speaker about to die.
+THING: Final = "_"
 # The built phrase is read first: it is longer than any fixed one it holds.
 PHRASES: Final = [
     *built_phrases(WORDS),
@@ -77,7 +80,7 @@ def kind_line_for(text: str) -> KindLine | None:
     """Which kind line `text` gets; None when it gets none."""
     rest = normalized(text)
     for phrase in NOT_HARM:  # first, so "hp mati aja terus" is a phone, not harm
-        rest = phrase.pattern.sub(BLANK, rest)
+        rest = phrase.pattern.sub(THING, rest)
     roles, rest = read_roles(rest, PHRASES)
     asks_about_money = "money_asks" in roles or names_an_amount(rest)
     is_in_despair = bool(roles & {"despair", "hounded"}) and not asks_about_money

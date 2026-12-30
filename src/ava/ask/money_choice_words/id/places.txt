@@ -10,3 +10,6 @@ nyimpen
 simpen
 parkir
 diparkir
+ditaro
+ditarok
+ditaroh

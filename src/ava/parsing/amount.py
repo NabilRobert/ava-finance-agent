@@ -336,6 +336,15 @@ def names_an_amount(text: str) -> bool:
     return any(not amount.is_bare or isinstance(amount.value, int) for amount in found)
 
 
+def without_amounts(text: str, blank: str) -> str:
+    """`text` cleaned, each amount in it replaced by `blank`: what is asked around the
+    amounts ("gimana biar hemat 500rb" is "gimana biar hemat")."""
+    rest = clean_text(text)
+    for amount in reversed(find_amounts(rest)):  # from the end, so earlier spans keep their place
+        rest = rest[: amount.start] + blank + rest[amount.end :]
+    return rest
+
+
 def read_one_amount(text: str) -> FoundAmount | Ambiguous | None:
     """The one amount a text is, with its marks: Ambiguous for foreign digits, and None
     if the text is not exactly one amount ("makan 25rb" is a sentence, not an amount)."""

@@ -40,7 +40,7 @@ from ava.parsing.amount import names_an_amount
 
 type ChoiceRole = Literal[
     "things", "codes", "invest", "acts", "places", "money", "advising", "choosing", "timing",
-    "safety", "second_meaning", "facts", "changes", "what_to_do",
+    "safety", "second_meaning", "facts", "changes", "what_to_do", "splitting",
 ]  # fmt: skip
 
 WORDS: Final = files("ava.ask.money_choice_words")
@@ -49,7 +49,7 @@ LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 CODES_FILE: Final = "codes.txt"
 ROLES: Final[tuple[ChoiceRole, ...]] = (
     "things", "invest", "acts", "places", "money", "advising", "choosing", "timing",
-    "safety", "second_meaning", "facts", "changes", "what_to_do",
+    "safety", "second_meaning", "facts", "changes", "what_to_do", "splitting",
 )  # fmt: skip
 # What "what to do with" is asked about: money named, or a thing to invest in.
 MONEY_NAMED: Final[frozenset[ChoiceRole]] = frozenset({"money", "things", "codes", "invest"})

@@ -26,3 +26,6 @@ bgt
 bngt
 beneran
 bener
+cepet
+cepat
+segera

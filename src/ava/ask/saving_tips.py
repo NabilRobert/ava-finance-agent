@@ -30,7 +30,7 @@ from ava.entries.biggest_by_currency import find_biggest_in_each_currency
 from ava.entries.search import EntryQuery, EntrySearch, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
-from ava.parsing.amount import clean_text, find_amounts
+from ava.parsing.amount import clean_text, find_amounts, without_amounts
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 
 type TipsRole = Literal["saves", "cuts", "asks", "fillers", "around"]
@@ -86,14 +86,9 @@ def asks_for_saving_tips_beside_an_amount(text: str) -> bool:
     """Whether `text` asks for the tips once its amounts are taken out, "gimana biar hemat
     500rb" (fix 6). Never tips: an amount is the model's to answer. But it is no entry
     either, so the draft route sends it on to Ask."""
-    cleaned = clean_text(text)
-    found = find_amounts(cleaned)
-    if not found:
+    if not find_amounts(clean_text(text)):
         return False
-    rest = cleaned
-    for amount in reversed(found):  # from the end, so earlier spans keep their place
-        rest = rest[: amount.start] + BLANK + rest[amount.end :]
-    return asks_for_saving_tips(rest)
+    return asks_for_saving_tips(without_amounts(text, BLANK))
 
 
 async def answer_saving_tips(deps: AskDeps, earlier: Sequence[RememberedTurn], today: date) -> str:

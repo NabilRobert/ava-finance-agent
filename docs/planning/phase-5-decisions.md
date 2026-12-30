@@ -6323,6 +6323,23 @@ susah" and "no reason to live in a big city" get no line; and being unable to pa
 want to live", "no reason to live") gave way to the built ones. On a second untuned set: harm
 12 of 15, stress 8 of 10, and none of 15 everyday sentences got the line.
 
+**Decided, the kind line for people, not things.** "mau" also means "about to": "kulkas mau
+mati", "promo mau hilang besok" and "sim mau mati, perpanjang 80rb" got the line. Things
+don't wish, so pengen-words need no check, but "mau" (and "going to", "bakal") now needs a
+speaker before it: the clause starts there, or only a first person, a feeling, a small word
+or a time comes first (`kind_line_words/speakers.txt`). What not_harm takes stands as a thing.
+The same rule takes "mati aja", "better off dead" and "end it all", which also name shirts
+and tours. Family not named as late comes only after a pengen-word ("besok mau nyusul ayah"
+is a trip). A goodbye counts only when no money, place or time follows in its sentence, and
+"ga bisa bayar <debt>" only at the end of a thought (a how-to question is not despair);
+"ga sanggup" as before. 0 of 240 thing-and-verb pairs get the line.
+New kinds: a fall from a height, a method, a life or a self worth nothing, others better off,
+being called by God, thinking of dying. Arranging for after ("udah siapin surat buat
+keluarga") is not read: every wording found also fits a letter or a trip.
+How to split money ("gaji 8jt idealnya dibagi gimana") and a money choice beside an amount
+("duit 5jt bagusnya ditaro mana") are no longer drafted; both go to the model, as the same
+words with no number do.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

@@ -7,3 +7,7 @@ ngurangin
 mengurangi
 dipangkas
 pangkas
+dipotong
+potong
+motong
+dipotongin

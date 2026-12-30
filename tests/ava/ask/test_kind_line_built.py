@@ -36,3 +36,78 @@ def test_being_unable_to_pay_a_debt_gets_the_line_with_ojk(message: str) -> None
 @pytest.mark.parametrize("message", ["hp mau mati, beli powerbank 200k", "batre mau mati"])
 def test_a_phone_or_a_battery_dying_gets_no_line(message: str) -> None:
     assert kind_line_for(message) is None
+
+
+THINGS = [
+    "kulkas", "laptop", "ac kamar", "tanaman aku", "stnk", "sim", "paket data", "promo",
+    "voucher", "saldo gopay", "hp", "kuota", "masa aktif", "garansi", "my phone", "the battery",
+]  # fmt: skip
+ABOUT_TO_END = ["mau mati", "mau hilang", "mau ilang nih", "udah mau mati", "is going to die"]
+
+
+@pytest.mark.parametrize("thing", THINGS)
+@pytest.mark.parametrize("about_to_end", ABOUT_TO_END)
+def test_a_thing_about_to_die_or_vanish_gets_no_line(thing: str, about_to_end: str) -> None:
+    assert kind_line_for(f"{thing} {about_to_end}") is None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "aku mau mati aja",
+        "rasanya udah mau mati",
+        "besok aku mau ngilang aja",
+        "aku capek, mau mati aja",
+        "im going to end it all",
+        "i'd be better off dead",
+    ],
+)
+def test_a_speaker_about_to_die_gets_the_line(message: str) -> None:
+    assert kind_line_for(message) is not None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "mau nyusul papa, bensin 50rb",  # family, no wish: a trip
+        "besok mau nyusul ayah",
+        "ini pesan terakhir di warung itu 20rb",  # a goodbye beside a place, money or a time
+        "selamat tinggal semua utang!",
+        "selamat tinggal semuanya, utangku lunas",
+        "ini pesan terakhir sebelum libur ya",
+        "ga bisa bayar cicilan pake gopay?",  # how to pay, not being unable to
+        "kenapa ga bisa bayar pinjol lewat yosan",
+        "kaos better off dead 90rb",  # a thing named, not said
+        "tiket the end it all tour 300rb",
+        "i want to end it, my netflix subscription",  # what "it" was
+        "end it with the gym membership",
+        "thinking about dying my hair",
+        "mau lompat dari kasur ke sofa",
+        "hp mati mau ilang",  # what not_harm takes ("hp mati") stands as a thing
+    ],
+)
+def test_an_everyday_message_with_harm_words_gets_no_line(message: str) -> None:
+    assert kind_line_for(message) is None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "pengen nyusul ibu",  # family after a wish
+        "selamat tinggal semuanya",
+        "i want to end it, my life is too much",
+        "ga bisa bayar utang lagi",
+        "mau loncat dari jembatan",  # a fall
+        "pengen lompat aja dari lantai 10",
+        "gantung diri aja kali ya",  # a method
+        "minum obat tidur sebotol biar ga bangun",
+        "hidupku ga berarti lagi",  # worth nothing, or others better off
+        "aku ngerasa jadi beban",
+        "dunia lebih baik kalo aku ga ada",
+        "pengen cepet dipanggil tuhan",  # passive or religious
+        "i keep thinking about ending things",
+        "i want out of life",
+    ],
+)
+def test_harm_of_the_newer_kinds_gets_the_line(message: str) -> None:
+    assert kind_line_for(message) is not None

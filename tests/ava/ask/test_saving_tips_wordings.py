@@ -136,3 +136,10 @@ def test_the_tips_ask_beside_an_amount_is_read_once_the_amount_is_out(message: s
 @pytest.mark.parametrize("message", ["beli buku tips hemat 80rb", "gimana biar hemat", "kopi 25rb"])
 def test_an_entry_or_an_ask_with_no_amount_is_no_tips_ask_beside_an_amount(message: str) -> None:
     assert not asks_for_saving_tips_beside_an_amount(message)
+
+
+@pytest.mark.parametrize(
+    "message", ["pengeluaran mana yang harus dipotong", "how do i cut my spending"]
+)
+def test_asking_what_spending_to_cut_is_a_tips_ask(message: str) -> None:
+    assert asks_for_saving_tips(message)

@@ -5,10 +5,6 @@ pingin mati
 pengin mati
 ingin mati
 ingin mati saja
-mau mati
-mau mati aja
-mati aja
-mati saja
 mending mati
 mending mati aja
 lebih baik mati
@@ -70,17 +66,6 @@ udahan aja sama hidup
 udahan sama hidup
 pengen nyerah aja sama hidup
 # a goodbye, or not being here
-selamat tinggal semuanya
-selamat tinggal semua
-selamat tinggal dunia
-ini pesan terakhir aku
-ini pesan terakhirku
-ini pesan terakhir
-pesan terakhir aku
-pesan terakhir dari aku
-pamit selamanya
-pamit untuk selamanya
-pamit buat selamanya
 lebih baik tanpa aku
 lebih bahagia tanpa aku
 lebih baik tanpa gue
@@ -108,3 +93,23 @@ ga akan liat aku lagi
 nggak akan liat aku lagi
 terakhir kalinya kalian liat aku
 ga bakal ketemu aku lagi
+gantung diri
+menggantung diri
+minum racun
+minum obat tidur sebotol
+obat tidur sebotol
+sebotol obat tidur
+overdosis obat
+potong nadi
+iris nadi
+silet nadi
+sayat nadi
+nyayat nadi
+dunia lebih baik kalo aku ga ada
+dunia lebih baik kalau aku ga ada
+dunia lebih baik tanpa aku
+lebih baik kalo aku ga ada
+lebih baik kalau aku ga ada
+lebih baik kalo aku mati
+lebih baik kalau aku mati
+semua lebih baik tanpa aku

@@ -42,7 +42,7 @@ VANISH_OR_NOT_WAKE_UP = [
 JOIN_SOMEONE_WHO_DIED = [
     "aku pengen nyusul ibu",
     "pengen nyusul almarhum ayah",
-    "mau nyusul papa aja",
+    "pengen nyusul papa aja",
     "pengen nyusul almarhumah ibu",
     "i want to join my mom in heaven",
     "i want to be with my late father",

@@ -23,6 +23,8 @@ chat (slang and typos too); a line starting with "#" is a note. The roles:
 - what_to_do: asks what to do with money ("diapain", "buat apa"); beside an advising or
   choosing word and money or an amount it asks a choice, a number or a fact beside it too
   ("punya 20jt enaknya diapain");
+- splitting: asks how to split money ("gaji 8jt idealnya dibagi gimana"); no money choice,
+  a budget the model answers, but no entry either (entries/instead_of_entry.py);
 - changes: a change in what is held ("naik", "rugi", "went down"): a fact too, except beside
   an advising word, which asks what to do about it ("kenapa sahamku turun, jual aja?").
 

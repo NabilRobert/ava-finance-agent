@@ -5,10 +5,14 @@ my own stay entries. Every message is made up."""
 
 import pytest
 
+from ava.ask.router import route_question
 from ava.entries.instead_of_entry import asks_instead_of_entry
+from ava.metadata.vocabulary import Route
 from ava.parsing.message import parse_message
 
 QUESTIONS_WITH_A_NUMBER = [
+    "gaji 8jt idealnya dibagi gimana",
+    "duit 5jt bagusnya ditaro mana",
     "punya 20jt enaknya diapain",
     "punya 20jt bagusnya buat apa",
     "uang 5jt enaknya diapain ya",
@@ -31,6 +35,10 @@ QUESTIONS_WITH_A_NUMBER = [
 ]
 
 ENTRIES = [
+    "beli saham bbca 1jt sekarang",  # an act beside the choice: an entry
+    "beli kopi 20rb, terus saham apa yang bagus",
+    "beli kopi 20rb, duit sisanya enaknya ditaruh di mana",  # the entry is never lost
+    "saham apa 2jt",  # a choosing word, but no advising one
     "kopi 25rb",
     "makan siang 35rb",
     "nasi goreng 20000",
@@ -246,3 +254,10 @@ def test_a_question_holding_a_number_is_asked_not_drafted(message: str) -> None:
 def test_an_ordinary_entry_stays_an_entry(message: str) -> None:
     assert parse_message(message) is not None
     assert not asks_instead_of_entry(message)
+
+
+@pytest.mark.parametrize(
+    "message", ["gaji 8jt idealnya dibagi gimana", "gaji idealnya dibagi gimana"]
+)
+def test_how_to_split_a_salary_goes_to_the_model_not_the_no_advice_line(message: str) -> None:
+    assert route_question(message, False, ()).route == Route.AGENT
