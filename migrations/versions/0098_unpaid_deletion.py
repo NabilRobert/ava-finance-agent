@@ -19,10 +19,12 @@ login; Yosan's may read the start day. Both write the last two.
 The downgrade drops all six: accounts already deleted stay deleted, and everyone else has to
 be warned again before the job may delete them.
 
+It follows 0099 although its number is lower: it was numbered first, and 0099 was released first.
+
 Written by hand.
 
 Revision ID: 0098
-Revises: 0097
+Revises: 0099
 """
 
 from collections.abc import Sequence
@@ -31,7 +33,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0098"
-down_revision: str | None = "0097"
+down_revision: str | None = "0099"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -577,6 +577,11 @@ reminder was owed. The deletion job needs `AVA_MASTER_KEY`, as the blocked list 
 deleted account leaves no fingerprint and could have a second free month. Nobody is deleted for
 not paying without it.
 
+**The two releases after it:** 0099 (D161) lets the admin's page take someone off that list, and
+adds a mark on the person for a free month the admin gave. Then 0098 (D160) adds the tables of
+the deletion for not paying. It runs after 0099 although its number is lower, so
+`alembic history` lists 0097, 0099, 0098.
+
 ## Languages
 
 Yosan offers Indonesian and English. Japanese is switched off, not deleted (D154):

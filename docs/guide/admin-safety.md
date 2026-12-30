@@ -19,7 +19,8 @@ flowchart LR
    (`src/ava/people/people_list.py: listed_people`), with a filter and each person's deletion day.
    A row's menu offers what fits them (`web/src/lib/adminPeople.ts: actionsFor`): Block and
    Delete data, Undo while a deletion is pending, Unblock and "delete sooner" for someone
-   blocked, and nothing on the admin's own row. Each asks first (`ConfirmBox`); the two that
+   blocked, and nothing on the admin's own row. Making someone a test user, or ending it, is in
+   the same menu ([Plans](plans.md#test-users), D161). Each asks first (`ConfirmBox`); the two that
    delete want the person's tag typed.
 2. **The web back end** forwards it with the admin key and the admin's own user id as
    `actor_user_id` (`src/web/routes/business.py: act_on_person`). Telegram's Block button
@@ -44,7 +45,8 @@ flowchart LR
    as declined without registering anyone, so the bot stays silent; WhatsApp asks
    `is_blocked_whatsapp`; a web sign-up by email, and adding an email to an account, ask `is_blocked_email` (D94). The
    dashboard's Blocked list section shows a count and removes the entry a typed id or email
-   matches (`POST /v1/admin/blocked-list/removals`).
+   matches (`POST /v1/admin/blocked-list/removals`). Its card,
+   `web/src/components/admin/FingerprintList.vue`, is also the free-month list's ([Plans](plans.md#someone-caught-wrongly)).
 
 Delete data, for someone who asked, is `request_deletion` with the usual 3 days, and Undo
 is `DELETE /v1/admin/people/{id}/deletion`. For a blocked person it brings the deadline
@@ -95,7 +97,7 @@ types `kopi 25000` to the bot. Later the daily summary job runs.
    admin key (`admin_headers`). This router is registered before `business.py`
    (`src/web/app.py`), because business's `/{action}` route would otherwise
    catch these paths.
-5. `src/ava/api/people_list.py: freeze` is Ava's side. `_refuse_own_account` refuses the
+5. `src/ava/api/people_list.py: freeze` is Ava's side. `refuse_own_account` refuses the
    admin's own account (409). `FreezeAction` strips spaces, so a reason of only spaces
    fails (422).
 6. `src/ava/people/freezing.py: freeze_person` runs one `UPDATE users`. It only matches
@@ -268,7 +270,7 @@ sequenceDiagram
 | Rule | Where (file: function) |
 |---|---|
 | Only the admin can freeze or unfreeze | `src/web/routes/freezing.py: freeze` (`admin_only`); Ava router `dependencies=[Depends(admin_only)]` in `src/ava/api/people_list.py` |
-| The admin can't freeze their own account | `src/ava/api/people_list.py: _refuse_own_account`; `web/src/lib/adminPeople.ts: actionsFor` (no buttons on `is_you`) |
+| The admin can't freeze their own account | `src/ava/api/people_list.py: refuse_own_account`; `web/src/lib/adminPeople.ts: actionsFor` (no buttons on `is_you`) |
 | Only an approved, not-yet-frozen person can be frozen | `src/ava/people/freezing.py: freeze_person` (WHERE clause) |
 | The reason is 1 to 200 characters and never reaches the person | `src/web/routes/freezing.py: FreezeChoice`; `src/ava/api/people_list.py: FreezeAction`; `_tell_person` sends only the fixed line |
 | A reason can't exist without a freeze | `migrations/versions/0063_account_freeze.py` (`users_frozen_reason_needs_freeze`) |
