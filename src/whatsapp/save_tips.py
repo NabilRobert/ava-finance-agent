@@ -15,7 +15,7 @@ from typing import Final
 import httpx
 
 from ava.entries.chat_tip_kinds import ChatTip
-from bot.tip_lines import ANOTHER_DAY_EXAMPLES, chat_offers, tip_line
+from bot.tip_lines import TIP_EXAMPLES, chat_offers, tip_line
 from whatsapp import due_notices
 from whatsapp.context import ChatContext, Voice
 from whatsapp.words import Word
@@ -33,7 +33,7 @@ TIP_WORDS: Final[dict[ChatTip, Word]] = {
     ChatTip.SHEET: Word.SHEET,
     ChatTip.REPORT: Word.REPORT,
     ChatTip.HELP: Word.HELP,
-}  # the other day's tip shows an example, the photo's names no word
+}  # the other day's and the saving tips' show an example (TIP_EXAMPLES), the photo's no word
 
 
 class TipText(str):
@@ -65,8 +65,9 @@ async def has_news_waiting(context: ChatContext, user_id: str, voice: Voice) -> 
 
 
 def _word(tip: ChatTip, voice: Voice) -> str:
-    if tip is ChatTip.ANOTHER_DAY:
-        return ANOTHER_DAY_EXAMPLES[voice.language]
+    examples = TIP_EXAMPLES.get(tip)
+    if examples is not None:
+        return examples[voice.language]
     word = TIP_WORDS.get(tip)
     return "" if word is None else voice.word(word)
 

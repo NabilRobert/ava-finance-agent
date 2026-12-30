@@ -19,6 +19,7 @@ class ChatTip(StrEnum):
     THIS_MONTH = "this_month"  # ask "bulan ini"
     LEFT = "left"  # ask "sisa"
     BY_CATEGORY = "by_category"  # ask "per kategori"
+    SAVING_TIPS = "saving_tips"  # ask "cara hemat" (D156's saving tips)
     ANOTHER_DAY = "another_day"  # "kemarin kopi 20rb"
     RECEIPT_PHOTO = "receipt_photo"  # a photo of a receipt
     CHANGE_CATEGORY = "change_category"  # change one before saving; Yosan remembers it

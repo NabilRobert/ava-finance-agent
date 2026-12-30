@@ -20,8 +20,15 @@ from ava.content.sheet_tables import SheetStatus, sheet_connections
 from ava.content.tables import attachments, category_words, ledger_entries, users
 from ava.entries.chat_tip_kinds import ChatTip
 from ava.holdings.worth_store import is_switched_on
-from ava.metadata.tables import request_channels, requests
-from ava.metadata.vocabulary import ChatChannel, Feature, OwnerKind, RequestKind, TaughtBy
+from ava.metadata.tables import request_channels, request_routes, requests
+from ava.metadata.vocabulary import (
+    ChatChannel,
+    Feature,
+    OwnerKind,
+    RequestKind,
+    Route,
+    TaughtBy,
+)
 from ava.request.owners import person_zone
 
 # How far back a use counts: someone who asked a question in the last month knows they can.
@@ -54,6 +61,28 @@ async def _used_the_web(connection: AsyncConnection, user_id: uuid.UUID, since: 
 async def _asked_lately(connection: AsyncConnection, user_id: uuid.UUID, since: datetime) -> bool:
     asked = _recent_request(user_id, since).where(requests.c.kind == RequestKind.ASK)
     return await _has(connection, asked)
+
+
+async def _asked_how_to_save(
+    connection: AsyncConnection, user_id: uuid.UUID, since: datetime
+) -> bool:
+    """Whether code gave them saving tips lately: someone who asks other questions may still
+    not know this one."""
+    tips = _recent_request(user_id, since).join(
+        request_routes, request_routes.c.request_id == requests.c.request_id
+    )
+    return await _has(connection, tips.where(request_routes.c.route == Route.SAVING_TIPS))
+
+
+async def _questions_in_use(
+    connection: AsyncConnection, user_id: uuid.UUID, since: datetime
+) -> set[ChatTip]:
+    used: set[ChatTip] = set()
+    if await _asked_lately(connection, user_id, since):
+        used |= QUESTION_TIPS
+    if await _asked_how_to_save(connection, user_id, since):
+        used.add(ChatTip.SAVING_TIPS)
+    return used
 
 
 async def _sent_a_photo(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
@@ -106,8 +135,7 @@ async def tips_in_use(
     used: set[ChatTip] = set()
     if await _used_the_web(connection, user_id, since):
         used.add(ChatTip.WEB)
-    if await _asked_lately(connection, user_id, since):
-        used |= QUESTION_TIPS
+    used |= await _questions_in_use(connection, user_id, since)
     if await _dated_another_day(connection, user_id):
         used.add(ChatTip.ANOTHER_DAY)
     if await _sent_a_photo(connection, user_id):

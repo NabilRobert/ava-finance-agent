@@ -32,11 +32,13 @@ flowchart LR
    It is kept in `chat_tips`, and the save's answer carries it as `tip`.
 3. **The chat words it.** `src/bot/tip_lines.py` holds the sentences, with `{word}` for the
    chat's own word: Telegram's commands (`src/bot/commands.py`, so "/web"), WhatsApp's word
-   table (`src/whatsapp/words.py`, so "web"). Telegram adds it to the saved card it edits
+   table (`src/whatsapp/words.py`, so "web"). Two tips name an example to type instead,
+   the same in both chats (`TIP_EXAMPLES`): "kemarin kopi 20rb" for another day, and
+   "cara hemat" ("how to save") for D156's saving tips. Telegram adds it to the saved card it edits
    in place; WhatsApp joins it to the card's message in `src/whatsapp/reply.py:
    with_what_is_owed`.
 
-So the tips end by themselves: 12 tips, each at most twice, and none needs an off switch.
+So the tips end by themselves: 13 tips, each at most twice, and none needs an off switch.
 
 ## Things to know
 
@@ -45,7 +47,9 @@ So the tips end by themselves: 12 tips, each at most twice, and none needs an of
 - **One a day is the table's key.** `chat_tips` is keyed by (person, day), so two saves at
   the same moment can't both get one; the second inserts nothing.
 - **"Already uses" reads only what Ava stores anyway**, never a message: a web request in
-  the last 30 days, a question in the last 30 days, a receipt photo, a category taught by a
+  the last 30 days, a question in the last 30 days, saving tips given by code in the last
+  30 days (route `saving_tips`; other questions don't count, since someone who asks them may
+  still not know this one), a receipt photo, a category taught by a
   correction, an entry dated before its save, the summary switched on, assets on, a sheet
   connected. For the web: a recorded web request, or a WhatsApp-only person's web sign-in
   not told yet (`users.signin_notice_due_at`). Web sessions are signed cookies and a sign-in
@@ -67,10 +71,14 @@ So the tips end by themselves: 12 tips, each at most twice, and none needs an of
 ## Where to change things
 
 - **A tip's words:** `src/bot/tip_lines.py` (all three languages; a test checks each has
-  them, and that the "another day" examples save for yesterday).
+  them, that the "another day" examples save for yesterday, and that the saving tips'
+  questions get the saving tips with no plan reader taking them first:
+  `tests/bot/test_saving_tips_tip.py`).
 - **A new tip:** add it to `ChatTip` (`src/ava/entries/chat_tip_kinds.py`) where it belongs
   in the order, to the migration's list of names, to `TIP_LINES`, and to each chat's words
-  (`src/bot/save_tips.py: _words`, `src/whatsapp/save_tips.py: TIP_WORDS`).
+  (`src/bot/save_tips.py: _words`, `src/whatsapp/save_tips.py: TIP_WORDS`, or
+  `src/bot/tip_lines.py: TIP_EXAMPLES` for an example to type). The saving tips' tip came
+  with migration 0093.
 - **The numbers** (3rd save, twice, 30 days): the constants at the top of
   `src/ava/entries/chat_tips.py`; "lately" for the web and questions is `RECENT_USE` in
   `src/ava/entries/chat_tip_uses.py`.
