@@ -27,10 +27,13 @@ from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
+from ava.plans.unpaid_facts import record_day_told
 from ava.settings import AvaSettings
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
+from ...support.plans import person_who_joined
+from ...support.unpaid import use_core_plans
 
 
 class CollectedAlerts:
@@ -186,3 +189,28 @@ async def test_the_purge_drops_only_what_outlived_its_use(databases: Databases) 
         1,
         1,
     )
+
+
+@pytest.mark.parametrize("is_on", [False, True])
+async def test_the_daily_job_deletes_unpaid_accounts_only_with_the_switch_on(
+    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, is_on: bool
+) -> None:
+    use_core_plans(monkeypatch)
+    today = datetime.now(UTC)
+    user_id = await person_who_joined(databases, today - timedelta(days=70))
+    async with databases.app.begin() as connection:
+        warned = today - timedelta(days=8)
+        named_day = (today - timedelta(days=1)).date()
+        await record_day_told(connection, user_id, named_day, warned, is_last_warning=True)
+    starts_on = (today - timedelta(days=100)).date()
+    switched = {"unpaid_deletion_on": is_on, "plans_start_on": starts_on}
+    settings, alerts = _settings(databases, tmp_path).model_copy(update=switched), CollectedAlerts()
+    run = await run_deletions(settings, alerts)
+    assert (run.unpaid_deleted, run.unpaid_waiting) == ((1, 0) if is_on else (0, 1))
+    assert len(alerts.sent) == 1
+    # On the list, so a restored backup can't bring them back.
+    assert (user_id.hex in settings.deletion_list.read_text().replace("-", "")) == is_on
+
+
+def test_deleting_unpaid_accounts_is_off_unless_the_server_says_so() -> None:
+    assert AvaSettings().unpaid_deletion_on is False

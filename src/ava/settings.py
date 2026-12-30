@@ -69,6 +69,9 @@ class AvaSettings(BaseSettings):
     plans_start_on: PlansStartOn = Field(
         default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
     )
+    # Whether accounts that stay unpaid for 30 days are really deleted (D160): off when unset.
+    # Off, they still freeze and are warned, and the admin hears who would have gone.
+    unpaid_deletion_on: bool = False
     # The account people pay to (D133), typed on the server by hand: ava/payments/bank.py
     # says when they count as set. Secrets, so no repr, error or log shows them.
     bank_number: SecretStr | None = Field(

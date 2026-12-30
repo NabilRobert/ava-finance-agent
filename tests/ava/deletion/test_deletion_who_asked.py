@@ -177,7 +177,7 @@ async def test_an_unblock_during_the_deletion_waits_and_then_finds_nobody(
         waiting = asyncio.create_task(unblock())
         await asyncio.sleep(LOCK_WAIT)
         assert not waiting.done()
-        await deletion._delete_owner(purge, owner, now, KEY)  # pyright: ignore[reportPrivateUsage]
+        await deletion.delete_owner_in(purge, owner, now, KEY)
     assert await waiting is False
     assert not await _exists(databases, owner)
 

@@ -57,6 +57,7 @@ def purge_deletions() -> None:
     run = asyncio.run(run_deletions(AvaSettings()))
     typer.echo(f"deleted {len(run.deleted)} owners; {run.still_due} wait for the next day")
     typer.echo(f"deleted the holdings of {run.holdings_deleted} people (D57)")
+    typer.echo(f"deleted {run.unpaid_deleted} unpaid accounts; {run.unpaid_waiting} more are due")
 
 
 @app.command()

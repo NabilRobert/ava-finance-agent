@@ -22,6 +22,7 @@ from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.owners import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
 from ava.deletion.restore_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
 from ava.deletion.retention import PurgeResult, purge_expired
+from ava.deletion.unpaid_job import UnpaidJob, UnpaidSwitches, delete_unpaid_accounts
 from ava.entries.file_store import FileStore
 from ava.entries.shared_words import rebuild_shared_words
 from ava.holdings.deletion import purge_due_holdings
@@ -81,7 +82,8 @@ def _blocked_key(settings: AvaSettings) -> bytes | None:
 
 
 async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> DeletionRun:
-    """People past their grace first, then holdings (D57), within one cap of 2 a day."""
+    """People past their grace first, then holdings (D57), within one cap of 2 a day; then
+    the accounts that stayed unpaid (D160), within a cap of their own."""
     sender = alerts or alerts_from(PipelineSettings())
 
     def alert(owner: Owner, still_due: int) -> None:
@@ -98,7 +100,14 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
         if run.waiting_for_key:
             sender.send(missing_key_alert(run.waiting_for_key))
         holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
-        return replace(run, holdings_deleted=len(holdings_deleted))
+        switches = UnpaidSwitches(settings.plans_start_on, settings.unpaid_deletion_on)
+        unpaid = await delete_unpaid_accounts(UnpaidJob(engine, now, files, switches, sender.send))
+        return replace(
+            run,
+            holdings_deleted=len(holdings_deleted),
+            unpaid_deleted=unpaid.deleted,
+            unpaid_waiting=unpaid.waiting,
+        )
     finally:
         # Even after a failure: every deletion that committed goes on the list.
         await export_deleted(engine, settings.deletion_list)

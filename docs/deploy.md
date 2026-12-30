@@ -102,7 +102,8 @@ Two cron jobs on the server, both in `ops/backup/` and set up as in
   (D133), and deleted accounts' payment records ten years after the approval (D145).
 - **`export_deletions.sh`, daily:** `ava purge-deletions` deletes the owners
   whose 3-day grace period is over, at most two a day, with one Telegram alert
-  to the admin for each (rule 8); then the deletion list is merged into the backup folder, so
+  to the admin for each (rule 8), then, with `AVA_UNPAID_DELETION_ON=true`, at most two
+  accounts unpaid for 30 days ([guide](guide/unpaid-deletion.md), D160); then the deletion list is merged into the backup folder, so
   a restore can't bring anyone back (rule 9).
 
 Both run in the `jobs` service, the one app container with the owner's login
@@ -528,6 +529,11 @@ web and both chats (docs/guide/plans.md). Empty, or missing, plans are off; a mi
 at start-up and says how to write it. Set it last, after the bank details were compared
 on the admin page's Pembayaran section. Type it at least one day ahead, never as today: a business made earlier the same day could already have a link or a join request. (Joining and
 letting people in are refused there too, bug 180, but a day's notice keeps it from mattering.)
+
+**`AVA_UNPAID_DELETION_ON=true`** lets the daily job delete accounts unpaid for 30 days
+(D160). Unset, nobody is deleted for not paying: the admin hears once for each account that
+would have gone, which is a way to check the job before switching it on. Only the `jobs`
+service reads it, at each run.
 
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that

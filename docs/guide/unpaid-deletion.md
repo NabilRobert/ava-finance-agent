@@ -1,0 +1,69 @@
+# Deleting accounts that stay unpaid (D160)
+
+Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains the words.
+
+An account frozen for not paying is deleted after 30 days, if the person was warned in time.
+Everything here is off until `AVA_UNPAID_DELETION_ON=true`, and does nothing at all while plans
+are off.
+
+```mermaid
+flowchart LR
+    A[Daily job] --> B{Allowed today?}
+    B -- yes --> C[Ask again, locked]
+    C -- still yes --> D[Delete, tell the admin]
+```
+
+## One account, day by day
+
+Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8 March.
+
+1. **31 March, 7 days before.** The decision turns to "warn". Once a last warning has reached
+   the person, `src/ava/plans/unpaid_facts.py: record_day_told` keeps the day it named (7 April)
+   and when. A warning that never arrived is never written, so it can't count.
+2. **Every day** `ava purge-deletions` runs with the owner's login
+   (`src/ava/deletion/owner_jobs.py: run_deletions`). People who asked to leave go first, then
+   `src/ava/deletion/unpaid_job.py: delete_unpaid_accounts` looks at everyone unpaid.
+3. **The decision.** `src/ava/plans/unpaid_facts.py: unpaid_facts` reads the plan, the payments
+   turned down and the days told; `src/ava/plans/unpaid_decision.py: unpaid_decision` answers
+   delete, warn or neither, with the reason. It is one pure function, so every rule is tested
+   without a database.
+4. **7 April.** `_delete_if_still_due` locks the person's row, reads everything again and asks
+   again. Approving a payment takes the same lock, so a payment approved at that moment wins.
+5. **The deletion** is the one /delete uses (`src/ava/deletion/owners.py: delete_owner_in`): rows,
+   files, the data key, and the record of approved payments. There are no 3 more days: the 30
+   days and the warning came before.
+6. **The admin** gets one message with a tag, never a name
+   (`src/ava/deletion/unpaid_alerts.py: deleted_alert`). It says when a business has no members
+   left; the business itself stays.
+
+## When nobody is deleted
+
+| Case | What happens |
+|---|---|
+| Test user, or plans off | Never looked at |
+| Paid again | Stays, also when it was approved while the job ran |
+| A proof waits for the admin | Stays until it is decided; the admin hears once, on the day it would have gone |
+| Proof turned down, or approval undone | At least 7 more days from that day |
+| Cancelled after sending a proof | The same 7 days, as cancelling hides the day it was turned down |
+| No warning reached them | Stays frozen; the admin hears once, 7 days after it was due |
+| Warned less than 7 days ago | Waits until the 7 days are over |
+| More than 7 days past the named day | Warned again, with a new day |
+| Paused at their own request (Freeze, D102) | Stays; the admin hears once |
+| Dates that can't be right (ended before the first free month did) | Stays; the admin hears once |
+| `AVA_UNPAID_DELETION_ON` off | Stays; the admin hears once who would have gone, and no second warning is owed |
+
+A reply that named the day counts as a warning too, but the last warning still goes out.
+
+## Two caps
+
+At most `MAX_UNPAID_DELETIONS_PER_DAY` (2) unpaid accounts go a day, the longest overdue
+first. An account that stays uses none of it. People's own requests keep their own 2 a day
+and their promised time: `src/ava/deletion/day_counts.py` keeps the two apart.
+
+## Where to change things
+
+- The rules and the 7 days: `src/ava/plans/unpaid_decision.py` (`NOTICE`).
+- The 30 days and the 3 extra days: `src/ava/plans/unpaid.py`.
+- The daily cap: `src/ava/deletion/unpaid_job.py`.
+- What the admin reads: `src/ava/deletion/unpaid_alerts.py`.
+- The tables: `src/ava/content/unpaid_tables.py`.
