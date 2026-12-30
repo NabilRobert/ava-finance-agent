@@ -49,6 +49,7 @@ from ava.api.entry_fixes import router as entry_fixes_router
 from ava.api.entry_totals import router as entry_totals_router
 from ava.api.exports import router as exports_router
 from ava.api.feedback import router as feedback_router
+from ava.api.free_month_list import router as free_month_list_router
 from ava.api.health import router as health_router
 from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
@@ -185,6 +186,7 @@ ROUTERS = (
     username_notices_router,
     people_list_router,
     people_test_user_router,
+    free_month_list_router,
     admin_router,
     activity_router,
     entry_fixes_router,

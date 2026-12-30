@@ -18,6 +18,8 @@ POST /api/admin/people/{user_id}/test-user            make them a test user (adm
 DELETE /api/admin/people/{user_id}/test-user          end that (admin)
 GET  /api/admin/blocked-list                          how many the blocked list holds (admin)
 POST /api/admin/blocked-list/removals                 remove the entry a typed id matches
+GET  /api/admin/free-month-list                       how many used their free month (admin, D161)
+POST /api/admin/free-month-list/removals              let who a typed id names have it again
 
 The admin is the one Telegram id in the server's settings; the admin key
 goes to Ava only on their requests. An owner's decisions need no admin key:
@@ -240,7 +242,7 @@ async def end_test_user(request: Request, person: Change, user_id: uuid.UUID) ->
     )
 
 
-class BlockedListRemoval(BaseModel):
+class TypedIdentifier(BaseModel):
     # An id, a phone or an email, so up to an email's cap; Ava checks it again.
     identifier: str = Field(min_length=1, max_length=MAX_EMAIL_TYPED)
 
@@ -256,11 +258,33 @@ async def blocked_list(request: Request, person: Person) -> JSONResponse:
 
 @router.post("/api/admin/blocked-list/removals")
 async def remove_from_blocked_list(
-    request: Request, person: Change, removal: BlockedListRemoval
+    request: Request, person: Change, removal: TypedIdentifier
 ) -> JSONResponse:
     admin_only(person)
     state = web_state(request)
     path = "/v1/admin/blocked-list/removals"
+    body = removal.model_dump()
+    return forwarded(
+        await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
+    )
+
+
+@router.get("/api/admin/free-month-list")
+async def free_month_list(request: Request, person: Person) -> JSONResponse:
+    """A count only, as the blocked list's (D161)."""
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/free-month-list"
+    return forwarded(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
+
+
+@router.post("/api/admin/free-month-list/removals")
+async def give_free_month_again(
+    request: Request, person: Change, removal: TypedIdentifier
+) -> JSONResponse:
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/free-month-list/removals"
     body = removal.model_dump()
     return forwarded(
         await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))

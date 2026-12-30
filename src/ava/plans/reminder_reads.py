@@ -183,6 +183,8 @@ def still_true_reminders(
         paid_periods.c.last_day > plan_reminders.c.ends_on,
     )
     waiting = proof_waits(plan_reminders.c.user_id, _day_of_person(now))
+    # The reminder's end was a cut free month, which the admin has since given back (D161).
+    cut_undone = plan_reminders.c.is_free_month_used & users.c.free_month_ends_on.is_(None)
     start_holds = exists().where(
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day == plan_reminders.c.ends_on,
@@ -205,6 +207,7 @@ def still_true_reminders(
             | plan_reminders.c.kind.in_(PLAN_STARTS) & start_holds,
             users.c.approval_status == ApprovalStatus.APPROVED,
             users.c.is_test_user.is_(False),  # made one since it was written (D161)
+            ~cut_undone,
             not_pending(OwnerKind.USER, users.c.user_id),
             not_frozen(users.c.user_id),
         )

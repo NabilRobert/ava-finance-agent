@@ -7,7 +7,8 @@ first keeps a keyed fingerprint of each identifier they had, as the blocked list
 identifier is added (Telegram's registration, Connect Telegram, WhatsApp's sign-up and
 connect, a web sign-up or a new email), `note_if_free_month_used` checks all the person's
 identifiers. On a match their free month ends the day before (`users.free_month_ends_on`), so
-their 3 extra days start that day. Set once, never moved, never for a test user; paid days
+their 3 extra days start that day. Set once, never moved (only the admin clears it,
+plans/free_month_again.py), never for a test user; paid days
 are untouched (plans/plan_on.py).
 """
 

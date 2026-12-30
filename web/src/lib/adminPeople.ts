@@ -7,7 +7,7 @@
 // data at their request, with the admin's reason; Unfreeze ends it. Block clears a Freeze.
 // A test user (D161) never pays: making one opens an account frozen for not paying, and ending
 // it can freeze one at once.
-import { deleteJson, getJson, postJson } from './api'
+import { deleteJson, postJson } from './api'
 import { localIsoDate } from './month'
 import type { UnpaidDays } from './ownPlan'
 import type { ApprovedPerson } from './types'
@@ -79,14 +79,4 @@ export async function sendAction(userId: string, action: SafetyAction, reason?: 
   if (DELETING_ROUTES.includes(action)) await deleteJson(path)
   else if (REASONED_ACTIONS.includes(action)) await postJson(path, { reason })
   else await postJson(path)
-}
-
-// The blocked list (D91): a count, and removing the entry a typed Telegram id, phone or
-// WhatsApp id matches. Its entries are fingerprints, so nothing else can be shown.
-export async function loadBlockedCount(): Promise<number> {
-  return (await getJson<{ count: number }>('/api/admin/blocked-list')).count
-}
-
-export async function removeFromBlockedList(identifier: string): Promise<number> {
-  return (await postJson<{ removed: number }>('/api/admin/blocked-list/removals', { identifier })).removed
 }

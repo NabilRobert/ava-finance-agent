@@ -1,5 +1,5 @@
 // English, the admin's people list and safety tools (D91; AdminPage.vue, ApprovedPeople.vue,
-// PersonActions.vue, BlockedList.vue). {days} and {blockDays} come from Ava’s graces.
+// PersonActions.vue, FingerprintList.vue). {days} and {blockDays} come from Ava’s graces.
 export default {
   adminPeople: {
     heading: 'People ({n})',
@@ -46,15 +46,27 @@ export default {
     reason: 'Reason (only you see it)',
     reasonTooLong: 'The reason can be at most {max} characters',
   },
-  blockedList: {
-    title: 'Blocked list',
+  // Said on both cards below.
+  fingerprintList: {
     loading: 'Counting…',
-    count:
-      'No deleted blocked account is kept from signing up. | 1 deleted blocked account can’t sign up again. | {n} deleted blocked accounts can’t sign up again.',
     label: 'Telegram id, phone (with 62…), WhatsApp id or email',
     remove: 'Remove',
+  },
+  blockedList: {
+    title: 'Blocked list',
+    count:
+      'No deleted blocked account is kept from signing up. | 1 deleted blocked account can’t sign up again. | {n} deleted blocked accounts can’t sign up again.',
     note: 'Entries are fingerprints, so they can’t be listed: type the id or email to let that account sign up again.',
     removed: 'Removed: that account can sign up again.',
     noMatch: 'No entry matches that id or email.',
+  },
+  freeMonthList: {
+    title: 'Free month list',
+    count:
+      'No identifier has used its free month. | 1 identifier has used its free month. | {n} identifiers have used their free month.',
+    note: 'Entries are fingerprints, so they can’t be listed: type the id, number or email to give that person a free month again. If they have no account yet, only what you type is removed.',
+    removed: 'Removed: that person gets a free month again.',
+    paid: 'Removed from the list. That person has already paid, so their days stay as they are.',
+    noMatch: 'No entry matches that id, number or email.',
   },
 }

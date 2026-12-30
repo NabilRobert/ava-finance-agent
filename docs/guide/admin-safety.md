@@ -45,7 +45,8 @@ flowchart LR
    as declined without registering anyone, so the bot stays silent; WhatsApp asks
    `is_blocked_whatsapp`; a web sign-up by email, and adding an email to an account, ask `is_blocked_email` (D94). The
    dashboard's Blocked list section shows a count and removes the entry a typed id or email
-   matches (`POST /v1/admin/blocked-list/removals`).
+   matches (`POST /v1/admin/blocked-list/removals`). Its card,
+   `web/src/components/admin/FingerprintList.vue`, is also the free-month list's ([Plans](plans.md#someone-caught-wrongly)).
 
 Delete data, for someone who asked, is `request_deletion` with the usual 3 days, and Undo
 is `DELETE /v1/admin/people/{id}/deletion`. For a blocked person it brings the deadline

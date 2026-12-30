@@ -47,14 +47,25 @@ export default {
     reason: 'Alasan (hanya Anda yang melihat)',
     reasonTooLong: 'Alasan paling banyak {max} karakter',
   },
-  blockedList: {
-    title: 'Daftar blokir',
+  // Said on both cards below.
+  fingerprintList: {
     loading: 'Menghitung…',
-    count: '{n} akun terblokir yang sudah dihapus tidak bisa mendaftar lagi.',
     label: 'ID Telegram, nomor (dengan 62…), ID WhatsApp atau email',
     remove: 'Hapus dari daftar',
+  },
+  blockedList: {
+    title: 'Daftar blokir',
+    count: '{n} akun terblokir yang sudah dihapus tidak bisa mendaftar lagi.',
     note: 'Isinya sidik jari, jadi tidak bisa ditampilkan: ketik ID atau email-nya agar akun itu bisa mendaftar lagi.',
     removed: 'Dihapus: akun itu bisa mendaftar lagi.',
     noMatch: 'Tidak ada yang cocok dengan ID atau email itu.',
+  },
+  freeMonthList: {
+    title: 'Daftar bulan gratis',
+    count: '{n} identitas sudah memakai bulan gratisnya.',
+    note: 'Isinya sidik jari, jadi tidak bisa ditampilkan: ketik ID, nomor, atau email-nya agar orang itu mendapat bulan gratis lagi. Kalau ia belum punya akun, hanya yang diketik yang dihapus.',
+    removed: 'Dihapus: orang itu mendapat bulan gratis lagi.',
+    paid: 'Dihapus dari daftar. Orang itu sudah membayar, jadi hari berbayarnya tetap.',
+    noMatch: 'Tidak ada yang cocok dengan ID, nomor, atau email itu.',
   },
 }

@@ -126,6 +126,13 @@ async function standInForPeople(page: Page): Promise<void> {
   )
 }
 
+// The longest answer the free-month card gives: someone taken off the list who already paid.
+async function standInForPaidRemoval(page: Page): Promise<void> {
+  await page.route('**/api/admin/free-month-list/removals', (route) =>
+    route.fulfill({ json: { removed: 2, account: 'paid' } }),
+  )
+}
+
 async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path)
   await settle(page)
@@ -173,6 +180,15 @@ test.describe(`a phone at ${NARROW.width}×${NARROW.height}, text ${Math.round(L
     await openPage(page, '/admin')
     const shortRow = page.getByTestId('person-5c8e20')
     await fits('the menu beside a short name', () => shortRow.getByTestId('person-actions').click())
+
+    await standInForPaidRemoval(page)
+    await openPage(page, '/admin')
+    const removeFromList = async () => {
+      await page.getByTestId('free-month-typed').fill(LONG.email)
+      await page.getByTestId('free-month-remove').click()
+      await expect(page.getByText(say('freeMonthList.paid'))).toBeVisible()
+    }
+    await expectFits(page, 'free month list, a removal', testInfo, removeFromList, 'app')
 
     await openPage(page, '/account')
     await fits('sign out everywhere, confirm', () => page.getByTestId('sign-out-all').click())

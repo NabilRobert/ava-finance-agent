@@ -63,6 +63,8 @@ async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web) -> Non
                 headers=web.change_headers(),
             )
         ).status_code,
+        (await web.browser.get("/api/admin/free-month-list")).status_code,
+        await _post_as(web, "/api/admin/free-month-list/removals", {"identifier": "123"}),
         await _post_as(web, f"/api/admin/approvals/businesses/{business_id}", approve),
         await _post_as(web, f"/api/admin/people/{user_id}/block"),
         await _post_as(web, f"/api/admin/people/{user_id}/unblock"),
@@ -134,3 +136,14 @@ async def test_the_console_counts_the_blocked_list_and_removes_by_id(admin: Web)
         headers=admin.change_headers(),
     )
     assert (counted.json(), removed.json()) == ({"count": 0}, {"removed": 0})
+
+
+async def test_the_console_counts_the_free_month_list_and_removes_by_id(admin: Web) -> None:
+    counted = await admin.browser.get("/api/admin/free-month-list")
+    removed = await admin.browser.post(
+        "/api/admin/free-month-list/removals",
+        json={"identifier": "+62 812 0000 0000"},
+        headers=admin.change_headers(),
+    )
+    assert counted.json() == {"count": 0}
+    assert removed.json() == {"removed": 0, "account": "none"}

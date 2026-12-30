@@ -54,7 +54,8 @@ def blocked_list_key(master_key: bytes) -> bytes:
     return derived_key(master_key, BLOCKED_KEY_CONTEXT)
 
 
-def _normalised(identifier: Identifier) -> str:
+def normalised(identifier: Identifier) -> str:
+    """The one form of an identifier that is hashed, and that the accounts hold."""
     if identifier.kind == IdentifierKind.WHATSAPP:
         return identifier.value.strip().lower()
     if identifier.kind == IdentifierKind.EMAIL:
@@ -63,7 +64,7 @@ def _normalised(identifier: Identifier) -> str:
 
 
 def fingerprint(key: bytes, identifier: Identifier) -> str:
-    message = f"{identifier.kind.value}:{_normalised(identifier)}".encode()
+    message = f"{identifier.kind.value}:{normalised(identifier)}".encode()
     return hmac.new(key, message, hashlib.sha256).hexdigest()
 
 

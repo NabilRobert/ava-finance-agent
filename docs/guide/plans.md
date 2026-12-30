@@ -143,6 +143,25 @@ flowchart LR
    the month ended by itself cuts nothing. Each reminder keeps plan_on's
    `is_free_month_used` on its row, so every channel reads the same answer.
 
+### Someone caught wrongly
+
+The admin can let somebody have the free month again (D161), from the Admin page's card "Free
+month list", which shows only while plans are on.
+
+1. They type a Telegram id, number, WhatsApp id or email
+   (`web/src/lib/fingerprintList.ts: giveFreeMonthAgain`). The list holds only fingerprints, so
+   the card can show a count and nothing else.
+2. Ava (`src/ava/api/free_month_list.py: give_again`) reads it as the blocked list does and
+   looks for the account it belongs to
+   (`src/ava/plans/free_month_again.py: give_free_month_again`).
+3. **With an account:** all its identifiers leave the list, or connecting another chat later
+   would cut the month again. `users.free_month_ends_on` is cleared in the same transaction, so
+   the month ends a full month from its first day, and a reminder about the cut month is no
+   longer told. Someone with paid days keeps both their days and their month as they are.
+4. **Without one:** only what was typed leaves the list. A fingerprint doesn't say whose it is,
+   so the person's other identifiers stay, and connecting one later cuts the month again. The
+   admin then types that one too.
+
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).
 
@@ -166,6 +185,7 @@ new people yet. Deleting a business gives none of its use back.
 - How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
 - Who can be a test user: `src/ava/people/mark_test_user.py`; the words of its menu and confirms:
   the web's `i18n/*/adminPeople.ts`.
+- Who gets the free month again, and what it changes: `src/ava/plans/free_month_again.py`.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
 - The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.

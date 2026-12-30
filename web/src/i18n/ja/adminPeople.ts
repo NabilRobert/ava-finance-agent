@@ -46,14 +46,26 @@ export default {
     reason: '理由（あなたにだけ表示）',
     reasonTooLong: '理由は {max} 文字までです',
   },
-  blockedList: {
-    title: 'ブロックリスト',
+  // Said on both cards below.
+  fingerprintList: {
     loading: '数えています…',
-    count: '削除済みのブロックしたアカウント {n} 件は再登録できません。',
     label: 'Telegram ID、電話番号（62… から）、WhatsApp ID またはメールアドレス',
     remove: 'リストから外す',
+  },
+  blockedList: {
+    title: 'ブロックリスト',
+    count: '削除済みのブロックしたアカウント {n} 件は再登録できません。',
     note: '中身は指紋（ハッシュ）なので一覧にはできません。ID かメールアドレスを入力すると、そのアカウントは再登録できるようになります。',
     removed: '外しました。そのアカウントは再登録できます。',
     noMatch: 'その ID やメールアドレスに当たるものはありません。',
+  },
+  freeMonthList: {
+    title: 'Free month list',
+    count:
+      'No identifier has used its free month. | 1 identifier has used its free month. | {n} identifiers have used their free month.',
+    note: 'Entries are fingerprints, so they can’t be listed: type the id, number or email to give that person a free month again. If they have no account yet, only what you type is removed.',
+    removed: 'Removed: that person gets a free month again.',
+    paid: 'Removed from the list. That person has already paid, so their days stay as they are.',
+    noMatch: 'No entry matches that id, number or email.',
   },
 }

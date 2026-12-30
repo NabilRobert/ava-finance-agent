@@ -12,6 +12,7 @@ from typing import Literal
 
 from ava.agreement import Language
 from ava.api.draft_models import ResponseModel
+from ava.plans.free_month_again import AccountOutcome
 
 
 class TelegramPersonResponse(ResponseModel):
@@ -146,6 +147,13 @@ class RemovedResponse(ResponseModel):
     """How many blocked-list entries the typed id matched and removed."""
 
     removed: int
+
+
+class FreeMonthGivenResponse(ResponseModel):
+    """What taking a typed id off the free-month list did (plans/free_month_again.py)."""
+
+    removed: int
+    account: AccountOutcome  # "changed": an account's cut free month is a full one again
 
 
 class DeletionRequestedResponse(ResponseModel):
