@@ -374,3 +374,13 @@ def test_random_input_never_crashes_or_writes_an_invalid_amount() -> None:
 def test_a_bare_amount_in_whatsapp_formatting_is_still_a_bare_amount(typed: str) -> None:
     entry = written(typed)
     assert (entry.amount_minor, entry.description) == (25000, "")
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [("les renang jam 3 2x seminggu 400rb", 400_000), ("gym 3x seminggu 300rb", 300_000)],
+)
+def test_a_times_sign_before_how_often_is_no_price_per_item(message: str, amount: int) -> None:
+    entry = read_message(message)  # "2x seminggu" is twice a week (bug 227)
+    assert isinstance(entry, ParsedEntry)
+    assert entry.amount_minor == amount

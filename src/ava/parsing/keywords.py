@@ -85,6 +85,10 @@ PER_ITEM_PATTERN: Final = (
     r"@|(?<![a-z])[0-9]+ ?[x\u00d7](?![a-z])|(?<![a-z0-9])[x\u00d7] ?[0-9]"
     r"|\b(?:per|tiap|setiap|masing|each)\b|(?:rb|ribu|k|jt|juta|[0-9])/[a-z]"
 )
+# How often, after a times sign: "2x seminggu" is twice a week, no price per item (bug 227).
+HOW_OFTEN_WORDS: Final = frozenset(
+    "sehari seminggu sepekan sebulan setahun daily weekly monthly yearly".split()
+)
 # Money that hasn't moved, isn't the person's, or is being denied: "gak dapat 25rb".
 NOT_A_TRANSACTION_PATTERN: Final = (
     r"\b(?:saldo|sisa|harga|mau|akan|rencana|besok|nanti|target|batal|belum|kalau|kalo|utang|hutang|pinjam|minjem"

@@ -6,11 +6,16 @@ after this module sets aside the ones a careful reader wouldn't take as money: "
 doubt stays, so the person is asked rather than given a guess (P3).
 """
 
+import re
 import string
+from typing import Final
 
 from ava.parsing.amount import AmbiguityReason, FoundAmount, find_amounts
-from ava.parsing.keywords import COUNTING_VERBS, MEASURE_WORDS, NUMBER_LABEL_WORDS
+from ava.parsing.keywords import COUNTING_VERBS, HOW_OFTEN_WORDS, MEASURE_WORDS, NUMBER_LABEL_WORDS
 from ava.parsing.spelled import SPELLED_WORDS
+
+# A times sign beside a number, as keywords.PER_ITEM_PATTERN writes it: "2x", "x 2".
+TIMES: Final = re.compile(r"[0-9]+ ?[x\u00d7]|[x\u00d7] ?[0-9]+")
 
 
 def word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
@@ -76,3 +81,17 @@ def amounts_that_could_be_money(cleaned: str) -> list[FoundAmount]:
         if not is_not_money:
             money.append(amount)
     return money
+
+
+def has_per_item_price(cleaned: str, per_item: re.Pattern[str]) -> bool:
+    """Whether the message prices one item ("@25rb", "25rb per porsi", "2 x kopi 25rb"). A
+    times sign right before a word for how often ("2x seminggu") says how often instead:
+    "les renang jam 3 2x seminggu 400rb" is 400rb (bug 227)."""
+    for found in per_item.finditer(cleaned):
+        words_after = cleaned[found.end() :].split()
+        is_how_often = (
+            bool(words_after) and words_after[0].strip(string.punctuation) in HOW_OFTEN_WORDS
+        )
+        if not (TIMES.fullmatch(found.group(0).strip()) and is_how_often):
+            return True
+    return False

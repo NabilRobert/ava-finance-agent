@@ -51,7 +51,11 @@ from ava.parsing.keywords import (
     SALARY_WORDS,
     SPENDING_VERBS,
 )
-from ava.parsing.money_numbers import amounts_that_could_be_money, word_next_to
+from ava.parsing.money_numbers import (
+    amounts_that_could_be_money,
+    has_per_item_price,
+    word_next_to,
+)
 from ava.parsing.sensitive import hide_long_numbers
 from ava.parsing.starter_words import starter_category
 from ava.parsing.times import SaidTime
@@ -178,7 +182,7 @@ def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
     currency_doubt = _currency_doubt(cleaned, money)
     if currency_doubt is not None:
         return currency_doubt
-    if _PER_ITEM.search(cleaned):
+    if has_per_item_price(cleaned, _PER_ITEM):
         return Ambiguous(AmbiguityReason.PER_ITEM_PRICE)
     if len(money) > 1:
         return Ambiguous(AmbiguityReason.SEVERAL_AMOUNTS, _candidates_of(money))
