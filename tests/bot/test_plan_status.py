@@ -7,10 +7,14 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import update
 
+from ava.content.tables import users
 from ava.people.approvals import DEFAULT_TIME_ZONE
-from ava.plans.plan_on import GRACE
+from ava.plans.plan_on import GRACE, last_day_of_month_from
+from ava.plans.unpaid import unpaid_dates
 from ava_client.payments import PlanJson
+from bot.frozen import Frozen, InChat
 from bot.language import Language
 from bot.plan_chat import what_is_left
 from bot.plan_lines import PLAN_LINES, written_day
@@ -18,9 +22,10 @@ from bot.plan_lines import PLAN_LINES, written_day
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.plan_chats import PayingPerson
-from ..support.plans import add_paid_period
+from ..support.plans import add_paid_period, move_join_day
 
 EN = PLAN_LINES["en"]
+PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
 # How each language says "you can use it until a day". In grace the day shown is the one
 # Pribadi ended, already past, so the grace line must never put it there (bug 190).
 UNTIL_A_DAY: dict[Language, str] = {"id": "sampai {day}", "en": "until {day}", "ja": "{day} まで"}
@@ -45,14 +50,17 @@ async def _asks(talk: Conversation, text: str = "paket") -> str:
 
 
 async def test_it_names_the_plan_and_what_is_left(talk: Conversation) -> None:
+    """Just joined: their own free month of Pribadi (D160)."""
     said = await _asks(talk)
-    left = [EN.left_today.format(questions=3), EN.left_receipts.format(receipts=10)]
-    assert said.startswith("\n".join([EN.on_gratis, *left]))
+    left = [EN.left_today.format(questions=30), EN.left_month.format(questions=300, receipts=100)]
+    assert said.startswith(EN.on_free_month.partition("{day}")[0])
+    assert "\n".join(left) in said
 
 
 async def test_once_paid_it_says_until_when_and_how_to_renew(
     talk: Conversation, person: PayingPerson
 ) -> None:
+    await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     await person.is_on()
     said = await _asks(talk)
     assert said.startswith(EN.on_paid.partition("{day}")[0])
@@ -113,13 +121,61 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
 async def test_in_grace_it_names_the_graces_last_day_not_the_ended_one(talk: Conversation) -> None:
     today = datetime.now(UTC).astimezone(ZoneInfo(DEFAULT_TIME_ZONE)).date()
     ended = today - timedelta(days=2)
+    await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     await add_paid_period(talk.databases, await talk.user_id(), ended - timedelta(days=29), ended)
     said, day = await _asks(talk), written_day(ended.isoformat(), "en")
     grace_end = written_day((ended + GRACE).isoformat(), "en")
-    assert said.startswith(EN.on_grace.format(grace_end=grace_end))
+    frozen_on = written_day(unpaid_dates(ended).frozen_on.isoformat(), "en")
+    assert said.startswith(EN.on_grace.format(grace_end=grace_end, frozen_on=frozen_on))
     assert UNTIL_A_DAY["en"].format(day=day) not in said
 
 
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
 def test_the_grace_line_never_calls_the_ended_day_a_day_to_use_it_until(language: Language) -> None:
     assert UNTIL_A_DAY[language] not in PLAN_LINES[language].on_grace
+
+
+async def _is_past_the_extra_days(talk: Conversation) -> tuple[str, str]:
+    """Nothing paid after a free month that ended 1 November: the days it froze and is deleted."""
+    await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
+    dates = unpaid_dates(last_day_of_month_from(PAST_THE_FREE_MONTH.date()))
+    return dates.frozen_on.isoformat(), dates.deleted_on.isoformat()
+
+
+async def test_frozen_for_not_paying_it_names_both_days_and_no_questions_left(
+    talk: Conversation,
+) -> None:
+    frozen_on, deleted_on = (written_day(day, "en") for day in await _is_past_the_extra_days(talk))
+    said = await _asks(talk)
+    assert said.startswith(EN.on_unpaid.format(frozen_on=frozen_on, deleted_on=deleted_on))
+    assert "questions" not in said
+
+
+async def test_an_entry_while_frozen_for_not_paying_gets_the_frozen_reply(
+    talk: Conversation,
+) -> None:
+    line = Frozen(*await _is_past_the_extra_days(talk)).line(InChat("en", "telegram"))
+    assert await _asks(talk, "kopi 35rb") == line
+
+
+async def test_while_a_proof_is_checked_it_never_says_the_account_is_frozen(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await person.has_sent_a_proof()
+    await _is_past_the_extra_days(talk)
+    said = await _asks(talk)
+    assert said.startswith(EN.on_check)
+    assert EN.left_today.format(questions=30) in said
+    assert "has been frozen" not in await _asks(talk, "what happens when my plan ends?")
+    assert "35.000" in await _asks(talk, "kopi 35rb")  # and it still records
+
+
+async def test_a_test_user_is_not_asked_to_go_on_or_renew(talk: Conversation) -> None:
+    user_id = await talk.user_id()
+    async with talk.databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(is_test_user=True)
+        )
+    said = f"{await _asks(talk)} {await _asks(talk, 'upgrade to pribadi')}"
+    assert said.startswith(EN.on_test_user)
+    assert "/web" not in said

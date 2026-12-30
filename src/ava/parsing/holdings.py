@@ -40,13 +40,18 @@ from ava.parsing.holding_words import (
     CURRENCY_WORDS,
     HAVE_WORDS,
     HOLDING_KINDS,
+    MONEY_MOVED_WORDS,
     PLAIN_HOLDING_KINDS,
     QUESTION_WORDS,
     SPENDING_WORDS,
     TRADE_WORDS,
+    VALUE_BEFORE_AN_AMOUNT,
+    VALUE_WORDS,
     YEN_WORDS,
 )
+from ava.parsing.money_numbers import SERIES_PLACE, amounts_that_could_be_money, word_next_to
 from ava.parsing.name_matching import fold_name
+from ava.parsing.starter_words import starter_category
 from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
@@ -193,6 +198,21 @@ def _not_spending(own_kinds: OwnKinds) -> OwnKinds:
     )
 
 
+def _states_a_value(body: str) -> bool:
+    """ "celengan kaleng isinya 200rb": a value or balance beside an amount, with no money
+    moved, nothing asked ("net worth aku per 31 oktober berapa") and nothing bought named
+    ("nasi box isinya 35rb" is food)."""
+    if _has_any(body, (*TRADE_WORDS, *MONEY_MOVED_WORDS, *QUESTION_WORDS)):
+        return False
+    if starter_category(body) is not None:
+        return False  # a listed thing is bought, Lainnya too: "hampers isinya 200rb"
+    money = amounts_that_could_be_money(body)
+    if not money:
+        return False
+    words_before = {word_next_to(amount, body)[0] for amount in money}
+    return _has_any(body, VALUE_WORDS) or not words_before.isdisjoint(VALUE_BEFORE_AN_AMOUNT)
+
+
 def read_holding(
     text: str, home: str = "IDR", own_kinds: OwnKinds = ()
 ) -> HoldingRead | Literal["ask_kind"] | None:
@@ -203,14 +223,16 @@ def read_holding(
     is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
     body = " ".join(words[1:]) if is_plain else cleaned
     is_question = "?" in body or (bool(words) and words[0] in QUESTION_WORDS)
-    if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
+    # One of a series is a payment made, no debt held: "cicilan kulkas ke 3 dari 12" (bug 247).
+    is_a_payment = SERIES_PLACE.search(body) is not None
+    if not is_plain and (is_question or is_a_payment or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
     kinds_read = own_kinds if is_plain else _not_spending(own_kinds)
     found = _kind_of(body, kinds_read, is_plain or has_have)
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
-        return None
+        return ASK_KIND if _states_a_value(body) else None
     is_weighed = found is not None and found.kind in WEIGHED_KINDS
     if not is_plain and is_weighed and is_inside_a_name(body, metal_words()):
         return None  # "kopi emas 20rb" is coffee (bug 226)

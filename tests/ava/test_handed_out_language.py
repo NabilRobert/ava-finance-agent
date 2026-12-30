@@ -78,7 +78,11 @@ async def _plan_reminder(databases: Databases, user_id: uuid.UUID) -> str | None
     async with databases.app.begin() as connection:
         await connection.execute(
             plan_reminders.insert().values(
-                user_id=user_id, kind=ReminderKind.LAST_DAY, ends_on=date(2026, 12, 8), owed_at=NOW
+                user_id=user_id,
+                kind=ReminderKind.LAST_DAY,
+                ends_on=date(2026, 12, 8),
+                owed_at=NOW,
+                owed_on=NOW.date(),  # any day: this reads only the language
             )
         )
     async with databases.app.connect() as connection:

@@ -125,7 +125,7 @@ const hasReply = computed(() =>
           />
         </div>
         <AnswerRating
-          v-if="turn.answer && turn.isDone && turn.requestId"
+          v-if="turn.answer && turn.isDone && turn.requestId && !turn.isKindText"
           :rating="turn.rating"
           :problem="turn.ratingProblem"
           @rate="$emit('rate', $event)"

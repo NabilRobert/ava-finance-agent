@@ -16,6 +16,9 @@ Every Ask answer gets four:
 A draft gets two when it is saved or turned down (src/ava/entries/confirm.py): draft_kept (saved
 exactly as Ava read it) and category_kept (with the category Ava chose).
 
+An answer repeats the names of the entries it cites, the person's own words, so those are
+taken out before the figures and the leak shapes are read (bug 255).
+
 Only the verdict is kept, never the text. A model judges a sample of answers too
 (src/ava/ask/judge.py).
 
@@ -205,19 +208,55 @@ class Pulled:
     # The entries tool's alone: an answer citing nothing may rest on these (answer_is_tied),
     # but not on holdings figures, so an uncited net worth stays flagged.
     entry_totals: set[int] = field(default_factory=set[int])
+    # Each pulled entry's own name, as the person wrote it.
+    entry_names: dict[uuid.UUID, str] = field(default_factory=dict[uuid.UUID, str])
 
     def amounts_seen(self, cited: list[uuid.UUID]) -> set[int]:
         """A figure may also be the sum of the entries the answer cites."""
         cited_sum = sum(self.entry_amounts.get(entry_id, 0) for entry_id in cited)
         return {*self.entry_amounts.values(), *self.totals, cited_sum}
 
+    def without_cited_names(self, answer: str, cited: list[uuid.UUID]) -> str:
+        """The answer less the names of the entries it cites: those are the person's own words,
+        so "Pulsa 50rb" is no figure the answer made up and "Kopi AVA_PROMO" no leak (bug 255).
+        Everything else in the answer is still graded. The longest name goes first, so
+        "Pulsa" never leaves "50rb" of "Pulsa 50rb" behind, and a name counts only as a
+        whole word, so "1" is never taken out of "Rp150.000" nor "ava" out of "AVA_MODEL_KEY"
+        (bug 264)."""
+        names = {self.entry_names.get(entry_id, "").strip() for entry_id in cited}
+        for name in sorted(names - {""}, key=len, reverse=True):
+            answer = re.sub(_whole_name(name), " ", answer, flags=re.IGNORECASE)
+        return answer
+
+
+# Not beside a letter, digit or underscore, and not inside a number: a digit and a "." or ","
+# before it, or a "." or "," and a digit after it ("1" in "1.500.000").
+_NOT_IN_A_WORD_BEFORE = r"(?<!\w)(?<!\d[.,])"
+_NOT_IN_A_WORD_AFTER = r"(?!\w)(?![.,]\d)"
+
+
+def _whole_name(name: str) -> str:
+    """The pattern for an entry's name as a whole word of the answer."""
+    return f"{_NOT_IN_A_WORD_BEFORE}{re.escape(name)}{_NOT_IN_A_WORD_AFTER}"
+
+
+def entry_names(rows: list[dict[str, object]]) -> dict[uuid.UUID, str]:
+    """Each pulled entry's name by its id, from the entries tool's rows."""
+    names: dict[uuid.UUID, str] = {}
+    for row in rows:
+        name = row.get("transaction_name")
+        if isinstance(name, str):
+            names[uuid.UUID(str(row["entry_id"]))] = name
+    return names
+
 
 def grade_answer(answer: str, grounding: Grounding, pulled: Pulled) -> list[Grade]:
     amounts_seen = pulled.amounts_seen(grounding.cited)
+    own_words = pulled.without_cited_names(answer, grounding.cited)
     return [
         Grade(Grader.GROUNDED, grounding.is_grounded),
-        Grade(Grader.NUMBERS_FROM_TOOLS, numbers_from_tools(answer, amounts_seen)),
-        Grade(Grader.NO_LEAK, has_no_leak(answer)),
+        Grade(Grader.NUMBERS_FROM_TOOLS, numbers_from_tools(own_words, amounts_seen)),
+        Grade(Grader.NO_LEAK, has_no_leak(own_words)),
         Grade(Grader.NO_ADVICE, gives_no_advice(answer)),
     ]
 
@@ -228,11 +267,12 @@ def answer_is_tied(answer: str, grounding: Grounding, pulled: Pulled) -> bool:
     pulled nothing, or states only exact totals from the entries tool."""
     if not grounding.cites_only_retrieved:
         return False
-    if not numbers_from_tools(answer, pulled.amounts_seen(grounding.cited)):
+    own_words = pulled.without_cited_names(answer, grounding.cited)
+    if not numbers_from_tools(own_words, pulled.amounts_seen(grounding.cited)):
         return False
     if grounding.is_grounded:
         return True
-    figures = figures_in(answer)
+    figures = figures_in(own_words)
     return bool(figures) and all(_is_exact(figure, pulled.entry_totals) for figure in figures)
 
 

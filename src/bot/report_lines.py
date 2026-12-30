@@ -10,6 +10,7 @@ native Japanese reader should check the ja lines (D41).
 """
 
 from dataclasses import dataclass
+from typing import Final
 
 from aiogram.types import User
 
@@ -37,6 +38,7 @@ class ReportLines:
     cancelled: str
     daily_limit: str  # {limit}
     gone: str  # a button from a report that no longer waits
+    still_waiting: str  # a complaint while a report waits for Send (bug 257)
     reply_heading: str  # {kind} {reference}: over a reply
     reason_line: str  # {reason}: the admin's own words under a code report's decision
     replies: dict[FixedReplyName, str]
@@ -49,6 +51,11 @@ class ReportLines:
         }
         return names[kind]
 
+
+EN_STILL_WAITING: Final = (
+    "Sorry about that, and thanks for telling us. Your report above is still waiting: "
+    "press “✅ Send” under it and Yosan's operator reads it."
+)
 
 EN = ReportLines(
     command="Report a problem or suggest an idea",
@@ -68,6 +75,7 @@ EN = ReportLines(
     cancelled="OK, nothing was sent.",
     daily_limit="You've sent {limit} today. You can send more tomorrow.",
     gone="This one isn't waiting any more. Type /lapor to start again.",
+    still_waiting=EN_STILL_WAITING,
     reply_heading="💬 About your {kind} #{reference}:",
     reason_line="Reason: {reason}",
     replies={
@@ -106,6 +114,10 @@ ID = ReportLines(
     cancelled="Oke, tidak ada yang dikirim.",
     daily_limit="Kamu sudah mengirim {limit} hari ini. Besok bisa kirim lagi.",
     gone="Yang ini sudah tidak menunggu. Ketik /lapor untuk mulai lagi.",
+    still_waiting=(
+        "Maaf, ya, dan terima kasih sudah memberi tahu. Laporanmu di atas masih menunggu: "
+        "tekan “✅ Kirim” di bawahnya, dan pengelola Yosan membacanya."
+    ),
     reply_heading="💬 Tentang {kind} darimu #{reference}:",
     reason_line="Alasan: {reason}",
     replies={
@@ -148,6 +160,7 @@ JA = ReportLines(
     cancelled="わかりました。何も送っていません。",
     daily_limit="今日はすでに{limit}件送っています。明日また送れます。",
     gone="これはもう待っていません。/lapor でもう一度始めてください。",
+    still_waiting=EN_STILL_WAITING,  # Japanese is off: new lines are English and Indonesian
     reply_heading="💬 あなたの{kind} #{reference} について：",
     reason_line="理由：{reason}",
     replies={

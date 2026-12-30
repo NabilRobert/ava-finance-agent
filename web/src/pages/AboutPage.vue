@@ -10,11 +10,11 @@ import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import StepList from '@/components/ui/StepList.vue'
 import { useAboutSteps } from '@/lib/about'
 import { MAKER } from '@/lib/maker'
-import { chatNames, useWhatsAppLinks } from '@/lib/whatsapp'
+import { useChatNames, useWhatsAppLinks } from '@/lib/whatsapp'
 
 const { t } = useI18n()
 const { greeting: whatsappGreeting } = useWhatsAppLinks()
-const steps = useAboutSteps(() => chatNames(whatsappGreeting.value !== null))
+const steps = useAboutSteps(useChatNames(() => whatsappGreeting.value !== null))
 // Each promise's icon on a category tint, as drawn: blue, gold, red.
 const promises = computed(() => [
   {

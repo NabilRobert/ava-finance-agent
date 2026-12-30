@@ -163,7 +163,7 @@ telat bayarnya
 +lupa
 +kelewatan
 +kelewat
-[to_gratis_now]
+[end_now]
 langsung balik ke gratis
 balik ke gratis sekarang
 langsung turun ke gratis

@@ -3,7 +3,6 @@ and what the admin hears. How a run goes is in test_unpaid_job_runs.py. Made-up 
 throwaway database, with the brief's dates: warned on 31 March 2027, deleted on 7 April."""
 
 import uuid
-from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -16,7 +15,7 @@ from ava.deletion.unpaid_job import UnpaidRun
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
-from ava.plans.plan_on import PlanToday
+from ava.plans.plan_on import PlanToday, plan_on
 from ava.plans.unpaid import unpaid_dates
 
 from ...conftest import Databases
@@ -26,21 +25,13 @@ from ...support.unpaid import (
     WARNED_ON,
     add_request,
     noon,
-    plan_after_the_core,
     set_person,
     tell_day,
     unpaid_person,
-    use_core_plans,
 )
 from ...support.unpaid_runs import Runs
 
 A_DAY = timedelta(days=1)
-
-
-@pytest.fixture(autouse=True)
-def core_plans(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    use_core_plans(monkeypatch)
-    yield
 
 
 @pytest.fixture
@@ -182,7 +173,7 @@ async def test_an_account_with_odd_dates_stays_and_the_admin_hears_once(
     async def plan_with_odd_dates(
         connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
     ) -> PlanToday | None:
-        found = await plan_after_the_core(connection, user_id, now, starts_on)
+        found = await plan_on(connection, user_id, now, starts_on)
         assert found is not None
         return replace(found, ends_on=ended_too_early, unpaid=unpaid_dates(ended_too_early))
 

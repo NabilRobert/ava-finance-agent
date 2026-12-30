@@ -64,27 +64,35 @@ general = "compare"
 more = "Tanya juga apakah Pribadi tanpa batas, atau apakah AI-nya lebih bagus."
 
 [about.cases.compare]  # case 1
-text = "Yosan punya paket Gratis dan Pribadi. Gratis: {gratis_questions} pertanyaan AI sehari dan {gratis_receipts} foto struk sebulan. Pribadi, {monthly} sebulan: {pribadi_questions} pertanyaan AI sebulan (paling banyak {pribadi_per_day} sehari) dan {pribadi_receipts} foto struk sebulan. Mencatat tetap gratis di keduanya."
-telegram = "Yosan punya paket Gratis dan Pribadi. Gratis: {gratis_questions} pertanyaan AI sehari dan {gratis_receipts} foto struk sebulan. Pribadi: {pribadi_questions} pertanyaan AI sebulan (paling banyak {pribadi_per_day} sehari) dan {pribadi_receipts} foto struk sebulan. Mencatat tetap gratis. Harganya ada di halaman {paket_page} di web (kirim “{web}”)."
+text = "Yosan punya satu paket, Pribadi, {monthly} sebulan: {pribadi_questions} pertanyaan AI sebulan (paling banyak {pribadi_per_day} sehari) dan {pribadi_receipts} foto struk sebulan. Bulan pertama gratis, dengan isi yang sama. Setelah itu tidak ada paket gratis."
+telegram = "Yosan punya satu paket, Pribadi: {pribadi_questions} pertanyaan AI sebulan (paling banyak {pribadi_per_day} sehari) dan {pribadi_receipts} foto struk sebulan. Bulan pertama gratis, dengan isi yang sama. Setelah itu tidak ada paket gratis. Harganya ada di halaman {paket_page} di web (kirim “{web}”)."
 
 [about.cases.unlimited]  # case 61
-text = "Tidak, Pribadi juga punya batas: {pribadi_questions} pertanyaan AI sebulan, paling banyak {pribadi_per_day} sehari, lalu {after_month} sehari sampai bulan berganti, dan {pribadi_receipts} foto struk sebulan. Mencatat tidak dibatasi paket."
+text = "Tidak, Pribadi juga punya batas: {pribadi_questions} pertanyaan AI sebulan, paling banyak {pribadi_per_day} sehari, lalu {after_month} sehari sampai bulan berganti, dan {pribadi_receipts} foto struk sebulan. Jumlah catatan tidak dibatasi."
 
 [about.cases.better_ai]  # case 91
-text = "AI-nya sama di Gratis dan Pribadi. Bedanya hanya jumlah pertanyaan AI dan foto struk."
+text = "AI-nya sama untuk semua orang, juga selama bulan gratis."
 
 [free_stuff]
-general = "recording"
-more = "Tanya juga soal struk lama atau fitur di Gratis."
+general = "free_plan"
+more = "Tanya juga soal struk lama, atau fitur di bulan gratis."
+
+[free_stuff.cases.free_plan]  # D160
+text = "Tidak ada paket gratis. Yang gratis hanya bulan pertama, satu kali untuk setiap orang, dengan isi dan batas Pribadi. Setelah itu {monthly} sebulan."
+telegram = "Tidak ada paket gratis. Yang gratis hanya bulan pertama, satu kali untuk setiap orang, dengan isi dan batas Pribadi. Setelah itu Yosan berbayar. Harganya ada di halaman {paket_page} di web (kirim “{web}”)."
+test_user = "Kamu pengguna uji coba: kamu memakai Pribadi tanpa membayar."
+telegram_test_user = "Kamu pengguna uji coba: kamu memakai Pribadi tanpa membayar."
 
 [free_stuff.cases.recording]  # case 50
-text = "Ya, mencatat pemasukan dan pengeluaran tetap gratis, di paket apa pun."
+text = "Mencatat gratis selama bulan pertama. Setelah itu, mencatat termasuk dalam Pribadi. Kalau belum dibayar, akun dibekukan dan Yosan tidak mencatat."
+test_user = "Ya. Kamu pengguna uji coba, jadi mencatat tetap tanpa membayar."
 
 [free_stuff.cases.old_receipts]  # case 92
-text = "Ya. Saat paket berakhir, semua catatan dan foto struk lamamu tetap ada. Batas Gratis hanya berlaku untuk foto yang baru."
+text = "Semua catatan dan foto struk lamamu tetap ada setelah masa pakaimu berakhir, juga selama akun dibekukan. Kalau akun dibekukan {frozen_days} hari dan belum dibayar, akun dan semua datanya dihapus."
+test_user = "Ya, semua catatan dan foto struk lamamu tetap ada."
 
 [free_stuff.cases.features]  # case 93
-text = "Ya. Aset, Google Sheet, dan unduhan sama di Gratis dan Pribadi. Yang berbeda hanya jumlah pertanyaan AI dan foto struk."
+text = "Semua fitur bisa dipakai, juga selama bulan gratis: aset, Google Sheet, dan unduhan."
 
 [price]
 general = "per_length"
@@ -127,8 +135,12 @@ general = "trial"
 more = ""
 
 [free_month.cases.trial]  # case 3
-text = "Bulan gratis diberikan sekali, kepada semua yang memakai Yosan sebelum paket berbayar dimulai. Tidak ada masa coba lain, tapi Gratis tetap tanpa bayar."
+text = "Setiap orang mendapat satu bulan gratis saat mulai memakai Yosan, dengan isi dan batas Pribadi. Bulan gratis hanya bisa dipakai sekali."
 free_month = "Bulan gratismu berlaku sampai {day}. Kalau daftar Pribadi sekarang, bulan yang dibayar mulai {next_day}, jadi tidak ada hari yang terbuang."
+paid = "Bulan gratis hanya bisa dipakai sekali. Sekarang kamu memakai Pribadi yang sudah dibayar, sampai {day}."
+grace = "Bulan gratis hanya bisa dipakai sekali. Sekarang kamu memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}."
+unpaid = "Bulan gratis hanya bisa dipakai sekali, dan masa pakaimu sudah habis. Akunmu dibekukan sejak {frozen_on}, dan dibuka lagi begitu pembayaranmu disetujui."
+test_user = "Kamu pengguna uji coba: kamu memakai Pribadi tanpa membayar, jadi tidak ada bulan gratis yang berakhir."
 
 [sign_up]
 general = "steps"
@@ -141,6 +153,8 @@ paid = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yan
 free_month = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
 telegram_paid = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
 telegram_free_month = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
+test_user = "Kamu pengguna uji coba, jadi kamu tidak perlu mendaftar atau membayar."
+telegram_test_user = "Kamu pengguna uji coba, jadi kamu tidak perlu mendaftar atau membayar."
 
 [sign_up.cases.why_email]  # case 30
 text = "Email dipakai untuk kabar pembayaran dan pengingat paket. Username Yosan dipakai agar pengelola bisa mengenali pembayaranmu. Nomor WhatsApp atau HP wajib untuk mendaftar, dan hanya dipakai pengelola untuk menghubungimu kalau ada masalah dengan pembayaran, paket, atau akunmu."
@@ -154,9 +168,10 @@ more = "Tanya juga soal ganti lama paket, atau seberapa awal bisa memperpanjang.
 
 [renew.cases.how]  # case 5
 text = "Perpanjang di halaman {paket_page} di web (kirim “{web}”). Bulan yang baru mulai {next_day}, setelah paketmu sekarang berakhir, jadi hari yang sudah dibayar tidak hilang."
-gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
-telegram_gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
-grace = "Paket Pribadimu sudah berakhir {day}. Daftar lagi di halaman {paket_page} (kirim “{web}”): paketnya langsung mulai begitu pembayaranmu disetujui."
+grace = "Kamu sedang memakai hari tambahan, sampai {grace_end}. Daftar di halaman {paket_page} (kirim “{web}”): paketnya langsung mulai begitu pembayaranmu disetujui."
+unpaid = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}. Akunmu dibuka lagi begitu pembayaranmu disetujui."
+telegram_unpaid = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram. Akunmu dibuka lagi begitu pembayaranmu disetujui."
+test_user = "Kamu pengguna uji coba, jadi tidak ada yang perlu diperpanjang atau dibayar."
 
 [renew.cases.change_length]  # case 6
 text = "Kamu belum mendaftar. Lama paketnya dipilih saat mendaftar di halaman {paket_page}."
@@ -166,13 +181,14 @@ rejected = "Mau ganti lama paketnya? Tekan “{cancel_button}” di halaman {pak
 approved = "Lama paket yang sudah disetujui tidak bisa diubah, tapi kamu bisa menambah lama lain kapan saja. Harinya disambung setelah paketmu sekarang."
 paid = "Lama paket yang sudah disetujui tidak bisa diubah, tapi kamu bisa menambah lama lain kapan saja. Harinya disambung setelah paketmu sekarang."
 free_month = "Lama paket yang sudah disetujui tidak bisa diubah, tapi kamu bisa menambah lama lain kapan saja. Harinya disambung setelah paketmu sekarang."
-grace = "Paketmu sudah berakhir {day}, jadi tidak ada lama paket yang perlu diubah. Saat daftar lagi di halaman {paket_page}, pilih lama yang kamu mau: paketnya mulai begitu pembayaranmu disetujui."
+grace = "Kamu sedang memakai hari tambahan, jadi tidak ada lama paket yang perlu diubah. Saat daftar di halaman {paket_page}, pilih lama yang kamu mau: paketnya mulai begitu pembayaranmu disetujui."
 
 [renew.cases.longer_mid]  # case 51
 text = "Paket yang sedang berjalan tidak bisa diubah jadi lebih lama, tapi kamu bisa daftar lama lain sekarang. Bulan barunya mulai {next_day}, setelah paketmu sekarang berakhir."
-gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}."
-telegram_gratis = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram."
-grace = "Paket Pribadimu sudah berakhir {day}. Daftar lagi di halaman {paket_page} (kirim “{web}”): paketnya langsung mulai begitu pembayaranmu disetujui."
+grace = "Kamu sedang memakai hari tambahan, sampai {grace_end}. Daftar di halaman {paket_page} (kirim “{web}”): paketnya langsung mulai begitu pembayaranmu disetujui."
+unpaid = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya ({lengths} bulan) dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) kirim foto buktinya ke sini, atau unggah di halaman {paket_page}. Akunmu dibuka lagi begitu pembayaranmu disetujui."
+telegram_unpaid = "Cara daftar Pribadi: 1) kirim “{web}”, lalu buka halaman {paket_page}; 2) pilih lama paketnya dan isi nomor WhatsApp atau HP-mu; 3) transfer ke rekening yang tertera di sana; 4) unggah buktinya di halaman {paket_page}. Pembayaran tidak bisa lewat Telegram. Akunmu dibuka lagi begitu pembayaranmu disetujui."
+test_user = "Kamu pengguna uji coba, jadi tidak ada yang perlu diperpanjang atau dibayar."
 
 [renew.cases.how_early]  # case 68
 text = "Kapan saja, selama tidak ada pendaftaran lain yang masih terbuka. Bulan barunya disambung setelah paketmu sekarang berakhir, jadi tidak ada hari yang hilang."
@@ -182,40 +198,38 @@ general = "my_plan"
 more = "Tanya juga soal riwayat pembayaran, atau tanggal yang terasa salah."
 
 [status.cases.my_plan]  # case 7
-text = "Paketmu: Gratis."
+text = "Paketmu: Pribadi."
 paid = "Paketmu: Pribadi, sampai {day}."
 free_month = "Paketmu: Pribadi, gratis sampai {day}."
-grace = "Paket Pribadimu sudah berakhir {day}, tapi batas Pribadi masih berlaku sampai {grace_end}."
+grace = "Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}."
+unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+test_user = "Paketmu: Pribadi, sebagai pengguna uji coba. Kamu tidak perlu membayar."
 
 [status.cases.history]  # case 62
 text = "Riwayat pembayaranmu ada di halaman {paket_page} di web, di bagian “{history_title}”: tanggal, lama paket, jumlah, dan statusnya. Kirim “{web}” untuk tautannya."
 
 [status.cases.end_date]  # case 86
 text = "Paketmu berakhir {day}. Bulan paket dihitung menurut kalender di zona waktumu ({zone}), dan paket yang dibayar lebih awal disambung setelahnya. Kalau tetap terasa salah, kirim “{report}”."
-gratis = "Kamu memakai Gratis, jadi paketmu tidak punya tanggal berakhir. Kalau ada yang terasa salah, kirim “{report}”."
-grace = "Paketmu sudah berakhir {day}; batas Pribadi masih berlaku sampai {grace_end}, dan mulai {gratis_on} kamu kembali ke Gratis. Bulan paket dihitung menurut kalender di zona waktumu ({zone}). Kalau tetap terasa salah, kirim “{report}”."
+grace = "Hari tambahanmu berlaku sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau tetap terasa salah, kirim “{report}”."
+unpaid = "Masa pakaimu sudah habis, dan akunmu dibekukan sejak {frozen_on}. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau ada yang terasa salah, kirim “{report}”."
+test_user = "Kamu pengguna uji coba, jadi paketmu tidak punya tanggal berakhir. Kalau ada yang terasa salah, kirim “{report}”."
 
 [limits]
 general = "why_limited"
 more = "Tanya juga apa yang dihitung, kapan kembali, atau soal tambahan."
 
 [limits.cases.why_limited]  # case 8
-text = "Di Gratis, AI menjawab {gratis_questions} pertanyaan sehari, dan kamu bisa menyimpan {gratis_receipts} foto struk sebulan. Sisa hari ini: {questions_left} pertanyaan AI. Pertanyaan kembali tengah malam ({zone}), dan mencatat tetap bisa."
-paid = "Di Pribadi, AI menjawab {pribadi_questions} pertanyaan sebulan, paling banyak {pribadi_per_day} sehari; setelah {pribadi_questions} terpakai, {after_month} sehari sampai bulan berganti. Foto struk {pribadi_receipts} sebulan. Sisa hari ini: {questions_left} pertanyaan AI. Mencatat tetap bisa."
-free_month = "Di Pribadi, AI menjawab {pribadi_questions} pertanyaan sebulan, paling banyak {pribadi_per_day} sehari; setelah {pribadi_questions} terpakai, {after_month} sehari sampai bulan berganti. Foto struk {pribadi_receipts} sebulan. Sisa hari ini: {questions_left} pertanyaan AI. Mencatat tetap bisa."
-grace = "Di Pribadi, AI menjawab {pribadi_questions} pertanyaan sebulan, paling banyak {pribadi_per_day} sehari; setelah {pribadi_questions} terpakai, {after_month} sehari sampai bulan berganti. Foto struk {pribadi_receipts} sebulan. Sisa hari ini: {questions_left} pertanyaan AI. Mencatat tetap bisa."
+text = "Di Pribadi, AI menjawab {pribadi_questions} pertanyaan sebulan, paling banyak {pribadi_per_day} sehari; setelah {pribadi_questions} terpakai, {after_month} sehari sampai bulan berganti. Foto struk {pribadi_receipts} sebulan. Sisa hari ini: {questions_left} pertanyaan AI. Mencatat tetap bisa."
+unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis, jadi Yosan belum bisa menjawab atau mencatat. Akun dibuka lagi begitu pembayaranmu disetujui."
 
 [limits.cases.extra]  # case 48
-text = "Pertanyaan atau foto tambahan tidak dijual. Pribadi memberi lebih banyak: {pribadi_questions} pertanyaan AI dan {pribadi_receipts} foto struk sebulan."
+text = "Pertanyaan atau foto tambahan tidak dijual. Semua orang mendapat {pribadi_questions} pertanyaan AI dan {pribadi_receipts} foto struk sebulan."
 
 [limits.cases.what_counts]  # case 49
 text = "Yang dihitung hanya pertanyaan yang dijawab AI. Jawaban tetap seperti ini, hitungan biasa, obrolan ringan, dan jawaban ulang untuk pertanyaan yang sama tidak dihitung."
 
 [limits.cases.reset_time]  # case 87
-text = "Pertanyaan kembali setiap tengah malam, dan foto struk setiap awal bulan, menurut zona waktumu ({zone})."
-paid = "Batas harian kembali tengah malam; batas bulanan dan foto struk kembali setiap awal bulan, menurut zona waktumu ({zone})."
-free_month = "Batas harian kembali tengah malam; batas bulanan dan foto struk kembali setiap awal bulan, menurut zona waktumu ({zone})."
-grace = "Batas harian kembali tengah malam; batas bulanan dan foto struk kembali setiap awal bulan, menurut zona waktumu ({zone})."
+text = "Batas harian kembali tengah malam; batas bulanan dan foto struk kembali setiap awal bulan, menurut zona waktumu ({zone})."
 
 [limits.cases.count_wrong]  # case 88
 text = "Hari ini sudah terpakai {questions_used} pertanyaan AI, sisa {questions_left}. Yang dihitung hanya pertanyaan yang dijawab AI. Kalau tetap terasa salah, kirim “{report}”."
@@ -231,23 +245,27 @@ text = "Tanggal berakhir paket dan waktu batas kembali memakai zona waktumu di Y
 
 [plan_end]
 general = "what_happens"
-more = "Tanya juga soal perpanjangan otomatis, hari tambahan, atau kembali ke Gratis sekarang."
+more = "Tanya juga soal perpanjangan otomatis, hari tambahan, atau mengakhiri paket sekarang."
 
 [plan_end.cases.what_happens]  # case 9
-text = "Saat Pribadi berakhir, kamu kembali ke Gratis setelah {grace_days} hari tambahan. Semua catatanmu tetap ada."
-paid = "Paketmu berakhir {day}. Setelah {grace_days} hari tambahan, mulai {gratis_on} kamu kembali ke Gratis. Semua catatanmu tetap ada."
-free_month = "Paketmu berakhir {day}. Setelah {grace_days} hari tambahan, mulai {gratis_on} kamu kembali ke Gratis. Semua catatanmu tetap ada."
-grace = "Paketmu sudah berakhir {day}; mulai {gratis_on} kamu kembali ke Gratis. Semua catatanmu tetap ada."
+text = "Setelah masa pakai berakhir, ada {grace_days} hari tambahan. Kalau belum dibayar, akun lalu dibekukan: Yosan tidak mencatat atau menjawab. Setelah {frozen_days} hari dibekukan, akun dan semua datanya dihapus."
+paid = "Masa pakaimu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+free_month = "Bulan gratismu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+grace = "Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+test_user = "Kamu pengguna uji coba, jadi masa pakaimu tidak berakhir. Akunmu tidak dibekukan atau dihapus karena tidak membayar."
 
 [plan_end.cases.auto_renew]  # case 10
-text = "Tidak. Paket tidak diperpanjang sendiri, dan tidak ada yang ditagih otomatis. Kalau tidak diperpanjang, kamu kembali ke Gratis."
+text = "Tidak. Paket tidak diperpanjang sendiri, dan tidak ada yang ditagih otomatis. Kalau tidak diperpanjang, akun dibekukan setelah {grace_days} hari tambahan."
+test_user = "Tidak. Kamu pengguna uji coba, jadi tidak ada yang ditagih."
 
 [plan_end.cases.grace]  # case 47
-text = "Setelah hari terakhir paket, ada {grace_days} hari tambahan dengan batas Pribadi. Setelah itu kamu kembali ke Gratis."
-grace = "Paketmu sudah berakhir {day}, dan kamu sedang di {grace_days} hari tambahan: batas Pribadi masih berlaku sampai {grace_end}, lalu mulai {gratis_on} kamu kembali ke Gratis."
+text = "Setelah hari terakhir masa pakai, ada {grace_days} hari tambahan dengan batas Pribadi. Kalau belum dibayar, akun lalu dibekukan."
+grace = "Kamu sedang memakai {grace_days} hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}."
+unpaid = "Hari tambahanmu sudah habis, dan akunmu dibekukan sejak {frozen_on}. Akun dibuka lagi begitu pembayaranmu disetujui."
 
-[plan_end.cases.to_gratis_now]  # case 95
-text = "Paket tidak bisa diakhiri lebih awal. Kalau kamu berhenti memakainya, sisa harinya tetap bisa dipakai, tapi tidak diuangkan."
+[plan_end.cases.end_now]  # case 95
+text = "Paket tidak bisa diakhiri lebih awal, dan tidak ada paket gratis. Kalau kamu berhenti memakainya, sisa harinya tetap bisa dipakai, tapi tidak diuangkan."
 
 [start_day]
 general = "when"
@@ -264,6 +282,8 @@ grace = "Kalau kamu membayar sekarang, paketnya mulai begitu pembayaranmu disetu
 telegram_paid = "Bulan yang kamu bayar sekarang mulai {next_day}, sehari setelah paketmu sekarang berakhir."
 telegram_free_month = "Bulan yang kamu bayar sekarang mulai {next_day}, sehari setelah paketmu sekarang berakhir."
 telegram_grace = "Kalau kamu membayar sekarang, paketnya mulai begitu pembayaranmu disetujui."
+unpaid = "Akunmu dibuka lagi begitu pembayaranmu disetujui. Tidak perlu mengirim kode."
+telegram_unpaid = "Akunmu dibuka lagi begitu pembayaranmu disetujui."
 
 [start_day.cases.two_plans]  # case 67
 text = "Hanya satu pendaftaran bisa terbuka sekaligus. Bulan yang dibayar disambung satu setelah yang lain, tidak pernah berjalan bersamaan."
@@ -347,6 +367,10 @@ waiting_payment = "Belum ada bukti yang masuk. Setelah transfer, kirim fotonya k
 telegram_waiting_payment = "Belum ada bukti yang masuk. Setelah transfer, unggah buktinya di halaman {paket_page} (kirim “{web}”)."
 proof_sent = "Buktimu sedang dicek, biasanya {check_days} hari kerja. Kabarnya muncul di chat ini dan di halaman {paket_page}."
 paid = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
+paid_next = "Pembayaranmu sudah disetujui, jadi tidak ada yang menunggu dicek. Paket Pribadimu berjalan dari {first_day} sampai {last_day}."
+free_month = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
+unpaid = "Belum ada pembayaran yang menunggu dicek. Akunmu dibekukan sejak {frozen_on}. Untuk membayar, kirim “{renew_word}”. Kalau sudah transfer, daftar dulu, lalu kirim foto buktinya ke sini."
+telegram_unpaid = "Belum ada pembayaran yang menunggu dicek. Akunmu dibekukan sejak {frozen_on}. Untuk membayar, buka halaman {paket_page} (kirim “{web}”)."
 test_user = "Kamu pengguna uji coba, jadi tidak ada pembayaran yang perlu dicek."
 
 [payment_check.cases.pending_transfer]  # case 37
@@ -431,14 +455,15 @@ general = "cancel"
 more = "Tanya juga soal pendaftaran yang belum dibayar, atau menghentikan paket sementara."
 
 [stop.cases.cancel]  # case 21
-text = "Kamu memakai Gratis, jadi tidak ada yang perlu dihentikan."
+text = "Paket tidak diperpanjang sendiri, jadi tidak ada yang perlu dibatalkan. Kalau mau berhenti memakai Yosan, kirim “{delete_word}” untuk menghapus akunmu."
 waiting_payment = "Pendaftaran yang belum disetujui bisa dibatalkan dengan “{cancel_button}” di halaman {paket_page} (kirim “{web}”). Kalau sudah transfer, jangan dibatalkan: kirim buktinya saja."
 proof_sent = "Pendaftaran yang belum disetujui bisa dibatalkan dengan “{cancel_button}” di halaman {paket_page} (kirim “{web}”). Kalau sudah transfer, jangan dibatalkan: kirim buktinya saja."
 rejected = "Pendaftaran yang belum disetujui bisa dibatalkan dengan “{cancel_button}” di halaman {paket_page} (kirim “{web}”). Kalau sudah transfer, jangan dibatalkan: kirim buktinya saja."
 approved = "Pembayaranmu sudah disetujui, jadi pendaftarannya tidak bisa dibatalkan lagi. Sisa harinya tidak diuangkan."
-paid = "Paket tidak diperpanjang sendiri, jadi tidak ada yang perlu dibatalkan. Paketmu berakhir {day}, dan mulai {gratis_on} kamu kembali ke Gratis."
-free_month = "Paket tidak diperpanjang sendiri, jadi tidak ada yang perlu dibatalkan. Paketmu berakhir {day}, dan mulai {gratis_on} kamu kembali ke Gratis."
-grace = "Paket tidak diperpanjang sendiri, jadi tidak ada yang perlu dibatalkan. Mulai {gratis_on} kamu kembali ke Gratis, dan semua catatanmu tetap."
+paid = "Paket tidak diperpanjang sendiri, jadi tidak ada yang perlu dibatalkan. Masa pakaimu berakhir {day}. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+free_month = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Bulan gratismu berakhir {day}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+grace = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Akunmu sudah dibekukan, dan dihapus bersama semua datanya {deleted_on} kalau belum dibayar. Untuk menghapusnya sekarang, kirim “{delete_word}”."
 
 [stop.cases.expire]  # case 43
 text = "Kamu tidak punya pendaftaran yang menunggu pembayaran."
@@ -488,10 +513,10 @@ text = "Paket berbayar Yosan hanya Pribadi."
 text = "Pertanyaan dan foto struk yang kamu kirim di usaha yang dibuat sejak paket dimulai dihitung di paketmu sendiri. Usaha seperti itu untuk sementara tidak bisa mengundang anggota."
 
 [one_account]
-general = "still_gratis"
+general = "paid_not_active"
 more = "Tanya juga soal paket di semua chat, atau nomor baru."
 
-[one_account.cases.still_gratis]  # case 31
+[one_account.cases.paid_not_active]  # case 31
 text = "Akun ini belum punya pembayaran Pribadi. Mungkin kamu mendaftar dari akun lain, misalnya chat yang belum terhubung ke akun ini: kirim “{report}” agar pengelola bisa memeriksanya."
 proof_sent = "Buktimu sedang dicek, biasanya {check_days} hari kerja. Kabarnya muncul di chat ini dan di halaman {paket_page}."
 approved = "Pembayaranmu sudah disetujui; paketmu mulai saat diaktifkan, atau sendiri pada {starts_by}."
@@ -526,22 +551,34 @@ more = ""
 [delete_account.cases.with_plan]  # case 35
 text = "Kamu bisa menghapus akunmu kapan saja: kirim “{delete_word}”, atau pakai “{delete_button}” di halaman {account_page}. Ada {undo_days} hari untuk membatalkannya dengan “{undo_word}”. Sisa hari paket tidak diuangkan, dan bukti transfer ikut dihapus. Kalau pembayaranmu pernah disetujui, Yosan menyimpan catatannya (username, nama, tanggal, jumlah, lama, kode, pengembalian) selama {record_years} tahun, hanya untuk pengelola."
 
+[delete_account.cases.unpaid_deletion]  # D160
+text = "Akun hanya dihapus kalau kamu memintanya, atau kalau belum dibayar {frozen_days} hari setelah dibekukan."
+paid = "Akunmu tidak dihapus selama masa pakainya diperpanjang. Kalau tidak, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+free_month = "Akunmu tidak dihapus kalau dibayar setelah bulan gratis. Kalau tidak, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+grace = "Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}. Untuk menyimpan salinannya, buka halaman {account_page} di web (kirim “{web}”), lalu “{export_button}”."
+proof_sent = "Selama bukti pembayaranmu dicek, akunmu tidak dibekukan atau dihapus."
+test_user = "Kamu pengguna uji coba, jadi akunmu tidak dihapus karena tidak membayar."
+
 [paused]
 general = "paid_while_paused"
 more = ""
 
 [paused.cases.paid_while_paused]  # case 36
 text = "Akunmu tidak sedang dihentikan. Hari paket tidak ditambah selama akun dihentikan, karena itu permintaanmu sendiri. Kirim “{plan_word}” untuk melihat paketmu."
+grace = "Akunmu belum dibekukan. Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}."
+unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Akun dibuka lagi begitu pembayaranmu disetujui. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
 
 [reminders]
 general = "when"
 more = "Tanya juga soal mematikan pengingat, atau pengingat setelah membayar."
 
 [reminders.cases.when]  # case 105
-text = "Pengingat datang {reminder_days} hari sebelum hari terakhir paketmu, pada hari terakhir, dan saat kembali ke Gratis, mulai pukul {reminder_hour} ({zone}). Datangnya di chat, di web, dan lewat email kalau ada. Tidak perlu dinyalakan."
+text = "Pengingat datang setiap hari, dari {reminder_days} hari sebelum masa pakaimu berakhir sampai hari tambahan terakhir, mulai pukul {reminder_hour} ({zone}). Datangnya di chat, di web, dan lewat email kalau ada. Kalau akun dibekukan, ada satu lagi sebelum akun dihapus. Tidak perlu dinyalakan."
+test_user = "Kamu pengguna uji coba, jadi tidak ada pengingat untuk membayar."
 
 [reminders.cases.off]  # case 53
-text = "Pengingat paket tidak bisa dimatikan; hanya ada {reminder_count} untuk setiap akhir paket."
+text = "Pengingat ini tidak bisa dimatikan, tapi berhenti begitu kamu mengirim bukti pembayaran."
 
 [reminders.cases.after_paying]  # case 45
 text = "Pengingat berhenti begitu bukti perpanjanganmu terkirim. Kalau sudah transfer tapi belum mengirim buktinya, kirim sekarang."

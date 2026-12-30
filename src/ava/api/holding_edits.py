@@ -37,6 +37,7 @@ from ava.api.holding_models import (
 from ava.api.shared import (
     CallerKey,
     IdempotencyKey,
+    plans_start_of,
     refusal_of,
     refused_read,
     result_response,
@@ -131,7 +132,12 @@ async def _edited(
     `use`: "read" to show it, "correct" for an edit, which a Freeze leaves open (D102,
     agreement v8: a frozen person may still correct or delete their data)."""
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, ref.user_id, None), use)
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, ref.user_id, None),
+            use,
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         if not await is_switched_on(connection, ref.user_id, Feature.ASSETS):
@@ -187,7 +193,12 @@ async def add(
 ) -> JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, user_id, None)
-    save = add_holding(state.engine, NewHoldingRequest(admission, body), state.keys.caller_key)
+    save = add_holding(
+        state.engine,
+        NewHoldingRequest(admission, body),
+        state.keys.caller_key,
+        starts_on=plans_start_of(request),
+    )
     return await _saved(request, admission, save, CREATED)
 
 
@@ -212,7 +223,9 @@ async def add_new_amount(
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, ref.user_id, None)
     new_amount = NewAmountRequest(admission, ref.holding_id, body)
-    save = add_amount(state.engine, new_amount, state.keys.caller_key)
+    save = add_amount(
+        state.engine, new_amount, state.keys.caller_key, starts_on=plans_start_of(request)
+    )
     return await _saved(request, admission, save, OK)
 
 

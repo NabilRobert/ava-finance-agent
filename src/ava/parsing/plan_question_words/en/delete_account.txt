@@ -1,4 +1,4 @@
-# delete_account: deleting an account while a plan is on (D147). One case. "+": "delete my
+# delete_account: deleting an account while a plan is on (D147), and when an unpaid one is deleted (D160). "+": "delete my
 # data" is close to the chats' own command, so alone it stays one.
 [with_plan]
 +delete my account
@@ -9,3 +9,12 @@
 +delete everything
 if i delete my account
 what if i delete my account
+[unpaid_deletion]
+when will my account be deleted
+when is my account deleted
+when does my account get deleted
+when will it be deleted
+when will my data be deleted
+when is my data deleted
+deleted for not paying
+will my account be deleted

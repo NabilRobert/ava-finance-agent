@@ -22,6 +22,7 @@ from ava.deletion.blocked_list import Identifier, IdentifierKind, blocked_list_k
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.people.approvals import TelegramPerson, find_telegram_user, register_telegram_user
 from ava.people.setup import setup_state
+from ava.plans.free_month_list import note_if_free_month_used
 
 UNREGISTERED = "unregistered"  # a newcomer who hasn't accepted: nothing of theirs is kept
 BLOCKED = ApprovalStatus.DECLINED.value  # what the bot already stays silent to
@@ -64,6 +65,8 @@ async def person_with_agreement(
     if found is None and acceptance is None:
         return {"user_id": None, "status": UNREGISTERED, "is_new": False, "needs_agreement": True}
     registration = await register_telegram_user(connection, person, now)
+    if registration.is_new:  # D160: a Telegram that had a free month gets none again
+        await note_if_free_month_used(connection, master_key, registration.user_id, now)
     if acceptance is not None:
         await record_acceptance(
             connection, registration.user_id, acceptance.version, acceptance.channel, now

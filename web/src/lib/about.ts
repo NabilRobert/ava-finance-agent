@@ -1,7 +1,7 @@
 // How Yosan works, in three steps, for both About pages: the one inside the app
 // (AboutPage) and the public one anyone may open from the sign-in email (PublicAboutPage).
 // The words are message keys under about.steps (src/i18n); `chats` names where to write
-// (whatsapp.ts: chatNames).
+// (whatsapp.ts: useChatNames).
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 

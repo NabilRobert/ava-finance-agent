@@ -2,6 +2,8 @@
 // Telegram の /web ボタンも src/bot/lines_ja.py で同じことを言う。
 export default {
   whatsapp: {
+    // Where to write to Yosan, as a sentence goes on after it (whatsapp.ts: useChatNames)
+    chats: { both: 'WhatsApp, Telegram', telegram: 'Telegram' },
     // WhatsApp as a web sign-up's first chat, under Connect Telegram (D87)
     firstChat: {
       body: 'WhatsAppのほうがよければ、代わりにつなげます。Yosanはそちらでは返信だけで、自分から送ることはありません。',

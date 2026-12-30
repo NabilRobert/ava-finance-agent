@@ -31,7 +31,7 @@ from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY
 from ava.parsing.message import Direction, read_category
 from ava.parsing.name_matching import fold_name, phrase_in_name
 from ava.parsing.starter_words import starter_category
-from ava.plans.gratis_share import ensure_shares_for
+from ava.plans.plan_shares import ensure_shares_for
 from ava.request.gates import RefusedError
 from ava.request.recording import Recorder, StepFailedError
 

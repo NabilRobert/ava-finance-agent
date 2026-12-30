@@ -28,6 +28,7 @@ from ava.deletion.one_run import DeletionsRunningError, only_deletions_run
 from ava.deletion.owner_jobs import deletion_alert, run_deletions
 from ava.deletion.owners import (
     GRACE_PERIOD,
+    DeletionLists,
     DeletionRun,
     purge_due_deletions,
     request_deletion,
@@ -42,7 +43,6 @@ from ava.settings import AvaSettings
 from ...conftest import Databases
 from ...support.ava_client import add_person
 from ...support.plans import person_who_joined
-from ...support.unpaid import use_core_plans
 from ...support.unpaid_runs import keep_start_day
 
 
@@ -110,12 +110,12 @@ async def test_a_run_that_fails_midway_still_lists_and_alerts_what_it_deleted(
         owner: Owner,
         now: datetime,
         files: FileStore,
-        blocked_key: bytes | None = None,
+        lists: DeletionLists | None = None,
     ) -> bool:
         calls.append(owner)
         if len(calls) == 2:
             raise ConnectionError("the database went away")
-        return await real_delete(owner_engine, owner, now, files, blocked_key)
+        return await real_delete(owner_engine, owner, now, files, lists)
 
     monkeypatch.setattr(deletion, "delete_owner_if_due", fails_on_the_second)
     settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
@@ -203,9 +203,8 @@ async def test_the_purge_drops_only_what_outlived_its_use(databases: Databases) 
 
 @pytest.mark.parametrize("is_on", [False, True])
 async def test_the_daily_job_deletes_unpaid_accounts_only_with_the_switch_on(
-    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, is_on: bool
+    databases: Databases, tmp_path: Path, is_on: bool
 ) -> None:
-    use_core_plans(monkeypatch)
     today = datetime.now(UTC)
     user_id = await person_who_joined(databases, today - timedelta(days=70))
     async with databases.app.begin() as connection:

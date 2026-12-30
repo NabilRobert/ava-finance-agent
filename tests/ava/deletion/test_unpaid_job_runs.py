@@ -4,7 +4,6 @@ in test_unpaid_job.py. Made-up people in a throwaway database."""
 
 import asyncio
 import uuid
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -17,6 +16,7 @@ from ava.content.tables import businesses, memberships
 from ava.deletion import unpaid_job
 from ava.deletion.owners import (
     GRACE_PERIOD,
+    DeletionLists,
     OwnerFiles,
     delete_owner_in,
     purge_due_deletions,
@@ -43,18 +43,11 @@ from ...support.unpaid import (
     set_person,
     tell_day,
     unpaid_person,
-    use_core_plans,
 )
 from ...support.unpaid_runs import Runs
 
 A_DAY = timedelta(days=1)
 SEEN_WAITING_WITHIN_SECONDS = 10
-
-
-@pytest.fixture(autouse=True)
-def core_plans(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    use_core_plans(monkeypatch)
-    yield
 
 
 @pytest.fixture
@@ -114,9 +107,9 @@ async def test_an_account_that_cant_be_deleted_stops_neither_the_others_nor_the_
     await set_person(databases, held, frozen_at=noon(WARNED_ON))
 
     async def fails_on_one(
-        connection: AsyncConnection, owner: Owner, now: datetime, blocked_key: bytes | None
+        connection: AsyncConnection, owner: Owner, now: datetime, lists: DeletionLists
     ) -> OwnerFiles:
-        left = await delete_owner_in(connection, owner, now, blocked_key)
+        left = await delete_owner_in(connection, owner, now, lists)
         if owner.owner_id == broken:
             raise ValueError("kopi di warung Bu Contoh")  # an error can quote what they wrote
         return left

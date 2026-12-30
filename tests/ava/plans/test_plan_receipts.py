@@ -1,5 +1,6 @@
 """The plans' receipts limit at the door (src/ava/entries/attach.py `_check_plan`, D129):
-Gratis keeps 10 receipt photos a month, and the 11th is refused with the day they come back.
+the plan keeps its number of receipt photos a month, and the next is refused with the day they
+come back.
 Unset, nothing changes for anyone."""
 
 import uuid
@@ -15,18 +16,18 @@ from ...support.ava_client import attach_form, ava_client, headers, jpeg
 from ...support.plans import person_who_joined, stored_receipt
 from ...support.scripted_model import failing_model, services_with
 
-GRATIS_RECEIPTS = PLANS[PlanName.GRATIS].receipts_per_month
+MONTH_RECEIPTS = PLANS[PlanName.PRIBADI].receipts_per_month
 
 
 def _first_of_next_month(today: date) -> date:
     return (today.replace(day=1) + timedelta(days=32)).replace(day=1)
 
 
-async def _gratis_with_month_used(databases: Databases) -> uuid.UUID:
-    """Someone who joined after the plans started, with this month's receipts all kept."""
+async def _newcomer_with_month_used(databases: Databases) -> uuid.UUID:
+    """Someone in their free month (D160), with this month's receipts all kept."""
     now = datetime.now(UTC)
     me = await person_who_joined(databases, now - timedelta(minutes=5))
-    for _ in range(GRATIS_RECEIPTS):
+    for _ in range(MONTH_RECEIPTS):
         await stored_receipt(databases, me, now - timedelta(minutes=1))
     return me
 
@@ -45,7 +46,7 @@ async def _attach(
 async def test_a_receipt_past_the_months_is_refused_with_the_day_they_come_back(
     databases: Databases,
 ) -> None:
-    me = await _gratis_with_month_used(databases)
+    me = await _newcomer_with_month_used(databases)
     started = datetime.now(UTC).date() - timedelta(days=40)
     refused = await _attach(databases, me, started)
     assert refused.status_code == 429
@@ -57,11 +58,11 @@ async def test_a_receipt_past_the_months_is_refused_with_the_day_they_come_back(
 
 
 async def test_with_plans_unset_the_same_receipt_is_kept(databases: Databases) -> None:
-    me = await _gratis_with_month_used(databases)
+    me = await _newcomer_with_month_used(databases)
     assert (await _attach(databases, me, None)).status_code == 200
 
 
 async def test_with_plans_starting_later_the_same_receipt_is_kept(databases: Databases) -> None:
-    me = await _gratis_with_month_used(databases)
+    me = await _newcomer_with_month_used(databases)
     later = datetime.now(UTC).date() + timedelta(days=30)
     assert (await _attach(databases, me, later)).status_code == 200

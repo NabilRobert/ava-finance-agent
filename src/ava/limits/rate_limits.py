@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import users
 from ava.metadata.tables import request_routes, requests
 from ava.metadata.vocabulary import UNCOUNTED_ROUTES, RefusalReason, RequestKind, RequestStatus
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.request.gates import RefusedError
 
 WINDOW_MINUTES: Final = 10

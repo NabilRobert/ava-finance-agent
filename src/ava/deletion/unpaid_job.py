@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.content.tables import memberships, users
 from ava.content.unpaid_tables import UnpaidNote
 from ava.deletion.day_counts import count_unpaid_deletion, unpaid_deleted_on
-from ava.deletion.owners import OwnerFiles, delete_owner_in, remove_files
+from ava.deletion.owners import DeletionLists, OwnerFiles, delete_owner_in, remove_files
 from ava.deletion.start_day import is_start_day_right
 from ava.deletion.unpaid_alerts import (
     CheckedAccount,
@@ -193,7 +193,7 @@ async def _delete_if_still_due(
         emptied = await _businesses_left_empty(connection, user_id)
         owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
         # No blocked-list key: only someone let in, never blocked, gets here.
-        left = await delete_owner_in(connection, owner, now, None)
+        left = await delete_owner_in(connection, owner, now, DeletionLists())
         await count_unpaid_deletion(connection, now.date())
     return _Deleted(left, emptied)
 

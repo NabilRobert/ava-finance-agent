@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import users
 from ava.content.username_tables import username_changes
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.usernames import MAX_LENGTH, UsernameProblem, typed_username, username_problem
 
 CHANGES_ALLOWED: Final = 3  # changes of a set username ...

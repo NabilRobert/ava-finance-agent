@@ -12,7 +12,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from ava.api.ledger_models import DeletedResponse, EntryChangedResponse
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, delete_entry
 from ava.request.gates import Admission
 from ava.request.owners import owner_of
@@ -52,7 +52,9 @@ async def change_saved(
         body.occurred_time,
     )
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "correct")
+        refusal = await refusal_of(
+            connection, admission, "correct", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         try:
@@ -73,7 +75,9 @@ async def delete_saved(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "correct")
+        refusal = await refusal_of(
+            connection, admission, "correct", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         try:

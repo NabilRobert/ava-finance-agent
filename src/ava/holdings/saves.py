@@ -13,7 +13,7 @@ Each answers `{"status": "saved", "holding_id"}`; the route reads the holding ba
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -119,18 +119,22 @@ async def _add_amount(
 
 
 async def add_holding(
-    engine: AsyncEngine, request: NewHoldingRequest, caller_key: str
+    engine: AsyncEngine, request: NewHoldingRequest, caller_key: str, *, starts_on: date | None
 ) -> RecordedAnswer:
     """Raises ChangeProblemError for a value Yosan won't keep; nothing is then recorded."""
     recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_CONFIRM)
     work = partial(_add_holding, request=request)
-    return await recorded_request(engine, Gate(request.admission, caller_key), recorder, work)
+    return await recorded_request(
+        engine, Gate(request.admission, caller_key, starts_on), recorder, work
+    )
 
 
 async def add_amount(
-    engine: AsyncEngine, request: NewAmountRequest, caller_key: str
+    engine: AsyncEngine, request: NewAmountRequest, caller_key: str, *, starts_on: date | None
 ) -> RecordedAnswer:
     """Raises ChangeProblemError, or NoSuchHoldingError for another person's holding."""
     recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_CONFIRM)
     work = partial(_add_amount, request=request)
-    return await recorded_request(engine, Gate(request.admission, caller_key), recorder, work)
+    return await recorded_request(
+        engine, Gate(request.admission, caller_key, starts_on), recorder, work
+    )

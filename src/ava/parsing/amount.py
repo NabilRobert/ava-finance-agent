@@ -54,6 +54,7 @@ UNIT_MULTIPLIERS: Final[dict[str, int]] = {
     "k": 1_000,
     "jt": 1_000_000,
     "juta": 1_000_000,
+    "million": 1_000_000,  # English: "paid tuition 1.8 million" (bug 240)
     "miliar": 1_000_000_000,
     "milyar": 1_000_000_000,
 }

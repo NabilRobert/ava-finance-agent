@@ -1,0 +1,124 @@
+"""The plan-start notices (src/ava/plans/plan_starts.py, D160): a paid plan that begins says so,
+and a frozen account an approval opens says it is active again, at once and with no code; a
+code sent after that still brings the days to today. Paid days that carry on say nothing."""
+
+import uuid
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+
+from ava.content.payment_tables import payment_requests
+from ava.content.reminder_tables import plan_reminders
+from ava.payments.activation import activate
+from ava.payments.decisions import approve
+from ava.payments.vocabulary import RequestState
+from ava.plans.plan_on import plan_on
+from ava.plans.plan_starts import write_plan_starts
+from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_loop import write_reminders_now
+
+from ...conftest import Databases
+from ...support.plans import add_paid_period, ask_for_a_renewal, person_who_joined
+
+STARTS_ON = date(2027, 2, 1)
+JOINED_BEFORE = datetime(2027, 1, 10, tzinfo=UTC)  # free to 28 February, frozen from 4 March
+WIB = ZoneInfo("Asia/Jakarta")
+
+
+def _at(day: date, hour: int = 9) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, tzinfo=WIB).astimezone(UTC)
+
+
+async def _told(databases: Databases, user_id: uuid.UUID) -> list[tuple[ReminderKind, date]]:
+    async with databases.app.connect() as connection:
+        rows = await connection.execute(
+            select(plan_reminders.c.kind, plan_reminders.c.ends_on).where(
+                plan_reminders.c.user_id == user_id,
+                plan_reminders.c.kind.in_((ReminderKind.PLAN_STARTED, ReminderKind.ACTIVE_AGAIN)),
+            )
+        )
+    return [(row.kind, row.ends_on) for row in rows]
+
+
+async def _loop(databases: Databases, now: datetime) -> int:
+    async with databases.app.begin() as connection:
+        return await write_plan_starts(connection, now, STARTS_ON)
+
+
+async def _approved(databases: Databases, user_id: uuid.UUID, now: datetime) -> None:
+    await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, now)
+    async with databases.owner.connect() as connection:
+        request_id = await connection.scalar(
+            select(payment_requests.c.request_id).where(payment_requests.c.user_id == user_id)
+        )
+    assert request_id is not None
+    async with databases.app.begin() as connection:
+        await approve(connection, request_id, now, STARTS_ON)
+
+
+async def test_a_paid_plan_after_the_free_month_says_it_began(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await add_paid_period(databases, user_id, date(2027, 3, 1), date(2027, 3, 31))
+    assert await _loop(databases, _at(date(2027, 3, 1))) == 1
+    assert await _told(databases, user_id) == [(ReminderKind.PLAN_STARTED, date(2027, 3, 31))]
+
+
+async def test_nothing_is_said_before_eight_in_the_morning(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await add_paid_period(databases, user_id, date(2027, 3, 1), date(2027, 3, 31))
+    await _loop(databases, _at(date(2027, 3, 1), 7))
+    assert await _told(databases, user_id) == []
+
+
+async def test_paid_days_that_carry_on_say_nothing(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await add_paid_period(databases, user_id, date(2027, 3, 1), date(2027, 3, 31))
+    await add_paid_period(databases, user_id, date(2027, 4, 1), date(2027, 4, 30))
+    await _loop(databases, _at(date(2027, 4, 1)))
+    assert await _told(databases, user_id) == []
+
+
+async def test_an_approval_opens_a_frozen_account_at_once(databases: Databases) -> None:
+    """Its days begin by themselves 3 days on, or with the code; the freeze lifts now."""
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    late_at_night = _at(date(2027, 3, 10), 23)
+    await _approved(databases, user_id, late_at_night)
+    async with databases.app.connect() as connection:
+        today = await plan_on(connection, user_id, late_at_night, STARTS_ON)
+    assert today is not None and today.is_proof_waiting
+    assert await _told(databases, user_id) == [(ReminderKind.ACTIVE_AGAIN, date(2027, 4, 12))]
+
+
+async def test_the_days_beginning_later_say_nothing_more(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await _approved(databases, user_id, _at(date(2027, 3, 10)))
+    await _loop(databases, _at(date(2027, 3, 13)))
+    assert await _told(databases, user_id) == [(ReminderKind.ACTIVE_AGAIN, date(2027, 4, 12))]
+
+
+async def test_an_approval_in_the_extra_days_says_the_plan_began(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await _approved(databases, user_id, _at(date(2027, 3, 2)))
+    assert await _told(databases, user_id) == [(ReminderKind.PLAN_STARTED, date(2027, 4, 1))]
+
+
+async def test_the_code_after_that_brings_the_days_to_today(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    now = _at(date(2027, 3, 10))
+    await _approved(databases, user_id, now)
+    async with databases.owner.connect() as connection:
+        code = await connection.scalar(
+            select(payment_requests.c.code).where(payment_requests.c.user_id == user_id)
+        )
+    async with databases.app.begin() as connection:
+        answer = await activate(connection, user_id, code, now, STARTS_ON)
+    assert (answer.status, answer.active_until) == ("active", date(2027, 4, 9))
+    assert (ReminderKind.ACTIVE_AGAIN, date(2027, 4, 9)) in await _told(databases, user_id)
+
+
+async def test_avas_loop_writes_a_plan_start(databases: Databases) -> None:
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    await add_paid_period(databases, user_id, date(2027, 3, 1), date(2027, 3, 31))
+    await write_reminders_now(databases.app, STARTS_ON, _at(date(2027, 3, 1)))
+    assert await _told(databases, user_id) == [(ReminderKind.PLAN_STARTED, date(2027, 3, 31))]

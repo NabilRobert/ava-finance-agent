@@ -28,7 +28,7 @@ from ava.payments.vocabulary import (
     RequestProblem,
     RequestState,
 )
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PLANS, PlanName, price_of
 from ava.request.gates import RefusedError
 

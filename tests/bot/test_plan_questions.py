@@ -12,7 +12,7 @@ from bot.telegram_plan_lines import TELEGRAM_PLAN_LINES, pay_elsewhere_text
 from ..conftest import Databases
 from ..support.ava_client import OPERATOR_CONTACT
 from ..support.bot_conversation import Conversation, talk_to_bot
-from ..support.plan_answer_lines import case_line, opening
+from ..support.plan_answer_lines import opening
 from ..support.plan_chats import PayingPerson
 
 EN = PLAN_LINES["en"]
@@ -64,11 +64,11 @@ async def test_a_short_payment_asked_about_is_answered_and_is_no_entry(
     assert "Rp" not in said
 
 
-async def test_signing_up_from_gratis_says_the_way_to_pribadi(
+async def test_signing_up_in_the_free_month_says_the_way_to_pribadi(
     talk: Conversation, person: PayingPerson
 ) -> None:
     await person.can_sign_up()
-    assert EN.to_sign_up.format(web="/web") in await _asks(talk, "upgrade to pribadi")
+    assert EN.to_go_on.format(web="/web") in await _asks(talk, "upgrade to pribadi")
 
 
 @pytest.mark.parametrize("text", ["how to pay for my plan", "nomor rekening yosan"])
@@ -92,8 +92,11 @@ async def test_money_back_gives_the_days_and_the_operators_contact(talk: Convers
     assert OPERATOR_CONTACT in said
 
 
-async def test_stopping_on_gratis_says_there_is_nothing_to_stop(talk: Conversation) -> None:
-    assert case_line("en", "stop/cancel") in await _asks(talk, "cancel my subscription")
+async def test_stopping_in_the_free_month_says_plans_do_not_renew(talk: Conversation) -> None:
+    """Just joined: their own free month (D160). Someone past it with nothing paid is frozen
+    for not paying, so the chat never reaches this question for them."""
+    said = await _asks(talk, "cancel my subscription")
+    assert opening("en", "stop/cancel", "free_month") in said
 
 
 async def test_the_code_names_no_code_before_an_approval(talk: Conversation) -> None:
@@ -106,7 +109,7 @@ async def test_the_code_names_no_code_before_an_approval(talk: Conversation) -> 
 async def test_something_else_named_gets_no_plan_answer(talk: Conversation, text: str) -> None:
     said = await _asks(talk, text)
     assert PRICES_ON_WEB not in said
-    assert EN.to_sign_up.format(web="/web") not in said
+    assert EN.to_go_on.format(web="/web") not in said
 
 
 async def test_while_plans_are_off_a_plan_question_gets_no_plan_answer(

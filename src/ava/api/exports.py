@@ -15,7 +15,7 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from ava.api.receipts import SAFE_FILE_HEADERS, Whose
-from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, refused_read, state_of
 from ava.exports import build_export
 from ava.request.gates import Admission, RefusedError
 from ava.request.owners import owner_of
@@ -39,7 +39,7 @@ async def export(
     state = state_of(request)
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         try:

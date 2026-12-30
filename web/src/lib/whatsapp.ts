@@ -2,7 +2,7 @@
 // through the web back end (src/web/routes/whatsapp.py). Yosan makes the code and the wa.me
 // link; the row only shows them and asks again until the chat's "YA" has connected it.
 // Yosan's plain chat link is public too, for the signed-out pages' "Chat on WhatsApp".
-import { computed, onMounted, ref, type ComputedRef } from 'vue'
+import { computed, onMounted, ref, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteJson, getJson, postJson } from '@/lib/api'
 
@@ -57,9 +57,12 @@ export function messageTo(chatLink: string, text: string): ChatMessage {
 // right when the page's language isn't the one the person set in the chat.
 const SIGN_IN_WORD = 'web'
 
-// The chats Yosan is in, as a sentence names them: WhatsApp only while Yosan has a number
-// there. Both are brands, the same in every language.
-export const chatNames = (hasWhatsApp: boolean): string => (hasWhatsApp ? 'WhatsApp, Telegram' : 'Telegram')
+// The chats Yosan is in, as a sentence in the page's language names them: WhatsApp only while
+// Yosan has a number there.
+export function useChatNames(hasWhatsApp: MaybeRefOrGetter<boolean>): ComputedRef<string> {
+  const { t } = useI18n()
+  return computed(() => t(toValue(hasWhatsApp) ? 'whatsapp.chats.both' : 'whatsapp.chats.telegram'))
+}
 
 export interface WhatsAppLinks {
   greeting: ComputedRef<string | null> // opens the chat for someone new, a greeting typed in

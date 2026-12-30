@@ -4,21 +4,14 @@
 on 7 April. Every one of them exists only in a test's own throwaway database."""
 
 import uuid
-from dataclasses import replace
 from datetime import UTC, date, datetime
 
-import pytest
-from sqlalchemy import func, insert, select, update
-from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy import insert, update
 
 from ava.content.payment_tables import payment_requests
-from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
 from ava.plans.catalog import PlanName
-from ava.plans.plan_on import PlanToday, last_day_of_month_from, plan_on
-from ava.plans.reminders import WAITING_FOR_THE_ADMIN
-from ava.plans.unpaid import unpaid_dates
 from ava.plans.unpaid_facts import record_day_told
 
 from ..conftest import Databases
@@ -81,37 +74,3 @@ async def add_request(
             )
         )
     return request_id
-
-
-async def plan_after_the_core(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
-) -> PlanToday | None:
-    """Stand-in until D160's core is merged into this branch: `plan_on` as it will answer,
-    "unpaid" where it says "gratis" today. Delete it, and `use_core_plans`, with that merge."""
-    found = await plan_on(connection, user_id, now, starts_on)
-    if found is None or found.is_test_user or found.reason != "gratis" or starts_on is None:
-        return found
-    joined = await connection.scalar(select(users.c.created_at).where(users.c.user_id == user_id))
-    paid_until = await connection.scalar(
-        select(func.max(paid_periods.c.last_day)).where(paid_periods.c.user_id == user_id)
-    )
-    assert joined is not None
-    free_until = last_day_of_month_from(max(joined.astimezone(found.zone).date(), starts_on))
-    ends_on = max(free_until, paid_until or free_until)
-    waiting = await connection.scalar(
-        select(payment_requests.c.request_id).where(
-            payment_requests.c.user_id == user_id,
-            payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
-        )
-    )
-    return replace(
-        found,
-        reason="unpaid",
-        ends_on=ends_on,
-        unpaid=unpaid_dates(ends_on),
-        is_proof_waiting=waiting is not None,
-    )
-
-
-def use_core_plans(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("ava.plans.unpaid_facts.plan_on", plan_after_the_core)

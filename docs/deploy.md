@@ -558,6 +558,14 @@ Restart all four after a change:
 `docker compose -f compose.prod.yaml up -d --no-deps ava web bot whatsapp`. From then on, even
 before the day itself, newcomers read the free month and the price before they agree (D160).
 
+**The release with migrations 0095 to 0097 (D160):** 0095 marks everyone already there a
+test user, who never pays. **Never take 0095 down and up again on the live database once new
+people have joined:** going up again would mark them test users too. 0096 deletes rows that
+still say Gratis, and stops, changing nothing, if a kept payment for Gratis holds money: sort
+that payment out by hand, then run it again. 0097 adds the free-month list and fills the day each older
+reminder was owed. The deletion job needs `AVA_MASTER_KEY`, as the blocked list does, or a
+deleted account leaves no fingerprint and could have a second free month.
+
 ## Languages
 
 Yosan offers Indonesian and English. Japanese is switched off, not deleted (D154):

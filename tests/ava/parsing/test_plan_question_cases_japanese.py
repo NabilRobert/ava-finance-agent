@@ -49,7 +49,7 @@ JAPANESE: list[tuple[str, PlanTopic, tuple[str, ...]]] = [
     ("Usahaプランとは？", T.BUSINESS, ()),
     ("事業用のプランはある？", T.BUSINESS, ("covered",)),
     ("同じアカウント？", T.ONE_ACCOUNT, ()),
-    ("払ったのに無料", T.ONE_ACCOUNT, ("still_gratis",)),
+    ("払ったのに無料", T.ONE_ACCOUNT, ("paid_not_active",)),
     ("ページが開かない", T.WEB_ACCESS, ("find_page",)),
     ("プランのページはどこ？", T.WEB_ACCESS, ()),
     ("アカウントを削除したらプランは？", T.DELETE_ACCOUNT, ("with_plan",)),

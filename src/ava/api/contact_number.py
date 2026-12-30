@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava.api.payments import NO_STORE, require_plans_on
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.payments.contact_number import has_number_held, remove_number, save_number
 from ava.payments.vocabulary import PlanRequestError, RequestProblem
 from ava.people.phone_numbers import NumberProblem
@@ -49,8 +49,9 @@ async def save_contact_number(
     admission = Admission(caller_key, None, user_id, None)
     async with state_of(request).engine.begin() as connection:
         await require_plans_on(request, connection, user_id)
-        use: Use = "correct" if await has_number_held(connection, user_id) else "record"
-        refusal = await refusal_of(connection, admission, use)
+        # Given for paying (D153), so open while frozen for not paying too (D160).
+        use: Use = "correct" if await has_number_held(connection, user_id) else "pay"
+        refusal = await refusal_of(connection, admission, use, starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         saved = await save_number(connection, user_id, body.number, datetime.now(UTC))
@@ -64,7 +65,9 @@ async def remove_contact_number(
     admission = Admission(caller_key, None, user_id, None)
     starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "correct")
+        refusal = await refusal_of(
+            connection, admission, "correct", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         if not await remove_number(connection, user_id, datetime.now(UTC), starts_on):

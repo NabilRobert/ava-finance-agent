@@ -21,6 +21,8 @@ from ava.agreement import NAMES_SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import pending_deletions, users
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
+from ava.plans.plan_on import plan_on
+from ava.plans.unpaid import UnpaidDates
 
 # What the page calls each listed status: a declined person is one the admin blocked (D91).
 type ShownStatus = Literal["approved", "blocked"]
@@ -83,18 +85,25 @@ class ListedPerson:
     frozen_at: datetime | None  # None while not frozen (D102)
     frozen_reason: str | None  # the admin's own words; None while not frozen
     is_test_user: bool  # D160: never pays, frozen or deleted for not paying
-    # D160: the first day frozen for not paying, and the deletion day. None for a test user,
-    # while plans are off, or while nothing ends. Filled with D160's core.
+    # D160: the first day frozen for not paying, and the deletion day (plan_on's, so a proof
+    # turned down moves it). None for a test user, while plans are off, or while a proof
+    # waits for the admin, which stops both.
     unpaid_frozen_on: date | None = None
     unpaid_deleted_on: date | None = None
 
 
 async def listed_people(
-    connection: AsyncConnection, viewer_id: uuid.UUID | None
+    connection: AsyncConnection,
+    viewer_id: uuid.UUID | None,
+    *,
+    starts_on: date | None,
+    now: datetime,
 ) -> list[ListedPerson]:
-    """Everyone approved or blocked, newest first."""
+    """Everyone approved or blocked, newest first. Each one's plan is worked out
+    (plan_on), at most MAX_PEOPLE times: a few small queries each, on the admin's page only."""
     listed: list[ListedPerson] = []
     for row in await connection.execute(_PEOPLE):
+        unpaid = await _unpaid_shown(connection, row.user_id, now, starts_on)
         is_viewer = row.user_id == viewer_id
         is_named = is_viewer or (row.agreement_version or 0) >= NAMES_SHOWN_FROM_VERSION
         requested_by = None if row.requested_by is None else DeletionRequester(row.requested_by)
@@ -114,6 +123,17 @@ async def listed_people(
                 frozen_at=row.frozen_at,
                 frozen_reason=row.frozen_reason,
                 is_test_user=row.is_test_user,
+                unpaid_frozen_on=None if unpaid is None else unpaid.frozen_on,
+                unpaid_deleted_on=None if unpaid is None else unpaid.deleted_on,
             )
         )
     return listed
+
+
+async def _unpaid_shown(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
+) -> UnpaidDates | None:
+    today = await plan_on(connection, user_id, now, starts_on)
+    if today is None or today.is_proof_waiting:
+        return None
+    return today.unpaid

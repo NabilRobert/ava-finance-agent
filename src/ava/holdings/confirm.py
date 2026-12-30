@@ -264,12 +264,14 @@ async def _save(
 
 
 async def confirm_holding_draft(
-    engine: AsyncEngine, request: ConfirmRequest, caller_key: str
+    engine: AsyncEngine, request: ConfirmRequest, caller_key: str, *, starts_on: date | None
 ) -> RecordedAnswer:
     recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_CONFIRM)
     work = partial(_save, request=request)
     try:
-        return await recorded_request(engine, Gate(request.admission, caller_key), recorder, work)
+        return await recorded_request(
+            engine, Gate(request.admission, caller_key, starts_on), recorder, work
+        )
     except ChangeProblemError as problem:
         return HoldingProblemResponse(status="problem", reason=problem.reason).model_dump(
             mode="json"

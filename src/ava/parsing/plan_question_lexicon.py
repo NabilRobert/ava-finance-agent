@@ -20,12 +20,12 @@ class PlanTopic(StrEnum):
     """What a plan question is about; each has its answers in the chats (the cases each
     covers are in docs/guide/plan-questions.md)."""
 
-    ABOUT = "about"  # what Pribadi is, how it differs from Gratis
-    FREE_STUFF = "free_stuff"  # what stays free on Gratis
+    ABOUT = "about"  # what Pribadi is
+    FREE_STUFF = "free_stuff"  # what is free: only the first month (D160)
     PRICE = "price"
     PROMO = "promo"  # promo codes, rewards for inviting
     FREE_MONTH = "free_month"
-    SIGN_UP = "sign_up"  # from Gratis to Pribadi
+    SIGN_UP = "sign_up"  # paying for Pribadi
     RENEW = "renew"  # extend a paid plan or a free month
     STATUS = "status"  # which plan, until when
     LIMITS = "limits"  # the question and receipt limits

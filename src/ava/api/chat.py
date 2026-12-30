@@ -27,7 +27,7 @@ from pydantic import BaseModel
 
 from ava.api.draft_models import DraftOutcomeResponse
 from ava.api.question_models import ChatResponse, TopicResponse
-from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
+from ava.api.shared import AvaState, CallerKey, plans_start_of, refusal_of, state_of
 from ava.ask.answer import Recall
 from ava.ask.chat import (
     Exchange,
@@ -93,7 +93,7 @@ async def read_chat(
     thread = Thread(query.user_id, query.business_id)
     # A transaction, not a plain read: opening the thread may make the person's data key.
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         messages = await read_thread(connection, state.keys.master_key, thread, query.after)
@@ -114,7 +114,7 @@ async def read_draft_outcome(
     state = state_of(request)
     admission = Admission(caller_key, None, query.user_id, query.business_id)
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         thread = Thread(query.user_id, query.business_id)
@@ -129,7 +129,9 @@ async def start_topic(
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "record")
+        refusal = await refusal_of(
+            connection, admission, "record", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         marker = Exchange(ChatKind.TOPIC, body.channel)
@@ -166,9 +168,11 @@ async def kept_answer(
             if event["type"] == "text":
                 shown.append(event["text"])
             if event["type"] == "done":
+                # The kind text is kept once, as shown; the flag itself never is (bug 251).
+                answer = event["answer"] if event.get("is_kind_text") else "".join(shown)
                 body: ExchangeBody = {
                     "text": question,
-                    "answer": "".join(shown),
+                    "answer": answer,
                     "entry_count": event.get("entry_count", 0),
                 }
                 request_id = uuid.UUID(event["request_id"])

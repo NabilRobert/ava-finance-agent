@@ -44,7 +44,7 @@ def test_an_unpaid_refusal_says_since_when_and_when_it_is_deleted(chat: InChat) 
 def test_whatsapp_says_how_to_pay_and_how_to_download() -> None:
     said = FROZEN.line(WHATSAPP)
     assert "kirim “perpanjang”" in said
-    assert "buka Akun dan Ekspor data" in said
+    assert "buka “Akun” dan “Ekspor data”" in said
 
 
 def test_telegram_only_points_to_the_web() -> None:

@@ -25,7 +25,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.unpaid_tables import kept_start_day
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.unpaid import FROZEN_FOR, GRACE_DAYS
 
 # How long ago a day may have passed when the job first sees it: the extra days and the frozen

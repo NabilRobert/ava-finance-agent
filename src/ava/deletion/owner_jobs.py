@@ -22,7 +22,12 @@ from ava.bell.retention import forget_old_deliveries, forget_old_notices
 from ava.database.engines import make_engine
 from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.one_run import only_deletions_run
-from ava.deletion.owners import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
+from ava.deletion.owners import (
+    MAX_DELETIONS_PER_DAY,
+    DeletionLists,
+    DeletionRun,
+    purge_due_deletions,
+)
 from ava.deletion.restore_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
 from ava.deletion.retention import PurgeResult, purge_expired
 from ava.deletion.unpaid_job import UnpaidJob, UnpaidSwitches, delete_unpaid_accounts
@@ -33,6 +38,7 @@ from ava.limits.budget_alerts import budget_alerts
 from ava.metadata.records import Owner
 from ava.payments.kept_payments import forget_old_records
 from ava.payments.proof_files import purge_proofs
+from ava.plans.free_month_list import FreeMonthList, free_month_list_key
 from ava.settings import AvaSettings
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
@@ -84,6 +90,15 @@ def _blocked_key(settings: AvaSettings) -> bytes | None:
     return blocked_list_key(settings.master_key_bytes())
 
 
+def _free_month_list(settings: AvaSettings) -> FreeMonthList | None:
+    """The free-month list (D160), with the master key. Without it the deleted keep no
+    fingerprint, so they could have a second free month: the same key the blocked list needs."""
+    if not settings.master_key:
+        return None
+    key = free_month_list_key(settings.master_key_bytes())
+    return FreeMonthList(key, settings.plans_start_on)
+
+
 async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> DeletionRun:
     """The day's deletions, one run at a time (one_run.py)."""
     sender = alerts or alerts_from(PipelineSettings())
@@ -113,7 +128,8 @@ async def _delete_everyone_due(
 
     files = FileStore(settings.files_dir)
     now = datetime.now(UTC)
-    run = await purge_due_deletions(engine, now, files, alert, _blocked_key(settings))
+    lists = DeletionLists(_blocked_key(settings), _free_month_list(settings))
+    run = await purge_due_deletions(engine, now, files, alert, lists)
     if run.waiting_for_key:
         sender.send(missing_key_alert(run.waiting_for_key))
     holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)

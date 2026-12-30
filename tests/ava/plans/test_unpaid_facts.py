@@ -2,7 +2,6 @@
 turned down, the days the person was told, and a pause at their own request."""
 
 import uuid
-from collections.abc import Iterator
 from datetime import date, timedelta
 
 import pytest
@@ -21,17 +20,10 @@ from ...support.unpaid import (
     set_person,
     tell_day,
     unpaid_person,
-    use_core_plans,
 )
 
 REPLIED_ON = date(2027, 3, 13)
 TURNED_DOWN_ON = date(2027, 4, 5)
-
-
-@pytest.fixture(autouse=True)
-def core_plans(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    use_core_plans(monkeypatch)
-    yield
 
 
 async def _facts(databases: Databases, user_id: uuid.UUID, on: date = DELETED_ON) -> UnpaidFacts:

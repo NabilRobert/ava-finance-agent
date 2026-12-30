@@ -57,11 +57,15 @@ flowchart LR
    (`api/feedback.py: rate`). A failed review is logged and never touches the answer.
 5. **The count.** `ask/rule_signs.py: signs_of` looks at the rule's last 50 answers since it
    was last switched on. `verdict_of` decides:
-   - 3 failed checks: off, whoever asked;
+   - 3 failed checks from at least 2 people: off. From one person: one alert, and the rule
+     stays on, since an answer repeats the person's own entry names (bug 255). Those names
+     are left out of the grading as whole words, longest first (`graders.py:
+     without_cited_names`, bug 264);
    - 5 👎 from at least 3 people: off. From fewer people: one alert, and the rule stays on;
    - a guard rail: an alert, never off.
 6. **The change.** `rule_watch.py: review_rule` writes it as one upsert that returns a row
-   only if it changed one, so two processes reviewing at once send one alert. The alert
+   only if it changed one, so two processes reviewing at once send one alert. It changes the
+   row only in the count its signs were read in, so an `ava rules on` that lands meanwhile holds. The alert
    (`change_text`) holds the rule and the counts only, in English, and says the daily budget
    cap still holds.
 7. **Back on.** `ava rules on <rule>` (`rules_cli.py`, `rule_switches.py: switch_by_hand`)

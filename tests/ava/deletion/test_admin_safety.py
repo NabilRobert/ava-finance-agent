@@ -13,7 +13,7 @@ from sqlalchemy import select, update
 
 from ava.content.tables import users
 from ava.deletion.blocked_list import blocked_list_key
-from ava.deletion.owners import BLOCK_GRACE, GRACE_PERIOD, purge_due_deletions
+from ava.deletion.owners import BLOCK_GRACE, GRACE_PERIOD, DeletionLists, purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import ApprovalStatus
 
@@ -79,7 +79,7 @@ async def test_unblocking_on_day_six_keeps_the_person_approved_with_nothing_pend
         await _act(client, user_id, "block")
         day_six = datetime.now(UTC) + 6 * DAY
         run = await purge_due_deletions(
-            databases.owner, day_six, FileStore(tmp_path), blocked_key=KEY
+            databases.owner, day_six, FileStore(tmp_path), lists=DeletionLists(KEY)
         )
         unblocked = await _act(client, user_id, "unblock")
         due = await _due(client, user_id)
@@ -95,7 +95,7 @@ async def test_the_purge_deletes_a_blocked_person_on_day_eight_and_unblock_finds
         await _act(client, user_id, "block")
         day_eight = datetime.now(UTC) + 8 * DAY
         run = await purge_due_deletions(
-            databases.owner, day_eight, FileStore(tmp_path), blocked_key=KEY
+            databases.owner, day_eight, FileStore(tmp_path), lists=DeletionLists(KEY)
         )
         unblocked = await _act(client, user_id, "unblock")
     assert [owner.owner_id for owner in run.deleted] == [user_id]
@@ -181,7 +181,7 @@ async def test_the_daily_cap_holds_for_blocked_people_too(
             await _act(client, await _person(databases), "block")
     day_eight = datetime.now(UTC) + 8 * DAY
     run = await purge_due_deletions(
-        databases.owner, day_eight, FileStore(tmp_path), blocked_key=KEY
+        databases.owner, day_eight, FileStore(tmp_path), lists=DeletionLists(KEY)
     )
     assert (len(run.deleted), run.still_due) == (2, 1)
 

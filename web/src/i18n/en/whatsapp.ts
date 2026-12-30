@@ -2,6 +2,8 @@
 // disconnecting it. Telegram's /web button says the same in src/bot/lines_en.py.
 export default {
   whatsapp: {
+    // Where to write to Yosan, as a sentence goes on after it (whatsapp.ts: useChatNames)
+    chats: { both: 'WhatsApp, Telegram', telegram: 'Telegram' },
     // WhatsApp as a web sign-up's first chat, under Connect Telegram (D87)
     firstChat: {
       body: 'Rather use WhatsApp? Connect it instead. Yosan only replies there, never writes first.',

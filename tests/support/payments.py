@@ -36,7 +36,9 @@ FAKE_NAME = "Contoh Pemilik Rekening"
 FAKE_PROVIDER = "Bank Contoh"
 FAKE_CONTACT = "+6281200000001"  # made up
 FAKE_ACCOUNT = BankAccount(SecretStr(FAKE_NUMBER), SecretStr(FAKE_NAME), SecretStr(FAKE_PROVIDER))
-STARTS_ON = date(2026, 12, 1)  # plans have started for every test that needs them on
+# Plans have started for every test that needs them on. Early enough that a payer who joined
+# after it is past their own free month (D160) both today and on the tests' 2027 clocks.
+STARTS_ON = date(2026, 10, 1)
 PLANS_ON = PaymentsSetup(STARTS_ON, FAKE_ACCOUNT)
 TELEGRAM_ID = 777_001
 
@@ -72,8 +74,9 @@ async def add_payer(
     databases: Databases, *, joined: datetime | None = None, zone: str = JAKARTA
 ) -> Payer:
     """Someone with an email, a made-up Yosan username (D144) and contact number (D153), all
-    of which a sign-up needs; they joined after plans started unless told."""
-    user_id = await person_who_joined(databases, joined or datetime(2026, 12, 2, tzinfo=UTC), zone)
+    of which a sign-up needs; they joined after plans started unless told, so their free
+    month ended on 1 November 2026."""
+    user_id = await person_who_joined(databases, joined or datetime(2026, 10, 2, tzinfo=UTC), zone)
     async with databases.owner.begin() as connection:
         address = f"{user_id.hex}@example.test"
         await connection.execute(

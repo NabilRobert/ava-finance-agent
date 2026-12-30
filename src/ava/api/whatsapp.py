@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import Language
 from ava.agreement.registration import StaleAgreementError
 from ava.api.agreement import stale_agreement
-from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
+from ava.api.shared import AvaState, CallerKey, plans_start_of, refusal_of, state_of
 from ava.api.whatsapp_models import (
     BlockedChatResponse,
     ChatPersonResponse,
@@ -52,6 +52,7 @@ from ava.api.whatsapp_models import (
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.offered_languages import offered_or_fallback
+from ava.plans.free_month_list import note_if_free_month_used
 from ava.request.gates import Admission
 from ava.whatsapp.confirm import (
     Disconnected,
@@ -124,7 +125,10 @@ async def new_code(
         raise _whatsapp_off()
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None and not await _is_first_chat(state, connection, user_id):
             return refusal
@@ -224,6 +228,8 @@ async def confirm(request: Request, body: ChatBody) -> ConfirmationResponse:
             if is_blocked
             else await confirm_connect(connection, body.chat(), now, state.is_web_signup_on)
         )
+        if connected is not None and not isinstance(connected, MoveHeld):  # D160
+            await note_if_free_month_used(connection, state.keys.master_key, connected.user_id, now)
     if connected is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
     if isinstance(connected, MoveHeld):
@@ -292,6 +298,8 @@ async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
             if await _is_blocked_chat(request, connection, body):
                 return SignUpResponse(status=SignUpStatus.BLOCKED, user_id=None)
             signed = await sign_up_chat(connection, signing, datetime.now(UTC))
+            master_key = state_of(request).keys.master_key
+            await note_if_free_month_used(connection, master_key, signed.user_id, datetime.now(UTC))
     except StaleAgreementError:
         raise stale_agreement() from None
     return SignUpResponse(status=signed.status, user_id=signed.user_id)

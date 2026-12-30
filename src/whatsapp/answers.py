@@ -68,12 +68,15 @@ async def answer(context: ChatContext, user_id: str, question: Question, voice: 
 async def _written(context: ChatContext, user_id: str, question: Question, voice: Voice) -> str:
     pieces: list[str] = []
     is_rateable = False
+    kind_text: str | None = None  # None: the answer is no whole kind text
     key = question.request_key
     events = context.client.ask(user_id, question.text, channel=CHANNEL, idempotency_key=key)
     async for event in events:
         kind = event.get("type")
         if kind == "text":
             pieces.append(str(event["text"]))
+        elif kind == "done" and event.get("is_kind_text") is True:
+            kind_text = str(event["answer"])  # once, as plain lines, never rated (bug 251)
         elif kind == "done":
             is_repeat = not pieces  # only the first answer's done event
             if is_repeat:
@@ -84,6 +87,8 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
             )  # no "was this helpful?" under a complaint's apology (D158)
         else:
             return refusal_line(event, voice.bot, voice.chat)
+    if kind_text is not None:
+        return kind_text
     whole = "".join(pieces)
     # The kind line goes as plain lines, never boxed (D156).
     is_kind_line = kind_line_for(question.text) is not None

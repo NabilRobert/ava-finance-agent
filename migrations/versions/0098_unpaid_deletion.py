@@ -18,7 +18,7 @@ be warned again before the job may delete them.
 Written by hand.
 
 Revision ID: 0098
-Revises: 0095
+Revises: 0097
 """
 
 from collections.abc import Sequence
@@ -27,7 +27,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0098"
-down_revision: str | None = "0095"
+down_revision: str | None = "0097"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

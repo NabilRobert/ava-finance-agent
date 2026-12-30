@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.plan_reminders import PlanReminderJson
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
 from ava.plans.catalog import (
@@ -146,7 +146,12 @@ async def my_plan(
     state = state_of(request)
     starts_on = state.services.plans_start_on
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)

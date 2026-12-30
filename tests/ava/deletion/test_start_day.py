@@ -3,7 +3,6 @@ and once that day has passed the setting has to say the same. Made-up people, wa
 2027 and due on 7 April, in a throwaway database."""
 
 import re
-from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -16,19 +15,13 @@ from ava.plans.plan_on import last_day_of_month_from
 from ava.plans.unpaid import unpaid_dates
 
 from ...conftest import REPO_ROOT, Databases
-from ...support.unpaid import DELETED_ON, STARTS_ON, unpaid_person, use_core_plans
+from ...support.unpaid import DELETED_ON, STARTS_ON, unpaid_person
 from ...support.unpaid_runs import Runs
 
 A_DAY = timedelta(days=1)
 BEFORE_THE_START = STARTS_ON - 10 * A_DAY
 WRONG_YEAR = date(2026, 2, 1)
 NOBODY = UnpaidRun()
-
-
-@pytest.fixture(autouse=True)
-def core_plans(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    use_core_plans(monkeypatch)
-    yield
 
 
 @pytest.fixture

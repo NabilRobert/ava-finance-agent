@@ -110,6 +110,9 @@ class MyPlanRequestResponse(BaseModel):
     request: PlanRequestResponse | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet, so a sign-up asks for one (D144)
+    # D160: with no Telegram, Yosan can't write first, so after a proof the chats and the
+    # Paket page ask them to send "sudah bayar" on WhatsApp.
+    has_telegram: bool
     contact_number: str | None  # E.164; None: a sign-up asks for one (D153)
     suggested_number: str | None  # WhatsApp's, to confirm; None: it gave none, or one is given
     can_remove_number: bool  # False while they use or pay for a paid plan, or have none

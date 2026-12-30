@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import AfterValidator, BaseModel, StringConstraints
 
 from ava.content.report_tables import (
     MAX_NOTE_CHARS,
@@ -19,16 +19,28 @@ from ava.content.report_tables import (
 )
 from ava.reports.notices import ToldOn
 from ava.reports.vocabulary import ReplyKey, ReportChannel, ReportKind, ReportStatus
+from ava.request.fields import refuse_nul_or_invisible
 
+# Each refuses a NUL and text made only of invisible characters (bugs 259, 260).
 ReportText = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REPORT_CHARS)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REPORT_CHARS),
+    AfterValidator(refuse_nul_or_invisible),
 ]
 # A web path only: it starts with "/", and never carries a query or a fragment, which can
 # hold a sign-in token.
-WebPath = Annotated[str, StringConstraints(max_length=MAX_PAGE_CHARS, pattern=r"^/[^?#\s]*$")]
-Note = Annotated[str, StringConstraints(max_length=MAX_NOTE_CHARS)]
+WebPath = Annotated[
+    str,
+    StringConstraints(max_length=MAX_PAGE_CHARS, pattern=r"^/[^?#\s]*$"),
+    AfterValidator(refuse_nul_or_invisible),
+]
+Note = Annotated[
+    str, StringConstraints(max_length=MAX_NOTE_CHARS), AfterValidator(refuse_nul_or_invisible)
+]
 Reason = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REASON_CHARS)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REASON_CHARS),
+    AfterValidator(refuse_nul_or_invisible),
 ]
 PersonReportKind = Literal[ReportKind.BUG, ReportKind.IDEA]
 PersonReportChannel = Literal[ReportChannel.WEB, ReportChannel.TELEGRAM, ReportChannel.WHATSAPP]

@@ -32,7 +32,7 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.signin.email_accounts import account_of
 from ava.signin.email_address import email_key
 from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms

@@ -1,4 +1,4 @@
-# free_stuff: what stays free on Gratis (D147). "+": only beside a plan word.
+# free_stuff: what is free, which is only the first month (D147, D160). "+": only beside a plan word.
 何が無料
 無料で使える
 無料でできる

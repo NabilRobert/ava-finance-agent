@@ -18,16 +18,17 @@ Each file holds:
   `text` is the line for every state and chat unless a variant fits; every case has one.
 
 A case's variants, picked most specific first: `telegram_<state>`, `telegram` (on Telegram,
-which names no price, amount or code, D140), `<state>`, then `text`. The states are gratis,
-paid, free_month, grace, waiting_payment, proof_sent, rejected and approved.
+which names no price, amount or code, D140), `<state>`, then `text`. The states are paid,
+free_month, grace, unpaid (frozen for not paying, D160), test_user, waiting_payment, proof_sent,
+rejected and approved.
 
 Some cases also have a named sub-variant that the code asks for when its condition holds:
 `with_length` (price/per_length, WhatsApp, a sold length was said), `no_contact` (the
 operator has no contact, so the line says to send {report}), `undone` (rejected/undone, the
 newest approval was taken back) and `not_open` (web_access/not_open, paying isn't open yet).
 On Telegram a case's Telegram lines come before these, so with_length's price never reaches
-it. There is no line for a frozen account: the chats answer a frozen person with the freeze
-line before any plan answer (D102).
+it. There is no line for an account frozen at the person's request: the chats answer them with
+the freeze line before any plan answer (D102).
 
 Lines hold placeholders in braces, filled by the code: every number, price, date, limit and
 page name comes from the catalog, the settings, the person's plan or `[names]`, never typed

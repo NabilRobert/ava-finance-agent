@@ -83,7 +83,7 @@ at each step.
 | [Plan questions](guide/plan-questions.md) | From "brp harga paket 3 bulan" to the approved answer, the menu and a follow-up, with no model (D147) |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [Tips under a saved entry](guide/save-tips.md) | Now and then one line under a saved entry on Telegram and WhatsApp: from the 3rd save, one a day, each tip at most twice (D152) |
-| [Plans and their limits](guide/plans.md) | Gratis and Pribadi: which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
+| [Plans and their limits](guide/plans.md) | Pribadi and its free month (D160): which plan a person is on, what a model answer and a receipt cost them, and the refusals (D129 to D131), and the reminders when a plan ends (D137, D138) |
 | [Deleting unpaid accounts](guide/unpaid-deletion.md) | Who is deleted after 30 days frozen for not paying, who never is, and the job that does it (D160) |
 | [Paying for a plan](guide/plan-payments.md) | From signing up to a paid plan: the transfer's proof, the admin's decision and the code (D132 to D134) |
 | [A payer's contact number](guide/contact-number.md) | From the box on Paket, or the question on WhatsApp, to the admin's payment card: who is asked, what counts as a number, and when it can be removed (D153) |
@@ -378,7 +378,7 @@ them, it reports what it finds.
 | No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56); a model answer that advises on an investment or a loan gets the line under it, is failed as `advised` and is never cached (D156) | `src/ava/ask/advice.py`, `src/ava/ask/money_choice.py: advises_on_money` |
 | Saving tips | "gimana biar hemat", with only context before it ("aku anak kos, tips ngirit dong") and no goal, amount or other period: code answers with the month's three biggest categories that can be cut, each with its amount and a "cut back" line; needs and Lainnya are never numbered (D156) | `src/ava/ask/saving_tips.py`, `src/ava/ask/saving_tips_reply.py`, `src/ava/ask/saving_tips_words/` |
 | Off-topic question | A question about something other than money (a recipe, a film, homework, feelings or gambling asked about), with no money signal beside it; code sends the refusal line with no model, unless a word names one of the person's own entries (D156) | `src/ava/ask/off_topic.py`, `src/ava/ask/off_topic_words/` |
-| Kind line | The fixed reply to someone who wants to die, hurt themselves, vanish or say goodbye (HARM, always), or is in heavy stress, panic or despair and asks nothing about money (STRESS): who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_parts.py`, `src/ava/ask/kind_line_words/` |
+| Kind line | The fixed reply to someone who wants to die, hurt themselves, vanish or say goodbye (HARM, always), or is in heavy stress, panic or despair and asks nothing about money (STRESS): who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156). When the model writes a whole kind text itself, Yosan sends that text once, with no warning and no thumbs or rating line; only the done event's `is_kind_text` says so, and it is never stored (bug 251) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_parts.py`, `src/ava/ask/kind_line_words/` |
 | Money-choice question | A question asking what to buy, sell, hold or borrow, where to put money, which is better or safe, or what a price will do; code reads it by word roles and sends the no-advice line, follow-up or not (D156) | `src/ava/ask/money_choice.py`, `src/ava/ask/money_choice_words/` |
 | Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
@@ -394,14 +394,16 @@ them, it reports what it finds.
 | Rule watch | With `AVA_RULE_WATCH_ON` set: after each code answer and each 👎, counts the rule's last 50 answers; 3 failed checks, or 5 👎 from at least 3 people, switch it off with one alert (D157) | `src/ava/ask/rule_watch.py`, `src/ava/ask/rule_signs.py` |
 | Question recipe | Four read-only blocks (entries, only, total, top) checked and run as one entries search, with a line saying how it counted; Ask reads an entries question code is sure of into one, and answers with no model, while `AVA_QUESTION_RECIPES_ON` is set; the route is `recipe_question`, or `recipe_second_look` when a second look (small talk left out, a slip read) found it (D155) | `src/ava/ask/recipes/`, [Holdings answers and recipes](guide/holdings-answers.md) |
 | Reading (recipes) | One way code understands a question's words: what is asked, the names, the category, the period; up to three are kept and checked against the words, and readings that disagree go to the AI (D155) | `src/ava/ask/recipes/reading.py`, `checks.py` |
-| Plan | Gratis or Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the grace, never switched on (D129) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
-| Free month | Pribadi for a month from the start, for everyone who joined before plans started; worked out, not stored (D129) | `src/ava/plans/plan_on.py: plan_on` |
+| Plan | Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the extra days, never switched on (D129, D160) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
+| Free month | Pribadi for a month from the day one joins, or from the start for someone who joined before it; worked out, not stored (D129, D160). Once per person: a returning identifier starts in the extra days | `src/ava/plans/plan_on.py: plan_on` |
+| Free-month list | Keyed fingerprints of a deleted account's identifiers, kept when its free month had begun, so a newcomer with one gets no second free month; `users.free_month_ends_on` is set on a match (D160) | `src/ava/plans/free_month_list.py`, [Plans](guide/plans.md) |
+| Plan-start notice | `plan_started` when a paid plan begins, `active_again` when it opens a frozen account; told like the reminders (D160) | `src/ava/plans/plan_starts.py` |
 | Plan question (Tanya) | A message about the plans whose every word code knows (`read_plan_message`: one or two plan questions, or the plan named alone). Once plans apply, Tanya answers it with one fixed line pointing to Paket (the chats' plan word on Telegram and WhatsApp), with no model or judge and none of the person's AI questions; the route is `plan_question`. Yosan's own account number ("nomor rekening yosan") is such a question, not a secret. Before plans start it goes where it always went (D147) | `src/ava/parsing/plan_questions.py`, `src/ava/ask/plan_answer.py`, `src/ava/ask/plan_lines.py`, `src/ava/ask/routes.py: answer_by_code` |
 | Plan follow-up | The message right after a plan answer, within ten minutes: a menu pick ("4"), a length ("kalau 6 bulan?"), "terus gimana?" or thanks. The chat keeps only the last topic, in memory; any other message ends it, and a waiting draft comes first (R22, D147). See [Plan questions](guide/plan-questions.md) | `src/bot/plan_follow_ups.py`, `src/bot/plan_memory.py` |
 | Plan count | How many plan messages were answered, per day, topic and outcome (answered, picked, to_model), with no text and no person. The chats send theirs after the reply; Tanya counts in-process (D147) | `src/ava/plans/plan_question_counts.py`, `src/ava/ask/plan_counts.py` |
 | Model question | A question a model answers, the only kind a plan counts; marked by a `model_questions` row when it gets a place in the model's line (D129) | `src/ava/ask/plan_gate.py`, `src/ava/plans/usage.py` |
-| Gratis half | Everyone on Gratis together spends at most half of today's AI budget, so Pribadi keeps room (D130) | `src/ava/plans/gratis_share.py` |
-| Plan reminder | One of three notes that a plan is ending, written once in `plan_reminders` and told by each channel: 3 days before the end, on the last day, and on Gratis (D137, D138) | `src/ava/plans/reminders.py`, `src/ava/plans/reminder_reads.py`, [Plans](guide/plans.md) |
+| Plan share | One person's share of today's AI budget: their plan's, or a quarter while no plan applies (D130) | `src/ava/plans/plan_shares.py` |
+| Plan reminder | A daily note that a plan is ending, written once a day in `plan_reminders` and told by each channel: from 3 days before the end through the last of the 3 extra days, never while frozen (D137, D138, D160) | `src/ava/plans/reminders.py`, `src/ava/plans/reminder_reads.py`, [Plans](guide/plans.md) |
 | Unpaid deletion | Deleting an account 30 days after it froze for not paying, only if the person was warned at least 7 days before (D160) | `src/ava/plans/unpaid_decision.py`, `src/ava/deletion/unpaid_job.py`, [Deleting unpaid accounts](guide/unpaid-deletion.md) |
 | Plan request | One sign-up for a paid plan, from choosing it to its paid days or its end; a person has one open at a time (D132) | `src/ava/payments/requests.py`, [Paying for a plan](guide/plan-payments.md) |
 | Proof (of payment) | The photo or PDF of a transfer, sealed like a receipt but never counted as one, deleted a year after the decision (D133) | `src/ava/payments/proofs.py`, `src/ava/payments/proof_files.py` |
@@ -860,6 +862,8 @@ them, it reports what it finds.
   and the other built phrases from the files named in `BUILT` in
   `src/ava/ask/kind_line_parts.py`, with rows in `tests/ava/ask/test_kind_line_built.py`),
   its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
+  A changed text is found in a model's answer by its exact words (`kind_line.py:
+  whole_kind_text_in`), tested in `tests/ava/ask/test_kind_text_once.py`.
   Another spelling of a word in `not_harm.txt` goes in `spellings.txt` ("hidup idup"). Stress
   beside a question about figures, or beside money named outside the line's own phrases, goes on
   to a reader or the model, by `src/ava/ask/figure_asks.py`, with rows in
@@ -879,6 +883,16 @@ them, it reports what it finds.
 - **Change an entry's side:** `src/ava/parsing/message.py: _read_direction`, and the amount's own
   clause in `src/ava/parsing/priced_clause.py` ("abis lembur, grabfood 40rb" is spending), with
   rows in `tests/ava/parsing/test_priced_clause.py`.
+- **Change when a total beside a price each wins:** `src/ava/parsing/per_item_total.py` (a
+  count times the price each must make the amount after "total" or "jadi", `TOTAL_WORDS` in
+  `keywords.py`); when "dapet" names what came with a purchase, `without_got_counts` in
+  `priced_clause.py` (only a data size from `DATA_SIZE_WORDS`, after something bought); rows in
+  `tests/ava/parsing/test_entries_lost.py`.
+- **Change which values or balances ask "spending, or something you own?":** `VALUE_WORDS`
+  (anywhere) and `VALUE_BEFORE_AN_AMOUNT` (right before the amount) in
+  `src/ava/parsing/holding_words.py`, with `MONEY_MOVED_WORDS` keeping an entry; the rule is
+  `_states_a_value` in `holdings.py`, and it only asks. Rows go to
+  `tests/ava/parsing/test_holdings_lost.py`.
 - **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
   amount, only a message that is nothing but a holding; gold or silver inside a name is an
   entry's), with rows in `tests/ava/parsing/test_holding_place.py`.

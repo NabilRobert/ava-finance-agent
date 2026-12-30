@@ -1,4 +1,4 @@
-# free_stuff: what stays free on Gratis (D147). "+": only beside a plan word.
+# free_stuff: what is free, which is only the first month (D147, D160). "+": only beside a plan word.
 yang gratis
 yg gratis
 gratisnya apa
@@ -43,6 +43,14 @@ gratisan bisa apa aja
 gratisan dapet apa aja
 free dapet apa
 free bisa apa
+ada paket gratis
+ada yang gratis
+ada yg gratis
+ada versi gratis
+paket gratisnya ada
+paket gratis masih ada
+masih ada paket gratis
+masih ada yang gratis
 [recording]
 +catat
 +nyatat

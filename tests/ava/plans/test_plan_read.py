@@ -33,9 +33,10 @@ async def _read(databases: Databases, user_id: uuid.UUID, starts_on: date | None
         return await client.get("/v1/plan", params={"user_id": str(user_id)}, headers=headers())
 
 
-async def test_gratis_reads_what_is_used_and_left_and_when_it_comes_back(
+async def test_a_newcomer_reads_their_free_month_and_what_is_used_and_left(
     databases: Databases,
 ) -> None:
+    """Joined after the start: a month of Pribadi from their own first day (D160)."""
     now = datetime.now(UTC)
     me = await person_who_joined(databases, now - timedelta(minutes=10))
     for _ in range(2):
@@ -43,16 +44,21 @@ async def test_gratis_reads_what_is_used_and_left_and_when_it_comes_back(
     for _ in range(3):
         await stored_receipt(databases, me, now - timedelta(minutes=1))
     answer = (await _read(databases, me, TODAY - timedelta(days=30))).json()
+    joined_on = (now - timedelta(minutes=10)).astimezone(ZoneInfo(JAKARTA)).date()
     jakarta_today = datetime.now(ZoneInfo(JAKARTA)).date()
-    assert (answer["plan"], answer["reason"], answer["ends_on"]) == ("gratis", "gratis", None)
+    assert (answer["plan"], answer["reason"], answer["ends_on"]) == (
+        "pribadi",
+        "free_month",
+        last_day_of_month_from(joined_on).isoformat(),
+    )
     assert answer["questions"] == {
         "used": 2,
-        "left": 1,
-        "back_on": (jakarta_today + timedelta(days=1)).isoformat(),
+        "left": 298,
+        "back_on": next_month(jakarta_today).isoformat(),
     }
     assert answer["receipts"] == {
         "used": 3,
-        "left": 7,
+        "left": 97,
         "back_on": next_month(jakarta_today).isoformat(),
     }
 

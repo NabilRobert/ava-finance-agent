@@ -14,7 +14,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.people.username_service import (
     CheckOutcome,
     Saved,
@@ -72,7 +72,12 @@ async def my_username(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> UsernameResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         state = await username_state(connection, user_id, datetime.now(UTC))
@@ -93,7 +98,12 @@ async def username_check(
     caller_key: CallerKey = None,
 ) -> UsernameCheckResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         checked = await check_username(connection, user_id, name)
@@ -108,7 +118,9 @@ async def username_save(
 ) -> UsernameSavedResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
         admission = Admission(caller_key, None, user_id, None)
-        refusal = await refusal_of(connection, admission, "record")
+        refusal = await refusal_of(
+            connection, admission, "record", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         saved = await save_username(
