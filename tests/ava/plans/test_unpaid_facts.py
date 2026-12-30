@@ -39,7 +39,7 @@ async def _reply_named(
 ) -> None:
     async with databases.app.begin() as connection:
         known = None if turned_down_on is None else noon(turned_down_on)
-        told = DayTold(noon(replied_on), DELETED_ON, False, turned_down_at=known)
+        told = DayTold(noon(replied_on), DELETED_ON, False, restarted_at=known)
         await record_day_told(connection, user_id, told)
 
 
@@ -47,7 +47,7 @@ async def test_an_unpaid_account_reads_its_days_and_nothing_else(databases: Data
     facts = await _facts(databases, await unpaid_person(databases, is_warned=False))
     assert facts.plan is not None and facts.plan.unpaid is not None
     assert (facts.plan.reason, facts.plan.unpaid.deleted_on) == ("unpaid", DELETED_ON)
-    assert (facts.is_paused_at_request, facts.turned_down_at) == (False, None)
+    assert (facts.is_paused_at_request, facts.restarted_at) == (False, None)
     assert list(facts.days_told) == []
 
 
@@ -77,7 +77,7 @@ async def test_a_payment_turned_down_undone_or_cancelled_after_a_proof_is_read(
 ) -> None:
     user_id = await unpaid_person(databases)
     await add_request(databases, user_id, state, TURNED_DOWN_ON)
-    assert (await _facts(databases, user_id)).turned_down_at == noon(TURNED_DOWN_ON)
+    assert (await _facts(databases, user_id)).restarted_at == noon(TURNED_DOWN_ON)
 
 
 async def test_a_sign_up_cancelled_before_any_proof_gives_no_more_time(
@@ -86,14 +86,14 @@ async def test_a_sign_up_cancelled_before_any_proof_gives_no_more_time(
     user_id = await unpaid_person(databases)
     cancelled = RequestState.CANCELLED
     await add_request(databases, user_id, cancelled, TURNED_DOWN_ON, has_proof=False)
-    assert (await _facts(databases, user_id)).turned_down_at is None
+    assert (await _facts(databases, user_id)).restarted_at is None
 
 
 async def test_the_newest_of_several_decisions_counts(databases: Databases) -> None:
     user_id = await unpaid_person(databases)
     await add_request(databases, user_id, RequestState.UNDONE, TURNED_DOWN_ON)
     await add_request(databases, user_id, RequestState.REJECTED, WARNED_ON)
-    assert (await _facts(databases, user_id)).turned_down_at == noon(TURNED_DOWN_ON)
+    assert (await _facts(databases, user_id)).restarted_at == noon(TURNED_DOWN_ON)
 
 
 async def test_a_day_named_again_after_a_payment_was_turned_down_counts_from_then(
@@ -106,7 +106,7 @@ async def test_a_day_named_again_after_a_payment_was_turned_down_counts_from_the
     await tell_day(databases, user_id, told_again_on + timedelta(days=1), DELETED_ON)
     told = (await _facts(databases, user_id)).days_told
     known = noon(TURNED_DOWN_ON)
-    assert list(told) == [DayTold(noon(told_again_on), DELETED_ON, True, turned_down_at=known)]
+    assert list(told) == [DayTold(noon(told_again_on), DELETED_ON, True, restarted_at=known)]
 
 
 async def test_a_reply_after_a_payment_was_turned_down_isnt_the_last_warning(
@@ -118,7 +118,7 @@ async def test_a_reply_after_a_payment_was_turned_down_isnt_the_last_warning(
     await _reply_named(databases, user_id, replied_on, TURNED_DOWN_ON)
     told = (await _facts(databases, user_id)).days_told
     known = noon(TURNED_DOWN_ON)
-    assert list(told) == [DayTold(noon(replied_on), DELETED_ON, False, turned_down_at=known)]
+    assert list(told) == [DayTold(noon(replied_on), DELETED_ON, False, restarted_at=known)]
 
 
 async def test_a_text_from_before_a_payment_was_turned_down_changes_nothing_told_since(
@@ -143,10 +143,10 @@ async def test_a_warning_sent_while_a_payment_was_turned_down_never_counts(
     databases: Databases,
 ) -> None:
     user_id = await unpaid_person(databases, is_warned=False)
-    written_with = (await _facts(databases, user_id, WARNED_ON)).turned_down_at
+    written_with = (await _facts(databases, user_id, WARNED_ON)).restarted_at
     # Saved after the warning was written, though its time is from before.
     await add_request(databases, user_id, RequestState.REJECTED, WARNED_ON - timedelta(days=1))
-    warning = DayTold(noon(WARNED_ON), DELETED_ON, True, turned_down_at=written_with)
+    warning = DayTold(noon(WARNED_ON), DELETED_ON, True, restarted_at=written_with)
     async with databases.app.begin() as connection:
         await record_day_told(connection, user_id, warning)
     decision = unpaid_decision(await _facts(databases, user_id))

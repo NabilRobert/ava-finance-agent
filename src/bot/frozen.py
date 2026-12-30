@@ -86,7 +86,7 @@ def _unpaid(answer: Mapping[str, object]) -> Frozen:
     named = NamedDayJson(
         user_id=str(answer["user_id"]),
         deleted_on=deleted_on,
-        turned_down_at=_text(answer["turned_down_at"]),
+        restarted_at=_text(answer["restarted_at"]),
     )
     return Frozen(frozen_on, deleted_on, named)
 

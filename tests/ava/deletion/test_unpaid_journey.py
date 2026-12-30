@@ -31,7 +31,7 @@ async def _reply_names(databases: Databases, user_id: uuid.UUID, day: date) -> d
         days = await named_days_of(connection, user_id, now, STARTS_ON)
         assert isinstance(days, NamedDays)
         if days.deleted_on is not None:
-            told = DayTold(now, days.deleted_on, False, turned_down_at=days.turned_down_at)
+            told = DayTold(now, days.deleted_on, False, restarted_at=days.restarted_at)
             await record_day_told(connection, user_id, told)
     return days.deleted_on
 

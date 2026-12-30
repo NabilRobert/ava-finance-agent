@@ -50,7 +50,7 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
         "ends_on": today.isoformat(),
         "frozen_on": frozen_on,
         "deleted_on": (today + timedelta(days=34)).isoformat(),
-        "turned_down_at": None,
+        "restarted_at": None,
         "is_free_month_used": False,
     }
     said = ending_text(reminder, "id", "web", sign_up_here("id"))

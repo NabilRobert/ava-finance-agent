@@ -44,9 +44,9 @@ class PlanReminderJson(BaseModel):
     # The day the account and its data are then deleted, as named_days.py gives it. None only
     # for a plan that began or opened again, whose words don't name it.
     deleted_on: date | None
-    # What the day was worked out from (NamedDays.turned_down_at): sent back once a last
+    # What the day was worked out from (NamedDays.restarted_at): sent back once a last
     # warning was told. None: no payment was turned down.
-    turned_down_at: datetime | None = None
+    restarted_at: datetime | None = None
     # D160: the end is a free month cut short, as these identifiers had one before; the
     # extra days then begin at once.
     is_free_month_used: bool = False
@@ -63,7 +63,7 @@ class PlanReminderJson(BaseModel):
             ends_on=reminder.ends_on,
             frozen_on=unpaid_dates(reminder.ends_on).frozen_on,
             deleted_on=deleted_on,
-            turned_down_at=None if days is None else days.turned_down_at,
+            restarted_at=None if days is None else days.restarted_at,
             is_free_month_used=reminder.is_free_month_used,
         )
 
@@ -78,7 +78,7 @@ async def keep_reminder_told(
     on (last_warning.py)."""
     await mark_told_in_chat(connection, told.reminder_of(user_id), now)
     if told.kind == ReminderKind.BEFORE_DELETION:
-        days = NamedDays(told.frozen_on, told.deleted_on, told.turned_down_at)
+        days = NamedDays(told.frozen_on, told.deleted_on, told.restarted_at)
         await keep_warning_told(connection, user_id, told.ends_on, days, now)
 
 

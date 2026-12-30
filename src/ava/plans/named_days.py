@@ -27,7 +27,7 @@ class NamedDays:
     deleted_on: date | None
     # What `deleted_on` was worked out from: kept with the day once a text told it to them
     # (unpaid_facts.py: record_day_told). None: no payment was turned down.
-    turned_down_at: datetime | None = None
+    restarted_at: datetime | None = None
 
 
 def named_days(facts: UnpaidFacts) -> NamedDays | None:
@@ -40,7 +40,7 @@ def named_days(facts: UnpaidFacts) -> NamedDays | None:
     deletes_on = unpaid_decision(facts).deletes_on
     if deletes_on is not None and deletes_on < plan.today:
         deletes_on = None
-    return NamedDays(plan.unpaid.frozen_on, deletes_on, facts.turned_down_at)
+    return NamedDays(plan.unpaid.frozen_on, deletes_on, facts.restarted_at)
 
 
 async def named_days_of(

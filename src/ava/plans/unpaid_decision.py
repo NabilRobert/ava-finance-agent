@@ -62,13 +62,13 @@ class UnpaidReason(StrEnum):
 class DayTold:
     """A deletion day that reached the person, in the last warning or in a reply."""
 
-    told_at: datetime  # the first time it reached them, for the same `turned_down_at`
+    told_at: datetime  # the first time it reached them, for the same `restarted_at`
     named_day: date  # the deletion day it named
     is_last_warning: bool  # False: only a reply to something they wrote
-    # UnpaidFacts.turned_down_at as it was when the text was written; None: there was none. Not
+    # UnpaidFacts.restarted_at as it was when the text was written; None: there was none. Not
     # told_at compared with it: a payment turned down while the text was on its way would then
     # look older than the text.
-    turned_down_at: datetime | None = None
+    restarted_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,7 @@ class UnpaidFacts:
     plans_start_on: date | None  # None while plans are off
     is_paused_at_request: bool  # D102's Freeze: the person asked for it
     # The newest proof turned down or approval undone; None: there was none.
-    turned_down_at: datetime | None
+    restarted_at: datetime | None
     days_told: Sequence[DayTold]  # every one on record, older freezes' too
 
 
@@ -109,11 +109,11 @@ def unpaid_decision(facts: UnpaidFacts) -> UnpaidDecision:
     # A day told in an earlier freeze, before they paid, says nothing about this one.
     frozen_on = plan.unpaid.frozen_on
     told = [each for each in facts.days_told if _day(each.told_at, plan) >= frozen_on]
-    planned_day = _planned_day(facts.turned_down_at, plan, plan.unpaid.deleted_on, told)
+    planned_day = _planned_day(facts.restarted_at, plan, plan.unpaid.deleted_on, told)
     hold = _hold(facts, plan)
     if hold is not None:
         return UnpaidDecision(UnpaidStep.NEITHER, hold, None, held_from=planned_day)
-    counting = [each for each in told if each.turned_down_at == facts.turned_down_at]
+    counting = [each for each in told if each.restarted_at == facts.restarted_at]
     had_last_warning = any(each.is_last_warning for each in told)
     return _by_warning(plan, planned_day, counting, had_last_warning=had_last_warning)
 
@@ -158,13 +158,13 @@ def _day(moment: datetime, plan: PlanToday) -> date:
 
 
 def _planned_day(
-    turned_down_at: datetime | None, plan: PlanToday, deleted_on: date, told: Sequence[DayTold]
+    restarted_at: datetime | None, plan: PlanToday, deleted_on: date, told: Sequence[DayTold]
 ) -> date:
     """Never sooner than any of these: 30 days frozen, NOTICE after a payment was turned
     down, and the latest day the person was told."""
     days = [deleted_on, *(each.named_day for each in told)]
-    if turned_down_at is not None:
-        days.append(_day(turned_down_at, plan) + NOTICE)
+    if restarted_at is not None:
+        days.append(_day(restarted_at, plan) + NOTICE)
     return max(days)
 
 

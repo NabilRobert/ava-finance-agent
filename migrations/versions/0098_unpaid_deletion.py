@@ -53,7 +53,7 @@ def upgrade() -> None:
         sa.Column("named_day", sa.Date(), primary_key=True),
         sa.Column("told_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("last_warning_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("turned_down_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("restarted_at", sa.DateTime(timezone=True), nullable=True),
     )
     op.execute("GRANT SELECT, INSERT, UPDATE ON deletion_days_told TO ava_app")
     op.create_table(

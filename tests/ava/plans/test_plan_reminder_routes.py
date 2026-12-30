@@ -67,7 +67,7 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
         "ends_on": today.isoformat(),
         "frozen_on": (today + timedelta(days=4)).isoformat(),
         "deleted_on": (today + timedelta(days=34)).isoformat(),
-        "turned_down_at": None,
+        "restarted_at": None,
         "is_free_month_used": False,
     }
     body = {"user_id": str(user_id), "kind": "last_day", "ends_on": today.isoformat()}
@@ -102,7 +102,7 @@ async def test_a_last_warning_counts_only_when_telegram_delivered_it(
         ends_on=today.isoformat(),
         frozen_on=today.isoformat(),
         deleted_on=(today + timedelta(days=7)).isoformat(),
-        turned_down_at=None,
+        restarted_at=None,
         is_free_month_used=False,
     )
     async with ava_client(databases.app, _services()) as http:

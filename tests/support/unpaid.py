@@ -44,7 +44,7 @@ async def tell_day(databases: Databases, user_id: uuid.UUID, told_on: date, name
     now = noon(told_on)
     async with databases.app.begin() as connection:
         facts = await unpaid_facts(connection, user_id, now, STARTS_ON)
-        told = DayTold(now, named, is_last_warning=True, turned_down_at=facts.turned_down_at)
+        told = DayTold(now, named, is_last_warning=True, restarted_at=facts.restarted_at)
         await record_day_told(connection, user_id, told)
 
 

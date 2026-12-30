@@ -27,12 +27,12 @@ NO_CONTENT: Final = 204
 class DeletionDayBody(BaseModel):
     user_id: uuid.UUID
     deleted_on: date  # the day the reply named
-    turned_down_at: datetime | None  # None: no payment was turned down
+    restarted_at: datetime | None  # None: no payment was turned down
 
 
 @router.post("/v1/deletion-day/told", status_code=NO_CONTENT)
 async def deletion_day_told(request: Request, body: DeletionDayBody) -> Response:
-    told = DayTold(datetime.now(UTC), body.deleted_on, False, turned_down_at=body.turned_down_at)
+    told = DayTold(datetime.now(UTC), body.deleted_on, False, restarted_at=body.restarted_at)
     try:
         async with state_of(request).engine.begin() as connection:
             await record_day_told(connection, body.user_id, told)

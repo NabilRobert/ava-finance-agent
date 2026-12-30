@@ -80,7 +80,7 @@ async def keep_warning_told(
     reminder's, the last day of the plan that ended."""
     if named.deleted_on is None:  # its words need a day, so it was never sent
         return
-    told = DayTold(now, named.deleted_on, True, turned_down_at=named.turned_down_at)
+    told = DayTold(now, named.deleted_on, True, restarted_at=named.restarted_at)
     await record_day_told(connection, user_id, told)
     once_key = f"last_warning:{ends_on.isoformat()}:{named.deleted_on.isoformat()}"
     kind = ReminderKind.BEFORE_DELETION

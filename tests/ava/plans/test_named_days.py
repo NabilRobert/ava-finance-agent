@@ -141,8 +141,8 @@ async def test_a_refusal_carries_the_payment_decision_its_day_comes_from(
     await add_request(databases, user_id, RequestState.REJECTED, now.date() - A_DAY)
     refusal = await _refusal(databases, user_id, starts_on)
     body = refused_read(refusal).body
-    turned_down_at = refusal.unpaid_fields()["turned_down_at"]
-    assert turned_down_at == noon(now.date() - A_DAY).isoformat()
+    restarted_at = refusal.unpaid_fields()["restarted_at"]
+    assert restarted_at == noon(now.date() - A_DAY).isoformat()
     assert str(user_id).encode() in bytes(body)
 
 

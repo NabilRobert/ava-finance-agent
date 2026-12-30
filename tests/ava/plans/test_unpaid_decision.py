@@ -38,11 +38,11 @@ def _told(
     told_on: date,
     named_day: date,
     *,
-    turned_down_at: datetime | None = None,
+    restarted_at: datetime | None = None,
     is_last_warning: bool = True,
 ) -> DayTold:
-    """`turned_down_at`: the newest payment turned down when the text was written."""
-    return DayTold(_noon(told_on), named_day, is_last_warning, turned_down_at)
+    """`restarted_at`: the newest payment turned down when the text was written."""
+    return DayTold(_noon(told_on), named_day, is_last_warning, restarted_at)
 
 
 LAST_WARNING = _told(WARNED_ON, DELETED_ON)
@@ -55,9 +55,9 @@ def _plan(today: date, reason: PlanReason = "unpaid") -> PlanToday:
 
 
 def _facts(
-    today: date, *told: DayTold, turned_down_at: datetime | None = None, is_paused: bool = False
+    today: date, *told: DayTold, restarted_at: datetime | None = None, is_paused: bool = False
 ) -> UnpaidFacts:
-    return UnpaidFacts(_plan(today), PLANS_START_ON, is_paused, turned_down_at, told)
+    return UnpaidFacts(_plan(today), PLANS_START_ON, is_paused, restarted_at, told)
 
 
 def _neither(reason: UnpaidReason, deletes_on: date | None) -> UnpaidDecision:
@@ -236,7 +236,7 @@ NEW_DAY = date(2027, 4, 12)  # 7 days later
 
 
 def test_a_payment_turned_down_moves_the_day_and_brings_a_new_warning_at_once() -> None:
-    facts = _facts(date(2027, 4, 5), LAST_WARNING, turned_down_at=TURNED_DOWN_AT)
+    facts = _facts(date(2027, 4, 5), LAST_WARNING, restarted_at=TURNED_DOWN_AT)
     assert unpaid_decision(facts) == _warn(UnpaidReason.WARNING_TOO_OLD, NEW_DAY)
 
 
@@ -245,16 +245,16 @@ def test_a_day_told_before_a_payment_was_turned_down_never_allows_a_deletion() -
     # Written before the decision, but it arrived after it.
     on_its_way = DayTold(TURNED_DOWN_AT + timedelta(minutes=1), NEW_DAY, is_last_warning=True)
     for told_before in (LAST_WARNING, that_morning, on_its_way):
-        facts = _facts(NEW_DAY, told_before, turned_down_at=TURNED_DOWN_AT)
+        facts = _facts(NEW_DAY, told_before, restarted_at=TURNED_DOWN_AT)
         assert unpaid_decision(facts).step == UnpaidStep.WARN
 
 
 def test_a_day_told_after_a_payment_was_turned_down_allows_the_deletion() -> None:
     a_minute_later = DayTold(
-        TURNED_DOWN_AT + timedelta(minutes=1), NEW_DAY, True, turned_down_at=TURNED_DOWN_AT
+        TURNED_DOWN_AT + timedelta(minutes=1), NEW_DAY, True, restarted_at=TURNED_DOWN_AT
     )
     waiting, due = [
-        unpaid_decision(_facts(day, LAST_WARNING, a_minute_later, turned_down_at=TURNED_DOWN_AT))
+        unpaid_decision(_facts(day, LAST_WARNING, a_minute_later, restarted_at=TURNED_DOWN_AT))
         for day in (NEW_DAY - A_DAY, NEW_DAY)
     ]
     assert waiting == _neither(UnpaidReason.TOLD_AND_WAITING, NEW_DAY)
@@ -262,16 +262,16 @@ def test_a_day_told_after_a_payment_was_turned_down_allows_the_deletion() -> Non
 
 
 def test_a_payment_turned_down_early_in_the_freeze_changes_nothing() -> None:
-    turned_down_at = _noon(FROZEN_FROM)
-    warned = _told(WARNED_ON, DELETED_ON, turned_down_at=turned_down_at)
-    facts = _facts(DELETED_ON, warned, turned_down_at=turned_down_at)
+    restarted_at = _noon(FROZEN_FROM)
+    warned = _told(WARNED_ON, DELETED_ON, restarted_at=restarted_at)
+    facts = _facts(DELETED_ON, warned, restarted_at=restarted_at)
     assert unpaid_decision(facts) == DELETE
 
 
 def test_the_first_last_warning_is_still_owed_after_a_reply_and_a_payment_turned_down() -> None:
     # Only a reply named the day, so the warning due is their first, not a repeat.
     replied = _told(date(2027, 3, 13), DELETED_ON, is_last_warning=False)
-    facts = _facts(WARNED_ON, replied, turned_down_at=_noon(date(2027, 3, 20)))
+    facts = _facts(WARNED_ON, replied, restarted_at=_noon(date(2027, 3, 20)))
     assert unpaid_decision(facts) == _warn(UnpaidReason.LAST_WARNING_DUE, DELETED_ON)
 
 
@@ -301,10 +301,10 @@ def test_no_mix_of_dates_deletes_sooner_than_the_rules_allow() -> None:
     week = timedelta(days=7)
     offsets = [timedelta(days=days) for days in range(-12, 24, 3)]
     for told_on, named, turned_down, late in product(offsets, offsets, offsets, offsets):
-        turned_down_at = _noon(DELETED_ON + turned_down)
-        known = turned_down_at if told_on > turned_down else None
-        told = _told(DELETED_ON + told_on, DELETED_ON + named, turned_down_at=known)
-        facts = _facts(DELETED_ON + late, told, turned_down_at=turned_down_at)
+        restarted_at = _noon(DELETED_ON + turned_down)
+        known = restarted_at if told_on > turned_down else None
+        told = _told(DELETED_ON + told_on, DELETED_ON + named, restarted_at=known)
+        facts = _facts(DELETED_ON + late, told, restarted_at=restarted_at)
         if unpaid_decision(facts).step != UnpaidStep.DELETE:
             continue
         today = facts.plan.today if facts.plan else DELETED_ON

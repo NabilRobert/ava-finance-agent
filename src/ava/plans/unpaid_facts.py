@@ -3,7 +3,7 @@
 `unpaid_facts` gathers one person's plan, their pause, the last payment turned down and the
 deletion days they were told; plans/unpaid_decision.py decides from those. Whatever tells a
 frozen person their deletion day calls `record_day_told` once it reached them, and only then:
-a day that never arrived must not count as a warning. It passes the `turned_down_at` its text
+a day that never arrived must not count as a warning. It passes the `restarted_at` its text
 was written with, so a payment turned down in between voids the text, whatever the clocks say.
 """
 
@@ -33,7 +33,7 @@ async def unpaid_facts(
         plan=plan,
         plans_start_on=starts_on,
         is_paused_at_request=await is_frozen(connection, user_id),
-        turned_down_at=await _turned_down_at(connection, user_id),
+        restarted_at=await _turned_down_at(connection, user_id),
         days_told=await _days_told(connection, user_id),
     )
 
@@ -48,11 +48,11 @@ async def record_day_told(connection: AsyncConnection, user_id: uuid.UUID, told:
         named_day=told.named_day,
         told_at=told.told_at,
         last_warning_at=told.told_at if told.is_last_warning else None,
-        turned_down_at=told.turned_down_at,
+        restarted_at=told.restarted_at,
     )
     kept = deletion_days_told.c
-    starts_over = _or_never(new.excluded.turned_down_at) > _or_never(kept.turned_down_at)
-    is_the_same = new.excluded.turned_down_at.is_not_distinct_from(kept.turned_down_at)
+    starts_over = _or_never(new.excluded.restarted_at) > _or_never(kept.restarted_at)
+    is_the_same = new.excluded.restarted_at.is_not_distinct_from(kept.restarted_at)
     first_warning = func.coalesce(kept.last_warning_at, new.excluded.last_warning_at)
     await connection.execute(
         new.on_conflict_do_update(
@@ -64,8 +64,8 @@ async def record_day_told(connection: AsyncConnection, user_id: uuid.UUID, told:
                     (is_the_same, first_warning),
                     else_=kept.last_warning_at,
                 ),
-                "turned_down_at": case(
-                    (starts_over, new.excluded.turned_down_at), else_=kept.turned_down_at
+                "restarted_at": case(
+                    (starts_over, new.excluded.restarted_at), else_=kept.restarted_at
                 ),
             },
         )
@@ -104,7 +104,7 @@ async def _days_told(connection: AsyncConnection, user_id: uuid.UUID) -> list[Da
             told_at=row.told_at,
             named_day=row.named_day,
             is_last_warning=row.last_warning_at is not None,
-            turned_down_at=row.turned_down_at,
+            restarted_at=row.restarted_at,
         )
         for row in rows
     ]

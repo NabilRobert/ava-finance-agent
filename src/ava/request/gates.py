@@ -73,12 +73,12 @@ class RefusedError(Exception):
         if self.unpaid is None:
             return {}
         days = self.unpaid.days
-        deleted_on, turned_down_at = days.deleted_on, days.turned_down_at
+        deleted_on, restarted_at = days.deleted_on, days.restarted_at
         return {
             "user_id": str(self.unpaid.user_id),
             "frozen_on": days.frozen_on.isoformat(),
             "deleted_on": None if deleted_on is None else deleted_on.isoformat(),
-            "turned_down_at": None if turned_down_at is None else turned_down_at.isoformat(),
+            "restarted_at": None if restarted_at is None else restarted_at.isoformat(),
         }
 
 

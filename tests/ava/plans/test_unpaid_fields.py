@@ -107,7 +107,7 @@ def test_an_unpaid_refusal_carries_its_freeze_and_deletion_days() -> None:
             "user_id": str(user_id),
             "frozen_on": "2027-03-04",
             "deleted_on": "2027-04-03",
-            "turned_down_at": None,
+            "restarted_at": None,
         },
     )
 

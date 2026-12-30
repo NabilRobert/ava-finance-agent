@@ -24,7 +24,7 @@ async def _tell(databases: Databases, body: Mapping[str, str | None]) -> int:
 async def _days_told(databases: Databases, user_id: uuid.UUID) -> list[tuple[date, bool]]:
     async with databases.app.connect() as connection:
         facts = await unpaid_facts(connection, user_id, noon(DELETED_ON), STARTS_ON)
-    counting = [each for each in facts.days_told if each.turned_down_at == facts.turned_down_at]
+    counting = [each for each in facts.days_told if each.restarted_at == facts.restarted_at]
     return [(each.named_day, each.is_last_warning) for each in counting]
 
 
@@ -36,17 +36,17 @@ async def test_a_reply_that_arrived_is_a_day_told_but_not_the_last_warning(
     body = {
         "user_id": str(user_id),
         "deleted_on": DELETED_ON.isoformat(),
-        "turned_down_at": noon(WARNED_ON).isoformat(),
+        "restarted_at": noon(WARNED_ON).isoformat(),
     }
     assert await _tell(databases, body) == NO_CONTENT
     assert await _days_told(databases, user_id) == [(DELETED_ON, False)]
 
 
 async def test_someone_deleted_meanwhile_is_no_failure(databases: Databases) -> None:
-    body = {"user_id": str(uuid.uuid4()), "deleted_on": "2027-04-07", "turned_down_at": None}
+    body = {"user_id": str(uuid.uuid4()), "deleted_on": "2027-04-07", "restarted_at": None}
     assert await _tell(databases, body) == NO_CONTENT
 
 
 async def test_a_reply_without_a_day_tells_nothing(databases: Databases) -> None:
-    body = {"user_id": str(uuid.uuid4()), "deleted_on": None, "turned_down_at": None}
+    body = {"user_id": str(uuid.uuid4()), "deleted_on": None, "restarted_at": None}
     assert await _tell(databases, body) == 422
