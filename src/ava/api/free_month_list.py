@@ -8,12 +8,13 @@ the entries are fingerprints, and what was typed is never logged.
 """
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 
 from ava.api.people import TypedIdentifier, admin_only
 from ava.api.people_models import CountResponse, FreeMonthGivenResponse
-from ava.api.shared import state_of
+from ava.api.shared import plans_start_of, state_of
 from ava.plans.free_month_again import count_listed, give_free_month_again
 
 log = logging.getLogger(__name__)
@@ -30,8 +31,22 @@ async def free_month_list(request: Request) -> CountResponse:
 async def give_again(request: Request, body: TypedIdentifier) -> FreeMonthGivenResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        given = await give_free_month_again(connection, state.keys.master_key, body.identifier)
+        given = await give_free_month_again(
+            connection,
+            state.keys.master_key,
+            body.identifier,
+            datetime.now(UTC),
+            plans_start_of(request),
+        )
+    account = given.account
     log.info(
-        "the admin removed %d free-month entries (account: %s)", given.removed, given.account.value
+        "the admin removed %d free-month entries (account: %s)",
+        given.removed,
+        account.outcome.value,
     )
-    return FreeMonthGivenResponse(removed=given.removed, account=given.account)
+    return FreeMonthGivenResponse(
+        removed=given.removed,
+        account=account.outcome,
+        free_month_ends_on=account.free_month_ends_on,
+        is_free_month_over=account.is_free_month_over,
+    )

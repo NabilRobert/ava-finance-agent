@@ -12,8 +12,15 @@ import { WEEK_HOURS, loadActivity, type Activity } from '@/lib/activity'
 import { PEOPLE_FILTERS, isShown, sendAction, type PeopleFilter, type SafetyAction } from '@/lib/adminPeople'
 import { useApprovals } from '@/lib/approvals'
 import { failureMessage } from '@/lib/failure'
-import { giveFreeMonthAgain, removeFromBlockedList, useFingerprintList } from '@/lib/fingerprintList'
+import {
+  giveFreeMonthAgain,
+  removeFromBlockedList,
+  useFingerprintList,
+  type RemovalResult,
+} from '@/lib/fingerprintList'
+import { dayWithYear } from '@/lib/month'
 import { ownPlan } from '@/lib/ownPlan'
+import type { Lang } from '@/lib/preferences'
 import { isPhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
 import ActivityStats from '@/components/admin/ActivityStats.vue'
@@ -28,7 +35,7 @@ import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 const emit = defineEmits<{ decided: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const approvals = useApprovals(() => emit('decided'))
 const { waiting, approved, rows: shown, pendingCount, busyPath, failed, celebrateKey } = approvals
 const problem = ref('')
@@ -57,6 +64,11 @@ async function act(userId: string, action: SafetyAction, reason?: string): Promi
 }
 const blocked = useFingerprintList('/api/admin/blocked-list', removeFromBlockedList)
 const freeMonths = useFingerprintList('/api/admin/free-month-list', giveFreeMonthAgain)
+function resultText(list: 'blockedList' | 'freeMonthList', result: RemovalResult | null): string {
+  if (!result) return ''
+  const date = result.day ? dayWithYear(result.day, locale.value as Lang) : ''
+  return t(`${list}.${result.outcome}`, { date })
+}
 // Nobody's free month is counted while plans are off. The shell reads the plan, maybe after
 // this page opens (lib/ownPlan.ts).
 const arePlansOn = computed(() => ownPlan.today !== null)
@@ -189,7 +201,7 @@ onMounted(() => Promise.all([load(), loadWeek(), blocked.load()]))
         :count="blocked.state.count === null ? null : $t('blockedList.count', blocked.state.count)"
         :note="$t('blockedList.note')"
         :busy="blocked.state.busy"
-        :result="blocked.state.result ? $t(`blockedList.${blocked.state.result}`) : ''"
+        :result="resultText('blockedList', blocked.state.result)"
         :problem="blocked.state.problem"
         @remove="blocked.remove"
       />
@@ -200,7 +212,7 @@ onMounted(() => Promise.all([load(), loadWeek(), blocked.load()]))
         :count="freeMonths.state.count === null ? null : $t('freeMonthList.count', freeMonths.state.count)"
         :note="$t('freeMonthList.note')"
         :busy="freeMonths.state.busy"
-        :result="freeMonths.state.result ? $t(`freeMonthList.${freeMonths.state.result}`) : ''"
+        :result="resultText('freeMonthList', freeMonths.state.result)"
         :problem="freeMonths.state.problem"
         @remove="freeMonths.remove"
       />

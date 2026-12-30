@@ -162,6 +162,10 @@ month list", which shows only while plans are on.
    would cut the month again. `users.free_month_ends_on` is cleared in the same transaction, so
    the month ends a full month from its first day, and a reminder about the cut month is no
    longer told. Someone with paid days keeps both their days and their month as they are.
+   It is the month from their first day, not a new one, so it may be over already: the answer
+   carries its last day from `plan_on` and whether it has passed for them, and the card names
+   it (`web/src/lib/fingerprintList.ts: outcomeOf`). To help someone that late, make them a
+   test user.
 4. **Without one:** only what was typed leaves the list. A fingerprint doesn't say whose it is,
    so the person's other identifiers stay, and connecting one later cuts the month again. The
    admin then types that one too.

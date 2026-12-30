@@ -6552,6 +6552,8 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   types an id, number or email, as for the blocked list. An account it belongs to gets a full
   month from its first day, and all its identifiers leave the list together. Without an account
   only what was typed can be found. Ava's login may now delete from the list (0099).
+- **The card says what they really have:** the month's last day, or that it is over already and
+  the admin can make them a test user. It never gives a new month from today.
 - **Paid days are never touched:** someone who has paid keeps their days and their month as they
   are, and the page says so. A full month laid over days already paid for would give nothing.
 

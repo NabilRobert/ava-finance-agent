@@ -9,11 +9,15 @@ chat later would cut the month once more.
 
 Without an account only what was typed can be found: a fingerprint doesn't say whose it is, so
 nothing links it to the person's other identifiers.
+
+The month given back is the one from their first day, not a new one from today, so it may be
+over already. The answer therefore names its last day, as plan_on works it out.
 """
 
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Final
 
@@ -35,6 +39,7 @@ from ava.deletion.blocked_list import (
 )
 from ava.payments.requests import take_turn
 from ava.plans.free_month_list import free_month_list_key
+from ava.plans.plan_on import plan_on
 
 
 class AccountOutcome(StrEnum):
@@ -51,9 +56,20 @@ MOST_TELLING: Final = (AccountOutcome.CHANGED, AccountOutcome.PAID, AccountOutco
 
 
 @dataclass(frozen=True)
+class AccountAfter:
+    """The account once its free month was given back, or left as it was."""
+
+    outcome: AccountOutcome
+    # The free month's last day. None: no account, plans have not started, or a test user, who
+    # needs none.
+    free_month_ends_on: date | None = None
+    is_free_month_over: bool = False  # that day has passed, on the person's own clock
+
+
+@dataclass(frozen=True)
 class FreeMonthGiven:
     removed: int  # fingerprints taken off the list
-    account: AccountOutcome
+    account: AccountAfter
 
 
 async def count_listed(connection: AsyncConnection) -> int:
@@ -61,21 +77,28 @@ async def count_listed(connection: AsyncConnection) -> int:
 
 
 async def give_free_month_again(
-    connection: AsyncConnection, master_key: bytes, typed: str
+    connection: AsyncConnection,
+    master_key: bytes,
+    typed: str,
+    now: datetime,
+    starts_on: date | None,
 ) -> FreeMonthGiven:
     """In the caller's transaction, so the list and the account change together or not at all."""
     identifiers = candidates(typed)
-    outcomes: set[AccountOutcome] = set()
+    accounts: list[AccountAfter] = []
     for user_id in await _accounts_with(connection, identifiers):
-        outcomes.add(await _restore_free_month(connection, user_id))
+        outcome = await _restore_free_month(connection, user_id)
+        accounts.append(await _account_after(connection, user_id, outcome, now, starts_on))
         identifiers += await identifiers_of(connection, user_id)
     key = free_month_list_key(master_key)
     prints = {fingerprint(key, identifier) for identifier in identifiers}
     removed = await connection.execute(
         delete(free_month_fingerprints).where(free_month_fingerprints.c.fingerprint.in_(prints))
     )
-    outcome = next((each for each in MOST_TELLING if each in outcomes), AccountOutcome.NONE)
-    return FreeMonthGiven(removed.rowcount, outcome)
+    accounts.sort(key=lambda account: MOST_TELLING.index(account.outcome))
+    return FreeMonthGiven(
+        removed.rowcount, accounts[0] if accounts else AccountAfter(AccountOutcome.NONE)
+    )
 
 
 async def _accounts_with(
@@ -114,3 +137,16 @@ async def _restore_free_month(connection: AsyncConnection, user_id: uuid.UUID) -
         .values(free_month_ends_on=None)
     )
     return AccountOutcome.CHANGED if cleared.rowcount else AccountOutcome.UNCHANGED
+
+
+async def _account_after(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    outcome: AccountOutcome,
+    now: datetime,
+    starts_on: date | None,
+) -> AccountAfter:
+    plan = await plan_on(connection, user_id, now, starts_on)
+    if plan is None or plan.free_month_ends_on is None:
+        return AccountAfter(outcome)
+    return AccountAfter(outcome, plan.free_month_ends_on, plan.today > plan.free_month_ends_on)

@@ -126,10 +126,12 @@ async function standInForPeople(page: Page): Promise<void> {
   )
 }
 
-// The longest answer the free-month card gives: someone taken off the list who already paid.
-async function standInForPaidRemoval(page: Page): Promise<void> {
+// The longest answer the free-month card gives: a month that is over already.
+async function standInForLateRemoval(page: Page): Promise<void> {
   await page.route('**/api/admin/free-month-list/removals', (route) =>
-    route.fulfill({ json: { removed: 2, account: 'paid' } }),
+    route.fulfill({
+      json: { removed: 2, account: 'changed', free_month_ends_on: '2026-11-04', is_free_month_over: true },
+    }),
   )
 }
 
@@ -181,12 +183,12 @@ test.describe(`a phone at ${NARROW.width}×${NARROW.height}, text ${Math.round(L
     const shortRow = page.getByTestId('person-5c8e20')
     await fits('the menu beside a short name', () => shortRow.getByTestId('person-actions').click())
 
-    await standInForPaidRemoval(page)
+    await standInForLateRemoval(page)
     await openPage(page, '/admin')
     const removeFromList = async () => {
       await page.getByTestId('free-month-typed').fill(LONG.email)
       await page.getByTestId('free-month-remove').click()
-      await expect(page.getByText(say('freeMonthList.paid'))).toBeVisible()
+      await expect(page.getByTestId('free-month-list').getByRole('status')).toBeVisible()
     }
     await expectFits(page, 'free month list, a removal', testInfo, removeFromList, 'app')
 

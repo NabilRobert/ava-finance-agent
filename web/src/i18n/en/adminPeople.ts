@@ -65,7 +65,10 @@ export default {
     count:
       'No identifier has used its free month. | 1 identifier has used its free month. | {n} identifiers have used their free month.',
     note: 'Entries are fingerprints, so they can’t be listed: type the id, number or email to give that person a free month again. If they have no account yet, only what you type is removed.',
-    removed: 'Removed: that person gets a free month again.',
+    removed: 'Removed from the list.',
+    until: 'Removed: their free month now runs until {date}.',
+    over: 'Removed from the list, but their free month was over on {date}. If needed, make them a test user.',
+    canSignUp: 'Removed: if that person signs up, they get a free month.',
     paid: 'Removed from the list. That person has already paid, so their days stay as they are.',
     noMatch: 'No entry matches that id, number or email.',
   },

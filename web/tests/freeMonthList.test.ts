@@ -1,6 +1,7 @@
 // The free-month list on the admin page (D161): its card shows only while plans are on, says how
 // many identifiers used their free month, and lets the admin give someone theirs again by typing
-// an id, a number or an email. Someone who already paid is told apart from someone it helps.
+// an id, a number or an email. The answer says what the person really has: until which day, that
+// it is over, that they must sign up first, or that their paid days stay.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
@@ -36,6 +37,11 @@ async function opened(): Promise<VueWrapper> {
   return page
 }
 
+// Ava's answer: an account's cut month given back, unless a test says otherwise.
+function given(changes: object = {}): object {
+  return { removed: 2, account: 'changed', free_month_ends_on: '2027-04-09', is_free_month_over: false, ...changes }
+}
+
 async function removeOne(answer: object): Promise<string> {
   ownPlan.today = PLANS_ON
   const page = await opened()
@@ -60,21 +66,37 @@ describe('the free-month list', () => {
     expect(page.get('[data-test=free-month-count]').text()).toBe('3 identifiers have used their free month.')
   })
 
-  it('sends what was typed and says the person gets the month again', async () => {
-    expect(await removeOne({ removed: 2, account: 'changed' })).toContain('gets a free month again')
+  it('sends what was typed and names the day the month now runs until', async () => {
+    expect(await removeOne(given())).toBe('Removed: their free month now runs until 9 Apr 2027.')
     expect(api.postJson).toHaveBeenCalledWith(`${LIST}/removals`, { identifier: '+62 812 0000 282' })
   })
 
+  it('says so when the month given back is over already', async () => {
+    expect(await removeOne(given({ is_free_month_over: true }))).toContain('was over on 9 Apr 2027')
+  })
+
+  it('names the real last day of an account whose month was never cut', async () => {
+    expect(await removeOne(given({ account: 'unchanged' }))).toContain('until 9 Apr 2027')
+  })
+
   it('counts an account whose month came back with nothing left on the list', async () => {
-    expect(await removeOne({ removed: 0, account: 'changed' })).toContain('gets a free month again')
+    expect(await removeOne(given({ removed: 0 }))).toContain('until 9 Apr 2027')
+  })
+
+  it('says what a person with no account gets when they sign up', async () => {
+    expect(await removeOne(given({ account: 'none', free_month_ends_on: null }))).toContain('if that person signs up')
+  })
+
+  it('says only that they were removed when no day is known', async () => {
+    expect(await removeOne(given({ free_month_ends_on: null }))).toBe('Removed from the list.')
   })
 
   it('says the days of someone who paid stay as they are', async () => {
-    expect(await removeOne({ removed: 2, account: 'paid' })).toContain('already paid')
+    expect(await removeOne(given({ account: 'paid' }))).toContain('already paid')
   })
 
   it.each(['none', 'unchanged', 'paid'])('says when nothing matches (account: %s)', async (account) => {
-    expect(await removeOne({ removed: 0, account })).toContain('No entry matches')
+    expect(await removeOne(given({ removed: 0, account }))).toContain('No entry matches')
   })
 
   it('says why when the removal fails, and lets the admin try again', async () => {

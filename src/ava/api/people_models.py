@@ -7,7 +7,7 @@ ends read as TypedDicts of the same name (ava_client/people.py).
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from ava.agreement import Language
@@ -154,6 +154,10 @@ class FreeMonthGivenResponse(ResponseModel):
 
     removed: int
     account: AccountOutcome  # "changed": an account's cut free month is a full one again
+    # The account's free month as it is now. None: no account, plans have not started, or a
+    # test user.
+    free_month_ends_on: date | None
+    is_free_month_over: bool  # that day has passed for the person
 
 
 class DeletionRequestedResponse(ResponseModel):

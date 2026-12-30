@@ -146,4 +146,5 @@ async def test_the_console_counts_the_free_month_list_and_removes_by_id(admin: W
         headers=admin.change_headers(),
     )
     assert counted.json() == {"count": 0}
-    assert removed.json() == {"removed": 0, "account": "none"}
+    answered = removed.json()
+    assert (answered["removed"], answered["account"]) == (0, "none")
