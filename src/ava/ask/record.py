@@ -17,6 +17,7 @@ from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.answer_cache import CachedAnswer, keep_answer
 from ava.ask.graders import Grade, Pulled, answer_is_tied, entry_names, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
+from ava.ask.kind_line import whole_kind_text_in
 from ava.ask.money_choice import advises_on_money
 from ava.ask.provider_alert import ProviderLimitAlert
 from ava.content.tables import idempotency_keys
@@ -66,6 +67,10 @@ class DoneEvent(CachedAnswer):
     # The question's language ("en", "id" or "ja"), so a repeat adds the warning in it (D122).
     # Missing from repeats of answers given before bug 144.
     language: NotRequired[str]
+    # True: the answer is a whole fixed kind text (D156), so the chats and the web show it
+    # once, unrated (bug 251). Sent only: a done event with it is never kept or logged.
+    # Missing on every other answer, and older pages that don't read it still work.
+    is_kind_text: NotRequired[bool]
 
 
 # One line of the answer's stream (POST /v1/questions).
@@ -77,6 +82,9 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
     event (and any line under the answer). An answer that isn't tied to the entries is warned
     about (D122), and one that advises on an investment or a loan gets the no-advice line
     (D156): either is failed, and so never kept in the cache."""
+    kind_text = whole_kind_text_in(answer)
+    if kind_text is not None:
+        return [await _conclude_kind_text(engine, prepared, kind_text)]
     recorder = prepared.deps.recorder
     events: list[TextEvent] = []
     deps = prepared.deps
@@ -114,6 +122,32 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
     kept = None if prepared.routed.kind_line is not None else done
     await finish_request(engine, prepared, status, kept, grade_answer(answer, grounding, pulled))
     return [*events, done]
+
+
+async def _conclude_kind_text(
+    engine: AsyncEngine, prepared: "PreparedAsk", kind_text: str
+) -> DoneEvent:
+    """An answer that holds the kind text, the model's or code's: the text alone, once, with
+    no warning and nothing kept for a repeat or the cache (D156, bug 251). It cites and
+    states nothing, so it is graded as checked against nothing pulled, as a fixed line is."""
+    deps = prepared.deps
+    grounding = check_grounding(kind_text, set())
+    _record_check(prepared, is_tied=True, advice_line="")
+    done: DoneEvent = {
+        "type": "done",
+        "request_id": str(deps.recorder.request_id),
+        "answer": kind_text,
+        "citations": [],
+        "photos": [],
+        "is_grounded": True,
+        "entry_count": 0,
+        "is_cached": False,
+        "language": deps.language,
+        "is_kind_text": True,
+    }
+    grades = grade_answer(kind_text, grounding, Pulled({}, set(), set()))
+    await finish_request(engine, prepared, RequestStatus.SUCCEEDED, None, grades)
+    return done
 
 
 def _advice_line(prepared: "PreparedAsk", answer: str) -> str:

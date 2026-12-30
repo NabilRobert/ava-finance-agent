@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.answer_feedback import ratings_for
 from ava.ask.chat import Thread, in_thread, open_body, person_key, scope_to_thread
+from ava.ask.kind_line import is_kind_text
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
 from ava.entries.receipts import receipts_for
 from ava.request.sensitive_names import SENSITIVE_NUMBER
@@ -82,6 +83,9 @@ class ChatMessage(TypedDict):
     entry_id: str | None
     receipts: list[dict[str, object]]  # the saved entry's receipts (entries/receipts.py)
     rating: str | None  # the person's thumb on an answer, if any
+    # The answer is the whole kind text, by its own words, never by a stored mark (D156):
+    # shown unrated (bug 251).
+    is_kind_text: bool
 
 
 def _drop_refused_words(body: dict[str, JsonValue]) -> None:
@@ -145,6 +149,7 @@ def _shown(
         "entry_id": str(entry_id) if entry_id else None,
         "receipts": receipts.get(entry_id, []) if entry_id else [],
         "rating": ratings.get(row.request_id) if row.request_id else None,
+        "is_kind_text": is_kind_text(str(body.get("answer") or "")),
     }
     # The body's own fields come first, and a field of the row's wins over one of its.
     return {**body, **shown}

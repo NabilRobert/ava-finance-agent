@@ -30,6 +30,7 @@ export interface ChatMessage {
   entry_count?: number // how many entries that answer's totals cover; absent on older ones
   reply?: Draft // an entry's draft, or the note saying why there's none
   rating?: Rating | null // the person's thumb on a question's answer
+  is_kind_text?: boolean // the answer is the kind text (bug 251); absent from older Ava
 }
 
 export interface ChatTurn {
@@ -44,6 +45,7 @@ export interface ChatTurn {
   receipts: Receipt[] // kept with the saved entry
   answer: string
   kindLine: string // D156: the kind line shown above an entry's draft; '' for none, and never kept
+  isKindText: boolean // the answer is the kind text: shown once, with no thumbs (bug 251)
   entryCount: number // how many entries the answer's totals cover; 0 when it searched none
   refusal: string // Ava's reason, when she won't answer
   backOn: string // a plan's refusal: the day the questions come back (D129); '' otherwise
@@ -103,6 +105,7 @@ export function newTurn(id: number, text: string, files: File[], kind: ChatKind 
     receipts: [],
     answer: '',
     kindLine: '',
+    isKindText: false,
     entryCount: 0,
     refusal: '',
     backOn: '',
@@ -155,6 +158,7 @@ export function turnFromMessage(id: number, message: ChatMessage): ChatTurn {
     draftId: message.draft_id,
     isDone: true,
     rating: message.rating ?? null,
+    isKindText: message.is_kind_text ?? false,
   }
   if (message.kind === 'entry') withEntryReply(turn, message)
   return turn
