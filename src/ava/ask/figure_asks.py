@@ -46,6 +46,9 @@ ASKING_CHANGERS: Final = frozenset(
 SUBJECT_ROLES: Final[frozenset[Role]] = frozenset(
     {"period", "month", "year", "category", "category_word", "measure", "maybe_measure", "money"}
 )
+PERIOD_ROLES: Final[frozenset[Role]] = frozenset({"period", "month", "year"})
+# Asking words that can ask about the feeling itself: "kenapa", "dibanding bulan lalu".
+FEELING_CHANGERS: Final = frozenset({WHY, COMPARING, COMPARE_LINK, COMPARE_BETWEEN})
 HOLDING_ROLES: Final[frozenset[Role]] = frozenset({"holding", "holdings_word", "owed", "net_worth"})
 
 
@@ -55,12 +58,21 @@ def _asks(piece: Token) -> bool:
     )
 
 
+def _may_ask_about_the_feeling(piece: Token) -> bool:
+    return piece.role == "asks_when" or piece.value in FEELING_CHANGERS
+
+
 def asks_about_figures(text: str) -> bool:
     """Whether `text` asks, compares, lists or asks how much about a period, a category, a
-    measure or a holding."""
+    measure or a holding. A period alone counts only beside a word that asks about figures:
+    "kenapa hari ini aku stres banget" asks about the feeling."""
     pieces = pieces_of(text, RECIPE_LEXICON)
-    if not any(_asks(piece) for piece in pieces):
+    asking = [piece for piece in pieces if _asks(piece)]
+    if not asking:
         return False
-    if any(piece.role in SUBJECT_ROLES for piece in pieces):
+    subjects = {piece.role for piece in pieces if piece.role in SUBJECT_ROLES}
+    if subjects - PERIOD_ROLES:
         return True
-    return any(piece.role in HOLDING_ROLES for piece in pieces_of(text, HOLDINGS_LEXICON))
+    if any(piece.role in HOLDING_ROLES for piece in pieces_of(text, HOLDINGS_LEXICON)):
+        return True
+    return bool(subjects) and not all(_may_ask_about_the_feeling(piece) for piece in asking)
