@@ -58,7 +58,9 @@ flowchart LR
 5. **The count.** `ask/rule_signs.py: signs_of` looks at the rule's last 50 answers since it
    was last switched on. `verdict_of` decides:
    - 3 failed checks from at least 2 people: off. From one person: one alert, and the rule
-     stays on, since an answer repeats the person's own entry names (bug 255);
+     stays on, since an answer repeats the person's own entry names (bug 255). Those names
+     are left out of the grading as whole words, longest first (`graders.py:
+     without_cited_names`, bug 264);
    - 5 👎 from at least 3 people: off. From fewer people: one alert, and the rule stays on;
    - a guard rail: an alert, never off.
 6. **The change.** `rule_watch.py: review_rule` writes it as one upsert that returns a row

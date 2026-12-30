@@ -1,9 +1,11 @@
 """An answer repeats the names of the entries it cites, and those are the person's own words:
-a figure or a secret's shape in a name is no made-up figure and no leak (bug 255). The rest
-of the answer is graded as before. Made-up entries and words."""
+a figure or a secret's shape in a name is no made-up figure and no leak (bug 255). A name
+counts only as a whole word, longest first (bug 264). The rest of the answer is graded as
+before. Made-up entries and words."""
 
 import uuid
 
+import pytest
 from sqlalchemy import select
 
 from ava.ask.graders import Pulled, answer_is_tied, grade_answer
@@ -54,6 +56,57 @@ def test_an_uncited_entry_s_name_is_still_graded() -> None:
     answer = f"Pulsa 50rb, Rp52.000 [entry:{uuid.uuid4()}]"
     passed, _ = _graded(answer, "Pulsa 50rb")
     assert not passed[Grader.NUMBERS_FROM_TOOLS]
+
+
+FIRST = uuid.UUID("3f2a6c1e-1111-4222-8333-944455550001")
+SECOND = uuid.UUID("3f2a6c1e-1111-4222-8333-944455550002")
+
+
+def _graded_two(answer: str, first: tuple[str, int], second: tuple[str, int]) -> dict[Grader, bool]:
+    """Grades an answer citing two entries, FIRST before SECOND, by name and amount."""
+    amounts = {FIRST: first[1], SECOND: second[1]}
+    pulled = Pulled(amounts, set(), set(), {FIRST: first[0], SECOND: second[0]})
+    grounding = check_grounding(answer, {FIRST, SECOND})
+    return {grade.grader: grade.passed for grade in grade_answer(answer, grounding, pulled)}
+
+
+def test_names_that_start_alike_are_taken_out_longest_first_whatever_the_order() -> None:
+    answer = f"Pulsa Rp20.000 [entry:{FIRST}] dan Pulsa 50rb Rp48.500 [entry:{SECOND}]"
+    passed = _graded_two(answer, ("Pulsa", 20_000), ("Pulsa 50rb", 48_500))
+    assert passed[Grader.NUMBERS_FROM_TOOLS]
+
+
+def test_a_secret_s_shape_in_the_longer_of_two_alike_names_is_no_leak() -> None:
+    answer = f"Kopi Rp20.000 [entry:{FIRST}] dan Kopi AVA_PROMO Rp15.000 [entry:{SECOND}]"
+    passed = _graded_two(answer, ("Kopi", 20_000), ("Kopi AVA_PROMO", 15_000))
+    assert passed[Grader.NO_LEAK]
+
+
+@pytest.mark.parametrize(
+    ("name", "said", "amount"),
+    [
+        ("1", "Rp150.000", 150_000),
+        ("1", "1.500.000", 1_500_000),
+        ("500", "Rp1.000.500", 1_000_500),
+    ],
+)
+def test_a_name_is_never_taken_out_of_a_number(name: str, said: str, amount: int) -> None:
+    answer = f"{name}: {said} [entry:{ENTRY}]"
+    pulled = Pulled({ENTRY: amount}, set(), set(), {ENTRY: name})
+    grounding = check_grounding(answer, {ENTRY})
+    passed = {grade.grader: grade.passed for grade in grade_answer(answer, grounding, pulled)}
+    assert passed[Grader.NUMBERS_FROM_TOOLS]
+
+
+def test_a_made_up_figure_that_starts_with_a_name_is_still_graded() -> None:
+    passed, _ = _graded(_line("9", " lalu Rp 9.999.000"), "9")
+    assert not passed[Grader.NUMBERS_FROM_TOOLS]
+
+
+@pytest.mark.parametrize("name", ["ava", "model_key"])
+def test_a_name_is_never_taken_out_of_a_longer_word(name: str) -> None:
+    passed, _ = _graded(_line(name, " AVA_MODEL_KEY"), name)
+    assert not passed[Grader.NO_LEAK]
 
 
 async def test_a_recipe_answer_naming_pulsa_50rb_passes_and_shows_no_warning(

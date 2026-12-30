@@ -219,12 +219,25 @@ class Pulled:
     def without_cited_names(self, answer: str, cited: list[uuid.UUID]) -> str:
         """The answer less the names of the entries it cites: those are the person's own words,
         so "Pulsa 50rb" is no figure the answer made up and "Kopi AVA_PROMO" no leak (bug 255).
-        Everything else in the answer is still graded."""
-        for entry_id in cited:
-            name = self.entry_names.get(entry_id, "").strip()
-            if name:
-                answer = re.sub(re.escape(name), " ", answer, flags=re.IGNORECASE)
+        Everything else in the answer is still graded. The longest name goes first, so
+        "Pulsa" never leaves "50rb" of "Pulsa 50rb" behind, and a name counts only as a
+        whole word, so "1" is never taken out of "Rp150.000" nor "ava" out of "AVA_MODEL_KEY"
+        (bug 264)."""
+        names = {self.entry_names.get(entry_id, "").strip() for entry_id in cited}
+        for name in sorted(names - {""}, key=len, reverse=True):
+            answer = re.sub(_whole_name(name), " ", answer, flags=re.IGNORECASE)
         return answer
+
+
+# Not beside a letter, digit or underscore, and not inside a number: a digit and a "." or ","
+# before it, or a "." or "," and a digit after it ("1" in "1.500.000").
+_NOT_IN_A_WORD_BEFORE = r"(?<!\w)(?<!\d[.,])"
+_NOT_IN_A_WORD_AFTER = r"(?!\w)(?![.,]\d)"
+
+
+def _whole_name(name: str) -> str:
+    """The pattern for an entry's name as a whole word of the answer."""
+    return f"{_NOT_IN_A_WORD_BEFORE}{re.escape(name)}{_NOT_IN_A_WORD_AFTER}"
 
 
 def entry_names(rows: list[dict[str, object]]) -> dict[uuid.UUID, str]:
