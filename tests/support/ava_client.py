@@ -27,6 +27,7 @@ ADMIN_KEY = "test-admin-key"
 MASTER_KEY = base64.b64encode(b"k" * 32).decode()
 OPERATOR_NAME = "Test Operator"
 OPERATOR_CONTACT = "operator@example.test"
+SUPPORT_EMAIL = "support@us.example.com"  # .test is no address to the email check
 
 
 @asynccontextmanager

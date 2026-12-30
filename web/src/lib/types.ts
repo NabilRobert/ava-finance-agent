@@ -32,6 +32,7 @@ export interface Me {
   languages?: Lang[] // the languages the pickers offer, Ava's one list (D154)
   fallback_language?: Lang // what a page in a language not offered shows instead
   reports?: boolean // REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
+  support_email?: string | null // whom to write to for help; null: not set, so nothing shows
   plans?: boolean // PLANS_START_ON has come: the menu offers Paket (D135)
 }
 

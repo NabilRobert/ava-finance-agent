@@ -17,7 +17,7 @@ import { failureMessage } from '@/lib/failure'
 import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
 import { CONNECTED_THROUGH, handle, mainChat, type MainChat } from '@/lib/person'
-import { openReportForm } from '@/lib/reports'
+import { canReport, openReportForm } from '@/lib/reports'
 import { LANG_NAMES, applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
@@ -28,6 +28,7 @@ import DeletionPending from '@/components/account/DeletionPending.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
 import UsernameRow from '@/components/account/UsernameRow.vue'
 import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
+import HelpContact from '@/components/ui/HelpContact.vue'
 import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import SettingRow from '@/components/account/SettingRow.vue'
@@ -168,7 +169,7 @@ onMounted(() => {
         </SettingRow>
         <!-- The header's flag opens the same form; this row is how a phone finds it (D98). -->
         <SettingRow
-          v-if="session.me?.reports && session.me.status === 'approved'"
+          v-if="canReport(session.me)"
           :label="$t('reports.open')"
           :note="$t('reports.rowNote')"
           phone-note
@@ -182,6 +183,7 @@ onMounted(() => {
             <Flag class="size-4" aria-hidden="true" />{{ $t('reports.send') }}
           </button>
         </SettingRow>
+        <HelpContact class="py-3 md:py-4" :email="session.me?.support_email" :names-lapor="canReport(session.me)" />
       </div>
       <SignInSecurity
         v-if="!session.me?.delete_after"

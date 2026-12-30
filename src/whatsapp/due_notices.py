@@ -64,7 +64,10 @@ async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> Owed
     security = not_me.security_notices(due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    plan = [] if due["plan"] is None else plan_notice(due["plan"], voice.language)
+    decision = due["plan"]
+    plan = list[str]()
+    if decision is not None:
+        plan = plan_notice(decision, voice.language, context.support_email)
     plan += [
         returned_text(voice.language, each["months"], each["returned_on"])
         for each in due["returned_payments"]

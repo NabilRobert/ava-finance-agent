@@ -7,6 +7,7 @@ from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from ava.plans.start_date import PlansStartOn
+from ava.support_email import SupportEmail
 
 # Cloudflare's published Turnstile test secrets (developers.cloudflare.com/turnstile, "Testing"):
 # always pass, always fail, and "token already spent". Fine on a laptop; on the server the
@@ -71,6 +72,8 @@ class WebSettings(BaseSettings):
     # Whether the page offers "Laporkan / Usulkan" and the admin's inbox (D98); Ava, the bot
     # and WhatsApp read the same REPORTS_ON. Off until agreement v8 is live.
     reports_on: bool = Field(default=False, validation_alias="REPORTS_ON")
+    # The email pages give people who need help, from the agreement's contact (support_email.py).
+    support_email: SupportEmail = Field(default=None, validation_alias="AVA_OPERATOR_CONTACT")
     # The day plans start (D129, D135): from then the menu offers Paket. Ava reads the same
     # setting and decides each person's own day; this side only shows or hides the page.
     plans_start_on: PlansStartOn = Field(
