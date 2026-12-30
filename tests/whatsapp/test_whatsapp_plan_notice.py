@@ -9,16 +9,21 @@ from sqlalchemy import update
 
 from ava.content.tables import users
 from ava.payments.admin_filters import admins_day
-from bot.plan_lines import PLAN_LINES, rejected_text, returned_text
+from ava.plans.unpaid_decision import NOTICE
+from bot.frozen_lines import still_frozen
+from bot.plan_lines import PLAN_LINES, rejected_text, returned_text, written_day
 from whatsapp.words import WORDS, Word
 
 from ..conftest import Databases
 from ..support.plan_chats import REASON, PayingPerson
+from ..support.plans import move_join_day
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import Talk, talk
 
 ID = PLAN_LINES["id"]
 HELP = WORDS[Word.HELP]["id"][0]
+PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
+THEIR_ZONE = UTC  # connected_person sets none, and the table's own is UTC
 SENT_BACK_AT = datetime(2027, 4, 1, 18, tzinfo=UTC)  # already 2 April in Jakarta
 SENT_BACK = returned_text("id", 1, "2027-04-02")
 
@@ -48,6 +53,33 @@ async def test_a_rejection_comes_with_its_reason(databases: Databases, chat: Tal
     person, lid = await _whatsapp_only(databases)
     await person.is_rejected()
     assert rejected_text("id", REASON) in await chat.say(lid, HELP)
+
+
+@pytest.mark.parametrize("is_undo", [True, False])
+async def test_a_refused_payment_names_the_new_deletion_day_while_frozen(
+    databases: Databases, chat: Talk, is_undo: bool
+) -> None:
+    """Long frozen, so 7 days from now (D160)."""
+    person, lid = await _whatsapp_only(databases)
+    await move_join_day(databases, person.payer.user_id, PAST_THE_FREE_MONTH)
+    if is_undo:
+        await person.is_approved()
+        await person.is_undone()
+    else:
+        await person.is_rejected()
+    day = (datetime.now(THEIR_ZONE).date() + NOTICE).isoformat()
+    said = await chat.say(lid, HELP)
+    notice = said.index(ID.undone if is_undo else rejected_text("id", REASON))
+    assert [said[notice + 1]] == still_frozen("id", "whatsapp", day)
+    assert written_day(day, "id") in said[notice + 1]
+
+
+async def test_a_refused_payment_names_no_deletion_day_in_the_free_month(
+    databases: Databases, chat: Talk
+) -> None:
+    person, lid = await _whatsapp_only(databases)
+    await person.is_rejected()
+    assert not [each for each in await chat.say(lid, HELP) if "dibekukan" in each]
 
 
 async def test_asking_first_says_it_only_once(databases: Databases, chat: Talk) -> None:

@@ -68,7 +68,8 @@ NO_CONTENT = 204
 async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
-        plan = await owed_plan_notice(connection, user_id, datetime.now(UTC))
+        starts_on = plans_start_of(request)
+        plan = await owed_plan_notice(connection, user_id, datetime.now(UTC), starts_on)
         returns = await owed_return_notices(connection, user_id)
         if await has_telegram(connection, user_id):
             return _only_the_payments(plan, returns)
@@ -81,7 +82,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         replies = await owed_replies(connection, user_id)
         terms = await owed_whatsapp_notice(connection, user_id, state.web_url)
         lost_sheet = await owed_lost_sheet(connection, user_id)
-        ending = await _owed_plan_reminder(connection, user_id, plans_start_of(request))
+        ending = await _owed_plan_reminder(connection, user_id, starts_on)
         announcements = await whatsapp_owed(connection, user_id, datetime.now(UTC))
         username = await owed_on_whatsapp(connection, user_id, datetime.now(UTC))
     told = ToldNotices(
@@ -144,6 +145,7 @@ def _plan_response(plan: PlanNotice | None) -> PlanNoticeResponse | None:
         reason=plan.reason,
         active_until=plan.active_until,
         starts_by=plan.starts_by,
+        deleted_on=plan.deleted_on,
     )
 
 

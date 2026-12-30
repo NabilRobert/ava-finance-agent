@@ -86,7 +86,7 @@ async def test_each_status_finds_its_own_requests(databases: Databases) -> None:
     await approved(databases, payers["approved"], BOUGHT)
     await _plan_bought(databases, payers["active"], BOUGHT)
     async with databases.app.begin() as connection:
-        await reject(connection, refused.request_id, "Fotonya buram", BOUGHT)
+        await reject(connection, refused.request_id, "Fotonya buram", BOUGHT, STARTS_ON)
     for status in statuses:
         standing = "active" if status == "active" else None
         assert await _found(databases, BOUGHT, status) == [(payers[status].user_id, standing)]

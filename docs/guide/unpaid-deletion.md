@@ -79,12 +79,20 @@ and 283). `src/ava/plans/unpaid_facts.py: _restarted_at` takes the newest of:
 
 `src/ava/plans/named_days.py: named_days` gives the day to name, from the same decision the job
 acts on. The frozen reply in both chats, Paket, the reminders and the admin's list all read it
-there, so none can name a day the job won't keep to.
+there, so nobody is deleted before a day they were named.
 
+- **The day can move later.** Until a warning has reached the person, the job keeps waiting for
+  one, so the day named is always at least 7 days away: named again tomorrow, it is a day later.
 - It gives **no day** while the deletion is held (a payment waits, say) or when the day has
   passed. The texts then say the account is deleted if it stays unpaid, without a date.
 - A frozen reply counts as telling the day only once it was sent: the chat then calls
   `src/ava/api/deletion_day.py: deletion_day_told` with what the refusal carried.
+
+**After a payment is turned down or an approval undone,** the message names the new day when the
+account is frozen, and no day when it isn't (`named_days.py: deletion_day_if_frozen`). Telegram
+hears it at once and the bell keeps it, both with the day of that moment; WhatsApp says it with
+the next reply, with the day as it is then. The words are in `src/bot/frozen_lines.py:
+still_frozen` and `web/src/lib/bell.ts: noteText`. No email is sent about either.
 
 ## The last warning
 

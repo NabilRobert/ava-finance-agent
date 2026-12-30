@@ -172,6 +172,16 @@ export function wordsValues(notice: BellNotice, lang: Lang): Record<string, stri
   return filled
 }
 
+// What a notice says under its title. A payment turned down or undone while the account is frozen
+// carries the new deletion day (D160), which its own words follow with.
+export function noteText(notice: BellNotice, lang: Lang): string {
+  const values = wordsValues(notice, lang)
+  const note = i18n.global.t(`bell.kinds.${notice.kind}.note`, values)
+  const isRefused = notice.kind === 'payment_rejected' || notice.kind === 'payment_undone'
+  if (!isRefused || !notice.values.deleted_on) return note
+  return `${note} ${i18n.global.t('bell.still_frozen', values)}`
+}
+
 // "28 Des": when the notice came, on this device's clock.
 export function shortWhen(lang: Lang, iso: string): string {
   return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' }).format(new Date(iso))

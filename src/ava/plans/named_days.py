@@ -1,10 +1,11 @@
 """The days a text may name to someone who hasn't paid (D160): when the account freezes, and
 when it is deleted, or that no day can be named.
 
-The deletion day comes from the decision the deletion job acts on (unpaid_decision.py), so no
-text names a day the job wouldn't keep to, such as one long past. Everything that names the day
-reads it here: the refusal and both chats' frozen replies, GET /v1/plan, the reminders on every
-channel, and the admin's list.
+The deletion day comes from the decision the deletion job acts on (unpaid_decision.py), so
+nobody is deleted before a day a text names, and no text names one that has passed. The day can
+move later: until a warning has reached them, it is always 7 days away or more. Everything
+that names the day reads it here: the refusal and both chats' frozen replies, GET /v1/plan, the
+reminders on every channel, a payment turned down or an approval undone, and the admin's list.
 """
 
 import uuid
@@ -48,3 +49,15 @@ async def named_days_of(
 ) -> NamedDays | None:
     """`named_days` of someone who exists, at `now`."""
     return named_days(await unpaid_facts(connection, user_id, now, starts_on))
+
+
+async def deletion_day_if_frozen(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
+) -> date | None:
+    """What the message about a payment turned down or an approval undone names. None: the
+    account isn't frozen for not paying, or no day can be named (another proof waits, say)."""
+    facts = await unpaid_facts(connection, user_id, now, starts_on)
+    days = named_days(facts)
+    if facts.plan is None or facts.plan.reason != "unpaid" or days is None:
+        return None
+    return days.deleted_on

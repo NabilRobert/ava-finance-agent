@@ -17,6 +17,7 @@ const bell: typeof bellId = {
       title: "What's new in Yosan",
       note: 'Update of {date}: see what changed.',
     },
+    still_frozen: 'Your account is frozen. If it isn’t paid, it is deleted on {deleted_on}.',
     kinds: {
       payment_approved: {
         title: 'Payment approved',

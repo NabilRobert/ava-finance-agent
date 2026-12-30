@@ -63,9 +63,9 @@ def told_text(action: Action, decided: DecisionJson) -> str | None:
     if action == "approve":
         return approved_text(language, request["starts_by"], request["active_until"])
     if action == "reject":
-        return rejected_text(language)
+        return rejected_text(language, decided["deleted_on"])
     if action == "undo":
-        return undone_text(language)
+        return undone_text(language, decided["deleted_on"])
     if request["returned_at"] is None:
         return None
     returned_on = admins_day(datetime.fromisoformat(request["returned_at"]))

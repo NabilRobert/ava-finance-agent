@@ -88,8 +88,9 @@ async def approve_payment(request: Request, request_id: uuid.UUID) -> DecisionRe
 async def reject_payment(
     request: Request, request_id: uuid.UUID, body: RejectBody
 ) -> DecisionResponse:
+    starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
-        decision = await reject(connection, request_id, body.reason, datetime.now(UTC))
+        decision = await reject(connection, request_id, body.reason, datetime.now(UTC), starts_on)
     return _answered("rejected", decision)
 
 
@@ -114,4 +115,5 @@ def _answered(action: str, decision: Decision) -> DecisionResponse:
         request=request_response(decision.request),
         telegram_user_id=decision.telegram_user_id,
         language=decision.language,
+        deleted_on=decision.deleted_on,
     )

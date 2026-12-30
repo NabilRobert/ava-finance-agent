@@ -197,6 +197,16 @@ describe('the panel', () => {
     expect(document.body.textContent).toContain('6 March 2027')
   })
 
+  it.each(['payment_rejected', 'payment_undone'] as const)(
+    'names the new deletion day only while the account is frozen (%s)',
+    (kind) => {
+      panel([notice(kind, { deleted_on: '2027-03-06' }), notice(kind)])
+      const [frozen, open] = document.querySelectorAll('[data-test=bell-notice]')
+      expect(frozen?.textContent).toContain('Your account is frozen. If it isn’t paid, it is deleted on 6 March 2027.')
+      expect(open?.textContent).not.toContain('frozen')
+    },
+  )
+
   it.each(['plan_started', 'plan_active_again'] as const)('says until which day they can record (%s)', (kind) => {
     panel([notice(kind, { ends_on: '2027-01-31' })])
     expect(document.body.textContent).toContain('runs until 31 January 2027')

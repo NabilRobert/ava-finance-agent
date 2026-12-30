@@ -152,6 +152,9 @@ class DecisionJson(TypedDict):
     request: PlanRequestJson
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+    # ISO date the account is deleted, for a rejection or an undo while it is frozen for not
+    # paying (D160); None otherwise.
+    deleted_on: str | None
 
 
 class PlanUseJson(TypedDict):

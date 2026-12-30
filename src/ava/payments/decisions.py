@@ -41,6 +41,7 @@ from ava.payments.vocabulary import (
     RequestProblem,
     RequestState,
 )
+from ava.plans.named_days import deletion_day_if_frozen
 from ava.plans.plan_starts import write_approval_start
 from ava.request.gates import not_pending
 from ava.whatsapp.notices import has_whatsapp
@@ -66,6 +67,9 @@ class Decision:
     request: PlanRequest
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+    # The deletion day after a rejection or an undo (D160). None: any other action, the account
+    # isn't frozen for not paying, or no day can be named.
+    deleted_on: date | None = None
 
 
 async def approve(
@@ -88,7 +92,11 @@ async def approve(
 
 
 async def reject(
-    connection: AsyncConnection, request_id: uuid.UUID, reason: str, now: datetime
+    connection: AsyncConnection,
+    request_id: uuid.UUID,
+    reason: str,
+    now: datetime,
+    starts_on: date | None,
 ) -> Decision:
     """Turns the proof down with a reason the person reads; they may send a new one."""
     request = await _locked(connection, request_id, now)
@@ -96,7 +104,8 @@ async def reject(
         return await _nothing_new(connection, request)
     _require(request, [RequestState.PROOF_SENT])
     await _decide(connection, request, RequestState.REJECTED, now, reason)
-    return await _something_new(connection, request, NoticeKind.PAYMENT_REJECTED)
+    deleted_on = await deletion_day_if_frozen(connection, request.user_id, now, starts_on)
+    return await _something_new(connection, request, NoticeKind.PAYMENT_REJECTED, deleted_on)
 
 
 async def undo(
@@ -109,7 +118,8 @@ async def undo(
     _require(request, [RequestState.APPROVED, RequestState.ACTIVE])
     await _decide(connection, request, RequestState.UNDONE, now)
     await take_back_period(connection, request, now, starts_on)
-    return await _something_new(connection, request, NoticeKind.PAYMENT_UNDONE)
+    deleted_on = await deletion_day_if_frozen(connection, request.user_id, now, starts_on)
+    return await _something_new(connection, request, NoticeKind.PAYMENT_UNDONE, deleted_on)
 
 
 async def mark_returned(
@@ -201,9 +211,13 @@ async def _keep_unused_code(
 
 
 async def _something_new(
-    connection: AsyncConnection, request: PlanRequest, kind: NoticeKind
+    connection: AsyncConnection,
+    request: PlanRequest,
+    kind: NoticeKind,
+    deleted_on: date | None = None,
 ) -> Decision:
-    """The changed request, on the person's bell too, and their Telegram for the web to tell."""
+    """The changed request, on the person's bell too, and their Telegram for the web to tell.
+    `deleted_on`: as Decision's."""
     person = (
         await connection.execute(
             select(users.c.telegram_user_id, handed_out_language()).where(
@@ -212,8 +226,11 @@ async def _something_new(
         )
     ).one()
     changed = await reread(connection, request)
-    await add_notice(connection, request.user_id, kind, _bell_values(changed, kind))
-    return Decision(changed, person.telegram_user_id, person.language)
+    values = _bell_values(changed, kind)
+    if deleted_on is not None:
+        values["deleted_on"] = deleted_on.isoformat()
+    await add_notice(connection, request.user_id, kind, values)
+    return Decision(changed, person.telegram_user_id, person.language, deleted_on)
 
 
 def _bell_values(request: PlanRequest, kind: NoticeKind) -> dict[str, NoticeValue]:

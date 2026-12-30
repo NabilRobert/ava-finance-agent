@@ -11,6 +11,7 @@ The account paused at the person's request has its own line, Lines.frozen (D102)
 from typing import Final
 
 from bot.language import Language
+from bot.plan_lines import on_deletion_day
 from bot.plan_texts import Channel
 
 ENGLISH: Final[dict[Channel, str]] = {
@@ -38,3 +39,34 @@ UNPAID_LINES: Final[dict[Language, dict[Channel, str]]] = {
     # Japanese is off (D154): the English words until it is offered again.
     "ja": ENGLISH,
 }
+
+
+# After a payment turned down or an approval undone, when the account is frozen: the reply's own
+# words, with the new deletion day.
+STILL_FROZEN_EN: Final[dict[Channel, str]] = {
+    "whatsapp": "Your account is frozen. If it isn't paid for, the account and all its data are "
+    "deleted{on_deletion_day}.",
+    "telegram": "Your account is frozen. If it stays that way, the account and all its data are "
+    "deleted{on_deletion_day}.",
+}
+STILL_FROZEN: Final[dict[Language, dict[Channel, str]]] = {
+    "id": {
+        "whatsapp": "Akunmu dibekukan. Kalau belum dibayar, akun dan semua datanya "
+        "dihapus{on_deletion_day}.",
+        "telegram": "Akunmu dibekukan. Kalau tetap begitu, akun dan semua datanya "
+        "dihapus{on_deletion_day}.",
+    },
+    "en": STILL_FROZEN_EN,
+    "ja": STILL_FROZEN_EN,  # as above
+}
+
+
+def still_frozen(language: Language, channel: Channel, deleted_on: str | None) -> list[str]:
+    """The line to add, with the day (an ISO date). None: the account isn't frozen for not
+    paying, or no day can be named, so nothing is added."""
+    if deleted_on is None:
+        return []
+    # English words also stand in for Japanese, so the day is written the same way.
+    day_language = "en" if language == "ja" else language
+    line = STILL_FROZEN[language][channel]
+    return [line.format(on_deletion_day=on_deletion_day(deleted_on, day_language))]

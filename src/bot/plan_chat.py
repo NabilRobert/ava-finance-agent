@@ -30,6 +30,7 @@ from ava_client.payments import (
     Refused,
 )
 from ava_client.whatsapp_notices import PlanNoticeJson
+from bot.frozen_lines import still_frozen
 from bot.language import Language
 from bot.plan_lines import (
     PLAN_LINES,
@@ -261,9 +262,10 @@ def plan_notice(notice: PlanNoticeJson, language: Language, support_email: str |
     if notice["state"] == "approved" and notice["code"] is not None:
         return approved_lines(language, notice["code"], notice["starts_by"], notice["active_until"])
     if notice["state"] == "rejected":
-        return [rejected_text(language, notice["reason"] or "", support_email)]
+        refused = rejected_text(language, notice["reason"] or "", support_email)
+        return [refused, *still_frozen(language, "whatsapp", notice["deleted_on"])]
     if notice["state"] == "undone":
-        return [lines.undone]
+        return [lines.undone, *still_frozen(language, "whatsapp", notice["deleted_on"])]
     return [lines.active.format(day=written_day(notice["active_until"], language))]
 
 

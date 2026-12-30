@@ -17,6 +17,7 @@ const bell: typeof bellId = {
       title: 'Yosan の新機能',
       note: '{date} の更新：変わったところを見る。',
     },
+    still_frozen: 'Your account is frozen. If it isn’t paid, it is deleted on {deleted_on}.',
     kinds: {
       payment_approved: {
         title: 'お支払いが承認されました',
