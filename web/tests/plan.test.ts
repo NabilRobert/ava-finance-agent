@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { listedFor, mayOpen, MORE, PAGES, SIDEBAR } from '@/lib/pages'
 import { codeMessage, lastExtraDay, planStanding, planStep, warnsOfFreeze } from '@/lib/plan'
-import { TEST_USER, planToday, requestIn, viewWith } from './planFixtures'
+import { unpaidDays } from '@/lib/ownPlan'
+import { TEST_USER, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
 
 const PERSON = { isApproved: true, isAdmin: false }
 const PLAN_PAGE = PAGES.find((page) => page.name === 'plan')!
@@ -63,6 +64,16 @@ describe('how the plan stands', () => {
   it.each(['grace', 'unpaid'] as const)('puts a proof being checked before %s', (reason) => {
     expect(planStanding({ ...planToday(reason, '2027-01-08'), payment_waiting: 'check' })).toBe('proof_waiting')
   })
+
+  it.each(['grace', 'unpaid'] as const)(
+    'calls a payment approved past the end approved, not checked (%s)',
+    (reason) => {
+      const opened = { ...planToday(reason, '2027-01-08'), payment_waiting: 'start' as const }
+      expect(planStanding(opened)).toBe('approved')
+      expect(unpaidDays(summaryWith(opened))).toBeNull() // no banner, no closed pages (bug 287)
+      expect(warnsOfFreeze(opened)).toBe(false)
+    },
+  )
 
   it('names the last extra day, the day before the freeze', () => {
     expect(lastExtraDay(planToday('grace', '2027-02-28'))).toBe('2027-03-03')
