@@ -29,8 +29,9 @@ from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.unpaid import FROZEN_FOR, GRACE_DAYS
 
 # How long ago a day may have passed when the job first sees it: the extra days and the frozen
-# days. A free month comes before them, so no account can be due that soon after plans start,
-# and a day first seen within it makes nobody overdue at once.
+# days. No account can be due sooner than that after plans start: a free month comes before
+# them, and for someone who used theirs before, at least the day before the start. So a day
+# first seen within it makes nobody overdue at once.
 SEEN_LATE_AT_MOST: Final = timedelta(days=GRACE_DAYS) + FROZEN_FOR
 
 

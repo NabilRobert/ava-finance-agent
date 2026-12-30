@@ -134,7 +134,9 @@ async def _delete_everyone_due(
         sender.send(missing_key_alert(run.waiting_for_key))
     holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
     switches = UnpaidSwitches(settings.plans_start_on, settings.unpaid_deletion_on)
-    unpaid = await delete_unpaid_accounts(UnpaidJob(engine, now, files, switches, sender.send))
+    unpaid = await delete_unpaid_accounts(
+        UnpaidJob(engine, now, files, switches, sender.send, lists)
+    )
     return replace(
         run,
         holdings_deleted=len(holdings_deleted),

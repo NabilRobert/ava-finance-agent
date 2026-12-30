@@ -14,6 +14,9 @@ the one the job knows (start_day.py). The rows, files and records go as
 /delete takes them (owners.py: delete_owner_in), with no further grace: the 30 days and the
 warning were it. An account that fails with an error is left for the next day, and the others
 go on. What the admin hears is in unpaid_alerts.py.
+
+Each one deleted leaves a fingerprint that their free month was used, or they would come back
+to a new one (plans/free_month_list.py). It needs the master key: without it everyone stays.
 """
 
 import logging
@@ -35,6 +38,7 @@ from ava.deletion.unpaid_alerts import (
     NotedAccount,
     SendAlert,
     deleted_alert,
+    missing_list_key_alert,
     tell_once,
     tell_what_holds,
     tell_would_delete,
@@ -86,6 +90,7 @@ class UnpaidJob:
     files: FileStore
     switches: UnpaidSwitches
     send: SendAlert  # to the admin; no alert names anyone
+    lists: DeletionLists  # without its `free_month`, nobody is deleted
 
 
 async def delete_unpaid_accounts(job: UnpaidJob) -> UnpaidRun:
@@ -96,11 +101,14 @@ async def delete_unpaid_accounts(job: UnpaidJob) -> UnpaidRun:
         return UnpaidRun()
     checked = await _checked_accounts(job, starts_on)
     due = [each for each in checked if each.decision.step == UnpaidStep.DELETE]
-    if job.switches.is_deletion_on:
-        run = await _delete_due(job, starts_on, due)
-    else:
+    if not job.switches.is_deletion_on:
         await tell_would_delete(job.owner_engine, due, job.now, job.send)
         run = UnpaidRun(waiting=len(due))
+    elif job.lists.free_month is None and due:
+        job.send(missing_list_key_alert(len(due)))
+        run = UnpaidRun(waiting=len(due))
+    else:
+        run = await _delete_due(job, starts_on, due)
     is_deletion_on = job.switches.is_deletion_on
     await tell_what_holds(job.owner_engine, checked, job.now, is_deletion_on, job.send)
     return run
@@ -160,7 +168,7 @@ async def _delete_due(job: UnpaidJob, starts_on: date, due: list[CheckedAccount]
             break
         tried += 1
         try:
-            gone = await _delete_if_still_due(job.owner_engine, account.user_id, job.now, starts_on)
+            gone = await _delete_if_still_due(job, account.user_id, starts_on)
         except Exception as error:  # rolled back; the ones behind it must not wait for it
             failed += 1
             await _report_failure(job, account, error)
@@ -175,26 +183,25 @@ async def _delete_due(job: UnpaidJob, starts_on: date, due: list[CheckedAccount]
 
 
 async def _delete_if_still_due(
-    owner_engine: AsyncEngine, user_id: uuid.UUID, now: datetime, starts_on: date
+    job: UnpaidJob, user_id: uuid.UUID, starts_on: date
 ) -> _Deleted | None:
     """Reads everything again with the person locked, and deletes them only if the answer is
     still yes. None: it isn't, or they are gone or on their way out already."""
-    async with owner_engine.begin() as connection:
+    async with job.owner_engine.begin() as connection:
         await connection.execute(
             select(users.c.user_id).where(users.c.user_id == user_id).with_for_update()
         )
         # A statement of its own, after the lock: it sees what was committed while waiting.
-        theirs = _people_to_check(now).where(users.c.user_id == user_id)
+        theirs = _people_to_check(job.now).where(users.c.user_id == user_id)
         if await connection.scalar(theirs) is None:
             return None
-        decision = unpaid_decision(await unpaid_facts(connection, user_id, now, starts_on))
+        decision = unpaid_decision(await unpaid_facts(connection, user_id, job.now, starts_on))
         if decision.step != UnpaidStep.DELETE:
             return None
         emptied = await _businesses_left_empty(connection, user_id)
         owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
-        # No blocked-list key: only someone let in, never blocked, gets here.
-        left = await delete_owner_in(connection, owner, now, DeletionLists())
-        await count_unpaid_deletion(connection, now.date())
+        left = await delete_owner_in(connection, owner, job.now, job.lists)
+        await count_unpaid_deletion(connection, job.now.date())
     return _Deleted(left, emptied)
 
 

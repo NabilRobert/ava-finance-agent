@@ -30,8 +30,9 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 4. **7 April.** `_delete_if_still_due` locks the person's row, reads everything again and asks
    again. Approving a payment takes the same lock, so a payment approved at that moment wins.
 5. **The deletion** is the one /delete uses (`src/ava/deletion/owners.py: delete_owner_in`): rows,
-   files, the data key, and the record of approved payments. There are no 3 more days: the 30
-   days and the warning came before.
+   files, the data key, and the record of approved payments. It leaves a fingerprint that the
+   free month was used (`src/ava/plans/free_month_list.py: keep_free_month_used`), so signing up
+   again gives no second one. There are no 3 more days: the 30 days and the warning came before.
 6. **The admin** gets one message with a tag, never a name
    (`src/ava/deletion/unpaid_alerts.py: deleted_alert`). It says when a business has no members
    left; the business itself stays.
@@ -49,7 +50,8 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | Warned less than 7 days ago | Waits until the 7 days are over |
 | More than 7 days past the named day | Warned again, with a new day |
 | Paused at their own request (Freeze, D102) | Stays; the admin hears once |
-| Dates that can't be right (ended before the first free month did) | Stays; the admin hears once |
+| Dates that can't be right (ended before the first free month did; for someone whose free month was used before, before the day before plans start) | Stays; the admin hears once |
+| The job has no `AVA_MASTER_KEY` | Everyone due stays, or they could have a second free month; the admin hears at every run |
 | An error on that account | Stays and is tried again daily; the others go on, and the admin hears once |
 | `AVA_PLANS_START_ON` wrong or changed | Nobody is deleted; the admin hears once which day to put back |
 | `AVA_UNPAID_DELETION_ON` off | Stays; the admin hears once who would have gone, and no second warning is owed |

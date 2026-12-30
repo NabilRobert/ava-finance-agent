@@ -145,6 +145,20 @@ def test_a_plan_that_ended_before_the_first_free_month_did_is_left_to_the_admin(
     assert decisions[1] == _held(UnpaidReason.ODD_DATES)
 
 
+@pytest.mark.parametrize(
+    ("ended_on", "is_odd"), [(date(2027, 1, 30), True), (date(2027, 1, 31), False)]
+)
+def test_a_free_month_used_before_may_end_the_day_before_plans_start(
+    ended_on: date, is_odd: bool
+) -> None:
+    plan = replace(
+        _plan(DELETED_ON), ends_on=ended_on, unpaid=unpaid_dates(ended_on), is_free_month_used=True
+    )
+    decision = unpaid_decision(replace(_facts(DELETED_ON), plan=plan))
+    assert (decision.reason == UnpaidReason.ODD_DATES) == is_odd
+    assert (decision.step == UnpaidStep.WARN) != is_odd
+
+
 @pytest.mark.parametrize("days_late", [0, 1, 60])
 def test_nobody_is_deleted_without_a_warning_however_late(days_late: int) -> None:
     today = DELETED_ON + timedelta(days=days_late)

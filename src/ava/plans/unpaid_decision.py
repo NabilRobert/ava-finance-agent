@@ -13,7 +13,8 @@ The rules, each on the person's own days:
   told before the newest payment was turned down doesn't count: they may have thought they
   had paid (bug 266).
 - Dates that can't be right are left to the admin: nobody's plan ends before the first free
-  month does.
+  month does. A free month used before (plans/free_month_list.py) is cut to the day before the
+  match, so for them it is the day before plans start.
 - A day told long ago no longer counts: more than NOTICE past it, they are warned again and get
   a new day.
 Whatever isn't clearly allowed is "neither": the account stays as it is.
@@ -126,9 +127,18 @@ def _hold(facts: UnpaidFacts, plan: PlanToday) -> UnpaidReason | None:
         return UnpaidReason.PAUSED_AT_REQUEST
     if plan.ends_on is None or facts.plans_start_on is None:
         return UnpaidReason.ODD_DATES
-    if plan.ends_on < last_day_of_month_from(facts.plans_start_on):
+    if plan.ends_on < _earliest_end(
+        facts.plans_start_on, is_free_month_used=plan.is_free_month_used
+    ):
         return UnpaidReason.ODD_DATES
     return None
+
+
+def _earliest_end(plans_start_on: date, *, is_free_month_used: bool) -> date:
+    """The first day any plan can have ended on."""
+    if is_free_month_used:
+        return plans_start_on - timedelta(days=1)
+    return last_day_of_month_from(plans_start_on)
 
 
 def _day(moment: datetime, plan: PlanToday) -> date:

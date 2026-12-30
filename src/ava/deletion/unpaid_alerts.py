@@ -64,6 +64,15 @@ def would_delete_alert(user_id: uuid.UUID) -> str:
     )
 
 
+def missing_list_key_alert(waiting: int) -> str:
+    """Every run, as for blocked people (owner_jobs.py): it needs a hand on the server."""
+    return (
+        f"⚠️ Yosan kept {waiting} unpaid account(s) due for deletion: the deletions job has no"
+        " AVA_MASTER_KEY for the free-month list, so they could come back to a second free"
+        " month. Add it to the job's .env; they go next run."
+    )
+
+
 def no_warning_alert(user_id: uuid.UUID) -> str:
     return (
         f"⚠️ No warning has reached a person ({tag_of(user_id)}) whose account is unpaid, so it"

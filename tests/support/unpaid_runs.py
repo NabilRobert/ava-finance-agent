@@ -1,5 +1,6 @@
 """The unpaid deletion job on a test's throwaway database, a day at a time (D160)."""
 
+import base64
 import uuid
 from datetime import date
 from pathlib import Path
@@ -7,13 +8,20 @@ from pathlib import Path
 from sqlalchemy import select
 
 from ava.content.tables import users
+from ava.deletion.owners import DeletionLists
 from ava.deletion.start_day import is_start_day_right
 from ava.deletion.unpaid_alerts import SendAlert
 from ava.deletion.unpaid_job import UnpaidJob, UnpaidRun, UnpaidSwitches, delete_unpaid_accounts
 from ava.entries.file_store import FileStore
+from ava.plans.free_month_list import FreeMonthList, free_month_list_key
 
 from ..conftest import Databases
+from .ava_client import MASTER_KEY
 from .unpaid import STARTS_ON, noon
+
+# The free-month list with the tests' own master key, as owner_jobs.py makes it on a server.
+FREE_MONTH_LIST = FreeMonthList(free_month_list_key(base64.b64decode(MASTER_KEY)), STARTS_ON)
+WITH_THE_KEY = DeletionLists(free_month=FREE_MONTH_LIST)
 
 
 async def keep_start_day(databases: Databases, starts_on: date) -> None:
@@ -42,6 +50,7 @@ class Runs:
         is_deletion_on: bool = True,
         starts_on: date | None = STARTS_ON,
         send: SendAlert | None = None,  # None: the admin hears it
+        lists: DeletionLists = WITH_THE_KEY,
     ) -> UnpaidRun:
         if self.sees_the_start_first:
             self.sees_the_start_first = False
@@ -49,7 +58,12 @@ class Runs:
         switches = UnpaidSwitches(starts_on, is_deletion_on)
         return await delete_unpaid_accounts(
             UnpaidJob(
-                self.databases.owner, noon(day), self.files, switches, send or self.heard.append
+                self.databases.owner,
+                noon(day),
+                self.files,
+                switches,
+                send or self.heard.append,
+                lists,
             )
         )
 

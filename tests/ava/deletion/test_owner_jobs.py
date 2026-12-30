@@ -41,7 +41,7 @@ from ava.plans.unpaid_facts import record_day_told
 from ava.settings import AvaSettings
 
 from ...conftest import Databases
-from ...support.ava_client import add_person
+from ...support.ava_client import MASTER_KEY, add_person
 from ...support.plans import person_who_joined
 from ...support.unpaid_runs import keep_start_day
 
@@ -213,7 +213,11 @@ async def test_the_daily_job_deletes_unpaid_accounts_only_with_the_switch_on(
         await record_day_told(connection, user_id, named_day, warned, is_last_warning=True)
     starts_on = (today - timedelta(days=100)).date()
     await keep_start_day(databases, starts_on)
-    switched = {"unpaid_deletion_on": is_on, "plans_start_on": starts_on}
+    switched = {
+        "unpaid_deletion_on": is_on,
+        "plans_start_on": starts_on,
+        "master_key": MASTER_KEY,
+    }
     settings, alerts = _settings(databases, tmp_path).model_copy(update=switched), CollectedAlerts()
     run = await run_deletions(settings, alerts)
     assert (run.unpaid_deleted, run.unpaid_waiting) == ((1, 0) if is_on else (0, 1))

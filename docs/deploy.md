@@ -564,7 +564,8 @@ people have joined:** going up again would mark them test users too. 0096 delete
 still say Gratis, and stops, changing nothing, if a kept payment for Gratis holds money: sort
 that payment out by hand, then run it again. 0097 adds the free-month list and fills the day each older
 reminder was owed. The deletion job needs `AVA_MASTER_KEY`, as the blocked list does, or a
-deleted account leaves no fingerprint and could have a second free month.
+deleted account leaves no fingerprint and could have a second free month. Nobody is deleted for
+not paying without it.
 
 ## Languages
 
