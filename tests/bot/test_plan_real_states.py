@@ -78,6 +78,27 @@ async def test_an_account_opened_by_an_approval_says_until_when_and_nothing_to_d
     assert await _asks(talk, text) == opened_text("en", await _last_paid_day(person))
 
 
+@pytest.mark.parametrize("is_past_the_end", [True, False])
+async def test_an_approved_payment_is_never_said_to_wait_for_a_check(
+    talk: Conversation, person: PayingPerson, is_past_the_end: bool
+) -> None:
+    if is_past_the_end:
+        await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
+    await person.is_approved()
+    said = await _asks(talk, "pembayaran dicek berapa lama")
+    assert said.startswith("Your payment is approved")
+    assert written_day(await _last_paid_day(person), "en") in said
+
+
+async def test_an_end_date_doubted_after_an_approval_names_the_last_paid_day(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
+    await person.is_approved()
+    said = await _asks(talk, "tanggal berakhirnya salah")
+    assert written_day(await _last_paid_day(person), "en") in said
+
+
 async def test_while_the_proof_is_checked_the_end_asked_for_is_that_it_stays_open(
     talk: Conversation, person: PayingPerson
 ) -> None:
