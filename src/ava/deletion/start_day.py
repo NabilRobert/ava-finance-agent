@@ -39,7 +39,9 @@ SEEN_LATE_AT_MOST: Final = timedelta(days=GRACE_DAYS) + FROZEN_FOR
 def changed_day_alert(kept: date, setting: date) -> str:
     return (
         f"⚠️ Yosan knows {kept} as the day plans start, but AVA_PLANS_START_ON now says"
-        f" {setting}. No account is deleted for not paying until it says {kept} again."
+        f" {setting}. No account is deleted for not paying until it says {kept} again. If"
+        f" {setting} is the right day after all, set the row in kept_start_day to it by hand"
+        " instead, with the owner's login: docs/deploy.md, Plans, has the command."
     )
 
 

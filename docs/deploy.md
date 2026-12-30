@@ -555,6 +555,10 @@ docker compose -f compose.prod.yaml exec -T db psql -U ava_owner -d ava -c "INSE
 run (02:45, [backups.md](backups.md)). If the job sees the new day only after it has passed, it takes it for a mistake. Then
 empty the setting for one night and set the day again.
 
+The same goes for a wrong day the job believed, such as one typed a month too early and seen
+after it had passed: the job then asks for the wrong day back. Set the row by hand to the right
+day, with the command above.
+
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that
 swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while

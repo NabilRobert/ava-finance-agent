@@ -70,6 +70,14 @@ async def test_putting_the_day_back_lets_the_job_go_on_after_a_new_warning(
     assert (await runs.on(new_day)).deleted == 1
 
 
+async def test_the_admin_hears_how_to_keep_a_right_day_that_differs(runs: Runs) -> None:
+    a_month_early = STARTS_ON - 28 * A_DAY
+    await runs.on(STARTS_ON - 5 * A_DAY, starts_on=a_month_early)
+    await runs.on(STARTS_ON - 4 * A_DAY)
+    assert f"If {STARTS_ON} is the right day after all" in runs.heard[0]
+    assert "docs/deploy.md" in runs.heard[0]
+
+
 async def test_a_day_changed_wrongly_again_is_told_again(runs: Runs) -> None:
     await runs.on(BEFORE_THE_START)
     for starts_on in (WRONG_YEAR, STARTS_ON, WRONG_YEAR):
