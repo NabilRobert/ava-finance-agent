@@ -18,8 +18,8 @@ export default {
       undo: 'Batalkan penghapusan',
       freeze: 'Bekukan',
       unfreeze: 'Cairkan',
-      testUser: 'Jadikan pengguna uji coba',
-      endTestUser: 'Akhiri status uji coba',
+      testUser: 'Jadikan test user',
+      endTestUser: 'Akhiri status test user',
     },
     confirm: {
       block:
@@ -34,16 +34,16 @@ export default {
         'Bekukan akun {who} sesuai permintaannya? Yosan berhenti mencatat dan menjawab untuknya sampai Anda mencairkannya. Datanya tetap disimpan, dan ia diberi tahu.',
       unfreeze: 'Cairkan akun {who}? Yosan kembali mencatat dan menjawab untuknya, dan ia diberi tahu.',
       testUser:
-        'Jadikan {who} pengguna uji coba? Yosan gratis untuknya, dan akunnya tidak dibekukan atau dihapus karena belum dibayar.',
+        'Jadikan {who} test user? Yosan gratis untuknya, dan akunnya tidak dibekukan atau dihapus karena belum dibayar.',
       endTestUser:
-        'Akhiri status uji coba {who}? Setelah itu ia harus membayar seperti yang lain. Kalau bulan gratisnya sudah lewat, akunnya bisa langsung dibekukan.',
+        'Akhiri status test user {who}? Setelah itu ia harus membayar seperti yang lain. Kalau bulan gratisnya sudah lewat, akunnya bisa langsung dibekukan.',
     },
     typeToConfirm: 'Ketik {word} untuk memastikan',
     frozen: 'Dibekukan',
     frozenSince: 'Dibekukan sejak {when}',
     unpaid: 'Belum bayar', // D160: their own freeze, not the one above
     unpaidSince: 'Dibekukan karena belum dibayar sejak {when}, dihapus pada {deleted}',
-    testUser: 'Pengguna uji coba',
+    testUser: 'Test user',
     reason: 'Alasan (hanya Anda yang melihat)',
     reasonTooLong: 'Alasan paling banyak {max} karakter',
   },
