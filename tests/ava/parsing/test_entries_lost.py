@@ -76,3 +76,29 @@ def test_dapet_before_a_count_is_what_came_with_the_purchase(message: str, amoun
 
 def test_dapet_before_money_is_still_income() -> None:
     assert _entry("dapet 50rb dari ibu").direction == Direction.INCOME
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [
+        ("risol 4 biji @3rb total 12rb", 12_000),
+        ("cuci jas 2 potong 25rb/potong jadi 50rb", 50_000),
+    ],
+)
+def test_a_total_that_a_count_times_the_price_each_makes_wins(message: str, amount: int) -> None:
+    entry = _entry(message)  # bug 238
+    assert (entry.amount_minor, entry.currency.value) == (amount, "IDR")
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "kopi 2 @25rb total 60rb",
+        "kopi @25rb total 50rb",
+        "kopi 2 @25rb bayar 50rb",
+    ],  # no total word
+)
+def test_a_total_that_doesnt_fit_the_price_each_is_asked_about(message: str) -> None:
+    entry = read_message(message)
+    assert isinstance(entry, AmbiguousEntry)
+    assert entry.ambiguity.reason == AmbiguityReason.PER_ITEM_PRICE

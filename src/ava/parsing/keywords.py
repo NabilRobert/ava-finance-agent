@@ -101,6 +101,8 @@ PER_ITEM_PATTERN: Final = (
 # "tiap" or "setiap" before a date says how often, not when: "kirim adek 500rb tiap tgl 10"
 # is no price per item and wasn't sent on the 10th (bug 239).
 EVERY_WORDS: Final = frozenset("tiap setiap".split())
+# The word before a total beside a price each: "risol 4 biji @3rb total 12rb" (bug 238).
+TOTAL_WORDS: Final = frozenset("total totalnya jadi".split())
 # How often, after a times sign: "2x seminggu" is twice a week, no price per item (bug 227).
 HOW_OFTEN_WORDS: Final = frozenset(
     "sehari seminggu sepekan sebulan setahun daily weekly monthly yearly".split()
