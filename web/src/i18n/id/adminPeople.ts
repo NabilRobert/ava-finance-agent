@@ -37,7 +37,7 @@ export default {
     frozenSince: 'Dibekukan sejak {when}',
     unpaid: 'Belum bayar', // D160: their own freeze, not the one above
     unpaidSince: 'Dibekukan karena belum dibayar sejak {when}, dihapus pada {deleted}',
-    testUser: 'Pengguna uji coba',
+    testUser: 'Test user',
     reason: 'Alasan (hanya Anda yang melihat)',
     reasonTooLong: 'Alasan paling banyak {max} karakter',
   },
