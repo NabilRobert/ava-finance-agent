@@ -62,7 +62,6 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
     said = {
         "kind": "last_day",
         "ends_on": today.isoformat(),
-        "gratis_on": (today + timedelta(days=4)).isoformat(),
         "frozen_on": (today + timedelta(days=4)).isoformat(),
         "deleted_on": (today + timedelta(days=34)).isoformat(),
         "is_free_month_used": False,

@@ -154,8 +154,7 @@ Someone whose Pribadi is ending hears it on their own clock, once a day (D137, D
 each of the 3 days before the last day (`ends_soon`), on the last day (`last_day`), on the
 first two extra days (`extra_day`) and on the third (`last_extra_day`: it freezes tomorrow).
 Nothing while frozen: the last warning before the deletion (`before_deletion`) goes out only
-with the job that deletes. "Now on Gratis" (`on_gratis`) is no longer owed; its kind stays
-for older rows. A plan that begins says so (`plan_started`, or `active_again` after a
+with the job that deletes. Gratis's "now on Gratis" kind went with 0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
 from 08:00 on its first day. Each channel tells it its own way (D138).
 

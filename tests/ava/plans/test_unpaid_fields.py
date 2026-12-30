@@ -76,6 +76,7 @@ async def test_get_plan_carries_the_days_and_the_test_user_mark(databases: Datab
         days.deleted_on.isoformat(),
     )
     assert (answer["is_test_user"], answer["is_proof_waiting"]) == (False, False)
+    assert answer["free_month_ends_on"] == answer["ends_on"]  # D160: nothing paid follows it
 
 
 async def test_get_plan_marks_a_test_user_with_no_days(databases: Databases) -> None:
@@ -106,9 +107,7 @@ def test_a_requested_freeze_carries_no_unpaid_days() -> None:
 
 
 def test_every_reminder_names_the_freeze_and_deletion_days() -> None:
-    reminder = DueReminder(
-        uuid.uuid4(), ReminderKind.ENDS_SOON, date(2027, 2, 28), date(2027, 3, 4)
-    )
+    reminder = DueReminder(uuid.uuid4(), ReminderKind.ENDS_SOON, date(2027, 2, 28))
     shown = PlanReminderJson.of(reminder)
     assert (shown.frozen_on, shown.deleted_on) == (date(2027, 3, 4), date(2027, 4, 3))
 

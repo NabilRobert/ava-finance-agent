@@ -61,6 +61,9 @@ class PlanToday:
     # D160: `ends_on` is a free month cut short, as one was used before on these identifiers
     # (users.free_month_ends_on, plans/free_month_list.py).
     is_free_month_used: bool = False
+    # The free month's last day, so paid days that follow it can be told apart (D160); before
+    # its first day when a used one left none. None for a test user.
+    free_month_ends_on: date | None = None
 
 
 def last_day_of_month_from(first_day: date) -> date:
@@ -117,6 +120,7 @@ async def plan_on(
         found.unpaid,
         found.is_proof_waiting,
         is_free_month_used=is_used,
+        free_month_ends_on=free_month[1],
     )
 
 

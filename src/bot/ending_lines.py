@@ -54,7 +54,6 @@ FROZEN_JA: Final = (
     "{deleted_on}に削除され、元に戻せません。{open_again}"
     "コピーを残すには、ウェブの{account_page}を開き、{export_button}を選んでください。"
 )
-# "on_gratis" is owed to no one since D160; it goes when Ava drops the kind.
 ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
     "id": {
         "ends_soon": "Masa pakai Yosan-mu berakhir {ends_on}. Kalau tidak diperpanjang, akunmu "
@@ -69,7 +68,6 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
         "{frozen_on} akunmu dibekukan: Yosan tidak mencatat atau menjawab. Akun dan semua "
         "datanya dihapus {deleted_on}.",
         "before_deletion": FROZEN_ID,
-        "on_gratis": FROZEN_ID,
         "plan_started": "Paket Pribadimu aktif sampai {ends_on}. Terima kasih!",
         "active_again": "Akunmu aktif lagi sampai {ends_on}. Kamu bisa mencatat dan bertanya lagi.",
     },
@@ -87,7 +85,6 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
         "frozen from {frozen_on}: Yosan won't record or answer. The account and all its data are "
         "deleted on {deleted_on}.",
         "before_deletion": FROZEN_EN,
-        "on_gratis": FROZEN_EN,
         "plan_started": "Your Pribadi plan is active until {ends_on}. Thank you!",
         "active_again": "Your account is active again until {ends_on}. You can record and ask "
         "again.",
@@ -104,7 +101,6 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
         "凍結され、Yosan は記録も回答もしません。アカウントとすべてのデータは{deleted_on}に"
         "削除されます。",
         "before_deletion": FROZEN_JA,
-        "on_gratis": FROZEN_JA,
         "plan_started": "Pribadi プランは{ends_on}まで有効です。ありがとうございます！",
         "active_again": "アカウントは{ends_on}までまた使えます。記録も質問もできます。",
     },

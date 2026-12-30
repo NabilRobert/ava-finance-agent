@@ -113,6 +113,7 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "frozen_on": "2027-02-04",
         "deleted_on": "2027-03-06",
         "is_proof_waiting": False,
+        "free_month_ends_on": None,
         "is_test_user": False,
     }
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)

@@ -36,7 +36,6 @@ def _reminder(kind: ReminderKindName) -> PlanReminderJson:
     return {
         "kind": kind,
         "ends_on": ENDS_ON,
-        "gratis_on": FROZEN_ON,
         "frozen_on": FROZEN_ON,
         "deleted_on": DELETED_ON,
         "is_free_month_used": False,
