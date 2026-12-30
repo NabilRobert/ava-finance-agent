@@ -1,0 +1,19 @@
+# Each word, then what it means: the reason it is never taken for a typo.
+# near lapor
+lapar: hungry
+lapir: a layer, as people write "lapis"
+rapor: a school report
+labor: work, in English; a lab
+kapor: calcium, as people write "kapur"
+sapor: a flavour
+vapor: steam; a vape
+# near bantuan
+batuan: rocks
+buntuan: a dead end
+bantuin: help me with (also a word of the saving tips)
+# near pengaturan: none found
+# near report
+repot: busy, a bother
+repost: to share a post again
+deport: to send someone out of a country
+retort: a sharp answer

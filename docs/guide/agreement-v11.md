@@ -37,6 +37,10 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
   now shows proofs of transfer. An email was only for codes and the welcome: it now also
   carries payment news and the plan's reminders. The operator never saw a phone number: now
   they see the one a person gives as their contact number.
+- **A report may get a reply in the operator's own words.** v10 said "a short fixed reply".
+  Today every reply but a sign-in report's reason is still a fixed one
+  ([reports](reports.md)); v11 no longer says so, so that replies written by hand need no
+  new agreement.
 - **After an account is deleted.** The record of each approved payment stays 10 years, with
   the username and name, for the bookkeeping (D145). The proof goes.
 
