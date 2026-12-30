@@ -120,8 +120,9 @@ async def reminder_seen(
 ) -> ReminderMarkedResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
         admission = Admission(caller_key, None, body.user_id, None)
+        # "correct", not "record": a frozen person must be able to close the pop-up (bug 272).
         refusal = await refusal_of(
-            connection, admission, "record", starts_on=plans_start_of(request)
+            connection, admission, "correct", starts_on=plans_start_of(request)
         )
         if refusal is not None:
             return refusal

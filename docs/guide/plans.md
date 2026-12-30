@@ -105,9 +105,12 @@ flowchart LR
 2. Whenever an identifier is added (Telegram's registration of a new account, Connect
    Telegram, WhatsApp's sign-up and connect, a web sign-up, adding an email),
    `note_if_free_month_used` fingerprints all of the person's identifiers. On a match it sets
-   `users.free_month_ends_on` to the day before, once.
-3. `plan_on` ends the free month there, so the 3 extra days start that day. Paid days are
-   untouched, and reminders say `is_free_month_used`.
+   `users.free_month_ends_on` to the day before, once. It leaves someone alone who has paid
+   days, or a proof waiting or approved: cutting their free month would leave unpaid days
+   before what they paid for.
+3. `plan_on` ends the free month there, so the 3 extra days start that day. A match after
+   the month ended by itself cuts nothing. Each reminder keeps plan_on's
+   `is_free_month_used` on its row, so every channel reads the same answer.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).

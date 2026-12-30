@@ -204,6 +204,11 @@ async def _holder_of(connection: AsyncConnection, username: str) -> uuid.UUID | 
     )
 
 
+async def has_username(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Whether they have one, held until this transaction ends, as a save holds it."""
+    return await _locked_current(connection, user_id) is not None
+
+
 async def _locked_current(connection: AsyncConnection, user_id: uuid.UUID) -> str | None:
     return await connection.scalar(
         select(users.c.yosan_username).where(users.c.user_id == user_id).with_for_update()
