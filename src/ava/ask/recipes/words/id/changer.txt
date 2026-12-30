@@ -1,0 +1,91 @@
+# Words that change what is asked, and that no block does yet. One of these and the question
+# goes to the AI, as today. A longer phrase holding one ("paling besar", "tiap kategori",
+# "sejak awal") is read as that phrase first.
+# Leaving something out, or "not yet"
+selain
+kecuali
+tanpa
+bukan
+belum
+blm
+tidak
+tdk
+gak
+ga
+nggak
+ngga
+enggak
+engga
+jangan
+# Amounts above or below
+lebih dari
+lebih
+kurang dari
+kurang
+di atas
+diatas
+di bawah
+dibawah
+# Comparing two periods: compare.txt, read by recipes/reading_compare.py.
+# Why, how, if, should, can
+kenapa
+mengapa
+knp
+gimana
+gmn
+bagaimana
+kalau
+kalo
+klo
+jika
+apakah
+harus
+boleh
+bisa
+bisakah
+sebaiknya
+saran
+# Averages, per day or month, each
+harian
+sebulan
+bulanan
+tiap
+setiap
+# Smallest, cheapest
+paling
+termurah
+paling murah
+terkecil
+paling kecil
+paling sedikit
+# Spans and periods code doesn't read yet; the rolling ones ("seminggu terakhir",
+# "7 hari terakhir") are in ava/ask/rolling_periods.py, shared with D125's reader.
+sampai
+sampe
+hingga
+sejak
+antara
+sekarang
+nanti
+besok
+depan
+# Again, only, still, ever
+lagi
+cuma
+hanya
+doang
+masih
+pernah
+# Shares, budgets, guesses
+budget
+anggaran
+limit
+target
+kira-kira
+kira2
+perkiraan
+prediksi
+
+# Urutan dalam peringkat ("terbesar kedua"): tidak ada blok yang memilihnya.
+kedua
+ketiga

@@ -78,6 +78,7 @@ at each step.
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
+| [Holdings answers and recipes](guide/holdings-answers.md) | From "berapa kekayaan bersihku?" to code's own answer, and the four recipe blocks over the entries search (D155) |
 | [Plan questions](guide/plan-questions.md) | From "brp harga paket 3 bulan" to the approved answer, the menu and a follow-up, with no model (D147) |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [Tips under a saved entry](guide/save-tips.md) | Now and then one line under a saved entry on Telegram and WhatsApp: from the 3rd save, one a day, each tip at most twice (D152) |
@@ -377,6 +378,9 @@ them, it reports what it finds.
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
 | Plain question | A money question whose every word code knows (a total, what is left, one category, every category, the biggest N, for one period). Code answers it with no model or judge, and the route is `plain_question` (D125) | `src/ava/ask/plain_reader.py`, `src/ava/ask/plain_answer.py`, [Plain money questions](guide/plain-questions.md) |
+| Holdings answer | A holdings question whose every word code knows (a holding's worth, the list, owned, owed, net worth, the biggest), answered from the holdings lookup with no model; the route is `plain_holdings` (D155) | `src/ava/ask/holdings_reader.py`, `src/ava/ask/holdings_replies.py`, [Holdings answers](guide/holdings-answers.md) |
+| Question recipe | Four read-only blocks (entries, only, total, top) checked and run as one entries search, with a line saying how it counted; Ask reads an entries question code is sure of into one, and answers with no model, while `AVA_QUESTION_RECIPES_ON` is set; the route is `recipe_question`, or `recipe_second_look` when a second look (small talk left out, a slip read) found it (D155) | `src/ava/ask/recipes/`, [Holdings answers and recipes](guide/holdings-answers.md) |
+| Reading (recipes) | One way code understands a question's words: what is asked, the names, the category, the period; up to three are kept and checked against the words, and readings that disagree go to the AI (D155) | `src/ava/ask/recipes/reading.py`, `checks.py` |
 | Plan | Gratis or Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the grace, never switched on (D129) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
 | Free month | Pribadi for a month from the start, for everyone who joined before plans started; worked out, not stored (D129) | `src/ava/plans/plan_on.py: plan_on` |
 | Plan question (Tanya) | A message about the plans whose every word code knows (`read_plan_message`: one or two plan questions, or the plan named alone). Once plans apply, Tanya answers it with one fixed line pointing to Paket (the chats' plan word on Telegram and WhatsApp), with no model or judge and none of the person's AI questions; the route is `plan_question`. Yosan's own account number ("nomor rekening yosan") is such a question, not a secret. Before plans start it goes where it always went (D147) | `src/ava/parsing/plan_questions.py`, `src/ava/ask/plan_answer.py`, `src/ava/ask/plan_lines.py`, `src/ava/ask/routes.py: answer_by_code` |
@@ -434,6 +438,7 @@ them, it reports what it finds.
 | Offered languages | The languages a person may choose and is answered in: Indonesian and English, and Japanese while `AVA_JAPANESE_ON` is set (D154). Japanese is switched off, not deleted: its texts, words and tests stay. A saved Japanese is kept but read as English. Only Ava reads the setting; Telegram, WhatsApp and the web ask `GET /v1/languages` when they start, and the web's pickers get it through `/api/me` | `src/ava/offered_languages.py`, `src/ava/api/languages.py`, `src/bot/language.py: ask_ava_for_languages`, `web/src/i18n/index.ts: offeredLangs` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
 | Language detector | lingua, which scores how likely a text is in each of the languages it was built with; Yosan sums the three answer languages' scores | `src/ava/languages.py: _detector` |
+| Known words | Everyday question words of English and Indonesian ("how", "this", "brp", "bulan"), asked before lingua: two of one language's words, and more than of the other's, tell a question's language, so a slip like "kpoi" can't tip it to Tagalog or get it refused (bug 214). A word used by a refused language too ("i" is Italian) stays out | `src/ava/language_words/`, `src/ava/languages.py: known_word_language` |
 
 ## Where to change things
 
@@ -658,7 +663,8 @@ them, it reports what it finds.
   a space.
 - **Change which languages Yosan answers in, or how strict the check is:**
   `ANSWER_LANGUAGES`, `OTHER_LANGUAGES`, `MIN_LETTERS_TO_JUDGE` and
-  `SUPPORTED_FLOOR` in `src/ava/languages.py`; add any message a real person
+  `SUPPORTED_FLOOR` in `src/ava/languages.py`, and the everyday words that tell a
+  question's language first in `src/ava/language_words/<code>.txt`; add any message a real person
   sends that gets refused to `SUPPORTED` in `tests/ava/test_languages.py` first. The
   fixed line is `ask.otherLanguage` in `web/src/i18n/*/pages.ts` and
   `other_language` in `src/bot/lines_*.py`.
@@ -818,6 +824,8 @@ them, it reports what it finds.
   model's rules quote too.
 - **Teach code a word for plain questions, or change their answers:** see
   [Plain money questions](guide/plain-questions.md#where-to-change-things).
+- **Teach code a holdings word, change a holdings answer, or the period used when a question
+  names none:** see [Holdings answers](guide/holdings-answers.md#where-to-change-things).
 - **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
   `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/ask/judge.py`.
 - **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`

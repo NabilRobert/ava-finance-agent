@@ -132,7 +132,7 @@
 {"id": "heldout-id-040", "lang": "id", "question": "rata2 pengeluaranku per hari bulan lalu brp", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-id-041", "lang": "id", "question": "Berapa rata-rata pengeluaran saya per bulan dalam 3 bulan terakhir?", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-id-042", "lang": "id", "question": "avg seminggu buat transport brp", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-id-043", "lang": "id", "question": "kekayaan bersihku sekarang brp", "has_earlier": false, "expected": "agent"}
+{"id": "heldout-id-043", "lang": "id", "question": "kekayaan bersihku sekarang brp", "has_earlier": false, "expected": "net_worth"}
 {"id": "heldout-id-044", "lang": "id", "question": "net worth aku per 31 oktober berapa", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-id-045", "lang": "id", "question": "Berapa nilai bersih harta saya di akhir bulan lalu?", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-id-046", "lang": "id", "question": "total aset aku semuanya brp", "has_earlier": false, "expected": "agent"}
@@ -224,7 +224,7 @@
 {"id": "heldout-ja-040", "lang": "ja", "question": "1日あたり平均いくら使ってる？", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-ja-041", "lang": "ja", "question": "先月の1日平均の支出はいくらでしたか", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-ja-042", "lang": "ja", "question": "直近3か月の、ひと月あたりの平均出費を教えて", "has_earlier": false, "expected": "agent"}
-{"id": "heldout-ja-043", "lang": "ja", "question": "私の純資産っていくら？", "has_earlier": false, "expected": "agent"}
+{"id": "heldout-ja-043", "lang": "ja", "question": "私の純資産っていくら？", "has_earlier": false, "expected": "net_worth"}
 {"id": "heldout-ja-044", "lang": "ja", "question": "10月31日時点の純資産はいくらでしたか", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-ja-045", "lang": "ja", "question": "資産から借金を引くと、いくら残る？", "has_earlier": false, "expected": "agent"}
 {"id": "heldout-ja-046", "lang": "ja", "question": "持ってる資産を全部合わせるといくら？", "has_earlier": false, "expected": "agent"}

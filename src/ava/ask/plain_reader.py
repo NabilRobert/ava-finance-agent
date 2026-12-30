@@ -33,6 +33,7 @@ from ava.ask.plain_words import (
     Measure,
     PeriodWord,
 )
+from ava.ask.rolling_periods import names_rolling_period
 from ava.metadata.vocabulary import EntryDirection
 
 type Shape = Literal["total", "left", "category", "categories", "biggest"]
@@ -103,7 +104,7 @@ def _measure(token: Token) -> Measure:
     raise ValueError(f"{token.value!r} is not a measure: plain_words.MEASURES has no such key")
 
 
-def _period(tokens: Sequence[Token], today: date) -> Period | None:
+def period_of_tokens(tokens: Sequence[Token], today: date) -> Period | None:
     """One period from its tokens: a period word, a month (with or without its year), or a
     year alone. Anything else (two periods, a word with a year) is None."""
     words = [token for token in tokens if token.role == "period"]
@@ -218,7 +219,8 @@ def _fits_asker(parts: _Parts, asked: Asked) -> bool:
 def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
     """The plain question asked; None for the agent."""
     tokens = tokens_of(question, lexicon_with(asked.own_categories))
-    if tokens is None:
+    # "In the last week" is seven days, not last calendar week: no period reads that.
+    if tokens is None or names_rolling_period(question):
         return None
     parts = _parts_of(tokens)
     if not _fits_asker(parts, asked):
@@ -226,7 +228,7 @@ def read_plain(question: str, asked: Asked) -> PlainQuestion | None:
     shape = _shape(parts)
     if shape is None or _wants_every_entry(parts, shape):
         return None
-    period = _period(parts.period_tokens, asked.today)
+    period = period_of_tokens(parts.period_tokens, asked.today)
     if period is None and shape == "left" and not parts.period_tokens:
         period = period_of_word("this_month", asked.today)
     if period is None:

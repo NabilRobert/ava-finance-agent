@@ -5,12 +5,13 @@ comes from the request, and every query is filtered by it. Totals are sums in
 the database, because a model adding numbers gets sums wrong.
 """
 
+import re
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
@@ -51,6 +52,14 @@ class EntryQuery:
     date_from: date | None = None
     date_to: date | None = None
     name_contains: str | None = None
+    # Any of these as whole words of the name, in any case ("tol" finds "Tol Cipularang",
+    # not "Tolak Angin", bug 210): a recipe's names (ask/recipes, D155).
+    names: tuple[str, ...] = ()
+    # Endings that leave a name's word the same ("nya": "Kopinya"): the caller's list.
+    name_endings: tuple[str, ...] = ()
+    # True: at the start of a word instead ("grab" also finds "GrabFood"). Only to see
+    # whether whole words left an entry out, so the recipe isn't sure (ask/recipes/answer.py).
+    names_match_word_starts: bool = False
     # One category's entries, built-in or the owner's own (D60), named in any case: "makan".
     category: str | None = None
     direction: EntryDirection | None = None
@@ -62,7 +71,8 @@ class EntryQuery:
     def is_narrowed(self) -> bool:
         """Whether a name, category or direction narrows it, as _filters reads them (an
         empty name or category narrows nothing): then no left-over is worked out."""
-        return bool(self.name_contains) or bool(self.category) or self.direction is not None
+        has_name = bool(self.name_contains) or any(self.names)
+        return has_name or bool(self.category) or self.direction is not None
 
 
 @dataclass(frozen=True)
@@ -89,6 +99,15 @@ class EntrySearch:
     # Income less spending per currency (entries/left_over.py); None when the search was
     # narrowed by a name or category, where a left-over would mislead (D122).
     left_over: LeftOver | None = None
+
+    @property
+    def currencies(self) -> frozenset[str]:
+        """The currencies of every entry found. Amounts in two of them can't be ranked against
+        each other: ¥900 is a smaller number than Rp250.000, not less money (bug 212)."""
+        found: set[str] = set()
+        for per_currency in self.totals.values():
+            found.update(per_currency)
+        return frozenset(found)
 
     def as_tool_result(self) -> dict[str, object]:
         """What the model sees, in-process or over MCP: ids as strings, dates as ISO."""
@@ -125,11 +144,37 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
         conditions.append(
             ledger_entries.c.transaction_name.icontains(query.name_contains, autoescape=True)
         )
+    if any(query.names):
+        conditions.append(_any_name(query))
     if query.category:
         conditions.append(func.lower(FILED_UNDER) == query.category.strip().lower())
     if query.direction is not None:
         conditions.append(ledger_entries.c.direction == query.direction)
     return conditions
+
+
+def _name_pattern(word: str, endings: Sequence[str], is_whole_word: bool) -> str:
+    r"""A Postgres pattern for `word` as whole words: "\mtol\M" finds "Tol Cipularang", never
+    "Tolak Angin" (bug 210), with one of the endings allowed ("\mkopi(?:nya|ku)?\M" finds
+    "Kopinya"); or at the start of a word, "\mtol". Every mark in the word is escaped, so
+    "c++" or "50%" match as written, never as pattern signs; a word ending in a mark gets no
+    end of word, which a mark never has."""
+    escaped = "".join(c if c.isalnum() or c == " " else f"\\{c}" for c in word)
+    if not is_whole_word or not word[-1:].isalnum():
+        return f"\\m{escaped}"
+    if not endings:
+        return f"\\m{escaped}\\M"
+    either = "|".join(re.escape(ending) for ending in endings)
+    return f"\\m{escaped}(?:{either})?\\M"
+
+
+def _any_name(query: EntryQuery) -> ColumnElement[bool]:
+    """A name holding any of the query's words, as whole words or word starts, any case."""
+    name = ledger_entries.c.transaction_name
+    is_whole_word = not query.names_match_word_starts
+    endings = query.name_endings
+    patterns = (_name_pattern(word, endings, is_whole_word) for word in query.names if word)
+    return or_(*(name.regexp_match(pattern, flags="i") for pattern in patterns))
 
 
 def _order_of(query: EntryQuery) -> list[ColumnElement[object]]:

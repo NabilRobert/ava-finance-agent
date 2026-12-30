@@ -24,7 +24,7 @@ from ava.metadata.vocabulary import RequestKind, RequestStatus, Route, StepKind
 
 class AiGroup(StrEnum):
     AI = "ai"  # a model wrote or tried to write the answer
-    PLAIN = "plain"  # a money question code answered (D125)
+    PLAIN = "plain"  # a money or holdings question code answered (D125, D155)
     FIXED = "fixed"  # about Yosan, or a how-to the help page answers (D124)
     SMALL_TALK = "small_talk"  # "halo", "makasih" (D112)
     REFUSED = "refused"  # a fixed refusal, or turned away by a limit before any answer
@@ -39,7 +39,11 @@ ROUTE_GROUPS: Final[Mapping[Route, AiGroup]] = {
     Route.HOLDING_VALUE: AiGroup.AI,
     Route.HOLDINGS_LIST: AiGroup.AI,
     Route.OWED_TOTAL: AiGroup.AI,
+    Route.NET_WORTH: AiGroup.AI,
     Route.PLAIN_QUESTION: AiGroup.PLAIN,
+    Route.PLAIN_HOLDINGS: AiGroup.PLAIN,  # a holdings question code answered (D155)
+    Route.RECIPE_QUESTION: AiGroup.PLAIN,  # an entries question code answered by recipe
+    Route.RECIPE_SECOND_LOOK: AiGroup.PLAIN,  # the same, after the second look
     Route.ABOUT_WHAT: AiGroup.FIXED,
     Route.ABOUT_HOW: AiGroup.FIXED,
     Route.ABOUT_WHO: AiGroup.FIXED,

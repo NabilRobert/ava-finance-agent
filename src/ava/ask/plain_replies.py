@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ava.ask.answer_tables import TABLE_MARKER, money
+from ava.ask.how_many import how_many
 from ava.ask.plain_lines import LINES, PlainLines
 from ava.ask.plain_periods import Period
 from ava.ask.plain_reader import PlainQuestion
@@ -33,6 +34,8 @@ class Found:
     # Income less spending per currency with income noted (D122); for "left" only.
     left: Mapping[str, int] = field(default_factory=dict[str, int])
     no_income: Sequence[str] = ()  # currencies with spending but no income noted
+    # Entries in two currencies or more: the biggest are each one's own, listed apart.
+    is_in_each_currency: bool = False
 
 
 def period_text(period: Period, language: str) -> str:
@@ -93,9 +96,9 @@ def _total(question: PlainQuestion, found: Found, lines: PlainLines, period: str
         )
         return empty.format(period=period)
     line = lines.income_total if direction == EntryDirection.INCOME else lines.spending_total
-    text = line.format(
-        period=period, amounts=amounts_text(per_currency, lines), count=found.entry_count
-    )
+    amounts = amounts_text(per_currency, lines)
+    entries = how_many(found.entry_count, lines.entries)
+    text = line.format(period=period, amounts=amounts, entries=entries)
     return _table_after(text, lines.examples, found)
 
 
@@ -110,8 +113,9 @@ def _category(question: PlainQuestion, found: Found, lines: PlainLines, period: 
             continue
         line = lines.category_income if side == EntryDirection.INCOME else lines.category_spending
         amounts = amounts_text(per_currency, lines)
+        entries = how_many(found.entry_count, lines.entries)
         sentences.append(
-            line.format(category=category, period=period, amounts=amounts, count=found.entry_count)
+            line.format(category=category, period=period, amounts=amounts, entries=entries)
         )
     if not sentences:
         return lines.nothing_category.format(category=category, period=period)
@@ -144,7 +148,10 @@ def _biggest(question: PlainQuestion, found: Found, lines: PlainLines, period: s
         heading = lines.biggest_one_income if is_income else lines.biggest_one
     else:
         heading = lines.biggest_many_income if is_income else lines.biggest_many
-    return f"{heading.format(period=period, count=question.count)}\n{TABLE_MARKER}"
+    text = heading.format(period=period, count=question.count)
+    if found.is_in_each_currency:  # the heading's colon gives way to "in each currency:"
+        text = text[:-1] + lines.in_each_currency
+    return f"{text}\n{TABLE_MARKER}"
 
 
 def _left(found: Found, lines: PlainLines, period: str) -> str:

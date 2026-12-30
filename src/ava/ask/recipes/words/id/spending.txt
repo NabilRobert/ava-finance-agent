@@ -1,0 +1,7 @@
+# More words for spending, beside D125's ("pengeluaran", "habis", "bayar").
+beli
+belanjain
+ngeluarin buat
+# Filling up or topping up: "isi bensin", "isi pulsa", "ngisi saldo".
+isi
+ngisi

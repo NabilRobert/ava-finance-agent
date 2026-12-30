@@ -3,7 +3,9 @@
 `answer_by_code` gives the answers code writes whole, in order: once plans apply, a plan
 question's line pointing to Paket (D147, plan_answer.py), read ahead of the route so
 Yosan's own account number is no secret; a fixed route's line; then a plain money answer
-for the agent's route (D125, plain_answer.py).
+for the agent's route (D125, plain_answer.py), then one by recipe while AVA_QUESTION_RECIPES_ON
+is set (D155, recipes/answer.py); then a holdings answer for the agent's or a holdings route
+(D155, holdings_answer.py).
 
 The router (ask/router.py) reads the question; this module answers it. A fixed route gets
 its line in the question's language, from where the lines already live: the no-advice
@@ -22,8 +24,11 @@ import json
 from collections.abc import Mapping, Sequence
 
 from ava.ask.advice import NO_ADVICE_LINES
+from ava.ask.chat_memory import RememberedTurn
 from ava.ask.help_answers import AskContext, help_answer
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
+from ava.ask.holdings_answer import answer_holdings
+from ava.ask.holdings_reader import held_lines
 from ava.ask.plain_answer import answer_plainly
 from ava.ask.plan_answer import plan_answer
 from ava.ask.prompts import (
@@ -33,6 +38,7 @@ from ava.ask.prompts import (
     ROWS_HEADING,
     SMALL_TALK_LINES,
 )
+from ava.ask.recipes.answer import answer_by_recipe
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
 from ava.ask.tools import AskDeps, look_up_holdings
 from ava.metadata.vocabulary import ChatChannel
@@ -63,33 +69,40 @@ def fixed_line(
 
 
 async def answer_by_code(
-    deps: AskDeps, asked: str, is_follow_up: bool, routed: Routed, plans_apply: bool
+    deps: AskDeps,
+    asked: str,
+    earlier: Sequence[RememberedTurn],
+    routed: Routed,
+    plans_apply: bool,
 ) -> tuple[str | None, Routed]:
     """Code's own answer, if it has one, and the route it took; None for the model's."""
+    is_follow_up = bool(earlier)
     channel = current_channel()
     if plans_apply:
         line = plan_answer(asked, deps.language, channel)
         if line is not None:
             return line, Routed(Route.PLAN_QUESTION)
     fixed = fixed_line(routed, deps.language, deps.context, channel)
-    if fixed is not None or routed.route != Route.AGENT:
+    if fixed is not None:
         return fixed, routed
-    plain = await answer_plainly(deps, asked, is_follow_up)
-    if plain is None:
-        return None, routed
-    return plain, Routed(Route.PLAIN_QUESTION)
+    if routed.route == Route.AGENT:
+        plain = await answer_plainly(deps, asked, is_follow_up)
+        if plain is not None:
+            return plain, Routed(Route.PLAIN_QUESTION)
+        by_recipe = await answer_by_recipe(deps, asked, earlier)
+        if by_recipe is not None:
+            route = Route.RECIPE_SECOND_LOOK if by_recipe.is_second_look else Route.RECIPE_QUESTION
+            return by_recipe.text, Routed(route)
+    if routed.route in {Route.AGENT, *HOLDINGS_ROUTES}:
+        holdings = await answer_holdings(deps, asked, is_follow_up)
+        if holdings is not None:
+            return holdings, Routed(Route.PLAIN_HOLDINGS)
+    return None, routed
 
 
 def is_held(holding: HoldingWord, lines: Sequence[Mapping[str, object]]) -> bool:
     """Whether one of the person's own holdings is the one the question names."""
-    word = holding.word.casefold()
-    for line in lines:
-        kind = str(line["kind"]).casefold()
-        if holding.kind is not None and kind == holding.kind.value:
-            return True
-        if kind == word or word in str(line["name"]).casefold().split():
-            return True
-    return False
+    return bool(held_lines(holding, lines))
 
 
 def can_answer_from(routed: Routed, result: HoldingsResult) -> bool:

@@ -145,3 +145,31 @@ def test_the_business_is_named_only_in_a_business_question() -> None:
 
 def test_a_word_inside_a_longer_word_is_not_read() -> None:
     assert read("topup bulan ini") is None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "spending in the last week",
+        "how much did I spend the last week",
+        "spending in the last month",
+        "income over the last year",
+        "pengeluaran seminggu terakhir",
+        "pengeluaran 7 hari terakhir",
+        "pengeluaran sebulan terakhir",
+    ],
+)
+def test_a_rolling_span_goes_to_the_agent_not_the_calendar_one(question: str) -> None:
+    """ "In the last week" is the last seven days; no period reads that, so the agent answers
+    (ask/rolling_periods.py, shared with the recipes)."""
+    assert read(question) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "first"),
+    [("spending last week", date(2026, 12, 14)), ("pengeluaran bulan lalu", date(2026, 11, 1))],
+)
+def test_last_week_and_last_month_stay_the_calendar_ones(question: str, first: date) -> None:
+    plain = read(question)
+
+    assert plain is not None and plain.period.first == first

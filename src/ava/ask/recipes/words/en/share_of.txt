@@ -1,0 +1,2 @@
+# "out of" between a part and its whole. Read only beside a share word (share.txt).
+out of

@@ -1,0 +1,6 @@
+# Per week, for an average (average.txt). "The past week" is a rolling span
+# (ask/rolling_periods.py) and still goes to the AI.
+per week
+a week
+each week
+weekly

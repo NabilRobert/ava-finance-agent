@@ -1,0 +1,9 @@
+# Words asking for a part of a total: "what share of my spending was transport". Only
+# recipes/reading_ratio.py reads them; to every other reader they change the meaning.
+what share
+share
+what percentage
+percentage
+what percent
+percent
+proportion

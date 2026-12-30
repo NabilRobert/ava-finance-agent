@@ -138,10 +138,14 @@ that nothing is read wrongly, never to tune.
   (bug 156). Add a
   word only if it can't change what is asked. A word that could ("transaksi": "berapa
   transaksi" asks how many) stays out. A word with two meanings goes in `AMBIGUOUS`.
-- **Change an answer's wording:** `src/ava/ask/plain_lines.py`, in all three languages.
+- **Change an answer's wording:** `src/ava/ask/plain_lines.py`, in all three languages. How
+  a count is said ("1 entry", "3 entries") is `src/ava/ask/how_many.py: ENTRY_FORMS`,
+  shared with the recipe answers.
 - **Change a quick question:** `src/ava/ask/quick_questions.py`, the spellings in
   `src/ava/parsing/typed_words.py`, and the web's copy in `web/src/i18n/*/pages.ts`.
-- **Change what a period covers:** `src/ava/ask/plain_periods.py`.
+- **Change what a period covers:** `src/ava/ask/plain_periods.py`. A rolling span ("in the
+  last week", "seminggu terakhir": the last seven days, not the calendar week) isn't read: it
+  goes to the agent, from one list shared with the recipes, `src/ava/ask/rolling_periods.py`.
 
 ## Traps
 
@@ -151,8 +155,10 @@ that nothing is read wrongly, never to tune.
   so, not a figure. "Left" lists no entries, so it has nothing to cite.
 - A plain answer is checked like the model's: every figure must be one the search gave
   (`ask/record.py: conclude`). Only fixed lines skip that check.
-- "The biggest 2" with rupiah and yen shows each currency's biggest in turn, as the entries
-  tool does: amounts in different currencies can't be ranked against each other.
+- "The biggest 2" with rupiah and yen lists each currency's own 2 biggest, one currency after
+  the other, and the heading says "tiap mata uang sendiri" (bug 212): amounts in different
+  currencies can't be ranked against each other, so ¥1,200 never pushes out a Rp46.000.
+  `entries/biggest_by_currency.py: find_biggest_in_each_currency` does it, for the recipes too.
 - A new word in `plain_words.py` can also take a message away from the entry reader, when
   the message holds a number. No entry in the parser's dev corpus (`ava/parsing/corpus/dev.jsonl`)
   may read as a plain question, even for a person whose own categories are named like the

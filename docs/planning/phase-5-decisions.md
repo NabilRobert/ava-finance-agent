@@ -6032,3 +6032,79 @@ and what is left. The flow is in `docs/guide/plan-chats.md`.
 - A list in the code: turning Japanese back on would need a release, not a setting.
 - A setting read by every service: they could disagree; asking Ava keeps one answer.
 - A second list in the web: it would drift from Ava's.
+
+## D155: holdings answers and question recipes by code (settled 2026-12-29)
+
+**Decided.**
+- **Code answers a holdings question it reads whole.** The shapes are one holding's worth, the
+  list, what is owned in total, what is owed, net worth and the biggest holding, in Indonesian
+  and English. No model writes the sentence. One unknown word, a follow-up, Japanese, assets
+  off, or a word no holding matches ("stocks" against "Saham"): the rows or the agent answer,
+  as before (`ava/ask/holdings_reader.py`, `holdings_replies.py`).
+- **An answer never gives a figure without saying what it leaves out.** A total names what is
+  owed beside what is owned, and counts the holdings with no price yet. Every holding shown is
+  cited, with its price's day and its marks, the way `holdings_for_model` shows them now. A
+  rupiah holding's own amount isn't repeated beside its value.
+- **Net worth gets its own route,** `net_worth`, which the rows answer like a holding's worth.
+  Net worth with a holding or a business named in it stays with the agent: in a personal chat
+  "the business's net worth" must not get the person's own (`router.py: _holdings_route`).
+  Migration 0088 adds `net_worth` and `plain_holdings`. Four eval rows asking net worth today
+  are relabelled `net_worth`; heldout was relabelled, never tuned on.
+- **It counts as code's answer** on Yosan at work (D150): `plain_holdings` is in the plain
+  group. Its figures and citations are checked like a plain answer's (`CODE_FIGURE_ROUTES`).
+- **Question recipes: four blocks, one search.** `Entries`, `Only` (by any of several names, or
+  one category), `Total` and `Top` (biggest or newest), checked before they run, and run as one
+  `find_entries` call on a connection scoped to the owner. `EntryQuery.names` matches any of
+  several names. A line under the answer says how it was counted, and "nothing found" is said
+  in words (`ava/ask/recipes/`).
+- **Entries questions are read by roles into recipes,** first version: each word gets a role
+  from word files (what is asked, the period, the side, joiners, and the words that change the
+  meaning, such as selain, kecuali, belum, lebih dari), Indonesian first, then English. Words
+  code doesn't know are names. Every word that carries meaning must be used, or code isn't sure,
+  and the AI answers as today. Up to three readings are kept to the end and checked against the
+  words; a name the person has never noted drops a reading, and readings that find different
+  entries go to the AI (`ava/ask/recipes/reading.py`, `checks.py`, `answer.py`). Words with
+  two meanings (habis, abis, keluar, masuk) decide nothing alone: they count only beside an
+  asking word ("berapa", "total"). Tested on a generated grid of everyday questions as well as
+  on sentences.
+- **Off until switched on:** `AVA_QUESTION_RECIPES_ON`, off when unset. Code's answers keep the
+  route `recipe_question` (migration 0089) and count as code's in the AI report.
+- **The last seven days go to the AI** ("seminggu terakhir", "7 hari terakhir", "in the last
+  week", "the past week"): people mean seven days, and no period reads that yet. "Minggu lalu"
+  and "last week" stay the calendar week.
+- **A follow-up that names no period isn't read:** its period is the earlier turn's. On dev:
+  42 right, 0 wrong, 35 left to the AI. The trial's bar (60% of the data questions, at most 2%
+  of the answered wrong) is scored by the hunter on sealed sets.
+- **When a question names no period, it means this month,** and Yosan never asks which
+  period. That holds for every kind: totals, by name, by category, the biggest, lists. The one
+  exception is "kapan terakhir …" / "when did I last …", which looks at every date. This month
+  is the person's own month, in their zone (`owner_today`). One constant says it:
+  `recipes/unnamed_periods.py: PERIOD_WHEN_NONE_NAMED`, with `EVERY_DATE_KINDS` for the
+  exception. This replaces the spike's every-date totals for a name.
+- **The answer names the period it used** ("Bulan ini (…), …") and offers all of it in a few
+  words ('Kirim "semua" untuk semua tanggal.'). That reply is a follow-up that changes only the
+  period.
+- **Nothing this month but something earlier is said in words,** never answered as 0. Both
+  this and the offer belong to the reading piece, which knows the period was assumed.
+
+**Considered and rejected.**
+- Letting the model write the holdings sentence from code's rows (D64): it costs a call, and
+  the rows already hold every figure.
+- Asking which period when none is named: one more message before every answer.
+- Every date for a name's total (the spike's choice): a total over years reads as this
+  month's, and this month is what most such questions mean.
+- Free-form steps written by a model: the checker would have to accept anything; four blocks
+  read as what they do and can be tested one by one.
+- A second search for recipes: the entries tool's own search keeps own rows, currencies apart
+  and the counts in one place.
+- Several `name_contains` searches added up in Python: an entry matching two names would be
+  counted twice.
+- Matching a name inside a word or at its start: "ngan" would count "Kopi Kenangan", "tol"
+  "Tolak Angin" (bug 210). Names match as whole words, and a name that also starts a longer
+  word of an entry left out ("grab" and "GrabFood") sends the question to the AI, rather than
+  undercount. The endings -nya, -ku, -mu and a doubled "2" leave a word the same
+  (`plain_tokens.NAME_ENDINGS`); missing an "Airnya galon" is better than adding a flight.
+- Picking the first of readings that disagree: a wrong answer stated as fact costs more than
+  the model call it saves.
+- Asking the model to read the question into a recipe: a call on every question, and a
+  reading code can't check word by word.

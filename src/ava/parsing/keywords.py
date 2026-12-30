@@ -46,10 +46,12 @@ NUMBER_LABEL_WORDS: Final = frozenset(
     "tgl tanggal jam pukul tahun thn no nomor kode lantai kamar meja "
     "part season eps episode chapter vol volume jilid".split()
 )
-# A number right before one of these counts something else: "5 kg", "2 orang".
+# A number right before one of these counts something else: "5 kg", "2 orang", "6 months"
+# (a span, never an amount: bug 211).
 MEASURE_WORDS: Final = frozenset(
     "kg kilo gram gr ons liter l km meter ml pcs buah biji butir bungkus botol gelas porsi kotak lembar ekor "
-    "orang kali hari minggu bulan tahun jam menit".split()
+    "orang kali hari minggu bulan tahun jam menit "
+    "day days week weeks month months year years hour hours minute minutes".split()
 )
 # What may come right before an item count: "beli 2 kopi 50rb", "jual 3 kue 45rb".
 COUNTING_VERBS: Final = frozenset("beli jual terjual".split())

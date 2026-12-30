@@ -22,6 +22,8 @@ from ...support.gold_person import GOLD_VALUE, grades_of, person_with_gold
 from ...support.scripted_model import services_with
 
 ToolsOffered = list[list[str]]  # the tools offered on each model call, call by call
+# "quick one" is no word the holdings reader knows, so the rows call answers, not code (D155).
+GOLD_QUESTION = "Quick one: how much is my gold worth?"
 Answer = Callable[[list[ModelMessage]], str]
 
 
@@ -63,9 +65,7 @@ async def test_one_holding_s_worth_is_one_model_call_with_no_tools(databases: Da
     user_id = await person_with_gold(databases)
     offered: ToolsOffered = []
 
-    await _ask(
-        databases, user_id, "How much is my gold worth?", recording_model(offered, quoting_the_rows)
-    )
+    await _ask(databases, user_id, GOLD_QUESTION, recording_model(offered, quoting_the_rows))
 
     assert offered == [[]]
 
@@ -89,9 +89,7 @@ async def test_a_figure_not_in_the_rows_fails_the_numbers_grade(databases: Datab
         [line] = rows_in(messages)["lines"]
         return f"Your gold is worth Rp99.999.999 [holding:{line['holding_id']}]"
 
-    done = await _ask(
-        databases, user_id, "How much is my gold worth?", recording_model([], inventing)
-    )
+    done = await _ask(databases, user_id, GOLD_QUESTION, recording_model([], inventing))
 
     assert (await grades_of(databases, done["request_id"]))["numbers_from_tools"] is False
 
@@ -104,9 +102,7 @@ async def test_the_rows_call_is_told_it_has_the_rows_and_no_tools(databases: Dat
         sent.append(info.instructions)
         yield "Noted."
 
-    await _ask(
-        databases, user_id, "How much is my gold worth?", FunctionModel(stream_function=stream)
-    )
+    await _ask(databases, user_id, GOLD_QUESTION, FunctionModel(stream_function=stream))
 
     [instructions] = sent
     assert instructions is not None
@@ -120,10 +116,11 @@ async def test_the_holdings_list_and_what_is_owed_are_answered_from_rows(
     offered: ToolsOffered = []
     model = recording_model(offered, lambda messages: f"{rows_in(messages)['owed']}")
 
-    await _ask(databases, user_id, "show me my holdings", model)
-    await _ask(databases, user_id, "How much do I owe?", model)
+    await _ask(databases, user_id, "quick one: show me my holdings", model)
+    await _ask(databases, user_id, "quick one: how much do I owe?", model)
+    await _ask(databases, user_id, "quick one: what is my net worth?", model)
 
-    assert offered == [[], []]
+    assert offered == [[], [], []]
 
 
 async def test_a_holding_the_person_does_not_have_goes_to_the_agent(databases: Databases) -> None:
@@ -173,7 +170,7 @@ def _noted(_messages: list[ModelMessage]) -> str:
 
 
 def _line(kind: str, name: str) -> dict[str, object]:
-    return {"kind": kind, "name": name}
+    return {"kind": kind, "name": name, "side": "owned", "own_amount": "IDR 1"}
 
 
 def test_a_holding_counts_by_its_kind_its_own_kind_s_name_or_a_word_of_its_name() -> None:

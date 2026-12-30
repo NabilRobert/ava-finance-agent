@@ -1,0 +1,6 @@
+# Rata-rata: dibaca hanya bersama "per hari" atau "per minggu" dan periode yang disebut
+# (recipes/reading_ratio.py). Tanpa itu, AI yang menjawab.
+rata-rata
+rata rata
+rata2
+rerata

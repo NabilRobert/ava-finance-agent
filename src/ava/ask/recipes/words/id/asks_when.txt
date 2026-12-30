@@ -1,0 +1,8 @@
+# Asks a date: read only beside a word for the last time, else the question goes to the AI.
+kapan
+kpn
+kapankah
+tanggal berapa
+tgl berapa
+tanggal brp
+tgl brp

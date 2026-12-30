@@ -85,3 +85,9 @@ def money(amount_minor: int, currency: str) -> str:
     if currency == "JPY":
         return f"¥{amount_minor:,}"
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
+
+
+def fill_table(written: str, rows: list[dict[str, object]], today: date) -> str:
+    """A whole answer code wrote, with its entries table filled in from `rows`."""
+    filler = TableFiller(rows, today)
+    return filler.feed(written) + filler.finish()

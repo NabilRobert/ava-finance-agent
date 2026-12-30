@@ -1,0 +1,3 @@
+# Per month, for an average (average.txt), over months that have wholly passed.
+per month
+monthly

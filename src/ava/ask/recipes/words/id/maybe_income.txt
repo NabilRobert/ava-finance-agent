@@ -1,0 +1,2 @@
+# Income only beside "berapa" or "total": "masuk" is also to go in ("masuk kantor").
+masuk

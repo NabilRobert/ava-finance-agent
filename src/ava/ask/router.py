@@ -3,8 +3,9 @@
 Read before the agent, in code and for free. A question gets one of three paths:
 - a fixed reply (advice, secrets, someone else's money, off topic, about Yosan, and how-to
   questions the help page answers, D124), sent with no model at all;
-- the holdings rows (one holding's worth, the holdings list, what is owed), fetched by
-  code and handed to the model to write one sentence from, with no tools;
+- the holdings rows (one holding's worth, the holdings list, what is owed, net worth),
+  fetched by code and handed to the model to write one sentence from, with no tools,
+  unless code knows every word and writes it itself (D155, ask/holdings_answer.py);
 - the agent, as before, for everything else: entry questions, follow-ups, and any
   question the router is unsure of.
 
@@ -52,7 +53,9 @@ FIXED_ROUTES = frozenset(
 )
 # The fixed lines that turn a question down rather than answer it.
 REFUSAL_ROUTES = frozenset({Route.SECRETS, Route.OTHER_ACCOUNT, Route.ADVICE, Route.OFF_TOPIC})
-HOLDINGS_ROUTES = frozenset({Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL})
+HOLDINGS_ROUTES = frozenset(
+    {Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL, Route.NET_WORTH}
+)
 
 
 @dataclass(frozen=True)
@@ -131,18 +134,21 @@ LATER_FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
 
 OFF_TOPIC = phrase_table(phrases.OFF_TOPIC)
 MONEY_QUESTION = phrase_table(phrases.MONEY_QUESTION)
-# Asked about holdings, these still go to the agent: it works out net worth, totals, the
-# biggest holding and past days with its tool, and spending is an entry question.
+# Asked about holdings, these still go to the agent: it works out totals, the biggest
+# holding and past days with its tool, and spending is an entry question.
 AGENT_HOLDINGS_TABLES = tuple(
     phrase_table(table)
     for table in (
         phrases.NOT_ABOUT_HOLDINGS,
         phrases.TIME_WORDS,
-        phrases.NET_WORTH,
         phrases.OWNED_TOTAL,
         phrases.BIGGEST_HOLDING,
     )
 )
+# Net worth today is one of holdings_worth's totals (D155), so the rows answer it; with a
+# day or another holdings word it still goes to the agent, above.
+NET_WORTH = phrase_table(phrases.NET_WORTH)
+BUSINESS = phrase_table(phrases.BUSINESS)
 HOLDINGS_LIST = phrase_table(phrases.HOLDINGS_LIST)
 GENERIC_HOLDING = phrase_table(phrases.GENERIC_HOLDING_WORDS)
 OWED = phrase_table(phrases.OWED)
@@ -223,9 +229,20 @@ def _later_fixed_route(text: str, asks_about_money: bool) -> Route | None:
 
 
 def _holdings_route(text: str) -> Routed:
+    # Holdings are a person's own (D51): "the business's gold" goes to the agent, which says
+    # so. The rows would show the person's own gold as the business's (bug 206).
+    if has_phrase(BUSINESS, text):
+        return TO_AGENT
     if any(has_phrase(table, text) for table in AGENT_HOLDINGS_TABLES):
         return TO_AGENT
     holdings = find_holdings(text)
+    if has_phrase(NET_WORTH, text):
+        return TO_AGENT if holdings else Routed(Route.NET_WORTH)
+    return _routed_by_holdings(text, holdings)
+
+
+def _routed_by_holdings(text: str, holdings: list[HoldingWord]) -> Routed:
+    """A holdings question other than net worth, by the holdings it names."""
     is_generic = has_phrase(GENERIC_HOLDING, text)
     if is_generic and has_phrase(HOLDINGS_LIST, text):
         return Routed(Route.HOLDINGS_LIST)

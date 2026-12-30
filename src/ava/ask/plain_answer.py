@@ -10,15 +10,15 @@ month's cap is reached.
 """
 
 import uuid
-from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.ask.answer_tables import TableFiller
+from ava.ask.answer_tables import fill_table
 from ava.ask.plain_reader import Asked, PlainQuestion, read_plain
 from ava.ask.plain_replies import Found, write_answer
 from ava.ask.tools import AskDeps, note_found
 from ava.database.owner_scope import scope_to
+from ava.entries.biggest_by_currency import find_biggest_in_each_currency
 from ava.entries.custom_categories import custom_names
 from ava.entries.search import EntryQuery, EntrySearch, find_entries
 from ava.metadata.records import Owner
@@ -44,7 +44,7 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
             found = await _search(connection, deps.owner, question)
     _note(deps, found)
     written = write_answer(question, _found_of(found), deps.language)
-    return _with_table(written, found.rows, deps.today)
+    return fill_table(written, found.rows, deps.today)
 
 
 async def _search(
@@ -59,6 +59,8 @@ async def _search(
         direction=question.direction,
         biggest_first=True,
     )
+    if question.shape == "biggest":  # each currency's own biggest (bug 212)
+        return await find_biggest_in_each_currency(connection, owner, query, question.count)
     return await find_entries(connection, owner, query, limit=_rows_listed(question))
 
 
@@ -86,8 +88,15 @@ def _note(deps: AskDeps, found: EntrySearch) -> None:
 def _found_of(found: EntrySearch) -> Found:
     """The search as the reply reads it. "Left" takes D122's own left-over figure, which the
     search works out for a question no category narrows; the reply never subtracts."""
+    is_in_each_currency = len(found.currencies) > 1
     if found.left_over is None:
-        return Found(found.totals, found.category_totals, found.entry_count, found.rows)
+        return Found(
+            found.totals,
+            found.category_totals,
+            found.entry_count,
+            found.rows,
+            is_in_each_currency=is_in_each_currency,
+        )
     return Found(
         found.totals,
         found.category_totals,
@@ -95,9 +104,5 @@ def _found_of(found: EntrySearch) -> Found:
         found.rows,
         left=found.left_over["left_minor_units"],
         no_income=found.left_over["no_income_noted"],
+        is_in_each_currency=is_in_each_currency,
     )
-
-
-def _with_table(written: str, rows: list[dict[str, object]], today: date) -> str:
-    filler = TableFiller(rows, today)
-    return filler.feed(written) + filler.finish()

@@ -1,0 +1,15 @@
+# Words a follow-up may start with: "kalau bulan lalu?". Read only after an answer code wrote
+# (recipes/follow_ups.py); in a first question "kalau" still changes what is asked.
+gimana kalau
+gimana kalo
+bagaimana kalau
+terus kalau
+terus kalo
+trus kalo
+kalau
+kalo
+klo
+kl
+terus
+trus
+nah

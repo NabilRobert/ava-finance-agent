@@ -3,12 +3,14 @@
 Every answer starts by saying how the question was read: the measure, the category if
 any, and the period's dates ("Pengeluaran 1 to 27 Desember 2026: …"), so a misreading shows.
 "Left" always says what it is: income noted minus spending noted, not a bank balance.
-Placeholders: {period}, {amounts}, {count} (entries), {category}, {currency}, {income},
-{spending}, {amount}.
+Placeholders: {period}, {amounts}, {entries} ("1 entry", how_many.py), {count} (how many
+asked), {category}, {currency}, {income}, {spending}, {amount}.
 """
 
 from dataclasses import dataclass
 from typing import Final
+
+from ava.ask.how_many import ENTRY_FORMS, Forms
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,7 @@ class PlainLines:
     biggest_one_income: str
     biggest_many_income: str
     examples: str  # before the biggest entries under a total
+    in_each_currency: str  # ends a biggest heading over two currencies, after its colon goes
     left: str
     left_below_zero: str
     left_no_income: str
@@ -33,14 +36,16 @@ class PlainLines:
     nothing_at_all: str
     amounts_joined: str  # between rupiah and yen
     months: tuple[str, ...]
+    entries: Forms  # "1 entry", "3 entries" (how_many.py)
 
 
 LINES: Final[dict[str, PlainLines]] = {
     "id": PlainLines(
-        spending_total="Pengeluaran {period}: {amounts}, dari {count} catatan.",
-        income_total="Pemasukan {period}: {amounts}, dari {count} catatan.",
-        category_spending="Pengeluaran {category}, {period}: {amounts}, dari {count} catatan.",
-        category_income="Pemasukan {category}, {period}: {amounts}, dari {count} catatan.",
+        entries=ENTRY_FORMS["id"],
+        spending_total="Pengeluaran {period}: {amounts}, dari {entries}.",
+        income_total="Pemasukan {period}: {amounts}, dari {entries}.",
+        category_spending="Pengeluaran {category}, {period}: {amounts}, dari {entries}.",
+        category_income="Pemasukan {category}, {period}: {amounts}, dari {entries}.",
         categories_spending="Pengeluaran per kategori, {period}:",
         categories_income="Pemasukan per kategori, {period}:",
         biggest_one="Pengeluaran terbesar, {period}:",
@@ -48,6 +53,7 @@ LINES: Final[dict[str, PlainLines]] = {
         biggest_one_income="Pemasukan terbesar, {period}:",
         biggest_many_income="{count} pemasukan terbesar, {period}:",
         examples="Yang terbesar:",
+        in_each_currency=", tiap mata uang sendiri:",
         left=(
             "Sisa {period}: {amount}. Ini pemasukan yang dicatat ({income}) dikurangi "
             "pengeluaran yang dicatat ({spending}), bukan saldo rekening."
@@ -81,10 +87,11 @@ LINES: Final[dict[str, PlainLines]] = {
         ),
     ),
     "en": PlainLines(
-        spending_total="Spending, {period}: {amounts}, from {count} entries.",
-        income_total="Income, {period}: {amounts}, from {count} entries.",
-        category_spending="Spending on {category}, {period}: {amounts}, from {count} entries.",
-        category_income="Income from {category}, {period}: {amounts}, from {count} entries.",
+        entries=ENTRY_FORMS["en"],
+        spending_total="Spending, {period}: {amounts}, from {entries}.",
+        income_total="Income, {period}: {amounts}, from {entries}.",
+        category_spending="Spending on {category}, {period}: {amounts}, from {entries}.",
+        category_income="Income from {category}, {period}: {amounts}, from {entries}.",
         categories_spending="Spending by category, {period}:",
         categories_income="Income by category, {period}:",
         biggest_one="Biggest expense, {period}:",
@@ -92,6 +99,7 @@ LINES: Final[dict[str, PlainLines]] = {
         biggest_one_income="Biggest income, {period}:",
         biggest_many_income="{count} biggest incomes, {period}:",
         examples="The biggest:",
+        in_each_currency=", in each currency:",
         left=(
             "Left, {period}: {amount}. That is income noted ({income}) minus spending noted "
             "({spending}), not a bank balance."
@@ -125,10 +133,11 @@ LINES: Final[dict[str, PlainLines]] = {
         ),
     ),
     "ja": PlainLines(
-        spending_total="{period}の支出：{amounts}（{count}件の記録から）。",
-        income_total="{period}の収入：{amounts}（{count}件の記録から）。",
-        category_spending="{period}の{category}の支出：{amounts}（{count}件の記録から）。",
-        category_income="{period}の{category}の収入：{amounts}（{count}件の記録から）。",
+        entries=ENTRY_FORMS["ja"],
+        spending_total="{period}の支出：{amounts}（{entries}の記録から）。",
+        income_total="{period}の収入：{amounts}（{entries}の記録から）。",
+        category_spending="{period}の{category}の支出：{amounts}（{entries}の記録から）。",
+        category_income="{period}の{category}の収入：{amounts}（{entries}の記録から）。",
         categories_spending="{period}のカテゴリ別の支出：",
         categories_income="{period}のカテゴリ別の収入：",
         biggest_one="{period}で一番大きい支出：",
@@ -136,6 +145,7 @@ LINES: Final[dict[str, PlainLines]] = {
         biggest_one_income="{period}で一番大きい収入：",
         biggest_many_income="{period}の大きい収入{count}件：",
         examples="大きいもの：",
+        in_each_currency="（通貨ごと）：",
         left=(
             "{period}の残り：{amount}。記録した収入（{income}）から記録した支出（{spending}）"
             "を引いた額で、口座の残高ではありません。"

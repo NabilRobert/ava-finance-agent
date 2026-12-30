@@ -118,7 +118,6 @@ def test_a_monthly_loan_payment_is_an_entry_question_not_the_balance() -> None:
         "my gold worth last month",  # a past day: the agent picks it
         "how much will my loan be next month",  # a future one: a prediction
         "gold and silver, how much?",  # two holdings at once
-        "What is my net worth?",  # worked out by the agent's tool
         "what's the gold price today",  # a market price, not their gold
         "今月のお金はいくら使った",  # お金 is money, not gold
     ],
@@ -154,6 +153,45 @@ def test_one_holding_s_worth_names_its_kind(question: str, kind: HoldingKind | N
 )
 def test_the_holdings_list_and_what_is_owed_are_read(question: str, route: Route) -> None:
     assert _route(question) == route
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["What is my net worth?", "kekayaan bersihku sekarang brp", "私の純資産っていくら？"],
+)
+def test_net_worth_today_goes_to_the_holdings_rows(question: str) -> None:
+    """D155: one of holdings_worth's own totals, so the rows answer it, not the agent."""
+    assert _route(question) == Route.NET_WORTH
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the business's net worth?",  # holdings are a person's own (D51)
+        "kekayaan bersih usaha saya",
+        "my net worth without my gold",  # a holding in it: worked out by the agent
+        "What was my net worth at the end of October 2026?",  # a past day
+    ],
+)
+def test_a_net_worth_question_code_cannot_answer_alone_goes_to_the_agent(question: str) -> None:
+    assert _route(question) == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "berapa nilai emas usaha saya?",
+        "emas bisnis saya berapa sekarang",
+        "daftar aset usaha",
+        "utang toko saya berapa",
+        "What's the business's gold worth?",
+        "list my business assets",
+        "how much does my business owe?",
+    ],
+)
+def test_a_business_s_holdings_go_to_the_agent(question: str) -> None:
+    """Bug 206: holdings are a person's own (D51); the rows would show the person's own."""
+    assert _route(question) == Route.AGENT
 
 
 @pytest.mark.parametrize(

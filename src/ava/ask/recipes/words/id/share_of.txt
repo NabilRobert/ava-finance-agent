@@ -1,0 +1,4 @@
+# "dari"/"dr" di antara bagian dan totalnya ("makan berapa persen dari total"). Dibaca hanya
+# di samping kata porsi (share.txt); di tempat lain tetap pengubah ("pemasukan dari kantor").
+dari
+dr

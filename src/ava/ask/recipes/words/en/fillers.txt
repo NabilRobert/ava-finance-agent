@@ -1,0 +1,14 @@
+at
+with
+any
+some
+
+# Thanks and "ok": never a name (recipes/follow_ups.py: "and ok").
+okay
+thanks
+thank you
+cool
+
+# Verbs that only link the words: "what share of my spending was transport".
+was
+were

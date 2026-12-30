@@ -19,7 +19,13 @@ from ava.ask.provider_alert import ProviderLimitAlert
 from ava.content.tables import idempotency_keys
 from ava.database.owner_scope import scope_to
 from ava.limits.budget import add_spend
-from ava.metadata.vocabulary import ErrorType, RefusalReason, RequestStatus, Route, StepKind
+from ava.metadata.vocabulary import (
+    CODE_FIGURE_ROUTES,
+    ErrorType,
+    RefusalReason,
+    RequestStatus,
+    StepKind,
+)
 from ava.metadata.writer import record_grades
 from ava.request.provider_failure import failure_kind
 from ava.request.recording import StepFailedError
@@ -72,8 +78,9 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
     pulled = Pulled(deps.entry_amounts, deps.totals_seen | deps.holdings.figures, deps.totals_seen)
     # A fixed reply is Yosan's own line, not the model's: its examples ("コーヒー 500円") are
     # no figures, so only its citations are checked, as before (D122). A plain question's
-    # answer (D125) states the search's figures, so they are checked like the model's.
-    is_fixed = prepared.fixed_answer is not None and prepared.routed.route != Route.PLAIN_QUESTION
+    # answer (D125) states the search's figures, and a holdings answer (D155) the lookup's,
+    # so they are checked like the model's.
+    is_fixed = prepared.fixed_answer is not None and prepared.routed.route not in CODE_FIGURE_ROUTES
     is_tied = grounding.is_grounded if is_fixed else answer_is_tied(answer, grounding, pulled)
     try:
         with recorder.step(StepKind.GROUNDING_CHECK):

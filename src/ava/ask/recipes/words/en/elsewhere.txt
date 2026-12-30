@@ -1,0 +1,10 @@
+yosan
+plan
+subscription
+subscriptions
+account
+receipt
+receipts
+photo
+export
+excel

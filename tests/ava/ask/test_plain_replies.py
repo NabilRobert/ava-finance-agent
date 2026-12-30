@@ -107,3 +107,22 @@ def test_left_with_no_income_says_it_cannot_be_worked_out() -> None:
     answer = write_answer(PlainQuestion("left", DECEMBER), found(totals, no_income=("JPY",)), "en")
     assert answer.startswith("No JPY income is noted")
     assert "¥4,000" in answer
+
+
+def test_one_entry_is_said_as_one_in_english() -> None:
+    total = PlainQuestion("total", DECEMBER, SPENDING)
+    category = PlainQuestion("category", DECEMBER, SPENDING, "Makan")
+
+    total_answer = write_answer(total, found({SPENT: {"IDR": 50_000}}, count=1), "en")
+    category_answer = write_answer(category, found({SPENT: {"IDR": 50_000}}, count=1), "en")
+
+    assert "Rp50.000, from 1 entry." in total_answer
+    assert "Rp50.000, from 1 entry." in category_answer
+
+
+def test_many_entries_keep_each_language_s_own_words() -> None:
+    question = PlainQuestion("total", DECEMBER, SPENDING)
+
+    assert "from 2 entries." in write_answer(question, found({SPENT: {"IDR": 1}}, count=2), "en")
+    assert "dari 1 catatan." in write_answer(question, found({SPENT: {"IDR": 1}}, count=1), "id")
+    assert "（1件の記録から）" in write_answer(question, found({SPENT: {"IDR": 1}}, count=1), "ja")

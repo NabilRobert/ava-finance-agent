@@ -91,6 +91,8 @@ class AskServices:
     provider_alert: ProviderLimitAlert | None = None
     # The day plans start (D129); None, or a day to come: no plan limit for anyone.
     plans_start_on: date | None = None
+    # Whether code answers entries questions by recipe (D155, AVA_QUESTION_RECIPES_ON).
+    recipes_on: bool = False
     # Built from the model and the toolset, once (src/ava/ask/agent.py).
     agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
     rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
@@ -179,7 +181,8 @@ async def _look_up_or_line_up(
     deps.route = routed.route
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     plans_on = plan_ask is not None
-    fixed, routed = await answer_by_code(deps, asked, bool(earlier), routed, plans_on)
+    deps.recipes_on = services.recipes_on
+    fixed, routed = await answer_by_code(deps, asked, earlier, routed, plans_on)
     deps.route = routed.route  # a plan or plain answer took another route than the router's
     if plans_on:
         await count_plan_route(connection, asked, routed.route)

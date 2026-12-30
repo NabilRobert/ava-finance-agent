@@ -33,6 +33,9 @@ from ...support.holding_api import LAND, add_holding, person_with_assets
 from ...support.holding_fixtures import add_gold, switch_assets
 from ...support.scripted_model import scripted_model, services_with
 
+# The router sends it to the agent (an owned total), and code doesn't know "own" (D155).
+AGENT_QUESTION = "What do I own in total?"
+
 
 async def _ask(
     databases: Databases,
@@ -41,10 +44,11 @@ async def _ask(
     business_id: uuid.UUID | None = None,
 ) -> DoneEvent:
     """The final event of a question whose model calls holdings_worth once, then answers.
-    Net worth stays with the agent and its tool; one holding's worth is answered from rows
-    code looks up first (D64, tests/ava/ask/test_ask_holdings_rows.py)."""
+    What is owned in total stays with the agent and its tool; one holding's worth or net
+    worth is answered from rows code looks up first (D64, D155,
+    tests/ava/ask/test_ask_holdings_rows.py and test_holdings_answers.py)."""
     model = scripted_model({}, answer, tool="holdings_worth")
-    body: dict[str, object] = {"user_id": str(user_id), "question": "What is my net worth?"}
+    body: dict[str, object] = {"user_id": str(user_id), "question": AGENT_QUESTION}
     if business_id is not None:
         body["business_id"] = str(business_id)
     async with ava_client(databases.app, services_with(model)) as client:

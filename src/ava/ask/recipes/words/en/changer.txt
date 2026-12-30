@@ -1,0 +1,49 @@
+# As id/changer.txt.
+except
+besides
+other than
+without
+not
+no
+yet
+never
+more than
+less than
+over
+under
+above
+below
+why
+how come
+if
+should
+can
+could
+would
+will
+each
+every
+cheapest
+smallest
+lowest
+least
+most
+again
+only
+just
+still
+between
+from
+since
+until
+till
+to
+last
+past
+next
+budget
+limit
+
+# A place in a ranking ("the second biggest"): no block picks one.
+second
+third

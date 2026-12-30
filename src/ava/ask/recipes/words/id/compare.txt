@@ -1,0 +1,25 @@
+# Kata yang membandingkan dua periode: "bensin bulan ini vs bulan lalu". Hanya
+# recipes/reading_compare.py yang membacanya, dan hanya di antara dua periode; pembaca lain
+# menganggapnya pengubah, jadi AI yang menjawab.
+dibanding
+dibandingkan
+dibandingin
+bandingkan
+bandingin
+banding
+daripada
+drpd
+vs
+versus
+naik
+turun
+lebih banyak
+lebih sedikit
+lebih boros
+lebih hemat
+lebih banyak dari
+lebih sedikit dari
+lebih boros dari
+lebih hemat dari
+lebih banyak daripada
+lebih sedikit daripada
