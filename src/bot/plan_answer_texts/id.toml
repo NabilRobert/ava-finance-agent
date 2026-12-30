@@ -469,14 +469,14 @@ unpaid = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan.
 
 [stop.cases.expire]  # case 43
 text = "Kamu tidak punya pendaftaran yang menunggu pembayaran."
-waiting_payment = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus {deleted_on}."
+waiting_payment = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 proof_sent = "Selama bukti pembayaranmu dicek, akunmu tidak dibekukan atau dihapus."
-rejected = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus {deleted_on}."
+rejected = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 approved = "Pembayaranmu sudah disetujui, jadi tidak ada yang perlu dibayar sekarang."
 paid = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Masa pakaimu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 free_month = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Bulan gratismu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 grace = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
-unpaid = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 test_user = "Kamu pengguna uji coba, jadi masa pakaimu tidak berakhir. Akunmu tidak dibekukan atau dihapus karena tidak membayar."
 
 [stop.cases.by_accident]  # case 66

@@ -469,14 +469,14 @@ unpaid = "Nothing is charged automatically, so there's nothing to cancel. Your a
 
 [stop.cases.expire]  # case 43
 text = "You have no sign-up waiting for payment."
-waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted{on_deletion_day}."
 proof_sent = "While your proof of payment is being checked, your account isn't frozen or deleted."
-rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted{on_deletion_day}."
 approved = "Your payment is approved, so there is nothing to pay now."
 paid = "You have no sign-up waiting for payment. Your time ends on {day}, then you have {grace_days} extra days. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 free_month = "You have no sign-up waiting for payment. Your free month ends on {day}, then you have {grace_days} extra days. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 grace = "You have no sign-up waiting for payment. You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
-unpaid = "You have no sign-up waiting for payment. Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+unpaid = "You have no sign-up waiting for payment. Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted{on_deletion_day}."
 test_user = "You're a test user, so your time doesn't end. Your account isn't frozen or deleted for not paying."
 
 [stop.cases.by_accident]  # case 66

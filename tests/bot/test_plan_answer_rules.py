@@ -8,6 +8,7 @@ import pytest
 
 from bot.language import Language
 from bot.plan_answers import texts_for
+from bot.plan_texts import PlanState
 
 RULES: list[tuple[Language, str, str, str]] = [
     ("id", "paused", "paid_while_paused", "Hari paket tidak ditambah selama akun dihentikan"),
@@ -26,6 +27,11 @@ RULES: list[tuple[Language, str, str, str]] = [
 
 # The safety answers stay short enough to read before acting on a message (D153).
 MOST_SAFETY_CHARACTERS = 300
+FROZEN_STATES: list[tuple[PlanState, ...]] = [
+    ("unpaid",),
+    ("waiting_payment", "unpaid"),
+    ("rejected", "unpaid"),
+]
 SAFETY_CASES = ["real_account", "money_request"]
 
 
@@ -56,3 +62,18 @@ def test_a_safety_answer_says_whoever_writes_and_stays_short(language: Language,
     assert ("siapa pun yang menulis" if language == "id" else "whoever writes") in line.lower()
     assert ("PIN, atau OTP" if language == "id" else "PIN or OTP") in line
     assert len(line) <= MOST_SAFETY_CHARACTERS
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+@pytest.mark.parametrize("states", FROZEN_STATES)
+def test_no_answer_to_a_frozen_person_needs_a_deletion_day(
+    language: Language, states: tuple[PlanState, ...]
+) -> None:
+    """There may be none to name (D160): `on_deletion_day` can be left out, `deleted_on` can't."""
+    needs_a_day = [
+        (topic, case)
+        for topic, texts in texts_for(language).topics.items()
+        for case, variants in texts.cases.items()
+        if "{deleted_on}" in variants.line(states, "whatsapp", ())
+    ]
+    assert needs_a_day == []
