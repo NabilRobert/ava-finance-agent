@@ -60,7 +60,7 @@ describe("Home's month", () => {
       global: { stubs: ['RouterLink'] },
     })
     expect(top.text()).toContain('64% of income')
-    expect(top.get('[data-test=outcome-share]').text()).toBe('Kept 36% of income')
+    expect(top.get('[data-test=figure-share]').text()).toBe('Kept 36% of income')
   })
 
   it('shows no share on a phone while the month loads', () => {

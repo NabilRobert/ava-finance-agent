@@ -288,8 +288,10 @@ flowchart TD
    **Home** (`web/src/pages/HomePage.vue`) follows the boards Main,
    BusinessHome and Desktop. On a phone the brand header leads
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
-   What's new): personal shows what's left this month rolling in
-   (`HomeLeftover.vue`, `OdometerAmount.vue`), the income and spending tiles and
+   What's new): personal shows what's left this month rolling in, or only what
+   was spent or came in, picked on the switch above it (`HomeFigure.vue`,
+   `OdometerAmount.vue`; the switch is `FigureSwitch.vue`, which the desktop's
+   `MonthCard.vue` uses too, and the page keeps one choice for both), the income and spending tiles and
    the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`), then the button
    to add an entry (the bottom bar has none); a business shows the period switch
    and its card inside the header, and the same band under its shortcuts. The

@@ -8,6 +8,7 @@ import * as entries from '@/lib/entries'
 import type { Entry, EntryList, RangeTotals } from '@/lib/types'
 import AskPage from '@/pages/AskPage.vue'
 import CategoryDonut from '@/components/categories/CategoryDonut.vue'
+import HomeFigure from '@/components/home/HomeFigure.vue'
 import HomePace from '@/components/home/HomePace.vue'
 import MonthCard from '@/components/insights/MonthCard.vue'
 import HomePage from '@/pages/HomePage.vue'
@@ -103,6 +104,19 @@ describe("Home's desktop card", () => {
     const page = mount(HomePage, STUBS)
     await flushPromises()
     expect(page.findComponent(MonthCard).props('showShares')).toBe(true)
+    page.unmount()
+  })
+})
+
+describe("Home's big number", () => {
+  it('keeps one choice for the phone header and the desktop card', async () => {
+    vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))
+    const page = mount(HomePage, STUBS)
+    await flushPromises()
+    await page.getComponent(HomeFigure).get('[data-test=card-spending]').trigger('click')
+    expect(page.getComponent(MonthCard).get('[data-test=card-spending]').attributes('aria-checked')).toBe('true')
+    await page.getComponent(MonthCard).get('[data-test=card-income]').trigger('click')
+    expect(page.getComponent(HomeFigure).get('[data-test=figure-heading]').text()).toContain('income')
     page.unmount()
   })
 })

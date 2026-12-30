@@ -131,6 +131,11 @@ for (const { size, textScale } of RUNS) {
       await showWhatsAppConnected(page)
       await slowYosanDown(page)
       await expectFits(page, '/, with data', testInfo, openByAddress(page, '/'), 'app')
+      // The header's big number, picked on its switch: each has its own heading and share line.
+      for (const figure of ['spending', 'income']) {
+        const pick = () => page.locator(`[data-test=card-${figure}]:visible`).click()
+        await expectFits(page, `/, showing ${figure}`, testInfo, pick, 'app')
+      }
       await walk(page, PERSON_PAGES, testInfo)
       await context.close()
     })

@@ -3,12 +3,13 @@
 // money went, the last twelve months and this month's pace (board Desktop). Before the first
 // entry, a welcome instead. In a business's view the card shows profit, turnover, costs and
 // margin. On a phone (boards Main, BusinessHome) the brand header leads: personal shows
-// what's left this month with the income and spending tiles and the nudge to Wawasan, then
-// the newest entries; a business shows the period switch and its card in the header, then
+// what's left this month (or spent, or income) with the income and spending tiles and the
+// nudge to Wawasan, then the newest entries; a business shows the period switch and its card in the header, then
 // the shortcuts and the newest entries. Totals and charts show one currency at a time,
 // rupiah or yen, picked on the Rp / ¥ switch (D39).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { CardFigure } from '@/lib/cardFigure'
 import { totalsByCategory } from '@/lib/categories'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
@@ -36,7 +37,7 @@ import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import InsightNudge from '@/components/home/InsightNudge.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
-import MonthCard, { type CardFigure } from '@/components/insights/MonthCard.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import UncategorisedNote from '@/components/categories/UncategorisedNote.vue'
@@ -49,7 +50,7 @@ const { t, locale } = useI18n()
 const period = ref<Period>('month') // the period picked on the switch
 const shownPeriod = ref<Period>('month') // the period the card and lists show: the last one loaded
 const isPeriodLoading = ref(false)
-const cardFigure = ref<CardFigure>('net') // the card's switch: Total, spent or income
+const cardFigure = ref<CardFigure>('net') // the big number at every width: Total, spent or income
 const list = ref<EntryList | null>(null)
 const monthly = ref<MonthlyTotals | null>(null)
 const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
@@ -158,6 +159,7 @@ watch(() => session.businessId, loadAll)
   <div v-else :aria-busy="isPeriodLoading" class="flex flex-col gap-5 md:gap-6">
     <template v-if="!isBusiness">
       <HomePhoneTop
+        v-model:figure="cardFigure"
         class="md:hidden"
         :class="fade"
         :name="session.me?.display_name ?? null"
