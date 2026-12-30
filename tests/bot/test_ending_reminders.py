@@ -64,10 +64,17 @@ def test_a_free_month_used_before_is_named_on_an_extra_day_only() -> None:
     extra["is_free_month_used"] = last["is_free_month_used"] = True
     assert ending_text(extra, "id", "/web") == (
         "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, jadi kamu "
-        "punya waktu sampai 23 Maret 2027 untuk membayar. Kalau tidak dibayar, akunmu dibekukan "
-        "mulai 24 Maret 2027, lalu akun dan semua datanya dihapus 23 April 2027. " + ON_TELEGRAM
+        "punya waktu sampai 23 Maret 2027. Kalau tidak diperpanjang, akunmu dibekukan mulai "
+        "24 Maret 2027, lalu akun dan semua datanya dihapus 23 April 2027. " + ON_TELEGRAM
     )
     assert ending_text(last, "id", "/web") == ending_text(_reminder("last_extra_day"), "id", "/web")
+
+
+def test_a_free_month_used_before_is_to_be_paid_on_whatsapp() -> None:
+    extra = _reminder("extra_day")
+    extra["is_free_month_used"] = True
+    text = ending_text(extra, "id", "web", sign_up_here("id"))
+    assert "sampai 23 Maret 2027 untuk membayar. Kalau tidak dibayar, akunmu dibekukan" in text
 
 
 @pytest.mark.parametrize("kind", WARNS)
@@ -105,13 +112,16 @@ def test_whatsapp_goes_on_in_the_chat() -> None:
     assert text.endswith("Untuk lanjut, kirim “perpanjang”.")
 
 
+@pytest.mark.parametrize("is_free_month_used", [False, True])
 @pytest.mark.parametrize("kind", get_args(ReminderKindName.__value__))
 @pytest.mark.parametrize("language", list(ENDING_LINES))
-def test_telegram_names_no_price_and_every_day_is_filled(
-    kind: ReminderKindName, language: Language
+def test_telegram_names_no_price_or_payment_and_every_day_is_filled(
+    kind: ReminderKindName, language: Language, is_free_month_used: bool
 ) -> None:
-    text = ending_text(_reminder(kind), language, "/web")
-    assert not re.search(r"\{|Rp|IDR|[0-9][.,][0-9]{3}|bayar", text)  # D140
+    reminder = _reminder(kind)
+    reminder["is_free_month_used"] = is_free_month_used
+    text = ending_text(reminder, language, "/web")
+    assert not re.search(r"\{|Rp|IDR|[0-9][.,][0-9]{3}|bayar|\bpa(y|id)\b|支払", text)  # D140
 
 
 def test_an_unknown_kept_language_reads_as_english() -> None:

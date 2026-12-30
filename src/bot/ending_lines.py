@@ -106,17 +106,32 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
 }
 
 # "extra_day" for someone whose Telegram, number or email had its free month before, so they
-# begin in the extra days (D160).
-USED_FREE_MONTH: Final[dict[Language, str]] = {
-    "id": "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, jadi kamu "
-    "punya waktu sampai {grace_end} untuk membayar. Kalau tidak dibayar, akunmu dibekukan mulai "
-    "{frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}.",
-    "en": "The free month was already used with this Telegram, number or email, so you have "
-    "until {grace_end} to pay. If it isn't paid, your account is frozen from {frozen_on}, then "
-    "the account and all its data are deleted on {deleted_on}.",
-    "ja": "この Telegram、電話番号またはメールアドレスでは無料の一か月がすでに使われているため、"
-    "お支払いの期限は{grace_end}です。お支払いがない場合、アカウントは{frozen_on}から凍結され、"
-    "{deleted_on}にすべてのデータとともに削除されます。",
+# begin in the extra days (D160). Telegram takes no payments (D140), so it says "renew".
+USED_FREE_MONTH: Final[dict[Language, dict[Channel, str]]] = {
+    "id": {
+        "whatsapp": "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, "
+        "jadi kamu punya waktu sampai {grace_end} untuk membayar. Kalau tidak dibayar, akunmu "
+        "dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}.",
+        "telegram": "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, "
+        "jadi kamu punya waktu sampai {grace_end}. Kalau tidak diperpanjang, akunmu dibekukan "
+        "mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}.",
+    },
+    "en": {
+        "whatsapp": "The free month was already used with this Telegram, number or email, so you "
+        "have until {grace_end} to pay. If it isn't paid, your account is frozen from "
+        "{frozen_on}, then the account and all its data are deleted on {deleted_on}.",
+        "telegram": "The free month was already used with this Telegram, number or email, so you "
+        "have until {grace_end}. If it isn't renewed, your account is frozen from {frozen_on}, "
+        "then the account and all its data are deleted on {deleted_on}.",
+    },
+    "ja": {
+        "whatsapp": "この Telegram、電話番号またはメールアドレスでは無料の一か月がすでに"
+        "使われているため、お支払いの期限は{grace_end}です。お支払いがない場合、アカウントは{frozen_on}から"
+        "凍結され、{deleted_on}にすべてのデータとともに削除されます。",
+        "telegram": "この Telegram、電話番号またはメールアドレスでは無料の一か月がすでに"
+        "使われているため、利用できるのは{grace_end}までです。延長しない場合、アカウントは{frozen_on}から"
+        "凍結され、{deleted_on}にすべてのデータとともに削除されます。",
+    },
 }
 
 
@@ -137,8 +152,9 @@ def ending_text(
     (`here`, WhatsApp's), or on the web when that is None. Days are ISO dates."""
     kind = reminder["kind"]
     is_used = reminder["is_free_month_used"] and kind == "extra_day"
-    line = USED_FREE_MONTH[language] if is_used else ENDING_LINES[language][kind]
-    open_again = OPEN_AGAIN[language]["telegram" if here is None else "whatsapp"]
+    channel: Channel = "telegram" if here is None else "whatsapp"
+    line = USED_FREE_MONTH[language][channel] if is_used else ENDING_LINES[language][kind]
+    open_again = OPEN_AGAIN[language][channel]
     deleted_on = written_day(reminder["deleted_on"], language)
     said = line.format(
         open_again=open_again.format(deleted_on=deleted_on),
