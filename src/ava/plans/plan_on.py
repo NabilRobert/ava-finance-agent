@@ -28,13 +28,15 @@ from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
 from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
-from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, unpaid_dates
+from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, deletion_day, unpaid_dates
 
 GRACE: Final = timedelta(days=GRACE_DAYS)  # after a paid period or the free month ends
 
 # A request in these waits for the admin, or for its paid days to start: the person did their
 # part, so no freeze or deletion for not paying comes while one is open (D160).
 PROOF_WAITING_STATES: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
+# The admin said no to these: the deletion waits a week after (plans/unpaid.py: deletion_day).
+TURNED_DOWN_STATES: Final = (RequestState.REJECTED, RequestState.UNDONE)
 
 # Why the person is on their plan: a paid period, the free month, the 3 extra days after
 # either, unpaid (frozen for not paying unless a proof waits, D160), or a test user (D160).
@@ -104,7 +106,7 @@ async def plan_on(
     if found.reason == "paid" and today <= free_month[1]:
         found = replace(found, reason="free_month")
     if found.reason == "unpaid":
-        found = replace(found, is_proof_waiting=await _is_proof_waiting(connection, user_id))
+        found = await _with_decisions(connection, user_id, found, zone)
     is_used = person.free_month_ends_on is not None and found.ends_on == free_month[1]
     return PlanToday(
         found.plan,
@@ -147,16 +149,27 @@ async def _paid_stretches(
     return [(row.first_day, row.last_day) for row in rows]
 
 
-async def _is_proof_waiting(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    waiting = await connection.scalar(
-        select(payment_requests.c.request_id)
-        .where(
+async def _with_decisions(
+    connection: AsyncConnection, user_id: uuid.UUID, found: _Found, zone: ZoneInfo
+) -> _Found:
+    """Unpaid, with what the person's requests change: a proof waiting stops the freeze, and
+    the last one turned down moves the deletion day (D160)."""
+    rows = await connection.execute(
+        select(payment_requests.c.state, payment_requests.c.decided_at).where(
             payment_requests.c.user_id == user_id,
-            payment_requests.c.state.in_(PROOF_WAITING_STATES),
+            payment_requests.c.state.in_((*PROOF_WAITING_STATES, *TURNED_DOWN_STATES)),
         )
-        .limit(1)
     )
-    return waiting is not None
+    is_waiting = False
+    turned_down: list[date] = []
+    for row in rows:
+        if row.state in PROOF_WAITING_STATES:
+            is_waiting = True
+        elif row.decided_at is not None:
+            turned_down.append(row.decided_at.astimezone(zone).date())
+    deleted_on = deletion_day(found.unpaid, max(turned_down, default=None))
+    unpaid = replace(found.unpaid, deleted_on=deleted_on)
+    return replace(found, unpaid=unpaid, is_proof_waiting=is_waiting)
 
 
 def _joined(stretches: list[tuple[date, date]]) -> list[tuple[date, date]]:

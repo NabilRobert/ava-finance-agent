@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import REQUIRED_VERSION
 from ava.api.people import admin_only
-from ava.api.shared import state_of
+from ava.api.shared import plans_start_of, state_of
 from ava.content.tables import FROZEN_REASON_MAX, users
 from ava.deletion.owners import (
     BLOCK_GRACE,
@@ -151,8 +151,9 @@ async def people(
 ) -> PeopleListResponse:
     """`viewer_user_id`: the admin's own id, whose name may show to them. The agreement
     version a person must have accepted comes along, so the page can show who still owes it."""
+    starts_on, now = plans_start_of(request), datetime.now(UTC)
     async with state_of(request).engine.connect() as connection:
-        listed = await listed_people(connection, viewer_user_id)
+        listed = await listed_people(connection, viewer_user_id, starts_on=starts_on, now=now)
     return PeopleListResponse(
         people=[_listed_response(person) for person in listed],
         required_version=REQUIRED_VERSION,
