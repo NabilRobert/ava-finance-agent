@@ -121,6 +121,13 @@ def kind_line_for(text: str) -> KindLine | None:
         roles |= _read(folded(plain))[0]
     asks_about_money = "money_asks" in roles or names_an_amount(rest)
     is_in_despair = bool(roles & {"despair", "hounded"}) and not asks_about_money
+    if is_in_despair and "harm" not in roles:
+        # Here, not at the top: the recipe and holdings lexicons import the router, which
+        # imports this module.
+        from ava.ask.figure_asks import asks_about_figures
+
+        # A question about figures beside stress gets the figures (bug 233); never beside harm.
+        is_in_despair = not asks_about_figures(text)
     if "harm" not in roles and not is_in_despair:
         return None
     return "about_debt" if roles & {"debt", "hounded"} else "plain"
