@@ -31,7 +31,8 @@ for it. A question Yosan won't answer because of its language gets
 1. **Who is writing** (`src/bot/people.py: approved_user`): every message asks
    Yosan for the user behind the Telegram account (`POST /v1/people/telegram`).
    Anyone who hasn't accepted the newest agreement sees its summary first,
-   with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Yosan
+   with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35), and above it, once
+   plans have a start day, the free month and where the price is (D160); Yosan
    keeps nothing about a newcomer until they tap Accept
    (`src/bot/buttons.py: on_accept`). Accepting registers them and lets them in at
    once (open sign-up, D78), and the bot tells the admin, only the admin, with a

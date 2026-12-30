@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
 import { session } from '@/lib/session'
-import { planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+import { UNPAID, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
 import { ME, NO_PAYMENTS, answering, pageWith } from './planPageMount'
 
 vi.mock('vue-router', async (original) => ({
@@ -17,7 +17,7 @@ vi.mock('vue-router', async (original) => ({
 const TOO_MANY = 429
 const CONFLICT = 409
 const NUMBER = '+6281200000002'
-const GRATIS = summaryWith(planToday('gratis', null))
+const ENDED = summaryWith(UNPAID)
 const NO_NUMBER = viewWith(null, { contact_number: null, can_remove_number: false })
 const BOX = '[data-test=contact-number-step]'
 
@@ -43,7 +43,7 @@ async function saveNumber(page: VueWrapper): Promise<void> {
 
 describe('Daftar without a contact number', () => {
   it('shows the lengths and prices first, and no box', async () => {
-    const page = await pageWith(GRATIS, NO_NUMBER)
+    const page = await pageWith(ENDED, NO_NUMBER)
     expect(page.findAll('[data-test=plan-lengths] label')).toHaveLength(4)
     expect(page.get('[data-test=plan-total]').text()).toBe('Rp40.000')
     expect(page.find('[data-test=contact-number-form]').exists()).toBe(false)
@@ -51,9 +51,9 @@ describe('Daftar without a contact number', () => {
 
   it('opens the box in place, naming the length and price that go on', async () => {
     const signUp = vi.spyOn(api, 'postJson')
-    const page = await pageWith(GRATIS, NO_NUMBER)
+    const page = await pageWith(ENDED, NO_NUMBER)
     await pressDaftar(page, 3)
-    expect(page.get(`[data-test=plan-compare] ${BOX}`).text()).toContain('Pribadi 3 months, Rp120.000')
+    expect(page.get(`[data-test=plan-offers] ${BOX}`).text()).toContain('Pribadi 3 months, Rp120.000')
     expect(page.get('[data-test=plan-sign-up]').attributes('style')).toContain('display: none')
     expect(signUp).not.toHaveBeenCalled()
   })
@@ -61,9 +61,9 @@ describe('Daftar without a contact number', () => {
   it('goes on with that sign-up once the number is saved, with no second Daftar', async () => {
     vi.spyOn(api, 'putJson').mockResolvedValue({ number: NUMBER, problem: null })
     const signUp = vi.spyOn(api, 'postJson').mockResolvedValue(requestIn('waiting_payment'))
-    const page = await pageWith(GRATIS, NO_NUMBER)
+    const page = await pageWith(ENDED, NO_NUMBER)
     await pressDaftar(page, 3)
-    answering(GRATIS, viewWith(requestIn('waiting_payment')), NO_PAYMENTS)
+    answering(ENDED, viewWith(requestIn('waiting_payment')), NO_PAYMENTS)
     await saveNumber(page)
     expect(signUp).toHaveBeenCalledTimes(1)
     expect(signUp).toHaveBeenCalledWith('/api/plan/request', { plan: 'pribadi', months: 3 })
@@ -73,7 +73,7 @@ describe('Daftar without a contact number', () => {
   it('makes no request for a bad number, and the box stays', async () => {
     vi.spyOn(api, 'putJson').mockResolvedValue({ number: null, problem: 'too_short' })
     const signUp = vi.spyOn(api, 'postJson')
-    const page = await pageWith(GRATIS, NO_NUMBER)
+    const page = await pageWith(ENDED, NO_NUMBER)
     await pressDaftar(page, 3)
     await saveNumber(page)
     expect(signUp).not.toHaveBeenCalled()
@@ -82,7 +82,7 @@ describe('Daftar without a contact number', () => {
 
   it('leads back to the prices with the same length picked, and gives nothing', async () => {
     const save = vi.spyOn(api, 'putJson')
-    const page = await pageWith(GRATIS, NO_NUMBER)
+    const page = await pageWith(ENDED, NO_NUMBER)
     await pressDaftar(page, 6)
     await page.get('[data-test=contact-number-keep]').trigger('click')
     expect(page.find(BOX).exists()).toBe(false)
@@ -94,9 +94,9 @@ describe('Daftar without a contact number', () => {
   it('says why when the sign-up fails after the number, and Daftar works without the box', async () => {
     vi.spyOn(api, 'putJson').mockResolvedValue({ number: NUMBER, problem: null })
     const signUp = vi.spyOn(api, 'postJson').mockRejectedValue(new ApiError(TOO_MANY, 'rate_limited'))
-    const page = await pageWith(GRATIS, NO_NUMBER)
+    const page = await pageWith(ENDED, NO_NUMBER)
     await pressDaftar(page, 3)
-    answering(GRATIS, viewWith(null, { contact_number: NUMBER }), NO_PAYMENTS)
+    answering(ENDED, viewWith(null, { contact_number: NUMBER }), NO_PAYMENTS)
     await saveNumber(page)
     expect(page.get('[data-test=plan-sign-up]').text()).toContain('tomorrow')
     await pressDaftar(page, 3)
@@ -108,8 +108,8 @@ describe('Daftar without a contact number', () => {
 describe('the number and Ava', () => {
   it('opens the box at the next Daftar when Ava says the number is gone', async () => {
     vi.spyOn(api, 'postJson').mockRejectedValue(new ApiError(CONFLICT, 'needs_contact_number'))
-    const page = await pageWith(GRATIS, viewWith(null))
-    answering(GRATIS, NO_NUMBER, NO_PAYMENTS)
+    const page = await pageWith(ENDED, viewWith(null))
+    answering(ENDED, NO_NUMBER, NO_PAYMENTS)
     await pressDaftar(page, 1)
     await flushPromises()
     expect(page.get('[data-test=plan-sign-up]').text()).toContain('Add your WhatsApp or phone number first')

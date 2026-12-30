@@ -28,6 +28,7 @@ from bot.button_data import (
     RenameDraft,
 )
 from bot.cell import SendArguments, sendable
+from bot.frozen import InChat
 from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.people import BotContext, approved_user
@@ -46,6 +47,10 @@ class Saving:
     draft_id: str
     lines: Lines
     language: Language
+
+    @property
+    def chat(self) -> InChat:
+        return InChat(self.language, "telegram")
 
 
 def saving_by(who: User | None, user_id: str, draft_id: str) -> Saving:
@@ -86,7 +91,7 @@ async def changed_draft(context: BotContext, saving: Saving, changes: DraftChang
     if draft.get("status") == "sensitive_number":  # a card number in a new name (bug 124)
         return Shown(Text(saving.lines.sensitive))  # the draft stays; its card keeps ✅
     if draft.get("status") not in ("draft", "choose_amount"):
-        return Shown(layout.gone_card(draft, saving.lines))
+        return Shown(layout.gone_card(draft, saving.lines, saving.chat))
     return Shown(layout.draft_card(draft, saving.lines), replies.draft_buttons(draft, saving.lines))
 
 

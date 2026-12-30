@@ -1,4 +1,4 @@
-// Japanese, the Paket page (D135): the plan today and what it has used, Gratis beside Pribadi,
+// Japanese, the Paket page (D135): the plan today and what it has used, what Pribadi has,
 // signing up, the steps for each state of a request, and Ava's refusals keyed by their names
 // (src/ava/api/payments*.py). Every number and price is a parameter from Ava's answer. The
 // refund line follows the plan note's Indonesian, which never says "no refunds".
@@ -8,19 +8,46 @@ export default {
     loadFailed: 'プランを読み込めませんでした。',
     loadFailedNote: '何も変わっていません。少ししてからもう一度お試しください。',
     standing: {
-      gratis: 'Gratis',
-      free_month: 'Pribadi の無料月',
+      free_month: 'Free month',
       active: 'Pribadi',
-      ending_soon: 'Pribadi がまもなく終了',
-      grace: 'Pribadi は終了しました',
+      ending_soon: 'Pribadi ends soon',
+      grace: 'Extra days',
+      proof_waiting: 'Proof being checked',
+      approved: 'Approved',
+      unpaid: 'Frozen: not paid',
+      test_user: 'Test user',
     },
     standingNote: {
-      gratis: 'Gratis プランをご利用中です。記録はすべて保存されたままです。',
       free_month:
-        'Pribadi の無料月は {date} までです。今申し込むと、支払う月はその後から始まるので、同じ日に二重に払うことはありません。何もしなければ、無料月の終わりに Gratis に移り、記録はすべてそのまま残ります。',
-      active: '{date} まで有効です。',
-      ending_soon: '{date} に終了します（あと {n} 日）。Gratis に戻らないよう、もう一度お申し込みください。',
-      grace: '{date} に終了しました。数日間は Pribadi の上限のままです。Gratis に戻る前にもう一度お申し込みください。',
+        'Your free month runs until {date}, with everything in Pribadi and its limits. If you sign up now, the months you pay for start after it, so you never pay for the same day twice.',
+      active: 'Active until {date}.',
+      ending_soon:
+        'Ends {date}, in {n} day. Extend it to keep Yosan going. | Ends {date}, in {n} days. Extend it to keep Yosan going.',
+      grace: 'Your time ended {date}. You can still use Yosan on the extra days, until {lastExtraDay}.',
+      proof_waiting: 'Your time ended {date}.',
+      approved: 'Your payment is approved, and your account is open.',
+      unpaid:
+        'Your account has been frozen since {frozen} because it isn’t paid for. If it still isn’t paid, the account and all its data are deleted on {deleted}.',
+      test_user:
+        'Yosan is free for you, with everything in Pribadi and its limits. There is nothing to pay, and your account will never be frozen or deleted over a payment.',
+    },
+    ifUnpaid:
+      'If it isn’t paid, your account is frozen from {frozen}, and the account and all its data are deleted on {deleted}.',
+    proofWaiting: 'Your proof of payment is being checked. Until then your account won’t be frozen or deleted.',
+    // Frozen for not paying (D160), not the freeze a person asks for (shell.frozen).
+    unpaid: {
+      pay: 'Pay on Plan',
+      download: 'Download data',
+      stillWorks:
+        'You can still read, correct, download and delete your entries. Your account opens again as soon as your payment is approved.',
+      closed: {
+        add: 'You can’t record yet',
+        ask: 'You can’t ask yet',
+        note: 'Yosan doesn’t record or answer while your account is frozen for not paying. It opens again as soon as your payment is approved.',
+        entries: 'See your entries',
+      },
+      refused:
+        'Your account is frozen because it isn’t paid for, so Yosan can’t record or answer yet. Pay on the Plan page to open it again.',
     },
     usage: {
       title: '利用状況',
@@ -31,8 +58,8 @@ export default {
       left: '残り {n} 件',
       resets: '{date} にリセット',
     },
-    compare: {
-      title: 'プラン一覧',
+    offer: {
+      title: 'What the plan has, and its price',
       perMonth: '/ 月',
       yours: '現在のプラン',
       entries: '記録とクイック質問',
@@ -67,7 +94,7 @@ export default {
       transfer: '下の口座に {amount} を振り込んでください。',
       proof: '振込の控えの写真をここでアップロードするか、WhatsApp で Yosan に送ってください。',
       check: 'Yosan が {fewest}〜{most} 営業日以内に支払いを確認します。',
-      code: '承認されたら、ここで Pribadi を始めるか、コードを WhatsApp で Yosan に送ってください。',
+      approved: 'Once approved, your plan runs by itself. You don’t need to send anything else.',
     },
     payTo: {
       title: '振込先',
@@ -105,6 +132,9 @@ export default {
     proofSent: {
       title: '控えを送りました',
       note: 'Yosan が {fewest}〜{most} 営業日以内に支払いを確認します。結果はこことチャットでお知らせします。',
+      noteWhatsApp: 'Yosan checks your payment within {fewest}-{most} working days. The result shows here.',
+      askYosan:
+        'Yosan can’t write to you first on WhatsApp. Send “{message}” to Yosan to see whether your plan is active.',
     },
     rejected: {
       title: '控えを受け付けられませんでした',
@@ -122,6 +152,7 @@ export default {
       activating: '開始中…',
       startsBy: '押さなくても、Pribadi は {date} に自動で始まります。',
       carriesOn: 'Pribadi は {date} まで自動で続きます。続けるためにコードを送る必要はありません。',
+      openedNow: 'アカウントは今また使えます。支払った日数は {from} から {to} まで自動で続きます。',
     },
     activated: 'Pribadi は {date} まで有効です。',
     cancel: {
@@ -188,22 +219,45 @@ export default {
     },
     reminder: {
       ends_soon: {
-        title: 'Pribadi がもうすぐ終わります',
-        note: 'Pribadi は {date} までです。続けるにはプランのページで更新してください。',
-        open: 'プランで更新する',
-        close: 'あとで',
+        title: 'Your time ends soon',
+        note: 'You have Yosan until {date}. If it isn’t paid, your account is frozen from {frozen}, and the account and all its data are deleted on {deleted}.',
+        open: 'Pay on Plan',
+        close: 'Not now',
       },
       last_day: {
-        title: 'Pribadi は {date} に終わります',
-        note: '猶予期間のあと、{gratis} に Gratis になります。続けるにはプランのページで更新してください。',
-        open: 'プランで更新する',
-        close: 'あとで',
+        title: 'Your time ends on {date}',
+        note: 'A few extra days follow. If it isn’t paid, your account is frozen from {frozen}, and the account and all its data are deleted on {deleted}.',
+        open: 'Pay on Plan',
+        close: 'Not now',
       },
-      on_gratis: {
-        title: 'Gratis になりました',
-        note: 'Gratis では AI への質問が1日 {questions} 回、レシートの写真が月 {receipts} 枚までです。記録はすべて残ります。',
-        noteWithoutLimits: '記録はすべて残ります。Pribadi はいつでも始め直せます。',
-        open: 'プランを見る',
+      extra_day: {
+        title: 'Your time has ended',
+        note: 'It ended {date}, and the extra days are running. If it isn’t paid, your account is frozen from {frozen}, and the account and all its data are deleted on {deleted}.',
+        open: 'Pay on Plan',
+        close: 'Not now',
+      },
+      last_extra_day: {
+        title: 'Your account is frozen from {frozen}',
+        note: 'There is no payment yet. While it is frozen, Yosan doesn’t record or answer. If it still isn’t paid, the account and all its data are deleted on {deleted}.',
+        open: 'Pay on Plan',
+        close: 'Not now',
+      },
+      before_deletion: {
+        title: 'Your account is deleted on {deleted}',
+        note: 'Your account has been frozen since {frozen} because it isn’t paid for. Pay before {deleted} to open it again. What is deleted can’t be brought back.',
+        open: 'Pay on Plan',
+        close: 'Not now',
+      },
+      plan_started: {
+        title: 'Your Pribadi is active',
+        note: 'It runs until {date}. Happy recording!',
+        open: 'See your plan',
+        close: 'OK',
+      },
+      active_again: {
+        title: 'Your account is active again',
+        note: 'It runs until {date}. Yosan records and answers for you again.',
+        open: 'See your plan',
         close: 'OK',
       },
     },

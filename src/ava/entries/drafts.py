@@ -339,20 +339,30 @@ async def _store_form(
 
 
 async def draft_entry(
-    engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
+    engine: AsyncEngine,
+    request: DraftRequest,
+    caller_key: str,
+    categorising: Categorising,
+    *,
+    starts_on: date | None,
 ) -> dict[str, object]:
     """The draft, or why there is none, or the refusal; as JSON, with its request id."""
     work = partial(_read_message, request=request, categorising=categorising)
-    gate = Gate(request.admission, caller_key)
+    gate = Gate(request.admission, caller_key, starts_on)
     return await _recorded_draft(engine, gate, work)
 
 
 async def draft_from_form(
-    engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
+    engine: AsyncEngine,
+    request: FormDraftRequest,
+    caller_key: str,
+    categorising: Categorising,
+    *,
+    starts_on: date | None,
 ) -> dict[str, object]:
     """The form's draft, or the refusal; as JSON, with its request id."""
     work = partial(_store_form, request=request, categorising=categorising)
-    gate = Gate(request.admission, caller_key)
+    gate = Gate(request.admission, caller_key, starts_on)
     return await _recorded_draft(engine, gate, work)
 
 

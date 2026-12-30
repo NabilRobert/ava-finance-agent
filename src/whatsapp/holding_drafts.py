@@ -96,8 +96,10 @@ async def offer_holding(turn: AssetTurn, text: str) -> list[str] | None:
     if read is None or (read == ASK_KIND and turn.message.has_media):
         return None
     if read == ASK_KIND:
-        key, language = turn.message.request_key("holding"), turn.voice.language
-        refused = await refusal_before_asking(turn.holdings, turn.user_id, text, language, key)
+        key = turn.message.request_key("holding")
+        refused = await refusal_before_asking(
+            turn.holdings, turn.user_id, text, turn.voice.chat, key
+        )
         if refused is not None:
             return [refused]
         turn.ask(SpendOrHoldQuestion(text))
@@ -115,7 +117,7 @@ async def draft_holding(turn: AssetTurn, text: str) -> list[str] | None:
     key = turn.message.request_key("holding")
     draft = await turn.holdings.draft(turn.user_id, text, key)
     if not _is_draft(draft):
-        why = not_drafted_line(draft, turn.voice.language)
+        why = not_drafted_line(draft, turn.voice.chat)
         return None if why is None else [why]
     older = turn.context.state.newest_draft(turn.user_id)
     choices = draft["which_holding"]
@@ -198,7 +200,7 @@ async def pick_holding(turn: AssetTurn, open_holding: OpenHolding, number: int) 
     )
     if "draft_id" not in changed:
         turn.memory.holdings.pop(turn.user_id, None)
-        return [unchanged_line(changed, turn.voice.language)]
+        return [unchanged_line(changed, turn.voice.chat)]
     return [await show_holding(turn, changed)]
 
 
@@ -214,7 +216,7 @@ async def save_holding(turn: AssetTurn, open_holding: OpenHolding) -> list[str]:
     saved = await turn.holdings.confirm(turn.user_id, open_holding.draft_id, key)
     turn.memory.holdings.pop(turn.user_id, None)
     if saved.get("status") != "saved":
-        return [unsaved_line(saved, turn.voice.language)]
+        return [unsaved_line(saved, turn.voice.chat)]
     return [saved_text(open_holding.card, turn.voice.language)]
 
 

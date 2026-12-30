@@ -37,7 +37,7 @@ from ava.api.holding_models import (
     KindResponse,
     KindsMovedResponse,
 )
-from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, refused_read, state_of
 from ava.holdings.custom_holding_kinds import (
     KIND_ICONS,
     MAX_CUSTOM_KINDS,
@@ -83,7 +83,7 @@ async def _gated(
     """The people gates and the assets switch, then the work; raising rolls it back. `use`:
     a new kind records, so a Freeze stops it (D102); renaming or deleting one corrects."""
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, use)
+        refusal = await refusal_of(connection, admission, use, starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         if not await is_switched_on(connection, admission.user_id, Feature.ASSETS):

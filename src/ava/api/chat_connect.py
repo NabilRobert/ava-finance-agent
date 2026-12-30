@@ -30,6 +30,7 @@ from ava.api.account_models import (
 from ava.api.shared import state_of
 from ava.deletion.blocked_list import is_blocked_telegram
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.plans.free_month_list import note_if_free_month_used
 from ava.request.fields import BIGINT_MAX, PersonName, Username
 from ava.signin.chat_connect import (
     CONNECT_LIFETIME,
@@ -123,6 +124,8 @@ async def confirm(
             raise _refused(Refusal.BLOCKED)  # listed between the claim and the Yes
         account = TelegramAccount(body.telegram_user_id, body.display_name, body.username)
         connected = await confirm_connect(connection, body.token, account, now)
+        if not isinstance(connected, Refusal):  # D160: a Telegram that had a free month
+            await note_if_free_month_used(connection, state.keys.master_key, connected.user_id, now)
     if isinstance(connected, Refusal):
         raise _refused(connected)
     return ChatConnectedResponse(

@@ -18,7 +18,7 @@ const WAITING: PaymentItem = {
   telegram_username: 'contoh',
   contact_number: null,
   channel: 'telegram',
-  plan_now: 'gratis',
+  plan_now: 'pribadi',
   proofs: [{ proof_id: 'proof-1', media_type: 'image/webp' }],
   ends_on_if_approved: '2027-04-12',
   standing: null,

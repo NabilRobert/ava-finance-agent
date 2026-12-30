@@ -25,7 +25,9 @@ from pydantic import BaseModel, Field
 from ava.agreement import Language
 from ava.limits.budget import spend_day
 from ava.offered_languages import FALLBACK_LANGUAGE
+from ava.plans.catalog import PLANS, PlanName
 from ava.plans.plan_on import plans_are_on
+from ava.plans.unpaid import FROZEN_FOR, GRACE_DAYS
 from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
 from bot.language import offered
@@ -79,6 +81,16 @@ class AvaPersonJson(TypedDict):
 type SignedInPerson = AvaPersonJson | NewcomerJson
 
 
+class SignUpOffer(BaseModel):
+    """What Yosan costs after the free month, and what not paying leads to (D160): said on the
+    page before anyone signs up, from Ava's catalogue and its freeze days."""
+
+    price_minor: int  # a month, in the currency's smallest unit
+    currency: str
+    extra_days: int  # after the free month or a paid plan, before the freeze
+    frozen_days: int  # from the first frozen day to the deletion
+
+
 class BotSettingsResponse(BaseModel):
     """What the page needs before anyone signs in: the bot to sign in with, and Turnstile."""
 
@@ -92,6 +104,7 @@ class BotSettingsResponse(BaseModel):
     languages: list[Language]
     fallback_language: Language
     support_email: str | None  # whom to write to for help; None: not set, so no page names it
+    offer: SignUpOffer | None  # None while PLANS_START_ON is unset: nothing is promised yet
 
 
 class SignedOutResponse(BotSettingsResponse):
@@ -223,6 +236,7 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         languages=list(offered()),
         fallback_language=FALLBACK_LANGUAGE,
         support_email=settings.support_email,
+        offer=_sign_up_offer() if settings.plans_start_on else None,
     )
     person = await _signed_in_person(request)
     if person is None:
@@ -247,6 +261,18 @@ async def me(request: Request) -> MeResponse | SignedOutResponse:
         plans=plans_are_on(settings.plans_start_on, spend_day(datetime.now(UTC))),
         csrf_token=request.session["csrf_token"],
         **bot.model_dump(),
+    )
+
+
+def _sign_up_offer() -> SignUpOffer:
+    """Shown as soon as plans have a start day, even one ahead: whoever joins before it pays
+    too, a month after it."""
+    plan = PLANS[PlanName.PRIBADI]
+    return SignUpOffer(
+        price_minor=plan.price_minor,
+        currency=plan.currency,
+        extra_days=GRACE_DAYS,
+        frozen_days=FROZEN_FOR.days,
     )
 
 

@@ -23,7 +23,11 @@ export const NOTICE_KINDS = [
   'proof_waiting',
   'plan_ends_soon',
   'plan_ends_today',
-  'plan_ended',
+  'plan_extra_day',
+  'plan_freezes_tomorrow',
+  'plan_deletion_soon',
+  'plan_started',
+  'plan_active_again',
 ] as const // as Ava's NoticeKind (src/ava/bell/kinds.py)
 export type NoticeKind = (typeof NOTICE_KINDS)[number]
 export type NoticeValue = string | number | boolean | null
@@ -73,7 +77,11 @@ export const NOTICE_PAGES: Record<NoticeKind, string> = {
   proof_waiting: 'payments',
   plan_ends_soon: 'plan',
   plan_ends_today: 'plan',
-  plan_ended: 'plan',
+  plan_extra_day: 'plan',
+  plan_freezes_tomorrow: 'plan',
+  plan_deletion_soon: 'plan',
+  plan_started: 'plan',
+  plan_active_again: 'plan',
 }
 export const MOST_SHOWN_COUNT = 9 // more reads "9+", as a badge has room for two characters
 
@@ -140,9 +148,9 @@ export function closeBell(): void {
   bell.announcements = bell.announcements.map((item) => ({ ...item, is_read: true }))
 }
 
-// The dates a notice may carry, each shown in full. Ava works out gratis_on (its grace rule,
-// D129), so the web never repeats it.
-const DATE_VALUES = ['ends_on', 'gratis_on', 'returned_on'] as const
+// The dates a notice may carry, each shown in full. Ava works out the freeze and the deletion
+// (D160), so the web never repeats that rule.
+const DATE_VALUES = ['first_day', 'ends_on', 'frozen_on', 'deleted_on', 'returned_on'] as const
 
 // The values a kind's words are filled with: dates in full, a length as Paket says it ("1 tahun"),
 // the payer as the admin sees them, or "Seseorang" once their account is gone.

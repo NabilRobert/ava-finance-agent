@@ -1,4 +1,4 @@
-# Agreement v11 (D139)
+# Agreement v11 (D139, D160)
 
 [Back to the guide](../guide.md)
 
@@ -10,8 +10,16 @@ again: a username, payments and proofs of transfer are new kinds of data, and v5
 
 The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
 
-- **No longer a free trial.** Yosan has a free plan and paid plans; what each has is on the
-  Paket page, so a changed limit needs no new agreement.
+- **No longer a free trial.** Yosan is a paid service with the first month free (D160). What
+  a plan has is on the Paket page, so a changed limit needs no new agreement. Accounts from
+  before v11 belong to test users, who don't pay.
+- **An unpaid account.** After the free month or a paid plan come 3 extra days, then the
+  account is frozen, and 30 days later it is deleted. v11 names the reminders, the last
+  warning, and what stops the deletion. The numbers are `src/ava/plans/unpaid.py`'s
+  (`GRACE_DAYS`, `FROZEN_FOR`) and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`; a test
+  checks that v11 says the same in every language.
+- **The free month's fingerprint.** After an account is deleted, a keyed hash of its Telegram
+  id, WhatsApp id, phone and email stays, so nobody gets a second free month.
 - **Paid plans, a new section.** Paid by bank transfer, checked by the operator, never through
   Telegram (D140), never renewed by itself. Money goes back for a double or refused payment,
   and for full months left if Yosan stops for good. It is sent within 7 working days of the
@@ -51,7 +59,8 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
    `src/ava/request/gates.py: check_people` refuses anyone who hasn't accepted it, also
    people without Telegram, whose web page may have been open since before the release.
 2. The bot shows what changed, then the summary with its two buttons (`CHANGES[11]` and
-   `SUMMARY` in `src/bot/agreement.py`). WhatsApp does the same with "setuju"
+   `SUMMARY` in `src/bot/agreement.py`; the points about paying, shared with WhatsApp, are in
+   `src/bot/agreement_points.py`). WhatsApp does the same with "setuju"
    (`src/whatsapp/signing_up.py`), and the web with its card
    (`web/src/components/agreement/AgreementScreen.vue`).
 3. She accepts, once for all her channels, and goes on as before.

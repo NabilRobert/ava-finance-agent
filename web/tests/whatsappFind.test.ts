@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
 import SignIn from '@/components/signin/SignIn.vue'
+import { i18n } from '@/i18n'
 import * as api from '@/lib/api'
 import { withTypedText } from '@/lib/whatsapp'
 import PublicAboutPage from '@/pages/PublicAboutPage.vue'
@@ -122,6 +123,25 @@ describe('Chat on WhatsApp on the public About', () => {
   it('is offered to someone signed out while Yosan has a number', async () => {
     vi.mocked(api.getJson).mockResolvedValue(ON)
     expect(chatLink(await publicAbout(false)).attributes('href')).toBe(GREETING)
+  })
+
+  it('takes the chats’ names from the page’s language', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ON)
+    const english = i18n.global.getLocaleMessage('en')
+    const chats = { ...english.whatsapp.chats, both: 'WhatsApp / Telegram' }
+    i18n.global.setLocaleMessage('en', { ...english, whatsapp: { ...english.whatsapp, chats } })
+    const page = await publicAbout(false)
+    i18n.global.setLocaleMessage('en', english)
+    expect(page.text()).toContain('Yosan is on WhatsApp / Telegram and the web.')
+  })
+
+  it('is named among the chats while Yosan has a number, and only then', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ON)
+    const named = (await publicAbout(false)).text()
+    expect(named).toContain('Yosan is on WhatsApp, Telegram and the web.')
+    expect(named).toContain('On WhatsApp, Telegram or the web, in your own words.')
+    vi.mocked(api.getJson).mockRejectedValue(new Error('offline'))
+    expect((await publicAbout(false)).text()).toContain('Yosan is on Telegram and the web.')
   })
 
   // A WhatsApp no account knows would open a second account in the chat.

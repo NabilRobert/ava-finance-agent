@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
-from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, refused_read, state_of
 from ava.api.sheet_models import (
     SheetCheckResponse,
     SheetCodeResponse,
@@ -156,7 +156,12 @@ async def read_sheet(
 ) -> SheetStateResponse | JSONResponse:
     services = sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "read")
+        refusal = await refusal_of(
+            connection,
+            admission_for(user_id, caller_key),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         return SheetStateResponse(
@@ -189,7 +194,9 @@ async def record_choice(
     async with state_of(request).engine.begin() as connection:
         # Switching off withdraws a use of their data, so a Freeze doesn't stop it (D102).
         use: Use = "record" if body.is_on else "correct"
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), use)
+        refusal = await refusal_of(
+            connection, admission_for(user_id, caller_key), use, starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         if body.is_on and not await is_switched_on(connection, user_id, Feature.ASSETS):
@@ -210,7 +217,12 @@ async def make_code(
     """A new code replaces the live one, so the web and Telegram always show the same."""
     services = sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
+        refusal = await refusal_of(
+            connection,
+            admission_for(user_id, caller_key),
+            "record",
+            starts_on=plans_start_of(request),
+        )
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
@@ -233,7 +245,12 @@ async def check_link(
     services = sheet_services_of(request)
     check = SheetCheck(user_id, body.link, body.theme, body.language, datetime.now(UTC))
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
+        refusal = await refusal_of(
+            connection,
+            admission_for(user_id, caller_key),
+            "record",
+            starts_on=plans_start_of(request),
+        )
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal

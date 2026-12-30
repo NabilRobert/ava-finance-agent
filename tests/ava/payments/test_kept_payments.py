@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.payment_tables import kept_payments, payment_requests
 from ava.content.tables import users
 from ava.deletion.owner_jobs import run_purge
-from ava.deletion.owners import cancel_deletion, delete_owner_now, request_deletion
+from ava.deletion.owners import DeletionLists, cancel_deletion, delete_owner_now, request_deletion
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import DeletionRequester, OwnerKind
@@ -49,7 +49,9 @@ LATER = datetime(2027, 5, 1, 18, tzinfo=UTC)  # already 2 May in Jakarta
 
 async def _delete(databases: Databases, payer: Payer, folder: Path) -> None:
     owner = Owner(kind=OwnerKind.USER, owner_id=payer.user_id)
-    await delete_owner_now(databases.owner, owner, LATER, FileStore(folder), BLOCKED_LIST_KEY)
+    await delete_owner_now(
+        databases.owner, owner, LATER, FileStore(folder), DeletionLists(BLOCKED_LIST_KEY)
+    )
 
 
 async def _records(databases: Databases) -> list[RowMapping]:

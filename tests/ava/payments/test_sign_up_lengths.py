@@ -60,7 +60,7 @@ def test_the_database_has_room_for_every_length_sold() -> None:
     assert max(SIGN_UP_MONTHS) <= MAX_MONTHS
 
 
-async def test_on_gratis_the_days_wait_for_the_approval(databases: Databases) -> None:
+async def test_when_unpaid_the_days_wait_for_the_approval(databases: Databases) -> None:
     payer = await add_payer(databases)
     assert await _days(databases, payer, NOON) == NO_DAYS
 
@@ -95,12 +95,12 @@ async def test_after_one_renewal_the_new_months_follow_the_renewal(databases: Da
 
 
 async def test_in_the_free_month_the_new_months_follow_it(databases: Databases) -> None:
-    payer = await add_payer(databases, joined=datetime(2026, 11, 1, tzinfo=UTC))
-    in_december = datetime(2026, 12, 10, 5, tzinfo=UTC)
-    days = await _days(databases, payer, in_december)
+    payer = await add_payer(databases, joined=datetime(2026, 9, 1, tzinfo=UTC))
+    in_october = datetime(2026, 10, 10, 5, tzinfo=UTC)
+    days = await _days(databases, payer, in_october)
     assert days[:2] == [
-        (date(2027, 1, 1), date(2027, 1, 31)),
-        (date(2027, 1, 1), date(2027, 3, 31)),
+        (date(2026, 11, 1), date(2026, 11, 30)),
+        (date(2026, 11, 1), date(2027, 1, 31)),
     ]
 
 

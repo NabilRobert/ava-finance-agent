@@ -37,7 +37,11 @@ async def _ending_today(databases: Databases) -> tuple[uuid.UUID, date]:
     async with databases.owner.begin() as connection:
         await connection.execute(
             plan_reminders.insert().values(
-                user_id=user_id, kind=ReminderKind.LAST_DAY, ends_on=today, owed_at=now
+                user_id=user_id,
+                kind=ReminderKind.LAST_DAY,
+                ends_on=today,
+                owed_at=now,
+                owed_on=today,
             )
         )
     return user_id, today
@@ -58,7 +62,10 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
     said = {
         "kind": "last_day",
         "ends_on": today.isoformat(),
-        "gratis_on": (today + timedelta(days=4)).isoformat(),
+        "frozen_on": (today + timedelta(days=4)).isoformat(),
+        "deleted_on": (today + timedelta(days=34)).isoformat(),
+        "is_free_month_used": False,
+        "first_day": (today - timedelta(days=30)).isoformat(),  # the paid period ending today
     }
     body = {"user_id": str(user_id), "kind": "last_day", "ends_on": today.isoformat()}
     async with ava_client(databases.app, _services()) as client:

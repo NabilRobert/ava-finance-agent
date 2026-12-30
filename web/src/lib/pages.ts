@@ -117,15 +117,22 @@ export interface Viewer {
   isFrozen?: boolean // paused at their request (D102): Add and Ask close
 }
 
-// What a Freeze closes (D102): the pages that record or ask. Reading, correcting and
-// deleting stay open, as they are the person's rights.
-export const CLOSED_WHILE_FROZEN = ['add', 'ask']
+// What a freeze closes: the pages that record or ask. Reading, correcting and deleting stay
+// open, as they are the person's rights. A Freeze they asked for (D102) takes the pages away;
+// one for not paying (D160) leaves them in the menu and says why on the page (UnpaidClosed).
+export type ClosedPage = 'add' | 'ask'
+const CLOSED_WHILE_FROZEN: readonly ClosedPage[] = ['add', 'ask']
+
+// The page's name if a freeze closes it; undefined: it stays open.
+export function closedWhileFrozen(name: string): ClosedPage | undefined {
+  return CLOSED_WHILE_FROZEN.find((closed) => closed === name)
+}
 
 // For a link into a page outside the navigation (Home's shortcuts, an empty list's "add"):
 // whether it leads anywhere for this person now.
 export function isPathOpen(path: string, isFrozen: boolean): boolean {
   const page = PAGES.find((candidate) => candidate.path === path)
-  return !(isFrozen && page !== undefined && CLOSED_WHILE_FROZEN.includes(page.name))
+  return !(isFrozen && page !== undefined && closedWhileFrozen(page.name))
 }
 
 // Pages that don't open at all until their switch is on: Paket before plans start goes to
@@ -136,7 +143,7 @@ export function mayOpen(target: Page, viewer: Viewer): boolean {
   if (target.audience === 'admin') return viewer.isAdmin
   const neededSwitch = PAGES_NEEDING_SWITCH[target.name]
   if (neededSwitch !== undefined && viewer[neededSwitch] !== true) return false
-  return viewer.isApproved && !(viewer.isFrozen === true && CLOSED_WHILE_FROZEN.includes(target.name))
+  return viewer.isApproved && !(viewer.isFrozen === true && closedWhileFrozen(target.name))
 }
 
 export function pagesFor(viewer: Viewer, names: string[]): Page[] {

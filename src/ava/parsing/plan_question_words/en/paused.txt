@@ -1,4 +1,4 @@
-# paused: an account paused by the admin (D147). One case.
+# paused: an account paused, at the person's request (D102) or for not paying (D160). One case.
 [paid_while_paused]
 account paused
 my account is paused
@@ -12,3 +12,8 @@ frozen account
 +suspended
 +frozen
 +blocked
+account is frozen
+my account frozen
+my account was frozen
+my account got frozen
+frozen for not paying

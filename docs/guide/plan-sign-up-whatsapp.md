@@ -59,5 +59,7 @@ account and more than five sign-ups in a day. If Ava can't be reached, the quest
 - What it says: `whatsapp/plan_sign_up_lines.py`. "paket" and the reminders that a plan is
   ending take their "send “perpanjang”" from there too (`sign_up_here`).
 - The words it understands: `ava/parsing/plan_question_words/`.
+- The word people are told to send ("perpanjang", "renew"): `RENEW_WORDS` in
+  `ava/parsing/plan_words.py`.
 - The lengths and prices: `ava/plans/catalog.py`.
 - How long a question stays open: `whatsapp/plan_state.py: QUESTION_SECONDS`.

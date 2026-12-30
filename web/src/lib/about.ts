@@ -1,7 +1,8 @@
 // How Yosan works, in three steps, for both About pages: the one inside the app
 // (AboutPage) and the public one anyone may open from the sign-in email (PublicAboutPage).
-// The words are message keys under about.steps (src/i18n).
-import { computed, type ComputedRef } from 'vue'
+// The words are message keys under about.steps (src/i18n); `chats` names where to write
+// (whatsapp.ts: useChatNames).
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const STEPS = ['write', 'draft', 'save'] as const
@@ -12,7 +13,12 @@ export interface AboutStep {
   note: string
 }
 
-export function useAboutSteps(): ComputedRef<AboutStep[]> {
+export function useAboutSteps(chats: MaybeRefOrGetter<string>): ComputedRef<AboutStep[]> {
   const { t } = useI18n()
-  return computed(() => STEPS.map((step) => ({ title: t(`about.steps.${step}`), note: t(`about.steps.${step}Note`) })))
+  return computed(() =>
+    STEPS.map((step) => ({
+      title: t(`about.steps.${step}`),
+      note: t(`about.steps.${step}Note`, { chats: toValue(chats) }),
+    })),
+  )
 }

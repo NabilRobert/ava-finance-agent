@@ -63,11 +63,12 @@ const steps = computed(() => firstSteps())
       <HomeShortcuts class="max-md:hidden" :is-business="false" is-first-run />
       <section class="flex flex-col md:card md:px-6 md:pt-5 md:pb-2">
         <h2 class="m-0 mb-1 text-xl md:text-[22px]">{{ $t('home.startHere') }}</h2>
+        <!-- A row grows with its text: at a fixed height, larger text ran into the next row (bug 262). -->
         <ol class="m-0 list-none p-0">
           <li v-for="(step, index) in steps" :key="step.title" class="border-b border-line last:border-b-0">
             <RouterLink
               :to="step.to"
-              class="grid h-[60px] grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 text-ink no-underline md:h-16 md:grid-cols-[34px_minmax(0,1fr)_auto] md:gap-3.5"
+              class="grid min-h-[60px] grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-ink no-underline md:min-h-16 md:grid-cols-[34px_minmax(0,1fr)_auto] md:gap-3.5"
             >
               <span
                 class="grid size-[30px] place-items-center rounded-full text-sm font-bold md:size-8"

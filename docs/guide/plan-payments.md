@@ -24,7 +24,7 @@ flowchart LR
    Before all that, the gate every route has asks for agreement v11, which covers payments.
    `GET …/plan-request` lists those `choices` with their price. For someone on a paid plan or
    the free month it adds the days each would run, from the functions the approval uses
-   (`payments/choices.py: choices_for`). On Gratis and in the grace the days are null: they
+   (`payments/choices.py: choices_for`). When unpaid and in the extra days the days are null: they
    depend on the day of the approval.
 2. **Transfer.** `GET …/plan-request` gives the account to pay to, only while there is
    something to pay: before a proof, or after a rejection.
@@ -62,9 +62,9 @@ A person has at most one request in the first four states. The database holds th
 
 | Plan then | First paid day |
 |---|---|
-| Gratis | three days on, or today once the code is sent |
+| unpaid (D160; Gratis before) | three days on, or today once the code is sent |
 | Pribadi, paid or free | the day after it ends, so paying early loses nothing |
-| in the grace after it | today, so nobody who paid drops to Gratis |
+| in the extra days after it | today, so nobody who paid is left unpaid |
 
 - **Plans switched off** (`AVA_PLANS_START_ON` emptied): an approval still follows on from the
   days already paid for, so none are lost when plans come back.

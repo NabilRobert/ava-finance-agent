@@ -17,7 +17,7 @@ function cardFor(contactNumber: string | null) {
     telegram_username: null,
     contact_number: contactNumber,
     channel: 'web',
-    plan_now: 'gratis',
+    plan_now: 'pribadi',
     proofs: [],
     ends_on_if_approved: null,
     standing: null,

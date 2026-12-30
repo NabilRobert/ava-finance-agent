@@ -4,7 +4,7 @@ true, at most the day's room, approvals first; Resend refusing leaves them for l
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -19,17 +19,18 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.payments.vocabulary import RequestState
 from ava.plans.plan_emails import send_plan_emails
-from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.signin.email_sender import (
     CodeEmail,
     FakeEmailSender,
     PlanEmail,
+    PlanEmailDays,
     SendingRefused,
     WelcomeEmail,
 )
 
 from ...conftest import Databases
-from ...support.plans import JAKARTA, ask_for_a_renewal, person_who_joined
+from ...support.plans import JAKARTA, add_paid_period, ask_for_a_renewal, person_who_joined
 
 NOW = datetime.now(UTC)
 TODAY = NOW.astimezone(ZoneInfo(JAKARTA)).date()
@@ -56,7 +57,9 @@ async def _person(databases: Databases, version: int = 11) -> tuple[uuid.UUID, s
 async def _owed(databases: Databases, user_id: uuid.UUID, kind: ReminderKind) -> None:
     async with databases.app.begin() as connection:
         await connection.execute(
-            plan_reminders.insert().values(user_id=user_id, kind=kind, ends_on=TODAY, owed_at=NOW)
+            plan_reminders.insert().values(
+                user_id=user_id, kind=kind, ends_on=TODAY, owed_at=NOW, owed_on=TODAY
+            )
         )
 
 
@@ -86,7 +89,20 @@ async def test_a_reminder_owed_today_is_emailed_once(databases: Databases) -> No
     sender = FakeEmailSender()
     await _send(databases, sender)
     sent = _to(await _send(databases, sender), address)
-    assert sent == [PlanEmail(address, "en", "last_day", TODAY + timedelta(days=4))]
+    days = PlanEmailDays(TODAY, TODAY + timedelta(days=4), TODAY + timedelta(days=34))
+    assert sent == [PlanEmail(address, "en", "last_day", days)]
+
+
+@pytest.mark.parametrize("kind", list(ReminderKind))
+async def test_every_reminder_the_chats_tell_is_emailed_too(
+    databases: Databases, kind: ReminderKind
+) -> None:
+    user_id, address = await _person(databases)
+    if kind in PLAN_STARTS:  # true only while their days hold (bug 275)
+        await add_paid_period(databases, user_id, TODAY - timedelta(days=29), TODAY)
+    await _owed(databases, user_id, kind)
+    sent = _to(await _send(databases, FakeEmailSender()), address)
+    assert [email.kind for email in sent] == [kind.value]
 
 
 async def test_no_email_before_agreement_v11_and_none_marked_sent(databases: Databases) -> None:
@@ -187,6 +203,7 @@ async def test_refusals_with_a_send_between_them_do_not_end_the_round(
                     kind=ReminderKind.LAST_DAY,
                     ends_on=TODAY,
                     owed_at=NOW + timedelta(microseconds=order + 1),  # one after another
+                    owed_on=TODAY,
                 )
             )
     sender = RefusingSender(set(addresses[::2]))  # every other one, starting with the first
@@ -203,18 +220,41 @@ async def test_resend_refusing_leaves_the_email_for_the_next_round(databases: Da
     assert len(_to(await _send(databases, sender), address)) == 1
 
 
-def test_reminder_days_name_the_end_and_the_first_day_on_gratis() -> None:
-    ends_on = date(2027, 3, 20)
-    days = [plan_emails._reminder_day(kind, ends_on) for kind in ReminderKind]  # pyright: ignore[reportPrivateUsage] -- one small rule, checked on its own
-    assert days == [ends_on, date(2027, 3, 24), None]
-
-
 async def test_two_rounds_at_once_claim_an_email_once(databases: Databases) -> None:
     user_id, _ = await _person(databases)
     await _owed(databases, user_id, ReminderKind.LAST_DAY)
-    claim = plan_emails.ReminderClaim(user_id, ReminderKind.LAST_DAY, TODAY)
+    claim = plan_emails.ReminderClaim(user_id, ReminderKind.LAST_DAY, TODAY, TODAY)
     claims = [await plan_emails._is_claimed(databases.app, claim, NOW) for _ in range(2)]  # pyright: ignore[reportPrivateUsage] -- the race is in the claim itself
     assert claims == [True, False]
+
+
+async def test_yesterdays_unsent_reminder_leaves_todays_claim_alone(databases: Databases) -> None:
+    """A kind comes daily (D160): yesterday's row of it, never sent, is another row."""
+    user_id, _ = await _person(databases)
+    yesterday = TODAY - timedelta(days=1)
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            plan_reminders.insert().values(
+                user_id=user_id,
+                kind=ReminderKind.ENDS_SOON,
+                ends_on=TODAY + timedelta(days=1),
+                owed_at=NOW - timedelta(days=1),
+                owed_on=yesterday,
+            )
+        )
+        await connection.execute(
+            plan_reminders.insert().values(
+                user_id=user_id,
+                kind=ReminderKind.ENDS_SOON,
+                ends_on=TODAY + timedelta(days=1),
+                owed_at=NOW,
+                owed_on=TODAY,
+            )
+        )
+    claim = plan_emails.ReminderClaim(
+        user_id, ReminderKind.ENDS_SOON, TODAY + timedelta(days=1), TODAY
+    )
+    assert await plan_emails._is_claimed(databases.app, claim, NOW)  # pyright: ignore[reportPrivateUsage] -- the claim marks one row
 
 
 async def _room_for_one_more(databases: Databases, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -235,6 +275,7 @@ async def test_a_reminder_already_emailed_takes_no_room(
                 kind=ReminderKind.LAST_DAY,
                 ends_on=TODAY,
                 owed_at=NOW - timedelta(minutes=1),
+                owed_on=TODAY,
                 emailed_at=NOW - timedelta(minutes=1),
             )
         )
@@ -264,7 +305,7 @@ async def test_a_renewal_since_the_round_read_stops_the_email(databases: Databas
     user_id, _ = await _person(databases)
     await _owed(databases, user_id, ReminderKind.ENDS_SOON)
     await ask_for_a_renewal(databases, user_id, RequestState.PROOF_SENT, NOW)
-    claim = plan_emails.ReminderClaim(user_id, ReminderKind.ENDS_SOON, TODAY)
+    claim = plan_emails.ReminderClaim(user_id, ReminderKind.ENDS_SOON, TODAY, TODAY)
     assert not await plan_emails._is_claimed(databases.app, claim, NOW)  # pyright: ignore[reportPrivateUsage] -- the check right before a send
 
 

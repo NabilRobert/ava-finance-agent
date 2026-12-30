@@ -23,10 +23,7 @@ from ava.deletion.owners import BLOCK_GRACE, cancel_deletion, request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.payments.kept_payments import name_stays
-
-# Telegram doesn't say where someone is. Ava reads rupiah, so its people start on
-# Jakarta time; otherwise "today" would be yesterday before 07:00 there.
-DEFAULT_TIME_ZONE = "Asia/Jakarta"
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 
 
 @dataclass(frozen=True)

@@ -48,6 +48,7 @@ from bot.draft_edits import (
     on_rename,
     saving_of,
 )
+from bot.frozen import on_telegram
 from bot.limit_lines import photo_refused_line, refusal_of
 from bot.people import DECLINED, BotContext, known_user
 from bot.save_tips import offered_tips, telegram_tip_line
@@ -59,7 +60,7 @@ async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     user_id, draft_id = saving.user_id, saving.draft_id
     entry = await context.client.confirm(user_id, draft_id, offered_tips(context))
     if entry.get("status") != "saved":
-        return layout.gone_card(entry, saving.lines)
+        return layout.gone_card(entry, saving.lines, saving.chat)
     file_id = context.photos.pop(draft_id, None)
     if file_id is None:
         return _with_tip(layout.saved_card(entry, False, saving.lines), entry, saving)
@@ -116,9 +117,8 @@ async def on_drop(
     is_dropped = dropped.get("status") == "discarded"
     lines = replies.lines_for(callback.from_user)
     not_saved = layout.not_saved_card(tapped.shown.text, lines)
-    await tapped.shown.edit_text(
-        **sendable(not_saved if is_dropped else layout.gone_card(dropped, lines))
-    )
+    gone = layout.gone_card(dropped, lines, on_telegram(callback.from_user))
+    await tapped.shown.edit_text(**sendable(not_saved if is_dropped else gone))
     await callback.answer()
 
 
@@ -161,7 +161,9 @@ async def on_accept(
         if error.response.status_code != CONFLICT:
             raise
         await message.edit_reply_markup(reply_markup=None)
-        prompt = agreement.AgreementPrompt(invite_token or None)
+        prompt = agreement.AgreementPrompt(
+            invite_token or None, is_offer_told=context.is_offer_told
+        )
         await agreement.show_agreement(message, who, context.client, context.web_url, prompt)
         await callback.answer()
         return

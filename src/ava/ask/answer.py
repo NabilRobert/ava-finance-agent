@@ -71,7 +71,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.metadata.writer import record_route
-from ava.plans.gratis_share import ShareCheck, ensure_shares
+from ava.plans.plan_shares import ShareCheck, ensure_shares
 from ava.request.gates import Admission, RefusedError, admit, stored_key
 from ava.request.owners import owner_of, owner_today, question_language
 from ava.request.recorded import refused
@@ -159,7 +159,13 @@ async def prepare(
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
+                repeat = await admit(
+                    connection,
+                    admission,
+                    services.caller_key,
+                    RequestKind.ASK,
+                    starts_on=services.plans_start_on,
+                )
                 if repeat is None:
                     await _admit_unless_kind(services, admission.user_id, question.text)
                     _check_language(question.text)

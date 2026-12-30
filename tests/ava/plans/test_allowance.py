@@ -1,7 +1,8 @@
 """How many questions a model may still answer today (src/ava/plans/allowance.py, D129):
-Gratis's 3 a day, Pribadi's 30 a day within 300 a month, and Pribadi's 3 a day once the
-300 are used, but not on the day that crossed them (bug 164)."""
+a plan counted by the day, Pribadi's 30 a day within 300 a month, and Pribadi's 3 a day once
+the 300 are used, but not on the day that crossed them (bug 164)."""
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -10,7 +11,15 @@ from ava.metadata.vocabulary import RefusalReason
 from ava.plans.allowance import Allowance, QuestionCounts, allowance_today
 from ava.plans.catalog import PLANS, PlanName
 
-GRATIS, PRIBADI = PLANS[PlanName.GRATIS], PLANS[PlanName.PRIBADI]
+PRIBADI = PLANS[PlanName.PRIBADI]
+# No plan is counted by the day since D160 took Gratis away; the rule stays for one that is.
+THREE_A_DAY = replace(
+    PRIBADI,
+    question_window="day",
+    ai_questions=3,
+    ai_questions_per_day=3,
+    ai_questions_a_day_after=0,
+)
 TODAY, TOMORROW = date(2027, 3, 20), date(2027, 3, 21)
 
 
@@ -18,9 +27,11 @@ TODAY, TOMORROW = date(2027, 3, 20), date(2027, 3, 21)
     ("today_used", "left", "refusal"),
     [(2, 1, RefusalReason.QUESTION_LIMIT), (3, 0, RefusalReason.QUESTION_LIMIT)],
 )
-def test_gratis_has_three_a_day(today_used: int, left: int, refusal: RefusalReason) -> None:
+def test_a_plan_counted_by_the_day_has_its_number_a_day(
+    today_used: int, left: int, refusal: RefusalReason
+) -> None:
     counts = QuestionCounts(in_window=today_used, today=today_used)
-    assert allowance_today(GRATIS, counts, TODAY) == Allowance(left, refusal, TOMORROW)
+    assert allowance_today(THREE_A_DAY, counts, TODAY) == Allowance(left, refusal, TOMORROW)
 
 
 @pytest.mark.parametrize(("today_used", "left"), [(29, 1), (30, 0)])

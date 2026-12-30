@@ -3,11 +3,12 @@
 // a way back. No email: add one here (EmailChange), then sign up. No Yosan username, which
 // comes after the email as Ava's sign-up asks: choose one here (PlanNeedsUsername), then sign
 // up. Paying not available: say so.
-// Choose: nothing here, as the lengths and Daftar sit under Pilihan paket (PlanSignUp, which
-// the page puts there). Waiting for payment: the steps, where to pay, the proof upload,
+// Choose: nothing here, as the lengths and Daftar sit under the plan (PlanSignUp, which the
+// page puts there); nor for a test user with nothing to pay. Waiting for payment: the steps, where to pay, the proof upload,
 // and cancel. Proof sent: "1-2 hari kerja", another proof, cancel. Rejected: the reason and a
 // new proof. Approved: the code (PlanCodeCard). Frozen: look and cancel only. The page reads
-// Ava again after each action and hands the step back down.
+// Ava again after each action and hands the step back down. Yosan can't write first on WhatsApp,
+// so someone with no other chat gets "sudah bayar" to send once a proof is in (D160).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
@@ -17,6 +18,7 @@ import type { Lang } from '@/lib/preferences'
 import NoteBox from '../ui/NoteBox.vue'
 import StepList from '../ui/StepList.vue'
 import PayToCard from './PayToCard.vue'
+import PlanAskWhatsApp from './PlanAskWhatsApp.vue'
 import PlanCancel from './PlanCancel.vue'
 import PlanCodeCard from './PlanCodeCard.vue'
 import PlanNeedsEmail from './PlanNeedsEmail.vue'
@@ -39,6 +41,7 @@ const props = defineProps<{
   problems: StepProblems
   canRetryProof: boolean
   whatsAppChat: string | null
+  hasOnlyWhatsApp: boolean // no Telegram, so no news reaches them until they write
   siteKey: string | null
   isPhone: boolean
 }>()
@@ -68,7 +71,7 @@ const paySteps = computed(() => [
   { title: t('plan.steps.transfer', { amount: amount.value }) },
   { title: t('plan.steps.proof') },
   { title: t('plan.steps.check', { ...props.checkDays }) },
-  { title: t('plan.steps.code') },
+  { title: t('plan.steps.approved') },
 ])
 const canSendProof = computed(
   () => ['waiting_payment', 'proof_sent', 'rejected'].includes(props.step) && (props.request?.proofs_left ?? 0) > 0,
@@ -77,13 +80,30 @@ const canSendProof = computed(
 const canCancel = computed(
   () => props.request !== null && ['waiting_payment', 'proof_sent', 'rejected'].includes(props.request.state),
 )
-// Bug 172: only someone on Gratis waits for the code. Someone who already has Pribadi (paid,
-// the free month or the grace) carries on by itself to the new end, without the code.
+// D160: an approval opens a frozen account at once, its paid days to come (payment_waiting
+// 'start'). No code and no "start now" for them: starting sooner would only cost them days.
+const isOpenedByApproval = computed(() => props.today.reason === 'unpaid' && props.today.payment_waiting === 'start')
+const openedNow = computed(() => {
+  const request = props.request
+  if (props.step !== 'approved' || !isOpenedByApproval.value) return ''
+  if (!request?.starts_by || !request.active_until) return ''
+  const lang = locale.value as Lang
+  return t('plan.approved.openedNow', {
+    from: dayWithYear(request.starts_by, lang),
+    to: dayWithYear(request.active_until, lang),
+  })
+})
+// The approval is enough (bug 172, D160): the plan runs by itself to its new end, and nobody
+// has to send the code.
 const carriesOn = computed(() => {
   const until = props.request?.active_until
-  if (props.step !== 'approved' || !until || props.today.reason === 'gratis') return ''
+  if (props.step !== 'approved' || !until || openedNow.value) return ''
   return t('plan.approved.carriesOn', { date: dayWithYear(until, locale.value as Lang) })
 })
+const asksOnWhatsApp = computed(() => props.hasOnlyWhatsApp && props.whatsAppChat !== null)
+const proofNote = computed(() =>
+  t(asksOnWhatsApp.value ? 'plan.proofSent.noteWhatsApp' : 'plan.proofSent.note', { ...props.checkDays }),
+)
 const proofFor = computed(() => {
   const months = props.request?.months ?? 0
   return t('plan.proof.check.forWhat', { amount: amount.value, length: lengthText(months) })
@@ -95,7 +115,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
   <PlanNeedsEmail v-if="step === 'needs_email'" :site-key="siteKey" @saved="$emit('email-saved')" />
   <PlanNeedsUsername v-else-if="step === 'needs_username'" @saved="$emit('username-saved')" />
   <section
-    v-else-if="step !== 'choose'"
+    v-else-if="step !== 'choose' && step !== 'nothing_to_pay'"
     class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"
     :data-test="`plan-step-${step}`"
   >
@@ -107,15 +127,19 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
       <StepList :steps="paySteps" plain />
       <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
-    <NoteBox v-else-if="step === 'proof_sent'" kind="clock" :text="$t('plan.proofSent.note', { ...checkDays })" />
+    <template v-else-if="step === 'proof_sent'">
+      <NoteBox kind="clock" :text="proofNote" />
+      <PlanAskWhatsApp v-if="asksOnWhatsApp && whatsAppChat" :chat-link="whatsAppChat" :is-phone="isPhone" />
+    </template>
     <template v-else-if="step === 'rejected' && request">
       <NoteBox kind="alert" warn :text="$t('plan.rejected.reason', { reason: request.reject_reason ?? '' })" />
       <p class="m-0 text-[15px]">{{ $t('plan.rejected.note') }}</p>
       <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
+    <NoteBox v-if="openedNow" kind="info" :text="openedNow" data-test="plan-opened-now" />
     <NoteBox v-if="carriesOn" kind="info" :text="carriesOn" data-test="plan-carries-on" />
     <PlanCodeCard
-      v-if="step === 'approved' && request?.code"
+      v-if="step === 'approved' && request?.code && !openedNow"
       :code="request.code"
       :starts-by="carriesOn ? null : request.starts_by"
       :whats-app-chat="whatsAppChat"

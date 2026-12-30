@@ -36,11 +36,10 @@ from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
 from bot.asset_cards import card_buttons, holding_card, kind_buttons
 from bot.asset_lines import ASSET_LINES, asset_lines_for
 from bot.cell import sendable
-from bot.frozen import FROZEN, is_frozen
+from bot.frozen import Frozen, InChat, alert, on_telegram, read_frozen
 from bot.holding_answers import SENSITIVE, unchanged_line
 from bot.kind_lines import KIND_LINES, KindLines, kind_lines_for
 from bot.known_kinds import KnownKinds
-from bot.language import Language, language_of
 from bot.people import BotContext, keep_newest
 
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
@@ -97,7 +96,7 @@ async def on_show_kinds(
 
 
 async def draft_in_kind(
-    client: AvaClient, language: Language, user_id: str, draft_id: str, kind_id: str
+    client: AvaClient, chat: InChat, user_id: str, draft_id: str, kind_id: str
 ) -> HoldingDraftResponse | str:
     """The draft with one of the person's own kinds, or the line saying why not: it doesn't
     fit (a draft in grams, a kind of the other side or deleted meanwhile), assets are off,
@@ -105,11 +104,11 @@ async def draft_in_kind(
     draft = await Holdings(client).change(user_id, draft_id, custom_kind_id=kind_id)
     if "draft_id" in draft:
         return {"status": "draft", **draft}
-    if is_assets_off(draft) or is_frozen(draft):
-        return unchanged_line(draft, language)
+    if is_assets_off(draft) or read_frozen(draft) is not None:
+        return unchanged_line(draft, chat)
     if draft.get("detail") in NOT_FITTING:
-        return KIND_LINES[language].not_fitting
-    return ASSET_LINES[language].gone  # an asset draft's line, never a kind's (bug 149)
+        return KIND_LINES[chat.language].not_fitting
+    return ASSET_LINES[chat.language].gone  # an asset draft's line, never a kind's (bug 149)
 
 
 async def on_pick_own_kind(
@@ -124,10 +123,10 @@ async def on_pick_own_kind(
         await callback.answer(kind_lines.gone, show_alert=True)
         return
     kind_id = kept[callback_data.index]
-    language = language_of(callback.from_user)
-    draft = await draft_in_kind(context.client, language, tapped.user_id, draft_id, kind_id)
+    chat = on_telegram(callback.from_user)
+    draft = await draft_in_kind(context.client, chat, tapped.user_id, draft_id, kind_id)
     if isinstance(draft, str):
-        await callback.answer(draft, show_alert=True)
+        await alert(callback, tapped.shown, draft)
         return
     lines = asset_lines_for(callback.from_user)
     await tapped.shown.edit_text(
@@ -156,7 +155,7 @@ async def _existing(client: AvaClient, user_id: str, name: str, side: str) -> st
 
 async def made_or_existing_kind(
     client: AvaClient, kept_kinds: dict[str, KnownKinds], user_id: str, name: str, side: str
-) -> tuple[str, str, str] | str:
+) -> tuple[str, str, str] | str | Frozen:
     """(kind id, its name, which line to say), or Yosan's reason for refusing it. WhatsApp's
     typed new kind uses it too (D119)."""
     answer = await Holdings(client).add_kind(user_id, name, side)
@@ -165,8 +164,9 @@ async def made_or_existing_kind(
         return str(answer["kind"]["kind_id"]), str(answer["kind"]["name"]), "made"
     if is_assets_off(answer):
         return ASSETS_OFF
-    if is_frozen(answer):
-        return FROZEN
+    frozen = read_frozen(answer)
+    if frozen is not None:
+        return frozen
     reason = str(answer.get("detail"))
     existing = await _existing(client, user_id, name, side) if reason == "name_taken" else None
     if existing is not None:
@@ -174,15 +174,15 @@ async def made_or_existing_kind(
     return reason
 
 
-def kind_refusal_line(reason: str, language: Language) -> str:
+def kind_refusal_line(reason: str | Frozen, chat: InChat) -> str:
     """Why a new kind wasn't made."""
+    if isinstance(reason, Frozen):
+        return reason.line(chat)
     if reason == SENSITIVE:
-        return replies.LINES[language].sensitive
+        return replies.LINES[chat.language].sensitive
     if reason == ASSETS_OFF:
-        return ASSET_LINES[language].assets_off
-    if reason == FROZEN:
-        return replies.LINES[language].frozen
-    return getattr(KIND_LINES[language], REFUSAL_LINES.get(reason, "bad_name"))
+        return ASSET_LINES[chat.language].assets_off
+    return getattr(KIND_LINES[chat.language], REFUSAL_LINES.get(reason, "bad_name"))
 
 
 async def on_kind_name(
@@ -195,21 +195,19 @@ async def on_kind_name(
         await message.answer(kind_lines.bad_name)  # still waiting for a name
         return
     waiting = await state.get_data()
-    language = language_of(message.from_user)
+    chat = on_telegram(message.from_user)
     result = await made_or_existing_kind(
         context.client, context.own_kinds, user_id, name, str(waiting["side"])
     )
-    if isinstance(result, str):
-        await message.answer(kind_refusal_line(result, language))
+    if isinstance(result, str | Frozen):
+        await message.answer(kind_refusal_line(result, chat))
         if result not in MENDED_BY_ANOTHER_NAME:
             await state.clear()
         return
     await state.clear()
     kind_id, kind_name, said = result
     await message.answer(getattr(kind_lines, said).format(name=kind_name))
-    draft = await draft_in_kind(
-        context.client, language, user_id, str(waiting["draft_id"]), kind_id
-    )
+    draft = await draft_in_kind(context.client, chat, user_id, str(waiting["draft_id"]), kind_id)
     if isinstance(draft, str):
         await message.answer(draft)
         return

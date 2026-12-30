@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.plan_reminders import PlanReminderJson
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.plans.admission import next_month, question_counts, questions_back_on
 from ava.plans.allowance import allowance_today
 from ava.plans.catalog import (
@@ -30,7 +30,7 @@ from ava.plans.catalog import (
     QuestionWindow,
     questions_a_day_after,
 )
-from ava.plans.plan_on import PlanReason, PlanToday, plan_on
+from ava.plans.plan_on import PaymentWaiting, PlanReason, PlanToday, plan_on
 from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.usage import month_start, receipts_used
 from ava.request.gates import Admission
@@ -69,7 +69,7 @@ class WorkingDaysJson(BaseModel):
 
 class PlanResponse(BaseModel):
     plan: PlanName
-    reason: PlanReason  # paid, free_month, grace or gratis
+    reason: PlanReason  # paid, free_month, grace, unpaid, test_user (D160), or gratis until D160
     ends_on: date | None  # the last day of Pribadi; in grace, the day it ended; None on Gratis
     today: date  # the person's own day
     time_zone: str  # the zone that day is in (D43), which the plan's days and limits follow
@@ -82,6 +82,17 @@ class PlanResponse(BaseModel):
     reminder: PlanReminderJson | None
     money_back_working_days: int  # v11's promise (D146), worded by the Paket page and chats
     payment_check_working_days: WorkingDaysJson  # how long a proof's check usually takes (v11)
+    # D160: the first day frozen for not paying, and the deletion day, if nothing more is
+    # paid; past while unpaid. None for a test user, or while nothing ends.
+    frozen_on: date | None = None
+    deleted_on: date | None = None
+    # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
+    # still to come. Either stops the freeze and the deletion. None: nothing waits.
+    payment_waiting: PaymentWaiting | None = None
+    is_free_month_used: bool = False  # D160: the free month was cut short, used before
+    # D160: the free month's last day; paid days may follow it. None for a test user.
+    free_month_ends_on: date | None = None
+    is_test_user: bool = False  # never pays, reminded, frozen or deleted for not paying
 
 
 def _offer(plan: Plan) -> PlanOfferJson:
@@ -126,6 +137,12 @@ async def _plan_response(
         payment_check_working_days=WorkingDaysJson(
             fewest=PAYMENT_CHECK_WORKING_DAYS[0], most=PAYMENT_CHECK_WORKING_DAYS[-1]
         ),
+        frozen_on=None if today.unpaid is None else today.unpaid.frozen_on,
+        deleted_on=None if today.unpaid is None else today.unpaid.deleted_on,
+        payment_waiting=today.payment_waiting,
+        is_free_month_used=today.is_free_month_used,
+        is_test_user=today.is_test_user,
+        free_month_ends_on=today.free_month_ends_on,
     )
 
 
@@ -136,7 +153,12 @@ async def my_plan(
     state = state_of(request)
     starts_on = state.services.plans_start_on
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)

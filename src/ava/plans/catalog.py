@@ -1,6 +1,7 @@
 """Every plan and its numbers, in one place (D129). The API reads them from here, so no
 page or chat types a price or a limit of its own.
 
+There is no free plan (D160): the first month of Pribadi is free (plans/plan_on.py).
 Usaha (D129) is not here yet: it stays hidden until it is built.
 """
 
@@ -10,7 +11,6 @@ from typing import Final, Literal
 
 
 class PlanName(StrEnum):
-    GRATIS = "gratis"
     PRIBADI = "pribadi"
 
 
@@ -27,6 +27,9 @@ class Plan:
     ai_questions: int  # questions a model answers, per question_window
     question_window: QuestionWindow
     ai_questions_per_day: int  # within those, at most this many a day
+    # Once a month's questions are used: this many a day until the month starts again, so
+    # the month's use never leaves none (bug 164). A day's window has no "after": 0.
+    ai_questions_a_day_after: int
     receipts_per_month: int  # receipt photos and files, per calendar month
     # Of today's budget slice, what one person's model calls may spend (limits/budget.py).
     fair_share: float
@@ -40,16 +43,6 @@ MONEY_BACK_WORKING_DAYS: Final = 7
 # A proof is usually checked within this many working days, the first to the last (v11).
 PAYMENT_CHECK_WORKING_DAYS: Final = (1, 2)
 PLANS: Final[dict[PlanName, Plan]] = {
-    PlanName.GRATIS: Plan(
-        name=PlanName.GRATIS,
-        price_minor=0,
-        currency=PLAN_CURRENCY,
-        ai_questions=3,
-        question_window="day",
-        ai_questions_per_day=3,
-        receipts_per_month=10,
-        fair_share=0.25,  # the quarter everyone had before plans (D65)
-    ),
     PlanName.PRIBADI: Plan(
         name=PlanName.PRIBADI,
         price_minor=40_000,
@@ -57,6 +50,7 @@ PLANS: Final[dict[PlanName, Plan]] = {
         ai_questions=300,
         question_window="month",
         ai_questions_per_day=30,  # the old daily 30, now on model answers only
+        ai_questions_a_day_after=3,  # what the free plan gave a day, before D160
         receipts_per_month=100,
         fair_share=0.5,
     ),
@@ -69,8 +63,5 @@ def price_of(plan: Plan, months: int) -> int:
 
 
 def questions_a_day_after(plan: Plan) -> int:
-    """Once a month's questions are used: as many a day as Gratis has, until the month
-    starts again, so paying never gives less (bug 164). A day's window has no "after"."""
-    if plan.question_window == "day":
-        return 0
-    return PLANS[PlanName.GRATIS].ai_questions
+    """Once a month's questions are used: how many a day until the month starts again."""
+    return plan.ai_questions_a_day_after

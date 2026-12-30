@@ -52,8 +52,10 @@ flowchart LR
      says to press Batalkan if all of the money went back.
 5. **Telling the person.** After each action, `src/web/routes/payments.py: _decided` tells a
    Telegram person in their language what happened (`bot/telegram_plan_lines.py`), never the
-   code or the reason (D140). A return says the day it was sent
-   (`bot/plan_lines.py: returned_text`). Ava names nobody when there's nothing new, so a
+   code or the reason (D140). An approval that opens a frozen account says it is open now and
+   which days the plan runs, instead of asking them to press Start now; Ava marks the bot's
+   own notice told, so it comes once (`plans/plan_starts.py: mark_opened_told`). A return says
+   the day it was sent (`bot/plan_lines.py: returned_text`). Ava names nobody when there's nothing new, so a
    second Setujui tells no one twice. With a WhatsApp connected they also hear it with their
    next reply there, and the bell shows it (D141). The answer the page gets has the code
    blanked (`without_code`, bug 176): only the person sees it.

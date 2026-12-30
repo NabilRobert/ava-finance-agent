@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ava_client import AvaClient
 from ava_client.whatsapp import WhatsApp
 from bot import replies
+from bot.frozen import InChat
 from bot.language import Language, offered
 from bot.lines import Lines
 from whatsapp.admin_notice import LoggedNewcomerNotice, NewcomerNotice
@@ -34,6 +35,7 @@ class ChatContext:
     is_reports_on: bool = False  # REPORTS_ON (D98): "lapor" sends a report or an idea
     is_assets_open: bool = False  # BOT_ASSETS_OPEN (D51): "aset" works, as /aset on Telegram
     support_email: str | None = None  # AVA_OPERATOR_CONTACT; None: no line names it
+    is_offer_told: bool = False  # PLANS_START_ON is set: newcomers hear the price (D160)
 
     @property
     def whatsapp(self) -> WhatsApp:
@@ -49,6 +51,10 @@ class Voice:
     @property
     def bot(self) -> Lines:
         return replies.LINES[self.language]
+
+    @property
+    def chat(self) -> InChat:
+        return InChat(self.language, "whatsapp")
 
     @property
     def own(self) -> WhatsAppLines:

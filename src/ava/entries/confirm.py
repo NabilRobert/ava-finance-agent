@@ -224,7 +224,7 @@ async def _save_entry(
 
 
 async def confirm_draft(
-    engine: AsyncEngine, request: ConfirmRequest, caller_key: str
+    engine: AsyncEngine, request: ConfirmRequest, caller_key: str, *, starts_on: date | None
 ) -> dict[str, object]:
     """The saved entry, why it couldn't be saved, or the refusal; as JSON, with its request
     id."""
@@ -236,7 +236,9 @@ async def confirm_draft(
         return {**await _save_entry(connection, recorder, request)}
 
     try:
-        return await recorded_request(engine, Gate(admission, caller_key), recorder, work)
+        return await recorded_request(
+            engine, Gate(admission, caller_key, starts_on), recorder, work
+        )
     except DraftProblemError as problem:
         return {"request_id": str(recorder.request_id), "status": problem.status}
 

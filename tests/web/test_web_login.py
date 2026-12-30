@@ -109,6 +109,7 @@ async def test_signed_out_requests_are_refused(web: Web) -> None:
         "languages": ["en", "id"],
         "fallback_language": "en",
         "support_email": None,
+        "offer": None,  # no price while plans have no start day (D160)
     }
     assert me == {"signed_in": False, **bot}
     assert entries.status_code == 401

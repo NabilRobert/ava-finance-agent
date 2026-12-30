@@ -523,8 +523,8 @@ Words it names: `ya`, `ubah`, `batal`, `topik baru`, `web`, `lapor`, `bantuan`,
 
 ## Plans
 
-Plans start on one day, `AVA_PLANS_START_ON=2027-01-15` in `.env`, read by Yosan's API and
-the web (docs/guide/plans.md). Empty, or missing, plans are off; a mistyped date stops both
+Plans start on one day, `AVA_PLANS_START_ON=2027-01-15` in `.env`, read by Yosan's API, the
+web and both chats (docs/guide/plans.md). Empty, or missing, plans are off; a mistyped date stops all four
 at start-up and says how to write it. Set it last, after the bank details were compared
 on the admin page's Pembayaran section. Type it at least one day ahead, never as today: a business made earlier the same day could already have a link or a join request. (Joining and
 letting people in are refused there too, bug 180, but a day's notice keeps it from mattering.)
@@ -534,7 +534,17 @@ again, put the same day back. A later day would hand everyone a new free month t
 swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while
 the day was empty still count toward that month once it is back; questions asked then
 don't (bug 175, left as it is: the off switch is for emergencies).
-Restart both after a change: `docker compose -f compose.prod.yaml up -d --no-deps ava web`.
+Restart all four after a change:
+`docker compose -f compose.prod.yaml up -d --no-deps ava web bot whatsapp`. From then on, even
+before the day itself, newcomers read the free month and the price before they agree (D160).
+
+**The release with migrations 0095 to 0097 (D160):** 0095 marks everyone already there a
+test user, who never pays. **Never take 0095 down and up again on the live database once new
+people have joined:** going up again would mark them test users too. 0096 deletes rows that
+still say Gratis, and stops, changing nothing, if a kept payment for Gratis holds money: sort
+that payment out by hand, then run it again. 0097 adds the free-month list and fills the day each older
+reminder was owed. The deletion job needs `AVA_MASTER_KEY`, as the blocked list does, or a
+deleted account leaves no fingerprint and could have a second free month.
 
 ## Languages
 

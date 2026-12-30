@@ -142,6 +142,8 @@ class RefusalReason(StrEnum):
     RECEIPT_LIMIT = "receipt_limit"
     # A business made after plans started can't invite people while Usaha is hidden (D131).
     INVITES_OFF = "invites_off"
+    # Frozen for not paying (D160): not D102's Freeze, which the person asked for.
+    UNPAID = "unpaid"
 
 
 class StepKind(StrEnum):

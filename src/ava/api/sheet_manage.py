@@ -23,7 +23,7 @@ from pydantic import BaseModel, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.api.sheet import admission_for, not_ready, sheet_services_of
 from ava.api.sheet_models import (
     LostSheetResponse,
@@ -98,7 +98,12 @@ async def refresh(
 ) -> SheetRefreshResponse | JSONResponse:
     sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
+        refusal = await refusal_of(
+            connection,
+            admission_for(user_id, caller_key),
+            "record",
+            starts_on=plans_start_of(request),
+        )
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
@@ -122,7 +127,12 @@ async def change_settings(
     sheet_services_of(request)
     changes = body.model_dump(exclude_none=True)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "correct")
+        refusal = await refusal_of(
+            connection,
+            admission_for(user_id, caller_key),
+            "correct",
+            starts_on=plans_start_of(request),
+        )
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
@@ -156,7 +166,12 @@ async def retry(
     services = sheet_services_of(request)
     engine = state_of(request).engine
     async with engine.begin() as connection:
-        refusal = await refusal_of(connection, admission_for(user_id, caller_key), "record")
+        refusal = await refusal_of(
+            connection,
+            admission_for(user_id, caller_key),
+            "record",
+            starts_on=plans_start_of(request),
+        )
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal

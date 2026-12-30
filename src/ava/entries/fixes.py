@@ -111,7 +111,8 @@ async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> EntryFixedRes
     """
     admission = await _admission_for(connection, fix.request_id)
     # The operator correcting an entry is a correction: a Freeze doesn't stop it (D102).
-    await check_people(connection, admission, "correct")  # also scopes row-level security
+    # A correction is open while frozen for not paying too (D160), so it needs no start date.
+    await check_people(connection, admission, "correct", starts_on=None)  # also scopes RLS
     owner = owner_of(admission)
     before = await saved_entry(connection, owner, fix.entry_id)
     if before is None:

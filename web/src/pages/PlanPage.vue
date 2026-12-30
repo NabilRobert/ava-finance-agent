@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Paket (D135): the person's plan and what it has used, their request for Pribadi one step at
-// a time, Gratis beside Pribadi with Pribadi's lengths and Daftar (or Perpanjang) right under
-// them, the number the operator may reach them on (D153), the refund line, and their own payments (Riwayat pembayaran), read again with the
+// a time, what Pribadi has and costs with its lengths and Daftar (or Perpanjang) right under
+// it (none of it for a test user, who pays nothing), the number the operator may reach them on (D153), the refund line, and their own payments (Riwayat pembayaran), read again with the
 // rest. It is in the menu only while plans are on (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
 // comes from Ava (lib/planPage.ts), and each action reads it again.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -20,7 +20,7 @@ import { session } from '@/lib/session'
 import { readWhatsApp } from '@/lib/whatsapp'
 import ContactNumberCard from '@/components/plan/ContactNumberCard.vue'
 import PaymentHistory from '@/components/plan/PaymentHistory.vue'
-import PlanCompare from '@/components/plan/PlanCompare.vue'
+import PlanOffers from '@/components/plan/PlanOffers.vue'
 import PlanRequestStep from '@/components/plan/PlanRequestStep.vue'
 import PlanSignUp from '@/components/plan/PlanSignUp.vue'
 import PlanStanding from '@/components/plan/PlanStanding.vue'
@@ -41,7 +41,9 @@ const paidNow = computed(
   () => history.items.value.find((payment) => payment.state === 'active' && payment.standing === 'active') ?? null,
 )
 
-const step = computed(() => (view.value ? planStep(view.value, session.me?.is_frozen === true) : null))
+const isFrozen = computed(() => session.me?.is_frozen === true)
+const isTestUser = computed(() => summary.value?.is_test_user === true)
+const step = computed(() => (view.value ? planStep(view.value, isFrozen.value, isTestUser.value) : null))
 const offerOf = (name: string) => summary.value?.plans.find((plan) => plan.name === name) ?? null
 const ownLimits = computed(() => offerOf(summary.value?.plan ?? '')?.limits ?? null)
 const problems = computed(() => ({
@@ -118,6 +120,7 @@ onMounted(async () => {
         :problems="problems"
         :can-retry-proof="unsentProof !== null"
         :whats-app-chat="whatsAppChat"
+        :has-only-whats-app="session.me?.has_only_whatsapp === true"
         :site-key="emailSiteKeyOf(session.me)"
         :is-phone="isPhone"
         @send="page.send"
@@ -137,8 +140,8 @@ onMounted(async () => {
         @changed="page.load"
       />
     </div>
-    <div class="flex flex-col gap-[18px] md:gap-7">
-      <PlanCompare :plans="summary.plans" :current="summary.plan">
+    <div v-if="step !== 'nothing_to_pay'" class="flex flex-col gap-[18px] md:gap-7">
+      <PlanOffers :plans="summary.plans">
         <template #offer>
           <ContactNumberCard
             v-if="step === 'choose' && waitingMonths !== null"
@@ -159,7 +162,7 @@ onMounted(async () => {
             @sign-up="signUp"
           />
         </template>
-      </PlanCompare>
+      </PlanOffers>
       <NoteBox kind="info" :text="$t('plan.refund', { days: summary.money_back_working_days })" />
     </div>
     <PaymentHistory

@@ -14,7 +14,7 @@ type RequestStateName = Literal[
 ]
 type ActivationStatusName = Literal["active", "wrong_code", "no_code", "already_active"]
 type PaymentStandingName = Literal["active", "upcoming", "ended"]
-type PlanNameText = Literal["gratis", "pribadi"]
+type PlanNameText = Literal["pribadi"]
 type NumberProblemName = Literal["not_a_number", "too_short", "too_long", "no_country"]
 
 
@@ -65,6 +65,7 @@ class MyPlanRequestJson(TypedDict):
     request: PlanRequestJson | None  # None: they never signed up
     has_email: bool
     has_username: bool  # False: no Yosan username yet (D144)
+    has_telegram: bool  # False: Yosan can't write first, so "sudah bayar" is asked for (D160)
     contact_number: str | None  # E.164; None: a sign-up asks for one (D153). Never log it.
     suggested_number: str | None  # WhatsApp's, to confirm; None: it gave none, or one is given
     can_remove_number: bool  # False while they use or pay for a paid plan, or have none
@@ -151,6 +152,7 @@ class DecisionJson(TypedDict):
     request: PlanRequestJson
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+    is_opened: bool  # an approval opened the frozen account: open now, nothing to press (D160)
 
 
 class PlanUseJson(TypedDict):
@@ -165,8 +167,18 @@ class PlanJson(TypedDict):
     """The parts of GET /v1/plan the chats read."""
 
     plan: PlanNameText
-    reason: Literal["paid", "free_month", "grace", "gratis"]
-    ends_on: str | None  # None on Gratis
+    reason: Literal["paid", "free_month", "grace", "unpaid", "test_user"]
+    ends_on: str | None  # None for a test user
+    # D160: ISO dates, frozen for not paying from, and deleted on. None for a test user.
+    frozen_on: str | None
+    deleted_on: str | None
+    # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
+    # still to come. Either keeps the account open. None: nothing waits.
+    payment_waiting: Literal["check", "start"] | None
+    is_free_month_used: bool  # D160: the free month was cut short, as it was used before
+    # D160: ISO date, the free month's last day: paid days may follow it. None for a test user.
+    free_month_ends_on: str | None
+    is_test_user: bool
     time_zone: str  # the person's own, which their days and limits follow (D43)
     questions: PlanUseJson  # today on Gratis, this month on Pribadi
     questions_today: PlanUseJson  # Pribadi's 3 a day once its month is used, too

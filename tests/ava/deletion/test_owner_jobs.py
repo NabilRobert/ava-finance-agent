@@ -22,7 +22,7 @@ from ava.crypto import owner_data_key
 from ava.database.owner_scope import scope_to
 from ava.deletion import owners as deletion
 from ava.deletion.owner_jobs import deletion_alert, run_deletions
-from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion.owners import GRACE_PERIOD, DeletionLists, purge_due_deletions, request_deletion
 from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
@@ -97,12 +97,12 @@ async def test_a_run_that_fails_midway_still_lists_and_alerts_what_it_deleted(
         owner: Owner,
         now: datetime,
         files: FileStore,
-        blocked_key: bytes | None = None,
+        lists: DeletionLists | None = None,
     ) -> bool:
         calls.append(owner)
         if len(calls) == 2:
             raise ConnectionError("the database went away")
-        return await real_delete(owner_engine, owner, now, files, blocked_key)
+        return await real_delete(owner_engine, owner, now, files, lists)
 
     monkeypatch.setattr(deletion, "delete_owner_if_due", fails_on_the_second)
     settings, alerts = _settings(databases, tmp_path), CollectedAlerts()

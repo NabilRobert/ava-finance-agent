@@ -24,7 +24,7 @@ from ava.api.ledger_models import (
     CategoryDeletedResponse,
 )
 from ava.api.receipts import Whose
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS
 from ava.entries.custom_categories import (
     ICONS,
@@ -60,7 +60,7 @@ async def read_categories(
 ) -> CategoriesResponse | JSONResponse:
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         custom = await list_custom(connection, owner_of(admission))
@@ -80,7 +80,9 @@ async def add(
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     new = NewCategory(body.name, body.direction, body.colour, body.icon)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "record")
+        refusal = await refusal_of(
+            connection, admission, "record", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         added = await add_category(connection, owner_of(admission), new)
@@ -94,7 +96,9 @@ async def change(
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     changes = CategoryChanges(body.name, body.colour, body.icon)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "correct")
+        refusal = await refusal_of(
+            connection, admission, "correct", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         changed = await change_category(connection, owner_of(admission), category_id, changes)
@@ -111,7 +115,9 @@ async def remove(
 ) -> CategoryDeletedResponse | JSONResponse:
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "correct")
+        refusal = await refusal_of(
+            connection, admission, "correct", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         moved = await delete_category(connection, owner_of(admission), category_id, move_to)

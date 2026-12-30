@@ -54,8 +54,9 @@ async def test_paket_shows_the_signed_in_persons_own_plan_and_every_plan(
 ) -> None:
     async with plan_page(databases, tmp_path) as page:
         shown = await page.web.browser.get("/api/plan")
-    assert shown.json()["plan"] == "gratis"  # joined after the start: no free month
-    assert [plan["name"] for plan in shown.json()["plans"]] == ["gratis", "pribadi"]
+    # Joined after the start: their own free month of Pribadi, the one plan there is (D160).
+    assert (shown.json()["plan"], shown.json()["reason"]) == ("pribadi", "free_month")
+    assert [plan["name"] for plan in shown.json()["plans"]] == ["pribadi"]
 
 
 async def test_paket_routes_answer_404_while_plans_are_off(
@@ -185,7 +186,7 @@ async def test_the_pop_up_shows_the_reminder_owed_until_the_person_closes_it(
         async with databases.owner.begin() as connection:
             await connection.execute(
                 plan_reminders.insert().values(
-                    user_id=user_id, kind="last_day", ends_on=today, owed_at=now
+                    user_id=user_id, kind="last_day", ends_on=today, owed_at=now, owed_on=today
                 )
             )
         shown = (await page.web.browser.get("/api/plan")).json()["reminder"]

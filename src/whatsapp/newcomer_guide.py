@@ -101,12 +101,15 @@ def is_reminder_due(state: ChatState, whatsapp_id: str, language: Language) -> b
     return since_guided < GUIDE_REMINDER_SECONDS and shown.language == language
 
 
-def guide_text(voice: Voice, summary: str, has_sent_an_entry: bool) -> str:
-    """The first reply: who Yosan is, the two ways in, the summary, and how to accept it."""
+def guide_text(voice: Voice, summary: str, has_sent_an_entry: bool, offer: str | None) -> str:
+    """The first reply: who Yosan is, what it costs (`offer`, None while plans have no start
+    day, D160), the two ways in, the summary, and how to accept it."""
     lines = NEWCOMER_LINES[voice.language]
     agree, connect = _typed_words(voice)
     intro = f"{lines.intro}\n{lines.not_saved}" if has_sent_an_entry else lines.intro
     ways = lines.ways.format(agree=agree, connect=connect)
+    if offer is not None:
+        intro = f"{intro}\n\n{offer}"
     return f"{intro}\n\n{ways}\n\n{summary}\n\n{lines.start.format(agree=agree)}"
 
 

@@ -8,7 +8,7 @@ export default {
     renewed: 'Ketentuannya diperbarui. Setujui versi terbaru untuk lanjut memakai Yosan.',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
-      v11: 'Baru di versi 11: Yosan punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. Yosan kini menyimpan username yang Anda pilih dan, jika Anda membayar paket, pembayaran dan bukti transfernya. Email Anda, jika ada, juga dipakai untuk kabar pembayaran dan pengingat paket.',
+      v11: 'Baru di versi 11: Yosan kini layanan berbayar, dengan bulan pertama gratis. Jika akun Anda sudah ada sebelum versi 11 berlaku, Anda tetap bisa memakai Yosan tanpa membayar. Yosan kini menyimpan username yang Anda pilih dan, jika Anda membayar paket, pembayaran dan bukti transfernya. Email Anda, jika ada, juga dipakai untuk kabar pembayaran dan pengingat paket.',
       v5: "Baru di versi 5: pengelola melihat nama Telegram dan {'@'}username Anda. Ke depan, Yosan hanya meminta persetujuan lagi untuk perubahan besar, dan fitur baru yang memakai data dengan cara baru (seperti membaca struk) mati sampai Anda menyalakannya.",
       v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
     },
@@ -19,7 +19,7 @@ export default {
     summary: {
       about: {
         title: 'Apa itu Yosan',
-        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Terbuka untuk siapa pun, dengan paket Gratis dan paket berbayar; batasnya ada di halaman Paket. Paket berbayar dibayar dengan transfer dan tidak diperpanjang otomatis.',
+        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Layanan berbayar, terbuka untuk siapa pun: bulan pertama gratis, lalu dibayar dengan transfer dan tidak diperpanjang otomatis; batas dan harganya ada di halaman Paket. Akun yang belum dibayar dibekukan setelah 3 hari tambahan, lalu dihapus setelah 30 hari. Akun yang sudah ada sebelum versi 11 berlaku tidak perlu membayar.',
       },
       notAdvice: {
         title: 'Apa yang bukan Yosan',
@@ -39,7 +39,7 @@ export default {
       },
       howLong: {
         title: 'Berapa lama, dan cara menghapusnya',
-        note: 'Sampai Anda menghapusnya: /delete, "Hapus dataku", atau HAPUS DATA di WhatsApp; ada 3 hari untuk /undo. Akun yang diblokir dihapus setelah 7 hari; sidik jari Telegram, WhatsApp, nomor telepon, dan email-nya tetap disimpan agar tidak bisa mendaftar lagi. Catatan pembayaran yang disetujui, dengan username dan nama Anda, disimpan 10 tahun, juga setelah akun dihapus.',
+        note: 'Sampai Anda menghapusnya: /delete, "Hapus dataku", atau HAPUS DATA di WhatsApp; ada 3 hari untuk /undo. Akun yang diblokir dihapus setelah 7 hari; sidik jari Telegram, WhatsApp, nomor telepon, dan email-nya tetap disimpan agar tidak bisa mendaftar lagi. Catatan pembayaran yang disetujui, dengan username dan nama Anda, disimpan 10 tahun, juga setelah akun dihapus. Sidik jari terkunci dari ID, nomor telepon, dan email Anda juga tetap disimpan, agar bulan gratis hanya bisa dipakai sekali.',
       },
     },
     readFull: 'Baca teks lengkap',

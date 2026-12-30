@@ -4,6 +4,7 @@
 import { i18n } from '@/i18n'
 import { ApiError } from './api'
 import { fullDate } from './dates'
+import { catchUpOnUnpaid } from './ownPlan'
 import { catchUpOnFreeze } from './session'
 
 // A card or account number refused (bug 124). Ava's entry and draft changes say so as
@@ -23,6 +24,10 @@ export function failureMessage(error: unknown, refusedKey = 'common.refused'): s
   if (error.reason === 'frozen') {
     catchUpOnFreeze(error.reason) // a tab from before the Freeze catches up (bug 106)
     return t('shell.frozen') // paused at their request (D102)
+  }
+  if (error.reason === 'unpaid') {
+    catchUpOnUnpaid(error.reason) // likewise for a freeze for not paying (D160)
+    return t('plan.unpaid.refused')
   }
   return t(refusedKey, { reason: error.reason })
 }

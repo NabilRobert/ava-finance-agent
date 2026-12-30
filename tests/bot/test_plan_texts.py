@@ -32,6 +32,12 @@ PLAN: PlanJson = {
     "questions": {"used": 1, "left": 299, "back_on": "2027-04-01"},
     "questions_today": {"used": 1, "left": 29, "back_on": "2027-03-02"},
     "receipts": {"used": 0, "left": 100, "back_on": "2027-04-01"},
+    "frozen_on": "2027-04-04",
+    "deleted_on": "2027-05-04",
+    "payment_waiting": None,
+    "is_free_month_used": False,
+    "free_month_ends_on": None,
+    "is_test_user": False,
 }
 REQUEST: PlanRequestJson = {
     "request_id": "00000000-0000-0000-0000-000000000001",
@@ -53,6 +59,7 @@ MINE: MyPlanRequestJson = {
     "request": REQUEST,
     "has_email": True,
     "has_username": True,
+    "has_telegram": True,
     "contact_number": None,
     "suggested_number": None,
     "can_remove_number": False,

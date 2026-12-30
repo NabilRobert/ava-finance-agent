@@ -213,7 +213,13 @@ async def attach(
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, keys.caller_key, RequestKind.ATTACH)
+                repeat = await admit(
+                    connection,
+                    admission,
+                    keys.caller_key,
+                    RequestKind.ATTACH,
+                    starts_on=request.plans_start_on,
+                )
             if repeat is not None:
                 return repeat
             check_disk(files)

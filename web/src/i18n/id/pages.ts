@@ -1,5 +1,4 @@
 // Indonesian, each page's words: Entries, Add, Ask, Insights, Businesses, Admin…
-import app from './app'
 
 export default {
   entries: {
@@ -137,13 +136,14 @@ export default {
       daily_limit:
         'untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; catatanmu tetap tersimpan.',
       question_limit:
-        'pertanyaanmu sudah habis untuk sekarang, bisa lagi mulai {day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap dijawab. Lihat paketmu dan pilihan paket lainnya di halaman Paket.',
+        'pertanyaanmu sudah habis untuk sekarang, bisa lagi mulai {day}. Catatanmu tetap tersimpan, dan total seperti “bulan ini” tetap dijawab. Lihat pemakaianmu di halaman Paket.',
       rate_limited: 'banyak sekali sekaligus. Tunggu beberapa menit, lalu coba lagi.',
       overloaded: 'sedang sibuk. Coba lagi sebentar lagi.',
       awaiting_approval: 'kamu belum diverifikasi.',
       agreement_needed: 'setujui perjanjian terbaru dulu.',
       unsupported_language: 'tanya dalam bahasa Indonesia, Inggris, atau Jepang.',
-      frozen: app.shell.frozen, // the same words as the banner (D102)
+      frozen: '@:shell.frozen', // the same words as the banner (D102)
+      unpaid: '@:plan.unpaid.refused', // frozen for not paying (D160)
       provider_limit: 'sedang istirahat sebentar dari pertanyaan. Coba lagi nanti ya.', // D115
     },
     table: { entry: 'Catatan', date: 'Tanggal', amount: 'Jumlah' }, // a list of entries in an answer

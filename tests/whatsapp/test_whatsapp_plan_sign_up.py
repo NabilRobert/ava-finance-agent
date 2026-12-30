@@ -25,7 +25,7 @@ THREE_MONTHS = ID.confirm.format(months=3, amount="Rp120.000", yes="ya", cancel=
 
 @pytest.fixture
 async def plan(databases: Databases) -> AsyncGenerator[PlanTalk]:
-    """Someone with an email and a username, on Gratis or their free month."""
+    """Someone with an email and a username, in their free month."""
     user_id, lid = await connected_person(databases.app)
     person = PayingPerson(databases, user_id)
     await person.can_sign_up()
@@ -92,7 +92,7 @@ async def test_the_proof_can_follow_at_once(plan: PlanTalk) -> None:
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_the_lines_that_say_what_to_send_name_words_yosan_reads(language: Language) -> None:
     lines = PLAN_SIGN_UP_LINES[language]
-    for line in (lines.to_sign_up, lines.to_renew, lines.too_late):
+    for line in (lines.to_go_on, lines.to_renew, lines.too_late):
         quoted = re.search("[“「](.+?)[”」]", line)
         assert quoted is not None
         asked = read_plan_question(quoted.group(1))

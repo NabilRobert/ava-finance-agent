@@ -9,7 +9,7 @@ const agreement: typeof agreementId = {
     renewed: 'The terms have changed. Accept the new version to keep using Yosan.',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
-      v11: 'New in version 11: Yosan has a free plan and paid plans, and recording stays free. Yosan now keeps the username you choose and, if you pay for a plan, the payment and its proof of transfer. Your email, if you have one, is also used for payment news and plan reminders.',
+      v11: 'New in version 11: Yosan is now a paid service, with the first month free. If your account existed before version 11 took effect, you can keep using Yosan without paying. Yosan now keeps the username you choose and, if you pay for a plan, the payment and its proof of transfer. Your email, if you have one, is also used for payment news and plan reminders.',
       v5: "New in version 5: the operator sees your Telegram name and {'@'}username. From now on, Yosan asks you to accept again only for big changes, and a new feature that uses data in a new way (such as reading receipts) stays off until you switch it on.",
       v4: "New in version 4: if Yosan read an entry wrong, the operator may fix it (never delete it), and you'll be told on Telegram.",
     },
@@ -20,7 +20,7 @@ const agreement: typeof agreementId = {
     summary: {
       about: {
         title: 'What Yosan is',
-        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. Open to anyone, with a free plan and paid plans; their limits are on the Plan page. A paid plan is paid by bank transfer and doesn’t renew by itself.',
+        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. A paid service, open to anyone: the first month is free, then it’s paid by bank transfer and doesn’t renew by itself; the limits and the price are on the Plan page. An unpaid account is frozen after 3 extra days, then deleted after 30 days. An account that existed before version 11 took effect doesn’t have to pay.',
       },
       notAdvice: {
         title: 'What Yosan is not',
@@ -40,7 +40,7 @@ const agreement: typeof agreementId = {
       },
       howLong: {
         title: 'How long, and how to delete it',
-        note: 'Until you delete it: /delete, "Delete my data", or HAPUS DATA on WhatsApp, with 3 days to /undo. A blocked account is deleted after 7 days; a fingerprint of its Telegram, WhatsApp, phone and email stays so it can’t sign up again. The record of an approved payment, with your username and name, is kept for 10 years, also after the account is deleted.',
+        note: 'Until you delete it: /delete, "Delete my data", or HAPUS DATA on WhatsApp, with 3 days to /undo. A blocked account is deleted after 7 days; a fingerprint of its Telegram, WhatsApp, phone and email stays so it can’t sign up again. The record of an approved payment, with your username and name, is kept for 10 years, also after the account is deleted. A keyed fingerprint of your ids, phone number and email stays too, so the free month can only be used once.',
       },
     },
     readFull: 'Read the full text',

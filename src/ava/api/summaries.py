@@ -23,7 +23,7 @@ from ava.api.people_models import (
     SummarySentResponse,
     SummarySettingsResponse,
 )
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.entries.daily_summary import (
     SummarySettings,
     change_summary_settings,
@@ -105,7 +105,7 @@ async def preview(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, None)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         summary = await preview_summary(connection, user_id, datetime.now(UTC))

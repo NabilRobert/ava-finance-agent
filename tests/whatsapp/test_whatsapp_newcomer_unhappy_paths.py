@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ava.agreement import CURRENT_VERSION
 from ava.deletion.blocked_list import blocked_list_key
-from ava.deletion.owners import purge_due_deletions
+from ava.deletion.owners import DeletionLists, purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.people.approvals import block_person
 from bot.agreement import RENEWED
@@ -120,7 +120,7 @@ async def _blocked_and_purged(chat: Talk, databases: Databases, tmp_path: Path, 
         await block_person(connection, uuid.UUID(chat.newcomers.told[0]), datetime.now(UTC))
     later = datetime.now(UTC) + AFTER_THE_BLOCK
     key = blocked_list_key(base64.b64decode(MASTER_KEY))
-    await purge_due_deletions(databases.owner, later, FileStore(tmp_path), blocked_key=key)
+    await purge_due_deletions(databases.owner, later, FileStore(tmp_path), lists=DeletionLists(key))
 
 
 async def test_a_deleted_blocked_chats_expense_hears_nothing_and_uses_no_share(

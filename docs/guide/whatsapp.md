@@ -87,7 +87,8 @@ flowchart LR
    `conversation.py: _not_connected`: a blocked chat and one past the strangers' share hear
    nothing. Otherwise `signing_up.py: guide_newcomer` answers in one message: what Yosan
    is, "not saved" when the message looked like an entry (`newcomer_guide.py:
-   looks_like_an_entry`), the two ways in, then the summary. Within 10 minutes, while that
+   looks_like_an_entry`), what it costs once plans have a start day (`bot/offer_lines.py`,
+   D160), the two ways in, then the summary. Within 10 minutes, while that
    summary still waits in the same language (`is_reminder_due`), the next replies are a
    short reminder instead. Words: `newcomer_lines.py`. The guide's language
    (`newcomer_guide.py: stranger_language`) is that of a word they typed, else of the web's

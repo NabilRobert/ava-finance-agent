@@ -20,7 +20,7 @@ from ava.api.email import CODE_GONE
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.deletion.blocked_list import blocked_list_key
-from ava.deletion.owners import purge_due_deletions, request_deletion
+from ava.deletion.owners import DeletionLists, purge_due_deletions, request_deletion
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -68,7 +68,7 @@ class Signups:
         later = datetime.now(UTC) + AFTER_THE_GRACE
         key = blocked_list_key(base64.b64decode(MASTER_KEY))
         run = await purge_due_deletions(
-            self.databases.owner, later, FileStore(tmp_path), blocked_key=key
+            self.databases.owner, later, FileStore(tmp_path), lists=DeletionLists(key)
         )
         return len(run.deleted)
 

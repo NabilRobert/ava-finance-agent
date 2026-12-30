@@ -37,7 +37,7 @@ from ava.content.asset_tables import (
     kind_liquidity,
 )
 from ava.content.tables import businesses, pending_deletions, users
-from ava.deletion.owners import delete_owner_now
+from ava.deletion.owners import DeletionLists, delete_owner_now
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
@@ -218,14 +218,17 @@ async def reapply_deleted(
     owner_engine: AsyncEngine,
     plan: ReapplyPlan,
     files: FileStore,
-    blocked_key: bytes | None = None,
+    lists: DeletionLists | None = None,
 ) -> int:
     """Deletes again everyone the plan found restored. Each is recorded as deleted today,
     so that day's `purge-deletions` may find its cap used. No cap here: the person running
     it confirmed the plan (`ava deletions-reapply --yes`). A restored blocked person goes
-    back on the blocked list (D91), which the backup may predate."""
+    back on the blocked list (D91), and one whose free month was used back on that list
+    (D160): the backup may predate either."""
     for owner in plan.restored:
-        await delete_owner_now(owner_engine, owner, datetime.now(UTC), files, blocked_key)
+        await delete_owner_now(
+            owner_engine, owner, datetime.now(UTC), files, lists or DeletionLists()
+        )
     for user_id, deleted_at in plan.restored_holdings:  # amounts go with their holdings
         async with owner_engine.begin() as connection:
             for table in HOLDINGS_TABLES:

@@ -17,15 +17,15 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_reads import (
     DueReminder,
     due_telegram_reminders,
-    gratis_on,
     mark_seen_on_web,
     mark_told_in_chat,
 )
+from ava.plans.unpaid import unpaid_dates
 from ava.request.gates import Admission
 
 router = APIRouter()
@@ -36,14 +36,33 @@ class PlanReminderJson(BaseModel):
 
     kind: ReminderKind
     ends_on: date  # the plan's last day, on the person's clock
-    gratis_on: date  # the first day on Gratis, after the 3 days' grace
+    # D160: the first day frozen for not paying, and the day it and its data are deleted,
+    # if nothing more is paid. Every reminder names both.
+    frozen_on: date
+    deleted_on: date
+    # D160: the end is a free month cut short, as these identifiers had one before; the
+    # extra days then begin at once.
+    is_free_month_used: bool = False
+    # The first day of the paid period ending then, so "active again" can say the days run
+    # from it to the end (D160); None for a free month's end.
+    first_day: date | None = None
 
     @classmethod
     def of(cls, reminder: DueReminder) -> Self:
-        return cls(kind=reminder.kind, ends_on=reminder.ends_on, gratis_on=reminder.gratis_on)
+        unpaid = unpaid_dates(reminder.ends_on)
+        return cls(
+            kind=reminder.kind,
+            ends_on=reminder.ends_on,
+            frozen_on=unpaid.frozen_on,
+            deleted_on=unpaid.deleted_on,
+            is_free_month_used=reminder.is_free_month_used,
+            first_day=reminder.first_day,
+        )
 
     def reminder_of(self, user_id: uuid.UUID) -> DueReminder:
-        return DueReminder(user_id, self.kind, self.ends_on, self.gratis_on)
+        return DueReminder(
+            user_id, self.kind, self.ends_on, self.is_free_month_used, self.first_day
+        )
 
 
 class TelegramPlanReminderResponse(BaseModel):
@@ -61,7 +80,7 @@ class ReminderBody(BaseModel):
     ends_on: date
 
     def reminder(self) -> DueReminder:
-        return DueReminder(self.user_id, self.kind, self.ends_on, gratis_on(self.ends_on))
+        return DueReminder(self.user_id, self.kind, self.ends_on)
 
 
 class ReminderMarkedResponse(BaseModel):
@@ -96,7 +115,10 @@ async def reminder_seen(
 ) -> ReminderMarkedResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
         admission = Admission(caller_key, None, body.user_id, None)
-        refusal = await refusal_of(connection, admission, "record")
+        # "correct", not "record": a frozen person must be able to close the pop-up (bug 272).
+        refusal = await refusal_of(
+            connection, admission, "correct", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         await mark_seen_on_web(connection, body.reminder(), datetime.now(UTC))

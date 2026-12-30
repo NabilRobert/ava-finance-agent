@@ -20,7 +20,15 @@ from ava.plans.catalog import SIGN_UP_MONTHS
 from ava_client.payments import MyPlanRequestJson, PlanJson, PlanRequestJson
 from bot.language import Language
 from bot.plan_answer_values import AnswerFacts, ChatWords, placeholder_values
-from bot.plan_chat import OPEN_STATES, NextStep, PlanChat, plan_status, way_to_pribadi
+from bot.plan_chat import (
+    OPEN_STATES,
+    NextStep,
+    PlanChat,
+    opened_text,
+    plan_status,
+    way_to_pribadi,
+)
+from bot.plan_standing import do_paid_days_follow, is_frozen_for_not_paying, is_open_by_approval
 from bot.plan_texts import Channel, MenuTexts, PlanState, PlanTexts, TopicTexts, load_texts
 
 # The topics an open request answers with its next step, when asked in general.
@@ -101,7 +109,7 @@ async def answer_plan_question(
         return existing
     texts = texts_for(chat.language)
     facts = AnswerFacts(chat.language, plan, mine, rules.words, texts, question.months)
-    return _lines(question, facts, rules.channel, _states(plan, request))
+    return _lines(question, facts, rules.channel, _states(plan, mine))
 
 
 async def _existing_answer(
@@ -116,13 +124,42 @@ async def _existing_answer(
     if question.details:
         return None
     plan, mine, request = known
+    from_the_plan = _from_the_plan(chat, question.topic, plan, request)
+    if from_the_plan is not None:
+        return [from_the_plan]
     if request is not None and question.topic in FOLLOWS_THE_REQUEST:
         return rules.step(chat, request)
-    if request is None and question.topic in WAY_TO_PRIBADI and question.months is None:
+    asks_the_way = question.topic in WAY_TO_PRIBADI and question.months is None
+    if request is None and asks_the_way and not plan["is_test_user"]:
         return [way_to_pribadi(chat, plan, mine)]
     if question.topic is PlanTopic.HOW_TO_PAY and rules.pay_elsewhere is not None:
         return [await rules.pay_elsewhere()]
     return None
+
+
+def _from_the_plan(
+    chat: PlanChat, topic: PlanTopic, plan: PlanJson, request: PlanRequestJson | None
+) -> str | None:
+    """What the plan itself already answers (D160); None for anyone else, and other topics.
+    - A test user asking how to pay: there is nothing to pay.
+    - Opened by an approval: it is open now, and its paid days, which also answers what is left to
+      do. The code is only for someone who asks for it.
+    - Past the extra days, the proof being checked: asked when the plan ends, it stays open."""
+    if request is None:
+        is_free = plan["is_test_user"] and topic is PlanTopic.HOW_TO_PAY
+        return nothing_to_pay(chat.language) if is_free else None
+    if is_open_by_approval(plan, request["state"]):
+        is_told = topic is PlanTopic.PLAN_END or topic in FOLLOWS_THE_REQUEST - {PlanTopic.CODE}
+        days = request["first_day"], request["active_until"]
+        return opened_text(chat.language, *days) if is_told else None
+    is_checked = plan["reason"] == "unpaid" and request["state"] == "proof_sent"
+    return chat.lines.on_check if is_checked and topic is PlanTopic.PLAN_END else None
+
+
+def nothing_to_pay(language: Language) -> str:
+    """For a test user, who never pays (D160): what a renewal asked in general is answered."""
+    renew = texts_for(language).topics[PlanTopic.RENEW.value]
+    return renew.cases[renew.general].line(("test_user",), "whatsapp", ())
 
 
 async def _menu(chat: PlanChat) -> PlanReply | None:
@@ -131,16 +168,24 @@ async def _menu(chat: PlanChat) -> PlanReply | None:
     return PlanReply([], texts_for(chat.language).menu)
 
 
-def _states(plan: PlanJson, request: PlanRequestJson | None) -> tuple[PlanState, ...]:
-    """An open request's state, then why the person is on their plan: a line for either
-    fits, the request's first."""
-    if request is None:
-        return (plan["reason"],)
+def _states(plan: PlanJson, mine: MyPlanRequestJson) -> tuple[PlanState, ...]:
+    """The newest request's state while it is open, then why the person is on their plan: a
+    line for either fits, the request's first. While a proof is checked the account isn't
+    frozen, so the "unpaid" lines, which say it is, don't fit (D160)."""
+    request = mine["request"]
+    reasons: tuple[PlanState, ...] = (plan["reason"],)
+    if do_paid_days_follow(plan):
+        reasons = ("paid_next", "paid")
+    elif plan["reason"] == "unpaid" and not is_frozen_for_not_paying(plan):
+        reasons = ()
+    # A test user never pays and has no deletion day, whatever they signed up for.
+    if request is None or plan["is_test_user"]:
+        return reasons
     match request["state"]:
         case "waiting_payment" | "proof_sent" | "rejected" | "approved":
-            return (request["state"], plan["reason"])
+            return (request["state"], *reasons)
         case _:  # active, cancelled or undone: no longer open, so the plan says it
-            return (plan["reason"],)
+            return reasons
 
 
 def _open_request(mine: MyPlanRequestJson) -> PlanRequestJson | None:

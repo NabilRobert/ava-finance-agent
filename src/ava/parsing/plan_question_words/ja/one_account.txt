@@ -4,12 +4,7 @@
 アカウントは一つ
 アカウントが違う
 連携
-[still_gratis]
-まだ無料のまま
-まだ無料
-無料のまま
-まだgratis
-gratisのまま
+[paid_not_active]
 払ったのに無料
 pribadiにならない
 pribadiになっていない
