@@ -8,7 +8,7 @@ export default {
       '2026-12-31': {
         terms: {
           title: 'Ketentuan versi 11',
-          note: 'Yosan kini punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. Ketentuan menjelaskan cara membayar, kapan uang dikembalikan, username yang Anda pilih, serta apa yang disimpan tentang pembayaran Anda dan berapa lama. Setujui versi baru untuk lanjut.',
+          note: 'Yosan kini layanan berbayar, dengan bulan pertama gratis. Jika akun Anda sudah ada sebelum versi 11 berlaku, Anda tetap bisa memakai Yosan tanpa membayar. Ketentuan menjelaskan cara membayar, apa yang terjadi jika akun belum dibayar, kapan uang dikembalikan, username yang Anda pilih, serta apa yang disimpan tentang pembayaran Anda dan berapa lama. Setujui versi baru untuk lanjut.',
         },
       },
       '2026-12-28': {
