@@ -7,7 +7,7 @@
   one table so each theme sets the same tokens; every text pairing meets WCAG AA.
 */
 :root[data-style='ff4'] {
-  --font-display: 'Shrikhand', var(--font-sans);
+  --font-display: 'Shrikhand', 'Headline Stand-in', var(--font-sans);
   --display-weight: 400;
   --display-adjust: none;
   --display-tracking: 0;

@@ -153,6 +153,13 @@ Telegram's error showing, on the three phone sizes, the way in and the error mus
 The other journeys have sign-up on, so they open on the choice: this screen scrolled by up to
 153px on phones before any check saw it (bug 162).
 
+## The fonts journey
+
+`web/e2e/specs/signInFonts.spec.ts` holds the font files back, as a slow connection does,
+measures the first screen's buttons at four phone sizes, lets the fonts through and measures
+again: no button may move by more than 3px (bug 294). It runs in English and Indonesian, in
+every theme but DUN, whose headline can't be matched (`web/src/stand-in-fonts.css` says why).
+
 ## Where to change things
 
 - **Add a journey:** a new `web/e2e/specs/<topic>.spec.ts`, importing `test` and `expect`

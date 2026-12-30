@@ -1,0 +1,40 @@
+/*
+  What text is drawn in until a theme's own fonts arrive: Arial, scaled to take the same room.
+  Without it an iPhone or a Mac used Hiragino Sans, which is much wider, so text on the first
+  sign-in screen took up to three lines more, and its buttons jumped up by 66px under a finger
+  when the fonts came (bug 294). Nothing is downloaded: each device uses the font it has, and
+  Android, which has no Arial, its Roboto. Linux finds bold by its full name in Chromium and by
+  the family in WebKit, so both are listed. Safari has no ascent-override: only widths are set.
+
+  size-adjust is the real font's width over Arial's, measured on the first screen's sentences
+  in English and Indonesian. The ranges hold only characters the real fonts draw, so once those
+  are here a stand-in is never used: a character they lack comes from the same font as before.
+*/
+@font-face {
+  font-family: 'Body Stand-in'; /* Plus Jakarta Sans, every theme's body text */
+  font-weight: 400 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular');
+  size-adjust: 104%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026;
+}
+@font-face {
+  font-family: 'Body Stand-in';
+  font-weight: 600 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'),
+    local('Roboto-Bold'), local('Liberation Sans');
+  size-adjust: 101.5%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026;
+}
+/* The themes' headline faces. FF4's and MOT's are both 111% of Arial Bold. DUN and DDO set
+   font-size-adjust, which cancels size-adjust: DDO's fits as it is, and DUN's is a fifth
+   wider than Arial can be made, so DUN's headlines may still gain a line. */
+@font-face {
+  font-family: 'Headline Stand-in';
+  font-weight: 400 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'),
+    local('Roboto-Bold'), local('Liberation Sans');
+  size-adjust: 111%;
+  unicode-range: U+0020-007E;
+}
