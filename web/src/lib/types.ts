@@ -33,7 +33,16 @@ export interface Me {
   fallback_language?: Lang // what a page in a language not offered shows instead
   reports?: boolean // REPORTS_ON: the page offers "Laporkan / Usulkan" (D98)
   support_email?: string | null // whom to write to for help; null: not set, so nothing shows
+  offer?: SignUpOffer | null // what Yosan costs, said before sign-up (D160); null: plans are off
   plans?: boolean // PLANS_START_ON has come: the menu offers Paket (D135)
+}
+
+// What a person joining today agrees to pay after the free month (D160), from Ava's catalogue.
+export interface SignUpOffer {
+  price_minor: number // a month
+  currency: string
+  extra_days: number // after the free month or a paid plan, before the freeze
+  frozen_days: number // from the first frozen day to the deletion
 }
 
 // Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the

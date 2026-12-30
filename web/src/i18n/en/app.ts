@@ -150,6 +150,11 @@ const app: typeof appId = {
     notYou: 'Not you? Sign in with another account',
     onlyYou: 'Only you read it',
     startFree: 'Start free',
+    // Once plans have a start date (D160): SignUpPrice, and the chip in place of startFree.
+    firstMonthFree: 'First month free',
+    price: 'The first month is free, then {price} a month.',
+    priceIfUnpaid:
+      'If you don’t pay, your account is frozen after {extraDays} extra days, then deleted with its data {frozenDays} days later.',
     kicker: 'Sign in',
     head: 'Open your notebook.',
     linkKicker: 'Link from your chat',

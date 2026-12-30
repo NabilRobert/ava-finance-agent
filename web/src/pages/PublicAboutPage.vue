@@ -2,13 +2,14 @@
 // /about for anyone without Yosan's pages: signed out, waiting for approval, or Yosan out
 // of reach. The sign-in code email links here ("What is Yosan?"), so it sits in the sign-in
 // screens' frame (WelcomeLayout: the headline, the chips and the terms link, the demo chat)
-// and says what Yosan is, how an entry gets saved, and the way in. People with Yosan's pages
+// and says what Yosan is, how an entry gets saved, what it costs (D160), and the way in. People with Yosan's pages
 // get AboutPage inside the app instead (App.vue chooses). While Yosan has a WhatsApp number,
 // someone signed out may also start in WhatsApp ("Chat on WhatsApp"). Not someone signed in
 // and waiting, nor AboutPage's people: a WhatsApp no account knows would open a second
 // account in the chat, so they connect theirs with a code from Account instead.
 import { ArrowRight } from 'lucide-vue-next'
 import ChatOnWhatsApp from '@/components/signin/ChatOnWhatsApp.vue'
+import SignUpPrice from '@/components/signin/SignUpPrice.vue'
 import StepList from '@/components/ui/StepList.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 import { useAboutSteps } from '@/lib/about'
@@ -33,6 +34,7 @@ const { greeting: whatsappGreeting } = useWhatsAppLinks()
   >
     <p class="m-0 text-base leading-normal text-pretty">{{ $t('about.public.intro') }}</p>
     <StepList :steps="steps" />
+    <SignUpPrice />
     <RouterLink to="/" class="btn btn-primary no-underline" data-test="about-way-in">
       {{ signedIn ? $t('agreement.openAva') : $t('about.public.signIn') }}
       <ArrowRight class="size-[18px]" aria-hidden="true" />
