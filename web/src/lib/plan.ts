@@ -39,7 +39,10 @@ export interface Use {
 export interface PlanToday {
   plan: PlanName
   reason: PlanReason
-  ends_on: string | null // the free month's or paid plan's last day; null for a test user
+  // The last day of the free month or the paid plan, paid days that follow on without a gap
+  // included; null for a test user.
+  ends_on: string | null
+  free_month_ends_on: string | null // the free month's own last day; null for a test user
   // The first day frozen for not paying, and the day the account is deleted, if nothing more
   // is paid (D160); past while unpaid. Null for a test user, or while nothing ends.
   frozen_on: string | null
@@ -214,10 +217,20 @@ function daysBetween(fromDay: string, toDay: string): number {
 // being checked comes before the reason, as it keeps the account open.
 export type PlanStanding = 'free_month' | 'active' | 'ending_soon' | 'grace' | 'proof_waiting' | 'unpaid' | 'test_user'
 
+// Still in the free month, with days already paid for after it: `ends_on` is their last day,
+// so every text about it is the paid plan's. Calling it the free month's would be wrong.
+function doPaidDaysFollow(plan: PlanToday): boolean {
+  if (plan.reason !== 'free_month' || !plan.ends_on || !plan.free_month_ends_on) return false
+  return plan.ends_on > plan.free_month_ends_on // both YYYY-MM-DD, so text order is day order
+}
+
+// Whether `ends_on` is the end of the free month and of nothing else.
+export const isOnlyFreeMonth = (plan: PlanToday): boolean => plan.reason === 'free_month' && !doPaidDaysFollow(plan)
+
 export function planStanding(plan: PlanToday): PlanStanding {
   const isPastTheEnd = plan.reason === 'grace' || plan.reason === 'unpaid'
   if (isPastTheEnd && plan.is_proof_waiting) return 'proof_waiting'
-  if (plan.reason !== 'paid') return plan.reason
+  if (plan.reason !== 'paid' && !doPaidDaysFollow(plan)) return plan.reason
   const isEndingSoon = plan.ends_on !== null && daysBetween(plan.today, plan.ends_on) < ENDING_SOON_DAYS
   return isEndingSoon ? 'ending_soon' : 'active'
 }
