@@ -1,0 +1,17 @@
+# What the writer can't do in Yosan; "aku" beside these is fine.
+gak bisa login
+gak bisa log in
+gak bisa upload
+gak bisa unggah
+gak bisa upload foto
+gak bisa upload struk
+gak bisa kirim foto
+gak bisa ngirim foto
+gak bisa kirim struk
+gak bisa catat
+gak bisa nyatat
+gak bisa nyatet
+gak bisa mencatat
+gagal login
+gagal upload
+gagal kirim foto

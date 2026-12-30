@@ -1,0 +1,9 @@
+# Also beside a record: "my entry was not saved".
+not saved
+not saving
+didn't save
+didnt save
+won't save
+wont save
+was not saved
+wasn't saved

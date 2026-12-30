@@ -1,0 +1,17 @@
+answer
+answers
+number
+numbers
+amount
+amounts
+category
+categories
+date
+dates
+name
+sum
+math
+calculation
+draft
+chart
+summary

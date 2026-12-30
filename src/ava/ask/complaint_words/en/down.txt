@@ -1,0 +1,7 @@
+# Only beside Yosan: a phone or a day can be any of these.
+broken
+slow
+frozen
+stuck
+is down
+offline
