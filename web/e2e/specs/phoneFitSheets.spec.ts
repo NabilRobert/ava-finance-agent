@@ -80,6 +80,42 @@ async function standInForPayment(page: Page): Promise<void> {
   )
 }
 
+// Two people on the admin's list with the longest name and everything a row can say: one who can
+// be made a test user, and one whose status can be ended (D161).
+async function standInForPeople(page: Page): Promise<void> {
+  const person = {
+    user_id: '3f2a6c00-0000-4000-8000-000000000001',
+    who: '3f2a6c',
+    joined_at: '2026-12-01T09:00:00Z',
+    agreement_version: 1,
+    has_telegram: false,
+    is_you: false,
+    display_name: LONG.name,
+    username: 'contoh_nama_yang_panjang_sekali',
+    status: 'approved',
+    delete_after: null,
+    deletion_requested_by: null,
+    frozen_at: null,
+    frozen_reason: null,
+    is_test_user: false,
+    unpaid_frozen_on: '2026-12-04',
+    unpaid_deleted_on: '2027-01-03',
+  }
+  const noDays = { unpaid_frozen_on: null, unpaid_deleted_on: null }
+  const testUser = {
+    ...person,
+    ...noDays,
+    user_id: person.user_id.replace(/1$/, '2'),
+    who: '7b1d9e',
+    is_test_user: true,
+  }
+  const list = { people: [person, testUser], required_version: 11, grace_days: 3, block_grace_days: 7 }
+  await page.route(
+    (url) => url.pathname === '/api/admin/people',
+    (route) => route.fulfill({ json: list }),
+  )
+}
+
 async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path)
   await settle(page)
@@ -112,6 +148,17 @@ test.describe(`a phone at ${NARROW.width}×${NARROW.height}, text ${Math.round(L
     await standInForPayment(page)
     await openPage(page, '/admin/payments')
     await fits('Dikembalikan, confirm', () => page.getByTestId('payment-returned').click())
+
+    await standInForPeople(page)
+    for (const { who, action } of [
+      { who: '3f2a6c', action: 'testUser' },
+      { who: '7b1d9e', action: 'endTestUser' },
+    ]) {
+      await openPage(page, '/admin')
+      const row = page.getByTestId(`person-${who}`)
+      await fits(`${action}, the menu`, () => row.getByTestId('person-actions').click())
+      await fits(`${action}, confirm`, () => row.getByTestId(`action-${action}`).click())
+    }
 
     await openPage(page, '/account')
     await fits('sign out everywhere, confirm', () => page.getByTestId('sign-out-all').click())

@@ -69,8 +69,9 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 
 `plans/plan_on.py: plan_on` works it out each time; nothing is switched on or off.
 
-- **Test user:** `users.is_test_user`, set for everyone there at the deploy (migration 0095).
-  Pribadi with no end, never charged, reminded, frozen or deleted.
+- **Test user:** `users.is_test_user`, set for everyone there at the deploy (migration 0095),
+  and since then by the admin (see "Test users" below). Pribadi with no end, never charged,
+  reminded, frozen or deleted.
 - **Paid:** a `paid_periods` row covers today. The payments part writes them (D134).
 - **Free month:** a month of Pribadi from the day one joined, or from the start for someone
   who joined before it. It is worked out from `users.created_at`, with no rows written.
@@ -88,6 +89,34 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 An approval while frozen opens the account at once, with no code: an approved request holds
 off the freeze like a waiting proof. Its paid days begin by themselves 3 days later, or on
 the day the code comes (`payments/periods.py: first_day_from`).
+
+## Test users
+
+The admin gives or ends the status from a person's row menu on the Admin page (D161).
+
+```mermaid
+flowchart LR
+    A[Row menu, confirm] --> B[Web back end]
+    B --> C[Ava]
+    C --> D[users.is_test_user]
+```
+
+1. **The menu.** `web/src/lib/adminPeople.ts: actionsFor` offers "Make a test user", or "End
+   test user status" to someone who is one. Neither for a blocked person or the admin's own row.
+2. **The web back end** (`src/web/routes/business.py: act_on_person` and `end_test_user`) checks
+   it is the admin and passes their own id on.
+3. **Ava** (`src/ava/api/people_test_user.py`) refuses the admin's own account (409), and
+   `src/ava/people/mark_test_user.py` changes the one column, for an approved person only. Making
+   someone a test user twice is a 409; ending what isn't there is a 404.
+4. **What follows at once.** `plan_on` reads the column each time, so an account frozen for not
+   paying opens everywhere. A reminder written before and not yet told reaches them nowhere
+   (`plans/reminder_reads.py: still_true_reminders`); what is already in their bell stays.
+5. **Ending it.** Their paid days and an open payment request were never touched, so they count
+   again. Someone whose free month is over is frozen at once. The unpaid deletion doesn't count an
+   older warning: it warns again and waits at least 7 more days (the trigger
+   `users_unpaid_hold_lifted` in migration 0098).
+
+The person is sent nothing: their Paket page says they are a test user.
 
 ## The free month once
 
@@ -135,6 +164,8 @@ new people yet. Deleting a business gives none of its use back.
 - Tanya's line for a plan question: `src/ava/ask/plan_lines.py` (web, chats, no known channel).
 - What the model reads about plans: the "Plans" part of `src/ava/ask/help/personal.md`.
 - How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
+- Who can be a test user: `src/ava/people/mark_test_user.py`; the words of its menu and confirms:
+  the web's `i18n/*/adminPeople.ts`.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
 - The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.
@@ -185,5 +216,5 @@ flowchart LR
    with a link to the Paket page. Each email is claimed (its `emailed_at` set) before it goes.
 
 Every read asks `plans/reminder_reads.py: still_true_reminders`, so a reminder a renewal
-took back is told nowhere.
+took back, or one for someone since made a test user, is told nowhere.
 

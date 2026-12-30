@@ -18,6 +18,8 @@ export default {
       undo: 'Undo deletion',
       freeze: 'Freeze',
       unfreeze: 'Unfreeze',
+      testUser: 'Make a test user',
+      endTestUser: 'End test user status',
     },
     confirm: {
       block:
@@ -30,6 +32,10 @@ export default {
       freeze:
         'Freeze {who}’s account, as they asked? Yosan stops recording and answering for them until you unfreeze it. Their data is kept, and they’re told.',
       unfreeze: 'Unfreeze {who}’s account? Yosan records and answers for them again, and they’re told.',
+      testUser:
+        'Make {who} a test user? Yosan is free for them, and their account isn’t frozen or deleted for not paying.',
+      endTestUser:
+        'End {who}’s test user status? After that they pay like everyone else. If their free month is over, their account can be frozen at once.',
     },
     typeToConfirm: 'Type {word} to confirm',
     frozen: 'Frozen',

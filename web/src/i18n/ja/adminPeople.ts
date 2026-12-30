@@ -18,6 +18,8 @@ export default {
       undo: '削除を取り消す',
       freeze: '凍結',
       unfreeze: '凍結を解除',
+      testUser: 'Make a test user',
+      endTestUser: 'End test user status',
     },
     confirm: {
       block:
@@ -30,6 +32,10 @@ export default {
       freeze:
         '本人の希望どおり {who} のアカウントを凍結しますか？解除するまで Yosan は記録も回答もしません。データは保管され、本人に知らせます。',
       unfreeze: '{who} のアカウントの凍結を解除しますか？Yosan はまた記録と回答をし、本人に知らせます。',
+      testUser:
+        'Make {who} a test user? Yosan is free for them, and their account isn’t frozen or deleted for not paying.',
+      endTestUser:
+        'End {who}’s test user status? After that they pay like everyone else. If their free month is over, their account can be frozen at once.',
     },
     typeToConfirm: '確認のため {word} と入力してください',
     frozen: '凍結中',
