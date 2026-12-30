@@ -22,6 +22,7 @@ from ava_client import AvaClient
 from ava_client.terms_notice import AnotherRunInProgress
 from bot import assets, buttons, connect_chat, decisions, handlers, replies, sheet, signin
 from bot.announcements import run_announcements
+from bot.command_typos import command_typos_router
 from bot.daily_summary import run_daily_summaries
 from bot.ending_reminders import run_ending_reminders
 from bot.holding_deletion import run_holding_reminders
@@ -97,6 +98,7 @@ def build_dispatcher(context: BotContext, is_reports_on: bool = False) -> Dispat
     if is_reports_on:  # D98: /lapor and its text wait, before the plain-text handler
         dispatcher.include_router(reports_router())
     dispatcher.include_router(handlers.messages_router())
+    dispatcher.include_router(command_typos_router())  # "/lapot", after every real command (D158)
     dispatcher["context"] = context
     end_waits_on_a_tap(dispatcher)
     instrument_dispatcher(dispatcher)

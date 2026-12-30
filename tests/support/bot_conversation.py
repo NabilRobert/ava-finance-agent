@@ -144,6 +144,7 @@ async def talk_to_bot(
             admin_key=ADMIN_KEY,
             assets_open=assets_open,
             support_email=support_email,
+            reports_on=is_reports_on,
         )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)

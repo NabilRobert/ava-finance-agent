@@ -70,6 +70,13 @@ for it. A question Yosan won't answer because of its language gets
    Every step chooses from the built-ins plus the owner's own categories (D60,
    `src/ava/entries/custom_categories.py: choices_for`), with Lainnya kept last because the
    model's guess falls back to the last choice.
+   **A command with one wrong letter** (D158), "lapot" or "/lapot", is asked about:
+   "Maksudmu “/lapor”? Balas “/lapor” untuk melaporkan masalah atau mengusulkan ide."
+   (`src/bot/command_typos.py: ask_about_typo`). Nothing runs on the guess, and no model is
+   asked. It comes last, where the text would have become a question, so an entry, a name
+   waited for and a report being written all come first. A real word ("lapar") goes on as
+   before (`src/ava/ask/command_slips.py: meant_command`). Only `/lapor`, while reports are
+   on, and "bantuan" are guessed at here; a "/" word near neither still gets no reply.
 3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
    `CallbackData` class per kind (`src/bot/button_data.py`), matched with
    `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;

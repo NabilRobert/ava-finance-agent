@@ -5,6 +5,7 @@ question for Ask.
 
 from ava.ask.kind_line import kind_line_for, kind_line_text
 from bot.report_lines import question_too_long, report_lines_in
+from bot.typo_lines import GuessedCommand, typo_question
 from whatsapp import draft_editing, drafts, plan_messages
 from whatsapp.answers import Question, answer
 from whatsapp.choice_numbers import read_choice_number
@@ -71,12 +72,26 @@ async def draft_or_question(
             about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
         if about_plan is not None:  # "paket", "sudah transfer" (D134)
             return about_plan
+        typo = _typo_question(context, user_id, message.text, voice)
+        if typo is not None:
+            return [typo]
         question = Question(message.text, message.request_key("ask"), message.chat_id)
         return await _ask(context, user_id, question, voice)
     shown = await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
     # The entry is offered as ever, with the kind line first (D156): this message never
     # reaches Ask, and nothing is recorded of it.
     return [*_kind_line_above(message.text, voice), *shown]
+
+
+def _typo_question(context: ChatContext, user_id: str, text: str, voice: Voice) -> str | None:
+    """ "lapot": which command was meant (D158), last before Ask; None for any other message,
+    and while a draft waits for its "ya". "/lapot" gets the help list, as any "/..." does."""
+    if context.state.newest_draft(user_id) is not None:
+        return None
+    shown_as: dict[GuessedCommand, str | None] = {"help": None, "settings": None}
+    if context.is_reports_on:
+        shown_as["report"] = None
+    return typo_question(text, voice.language, shown_as)
 
 
 def _kind_line_above(text: str | None, voice: Voice) -> list[str]:
