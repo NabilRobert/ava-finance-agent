@@ -4,8 +4,8 @@
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import EntryRows from '@/components/entries/EntryRows.vue'
+import HomeFigure from '@/components/home/HomeFigure.vue'
 import HomeHero from '@/components/home/HomeHero.vue'
-import HomeLeftover from '@/components/home/HomeLeftover.vue'
 import HomePhoneTop from '@/components/home/HomePhoneTop.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import UncategorisedNote from '@/components/categories/UncategorisedNote.vue'
@@ -127,22 +127,71 @@ describe('the way into Insights on a phone', () => {
   })
 })
 
-describe('what is left this month', () => {
-  const PROPS = { monthName: 'December', previousName: 'November', leftover: 13_903_000, currency: 'IDR' }
+describe('the big number in the phone header', () => {
+  const PROPS = {
+    monthName: 'December',
+    previousName: 'November',
+    spent: 6_400_000,
+    earned: 10_000_000,
+    currency: 'IDR',
+    change: 12,
+    shares: { spent: '64% of income', outcome: 'Kept 36% of income' },
+  }
+  const show = (props: Partial<typeof PROPS> | { change: null } = {}) =>
+    mount(HomeFigure, { props: { ...PROPS, ...props }, attachTo: document.body })
+  type Shown = ReturnType<typeof show>
+  const amountOf = (shown: Shown): string => shown.get('[data-test=phone-figure] .sr-only').text()
+  const headingOf = (shown: Shown): string => shown.get('[data-test=figure-heading]').text()
 
-  it('says spending is up on last month at the same date', () => {
-    const shown = mount(HomeLeftover, { props: { ...PROPS, change: 12 } })
-    expect(shown.text()).toContain('Spent 12% more than in November')
+  it('starts on what is left, with its share of income', () => {
+    const shown = show()
+    expect(shown.get('[data-test=card-net]').attributes('aria-checked')).toBe('true')
+    expect(headingOf(shown)).toBe('Left in December')
+    expect(amountOf(shown)).toBe('Rp3.600.000')
+    expect(shown.get('[data-test=figure-share]').text()).toBe('Kept 36% of income')
+    expect(shown.get('[data-test=figure-change]').text()).toBe('Spent 12% more than in November')
+  })
+
+  it('shows only what was spent, with spending’s own share and pace', async () => {
+    const shown = show()
+    await shown.get('[data-test=card-spending]').trigger('click')
+    expect(headingOf(shown)).toBe('December · spent')
+    expect(amountOf(shown)).toBe('Rp6.400.000')
+    expect(shown.get('[data-test=figure-share]').text()).toBe('64% of income')
+    expect(shown.get('[data-test=figure-change]').text()).toBe('Spent 12% more than in November')
+  })
+
+  it('shows only what came in, and nothing about spending around it', async () => {
+    const shown = show()
+    await shown.get('[data-test=card-income]').trigger('click')
+    expect(headingOf(shown)).toBe('December · income')
+    expect(amountOf(shown)).toBe('+Rp10.000.000')
+    expect(shown.find('[data-test=figure-share]').exists()).toBe(false)
+    expect(shown.find('[data-test=figure-change]').exists()).toBe(false)
+  })
+
+  it('shows yen as yen', async () => {
+    const shown = show({ currency: 'JPY', spent: 1_200 })
+    await shown.get('[data-test=card-spending]').trigger('click')
+    expect(amountOf(shown)).toBe('¥1,200')
+  })
+
+  it('moves the choice, and the focus, with the arrow keys', async () => {
+    const shown = show()
+    await shown.get('[data-test=card-net]').trigger('keydown', { key: 'ArrowRight' })
+    expect(headingOf(shown)).toBe('December · spent')
+    expect(document.activeElement?.getAttribute('data-test')).toBe('card-spending')
+    await shown.get('[data-test=card-spending]').trigger('keydown', { key: 'ArrowLeft' })
+    await shown.get('[data-test=card-net]').trigger('keydown', { key: 'ArrowLeft' })
+    expect(headingOf(shown)).toBe('December · income')
   })
 
   it('says spending is down on last month at the same date', () => {
-    const shown = mount(HomeLeftover, { props: { ...PROPS, change: -8 } })
-    expect(shown.text()).toContain('Spent 8% less than in November')
+    expect(show({ change: -8 }).text()).toContain('Spent 8% less than in November')
   })
 
   it('says nothing about the pace when there is nothing to compare', () => {
-    const shown = mount(HomeLeftover, { props: { ...PROPS, change: null } })
-    expect(shown.text()).not.toContain('than in')
+    expect(show({ change: null }).text()).not.toContain('than in')
   })
 })
 

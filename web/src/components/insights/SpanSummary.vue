@@ -5,12 +5,13 @@
 // Everything comes in through props; the page loads it (GET /api/entries/totals, /highlights).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { CardFigure } from '@/lib/cardFigure'
 import { categoryTotals } from '@/lib/categories'
 import { biggestOf, directionTotal, topCategory } from '@/lib/highlights'
 import { formatMoney } from '@/lib/money'
 import type { CategoryTotal, Entry, RangeHighlights } from '@/lib/types'
 import BusinessCard from '@/components/home/BusinessCard.vue'
-import MonthCard, { type CardFigure } from '@/components/insights/MonthCard.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
 import StatTiles, { type StatTile } from '@/components/ui/StatTiles.vue'
 
 const props = defineProps<{

@@ -3,13 +3,13 @@
 // money went, the last twelve months and this month's pace (board Desktop). Before the first
 // entry, a welcome instead. In a business's view the card shows profit, turnover, costs and
 // margin. On a phone (boards Main, BusinessHome) the brand header leads: personal shows
-// what's left this month with the income and spending tiles and the nudge to Wawasan, then
-// the newest entries; a business shows the period switch and its card in the header, then
+// what's left this month (or spent, or income) with the income and spending tiles and the
+// nudge to Wawasan, then the newest entries; a business shows the period switch and its card in the header, then
 // the shortcuts and the newest entries. Totals and charts show one currency at a time,
 // rupiah or yen, picked on the Rp / ¥ switch (D39).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { totalsByCategory } from '@/lib/categories'
+import type { CardFigure } from '@/lib/cardFigure'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
@@ -19,13 +19,13 @@ import { monthName, monthSpan, rangeLabel } from '@/lib/dates'
 import { addMonths, currentMonth, periodRange, sameDaysLastMonth, type Period } from '@/lib/month'
 import { session, usableBusinesses } from '@/lib/session'
 import type { EntryList } from '@/lib/types'
-import CategoryDonut from '@/components/categories/CategoryDonut.vue'
 import CurrencySwitch from '@/components/ui/CurrencySwitch.vue'
 import EntryRows from '@/components/entries/EntryRows.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import AddEmailCard from '@/components/home/AddEmailCard.vue'
 import BusinessCard from '@/components/home/BusinessCard.vue'
 import BusinessDays from '@/components/home/BusinessDays.vue'
+import HomeCategories from '@/components/home/HomeCategories.vue'
 import HomeEmpty from '@/components/home/HomeEmpty.vue'
 import HomeHero from '@/components/home/HomeHero.vue'
 import HomePace from '@/components/home/HomePace.vue'
@@ -36,7 +36,7 @@ import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import InsightNudge from '@/components/home/InsightNudge.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
-import MonthCard, { type CardFigure } from '@/components/insights/MonthCard.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
 import SectionHead from '@/components/ui/SectionHead.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import UncategorisedNote from '@/components/categories/UncategorisedNote.vue'
@@ -49,11 +49,10 @@ const { t, locale } = useI18n()
 const period = ref<Period>('month') // the period picked on the switch
 const shownPeriod = ref<Period>('month') // the period the card and lists show: the last one loaded
 const isPeriodLoading = ref(false)
-const cardFigure = ref<CardFigure>('net') // the card's switch: Total, spent or income
+const cardFigure = ref<CardFigure>('net') // the big number at every width: Total, spent or income
 const list = ref<EntryList | null>(null)
 const monthly = ref<MonthlyTotals | null>(null)
 const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
-const hidden = ref(new Set<string>())
 const isChartsHidden = ref(savedChartsHidden()) // the charts button, kept in this browser
 watch(isChartsHidden, saveChartsHidden)
 // The two columns stay while the charts fold away and open before they come back, so a
@@ -92,7 +91,6 @@ const currencies = computed(() => currenciesIn(totals.value, monthly.value?.mont
 const currency = computed(() => shownCurrency(currencies.value))
 const spent = computed(() => totals.value.spending?.[currency.value] ?? 0)
 const earned = computed(() => totals.value.income?.[currency.value] ?? 0)
-const byCategory = computed(() => totalsByCategory(list.value?.entries ?? [], 'spending', currency.value))
 // This month's spending so far against the same days of last month, for the phone header.
 const soFarChange = computed(() => {
   if (shownPeriod.value !== 'month' || !spent.value) return null
@@ -102,11 +100,11 @@ const names = computed(() => ({
   month: monthName(lang.value, currentMonth()),
   previous: monthName(lang.value, addMonths(currentMonth(), -1)),
 }))
-const donutLabel = computed(() => (hidden.value.size ? t('home.selected') : t('common.out')))
 const isNew = computed(() => list.value !== null && !list.value.entries.length && shownPeriod.value === 'month')
 // While another period loads, the shown one stays, faded, rather than dropping to
 // placeholders and jumping back: the placeholders are for a first visit or a new scope.
-const fade = computed(() => (isPeriodLoading.value && list.value ? 'refreshing' : ''))
+const isRefreshing = computed(() => isPeriodLoading.value && list.value !== null)
+const fade = computed(() => (isRefreshing.value ? 'refreshing' : ''))
 
 let periodRequest = 0 // when switches overlap, only the newest one's answer is shown
 
@@ -158,6 +156,7 @@ watch(() => session.businessId, loadAll)
   <div v-else :aria-busy="isPeriodLoading" class="flex flex-col gap-5 md:gap-6">
     <template v-if="!isBusiness">
       <HomePhoneTop
+        v-model:figure="cardFigure"
         class="md:hidden"
         :class="fade"
         :name="session.me?.display_name ?? null"
@@ -245,23 +244,7 @@ watch(() => session.businessId, loadAll)
       </div>
       <Transition name="charts-fold" @before-enter="hasChartColumn = true" @after-leave="hasChartColumn = false">
         <div v-if="!isChartsHidden" class="flex flex-col gap-5 md:gap-6" data-test="home-charts">
-          <section class="card flex flex-col gap-4 px-6 py-[22px]">
-            <SectionHead :title="$t('home.whereMoney')">
-              <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">
-                {{ $t('home.showAll') }}
-              </button>
-            </SectionHead>
-            <CategoryDonut
-              v-if="list"
-              v-model:hidden="hidden"
-              tone="neg"
-              :class="fade"
-              :totals="byCategory"
-              :center-label="donutLabel"
-              :currency="currency"
-            />
-            <LoadingBlock v-else kind="donut" />
-          </section>
+          <HomeCategories :entries="list?.entries ?? null" :currency="currency" :is-refreshing="isRefreshing" />
           <HomeYear
             v-if="monthly"
             :monthly="monthly"

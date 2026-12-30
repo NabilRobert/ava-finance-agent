@@ -30,6 +30,15 @@ const home: typeof homeId = {
     askAva: 'Yosan に質問',
     latest: '最新',
     whereMoney: 'お金の使いみち',
+    whereFrom: 'お金の入りみち',
+    noneOf: {
+      spending: 'この期間の支出はまだありません。',
+      income: 'この期間の収入はまだありません。',
+    },
+    noneInCurrency: {
+      spending: 'この期間の{currency}での支出はまだありません。',
+      income: 'この期間の{currency}での収入はまだありません。',
+    },
     selected: '選択中',
     showAll: 'すべて表示',
     hideCharts: 'グラフを隠す',

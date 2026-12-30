@@ -149,7 +149,7 @@ Within those, the shares add up to 100 (the "largest remainder" method). Group h
 | Owed against owned | a ratio, can pass 100% | `shares.ts: ratioPercent` | `NetWorthCard.vue` |
 | Net worth change | first month's net | `highlights.ts: percentChange` via `worthHistory.ts: historySummary` | the history line's sentence |
 | Spending pace | last month, same day | `highlights.ts: percentChange` | `components/home/HomePace.vue` |
-| Spent and kept | income | `highlights.ts: incomeShareWords` | `MonthCard.vue` (`showShares`), `HomePhoneTop.vue`, `HomeLeftover.vue` |
+| Spent and kept | income | `highlights.ts: incomeShareWords` | `MonthCard.vue` (`showShares`), `HomePhoneTop.vue`, `HomeFigure.vue` |
 | Each category | the shown slices | `sharePercents` | `components/categories/CategoryDonut.vue` legend |
 
 Spending more than income: spending reads past 100% and the outcome says "Over income by

@@ -288,16 +288,19 @@ flowchart TD
    **Home** (`web/src/pages/HomePage.vue`) follows the boards Main,
    BusinessHome and Desktop. On a phone the brand header leads
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
-   What's new): personal shows what's left this month rolling in
-   (`HomeLeftover.vue`, `OdometerAmount.vue`), the income and spending tiles and
+   What's new): personal shows what's left this month rolling in, or only what
+   was spent or came in, picked on the switch above it (`HomeFigure.vue`,
+   `OdometerAmount.vue`; the switch is `FigureSwitch.vue`, which the desktop's
+   `MonthCard.vue` uses too, and the page keeps one choice for both), the income and spending tiles and
    the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`), then the button
    to add an entry (the bottom bar has none); a business shows the period switch
    and its card inside the header, and the same band under its shortcuts. The
    band reads "new insights" when the month compares with the last, else a
    plain invitation (`hasNews`). The newest entries
    are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). Below
-   them, on a phone as on a desktop, come the charts: where the money went
-   (`CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
+   them, on a phone as on a desktop, come the charts: where the money went,
+   or where it came from (`HomeCategories.vue`, with its own Keluar / Masuk switch,
+   around `CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
    (`HomePace.vue`, `charts/PaceChart.vue`, whose `compact` shape fits a phone,
    from `lib/chart.ts: runningTotals`
