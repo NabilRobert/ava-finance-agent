@@ -40,6 +40,7 @@ from bot.plan_follow_ups import (
     remember_plan_reply,
     send_counts,
 )
+from bot.plan_standing import is_opened
 from bot.plan_texts import MenuTexts
 from bot.reports import COMMAND as REPORT_COMMAND
 from bot.telegram_plan_lines import (
@@ -181,8 +182,14 @@ async def is_about_a_payment(message: Message, context: BotContext, user_id: str
 
 
 async def _answer_payment(message: Message, context: BotContext, chat: PlanChat) -> bool:
-    if await plan_chat.open_request(chat) is None:
+    request = await plan_chat.open_request(chat)
+    if request is None:
         return False
+    if request["state"] == "approved" and await is_opened(chat.payments, chat.user_id):
+        # Paid, and the account is open: nothing is left to do on the web (D160).
+        opened = plan_chat.opened_text(chat.language, request["active_until"])
+        await message.answer(opened, parse_mode=None)
+        return True
     await message.answer(await _pay_elsewhere(context, chat), parse_mode=None)
     return True
 

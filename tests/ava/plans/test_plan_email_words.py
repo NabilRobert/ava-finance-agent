@@ -61,7 +61,7 @@ def test_a_reminder_says_the_same_by_email_as_in_the_chats(
         is_free_month_used=is_free_month_used,
     )
     email = PlanEmail("a@example.com", language, kind, DAYS, is_free_month_used)
-    said = ending_text(reminder, language, "", NO_WAY_ON, is_free_month_used)
+    said = ending_text(reminder, language, "", NO_WAY_ON)
     assert _body(email) == (said if kind in NOTHING_TO_DO else said.rstrip())
 
 

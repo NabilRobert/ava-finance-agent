@@ -71,7 +71,7 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
         "before_deletion": FROZEN_ID,
         "on_gratis": FROZEN_ID,
         "plan_started": "Paket Pribadimu aktif sampai {ends_on}. Terima kasih!",
-        "active_again": "Akunmu aktif lagi sampai {ends_on}. Kamu bisa mencatat dan bertanya lagi.",
+        "active_again": PLAN_LINES["id"].active_again,
     },
     "en": {
         "ends_soon": "Your time with Yosan ends on {ends_on}. If it isn't renewed, your account "
@@ -89,8 +89,7 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
         "before_deletion": FROZEN_EN,
         "on_gratis": FROZEN_EN,
         "plan_started": "Your Pribadi plan is active until {ends_on}. Thank you!",
-        "active_again": "Your account is active again until {ends_on}. You can record and ask "
-        "again.",
+        "active_again": PLAN_LINES["en"].active_again,
     },
     "ja": {
         "ends_soon": "Yosan の利用期間は{ends_on}に終わります。延長しない場合、アカウントは"
@@ -106,7 +105,7 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
         "before_deletion": FROZEN_JA,
         "on_gratis": FROZEN_JA,
         "plan_started": "Pribadi プランは{ends_on}まで有効です。ありがとうございます！",
-        "active_again": "アカウントは{ends_on}までまた使えます。記録も質問もできます。",
+        "active_again": PLAN_LINES["ja"].active_again,
     },
 }
 
@@ -137,13 +136,11 @@ def ending_text(
     language: Language,
     web: str,
     here: SignUpHere | None = None,
-    is_free_month_used: bool = False,
 ) -> str:
     """One reminder in a message: what is happening, then the way to go on: in the chat itself
-    (`here`, WhatsApp's), or on the web when that is None. Days are ISO dates.
-    `is_free_month_used` moves into the reminder with Ava's free month list (D160)."""
+    (`here`, WhatsApp's), or on the web when that is None. Days are ISO dates."""
     kind = reminder["kind"]
-    is_used = is_free_month_used and kind == "extra_day"
+    is_used = reminder["is_free_month_used"] and kind == "extra_day"
     line = USED_FREE_MONTH[language] if is_used else ENDING_LINES[language][kind]
     open_again = OPEN_AGAIN[language]["telegram" if here is None else "whatsapp"]
     deleted_on = written_day(reminder["deleted_on"], language)
