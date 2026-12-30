@@ -56,6 +56,7 @@ from ava.parsing.money_numbers import (
     has_per_item_price,
     word_next_to,
 )
+from ava.parsing.priced_clause import spends_in_the_priced_clause
 from ava.parsing.sensitive import hide_long_numbers
 from ava.parsing.starter_words import starter_category
 from ava.parsing.times import SaidTime
@@ -206,6 +207,13 @@ def _read_direction(words: list[str], cleaned: str) -> Direction:
     return Direction.SPENDING
 
 
+def _side_of_the_priced_clause(cleaned: str, amount: FoundAmount) -> Direction:
+    """Income, unless the amount's own clause names something bought (bug 234)."""
+    if spends_in_the_priced_clause(cleaned, amount):
+        return Direction.SPENDING
+    return Direction.INCOME
+
+
 def read_category(description: str, direction: Direction) -> str:
     """C2: income by its salary words; spending by the starter lists' longest phrase in the
     description (D123). No match means Lainnya."""
@@ -276,6 +284,8 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     description = _describe(cleaned, money)
     words = WORD_PATTERN.findall(description)
     direction = _read_direction(words, cleaned)
+    if direction is Direction.INCOME and len(money) == 1:
+        direction = _side_of_the_priced_clause(cleaned, money[0])
     category = read_category(description, direction)
     currency, is_currency_implied = _currency_of(money)
     shared = (direction, category, description, currency, is_currency_implied)
