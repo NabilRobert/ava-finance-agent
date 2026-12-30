@@ -34,8 +34,8 @@ from bot.language import Language
 from bot.plan_lines import PLAN_LINES, PlanLines, approved_lines, rejected_text, written_day
 from bot.plan_standing import (
     do_paid_days_follow,
+    has_paid_days,
     is_frozen_for_not_paying,
-    is_newest_active,
     is_open_by_approval,
 )
 from bot.replies import LINES, money
@@ -183,7 +183,7 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     if request is not None and is_open_by_approval(plan, request["state"]):
         # Nothing left to do. The line stands alone, so its notice never repeats it.
         return [opened_text(chat.language, request["active_until"]), "\n".join(left)]
-    first = "\n".join([_plan_line(chat, plan, mine), *left])
+    first = "\n".join([_plan_line(chat, plan), *left])
     if request is None or request["state"] not in OPEN_STATES:
         if plan["is_test_user"]:  # never has to pay (D160)
             return [first]
@@ -196,9 +196,9 @@ def opened_text(language: Language, last_day: str | None) -> str:
     return PLAN_LINES[language].active_again.format(ends_on=written_day(last_day, language))
 
 
-def _plan_line(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
+def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
     # The last day given counts the paid days that follow, so "free until" would be wrong.
-    reason = "paid" if do_paid_days_follow(plan, mine) else plan["reason"]
+    reason = "paid" if do_paid_days_follow(plan) else plan["reason"]
     line = {
         "paid": chat.lines.on_paid,
         "free_month": chat.lines.on_free_month,
@@ -238,16 +238,14 @@ def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> s
     if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
         return chat.lines.needs_username
     lines = chat.lines if chat.sign_up_here is None else chat.sign_up_here
-    line = lines.to_renew if _is_renewing(plan, mine) else lines.to_go_on
+    line = lines.to_renew if _is_renewing(plan) else lines.to_go_on
     return line.format(web=chat.web_word)
 
 
-def _is_renewing(plan: PlanJson, mine: MyPlanRequestJson) -> bool:
-    """Paid days run now or follow (D160): a newcomer's free month alone is a sign-up, and
-    so is being unpaid."""
-    if plan["reason"] == "paid" or do_paid_days_follow(plan, mine):
-        return True
-    return plan["reason"] == "grace" and is_newest_active(mine)
+def _is_renewing(plan: PlanJson) -> bool:
+    """Paid days run now, follow, or just ended (D160): a newcomer's free month alone is a
+    sign-up, and so is being unpaid."""
+    return plan["reason"] != "unpaid" and has_paid_days(plan)
 
 
 def plan_notice(notice: PlanNoticeJson, language: Language, support_email: str | None) -> list[str]:

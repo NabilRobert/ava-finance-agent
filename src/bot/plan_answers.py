@@ -173,7 +173,7 @@ def _states(plan: PlanJson, mine: MyPlanRequestJson) -> tuple[PlanState, ...]:
     frozen, so the "unpaid" lines, which say it is, don't fit (D160)."""
     request = mine["request"]
     reasons: tuple[PlanState, ...] = (plan["reason"],)
-    if do_paid_days_follow(plan, mine):
+    if do_paid_days_follow(plan):
         reasons = ("paid_next", "paid")
     elif plan["reason"] == "unpaid" and not is_frozen_for_not_paying(plan):
         reasons = ()

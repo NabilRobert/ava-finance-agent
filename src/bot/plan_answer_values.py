@@ -9,7 +9,7 @@ than reading "None" to someone.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Final
 
 from ava.agreement import REQUIRED_VERSION
@@ -111,6 +111,7 @@ def _plan_values(facts: AnswerFacts) -> dict[str, str]:
         ended = date.fromisoformat(plan["ends_on"])
         values["day"] = written_day(plan["ends_on"], language)
         values["grace_end"] = written_day((ended + GRACE).isoformat(), language)
+        values |= _paid_days(plan["free_month_ends_on"], plan["ends_on"], language)
     if plan["frozen_on"] is not None:
         values["frozen_on"] = written_day(plan["frozen_on"], language)
     if plan["deleted_on"] is not None:
@@ -123,6 +124,18 @@ def _plan_values(facts: AnswerFacts) -> dict[str, str]:
         values["months"] = str(facts.months)
         values["amount"] = money(price_of(pribadi, facts.months), pribadi.currency)
     return values
+
+
+def _paid_days(free_until: str | None, ends_on: str, language: Language) -> dict[str, str]:
+    """The paid days after the free month, whatever became of the newest request; none when
+    the free month's last day (`free_until`, None for a test user) is not known."""
+    if free_until is None:
+        return {}
+    first_day = (date.fromisoformat(free_until) + timedelta(days=1)).isoformat()
+    return {
+        "first_day": written_day(first_day, language),
+        "last_day": written_day(ends_on, language),
+    }
 
 
 def _request_values(request: PlanRequestJson | None, language: Language) -> dict[str, str]:
