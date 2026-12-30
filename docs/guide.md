@@ -878,7 +878,9 @@ them, it reports what it finds.
   thing's year beside its price), with rows in `tests/ava/parsing/test_stage_and_year_numbers.py`.
 - **Change an entry's side:** `src/ava/parsing/message.py: _read_direction`, and the amount's own
   clause in `src/ava/parsing/priced_clause.py` ("abis lembur, grabfood 40rb" is spending), with
-  rows in `tests/ava/parsing/test_priced_clause.py`.
+  rows in `tests/ava/parsing/test_priced_clause.py`. Money someone gave the person is income,
+  whatever it is for ("dikasih tante, buat beli sepatu 400rb"): who counts as a giver is in
+  `src/ava/parsing/given_money.py`, with rows in `tests/ava/parsing/test_given_money.py`.
 - **Change when a total beside a price each wins:** `src/ava/parsing/per_item_total.py` (a
   count times the price each must make the amount after "total" or "jadi", `TOTAL_WORDS` in
   `keywords.py`); when "dapet" names what came with a purchase, `without_got_counts` in

@@ -37,6 +37,7 @@ from ava.parsing.amount import (
     has_foreign_digits,
 )
 from ava.parsing.dates import SaidDate
+from ava.parsing.given_money import is_given_money
 from ava.parsing.keywords import (
     COMMAND_WORDS,
     DEFAULT_SPENDING_CATEGORY,
@@ -227,15 +228,19 @@ def read_category(description: str, direction: Direction) -> str:
     return starter_category(description) or DEFAULT_SPENDING_CATEGORY
 
 
-def _describe(cleaned: str, money: list[FoundAmount]) -> str:
-    """The message without its amounts, which is all the entry keeps of the text (PR1)."""
+def _without_amounts(cleaned: str, money: list[FoundAmount]) -> str:
     pieces: list[str] = []
     position = 0
     for amount in money:
         pieces.append(cleaned[position : amount.start])
         position = amount.end
     pieces.append(cleaned[position:])
-    description = " ".join(" ".join(pieces).split()).strip(_DESCRIPTION_EDGES)
+    return " ".join(" ".join(pieces).split())
+
+
+def _describe(cleaned: str, money: list[FoundAmount]) -> str:
+    """The message without its amounts, which is all the entry keeps of the text (PR1)."""
+    description = _without_amounts(cleaned, money).strip(_DESCRIPTION_EDGES)
     return hide_long_numbers(description)[:MAX_DESCRIPTION_CHARS]
 
 
@@ -269,7 +274,9 @@ def read_name(text: str) -> NameReading | None:
     if not any(character.isalpha() for character in description):
         return None
     words = WORD_PATTERN.findall(description)
-    return NameReading(description, _read_direction(words, cleaned), said_date, said_time)
+    is_given = is_given_money(cleaned)
+    direction = Direction.INCOME if is_given else _read_direction(words, cleaned)
+    return NameReading(description, direction, said_date, said_time)
 
 
 def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
@@ -287,9 +294,12 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
         return None
     description = _describe(cleaned, money)
     words = WORD_PATTERN.findall(description)
-    direction = _read_direction(words, cleaned)
-    if direction is Direction.INCOME and len(money) == 1:
-        direction = _side_of_the_priced_clause(cleaned, money[0])
+    if is_given_money(_without_amounts(cleaned, money)):
+        direction = Direction.INCOME
+    else:
+        direction = _read_direction(words, cleaned)
+        if direction is Direction.INCOME and len(money) == 1:
+            direction = _side_of_the_priced_clause(cleaned, money[0])
     category = read_category(description, direction)
     currency, is_currency_implied = _currency_of(money_named(cleaned, money))
     shared = (direction, category, description, currency, is_currency_implied)
