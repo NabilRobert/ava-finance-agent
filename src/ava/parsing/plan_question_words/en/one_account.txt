@@ -44,6 +44,17 @@ works on whatsapp
 works on the web
 ?on whatsapp
 ?on telegram
+[contact_number]
+remove my number
+remove my phone number
+remove my contact number
+remove phone number
+remove contact number
+delete my number
+delete my phone number
+delete my contact number
+delete phone number
+change my contact number
 [new_number]
 new number
 change my number

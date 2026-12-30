@@ -92,6 +92,38 @@ dipake di wa
 ?whatsapp sama telegram
 ?di wa sama di telegram
 ?di telegram sama di wa
+[contact_number]
+hapus nomor
+hapus nomer
+hapus nomorku
+hapus nomor ku
+hapus nomor saya
+hapus no hp
+hapus nomor hp
+hapus nomor hpku
+hapus nomor hp ku
+hapus nomor hp saya
+hapus nomor telepon
+hapus nomor telp
+hapus nomor wa
+hapus nomor whatsapp
+hapus nomor kontak
+hapus nomor kontakku
+hapus nomor yang bisa dihubungi
+nomor hp bisa dihapus
+nomor hpku bisa dihapus
+nomor hp ku bisa dihapus
+nomor hp saya bisa dihapus
+nomor hpnya bisa dihapus
+nomorku bisa dihapus
+nomornya bisa dihapus
+nomor kontak bisa dihapus
+nomor wa bisa dihapus
+ganti nomor kontak
+ubah nomor kontak
+nomor kontakku
+nomor kontak ku
+nomor yang bisa dihubungi
 [new_number]
 ganti nomor
 ganti no

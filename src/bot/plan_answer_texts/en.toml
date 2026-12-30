@@ -19,6 +19,8 @@ cancel_button = "Cancel the sign-up"  # web/src/i18n/en/plan.ts plan.cancel.butt
 delete_button = "Delete my data"  # web/src/i18n/en/pages.ts account.deleteTitle
 export_button = "Export data"  # web/src/i18n/en/pages.ts account.export
 change_number_button = "Change number"  # web/src/i18n/en/whatsapp.ts whatsapp.changeNumber
+change_contact_button = "Change"  # web/src/i18n/en/app.ts common.change
+remove_contact_button = "Remove"  # web/src/i18n/en/plan.ts plan.contactNumber.remove
 
 [menu]
 intro = "What would you like to know about plans? Reply with a number or the words:"
@@ -496,6 +498,9 @@ approved = "Your payment is approved; your plan starts when you switch it on, or
 
 [one_account.cases.all_chats]  # case 32
 text = "Yes. The plan belongs to your account, so it works on the web, Telegram and WhatsApp connected to that account."
+
+[one_account.cases.contact_number]  # case 107
+text = "Your contact number is on the web's {paket_page} page (send “{web}”): press “{change_contact_button}” to change it, or “{remove_contact_button}” to delete it. While you have a paid plan, it can only be changed."
 
 [one_account.cases.new_number]  # case 33
 text = "You can change your WhatsApp number with “{change_number_button}” on the web's {account_page} page. For a new Telegram account, send “{report}” from the old chat or from WhatsApp; the operator will help."

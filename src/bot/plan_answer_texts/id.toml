@@ -19,6 +19,8 @@ cancel_button = "Batalkan pendaftaran"  # web/src/i18n/id/plan.ts plan.cancel.bu
 delete_button = "Hapus dataku"  # web/src/i18n/id/pages.ts account.deleteTitle
 export_button = "Ekspor data"  # web/src/i18n/id/pages.ts account.export
 change_number_button = "Ganti nomor"  # web/src/i18n/id/whatsapp.ts whatsapp.changeNumber
+change_contact_button = "Ubah"  # web/src/i18n/id/app.ts common.change
+remove_contact_button = "Hapus"  # web/src/i18n/id/plan.ts plan.contactNumber.remove
 
 [menu]
 intro = "Mau tanya apa soal paket? Balas nomor atau katanya:"
@@ -496,6 +498,9 @@ approved = "Pembayaranmu sudah disetujui; paketmu mulai saat diaktifkan, atau se
 
 [one_account.cases.all_chats]  # case 32
 text = "Ya. Paket milik akunmu, jadi berlaku di web, Telegram, dan WhatsApp yang terhubung ke akun yang sama."
+
+[one_account.cases.contact_number]  # case 107
+text = "Nomor kontakmu ada di halaman {paket_page} di web (kirim “{web}”): tekan “{change_contact_button}” untuk menggantinya, atau “{remove_contact_button}” untuk menghapusnya. Selama paket berbayarmu berjalan, nomornya hanya bisa diganti."
 
 [one_account.cases.new_number]  # case 33
 text = "Nomor WhatsApp bisa diganti dengan “{change_number_button}” di halaman {account_page} di web. Untuk akun Telegram baru, kirim “{report}” dari chat lama atau dari WhatsApp; pengelola membantu."
