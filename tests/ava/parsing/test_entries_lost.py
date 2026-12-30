@@ -43,3 +43,11 @@ def test_tiap_before_a_date_says_how_often_not_when(message: str, amount: int) -
 def test_a_date_without_tiap_is_still_the_entrys_date() -> None:
     said_date = _entry("bayar kos 1jt tgl 5").said_date
     assert said_date is not None and said_date.day == 5
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [("paid tuition 1.8 million for the semester", 1_800_000), ("rent 2.5 million", 2_500_000)],
+)
+def test_million_in_english_is_juta(message: str, amount: int) -> None:
+    assert _entry(message).amount_minor == amount  # bug 240
