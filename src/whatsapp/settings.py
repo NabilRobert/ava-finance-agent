@@ -14,9 +14,10 @@ from dataclasses import dataclass, field
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ava.plans.start_date import PlansStartOn
 from ava.support_email import SupportEmail
 
 MIN_SECRET_CHARS: Final = 32  # WAHA's alert asks for 64 for its API key; 32 random is a floor.
@@ -51,6 +52,11 @@ class WhatsAppSettings(BaseSettings):
     assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")
     # The email help and a few replies end with, from the agreement's contact (support_email.py).
     support_email: SupportEmail = Field(default=None, validation_alias="AVA_OPERATOR_CONTACT")
+    # The day plans start (D129), the same line Ava and the web read. Set, a newcomer hears the
+    # price before agreeing (D160), even while the day is still ahead.
+    plans_start_on: PlansStartOn = Field(
+        default=None, validation_alias=AliasChoices("AVA_PLANS_START_ON", "PLANS_START_ON")
+    )
 
     def checked(self) -> "CheckedSettings":
         """The settings once every one is present and safe; raises SettingsError otherwise."""
@@ -71,6 +77,7 @@ class WhatsAppSettings(BaseSettings):
             is_reports_on=self.reports_on,
             is_assets_open=self.assets_open,
             support_email=self.support_email,
+            is_offer_told=self.plans_start_on is not None,
         )
 
 
@@ -89,6 +96,7 @@ class CheckedSettings:
     is_reports_on: bool = False  # REPORTS_ON (D98)
     is_assets_open: bool = False  # BOT_ASSETS_OPEN (D51)
     support_email: str | None = None  # AVA_OPERATOR_CONTACT; None: not set, or no email
+    is_offer_told: bool = False  # PLANS_START_ON is set: newcomers hear the price (D160)
 
 
 def _required(value: str | None, name: str) -> str:

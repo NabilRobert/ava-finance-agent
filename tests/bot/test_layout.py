@@ -10,6 +10,7 @@ from aiogram.utils.formatting import Text
 from bot import layout
 from bot.agreement import with_bold_heading
 from bot.cell import BLOCK_WIDTH, width, wrapped
+from bot.frozen import InChat
 from bot.lines import Lines
 from bot.lines_en import EN
 from bot.lines_id import ID
@@ -92,7 +93,11 @@ def test_a_saved_card_says_when_the_photo_came_with_it() -> None:
 
 def test_an_entry_already_saved_elsewhere_shows_what_was_saved() -> None:
     gone = {"status": "draft_not_found", "outcome": "saved", "entry": _draft()}
-    assert layout.gone_card(gone, EN).as_html().startswith("<b>Already saved</b>\n<pre>kopi ")
+    assert (
+        layout.gone_card(gone, EN, InChat("en", "telegram"))
+        .as_html()
+        .startswith("<b>Already saved</b>\n<pre>kopi ")
+    )
 
 
 def test_a_dropped_draft_card_keeps_its_box_under_not_saved() -> None:

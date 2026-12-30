@@ -9,7 +9,9 @@
 // once (WhatsNew). The Assets item shows once assets are switched on (D58). While reports are
 // on (D98), the header's flag opens "Laporkan / Usulkan" with the page's path, and the
 // admin's sidebar counts the new ones beside Reports. While the account is frozen (D102), a
-// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen). The header's
+// banner over every page says so; Add and Ask are closed (lib/pages.ts: mayOpen). Frozen for not
+// paying (D160), another banner has the days and the ways on, and Add and Ask say why they are
+// closed in place of the page; Paket says it all itself, so no banner there. The header's
 // bell (D142) opens the announcements, the newest release and the person's notices; on a phone,
 // Home and Ask, which draw their own header, carry it there (Proses Yosan's has no room).
 import { ArrowLeft, Flag } from 'lucide-vue-next'
@@ -19,10 +21,20 @@ import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { assetsState, loadAssetsChoice } from '@/lib/assets'
 import { bell, closeBell, isReleaseUnread, loadBell } from '@/lib/bell'
-import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
+import {
+  BOTTOM_BAR,
+  MORE,
+  PAGE_ACTIONS,
+  SIDEBAR,
+  closedWhileFrozen,
+  listedFor,
+  pagesFor,
+  type Page,
+  type Viewer,
+} from '@/lib/pages'
 import { loadWaitingProofs, paymentsState } from '@/lib/payments'
 import { firstName } from '@/lib/person'
-import { closePlanReminder, loadPlanReminder, planReminder } from '@/lib/planReminder'
+import { closePlanReminder, loadPlanAndReminder, ownPlan, unpaidDays } from '@/lib/ownPlan'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import { closeReportForm, loadNewCount, openReportForm, reportsState } from '@/lib/reports'
 import { session, usableBusinesses } from '@/lib/session'
@@ -36,6 +48,8 @@ import SideNav from './SideNav.vue'
 // Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
 const WhatsNew = defineAsyncComponent(() => import('@/components/ui/WhatsNew.vue'))
 const PlanReminderDialog = defineAsyncComponent(() => import('@/components/plan/PlanReminderDialog.vue'))
+const UnpaidBanner = defineAsyncComponent(() => import('@/components/plan/UnpaidBanner.vue'))
+const UnpaidClosed = defineAsyncComponent(() => import('@/components/plan/UnpaidClosed.vue'))
 const ReportDialog = defineAsyncComponent(() => import('@/components/reports/ReportDialog.vue'))
 const BellPanel = defineAsyncComponent(() => import('@/components/bell/BellPanel.vue'))
 
@@ -108,7 +122,7 @@ onMounted(() => {
   if (hasBell.value) void loadBell()
   // A plan's reminder pops up once plans are on (D138), after "Yang baru" if both wait; a
   // failed read shows none, and the bell and chats still tell it.
-  if (hasBell.value) void loadPlanReminder().catch(() => undefined)
+  if (hasBell.value) void loadPlanAndReminder().catch(() => undefined)
   // The badge is a nicety: a failed count leaves it hidden, and Reports itself says why.
   if (props.viewer.isAdmin && props.viewer.hasReports) void loadNewCount().catch(() => undefined)
   countWaitingProofs()
@@ -121,6 +135,8 @@ const isUnderMore = computed(() => MORE.includes(String(route.name)))
 const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet', 'reports', 'plan', 'payments', 'announcements']
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const routeName = computed(() => String(route.name ?? ''))
+const unpaid = computed(() => unpaidDays(ownPlan.today))
+const closedPage = computed(() => (unpaid.value ? closedWhileFrozen(routeName.value) : undefined))
 const kicker = computed(() => KICKER_KEYS[routeName.value])
 const headerLink = computed<Page | undefined>(() => {
   const target = HEADER_LINKS[routeName.value]
@@ -218,17 +234,14 @@ const { isOwnRow: isTitleOnItsOwnRow } = useTitleRow(title)
           class="mb-4"
           data-test="frozen-banner"
         />
-        <slot />
+        <UnpaidBanner v-if="unpaid && routeName !== 'plan'" :days="unpaid" />
+        <UnpaidClosed v-if="closedPage" :page="closedPage" />
+        <slot v-else />
       </main>
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
-    <PlanReminderDialog
-      v-else-if="planReminder.shown"
-      :reminder="planReminder.shown"
-      :gratis-limits="planReminder.gratis"
-      @close="closePlanReminder"
-    />
+    <PlanReminderDialog v-else-if="ownPlan.reminder" :reminder="ownPlan.reminder" @close="closePlanReminder" />
     <BellPanel
       v-if="bell.isOpen"
       :notices="bell.notices"

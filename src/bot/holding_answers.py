@@ -23,7 +23,7 @@ from ava_client.holding_types import CustomKindResponse
 from ava_client.holdings import Holdings, is_assets_off
 from bot import replies
 from bot.asset_lines import ASSET_LINES
-from bot.frozen import is_frozen
+from bot.frozen import InChat, read_frozen
 from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
 from bot.language import Language
 from bot.people import keep_newest
@@ -118,45 +118,47 @@ def _may_be_a_holding(text: str, read: HoldingRead | Literal["ask_kind"]) -> boo
 
 
 async def refusal_before_asking(
-    holdings: Holdings, user_id: str, text: str, language: Language, key: str | None = None
+    holdings: Holdings, user_id: str, text: str, chat: InChat, key: str | None = None
 ) -> str | None:
     """Why neither answer to "spending, or something you own?" would be recorded: the account
     is paused (D102), or the message holds a card number. None: ask. Yosan drafts nothing
     from such a message, but refuses it for the same reasons as one it would draft."""
-    return not_drafted_line(await holdings.draft(user_id, text, key), language)
+    return not_drafted_line(await holdings.draft(user_id, text, key), chat)
 
 
-def not_drafted_line(answer: Mapping[str, object], language: Language) -> str | None:
+def not_drafted_line(answer: Mapping[str, object], chat: InChat) -> str | None:
     """Why a message made no holding draft; None when it's no holding after all, or assets
     are off: an entry or a question, as before."""
+    frozen = read_frozen(answer)
+    if frozen is not None:
+        return frozen.line(chat)
     if answer.get("status") == SENSITIVE:
-        return replies.LINES[language].sensitive
+        return replies.LINES[chat.language].sensitive
     if answer.get("reason") == "too_many_holdings":
-        return ASSET_LINES[language].too_many
-    if is_frozen(answer):  # paused at their request (D102)
-        return replies.LINES[language].frozen
+        return ASSET_LINES[chat.language].too_many
     if answer.get("reason") == "rate_limited":
-        return replies.LINES[language].slow_down
+        return replies.LINES[chat.language].slow_down
     return None
 
 
-def unchanged_line(answer: Mapping[str, object], language: Language) -> str:
+def unchanged_line(answer: Mapping[str, object], chat: InChat) -> str:
     """Why a change left no card: assets off, the account frozen (D102), or "gone"."""
     if is_assets_off(answer):
-        return ASSET_LINES[language].assets_off
-    if is_frozen(answer):
-        return replies.LINES[language].frozen
-    return ASSET_LINES[language].gone
+        return ASSET_LINES[chat.language].assets_off
+    frozen = read_frozen(answer)
+    if frozen is not None:
+        return frozen.line(chat)
+    return ASSET_LINES[chat.language].gone
 
 
-def unsaved_line(answer: Mapping[str, object], language: Language) -> str:
+def unsaved_line(answer: Mapping[str, object], chat: InChat) -> str:
     """Why a holding draft wasn't saved."""
-    lines = ASSET_LINES[language]
+    lines = ASSET_LINES[chat.language]
     if answer.get("reason") == "too_many_holdings":
         return lines.too_many
     if answer.get("reason") == "unit_not_for_holding":
         return lines.other_unit
-    return unchanged_line(answer, language)
+    return unchanged_line(answer, chat)
 
 
 def saved_text(card: str, language: Language) -> str:

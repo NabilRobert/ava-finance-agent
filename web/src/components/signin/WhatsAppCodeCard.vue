@@ -9,17 +9,15 @@
 // one, so step 3 names the minutes rather than promising the page will always notice.
 // A plain https link in a new tab: Telegram's in-app browser and Samsung Internet hand wa.me
 // to WhatsApp, and with no WhatsApp installed, wa.me shows its own page.
-// The Paket page's code (D135) uses it too: any message typed into Yosan's chat, with its own
+// The Paket page's code (D135) and its "sudah bayar" (D160) use it too: any message typed into Yosan's chat, with its own
 // `steps` and `byHand` line, since that code has no minutes and needs no YA.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ConnectCode } from '@/lib/whatsapp'
+import type { ChatMessage, ConnectCode } from '@/lib/whatsapp'
 import QrCode from '../ui/QrCode.vue'
 import StepList from '../ui/StepList.vue'
 
-// The link, message and number of a message to send; a connect code also has its minutes.
-export type ChatMessage = Pick<ConnectCode, 'link' | 'message' | 'number'>
-
+// A connect code also has its minutes; any other message to send has none.
 const props = defineProps<{ code: ChatMessage | ConnectCode; isPhone: boolean; steps?: string[]; byHand?: string }>()
 const { t } = useI18n()
 const minutes = computed(() => ('minutes' in props.code ? props.code.minutes : 0))

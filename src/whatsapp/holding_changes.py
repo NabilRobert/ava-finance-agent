@@ -14,6 +14,7 @@ from ava.content.asset_tables import MAX_KIND_NAME_CHARS
 from ava.holdings.kind_names import FIXED_KIND_NAMES
 from ava.request.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from ava_client.holding_types import HoldingDraftChange
+from bot.frozen import Frozen
 from bot.holding_answers import SENSITIVE, unchanged_line
 from bot.kind_lines import KIND_LINES
 from bot.own_kinds import (
@@ -144,7 +145,7 @@ async def _changed(
     if changed.get("detail") in NOT_FITTING:
         return _ask_again(turn, question, KIND_LINES[turn.voice.language].not_fitting)
     turn.memory.holdings.pop(turn.user_id, None)
-    return [unchanged_line(changed, turn.voice.language)]
+    return [unchanged_line(changed, turn.voice.chat)]
 
 
 async def make_kind(turn: AssetTurn, question: ChangeQuestion, name: str, side: str) -> list[str]:
@@ -152,9 +153,9 @@ async def make_kind(turn: AssetTurn, question: ChangeQuestion, name: str, side: 
     made = await made_or_existing_kind(
         turn.context.client, turn.memory.own_kinds, turn.user_id, name, side
     )
-    if isinstance(made, str):
+    if isinstance(made, str | Frozen):
         fixed_elsewhere = made == NAME_IS_FIXED  # this side's own fixed kinds are on the list
-        said = kind_refusal_line(made, turn.voice.language)
+        said = kind_refusal_line(made, turn.voice.chat)
         if fixed_elsewhere or made in MENDED_BY_ANOTHER_NAME:
             again = ChangeQuestion(question.draft_id, question.kinds, question.is_kind_only)
             return _ask_again(turn, again, turn.own.not_this_side if fixed_elsewhere else said)

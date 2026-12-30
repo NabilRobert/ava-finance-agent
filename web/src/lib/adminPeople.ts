@@ -6,6 +6,8 @@
 // account; the row offers none there either. Freeze (D102) pauses using an approved person's
 // data at their request, with the admin's reason; Unfreeze ends it. Block clears a Freeze.
 import { deleteJson, getJson, postJson } from './api'
+import { localIsoDate } from './month'
+import type { UnpaidDays } from './ownPlan'
 import type { ApprovedPerson } from './types'
 
 export type PeopleFilter = 'all' | 'active' | 'blocked' | 'deleting'
@@ -46,6 +48,14 @@ export function actionsFor(person: ApprovedPerson): SafetyAction[] {
 
 export function isTheirOwnDeletion(person: ApprovedPerson): boolean {
   return person.deletion_requested_by === 'person'
+}
+
+// Frozen for not paying (D160): since when, and the day the account is deleted. Null before the
+// first frozen day, as Ava sends the days ahead of time.
+export function unpaidFreeze(person: ApprovedPerson): UnpaidDays | null {
+  const { unpaid_frozen_on: frozenOn, unpaid_deleted_on: deletedOn } = person
+  if (!frozenOn || !deletedOn || frozenOn > localIsoDate()) return null
+  return { frozenOn, deletedOn }
 }
 
 // Someone who accepted no agreement, or one older than the version Ava requires, still owes

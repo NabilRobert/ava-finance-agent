@@ -26,7 +26,7 @@ from bot.approval import Tapped
 from bot.button_data import DropDraft, NewCategory, PickCategory, PickOwnCategory, ShowCategories
 from bot.category_lines import CategoryLines, category_lines_for
 from bot.draft_edits import changed_draft, saving_by, saving_of
-from bot.frozen import FROZEN, is_frozen
+from bot.frozen import Frozen, on_telegram, read_frozen
 from bot.lines import Lines
 from bot.people import BotContext, keep_newest
 
@@ -41,7 +41,6 @@ CategoryRefusal = Literal[
     "bad_name",  # Ava: not a name it takes
     "sensitive_number",  # Ava: it looks like a card or account number
     "too_many",  # Ava: the person has the most categories there can be
-    "frozen",  # Ava: the account is paused (D102)
     "other_side",  # the bot's own: the name exists, for the other side
     "not_known",  # any other answer from Ava: told as a bad name, and not waited on
 ]
@@ -127,14 +126,15 @@ async def on_new_category(
 
 async def made_or_existing(
     client: AvaClient, user_id: str, name: str, direction: str
-) -> tuple[str, FiledSaying] | CategoryRefusal:
+) -> tuple[str, FiledSaying] | CategoryRefusal | Frozen:
     """(name to file under, what to say), or the reason it can't be done. WhatsApp's
     typed new category uses it too (D109)."""
     answer = await Categories(client).add(user_id, name, direction)
     if "category" in answer:
         return answer["category"]["name"], "made"
-    if is_frozen(answer):  # a refusal carries `reason`, not `detail`
-        return FROZEN
+    frozen = read_frozen(answer)  # a refusal carries `reason`, not `detail`
+    if frozen is not None:
+        return frozen
     detail = str(answer.get("detail"))
     if detail not in FILED_THERE:
         return _refusal_of(detail)
@@ -170,11 +170,11 @@ async def _existing_on_side(
     return None
 
 
-def _refusal_line(message: Message, reason: CategoryRefusal) -> str:
+def _refusal_line(message: Message, reason: CategoryRefusal | Frozen) -> str:
+    if isinstance(reason, Frozen):
+        return reason.line(on_telegram(message.from_user))
     if reason == SENSITIVE:
         return replies.lines_for(message.from_user).sensitive
-    if reason == FROZEN:
-        return replies.lines_for(message.from_user).frozen
     category_lines = category_lines_for(message.from_user)
     refusals = {"too_many": category_lines.too_many, OTHER_SIDE: category_lines.other_side}
     return refusals.get(reason, category_lines.bad_name)
@@ -191,7 +191,7 @@ async def on_category_name(
         return
     waiting = await state.get_data()
     result = await made_or_existing(context.client, user_id, name, str(waiting["direction"]))
-    if isinstance(result, str):
+    if isinstance(result, str | Frozen):
         await message.answer(_refusal_line(message, result))
         if result not in MENDED_BY_ANOTHER_NAME:
             await state.clear()

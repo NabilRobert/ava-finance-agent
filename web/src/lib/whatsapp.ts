@@ -45,9 +45,21 @@ export function withTypedText(chatLink: string, text: string): string {
   return `${chatLink}?text=${encodeURIComponent(text)}`
 }
 
+// A message to send, as the cards that offer one show it: the link, the words and the number.
+export type ChatMessage = Pick<ConnectCode, 'link' | 'message' | 'number'>
+
+// `text` typed into Yosan's chat, from the plain chat link (https://wa.me/<number>).
+export function messageTo(chatLink: string, text: string): ChatMessage {
+  return { link: withTypedText(chatLink, text), message: text, number: new URL(chatLink).pathname.slice(1) }
+}
+
 // What "Get a link on WhatsApp" types: the chat takes it in all three languages, so it stays
 // right when the page's language isn't the one the person set in the chat.
 const SIGN_IN_WORD = 'web'
+
+// The chats Yosan is in, as a sentence names them: WhatsApp only while Yosan has a number
+// there. Both are brands, the same in every language.
+export const chatNames = (hasWhatsApp: boolean): string => (hasWhatsApp ? 'WhatsApp, Telegram' : 'Telegram')
 
 export interface WhatsAppLinks {
   greeting: ComputedRef<string | null> // opens the chat for someone new, a greeting typed in

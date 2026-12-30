@@ -110,22 +110,22 @@ describe('a number that was given', () => {
 
 describe('when the card is there', () => {
   const NONE = { contact_number: null }
-  const GRATIS = planToday('gratis', null)
+  const LOOKING = planToday('free_month', '2027-02-03')
 
   it('asks someone whose request is from before it was asked, beside that request', () => {
-    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'proof_sent', GRATIS)).toBe(true)
+    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'proof_sent', LOOKING)).toBe(true)
   })
 
   it.each(['paid', 'grace'] as const)('asks someone who paid before it was asked (%s)', (reason) => {
     expect(showsContactNumber(viewWith(null, NONE), 'choose', planToday(reason, '2027-02-03'))).toBe(true)
   })
 
-  it.each(['gratis', 'free_month'] as const)('asks nobody who is only looking (%s)', (reason) => {
+  it.each(['unpaid', 'free_month'] as const)('asks nobody who is only looking (%s)', (reason) => {
     expect(showsContactNumber(viewWith(null, NONE), 'choose', planToday(reason, null))).toBe(false)
   })
 
   it('asks nobody who is frozen, and keeps a given number in sight', () => {
-    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'frozen', GRATIS)).toBe(false)
-    expect(showsContactNumber(viewWith(null), 'choose', GRATIS)).toBe(true)
+    expect(showsContactNumber(viewWith(requestIn('proof_sent'), NONE), 'frozen', LOOKING)).toBe(false)
+    expect(showsContactNumber(viewWith(null), 'choose', LOOKING)).toBe(true)
   })
 })

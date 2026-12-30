@@ -346,6 +346,8 @@ text = "No payment is waiting to be checked. Send “{plan_word}” to see your 
 waiting_payment = "No proof has come in yet. After the transfer, send a photo of it here."
 telegram_waiting_payment = "No proof has come in yet. After the transfer, upload the proof on the {paket_page} page (send “{web}”)."
 proof_sent = "Your proof is being checked, usually within {check_days} working days. The news comes in this chat and on the {paket_page} page."
+paid = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
+test_user = "You're a test user, so there's no payment to check."
 
 [payment_check.cases.pending_transfer]  # case 37
 text = "Yosan can't see your bank account: what's checked is the proof you send. If the transfer is pending or failed, wait until it goes through at your bank, then send the proof."

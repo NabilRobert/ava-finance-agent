@@ -151,6 +151,11 @@ const app: typeof appId = {
     notYou: '別のアカウントでサインインする',
     onlyYou: '読めるのはあなただけ',
     startFree: '無料で始める',
+    // Once plans have a start date (D160): SignUpPrice, and the chip in place of startFree.
+    firstMonthFree: 'First month free',
+    price: 'The first month is free, then {price} a month.',
+    priceIfUnpaid:
+      'If you don’t pay, your account is frozen after {extraDays} extra days, then deleted with its data {frozenDays} days later.',
     kicker: 'サインイン',
     head: 'ノートを開きましょう。',
     linkKicker: 'チャットからのリンク',

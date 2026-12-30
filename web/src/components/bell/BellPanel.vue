@@ -4,7 +4,17 @@
 // first, then the release, then the person's own notices, each with its icon, its words and when it came, and a dot while
 // unread. A notice opens the page it's about; the release opens What's new. Escape, the scrim
 // and Tutup close it, and focus goes back to the bell.
-import { Banknote, CalendarClock, CalendarX2, CircleCheck, CircleX, Receipt, Sparkles, Undo2 } from 'lucide-vue-next'
+import {
+  Banknote,
+  CalendarClock,
+  CalendarX2,
+  CircleCheck,
+  CircleX,
+  Receipt,
+  Snowflake,
+  Sparkles,
+  Undo2,
+} from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -40,7 +50,11 @@ const ICONS: Record<NoticeKind, Component> = {
   proof_waiting: Receipt,
   plan_ends_soon: CalendarClock,
   plan_ends_today: CalendarClock,
-  plan_ended: CalendarX2,
+  plan_extra_day: CalendarClock,
+  plan_freezes_tomorrow: Snowflake,
+  plan_deletion_soon: CalendarX2,
+  plan_started: CircleCheck,
+  plan_active_again: CircleCheck,
 }
 const DATE_LENGTH = 10 // a release id starts with its day: "2026-12-08"
 const releaseDate = computed(() => fullDate(lang.value, props.release.id.slice(0, DATE_LENGTH)))
@@ -96,7 +110,9 @@ const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0 &&
               <component :is="ICONS[notice.kind]" class="size-[18px]" aria-hidden="true" />
             </span>
             <span class="flex min-w-0 flex-1 flex-col gap-[3px]">
-              <span class="text-[15px] font-bold">{{ t(`bell.kinds.${notice.kind}.title`) }}</span>
+              <span class="text-[15px] font-bold">{{
+                t(`bell.kinds.${notice.kind}.title`, wordsValues(notice, lang))
+              }}</span>
               <span class="text-sm leading-[1.45] text-muted">
                 {{ t(`bell.kinds.${notice.kind}.note`, wordsValues(notice, lang)) }}
               </span>

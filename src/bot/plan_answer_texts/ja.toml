@@ -346,6 +346,8 @@ text = "確認待ちの支払いはありません。プランは「{plan_word}�
 waiting_payment = "控えはまだ届いていません。振り込んだら、写真をここに送ってください。"
 telegram_waiting_payment = "控えはまだ届いていません。振り込んだら、{paket_page}のページで控えをアップロードしてください（「{web}」と送る）。"
 proof_sent = "控えを確認しています（通常{check_days}営業日）。結果はこのチャットと{paket_page}のページでお知らせします。"
+paid = "確認待ちの支払いはありません。Pribadi プランは{day}まで有効です。"
+test_user = "あなたはテストユーザーなので、確認するお支払いはありません。"
 
 [payment_check.cases.pending_transfer]  # case 37
 text = "Yosan はあなたの銀行口座を見られず、確認するのは送っていただいた控えです。振込が保留中か失敗した場合は、銀行で完了してから控えを送ってください。"

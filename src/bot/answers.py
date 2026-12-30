@@ -30,7 +30,7 @@ from bot.approval import Tapped
 from bot.button_data import QuickAsk, RateAnswer
 from bot.cell import sendable
 from bot.formatting import answer_text
-from bot.frozen import is_frozen_response
+from bot.frozen import InChat, alert, on_telegram, read_frozen, read_frozen_response
 from bot.language import Language, language_of
 from bot.limit_lines import back_on_text
 from bot.lines import Lines
@@ -91,15 +91,17 @@ def answer_buttons(
     return InlineKeyboardMarkup(inline_keyboard=[thumbs, quick])
 
 
-def refusal_line(refusal: Mapping[str, object], lines: Lines, language: Language) -> str:
+def refusal_line(refusal: Mapping[str, object], lines: Lines, chat: InChat) -> str:
     """What the chat says when Ava refuses a question; WhatsApp says the same (D69)."""
     reason = refusal.get("reason")
-    back_on = back_on_text(refusal, language)
+    frozen = read_frozen(refusal)
+    if frozen is not None:
+        return frozen.line(chat)
+    back_on = back_on_text(refusal, chat.language)
     if reason == "question_limit" and back_on is not None:
         return lines.question_limit.format(day=back_on)
     refusals = {
         "awaiting_approval": lines.still_waiting,
-        "frozen": lines.frozen,  # paused at their request (D102)
         "rate_limited": lines.slow_down,
         "unsupported_language": lines.other_language,  # D41: the model never saw it
         "budget_exhausted": lines.questions_tomorrow,  # today's slice is used (D65)
@@ -109,13 +111,11 @@ def refusal_line(refusal: Mapping[str, object], lines: Lines, language: Language
     return refusals.get(str(reason), lines.answer_failed)
 
 
-def _final_text(
-    streamed: _Streamed, event: dict[str, object], lines: Lines, language: Language
-) -> Text:
+def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines, chat: InChat) -> Text:
     if event.get("type") == "done":
         answer = answer_text("".join(streamed.pieces), lines)
         return answer if answer.as_kwargs()["text"] else Text(lines.answer_failed)
-    return Text(refusal_line(event, lines, language))
+    return Text(refusal_line(event, lines, chat))
 
 
 async def stream_answer(
@@ -141,7 +141,7 @@ async def stream_answer(
             partial = answer_text("".join(streamed.pieces), lines, is_finished=False)
             await streamed.show(partial)
             continue
-        final = _final_text(streamed, event, lines, language_of(who))
+        final = _final_text(streamed, event, lines, on_telegram(who))
         if event.get("type") == "done" and event.get("request_id") and not is_kind_line:
             request_id = uuid.UUID(str(event["request_id"]))
             buttons = answer_buttons(request_id, language_of(who))
@@ -158,8 +158,9 @@ async def on_rate(
     path = f"/v1/questions/{callback_data.request_id}/feedback"
     body = {"user_id": tapped.user_id, "rating": callback_data.rating}
     response = await context.client.call("POST", path, body=body)
-    if is_frozen_response(response):  # an alert: too long to read in a passing toast
-        await callback.answer(lines.frozen, show_alert=True)
+    frozen = read_frozen_response(response)
+    if frozen is not None:  # an alert: too long to read in a passing toast
+        await alert(callback, tapped.shown, frozen.line(on_telegram(callback.from_user)))
         return
     if response.status_code == HTTP_NOT_FOUND:  # gone, or not theirs: no use trying again
         await callback.answer(lines.rating_gone)

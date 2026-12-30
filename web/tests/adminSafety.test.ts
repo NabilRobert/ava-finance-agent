@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import type { ApprovedPerson } from '@/lib/types'
 import AdminView from '@/pages/AdminPage.vue'
+import { personWith } from './adminFixtures'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -17,21 +18,7 @@ vi.mock('@/lib/api', async (original) => ({
 
 beforeEach(() => vi.clearAllMocks())
 
-const PERSON: ApprovedPerson = {
-  user_id: 'p1',
-  who: 'p1p1p1',
-  joined_at: '2026-12-01T09:00:00Z',
-  agreement_version: 5,
-  has_telegram: true,
-  is_you: false,
-  display_name: null,
-  username: null,
-  status: 'approved',
-  delete_after: null,
-  deletion_requested_by: null,
-  frozen_at: null,
-  frozen_reason: null,
-}
+const PERSON = personWith({ agreement_version: 5 })
 const BLOCKED: ApprovedPerson = {
   ...PERSON,
   user_id: 'b1',
@@ -84,6 +71,30 @@ describe('the people list', () => {
   it('offers no tools on the admin’s own row', async () => {
     const page = await opened([ADMIN, PERSON])
     expect(page.get('[data-test=person-a1a1a1]').find('[data-test=person-actions]').exists()).toBe(false)
+  })
+})
+
+describe('someone who pays, doesn’t pay, or never has to (D160)', () => {
+  const ROW = '[data-test=person-p1p1p1]'
+
+  it('marks a test user', async () => {
+    const page = await opened([personWith({ is_test_user: true })])
+    expect(page.get(`${ROW} [data-test=test-user-badge]`).text()).toBe('Test user')
+  })
+
+  it('says since when someone is frozen for not paying, and when they are deleted', async () => {
+    const page = await opened([personWith({ unpaid_frozen_on: '2026-01-04', unpaid_deleted_on: '2026-02-03' })])
+    expect(page.find(`${ROW} [data-test=unpaid-badge]`).exists()).toBe(true)
+    expect(page.get(`${ROW} [data-test=unpaid-since]`).text()).toBe(
+      'Frozen for not paying since 4 Jan 2026, deleted on 3 Feb 2026',
+    )
+    expect(page.find(`${ROW} [data-test=frozen-badge]`).exists()).toBe(false)
+  })
+
+  it('marks nobody before their first frozen day', async () => {
+    const page = await opened([personWith({ unpaid_frozen_on: '2999-01-04', unpaid_deleted_on: '2999-02-03' })])
+    expect(page.find(`${ROW} [data-test=unpaid-badge]`).exists()).toBe(false)
+    expect(page.find(`${ROW} [data-test=unpaid-since]`).exists()).toBe(false)
   })
 })
 

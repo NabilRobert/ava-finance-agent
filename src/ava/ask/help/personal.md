@@ -37,11 +37,16 @@ once, you can change your mind for 3 days, and after that it is deleted from
 Yosan. Encrypted backups made before then may hold a copy for up to 7 days, and
 only the operator can open them.
 
-## Plans: Gratis and Pribadi
-Once Yosan's plans have started, everyone is on one of two. Gratis is free, with a few AI
-questions a day and some receipts a month. Pribadi is paid by the month and gives far
-more of both. On either plan your entries still save, and totals such as
-"this month" are answered without using an AI question. To see your plan, what you have
+## Plans: Pribadi, with a free first month
+Once Yosan's plans have started, Yosan has one plan, Pribadi, paid by the month. The first
+month is free, once per person, and there is no free plan after it. When the free month or
+a paid plan ends, there are 3 extra days to pay. If it still isn't paid for, the account is
+frozen: Yosan stops recording and answering, but signing in on the web, reading, correcting,
+downloading and deleting entries, and paying, still work. It opens again as soon as a
+payment is approved. An account still unpaid 30 days after it was frozen is deleted with all
+its data. Reminders come before the account is frozen, and one more before it is deleted.
+Nothing is ever charged automatically. Totals such as "this month" are answered without
+using an AI question. To see your plan, what you have
 used, the prices and how to pay, open Plan (Paket) in the web app's menu, or send "paket"
 ("plan" in English) on Telegram or WhatsApp. If the operator agrees to return a payment,
 the money is sent back within 7 working days of the operator receiving your account

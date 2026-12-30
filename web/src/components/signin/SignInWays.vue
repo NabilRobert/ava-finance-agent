@@ -12,7 +12,9 @@
 // 153px on phones otherwise (bug 162).
 // Create an account (`isSignUp`, D94): the email form asks only for a code (there's no
 // password yet), and Telegram's login, which takes a new person to the agreement already.
-// It has no /web steps, which are for an account the bot already knows. It has no WhatsApp
+// The price comes first there (D160). Sign in has no room for it, and as the first screen (web
+// sign-up off) it leaves the price to the agreement and the chat, which a new person reads next.
+// Create has no /web steps, which are for an account the bot already knows. It has no WhatsApp
 // either: at 375x667 in ja, with Telegram's error showing, it would no longer fit.
 // With the choice on (`hasChoice`), a quiet row at the foot of the card switches to the other
 // way or goes back to the choice; one row, not two, to keep the fit. SignIn owns what outlives
@@ -27,6 +29,7 @@ import StepList from '../ui/StepList.vue'
 import ChatOnWhatsApp from './ChatOnWhatsApp.vue'
 import EmailStart from './EmailStart.vue'
 import GateNote from './GateNote.vue'
+import SignUpPrice from './SignUpPrice.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
 
 const props = defineProps<{
@@ -83,6 +86,7 @@ const otherWay = computed(() =>
        step: its name moves up, and the room pays for the switch row (measured, 360x640 to 1920x1080). -->
   <WelcomeLayout :kicker="$t(words.kicker)" :head="$t(words.head)" :compact="hasChoice" :needs-room="isWhatsAppOffered">
     <div class="flex flex-col gap-[22px] mid:gap-3.5 short:gap-2.5">
+      <SignUpPrice v-if="isSignUp" />
       <template v-if="emailSiteKey">
         <EmailStart
           :site-key="emailSiteKey"

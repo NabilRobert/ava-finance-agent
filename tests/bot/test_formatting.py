@@ -16,6 +16,7 @@ from ava_client import AvaClient
 from bot import answers, replies
 from bot.cell import BLOCK_WIDTH, WIDE_SPACE, padded
 from bot.formatting import answer_text
+from bot.frozen import InChat
 from bot.lines_en import EN
 from bot.lines_ja import JA
 
@@ -275,7 +276,10 @@ def test_a_provider_limit_gets_the_resting_line_not_try_again() -> None:
     """D115: the provider's spend limit has its own words, in every language."""
     for language, lines in replies.LINES.items():
         refusal = {"reason": "provider_limit"}
-        assert answers.refusal_line(refusal, lines, language) == lines.provider_resting
+        assert (
+            answers.refusal_line(refusal, lines, InChat(language, "telegram"))
+            == lines.provider_resting
+        )
         assert lines.provider_resting != lines.answer_failed
 
 

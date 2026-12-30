@@ -10,6 +10,7 @@ import { emailFailureMessage, GONE } from '@/lib/emailSignin'
 import BusyLabel from '../ui/BusyLabel.vue'
 import FieldProblem from '../ui/FieldProblem.vue'
 import GateNote from './GateNote.vue'
+import SignUpPrice from './SignUpPrice.vue'
 
 const props = defineProps<{
   text: string // who wasn't found: the address, or Telegram
@@ -39,6 +40,7 @@ async function create(): Promise<void> {
 
 <template>
   <GateNote kind="no-account" :text="text" data-test="no-account" />
+  <SignUpPrice />
   <!-- email.way.create, not createWithEmail: the same words, and Telegram's page uses this too -->
   <button type="button" class="btn btn-primary" :disabled="isCreating" data-test="no-account-create" @click="create">
     <BusyLabel :busy="isCreating" :label="$t('email.way.create')" :busy-label="$t('loading.signingIn')" />

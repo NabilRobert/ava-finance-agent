@@ -9,10 +9,12 @@ import pytest
 
 from ava.parsing.plan_words import PLAN_WORDS
 from bot.answers import refusal_line
+from bot.frozen import InChat
 from bot.language import Language
 from bot.limit_lines import back_on_text, photo_refused_line, refusal_of
 from bot.replies import LINES
 
+ENGLISH = InChat("en", "telegram")
 QUESTIONS_USED = {"status": "refused", "reason": "question_limit", "back_on": "2027-03-11"}
 PHOTOS_USED = {"status": "refused", "reason": "receipt_limit", "back_on": "2027-04-01"}
 
@@ -25,13 +27,13 @@ def test_the_day_questions_come_back_is_written_in_the_persons_language(
     language: Language, day: str
 ) -> None:
     assert back_on_text(QUESTIONS_USED, language) == day
-    assert day in refusal_line(QUESTIONS_USED, LINES[language], language)
+    assert day in refusal_line(QUESTIONS_USED, LINES[language], InChat(language, "telegram"))
 
 
 @pytest.mark.parametrize("language", ["en", "id", "ja"])
 def test_no_plan_refusal_speaks_of_paying(language: Language) -> None:
     lines = LINES[language]
-    said = refusal_line(QUESTIONS_USED, lines, language) + str(
+    said = refusal_line(QUESTIONS_USED, lines, InChat(language, "telegram")) + str(
         photo_refused_line(PHOTOS_USED, lines, language)
     )
     for word in ("Rp", "bayar", "pay", "price", "harga", "支払", "料金"):
@@ -42,12 +44,12 @@ def test_no_plan_refusal_speaks_of_paying(language: Language) -> None:
 def test_a_question_refusal_tells_the_chat_s_plan_word(language: Language) -> None:
     """D147: the plan word shows the plan and the others; it says nothing about paying."""
     word = PLAN_WORDS[language][0]
-    said = refusal_line(QUESTIONS_USED, LINES[language], language)
+    said = refusal_line(QUESTIONS_USED, LINES[language], InChat(language, "telegram"))
     assert f"“{word}”" in said or f"「{word}」" in said  # quoted, as a word to send
 
 
 def test_a_question_refusal_says_entries_still_save() -> None:
-    assert "entries still save" in refusal_line(QUESTIONS_USED, LINES["en"], "en")
+    assert "entries still save" in refusal_line(QUESTIONS_USED, LINES["en"], ENGLISH)
 
 
 @pytest.mark.parametrize(
@@ -60,7 +62,7 @@ def test_a_question_refusal_says_entries_still_save() -> None:
 def test_a_question_refusal_with_no_day_keeps_a_sentence_with_no_gap(
     refusal: Mapping[str, object],
 ) -> None:
-    said = refusal_line(refusal, LINES["en"], "en")
+    said = refusal_line(refusal, LINES["en"], ENGLISH)
     assert "{day}" not in said and said == LINES["en"].answer_failed
 
 

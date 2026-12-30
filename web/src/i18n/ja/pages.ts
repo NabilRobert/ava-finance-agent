@@ -1,6 +1,5 @@
 // Japanese, each page's words: the same keys as ../id/pages.ts, checked by its type.
 import type pagesId from '../id/pages'
-import app from './app'
 
 const pages: typeof pagesId = {
   entries: {
@@ -136,13 +135,14 @@ const pages: typeof pagesId = {
       budget_exhausted: '今日お答えできる質問はここまでです。また明日お聞きください。記録は保存できます。',
       daily_limit: '今日お答えできる質問はここまでです。また明日お聞きください。記録は保存できます。',
       question_limit:
-        'いまお答えできる質問は上限に達しました。{day}からまたお答えします。記録は保存でき、「今月」のような合計はお答えします。プランのページで、いまのプランとほかのプランを確認できます。',
+        'いまお答えできる質問は上限に達しました。{day}からまたお答えします。記録は保存でき、「今月」のような合計はお答えします。 See what you’ve used on the Plan page.',
       rate_limited: '一度にたくさん届きました。数分おいてからもう一度お試しください。',
       overloaded: 'いま混み合っています。少しおいてからお試しください。',
       awaiting_approval: 'まだ確認が済んでいません。',
       agreement_needed: '先に最新の同意事項に同意してください。',
       unsupported_language: 'インドネシア語、英語、日本語でお聞きください。',
-      frozen: app.shell.frozen, // the same words as the banner (D102)
+      frozen: '@:shell.frozen', // the same words as the banner (D102)
+      unpaid: '@:plan.unpaid.refused', // frozen for not paying (D160)
       provider_limit: '質問への回答を少しお休みしています。後でもう一度お試しください。', // D115
     },
     table: { entry: '項目', date: '日付', amount: '金額' }, // a list of entries in an answer

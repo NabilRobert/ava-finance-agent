@@ -1,6 +1,5 @@
 // English, each page's words: the same keys as ../id/pages.ts, checked by its type.
 import type pagesId from '../id/pages'
-import app from './app'
 
 const pages: typeof pagesId = {
   entries: {
@@ -134,18 +133,19 @@ const pages: typeof pagesId = {
     refusals: {
       // Yosan's reasons for not answering (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: "that's all the questions for today. Ask again tomorrow; your entries still save.",
-      // A person's day, their share, or Gratis's half of today's budget: so it never says
+      // A person's day, their share, or today's whole budget: so it never says
       // the person used up their own questions (D130).
       daily_limit: "that's all the questions I can answer for you today. Ask again tomorrow; your entries still save.",
       // The plan's AI questions are used (D129); {day} they come back. It points to Paket (D147).
       question_limit:
-        "that's all the questions for now: they're back on {day}. Your entries still save, and totals like “this month” still get an answer. See your plan and the other plans on the Plan page.",
+        "that's all the questions for now: they're back on {day}. Your entries still save, and totals like “this month” still get an answer. See what you’ve used on the Plan page.",
       rate_limited: "that's a lot at once. Give it a few minutes and try again.",
       overloaded: 'busy right now. Try again in a minute.',
       awaiting_approval: "you're not verified yet.",
       agreement_needed: 'accept the newest agreement first.',
       unsupported_language: 'ask in Indonesian, English or Japanese.',
-      frozen: app.shell.frozen, // the same words as the banner (D102)
+      frozen: '@:shell.frozen', // the same words as the banner (D102)
+      unpaid: '@:plan.unpaid.refused', // frozen for not paying (D160)
       provider_limit: 'taking a short break from questions. Please try again later.', // D115
     },
     table: { entry: 'Entry', date: 'Date', amount: 'Amount' }, // a list of entries in an answer

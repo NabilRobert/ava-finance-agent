@@ -45,6 +45,7 @@ class BotContext:
     assets_open: bool = False  # /aset switches assets on only once they open (BOT_ASSETS_OPEN)
     reports_on: bool = False  # /lapor is there (REPORTS_ON, D98); a tip may name it (D152)
     support_email: str | None = None  # AVA_OPERATOR_CONTACT; None: no line names it
+    is_offer_told: bool = False  # PLANS_START_ON is set: newcomers hear the price (D160)
     holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # A draft's own categories as its 🏷️ buttons list them, by draft id (D60).
     category_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
@@ -76,7 +77,9 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
         return None  # past the newcomer limit: silent, so the shared reply cap stays free
     if person.needs_agreement:
         # Already in Yosan: a newer version is owed, so they're told what changed.
-        prompt = AgreementPrompt(is_renewal=person.user_id is not None)
+        prompt = AgreementPrompt(
+            is_renewal=person.user_id is not None, is_offer_told=context.is_offer_told
+        )
         await show_agreement(reply_to, who, context.client, context.web_url, prompt)
         return None
     if person.needs_setup and who.id not in context.offered_setup:

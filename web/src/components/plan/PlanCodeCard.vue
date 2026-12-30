@@ -10,8 +10,8 @@ import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { codeMessage } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
-import { withTypedText } from '@/lib/whatsapp'
-import WhatsAppCodeCard, { type ChatMessage } from '../signin/WhatsAppCodeCard.vue'
+import { messageTo } from '@/lib/whatsapp'
+import WhatsAppCodeCard from '../signin/WhatsAppCodeCard.vue'
 import BusyLabel from '../ui/BusyLabel.vue'
 import CopyButton from '../ui/CopyButton.vue'
 import ProblemNote from '../ui/ProblemNote.vue'
@@ -28,11 +28,7 @@ defineEmits<{ activate: [] }>()
 const { t, locale } = useI18n()
 const message = computed(() => codeMessage(props.code))
 
-const whatsApp = computed<ChatMessage | null>(() => {
-  if (!props.whatsAppChat) return null
-  const number = new URL(props.whatsAppChat).pathname.slice(1) // https://wa.me/<number>
-  return { link: withTypedText(props.whatsAppChat, message.value), message: message.value, number }
-})
+const whatsApp = computed(() => (props.whatsAppChat ? messageTo(props.whatsAppChat, message.value) : null))
 const whatsAppSteps = computed(() => [t('whatsapp.steps.open'), t('whatsapp.steps.send')])
 const byHand = computed(() =>
   whatsApp.value ? t('plan.approved.byHand', { message: message.value, number: `+${whatsApp.value.number}` }) : '',

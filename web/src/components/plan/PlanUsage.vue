@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// What the plan has used so far (D135): AI questions in their window (a day on Gratis, a month
-// on Pribadi, with Pribadi's daily cap when Ava gives one) and receipt photos this month. Each
+// What the plan has used so far (D135): AI questions in their window (a month, with
+// the daily cap inside it, or a day) and receipt photos this month. Each
 // row is a bar with "{used} dari {limit} · sisa {n}" and when it starts again; a full one turns
 // gold, so the person sees why Yosan stopped answering by AI.
 import { computed } from 'vue'
@@ -43,7 +43,7 @@ const rows = computed<UsageRow[]>(() => {
     label: t('plan.usage.receipts'),
     use: summary.receipts,
   }
-  // On Gratis the window is the day itself, so its daily ceiling would say the same twice.
+  // In a plan whose window is the day itself, the daily ceiling would say the same twice.
   return isMonthly ? [questions, today, receipts] : [questions, receipts]
 })
 

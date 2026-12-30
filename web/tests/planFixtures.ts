@@ -11,7 +11,7 @@ export const FAKE_PAY_TO: PayTo = {
 
 const PRIBADI_MONTH_MINOR = 40_000 // the approved price (Rp40.000 a month)
 
-// Ava's lengths as a Gratis person gets them: no dates, as they depend on the day of approval.
+// Ava's lengths once a plan has ended: no dates, as they depend on the day of approval.
 export const CHOICES: LengthChoice[] = [1, 3, 6, 12].map((months) => ({
   months,
   amount_minor: PRIBADI_MONTH_MINOR * months,
@@ -21,18 +21,6 @@ export const CHOICES: LengthChoice[] = [1, 3, 6, 12].map((months) => ({
 }))
 
 export const CATALOGUE: PlanOffer[] = [
-  {
-    name: 'gratis',
-    price_minor: 0,
-    currency: 'IDR',
-    limits: {
-      ai_questions: 3,
-      question_window: 'day',
-      ai_questions_per_day: 3,
-      ai_questions_a_day_after: 0,
-      receipts_per_month: 10,
-    },
-  },
   {
     name: 'pribadi',
     price_minor: 40000,
@@ -47,9 +35,35 @@ export const CATALOGUE: PlanOffer[] = [
   },
 ]
 
-export function planToday(reason: PlanToday['reason'], endsOn: string | null, today = '2027-01-10'): PlanToday {
-  return { plan: reason === 'gratis' ? 'gratis' : 'pribadi', reason, ends_on: endsOn, today }
+// The days Ava works out from a plan's end (src/ava/plans/unpaid.py): 3 extra days, then
+// frozen, and deleted 30 days after the first frozen day.
+const FROZEN_AFTER_DAYS = 4
+const DELETED_AFTER_DAYS = 34
+
+function daysAfter(isoDate: string, days: number): string {
+  const day = new Date(`${isoDate}T00:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + days)
+  return day.toISOString().slice(0, isoDate.length)
 }
+
+export function planToday(reason: PlanToday['reason'], endsOn: string | null, today = '2027-01-10'): PlanToday {
+  return {
+    plan: 'pribadi',
+    reason,
+    ends_on: endsOn,
+    frozen_on: endsOn && daysAfter(endsOn, FROZEN_AFTER_DAYS),
+    deleted_on: endsOn && daysAfter(endsOn, DELETED_AFTER_DAYS),
+    is_proof_waiting: false,
+    is_test_user: reason === 'test_user',
+    today,
+  }
+}
+
+// Frozen for not paying (D160): the free month ended on 31 December.
+export const UNPAID = planToday('unpaid', '2026-12-31')
+// The same days while their proof is checked: Ava keeps the reason, but nothing is frozen.
+export const UNPAID_BUT_CHECKED: PlanToday = { ...UNPAID, is_proof_waiting: true }
+export const TEST_USER = planToday('test_user', null)
 
 export function summaryWith(plan: PlanToday): PlanSummary {
   return {

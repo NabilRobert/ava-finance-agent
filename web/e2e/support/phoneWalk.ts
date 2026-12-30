@@ -4,6 +4,7 @@
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, type Person, type Yosan } from './fixtures'
 import { problemsWhileOpening, readFoot, settle, startFrames, stopFrames } from './fit'
+import { readOverlaidText } from './fitOverlap'
 import { LONG } from './phone'
 import { expectHome, openChoice, useTelegram } from './steps'
 import { say } from './words'
@@ -81,6 +82,8 @@ export async function expectFits(
   await open()
   await settle(page)
   const problems = problemsWhileOpening(await stopFrames(page), place === 'app')
+  // Under a sheet or a menu the page's own text is covered on purpose.
+  if (place !== 'overlay') problems.push(...(await readOverlaidText(page)))
   if (problems.length > 0) {
     await testInfo.attach(where, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
   }

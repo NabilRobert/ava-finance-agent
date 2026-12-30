@@ -7,6 +7,7 @@
 import { type Ref, reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { ApiError, ask, getJson, postJson } from './api'
+import { catchUpOnUnpaid } from './ownPlan'
 import { catchUpOnFreeze } from './session'
 import {
   type ChatMessage,
@@ -50,6 +51,7 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
       turn.refusal = event.reason ?? ''
       turn.backOn = event.back_on ?? ''
       catchUpOnFreeze(turn.refusal)
+      catchUpOnUnpaid(turn.refusal)
     }
     if (event.type === 'error') noteFailure(turn, event.reason)
     if (event.type === 'done') {

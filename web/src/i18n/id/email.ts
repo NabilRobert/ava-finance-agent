@@ -22,7 +22,7 @@ export default {
       // Apa itu Yosan, di layar pilihan (WhatYosanIs). Hanya yang dikatakan halaman Tentang.
       about: {
         lead: 'Yosan adalah buku catatan uang yang kamu isi lewat chat.',
-        chat: 'Catat pengeluaran dan pemasukan lewat chat, di Telegram atau web',
+        chat: 'Catat pengeluaran dan pemasukan lewat chat, di {chats} atau web',
         see: 'Lihat ke mana uangmu pergi, dan tanyakan kapan saja',
         yours: 'Datamu tetap milikmu: hapus kapan saja',
       },

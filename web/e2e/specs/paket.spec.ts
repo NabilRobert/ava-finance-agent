@@ -120,7 +120,7 @@ async function openOwnProof(page: Page): Promise<void> {
 // opens nothing.
 async function extendByThreeMonths(page: Page): Promise<void> {
   await page.goto('/plan')
-  const signUp = page.getByTestId('plan-compare').getByTestId('plan-sign-up')
+  const signUp = page.getByTestId('plan-offers').getByTestId('plan-sign-up')
   await expect(signUp.locator('h3')).toHaveText(say('plan.choose.extend.title'))
   await page.getByTestId('plan-length-3').click()
   await page.getByTestId('plan-sign-up-button').click()
@@ -212,7 +212,7 @@ test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, y
   await signInAdmin(page, yosan)
   for (const path of ['/plan', '/admin/payments']) {
     await page.goto(path)
-    await expect(page.getByTestId('pay-to').or(page.getByTestId('plan-compare')).first()).toBeVisible()
+    await expect(page.getByTestId('pay-to').or(page.getByTestId('plan-offers')).first()).toBeVisible()
     await page.getByTestId('back-to-more').click()
     await expect(page).toHaveURL(/\/more$/)
   }

@@ -99,7 +99,8 @@ chance (bug 146).
    names, one without a space, and Rp 987.654.321.
 2. **The walk.** `web/e2e/support/phoneWalk.ts` opens each page as a person opens it, from the
    bar or from More, with every answer from Yosan slowed by 400ms so the loading state shows.
-   Home with data is opened by its address once the data is in. The walks: the sign-in screens
+   Home is opened twice by its address: with no entries, when it is another page
+   (`HomeEmpty.vue`), and once the data is in. The walks: the sign-in screens
    and the public pages (`/terms`, `/about`, `/report`, signed out); the sign-up screens from
    the code to the first setup (the agreement, Connect Telegram, its wait, the username);
    every person page; the admin pages; and a business's pages with its long name in the header (`showLongBusiness`),
@@ -124,6 +125,10 @@ chance (bug 146).
      moving together can't open a gap, but WebKit has measured one mid-slide;
    - the bar (`[data-test=bottom-bar]`) is `position: fixed`, spans the screen, and sits at its
      foot. A signed-in page must show it.
+
+   Once settled, no line of text may lie on another text by a third of its height or more
+   (`fitOverlap.ts`): the widths can't show a row too low for larger text (bugs 262, 263).
+   Only what is seen counts, and the page under a sheet or menu isn't judged.
 
    Then, scrolled to the end, main's last block and the lowest link or button must end clear of
    the bar (and of the raised Ask button, which rises about 18px above it in the middle), and a
@@ -163,7 +168,7 @@ The other journeys have sign-up on, so they open on the choice: this screen scro
   line in `web/e2e/specs/phoneFitSheets.spec.ts` that opens it.
 - **Change what counts as fitting:** the in-page measures in `web/e2e/support/fitClip.ts`
   (cut off, spilled) and `fitFrame.ts` (the bar and the foot); their limits in
-  `fit.ts: SETTINGS`.
+  `fit.ts: SETTINGS`. Text on text: `fitOverlap.ts`, with its own.
 - **Browsers, workers, retries:** `web/e2e/playwright.config.ts`.
 - **Two runs at once on one machine** (two terminals, or agents): each needs its own
   `--output <folder>`, because Playwright empties its output folder when a run starts.

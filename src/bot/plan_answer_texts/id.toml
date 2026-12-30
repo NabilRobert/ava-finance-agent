@@ -346,6 +346,8 @@ text = "Belum ada pembayaran yang menunggu dicek. Kirim “{plan_word}” untuk 
 waiting_payment = "Belum ada bukti yang masuk. Setelah transfer, kirim fotonya ke sini."
 telegram_waiting_payment = "Belum ada bukti yang masuk. Setelah transfer, unggah buktinya di halaman {paket_page} (kirim “{web}”)."
 proof_sent = "Buktimu sedang dicek, biasanya {check_days} hari kerja. Kabarnya muncul di chat ini dan di halaman {paket_page}."
+paid = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
+test_user = "Kamu pengguna uji coba, jadi tidak ada pembayaran yang perlu dicek."
 
 [payment_check.cases.pending_transfer]  # case 37
 text = "Yosan tidak melihat rekening bankmu: yang dicek adalah bukti yang kamu kirim. Kalau transfernya masih tertunda atau gagal, tunggu sampai berhasil di bankmu, lalu kirim buktinya."
