@@ -7,8 +7,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
+from ava.ask import rule_watch
+from ava.ask.rule_signs import Signs
 from ava.ask.rule_switches import switch_by_hand
 from ava.ask.rule_watch import RuleWatch, review_rule
 from ava.metadata.code_rules import CodeRule
@@ -127,6 +129,27 @@ async def test_switched_on_again_a_rule_counts_only_the_answers_after(
 
     assert quiet == []
     assert len(again) == 1 and await is_off(databases.app, RULE)
+
+
+async def test_the_operator_s_on_holds_against_a_review_of_the_count_before(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The operator's "on" lands between a review's count and its write (bug 256)."""
+    after = await store_answers(databases.app, RULE, failed(3))
+    await _review(databases)
+    counted = rule_watch.signs_of
+
+    async def count_then_switched_on(connection: AsyncConnection, rule: CodeRule) -> Signs:
+        signs = await counted(connection, rule)
+        async with databases.app.begin() as operator:
+            await switch_by_hand(operator, RULE, is_off=False, now=after)
+        return signs
+
+    monkeypatch.setattr(rule_watch, "signs_of", count_then_switched_on)
+    sent = await _review(databases)
+
+    assert sent == []
+    assert not await is_off(databases.app, RULE)
 
 
 async def test_two_reviews_at_once_send_one_alert(databases: Databases) -> None:

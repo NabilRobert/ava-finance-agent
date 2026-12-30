@@ -84,9 +84,14 @@ async def review_rule(
     is_off = verdict == "switch_off"
     changed = _changed(signs, is_off, now)
     table = code_rule_switches
-    # Off: only from on. An alert: once in this count, and never for a rule already off.
+    # Off: only from on. An alert: once in this count, and never for a rule already off. Both
+    # only in the count the signs were read in: the operator's "on" between the count and this
+    # write starts a new one, which these signs say nothing about (bug 256).
     is_on = table.c.is_off == false()
-    may_change = is_on if is_off else is_on & (table.c.is_alerted == false())
+    is_same_count = table.c.counted_from.is_not_distinct_from(signs.counted_from)
+    may_change = is_on & is_same_count
+    if not is_off:
+        may_change = may_change & (table.c.is_alerted == false())
     first_row = {"rule": rule, "is_off": is_off, "counted_from": None, **changed}
     statement = (
         insert(table)

@@ -61,7 +61,8 @@ flowchart LR
    - 5 👎 from at least 3 people: off. From fewer people: one alert, and the rule stays on;
    - a guard rail: an alert, never off.
 6. **The change.** `rule_watch.py: review_rule` writes it as one upsert that returns a row
-   only if it changed one, so two processes reviewing at once send one alert. The alert
+   only if it changed one, so two processes reviewing at once send one alert. It changes the
+   row only in the count its signs were read in, so an `ava rules on` that lands meanwhile holds. The alert
    (`change_text`) holds the rule and the counts only, in English, and says the daily budget
    cap still holds.
 7. **Back on.** `ava rules on <rule>` (`rules_cli.py`, `rule_switches.py: switch_by_hand`)

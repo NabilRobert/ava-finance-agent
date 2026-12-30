@@ -12,6 +12,7 @@ and without the texts the two can't be told apart.
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Final, Literal
 
 from sqlalchemy import distinct, exists, func, select
@@ -35,6 +36,9 @@ class Signs:
     failed_checks: int
     thumbs_down: int
     people: int  # how many people gave the 👎
+    # Where the count started when the signs were read; None: never switched on by hand. The
+    # change is written only if it still starts there (bug 256).
+    counted_from: datetime | None = None
 
 
 def verdict_of(rule: CodeRule, signs: Signs) -> Verdict:
@@ -83,4 +87,10 @@ async def signs_of(connection: AsyncConnection, rule: CodeRule) -> Signs:
             ).select_from(last)
         )
     ).one()
-    return Signs(answers=row[0], failed_checks=row[1], thumbs_down=row[2], people=row[3])
+    return Signs(
+        answers=row[0],
+        failed_checks=row[1],
+        thumbs_down=row[2],
+        people=row[3],
+        counted_from=counted_from,
+    )
