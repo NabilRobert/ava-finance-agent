@@ -24,6 +24,11 @@ from ava.parsing.spelled import SPELLED_WORDS
 
 # A times sign beside a number, as keywords.PER_ITEM_PATTERN writes it: "2x", "x 2".
 TIMES: Final = re.compile(r"[0-9]+ ?[x\u00d7]|[x\u00d7] ?[0-9]+")
+# The years a car, a phone or a house is from, beside its price (bug 231). A round hundred
+# ("parkir 2000 bensin 20rb") is a price as often as a year, so it stays in doubt.
+FIRST_YEAR: Final = 1980
+LAST_YEAR: Final = 2035
+ROUND_HUNDRED: Final = 100
 
 
 def word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
@@ -70,6 +75,31 @@ def _is_stage_number(amount: FoundAmount, cleaned: str) -> bool:
     )
 
 
+def _is_year(amount: FoundAmount, cleaned: str) -> bool:
+    """A bare 1980-2035 that is no round hundred: "xenia 2018"."""
+    digits = cleaned[amount.start : amount.end]
+    if not (amount.is_bare and digits.isdigit()):
+        return False
+    return FIRST_YEAR <= int(digits) <= LAST_YEAR and int(digits) % ROUND_HUNDRED != 0
+
+
+def _without_a_year(money: list[FoundAmount], cleaned: str) -> list[FoundAmount]:
+    """A year beside the one amount with a unit is the thing's year, not money: "xenia 2018
+    taksiran 120jt" is 120jt (bug 231). With any other number left, or the year right before
+    the amount, the person is asked."""
+    if len(money) != 2:
+        return money
+    years = [amount for amount in money if _is_year(amount, cleaned)]
+    priced = [amount for amount in money if not amount.is_bare]
+    if len(years) != 1 or len(priced) != 1:
+        return money
+    # Right before shorthand it may be part of it, as with "iphone 15 10jt": "servis motor
+    # 2024 300rb" still asks.
+    year, price = years[0], priced[0]
+    is_right_before = year.end <= price.start and not cleaned[year.end : price.start].strip()
+    return money if is_right_before else priced
+
+
 def _is_written_in_full(amount: FoundAmount) -> bool:
     """True for 86400, 86.400 or Rp86.400: sure, and in no shorthand such as 86rb."""
     return isinstance(amount.value, int) and not amount.is_currency_implied
@@ -103,7 +133,7 @@ def amounts_that_could_be_money(cleaned: str) -> list[FoundAmount]:
         )
         if not is_not_money:
             money.append(amount)
-    return money
+    return _without_a_year(money, cleaned)
 
 
 def has_per_item_price(cleaned: str, per_item: re.Pattern[str]) -> bool:
