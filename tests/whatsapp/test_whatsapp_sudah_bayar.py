@@ -8,17 +8,19 @@ import pytest
 
 from bot.plan_lines import PLAN_LINES, written_day
 from whatsapp.paid_state import says_it_is_paid
+from whatsapp.plan_sign_up_lines import PLAN_SIGN_UP_LINES
 
 from ..conftest import Databases
 from ..support.plan_answer_lines import opening
 from ..support.plan_chats import REASON, PayingPerson
 from ..support.plans import move_join_day
 from ..support.whatsapp_people import connected_person
-from ..support.whatsapp_plan import PlanTalk
+from ..support.whatsapp_plan import PAID, PlanTalk
 from ..support.whatsapp_talk import talk
 
 ID = PLAN_LINES["id"]
 PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
+SIGN_UP = PLAN_SIGN_UP_LINES["id"]
 WHERE = "payment_check/how_long"
 
 
@@ -93,6 +95,23 @@ async def test_with_nothing_to_check_it_says_so_and_never_asks_the_model(plan: P
     """Just joined and nothing paid: their own free month (D160)."""
     said = "\n".join(await plan.say("sudah dibayar"))
     assert opening("id", WHERE, "free_month") in said
+
+
+async def test_after_a_proof_someone_without_telegram_is_told_to_ask(plan: PlanTalk) -> None:
+    await plan.person.signs_up()
+    said = await plan.photo(PAID)
+    assert said[-1] == SIGN_UP.ask_when_paid
+    assert "“sudah bayar”" in said[-1]
+
+
+async def test_someone_with_telegram_hears_there_so_is_not_told_to_ask(
+    databases: Databases,
+) -> None:
+    user_id, lid = await connected_person(databases.app)
+    async with talk(databases.app, is_paying=True) as chat:
+        plan = PlanTalk(chat, lid, PayingPerson(databases, user_id))
+        await plan.person.signs_up()
+        assert SIGN_UP.ask_when_paid not in await plan.photo(PAID)
 
 
 async def test_with_an_amount_it_stays_an_entry(plan: PlanTalk) -> None:
