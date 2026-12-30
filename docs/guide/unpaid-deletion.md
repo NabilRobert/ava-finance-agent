@@ -60,6 +60,17 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 
 A reply that named the day counts as a warning too, but the last warning still goes out.
 
+## The one day every text names
+
+`src/ava/plans/named_days.py: named_days` gives the day to name, from the same decision the job
+acts on. The frozen reply in both chats, Paket, the reminders and the admin's list all read it
+there, so none can name a day the job won't keep to.
+
+- It gives **no day** while the deletion is held (a payment waits, say) or when the day has
+  passed. The texts then say the account is deleted if it stays unpaid, without a date.
+- A frozen reply counts as telling the day only once it was sent: the chat then calls
+  `src/ava/api/deletion_day.py: deletion_day_told` with what the refusal carried.
+
 ## The day plans start can't be changed by mistake
 
 Every unpaid day is counted from `AVA_PLANS_START_ON`, so a mistyped year would make people

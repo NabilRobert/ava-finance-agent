@@ -20,7 +20,7 @@ money sent back (D146).
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Request, Response
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement.chat_notice import mark_whatsapp_notice_told, owed_whatsapp_notice
 from ava.api.announcement_chats import chat_shown
 from ava.api.plan_reminders import PlanReminderJson
-from ava.api.shared import state_of
+from ava.api.shared import plans_start_of, state_of
 from ava.api.whatsapp_models import (
     DueFixResponse,
     DueReplyResponse,
@@ -50,6 +50,7 @@ from ava.payments.notices import (
 )
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
 from ava.people.username_notices import UsernameQuestion, mark_asked, owed_on_whatsapp
+from ava.plans.named_days import named_days_of
 from ava.plans.reminder_reads import mark_told_in_chat, owed_whatsapp_reminder
 from ava.reports.notices import mark_replies_told, owed_replies
 from ava.sheet.notices import mark_told as mark_lost_sheet_told
@@ -80,7 +81,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         replies = await owed_replies(connection, user_id)
         terms = await owed_whatsapp_notice(connection, user_id, state.web_url)
         lost_sheet = await owed_lost_sheet(connection, user_id)
-        ending = await owed_whatsapp_reminder(connection, user_id, datetime.now(UTC))
+        ending = await _owed_plan_reminder(connection, user_id, plans_start_of(request))
         announcements = await whatsapp_owed(connection, user_id, datetime.now(UTC))
         username = await owed_on_whatsapp(connection, user_id, datetime.now(UTC))
     told = ToldNotices(
@@ -95,7 +96,7 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         terms_version=None if terms is None else terms.version,
         plan_due_at=None if plan is None else plan.due_at,
         returned_request_ids=[each.request_id for each in returns],
-        plan_reminder=None if ending is None else PlanReminderJson.of(ending),
+        plan_reminder=ending,
         announcement_ids=[each.announcement_id for each in announcements],
         is_username_asked=username is not None,
     )
@@ -122,6 +123,16 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
         username=_username_response(username),
         told=told,
     )
+
+
+async def _owed_plan_reminder(
+    connection: AsyncConnection, user_id: uuid.UUID, starts_on: date | None
+) -> PlanReminderJson | None:
+    now = datetime.now(UTC)
+    owed = await owed_whatsapp_reminder(connection, user_id, now)
+    if owed is None:
+        return None
+    return PlanReminderJson.of(owed, await named_days_of(connection, user_id, now, starts_on))
 
 
 def _plan_response(plan: PlanNotice | None) -> PlanNoticeResponse | None:

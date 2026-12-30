@@ -27,8 +27,8 @@ from ava.content.tables import (
 from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
 from ava.parsing.amount import Currency
-from ava.plans.plan_on import plan_on
-from ava.plans.unpaid import UnpaidDates
+from ava.plans.named_days import NamedDays, named_days
+from ava.plans.unpaid_facts import unpaid_facts
 from ava.request.json_types import JsonObject
 
 # What a request does with the person's data, for G3's Freeze check (D102). "record" adds
@@ -43,28 +43,42 @@ type Use = Literal["read", "correct", "record", "pay"]
 REFUSED_BY_A_FREEZE: Final = ("record", "pay")
 
 
+@dataclass(frozen=True)
+class UnpaidAccount:
+    """Who is refused for not paying, and the days the reply may name."""
+
+    user_id: uuid.UUID
+    days: NamedDays
+
+
 class RefusedError(Exception):
     def __init__(
         self,
         reason: RefusalReason,
         back_on: date | None = None,
-        unpaid: UnpaidDates | None = None,
+        unpaid: UnpaidAccount | None = None,
     ) -> None:
         super().__init__(reason.value)
         self.reason = reason
         # The person's day it comes back, for a plan's limit (D129); None for the rest,
         # whose replies already say when ("tomorrow", "in a few minutes").
         self.back_on = back_on
-        # Frozen for not paying (D160): since when, and the deletion day. None otherwise.
+        # Frozen for not paying (D160): since when, and the day a reply may name for the
+        # deletion. None otherwise.
         self.unpaid = unpaid
 
-    def unpaid_fields(self) -> dict[str, str]:
-        """The refusal's dates for the frozen reply (D160); none unless frozen for not paying."""
+    def unpaid_fields(self) -> dict[str, str | None]:
+        """The refusal's dates for the frozen reply (D160); none unless frozen for not paying.
+        Once the reply went, the chat sends them back (api/deletion_day.py)."""
         if self.unpaid is None:
             return {}
+        days = self.unpaid.days
+        deleted_on, turned_down_at = days.deleted_on, days.turned_down_at
         return {
-            "frozen_on": self.unpaid.frozen_on.isoformat(),
-            "deleted_on": self.unpaid.deleted_on.isoformat(),
+            "user_id": str(self.unpaid.user_id),
+            "frozen_on": days.frozen_on.isoformat(),
+            "deleted_on": None if deleted_on is None else deleted_on.isoformat(),
+            "turned_down_at": None if turned_down_at is None else turned_down_at.isoformat(),
         }
 
 
@@ -184,10 +198,11 @@ async def _refuse_if_unpaid(
 ) -> None:
     """D160: nothing is recorded or answered while frozen for not paying, unless a proof waits
     for the admin. Worked out from the dates each time, so a payment opens it at once."""
-    today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)
-    if today is None or today.reason != "unpaid" or today.is_proof_waiting:
+    facts = await unpaid_facts(connection, user_id, datetime.now(UTC), starts_on)
+    plan, days = facts.plan, named_days(facts)
+    if plan is None or days is None or plan.reason != "unpaid" or plan.is_proof_waiting:
         return
-    raise RefusedError(RefusalReason.UNPAID, unpaid=today.unpaid)
+    raise RefusedError(RefusalReason.UNPAID, unpaid=UnpaidAccount(user_id, days))
 
 
 async def is_pending_deletion(connection: AsyncConnection, user_id: uuid.UUID) -> bool:

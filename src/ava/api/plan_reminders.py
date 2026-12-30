@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
+from ava.plans.named_days import NamedDays, named_days_of
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_reads import (
     DueReminder,
@@ -38,23 +39,24 @@ class PlanReminderJson(BaseModel):
     kind: ReminderKind
     ends_on: date  # the plan's last day, on the person's clock
     gratis_on: date  # the first day on Gratis, after the 3 days' grace (goes with D160)
-    # D160: the first day frozen for not paying, and the day it and its data are deleted,
-    # if nothing more is paid. Every reminder names both.
+    # D160: the first day frozen for not paying, if nothing more is paid.
     frozen_on: date
-    deleted_on: date
+    # The day the account and its data are then deleted, as named_days.py gives it; None: no
+    # day can be named, so the words leave it out.
+    deleted_on: date | None
     # D160: the end is a free month cut short, as these identifiers had one before; the
     # extra days then begin at once.
     is_free_month_used: bool = False
 
     @classmethod
-    def of(cls, reminder: DueReminder) -> Self:
-        unpaid = unpaid_dates(reminder.ends_on)
+    def of(cls, reminder: DueReminder, days: NamedDays | None) -> Self:
+        """`days` are the person's now; None: they have none (a test user, plans off)."""
         return cls(
             kind=reminder.kind,
             ends_on=reminder.ends_on,
             gratis_on=reminder.gratis_on,
-            frozen_on=unpaid.frozen_on,
-            deleted_on=unpaid.deleted_on,
+            frozen_on=unpaid_dates(reminder.ends_on).frozen_on,
+            deleted_on=None if days is None else days.deleted_on,
             is_free_month_used=reminder.is_free_month_used,
         )
 
@@ -88,17 +90,21 @@ class ReminderMarkedResponse(BaseModel):
 
 @router.get("/v1/plan-reminders/telegram")
 async def telegram_reminders(request: Request) -> list[TelegramPlanReminderResponse]:
+    now, starts_on = datetime.now(UTC), plans_start_of(request)
+    owed: list[TelegramPlanReminderResponse] = []
     async with state_of(request).engine.connect() as connection:
-        due = await due_telegram_reminders(connection, datetime.now(UTC))
-    return [
-        TelegramPlanReminderResponse(
-            user_id=str(each.reminder.user_id),
-            telegram_user_id=each.telegram_user_id,
-            language=each.language,
-            reminder=PlanReminderJson.of(each.reminder),
-        )
-        for each in due
-    ]
+        for each in await due_telegram_reminders(connection, now):
+            user_id = each.reminder.user_id
+            days = await named_days_of(connection, user_id, now, starts_on)
+            owed.append(
+                TelegramPlanReminderResponse(
+                    user_id=str(user_id),
+                    telegram_user_id=each.telegram_user_id,
+                    language=each.language,
+                    reminder=PlanReminderJson.of(each.reminder, days),
+                )
+            )
+    return owed
 
 
 @router.post("/v1/plan-reminders/told")

@@ -81,7 +81,7 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
   day it is deleted (`plans/unpaid.py: unpaid_dates`), counted from the newest end however
   long ago, and `is_proof_waiting` says a proof waits for the admin (sent, or approved and
   not yet on), which holds off both. A proof turned down or an approval undone moves the
-  deletion to at least a week after that decision (`plans/unpaid.py: deletion_day`).
+  deletion to at least a week after that decision (`plans/unpaid_decision.py: unpaid_decision`).
 
 An approval while frozen opens the account at once, with no code: an approved request holds
 off the freeze like a waiting proof. Its paid days begin by themselves 3 days later, or on
@@ -134,7 +134,7 @@ new people yet. Deleting a business gives none of its use back.
 - The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.
 - When a plan's start is told: `src/ava/plans/plan_starts.py`.
-- The week after a proof turned down: `NOTICE_AFTER_A_DECISION` in `src/ava/plans/unpaid.py`.
+- The week after a proof turned down: `NOTICE` in `src/ava/plans/unpaid_decision.py`.
 - A reminder's words: `src/bot/ending_lines.py` for the chats, `src/ava/plans/plan_email_words.py`
   for the emails, the web's `i18n/*` for the pop-up.
 - How many plan emails a day: `DAILY_PLAN_EMAILS` in `src/ava/plans/plan_emails.py`.
