@@ -37,6 +37,7 @@ from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
+from ava.plans.unpaid_decision import DayTold
 from ava.plans.unpaid_facts import record_day_told
 from ava.settings import AvaSettings
 
@@ -210,7 +211,7 @@ async def test_the_daily_job_deletes_unpaid_accounts_only_with_the_switch_on(
     async with databases.app.begin() as connection:
         warned = today - timedelta(days=8)
         named_day = (today - timedelta(days=1)).date()
-        await record_day_told(connection, user_id, named_day, warned, is_last_warning=True)
+        await record_day_told(connection, user_id, DayTold(warned, named_day, True))
     starts_on = (today - timedelta(days=100)).date()
     await keep_start_day(databases, starts_on)
     switched = {

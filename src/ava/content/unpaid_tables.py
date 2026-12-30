@@ -56,10 +56,13 @@ deletion_days_told = Table(
         primary_key=True,
     ),
     Column("named_day", Date, primary_key=True),  # the deletion day they were told
-    # The first time it was named, or named again since a payment was turned down (bug 266).
+    # The first time it was named, for the same turned_down_at.
     Column("told_at", DateTime(timezone=True), nullable=False),
     # When the last warning named it; None: only replies to something they wrote did.
     Column("last_warning_at", DateTime(timezone=True), nullable=True),
+    # When the newest payment had been turned down as the text was written: only a text that
+    # knew of it counts (bug 266). None: there was none.
+    Column("turned_down_at", DateTime(timezone=True), nullable=True),
 )
 
 unpaid_notes = Table(

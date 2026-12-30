@@ -34,8 +34,15 @@ def _noon(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, 5, tzinfo=UTC)
 
 
-def _told(told_on: date, named_day: date, *, is_last_warning: bool = True) -> DayTold:
-    return DayTold(_noon(told_on), named_day, is_last_warning)
+def _told(
+    told_on: date,
+    named_day: date,
+    *,
+    turned_down_at: datetime | None = None,
+    is_last_warning: bool = True,
+) -> DayTold:
+    """`turned_down_at`: the newest payment turned down when the text was written."""
+    return DayTold(_noon(told_on), named_day, is_last_warning, turned_down_at)
 
 
 LAST_WARNING = _told(WARNED_ON, DELETED_ON)
@@ -235,13 +242,17 @@ def test_a_payment_turned_down_moves_the_day_and_brings_a_new_warning_at_once() 
 
 def test_a_day_told_before_a_payment_was_turned_down_never_allows_a_deletion() -> None:
     that_morning = DayTold(TURNED_DOWN_AT - timedelta(minutes=1), NEW_DAY, is_last_warning=True)
-    for told_before in (LAST_WARNING, that_morning):
+    # Written before the decision, but it arrived after it.
+    on_its_way = DayTold(TURNED_DOWN_AT + timedelta(minutes=1), NEW_DAY, is_last_warning=True)
+    for told_before in (LAST_WARNING, that_morning, on_its_way):
         facts = _facts(NEW_DAY, told_before, turned_down_at=TURNED_DOWN_AT)
         assert unpaid_decision(facts).step == UnpaidStep.WARN
 
 
 def test_a_day_told_after_a_payment_was_turned_down_allows_the_deletion() -> None:
-    a_minute_later = DayTold(TURNED_DOWN_AT + timedelta(minutes=1), NEW_DAY, is_last_warning=True)
+    a_minute_later = DayTold(
+        TURNED_DOWN_AT + timedelta(minutes=1), NEW_DAY, True, turned_down_at=TURNED_DOWN_AT
+    )
     waiting, due = [
         unpaid_decision(_facts(day, LAST_WARNING, a_minute_later, turned_down_at=TURNED_DOWN_AT))
         for day in (NEW_DAY - A_DAY, NEW_DAY)
@@ -251,7 +262,9 @@ def test_a_day_told_after_a_payment_was_turned_down_allows_the_deletion() -> Non
 
 
 def test_a_payment_turned_down_early_in_the_freeze_changes_nothing() -> None:
-    facts = _facts(DELETED_ON, LAST_WARNING, turned_down_at=_noon(FROZEN_FROM))
+    turned_down_at = _noon(FROZEN_FROM)
+    warned = _told(WARNED_ON, DELETED_ON, turned_down_at=turned_down_at)
+    facts = _facts(DELETED_ON, warned, turned_down_at=turned_down_at)
     assert unpaid_decision(facts) == DELETE
 
 
@@ -288,8 +301,10 @@ def test_no_mix_of_dates_deletes_sooner_than_the_rules_allow() -> None:
     week = timedelta(days=7)
     offsets = [timedelta(days=days) for days in range(-12, 24, 3)]
     for told_on, named, turned_down, late in product(offsets, offsets, offsets, offsets):
-        told = _told(DELETED_ON + told_on, DELETED_ON + named)
-        facts = _facts(DELETED_ON + late, told, turned_down_at=_noon(DELETED_ON + turned_down))
+        turned_down_at = _noon(DELETED_ON + turned_down)
+        known = turned_down_at if told_on > turned_down else None
+        told = _told(DELETED_ON + told_on, DELETED_ON + named, turned_down_at=known)
+        facts = _facts(DELETED_ON + late, told, turned_down_at=turned_down_at)
         if unpaid_decision(facts).step != UnpaidStep.DELETE:
             continue
         today = facts.plan.today if facts.plan else DELETED_ON

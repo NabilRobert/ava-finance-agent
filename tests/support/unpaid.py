@@ -12,7 +12,8 @@ from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
 from ava.plans.catalog import PlanName
-from ava.plans.unpaid_facts import record_day_told
+from ava.plans.unpaid_decision import DayTold
+from ava.plans.unpaid_facts import record_day_told, unpaid_facts
 
 from ..conftest import Databases
 from .plans import person_who_joined
@@ -38,9 +39,13 @@ async def unpaid_person(databases: Databases, *, is_warned: bool = True) -> uuid
 
 
 async def tell_day(databases: Databases, user_id: uuid.UUID, told_on: date, named: date) -> None:
-    """The last warning reached them on `told_on`, naming `named`; with Yosan's own login."""
+    """The last warning reached them on `told_on`, naming `named`; with Yosan's own login. It
+    knew of the payments turned down that the database has by now."""
+    now = noon(told_on)
     async with databases.app.begin() as connection:
-        await record_day_told(connection, user_id, named, noon(told_on), is_last_warning=True)
+        facts = await unpaid_facts(connection, user_id, now, STARTS_ON)
+        told = DayTold(now, named, is_last_warning=True, turned_down_at=facts.turned_down_at)
+        await record_day_told(connection, user_id, told)
 
 
 async def set_person(databases: Databases, user_id: uuid.UUID, **changes: object) -> None:

@@ -19,7 +19,9 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 
 1. **31 March, 7 days before.** The decision turns to "warn". Once a last warning has reached
    the person, `src/ava/plans/unpaid_facts.py: record_day_told` keeps the day it named (7 April)
-   and when. A warning that never arrived is never written, so it can't count.
+   and when. A warning that never arrived is never written, so it can't count. The newest
+   payment turned down as the text was written is kept with it: if another is turned down
+   while the text is on its way, the two differ and the text doesn't count.
 2. **Every day** `ava purge-deletions` runs with the owner's login
    (`src/ava/deletion/owner_jobs.py: run_deletions`). People who asked to leave go first, then
    `src/ava/deletion/unpaid_job.py: delete_unpaid_accounts` looks at everyone unpaid.

@@ -179,9 +179,10 @@ async def _approve(connection: AsyncConnection, request_id: uuid.UUID, now: date
 
 async def test_a_payment_approved_while_the_job_runs_wins(databases: Databases, runs: Runs) -> None:
     # Rejected before, so the account is due; the admin then approves it after all.
-    user_id = await unpaid_person(databases)
+    user_id = await unpaid_person(databases, is_warned=False)
     long_ago = DELETED_ON - 20 * A_DAY
     request_id = await add_request(databases, user_id, RequestState.REJECTED, long_ago)
+    await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     async with databases.app.begin() as approving:
         await _approve(approving, request_id, noon(DELETED_ON))
         job = asyncio.create_task(runs.on(DELETED_ON))  # reads "due": nothing is committed yet
@@ -194,9 +195,10 @@ async def test_someone_who_pays_while_the_job_runs_uses_none_of_the_cap(
     databases: Databases, runs: Runs
 ) -> None:
     # Theirs is the oldest day, so the job comes to them first.
-    paying = await unpaid_person(databases)
+    paying = await unpaid_person(databases, is_warned=False)
     long_ago = DELETED_ON - 20 * A_DAY
     request_id = await add_request(databases, paying, RequestState.REJECTED, long_ago)
+    await tell_day(databases, paying, WARNED_ON, DELETED_ON)
     next_day = DELETED_ON + A_DAY
     for _ in range(MAX_UNPAID_DELETIONS_PER_DAY):
         other = await unpaid_person(databases, is_warned=False)
@@ -213,8 +215,9 @@ async def test_someone_who_pays_while_the_job_runs_uses_none_of_the_cap(
 async def test_a_deletion_takes_the_persons_payments_with_it(
     databases: Databases, runs: Runs
 ) -> None:
-    user_id = await unpaid_person(databases)
+    user_id = await unpaid_person(databases, is_warned=False)
     await add_request(databases, user_id, RequestState.REJECTED, WARNED_ON - A_DAY)
+    await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     await runs.on(DELETED_ON)
     async with databases.owner.connect() as connection:
         left = await connection.scalar(select(func.count()).select_from(payment_requests))

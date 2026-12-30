@@ -10,8 +10,8 @@ The rules, each on the person's own days:
 - The day is 30 days after the freeze, and at least NOTICE after a proof was turned down or an
   approval undone, or after a later day that was already named to them.
 - Nobody is deleted unless they were told a day while frozen, at least NOTICE before. A day
-  told before the newest payment was turned down doesn't count: they may have thought they
-  had paid (bug 266).
+  told in a text written before the newest payment was turned down doesn't count: they may
+  have thought they had paid (bug 266).
 - Dates that can't be right are left to the admin: nobody's plan ends before the first free
   month does. A free month used before (plans/free_month_list.py) is cut to the day before the
   match, so for them it is the day before plans start.
@@ -62,9 +62,13 @@ class UnpaidReason(StrEnum):
 class DayTold:
     """A deletion day that reached the person, in the last warning or in a reply."""
 
-    told_at: datetime  # the first time this day was named to them since a payment was turned down
+    told_at: datetime  # the first time it reached them, for the same `turned_down_at`
     named_day: date  # the deletion day it named
     is_last_warning: bool  # False: only a reply to something they wrote
+    # UnpaidFacts.turned_down_at as it was when the text was written; None: there was none. Not
+    # told_at compared with it: a payment turned down while the text was on its way would then
+    # look older than the text.
+    turned_down_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -109,8 +113,7 @@ def unpaid_decision(facts: UnpaidFacts) -> UnpaidDecision:
     hold = _hold(facts, plan)
     if hold is not None:
         return UnpaidDecision(UnpaidStep.NEITHER, hold, None, held_from=planned_day)
-    turned_down_at = facts.turned_down_at
-    counting = [each for each in told if turned_down_at is None or each.told_at > turned_down_at]
+    counting = [each for each in told if each.turned_down_at == facts.turned_down_at]
     had_last_warning = any(each.is_last_warning for each in told)
     return _by_warning(plan, planned_day, counting, had_last_warning=had_last_warning)
 
