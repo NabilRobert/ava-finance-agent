@@ -8,12 +8,15 @@ from pathlib import Path
 from sqlalchemy import update
 
 from ava.content.tables import users
+from ava.plans.plan_emails import send_plan_emails
 from ava.plans.reminder_reads import due_telegram_reminders, owed_whatsapp_reminder
+from ava.signin.email_sender import FakeEmailSender
 from bot.plan_chat import opened_text
 from bot.plan_lines import written_day
 from bot.telegram_plan_lines import approved_text
 
 from ..conftest import Databases
+from ..support.payments import STARTS_ON
 from ..support.plan_web import SIGN_UP, TELEGRAM_ID, PlanPage, plan_page
 from ..support.plans import move_join_day
 from ..support.web_harness import ADMIN_TELEGRAM_ID, web_for
@@ -77,3 +80,17 @@ async def test_a_frozen_payer_without_telegram_is_still_owed_the_notice(
     async with databases.app.connect() as connection:
         owed = await owed_whatsapp_reminder(connection, user_id, datetime.now(UTC))
     assert owed is not None and owed.kind == "active_again"
+
+
+async def test_an_opened_account_hears_it_once_on_telegram_and_once_by_email(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """Bug 281 with the Telegram words: one message and one email, both "active again"."""
+    async with plan_page(databases, tmp_path) as page:
+        await move_join_day(databases, page.payer.user_id, PAST_THE_FREE_MONTH)
+        told, request = await _approve(page, await _signs_up(page))
+    assert told == [(TELEGRAM_ID, opened_text("id", request["first_day"], request["active_until"]))]
+    sender = FakeEmailSender()
+    await send_plan_emails(databases.app, sender, STARTS_ON, datetime.now(UTC))
+    address = f"{page.payer.user_id.hex}@example.test"
+    assert [email.kind for email in sender.planned if email.to == address] == ["active_again"]

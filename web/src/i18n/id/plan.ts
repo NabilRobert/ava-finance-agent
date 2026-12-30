@@ -14,8 +14,9 @@ export default {
       ending_soon: 'Pribadi segera berakhir',
       grace: 'Hari tambahan',
       proof_waiting: 'Bukti diperiksa',
+      approved: 'Disetujui',
       unpaid: 'Dibekukan: belum dibayar',
-      test_user: 'Pengguna uji coba',
+      test_user: 'Test user',
     },
     standingNote: {
       free_month:
@@ -24,6 +25,7 @@ export default {
       ending_soon: 'Berakhir {date}, {n} hari lagi. Perpanjang supaya Yosan tetap berjalan.',
       grace: 'Masa pakaimu berakhir {date}. Kamu masih bisa memakai Yosan di hari tambahan, sampai {lastExtraDay}.',
       proof_waiting: 'Masa pakaimu berakhir {date}.',
+      approved: 'Pembayaranmu sudah disetujui, dan akunmu terbuka.',
       unpaid:
         'Akunmu dibekukan sejak {frozen} karena belum dibayar. Kalau tetap belum dibayar, akun dan semua datanya dihapus{onDeletionDay}.',
       test_user:

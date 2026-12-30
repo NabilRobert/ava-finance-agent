@@ -14,6 +14,7 @@ export default {
       ending_soon: 'Pribadi ends soon',
       grace: 'Extra days',
       proof_waiting: 'Proof being checked',
+      approved: 'Approved',
       unpaid: 'Frozen: not paid',
       test_user: 'Test user',
     },
@@ -25,6 +26,7 @@ export default {
         'Ends {date}, in {n} day. Extend it to keep Yosan going. | Ends {date}, in {n} days. Extend it to keep Yosan going.',
       grace: 'Your time ended {date}. You can still use Yosan on the extra days, until {lastExtraDay}.',
       proof_waiting: 'Your time ended {date}.',
+      approved: 'Your payment is approved, and your account is open.',
       unpaid:
         'Your account has been frozen since {frozen} because it isn’t paid for. If it still isn’t paid, the account and all its data are deleted{onDeletionDay}.',
       test_user:

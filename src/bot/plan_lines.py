@@ -119,7 +119,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_unpaid="Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau tetap "
         "begitu, akun dan semua datanya dihapus{on_deletion_day}.",
         on_check="Masa pakai Yosan-mu sudah habis, tapi akunmu tetap terbuka selama buktimu dicek.",
-        on_test_user="Paketmu: Pribadi, sebagai pengguna uji coba.",
+        on_test_user="Paketmu: Pribadi, sebagai test user.",
         active_again="Akunmu sudah aktif lagi sekarang: kamu bisa mencatat dan bertanya lagi. "
         "Paketmu berjalan dari {first_day} sampai {ends_on}.",
         left_today="Sisa hari ini: {questions} pertanyaan AI.",

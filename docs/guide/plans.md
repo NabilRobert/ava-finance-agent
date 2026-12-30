@@ -163,9 +163,12 @@ While frozen there is only the last warning before the deletion (`before_deletio
 [its own guide](unpaid-deletion.md#the-last-warning)). Gratis's "now on Gratis" kind went with
 0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
-from 08:00 on its first day. `active_again` only when the payment came on or after the first
-frozen day (its proof, or the approval with none); a proof sent in the extra days held the
-freeze off, so that is `plan_started` (bug 280). An account the approval opens gets one
+from 08:00 on its first day. `active_again` is said only by the approval, and only when this
+try began on or after the first frozen day: its earliest proof since the last decision, or
+the approval itself with none since (`plan_starts.py: opens_a_frozen_account`, worked out in
+`approve` before the request is written over; bug 288). A proof sent in the extra days held
+the freeze off, and a second photo of it changes nothing (bug 280). The loop and a code
+always say `plan_started`. An account the approval opens gets one
 email, `active_again`; its "approved" one is marked sent (`payments/decisions.py:
 _skip_approved_email`, bug 281). Each channel tells it its own way (D138).
 

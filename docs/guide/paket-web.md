@@ -112,6 +112,10 @@ flowchart LR
   `unpaid` with the days, so `lib/plan.ts: planStanding` looks at `payment_waiting` first: the
   card says "Bukti diperiksa", the banner goes, and Add and Ask open. The note that the proof
   is checked shows only for `check`, never about a payment already approved (bug 276).
+  Past the end, an approved payment (`start`) is a standing of its own, `approved`, in the
+  teal chip: "Disetujui", the account is open. Neither it nor `proof_waiting` shows the
+  frozen banner or closes pages (`lib/ownPlan.ts: unpaidDays`), and neither warns of the
+  freeze (bug 287).
 - **An approval that opened a frozen account** (`reason` unpaid, `payment_waiting` `start`)
   shows "open now, your paid days run from X to Y" (`plan.approved.openedNow`), and no code
   card and no "Start now": starting sooner would only cost them days
