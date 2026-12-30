@@ -5,16 +5,17 @@
 import { i18n } from '@/i18n'
 import { deleteJson, getJson, postForm, postJson } from './api'
 
-export type PlanName = 'gratis' | 'pribadi'
+export type PlanName = 'pribadi'
 export type QuestionWindow = 'day' | 'month'
 // Why the person is on their plan today (src/ava/plans/plan_on.py: PlanToday.reason).
-export type PlanReason = 'paid' | 'free_month' | 'grace' | 'gratis'
+// D160: 'grace' is the extra days after the end, 'unpaid' frozen for not paying.
+export type PlanReason = 'paid' | 'free_month' | 'grace' | 'unpaid' | 'test_user'
 
 // One plan's numbers, as Ava's catalogue gives them (src/ava/api/plan.py: PlanLimitsJson).
 export interface PlanLimits {
   ai_questions: number // in each question_window
   question_window: QuestionWindow
-  ai_questions_per_day: number // the daily ceiling; on Gratis the same as ai_questions
+  ai_questions_per_day: number // the daily ceiling
   ai_questions_a_day_after: number // a day once the window's are used, until it restarts; 0: none
   receipts_per_month: number
 }
@@ -37,18 +38,27 @@ export interface Use {
 export interface PlanToday {
   plan: PlanName
   reason: PlanReason
-  ends_on: string | null // the last day of Pribadi (or of its grace); null on Gratis
+  ends_on: string | null // the free month's or paid plan's last day; null for a test user
+  // The first day frozen for not paying, and the day the account is deleted, if nothing more
+  // is paid (D160); past while unpaid. Null for a test user, or while nothing ends.
+  frozen_on: string | null
+  deleted_on: string | null
+  is_proof_waiting: boolean // a proof waits for the admin: no freeze, no deletion
+  is_test_user: boolean // never pays, and is never frozen or deleted for not paying
   today: string // the person's own day, so "ends in 3 days" counts as Ava does
 }
 
-// The three reminders a plan's end brings (D137): 3 days before, on the last day, and once on
-// Gratis after the grace. Each channel words them itself.
-export type ReminderKind = 'ends_soon' | 'last_day' | 'on_gratis'
+// The reminders a plan's end brings (D137, D160): daily from 3 days before the end to the last
+// extra day, once more 7 days before the deletion, and the good news that a plan began or a
+// frozen account is open again. Each channel words them itself.
+export type ReminderKind =
+  'ends_soon' | 'last_day' | 'extra_day' | 'last_extra_day' | 'before_deletion' | 'plan_started' | 'active_again'
 
 export interface PlanReminder {
   kind: ReminderKind
   ends_on: string // the plan's last day, on the person's clock
-  gratis_on: string // the first day on Gratis, after the grace
+  frozen_on: string // the first day frozen for not paying, if nothing more is paid
+  deleted_on: string // the day the account and its data are deleted
 }
 
 export interface WorkingDays {
@@ -57,7 +67,7 @@ export interface WorkingDays {
 }
 
 export interface PlanSummary extends PlanToday {
-  questions: Use // over the plan's window: today on Gratis, this month on Pribadi
+  questions: Use // over the plan's window: this month on Pribadi
   questions_today: Use // within the daily ceiling
   receipts: Use // this month
   plans: PlanOffer[]
@@ -100,7 +110,7 @@ export interface LengthChoice {
   months: number
   amount_minor: number
   currency: string
-  first_day: string | null // null for Gratis and the grace: it depends on the day of approval
+  first_day: string | null // null once the plan has ended: it depends on the day of approval
   ends_on: string | null // as first_day
 }
 
@@ -118,7 +128,7 @@ export interface PlanRequestView {
 
 export type ActivationStatus = 'active' | 'wrong_code' | 'no_code' | 'already_active'
 
-// A plan's name as people read it in a sentence ("Gratis", "Pribadi"): Ava sends it in lower
+// A plan's name as people read it in a sentence ("Pribadi"): Ava sends it in lower
 // case, as its key, and the names are the same in every language.
 export const planTitle = (name: PlanName): string => name.charAt(0).toUpperCase() + name.slice(1)
 
@@ -161,10 +171,13 @@ export function codeMessage(code: string): string {
 }
 
 // The step the page shows. Frozen people may look and cancel only (an approved plan still
-// starts by itself), so they never get a way to sign up, send a proof or press Aktifkan; a
-// closed request (active, cancelled, undone) is no step at all.
+// starts by itself), so they never get a way to sign up, send a proof or press Aktifkan. That
+// is the freeze they asked for (D102): someone frozen for not paying (D160) takes every step,
+// as paying opens the account. A test user has nothing to pay, so no step unless a request is
+// open. A closed request (active, cancelled, undone) is no step at all.
 export type OpenState = 'waiting_payment' | 'proof_sent' | 'rejected' | 'approved'
-export type PlanStep = 'needs_email' | 'needs_username' | 'cannot_pay' | 'choose' | 'frozen' | OpenState
+export type PlanStep =
+  'needs_email' | 'needs_username' | 'cannot_pay' | 'choose' | 'frozen' | 'nothing_to_pay' | OpenState
 
 // Paket's card for the contact number (D153): there for whoever has given one, and to ask
 // someone who has paid or has a request open from before it was asked. Anyone else meets the
@@ -180,22 +193,24 @@ function isOpen(state: RequestState): state is OpenState {
   return OPEN_STATES.includes(state)
 }
 
-export function planStep(view: PlanRequestView, isFrozen: boolean): PlanStep {
+export function planStep(view: PlanRequestView, isFrozen: boolean, isTestUser: boolean): PlanStep {
   if (isFrozen) return 'frozen'
   if (view.request && isOpen(view.request.state)) return view.request.state
+  if (isTestUser) return 'nothing_to_pay'
   if (!view.has_email) return 'needs_email'
   if (!view.has_username) return 'needs_username' // after the email, as Ava's sign-up asks
   return view.can_pay ? 'choose' : 'cannot_pay'
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
 function daysBetween(fromDay: string, toDay: string): number {
-  const MS_PER_DAY = 24 * 60 * 60 * 1000
   return Math.round((Date.parse(toDay) - Date.parse(fromDay)) / MS_PER_DAY)
 }
 
 // How the plan stands today, for the card at the top: paid and ending within the week reads
 // as "ending soon", so the person can sign up again before it lapses.
-export type PlanStanding = 'gratis' | 'free_month' | 'active' | 'ending_soon' | 'grace'
+export type PlanStanding = 'free_month' | 'active' | 'ending_soon' | 'grace' | 'unpaid' | 'test_user'
 
 export function planStanding(plan: PlanToday): PlanStanding {
   if (plan.reason !== 'paid') return plan.reason
@@ -205,4 +220,17 @@ export function planStanding(plan: PlanToday): PlanStanding {
 
 export function daysLeft(plan: PlanToday): number | null {
   return plan.ends_on === null ? null : daysBetween(plan.today, plan.ends_on)
+}
+
+// The last of the extra days: the day before the freeze.
+export function lastExtraDay(plan: PlanToday): string | null {
+  if (plan.frozen_on === null) return null
+  return new Date(Date.parse(plan.frozen_on) - MS_PER_DAY).toISOString().slice(0, 'YYYY-MM-DD'.length)
+}
+
+// Whether the page says what not paying leads to: while an end is near or the free month runs.
+// Not beside months already paid, nor while a proof is checked, as nothing happens then.
+export function warnsOfFreeze(plan: PlanToday): boolean {
+  const warned: PlanStanding[] = ['free_month', 'ending_soon', 'grace']
+  return plan.frozen_on !== null && !plan.is_proof_waiting && warned.includes(planStanding(plan))
 }

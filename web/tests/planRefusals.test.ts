@@ -66,7 +66,7 @@ describe("a receipt past the month's photos", () => {
   })
 })
 
-describe("a refusal for today's budget, which may be Gratis's half (D130)", () => {
+describe("a refusal for today's budget", () => {
   it('never says the person used up their own questions', async () => {
     const said = await Promise.all(
       (['en', 'id', 'ja'] as const).map(

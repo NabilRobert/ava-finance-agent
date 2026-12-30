@@ -39,16 +39,32 @@ const bell: typeof bellId = {
         note: '{who} から {length}分の証明が届きました。お支払いで確認してください。',
       },
       plan_ends_soon: {
-        title: 'Pribadi がまもなく終了します',
-        note: 'Pribadi は {ends_on} までです。続けるにはプランで延長してください。',
+        title: 'Your time ends soon',
+        note: 'It runs until {ends_on}. If it isn’t paid, your account is frozen from {frozen_on} and deleted on {deleted_on}.',
       },
       plan_ends_today: {
-        title: 'Pribadi の最終日',
-        note: 'Pribadi は {ends_on} までです。記録はすべて残ります。',
+        title: 'The last day of your time',
+        note: 'It runs until {ends_on}. If it isn’t paid, your account is frozen from {frozen_on} and deleted on {deleted_on}.',
       },
-      plan_ended: {
-        title: 'Gratis になりました',
-        note: '{gratis_on} から Gratis です。記録はすべて残ります。',
+      plan_extra_day: {
+        title: 'Your time has ended',
+        note: 'It ended {ends_on}. If it isn’t paid, your account is frozen from {frozen_on} and deleted on {deleted_on}.',
+      },
+      plan_freezes_tomorrow: {
+        title: 'Your account is frozen from {frozen_on}',
+        note: 'There is no payment yet. If it still isn’t paid, the account and all its data are deleted on {deleted_on}.',
+      },
+      plan_deletion_soon: {
+        title: 'Your account is deleted on {deleted_on}',
+        note: 'Frozen since {frozen_on} because it isn’t paid for. Pay on Plan, or download your data in Account.',
+      },
+      plan_started: {
+        title: 'Your Pribadi is active',
+        note: 'It runs until {ends_on}. Happy recording!',
+      },
+      plan_active_again: {
+        title: 'Your account is active again',
+        note: 'It runs until {ends_on}. Yosan records and answers for you again.',
       },
     },
   },

@@ -1,35 +1,37 @@
 <script setup lang="ts">
-// The plan reminder's pop-up (D138): one of the three reminders a plan's end brings (D137), as
-// a dialog (a bottom sheet on a phone). Before Gratis it leads to the Paket page to renew;
-// once on Gratis it says what Gratis gives, from Ava's catalogue. Closing it, either way,
-// tells Ava it was seen (lib/planReminder.ts).
+// The plan reminder's pop-up (D138, D160): one of the reminders a plan's end brings, or the
+// good news that a plan began, as a dialog (a bottom sheet on a phone). It leads to the Paket
+// page; close to the freeze or the deletion it offers the person's data too. Closing it, either
+// way, tells Ava it was seen (lib/ownPlan.ts); taking the data leaves it open, as paying may
+// still follow.
 import { CalendarClock } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
-import type { PlanLimits, PlanReminder } from '@/lib/plan'
+import type { PlanReminder, ReminderKind } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import OverlayPanel from '../ui/OverlayPanel.vue'
+import DownloadData from './DownloadData.vue'
 
-const props = defineProps<{ reminder: PlanReminder; gratisLimits: PlanLimits | null }>()
+const OFFERS_DOWNLOAD: readonly ReminderKind[] = ['last_extra_day', 'before_deletion']
+
+const props = defineProps<{ reminder: PlanReminder }>()
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
-const words = (part: string, named: Record<string, string | number> = {}): string =>
-  t(`plan.reminder.${props.reminder.kind}.${part}`, named)
+const words = (part: string): string => t(`plan.reminder.${props.reminder.kind}.${part}`, dates.value)
 
 // Ava offers a reminder for days after it was owed (reminder_reads.py: SHOWN_ON_THE_WEB_FOR),
 // so the words name the day rather than "today" (bug 182).
 const dates = computed(() => {
   const lang = locale.value as Lang
-  return { date: dayWithYear(props.reminder.ends_on, lang), gratis: dayWithYear(props.reminder.gratis_on, lang) }
+  const { ends_on, frozen_on, deleted_on } = props.reminder
+  return {
+    date: dayWithYear(ends_on, lang),
+    frozen: dayWithYear(frozen_on, lang),
+    deleted: dayWithYear(deleted_on, lang),
+  }
 })
-const title = computed(() => words('title', dates.value))
-const note = computed(() => {
-  if (props.reminder.kind !== 'on_gratis') return words('note', dates.value)
-  const limits = props.gratisLimits
-  if (!limits) return words('noteWithoutLimits')
-  return words('note', { questions: limits.ai_questions_per_day, receipts: limits.receipts_per_month })
-})
+const title = computed(() => words('title'))
 </script>
 
 <template>
@@ -45,7 +47,7 @@ const note = computed(() => {
         </span>
         <h2 class="m-0 text-2xl" data-test="plan-reminder-title">{{ title }}</h2>
       </header>
-      <p class="m-0 text-[15px] leading-[1.5]" data-test="plan-reminder-note">{{ note }}</p>
+      <p class="m-0 text-[15px] leading-[1.5]" data-test="plan-reminder-note">{{ words('note') }}</p>
       <div class="flex flex-col gap-2.5">
         <RouterLink
           to="/plan"
@@ -55,6 +57,7 @@ const note = computed(() => {
         >
           {{ words('open') }}
         </RouterLink>
+        <DownloadData v-if="OFFERS_DOWNLOAD.includes(reminder.kind)" class="w-full" />
         <button type="button" class="btn btn-quiet w-full" data-test="plan-reminder-close" @click="emit('close')">
           {{ words('close') }}
         </button>

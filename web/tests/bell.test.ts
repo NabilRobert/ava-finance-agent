@@ -32,6 +32,8 @@ vi.mock('@/lib/api', async (original) => ({
 
 const STUBS = { stubs: { RouterLink: RouterLinkStub } }
 
+const FREEZE_DAYS = { frozen_on: '2027-02-04', deleted_on: '2027-03-06' }
+
 function notice(kind: BellNotice['kind'], values: BellNotice['values'] = {}, isRead = false): BellNotice {
   return { notice_id: kind, kind, values, created_at: '2026-12-28T09:00:00Z', is_read: isRead, payer: null }
 }
@@ -101,7 +103,10 @@ describe('the count', () => {
 describe('opening the panel', () => {
   it('marks read only up to the newest notice it shows', () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'seen' })
-    bell.notices = [{ ...notice('plan_ended'), created_at: '2026-12-28T10:00:00.123456Z' }, notice('plan_ends_soon')]
+    bell.notices = [
+      { ...notice('plan_extra_day'), created_at: '2026-12-28T10:00:00.123456Z' },
+      notice('plan_ends_soon'),
+    ]
     bell.unread = 2
     openBell()
     expect(api.postJson).toHaveBeenCalledWith('/api/bell/seen', { up_to: '2026-12-28T10:00:00.123456Z' })
@@ -110,7 +115,7 @@ describe('opening the panel', () => {
 
   it('marks read up to an announcement newer than every notice', () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'seen' })
-    bell.notices = [notice('plan_ended')]
+    bell.notices = [notice('plan_extra_day')]
     bell.announcements = [announcement({ published_at: '2026-12-28T11:00:00Z' })]
     bell.unread = 2
     openBell()
@@ -124,14 +129,14 @@ describe('opening the panel', () => {
   })
 
   it('sends nothing when nothing is unread', () => {
-    bell.notices = [notice('plan_ended', {}, true)]
+    bell.notices = [notice('plan_extra_day', {}, true)]
     openBell()
     expect(api.postJson).not.toHaveBeenCalled()
   })
 
   it('keeps the dots while open and clears them on closing', () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'seen' })
-    bell.notices = [notice('plan_ended')]
+    bell.notices = [notice('plan_extra_day')]
     bell.unread = 1
     openBell()
     expect(bell.notices[0]?.is_read).toBe(false)
@@ -141,8 +146,8 @@ describe('opening the panel', () => {
 
   it('loads again if marking seen fails, so the count is right', async () => {
     vi.mocked(api.postJson).mockRejectedValue(new Error('offline'))
-    vi.mocked(api.getJson).mockResolvedValue({ notices: [notice('plan_ended')], announcements: [], unread: 1 })
-    bell.notices = [notice('plan_ended')]
+    vi.mocked(api.getJson).mockResolvedValue({ notices: [notice('plan_extra_day')], announcements: [], unread: 1 })
+    bell.notices = [notice('plan_extra_day')]
     bell.unread = 1
     openBell()
     await flushPromises()
@@ -160,7 +165,7 @@ describe('the panel', () => {
   }
 
   it('words every kind there is, with no key left showing', () => {
-    const values = { months: 3, ends_on: '2027-01-31', gratis_on: '2027-02-04', returned_on: '2027-02-05' }
+    const values = { months: 3, ends_on: '2027-01-31', ...FREEZE_DAYS, returned_on: '2027-02-05' }
     panel(NOTICE_KINDS.map((kind) => notice(kind, values)))
     const text = document.body.textContent ?? ''
     expect(document.querySelectorAll('[data-test=bell-notice]')).toHaveLength(NOTICE_KINDS.length)
@@ -180,11 +185,21 @@ describe('the panel', () => {
     }
   })
 
-  it('fills a reminder with its date in full, and when Gratis starts as Ava says', () => {
-    const ended = notice('plan_ended', { ends_on: '2027-01-31', gratis_on: '2027-02-04' })
-    panel([notice('plan_ends_soon', { ends_on: '2027-01-31' }), ended])
-    expect(document.body.textContent).toContain('31 January 2027')
-    expect(document.body.textContent).toContain('From 4 February 2027')
+  it.each([
+    'plan_ends_soon',
+    'plan_ends_today',
+    'plan_extra_day',
+    'plan_freezes_tomorrow',
+    'plan_deletion_soon',
+  ] as const)('names the freeze and the deletion by their dates in full (%s)', (kind) => {
+    panel([notice(kind, { ends_on: '2027-01-31', ...FREEZE_DAYS })])
+    expect(document.body.textContent).toContain('4 February 2027')
+    expect(document.body.textContent).toContain('6 March 2027')
+  })
+
+  it.each(['plan_started', 'plan_active_again'] as const)('says until which day they can record (%s)', (kind) => {
+    panel([notice(kind, { ends_on: '2027-01-31' })])
+    expect(document.body.textContent).toContain('runs until 31 January 2027')
   })
 
   it('says a length as Paket does, a year as one year', () => {
@@ -216,7 +231,7 @@ describe('the panel', () => {
   })
 
   it('marks the unread ones for a screen reader too', () => {
-    panel([notice('plan_ended'), notice('plan_ends_soon', {}, true)])
+    panel([notice('plan_extra_day'), notice('plan_ends_soon', {}, true)])
     expect(document.querySelectorAll('[data-test=bell-unread]')).toHaveLength(1)
     expect(document.querySelector('[data-test=bell-unread]')?.textContent).toContain('Unread')
   })
@@ -237,7 +252,7 @@ describe('the panel', () => {
   it("shows the admin's announcements first, in the reader's language", () => {
     const english = { title: 'New feature', body: 'Try it on the web.' }
     const texts = { id: { title: 'Fitur baru', body: 'Coba di web.' }, en: english, ja: null }
-    panel([notice('plan_ended')], false, [announcement({ texts })])
+    panel([notice('plan_extra_day')], false, [announcement({ texts })])
     const items = document.querySelectorAll('li')
     expect(items[0]?.textContent).toContain('New feature')
     expect(items[0]?.querySelector('[data-test=bell-unread]')).not.toBeNull()

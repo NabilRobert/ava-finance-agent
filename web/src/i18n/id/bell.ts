@@ -1,6 +1,6 @@
 // Indonesian, the bell (D142): its button, its panel, and the words of each notice kind,
 // filled from the notice's values by lib/bell.ts (wordsValues): {length}, {ends_on},
-// {gratis_on}, {returned_on}, {who}. Each kind's page is in lib/bell.ts: NOTICE_PAGES.
+// {frozen_on}, {deleted_on}, {returned_on}, {who}. Each kind's page is in lib/bell.ts: NOTICE_PAGES.
 export default {
   bell: {
     label: 'Pemberitahuan',
@@ -39,16 +39,32 @@ export default {
         note: '{who} mengirim bukti untuk {length}. Periksa di Pembayaran.',
       },
       plan_ends_soon: {
-        title: 'Pribadi segera berakhir',
-        note: 'Pribadi-mu berlaku sampai {ends_on}. Perpanjang di Paket kalau mau lanjut.',
+        title: 'Masa pakaimu segera berakhir',
+        note: 'Berlaku sampai {ends_on}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on} dan dihapus pada {deleted_on}.',
       },
       plan_ends_today: {
-        title: 'Hari terakhir Pribadi',
-        note: 'Pribadi-mu berlaku sampai {ends_on}. Semua catatanmu tetap tersimpan.',
+        title: 'Hari terakhir masa pakaimu',
+        note: 'Berlaku sampai {ends_on}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on} dan dihapus pada {deleted_on}.',
       },
-      plan_ended: {
-        title: 'Kamu sekarang memakai Gratis',
-        note: 'Mulai {gratis_on} kamu memakai Gratis. Semua catatanmu tetap tersimpan.',
+      plan_extra_day: {
+        title: 'Masa pakaimu sudah berakhir',
+        note: 'Berakhir {ends_on}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on} dan dihapus pada {deleted_on}.',
+      },
+      plan_freezes_tomorrow: {
+        title: 'Akunmu dibekukan mulai {frozen_on}',
+        note: 'Belum ada pembayaran. Kalau tetap belum dibayar, akun dan semua datanya dihapus pada {deleted_on}.',
+      },
+      plan_deletion_soon: {
+        title: 'Akunmu dihapus pada {deleted_on}',
+        note: 'Dibekukan sejak {frozen_on} karena belum dibayar. Bayar di Paket, atau unduh datamu di Akun.',
+      },
+      plan_started: {
+        title: 'Pribadi-mu sudah aktif',
+        note: 'Berlaku sampai {ends_on}. Selamat mencatat!',
+      },
+      plan_active_again: {
+        title: 'Akunmu aktif lagi',
+        note: 'Berlaku sampai {ends_on}. Yosan mencatat dan menjawab lagi untukmu.',
       },
     },
   },

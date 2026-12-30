@@ -147,7 +147,7 @@ describe('Riwayat pembayaran', () => {
     const page = await history(new Error('offline'))
     expect(page.get('[data-test=payment-history]').text()).toContain('couldn’t be loaded')
     expect(page.find('[data-test=plan-standing]').exists()).toBe(true)
-    expect(page.find('[data-test=plan-compare]').exists()).toBe(true)
+    expect(page.find('[data-test=plan-offers]').exists()).toBe(true)
     vi.spyOn(api, 'getJson').mockResolvedValue(listOf([ACTIVE]))
     await page.get('[data-test=payment-history-retry]').trigger('click')
     await flushPromises()
@@ -163,7 +163,7 @@ describe('the plan card of a paid plan', () => {
     )
   })
 
-  it('says nothing of a payment on Gratis', async () => {
+  it('says nothing of a payment that hasn’t begun', async () => {
     const page = await history(listOf([paymentIn('proof_sent')]))
     expect(page.find('[data-test=plan-paid]').exists()).toBe(false)
   })

@@ -89,7 +89,7 @@ describe('where the support email shows', () => {
 
   it('is on Paket', async () => {
     session.me = SIGNED_IN
-    const page = await pageWith(summaryWith(planToday('gratis', null)), viewWith(null))
+    const page = await pageWith(summaryWith(planToday('free_month', '2027-02-03')), viewWith(null))
     expect(page.get(HELP).text()).toBe(WITH_LAPOR)
   })
 })

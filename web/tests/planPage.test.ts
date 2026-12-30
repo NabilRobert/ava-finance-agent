@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api'
 import type { PlanSummary } from '@/lib/plan'
 import { planFailureMessage } from '@/lib/planPage'
 import { session } from '@/lib/session'
-import { FAKE_PAY_TO, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+import { FAKE_PAY_TO, UNPAID, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
 import { ME, NO_PAYMENTS, answering, mountOptions, pageWith } from './planPageMount'
 
 const NOT_FOUND = 404
@@ -19,7 +19,7 @@ vi.mock('vue-router', async (original) => ({
   useRouter: () => ({ replace: routerReplace }),
 }))
 
-const GRATIS = summaryWith(planToday('gratis', null))
+const EXTRA_DAYS = summaryWith(planToday('grace', '2027-01-08'))
 
 beforeEach(() => {
   session.me = { ...ME }
@@ -34,7 +34,7 @@ afterEach(() => {
 
 describe('the Paket page', () => {
   it('says how soon an extra payment is sent back, and who gets the account number', async () => {
-    const page = await pageWith(GRATIS, viewWith(null))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null))
     expect(page.text()).toContain('sent within 7 working days')
     expect(page.text()).toContain('from you directly and not through Yosan')
   })
@@ -46,18 +46,11 @@ describe('the Paket page', () => {
     expect(page.get('[data-test=plan-starts-after]').text()).toContain('after your free month ends')
   })
 
-  it('says a free month left alone moves to Gratis and keeps every entry', async () => {
-    const page = await pageWith(summaryWith(planToday('free_month', '2027-02-03')), viewWith(null))
-    expect(page.get('[data-test=plan-note]').text()).toContain(
-      'If you do nothing, you move to Gratis when it ends, and all your entries stay.',
-    )
-  })
-
   it('signs up for the chosen months and then shows where to pay', async () => {
-    const page = await pageWith(GRATIS, viewWith(null))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null))
     const signUp = vi.spyOn(api, 'postJson').mockResolvedValue(requestIn('waiting_payment'))
     await page.get('[data-test=plan-length-3] input').setValue(true)
-    answering(GRATIS, viewWith(requestIn('waiting_payment')), NO_PAYMENTS)
+    answering(EXTRA_DAYS, viewWith(requestIn('waiting_payment')), NO_PAYMENTS)
     await page.get('[data-test=plan-sign-up]').trigger('submit')
     await flushPromises()
     expect(signUp).toHaveBeenCalledWith('/api/plan/request', { plan: 'pribadi', months: 3 })
@@ -66,11 +59,11 @@ describe('the Paket page', () => {
   })
 
   it('asks for a username first, then signs up once it is saved', async () => {
-    const page = await pageWith(GRATIS, viewWith(null, { has_username: false }))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null, { has_username: false }))
     expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
     const set = { outcome: 'set', username: 'citra2', problem: null, suggestion: null, next_change_on: null }
     vi.spyOn(api, 'postJson').mockResolvedValue(set)
-    answering(GRATIS, viewWith(null), NO_PAYMENTS)
+    answering(EXTRA_DAYS, viewWith(null), NO_PAYMENTS)
     await page.get('[data-test=plan-username]').trigger('submit')
     await flushPromises()
     expect(page.find('[data-test=plan-step-needs_username]').exists()).toBe(false)
@@ -78,17 +71,17 @@ describe('the Paket page', () => {
   })
 
   it('offers 1 bulan, 3 bulan, 6 bulan and 1 tahun with Ava’s prices, 1 bulan first', async () => {
-    const page = await pageWith(GRATIS, viewWith(null))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null))
     const lengths = page.findAll('[data-test=plan-lengths] label').map((label) => label.text())
     expect(lengths).toEqual(['1 monthRp40.000', '3 monthsRp120.000', '6 monthsRp240.000', '1 yearRp480.000'])
     expect((page.get('[data-test=plan-length-1] input').element as HTMLInputElement).checked).toBe(true)
     expect(page.get('[data-test=plan-total]').text()).toBe('Rp40.000')
   })
 
-  it('shows Gratis beside Pribadi with every limit, the daily cap included', async () => {
-    const page = await pageWith(GRATIS, viewWith(null))
-    expect(page.get('[data-test=compare-gratis]').text()).toContain('3 a day')
-    expect(page.get('[data-test=compare-pribadi]').text()).toContain(
+  it('shows what Pribadi has with every limit, the daily cap included, and no other plan', async () => {
+    const page = await pageWith(EXTRA_DAYS, viewWith(null))
+    expect(page.findAll('[data-test=plan-offers] article')).toHaveLength(1)
+    expect(page.get('[data-test=offer-pribadi]').text()).toContain(
       '300 a month, at most 30 a day, then 3 a day until the 1st',
     )
     expect(page.text()).not.toContain('Usaha')
@@ -107,20 +100,20 @@ describe('the Paket page', () => {
 
   it('shows the reason with a rejected proof, and a way to send a new one', async () => {
     const rejected = requestIn('rejected', { reject_reason: 'Jumlahnya tidak cocok' })
-    const page = await pageWith(GRATIS, viewWith(rejected))
+    const page = await pageWith(EXTRA_DAYS, viewWith(rejected))
     expect(page.text()).toContain('The reason: Jumlahnya tidak cocok')
     expect(page.find('[data-test=proof-pick]').exists()).toBe(true)
   })
 
   it('says 1-2 working days once a proof is sent, and still lets them cancel', async () => {
-    const page = await pageWith(GRATIS, viewWith(requestIn('proof_sent')))
+    const page = await pageWith(EXTRA_DAYS, viewWith(requestIn('proof_sent')))
     expect(page.text()).toContain('within 1-2 working days')
     expect(page.find('[data-test=plan-cancel]').exists()).toBe(true)
     expect(page.find('[data-test=pay-to]').exists()).toBe(false)
   })
 
   it('words the check time from Ava, in the pay steps and once a proof is sent', async () => {
-    const slower = { ...GRATIS, payment_check_working_days: { fewest: 3, most: 5 } }
+    const slower = { ...EXTRA_DAYS, payment_check_working_days: { fewest: 3, most: 5 } }
     const waiting = await pageWith(slower, viewWith(requestIn('waiting_payment')))
     expect(waiting.text()).toContain('within 3-5 working days')
     const sent = await pageWith(slower, viewWith(requestIn('proof_sent')))
@@ -128,7 +121,7 @@ describe('the Paket page', () => {
   })
 
   it('stops offering proofs once the try has all it can take', async () => {
-    const page = await pageWith(GRATIS, viewWith(requestIn('proof_sent', { proofs_left: 0 })))
+    const page = await pageWith(EXTRA_DAYS, viewWith(requestIn('proof_sent', { proofs_left: 0 })))
     expect(page.find('[data-test=proof-upload]').exists()).toBe(false)
   })
 })
@@ -139,13 +132,13 @@ describe('the approved step', () => {
   it('copies the whole message, not only the digits', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText } })
-    const page = await pageWith(GRATIS, APPROVED)
+    const page = await pageWith(EXTRA_DAYS, APPROVED)
     await page.get('[data-test=plan-code] [data-test=copy]').trigger('click')
     expect(writeText).toHaveBeenCalledWith('PAKET 12345')
   })
 
   it('offers Aktifkan first, then WhatsApp with the message typed in, and no Telegram', async () => {
-    const page = await pageWith(GRATIS, APPROVED)
+    const page = await pageWith(EXTRA_DAYS, APPROVED)
     const code = page.get('[data-test=plan-code]').html()
     expect(code.indexOf('plan-activate')).toBeLessThan(code.indexOf('plan-code-whatsapp'))
     expect(page.get('[data-test=whatsapp-link]').attributes('href')).toBe(
@@ -157,13 +150,13 @@ describe('the approved step', () => {
 
   it('offers only Aktifkan to someone whose WhatsApp is not connected', async () => {
     mountOptions.isWhatsAppConnected = false
-    const page = await pageWith(GRATIS, APPROVED)
+    const page = await pageWith(EXTRA_DAYS, APPROVED)
     expect(page.find('[data-test=plan-activate]').exists()).toBe(true)
     expect(page.find('[data-test=plan-code-whatsapp]').exists()).toBe(false)
   })
 
   it('starts the plan with Aktifkan, and says it starts by itself otherwise', async () => {
-    const page = await pageWith(GRATIS, APPROVED)
+    const page = await pageWith(EXTRA_DAYS, APPROVED)
     const activation = vi.spyOn(api, 'postJson').mockResolvedValue({ status: 'active', active_until: '2027-04-10' })
     expect(page.get('[data-test=plan-starts-by]').text()).toContain('starts by itself on 13 Jan 2027')
     await page.get('[data-test=plan-activate]').trigger('click')
@@ -185,11 +178,14 @@ describe('an approval for someone who already has Pribadi', () => {
     expect(page.find('[data-test=plan-starts-by]').exists()).toBe(false)
   })
 
-  it('leaves someone on Gratis waiting for the code, as before', async () => {
-    const page = await pageWith(GRATIS, RENEWED)
-    expect(page.find('[data-test=plan-carries-on]').exists()).toBe(false)
-    expect(page.get('[data-test=plan-starts-by]').text()).toContain('starts by itself on 4 Feb 2027')
-  })
+  it.each(['grace', 'unpaid'] as const)(
+    'says the same after the end (%s): nobody has to send the code',
+    async (reason) => {
+      const page = await pageWith(summaryWith(planToday(reason, '2027-01-08')), RENEWED)
+      expect(page.find('[data-test=plan-carries-on]').exists()).toBe(true)
+      expect(page.find('[data-test=plan-starts-by]').exists()).toBe(false)
+    },
+  )
 })
 
 describe('the daily limits', () => {
@@ -213,7 +209,7 @@ describe('the daily limits', () => {
 describe('the Paket page off its happy path', () => {
   it('keeps a proof whose upload failed, and sends it again with Send again', async () => {
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:bukti'), revokeObjectURL: vi.fn() })
-    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment')))
+    const page = await pageWith(EXTRA_DAYS, viewWith(requestIn('waiting_payment')))
     const upload = vi.spyOn(api, 'postForm').mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const file = new File(['proof'], 'bukti.jpg', { type: 'image/jpeg' })
     const input = page.get('[data-test=proof-pick] input').element as HTMLInputElement
@@ -231,19 +227,19 @@ describe('the Paket page off its happy path', () => {
 
   it('adds an email first, without leaving the page', async () => {
     session.me = { ...ME, email_signin: true, turnstile_site_key: '1x00000000000000000000AA' }
-    const page = await pageWith(GRATIS, viewWith(null, { has_email: false }))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null, { has_email: false }))
     expect(page.find('[data-test=plan-add-email]').exists()).toBe(true)
     expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
   })
 
   it('leads home when an email cannot be added yet', async () => {
-    const page = await pageWith(GRATIS, viewWith(null, { has_email: false }))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null, { has_email: false }))
     expect(page.text()).toContain('can’t be added on Yosan yet')
     expect(page.getComponent(RouterLinkStub).props('to')).toBe('/')
   })
 
   it('says paying is not available yet, with no sign-up and a way home', async () => {
-    const page = await pageWith(GRATIS, viewWith(null, { can_pay: false }))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null, { can_pay: false }))
     expect(page.text()).toContain('Paying isn’t available yet')
     expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
     expect(page.getComponent(RouterLinkStub).props('to')).toBe('/')
@@ -251,7 +247,7 @@ describe('the Paket page off its happy path', () => {
 
   it('lets a frozen person look and cancel, never sign up or send a proof', async () => {
     session.me = { ...ME, is_frozen: true }
-    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment')))
+    const page = await pageWith(EXTRA_DAYS, viewWith(requestIn('waiting_payment')))
     expect(page.text()).toContain('Your account is paused')
     expect(page.find('[data-test=proof-upload]').exists()).toBe(false)
     expect(page.find('[data-test=plan-sign-up]').exists()).toBe(false)
@@ -260,7 +256,7 @@ describe('the Paket page off its happy path', () => {
 
   it('lets a frozen person change or remove the number they gave (D153)', async () => {
     session.me = { ...ME, is_frozen: true }
-    const page = await pageWith(GRATIS, viewWith(null))
+    const page = await pageWith(EXTRA_DAYS, viewWith(null))
     expect(page.find('[data-test=contact-number-remove]').exists()).toBe(true)
     await page.get('[data-test=contact-number-change]').trigger('click')
     expect(page.find('[data-test=contact-number-input]').exists()).toBe(true)
@@ -269,7 +265,7 @@ describe('the Paket page off its happy path', () => {
   it('asks a frozen person without a number for none, even beside an open request', async () => {
     session.me = { ...ME, is_frozen: true }
     const without = { contact_number: null, can_remove_number: false }
-    const page = await pageWith(GRATIS, viewWith(requestIn('waiting_payment'), without))
+    const page = await pageWith(EXTRA_DAYS, viewWith(requestIn('waiting_payment'), without))
     expect(page.find('[data-test=contact-number]').exists()).toBe(false)
     expect(page.find('[data-test=contact-number-input]').exists()).toBe(false)
   })
@@ -299,9 +295,9 @@ describe('extending a plan that still runs', () => {
     return { page, signUp }
   }
 
-  it('says Perpanjang under Pilihan paket, with no sign-up card in the other column', async () => {
+  it('says Perpanjang under the plan’s card, with no sign-up card in the other column', async () => {
     const page = await pageWith(PAID, EXTENDING)
-    expect(page.get('[data-test=plan-compare] [data-test=plan-sign-up] h3').text()).toBe('Extend Pribadi')
+    expect(page.get('[data-test=plan-offers] [data-test=plan-sign-up] h3').text()).toBe('Extend Pribadi')
     expect(page.get('[data-test=plan-sign-up-button]').text()).toBe('Extend')
     expect(page.find('[data-test=plan-step-choose]').exists()).toBe(false)
   })
@@ -330,8 +326,8 @@ describe('extending a plan that still runs', () => {
     expect(signUp).not.toHaveBeenCalled()
   })
 
-  it('asks nobody on Gratis or in the grace', async () => {
-    for (const summary of [GRATIS, summaryWith(planToday('grace', '2027-01-08'))]) {
+  it('asks nobody whose plan has ended', async () => {
+    for (const summary of [EXTRA_DAYS, summaryWith(UNPAID)]) {
       const { page, signUp } = await pressExtend(summary)
       await flushPromises()
       expect(page.find('[data-test=confirm-box]').exists()).toBe(false)

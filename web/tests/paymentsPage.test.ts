@@ -24,7 +24,7 @@ function itemWith(request: PaymentItem['request'], changes: Partial<PaymentItem>
     telegram_username: 'contoh',
     contact_number: null,
     channel: 'telegram',
-    plan_now: 'gratis',
+    plan_now: 'pribadi',
     proofs: [{ proof_id: 'proof-1', media_type: 'image/webp' }],
     ends_on_if_approved: null,
     standing: null,
@@ -87,7 +87,7 @@ describe('the Pembayaran page', () => {
     expect(page.get('[data-test=confirm-who]').text()).toBe(
       'Rp120.000 from Telegram: Contoh Orang @contoh · #Y-7Q2, 3 months.',
     )
-    expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 12 Apr 2027 at the latest.')
+    expect(page.get('[data-test=approve-ends]').text()).toBe('Their Pribadi runs until 12 Apr 2027.')
     expect(page.text()).not.toContain('no transfer proof')
   })
 
@@ -109,7 +109,7 @@ describe('the Pembayaran page', () => {
 
   it('names the plan as people read it, capital first', async () => {
     const { page } = await pageWith(listOf([itemWith(requestIn('proof_sent'))]))
-    expect(page.text()).toContain('Plan now: Gratis')
+    expect(page.text()).toContain('Plan now: Pribadi')
     expect(page.text()).toContain('Pribadi · 3 months')
   })
 

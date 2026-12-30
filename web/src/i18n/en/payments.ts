@@ -74,7 +74,6 @@ export default {
       approve: 'Has the money arrived?',
       who: '{amount} from {who}, {months}.',
       approveEnds: 'Their Pribadi runs until {date}.',
-      approveEndsLatest: 'Their Pribadi runs until {date} at the latest.',
       approveNoProof: 'There’s no transfer proof yet. Approve only if you’ve seen the money in the account.',
       approveYes: 'Yes, it has arrived',
       reject: 'Reject this proof?',
