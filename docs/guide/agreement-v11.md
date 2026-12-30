@@ -69,6 +69,6 @@ still v10, and only someone who has accepted `REQUIRED_VERSION` can be owed it.
 **The email clause is version 3** (`src/ava/signin/email_terms.py`), as its uses grew. Whoever
 adds an email accepts it on the page; someone who already has one accepts it inside v11.
 
-**The date is the release day.** v11 and What's new say 1 January 2027 for now. On deploy day,
+**The date is the release day.** v11 and What's new say 31 December 2026. On deploy day,
 change the three version lines and the release id in one commit if it's another day.
 `test_v11s_date_is_the_same_in_every_language_and_in_whats_new` checks they agree.
