@@ -210,6 +210,7 @@ text = "Riwayat pembayaranmu ada di halaman {paket_page} di web, di bagian “{h
 
 [status.cases.end_date]  # case 86
 text = "Paketmu berakhir {day}. Bulan paket dihitung menurut kalender di zona waktumu ({zone}), dan paket yang dibayar lebih awal disambung setelahnya. Kalau tetap terasa salah, kirim “{report}”."
+approved = "Paketmu berakhir {last_day}. Bulan paket dihitung menurut kalender di zona waktumu ({zone}), dan paket yang dibayar lebih awal disambung setelahnya. Kalau tetap terasa salah, kirim “{report}”."
 grace = "Hari tambahanmu berlaku sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau tetap terasa salah, kirim “{report}”."
 unpaid = "Masa pakaimu sudah habis, dan akunmu dibekukan sejak {frozen_on}. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau ada yang terasa salah, kirim “{report}”."
 test_user = "Kamu pengguna uji coba, jadi paketmu tidak punya tanggal berakhir. Kalau ada yang terasa salah, kirim “{report}”."
@@ -366,6 +367,7 @@ text = "Belum ada pembayaran yang menunggu dicek. Kirim “{plan_word}” untuk 
 waiting_payment = "Belum ada bukti yang masuk. Setelah transfer, kirim fotonya ke sini."
 telegram_waiting_payment = "Belum ada bukti yang masuk. Setelah transfer, unggah buktinya di halaman {paket_page} (kirim “{web}”)."
 proof_sent = "Buktimu sedang dicek, biasanya {check_days} hari kerja. Kabarnya muncul di chat ini dan di halaman {paket_page}."
+approved = "Pembayaranmu sudah disetujui, jadi tidak ada yang menunggu dicek. Paket Pribadimu berjalan dari {first_day} sampai {last_day}."
 paid = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
 paid_next = "Pembayaranmu sudah disetujui, jadi tidak ada yang menunggu dicek. Paket Pribadimu berjalan dari {first_day} sampai {last_day}."
 free_month = "Tidak ada pembayaran yang menunggu dicek. Paket Pribadimu aktif sampai {day}."
