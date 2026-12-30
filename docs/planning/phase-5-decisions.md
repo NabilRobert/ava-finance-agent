@@ -3431,6 +3431,7 @@ anywhere and nothing costs money.
   translation, and a model costs money. Both were ruled out when the feature was settled.
   D97 later added one exception: a sign-in code report's decision carries the admin's
   typed reason, shown as written under the fixed line.
+  D159 then let the admin answer in their own words.
 - Holding the merge until v8 instead of a switch: the branch would sit open beside the other
   Yosan branches for as long as v8 takes.
 
@@ -6368,9 +6369,80 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - The person's holdings' names as things, for now: the stock codes cover the holdings people
   name by code, and the holdings' own names hold a thing word ("Emas Antam").
 
-## D158: a command with one wrong letter is asked about (settled 2026-12-30)
+## D157: a code rule that goes wrong switches itself off (slice 1 settled 2026-12-30)
 
 **Decided.**
+- **Each kind of code answer is one rule** (`ava/metadata/code_rules.py: CodeRule`), stored
+  beside the route in `request_routes.rule` (migration 0092). The model's answers, and a
+  limit's refusal, store none. The rules, and what happens to a question while each is off:
+  - `where_went` ("habis ke mana?"): the model. Never the plain total D125 would give.
+  - `plain_question` (D125): the model. Never a recipe.
+  - `recipe_total`, `recipe_count`, `recipe_biggest`, `recipe_last`, `recipe_list`,
+    `recipe_compare`, `recipe_share`, `recipe_average` (D155, by what the recipe asks): the
+    model. One off leaves the others answering.
+  - `recipe_follow_up` (the last turn's recipe with one part changed) and `second_look` (a
+    recipe found only after the second look): the model. Their rule wins over what they ask.
+  - `holdings` (D155): the model.
+  - `saving_tips` (D156): the agent, as before D156.
+  - `secrets`, `other_account`, `advice`, `off_topic`: the guard rails. Never off.
+- **An off rule ends code's turn.** Each reader checks its rule once it knows the question is
+  its own, before it looks anything up or notes a figure, and returns `RuleOff`;
+  `routes.py: answer_by_code` sends the question to the model and tries no other reader.
+- **The kind line has no rule.** Nothing may show that it was sent (D156): its message is
+  stored as any off-topic refusal is, rule `off_topic` included. A test checks the stored
+  rows of the two are the same apart from ids and times.
+- **Two signs, both already stored, with two bars,** over the rule's last 50 answers:
+  - a failed check (a grade that didn't pass), code's own fault: 3 switch the rule off,
+    whoever asked;
+  - a 👎, an opinion: 5 from at least 3 people switch it off. From fewer, one alert and the
+    rule stays on, so one person can't switch a rule off. The people are counted from the
+    requests' own `user_id` in the query; nothing new is stored.
+- **A guard rail only alerts.** A refusal that goes wrong is still safer than none. `ava rules
+  off` refuses one, and so does the table (a CHECK).
+- **One alert per change,** to the operator, in English: the rule and the counts only, and
+  that the daily budget cap still holds. The change is one upsert that returns a row only if
+  it changed one, so two processes reviewing at once send one alert.
+- **Switching back on starts a new count.** `ava rules on <rule>` keeps the row with `is_off`
+  false and a new `counted_from`; only answers after it are counted, so the same 50 can't
+  switch it straight off again. `ava rules off <rule>` switches one off by hand.
+- **Failure is safe.** The switches are read at most once a minute per process; a read that
+  fails keeps the last state, and with none every rule is on. A review runs in the
+  background after the answer is kept: a failed one is logged and never touches the answer.
+- **`AVA_RULE_WATCH_ON`, off when unset,** starts the watch. A rule the operator switched off
+  stays off whatever it says.
+
+**Considered and rejected.**
+- A `kind_line` rule: it would mark who was in distress (D156).
+- "Asked again at once" as a sign: "kopi bulan ini" then "makan bulan ini" is no complaint,
+  and without the texts the two can't be told apart. Left out of slice 1.
+- "Bukan itu" as a sign: no such reply exists in the code.
+- One bar for both signs: a 👎 is an opinion and a failed check is a fault, so they need
+  different proof.
+- Switching back on by itself after a while: a rule that went wrong needs a look first.
+- Reading the switches on every question: a minute's cache is enough, and keeps the
+  database out of each answer's path.
+
+## D158: complaints are pointed to "lapor", and so are its typos (settled 2026-12-30)
+
+**Decided, complaints.**
+- **A complaint about Yosan gets one fixed line from code,** plans on or off, on the web and
+  both chats: something doesn't work, an answer or an entry is wrong, or the person is
+  unhappy. It thanks them, says how to report from where they are and who reads it, and never
+  argues or promises a fix. Yosan sends nothing for them.
+- **Every word must be known,** by its role, or it is no complaint. "gagal", "kecewa" and
+  "salah" can be about anything, so they count only beside Yosan, a part of it, an answer or
+  an entry. "uangku hilang" and anything with an amount are never read. Unsure is the AI's.
+- **The order:** the kind line (D156), then a complaint, then the plan reader, so the line is
+  the same with plans on or off. A complaint about the price or a payment has words this
+  reader doesn't know, so it stays the plan reader's.
+- **It costs nothing:** no model, no judge, and none of the day's questions. WhatsApp asks for
+  no rating under it.
+- **Its own route and rule,** `complaint` (migration 0094), so it is counted by route, never
+  by text, and can be switched off (D157). Off, or with `REPORTS_ON` off, the message goes on
+  as before.
+- **"lapor" alone opens a report on Telegram too,** as on WhatsApp.
+
+**Decided, a command with one wrong letter.**
 - **"lapot" gets "Maksudmu “lapor”? Balas “lapor” untuk ...", from code,** on WhatsApp and
   Telegram. The command never runs on the guess.
 - **One word, one letter off** (changed, missing, extra or two swapped), read by the slip
@@ -6382,6 +6454,37 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   know them all.
 
 **Considered and rejected.**
+- Sending the complaint as a report by itself: the person never agreed to send those words.
+- Letting the model spot complaints: it costs a call, and its answer can't open a report.
+- Saying a wrong saved entry can be changed in the chat: it can't, only on the web's Entries
+  page, so the line points there.
 - Running the command at once: a wrong guess would open a report nobody asked for.
 - Leaving it to the model: it costs a question and can't open the report either.
 - A general spelling library: it would guess at names and things bought.
+
+## D159: The admin may answer a report in their own words (settled 2026-12-30, amends D98)
+
+**Decided.**
+- **One more reply, "Tulis balasan sendiri" / "Write your own",** last under the fixed ones,
+  for a problem or an idea. A sign-in code report keeps its two decisions with a reason (D97).
+- **It is the reply `custom`, with its text in `reports.reason`:** the column, its 500
+  characters and the box on the card were there for D97, so there is no migration.
+- **The person reads the text as typed** under the usual heading, on Telegram or with their
+  next WhatsApp message. Yosan adds no formatting and translates nothing.
+- **The same rules as the others:** one reply per report, which closes it. Reopening the
+  report doesn't allow a second one.
+- **Refused when it is empty or looks like a card or account number**
+  (`parsing/sensitive.py: looks_sensitive`, as reports themselves), said on the card, which
+  keeps what was typed.
+- **The admin's own report gets its reply too.** It was skipped as noise, but then a test
+  report looked as if replies were broken.
+- **The card says where the person will read it:** Telegram, their next WhatsApp message, or
+  nowhere when no chat is connected. Only the place.
+
+**Considered and rejected.**
+- A column of its own for the text: a migration for the same words with the same limit.
+- Translating it: a model costs money, and could change what was promised.
+- Removing `*` and `_`, which WhatsApp draws as bold and italic: it would change what was
+  typed ("5*3"), and the admin's announcements have the same marks.
+- A second reply after reopening: the person can't tell it from the first; they can send a
+  new report.

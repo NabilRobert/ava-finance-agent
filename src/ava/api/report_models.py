@@ -17,6 +17,7 @@ from ava.content.report_tables import (
     MAX_REASON_CHARS,
     MAX_REPORT_CHARS,
 )
+from ava.reports.notices import ToldOn
 from ava.reports.vocabulary import ReplyKey, ReportChannel, ReportKind, ReportStatus
 
 ReportText = Annotated[
@@ -66,9 +67,10 @@ class InboxReportResponse(BaseModel):
     note: str | None  # None: the admin wrote none
     reply: ReplyKey | None  # None: not answered yet
     replied_at: datetime | None  # None: not answered yet
-    reason: str | None  # None: not a code report's decision
-    replies: list[ReplyKey]  # the fixed replies that fit its kind
-    reasoned_replies: list[ReplyKey]  # those of them that need the admin's typed reason
+    reason: str | None  # what the admin typed; None: fixed words only, or not answered yet
+    told_on: ToldOn | None  # where a reply reaches the person; None: no chat connected
+    replies: list[ReplyKey]  # the replies that fit its kind
+    reasoned_replies: list[ReplyKey]  # those of them that need words the admin types
 
 
 class InboxResponse(BaseModel):
@@ -86,7 +88,7 @@ class ReportChangeBody(BaseModel):
 
 
 class ReplyBody(BaseModel):
-    """The fixed reply the admin picked, and on a code report the reason the person reads."""
+    """The reply the admin picked, and the words they typed for one that takes any."""
 
     reply: ReplyKey
     reason: Reason | None = None  # None: a reply with fixed words only

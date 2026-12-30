@@ -24,6 +24,19 @@ ANOTHER_DAY_EXAMPLES: Final[dict[Language, str]] = {
     "en": "yesterday coffee 20k",
     "ja": "昨日 コーヒー 300円",
 }
+# A question for the saving tips, as the person would ask it: tests check
+# ask/saving_tips.py reads each one, and no plan reader takes it first (tests/bot/
+# test_tip_lines.py). Japanese is off (D154), so it has the English one.
+SAVING_TIPS_EXAMPLES: Final[dict[Language, str]] = {
+    "id": "cara hemat",
+    "en": "how to save",
+    "ja": "how to save",
+}
+# The tips whose word is an example to type, not a command or a button.
+TIP_EXAMPLES: Final[dict[ChatTip, dict[Language, str]]] = {
+    ChatTip.ANOTHER_DAY: ANOTHER_DAY_EXAMPLES,
+    ChatTip.SAVING_TIPS: SAVING_TIPS_EXAMPLES,
+}
 
 
 # Assets and the sheet wait for BOT_ASSETS_OPEN, reports for REPORTS_ON, in both chats.
@@ -48,6 +61,7 @@ TIP_LINES: Final[dict[Language, dict[ChatTip, str]]] = {
         ChatTip.THIS_MONTH: "Tanya “{word}” untuk melihat pengeluaran bulan ini.",
         ChatTip.LEFT: "Tanya “{word}” untuk melihat sisa uangmu bulan ini.",
         ChatTip.BY_CATEGORY: "Tanya “{word}” untuk melihat pengeluaran per kategori.",
+        ChatTip.SAVING_TIPS: "Mau lebih hemat? Tanya “{word}”.",
         ChatTip.ANOTHER_DAY: "Lupa mencatat? Tulis harinya di depan, misalnya “{word}”.",
         ChatTip.RECEIPT_PHOTO: "Kirim foto struk dengan keterangannya, dan fotonya ikut tersimpan.",
         ChatTip.CHANGE_CATEGORY: (
@@ -64,6 +78,7 @@ TIP_LINES: Final[dict[Language, dict[ChatTip, str]]] = {
         ChatTip.THIS_MONTH: "Ask “{word}” to see this month's spending.",
         ChatTip.LEFT: "Ask “{word}” to see what's left this month.",
         ChatTip.BY_CATEGORY: "Ask “{word}” to see your spending by category.",
+        ChatTip.SAVING_TIPS: "Want to spend less? Ask “{word}”.",
         ChatTip.ANOTHER_DAY: "Forgot one? Put the day first, like “{word}”.",
         ChatTip.RECEIPT_PHOTO: "Send a receipt photo with a caption, and the photo is kept too.",
         ChatTip.CHANGE_CATEGORY: (
@@ -80,6 +95,7 @@ TIP_LINES: Final[dict[Language, dict[ChatTip, str]]] = {
         ChatTip.THIS_MONTH: "「{word}」と聞くと今月の支出がわかります。",
         ChatTip.LEFT: "「{word}」と聞くと今月の残りがわかります。",
         ChatTip.BY_CATEGORY: "「{word}」と聞くとカテゴリ別の支出がわかります。",
+        ChatTip.SAVING_TIPS: "Want to spend less? Ask “{word}”.",  # Japanese is off (D154)
         ChatTip.ANOTHER_DAY: "書き忘れたら、日を先に書いてください。例:「{word}」",
         ChatTip.RECEIPT_PHOTO: "レシートの写真に説明を添えて送ると、写真も一緒に保存されます。",
         ChatTip.CHANGE_CATEGORY: (

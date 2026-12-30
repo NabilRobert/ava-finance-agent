@@ -224,9 +224,13 @@ flowchart LR
    nothing to rate, it gets the fixed reply for a message with no words. An answer shown with
    the ⚠️ warning is rated like any other (bug 150); one Ava no longer has for them gets
    `rating_gone`, "Jawaban ini sudah tidak bisa dinilai.", and is forgotten.
+   **A complaint about Yosan** (D158) skips the plan reader (`plain_message.py:
+   draft_or_question`) and gets Ask's line pointing to "lapor"
+   ([how it's read](less-ai.md#complaints-point-to-a-report-d158)). A thumb after it rates
+   nothing (`answers.py: Question.is_complaint`).
    **The day's first answer says so** (`rating_line.py: with_rating_line`, D128): "Jawabannya
    membantu? Kirim 👍 atau 👎" is its last paragraph. `is_worth_rating` leaves it out under
-   small talk, a refusal and an answer sent before. The day is the
+   small talk, a refusal, a complaint's line and an answer sent before. The day is the
    person's own, which Ava sends as `today` with every lookup of the chat's person.
 9. **Replies.** `handle` returns a `Reply` (`reply.py`): its texts, and the notices among
    them, marked told once all the texts went. Only `webhook.py: _reply_to` sends them, each after

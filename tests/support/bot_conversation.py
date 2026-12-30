@@ -130,6 +130,7 @@ async def talk_to_bot(
         operator_contact=operator[1],
     )
     services = services_with(scripted_model({}, _answer_from_entries))
+    services = replace(services, reports_on=is_reports_on)
     ava = create_app(settings, databases.app, services)
     switch_plans(ava, is_paying)
     if sheets is not None:

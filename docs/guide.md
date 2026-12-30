@@ -72,13 +72,14 @@ at each step.
 | [Liquid switches, bonds and percentages](guide/liquid-bonds-percents.md) | From the drawer's Liquid switch to the shares on Assets and Home (D103) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
-| [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
+| [A report](guide/reports.md) | From "Laporkan / Usulkan" to a reply, fixed or in the admin's own words (D98, D159) |
 | [The Paket page](guide/paket-web.md) | From "Daftar Pribadi" to Pribadi switched on, and every state on the way (D135) |
 | [Pembayaran](guide/payments-web.md) | The admin's list of payments, a proof, and Setujui, Tolak, Batalkan and Dikembalikan (D136) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
 | [Fewer model calls](guide/fewer-model-calls.md) | From "25rb" to "25rb untuk apa?" and its draft, and small talk's fixed lines (D112) |
 | [Plain money questions](guide/plain-questions.md) | From "pengeluaran bulan ini" to code's own answer, with no model (D125), and the quick questions |
 | [Holdings answers and recipes](guide/holdings-answers.md) | From "berapa kekayaan bersihku?" to code's own answer, and the four recipe blocks over the entries search (D155) |
+| [Code rules that switch themselves off](guide/rule-switch.md) | From too many failed checks or 👎 on one kind of code answer to its questions going to the model, and `ava rules` (D157) |
 | [Plan questions](guide/plan-questions.md) | From "brp harga paket 3 bulan" to the approved answer, the menu and a follow-up, with no model (D147) |
 | [Less AI](guide/less-ai.md) | Categories from about 3,650 words in three languages, and learning the guesses people keep (D123); fixed answers to how-to questions and a help tool that reads whole pages (D124) |
 | [Tips under a saved entry](guide/save-tips.md) | Now and then one line under a saved entry on Telegram and WhatsApp: from the 3rd save, one a day, each tip at most twice (D152) |
@@ -208,6 +209,7 @@ them, it reports what it finds.
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Command typo (D158) | A command typed with one letter wrong, missing, extra or swapped ("lapot"). The chats ask which was meant and run nothing; a real word near one ("lapar") is listed in `command_words/real_words.txt` with its meaning | `src/ava/ask/command_slips.py`, `src/bot/typo_lines.py` |
+| Complaint (D158) | A message that something is wrong with Yosan itself ("aplikasinya gak bisa dibuka"). Code answers with one line saying how to report it, and sends nothing | `src/ava/ask/complaints.py`, `src/ava/ask/complaint_lines.py`; [the flow](guide/less-ai.md#complaints-point-to-a-report-d158) |
 | Draft edit (D109) | On WhatsApp, the message after "ubah": a field number and its new value ("1 mcdonalds", "3 2"), a bare amount, or a whole correction split by its amount ("kopi latte 25rb makan"). It changes the draft through Telegram's route and the card comes back to confirm | `src/whatsapp/edit_reading.py`, `src/whatsapp/draft_editing.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
@@ -218,7 +220,8 @@ them, it reports what it finds.
 | Report token | The one-time token in a code email's "Report it" link, never the code: a week long, kept only as a keyed hash beside the inbox's account; only an inbox on an account gets one. Used with the owner's description, it pauses codes to that inbox for a day and files a code report in the reports inbox, where the admin approves or rejects it with a reason (D97) | `src/ava/signin/code_reports.py`, `web/src/pages/ReportPage.vue` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
 | Report | A problem or an idea someone sends from the web, `/lapor` or `lapor` (D98): its kind, text, channel, page, Yosan's version and the time, five a day per person, kept until 90 days after it is done | `src/ava/reports/`, `src/ava/content/report_tables.py` |
-| Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
+| Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
+| Own reply | The admin's own words as the whole reply to a problem or an idea (`custom`, D159): up to 500 characters, sent as typed, refused when it looks like a card or account number | `src/ava/reports/vocabulary.py: ReplyKey`, `src/ava/reports/inbox.py: _problem_with` |
 | Reports switch | `REPORTS_ON`: whether reports exist at all, read by Ava, the web, the bot and WhatsApp alike. Off until agreement v8 is live (D98) | `src/ava/settings.py`, `src/web/settings.py`, `src/bot/settings.py`, `src/whatsapp/settings.py` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code, and the one welcome email after a web sign-up (D99): Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
@@ -385,6 +388,9 @@ them, it reports what it finds.
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
 | Plain question | A money question whose every word code knows (a total, what is left, one category, every category, the biggest N, for one period). Code answers it with no model or judge, and the route is `plain_question` (D125) | `src/ava/ask/plain_reader.py`, `src/ava/ask/plain_answer.py`, [Plain money questions](guide/plain-questions.md) |
 | Holdings answer | A holdings question whose every word code knows (a holding's worth, the list, owned, owed, net worth, the biggest), answered from the holdings lookup with no model; the route is `plain_holdings` (D155) | `src/ava/ask/holdings_reader.py`, `src/ava/ask/holdings_replies.py`, [Holdings answers](guide/holdings-answers.md) |
+| Code rule | One kind of answer code writes with no model (`where_went`, `plain_question`, a recipe by what it asks, `recipe_follow_up`, `second_look`, `holdings`, `saving_tips`), or a guard rail's refusal; stored beside the route in `request_routes.rule`. Off, its questions go to the model (D157) | `src/ava/metadata/code_rules.py`, `src/ava/ask/code_rules.py`, [the flow](guide/rule-switch.md) |
+| Guard rail | The four fixed refusals (`secrets`, `other_account`, `advice`, `off_topic`, the kind line's too): watched like any code rule, but never switched off, only alerted on (D157) | `src/ava/metadata/code_rules.py: GUARD_RAILS` |
+| Rule watch | With `AVA_RULE_WATCH_ON` set: after each code answer and each 👎, counts the rule's last 50 answers; 3 failed checks, or 5 👎 from at least 3 people, switch it off with one alert (D157) | `src/ava/ask/rule_watch.py`, `src/ava/ask/rule_signs.py` |
 | Question recipe | Four read-only blocks (entries, only, total, top) checked and run as one entries search, with a line saying how it counted; Ask reads an entries question code is sure of into one, and answers with no model, while `AVA_QUESTION_RECIPES_ON` is set; the route is `recipe_question`, or `recipe_second_look` when a second look (small talk left out, a slip read) found it (D155) | `src/ava/ask/recipes/`, [Holdings answers and recipes](guide/holdings-answers.md) |
 | Reading (recipes) | One way code understands a question's words: what is asked, the names, the category, the period; up to three are kept and checked against the words, and readings that disagree go to the AI (D155) | `src/ava/ask/recipes/reading.py`, `checks.py` |
 | Plan | Gratis or Pribadi, with its price and limits in one table; worked out for each day from paid periods, the free month and the grace, never switched on (D129) | `src/ava/plans/catalog.py`, `src/ava/plans/plan_on.py`, [Plans](guide/plans.md) |
@@ -455,6 +461,11 @@ them, it reports what it finds.
 - **Add a word or text while Japanese is off (D154):** write it in Indonesian and English.
   Where a test or the build needs every language (the web's `i18n/ja/`, the bot's
   `lines_ja.py`), put the English text in the Japanese file.
+- **Switch a code answer off or on (D157, [the flow](guide/rule-switch.md)):** `ava rules off
+  <rule>` and `ava rules on <rule>` (`src/ava/rules_cli.py`); `ava rules` lists them. The watch
+  is `AVA_RULE_WATCH_ON=true`; its bars are `FAILED_CHECKS`, `THUMBS_DOWN`, `PEOPLE` and
+  `WINDOW` in `src/ava/ask/rule_signs.py`. A new kind of code answer gets a `CodeRule`, a
+  check in its reader before it looks anything up, and its value in a migration's list.
 - **Add a browser journey:** a spec in `web/e2e/specs/`, using `test` from
   `web/e2e/support/fixtures.ts`; run it with `cd web && npm run e2e` ([how](guide/e2e.md)).
 - **Change the Sign in / Create choice (D107):** the words are `email.way` in
@@ -503,8 +514,10 @@ them, it reports what it finds.
   `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
   To add a fixed reply, add it to `ReplyKey` and `REPLIES_FOR` there, its words to
   `replies` in `src/bot/report_lines.py` and to `reports.replies` in
-  `web/src/i18n/*/reports.ts`, and its name to the Literals in `src/ava_client/reports.py`,
-  `src/web/routes/reports.py` and `web/src/lib/reports.ts`. The chat words are
+  `web/src/i18n/*/reports.ts`, and its name to `FixedReplyName` in
+  `src/ava_client/reports.py` and `ReplyKey` in `web/src/lib/reports.ts`. An own reply's
+  limit is `MAX_REASON_CHARS` in `src/ava/content/report_tables.py`, repeated in
+  `web/src/lib/reports.ts`. The chat words are
   `src/bot/report_lines.py` (and WhatsApp's typed answers `src/whatsapp/report_lines.py`);
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Guess at typos of another command (D158):** add it to `SPELLINGS` and the lines in

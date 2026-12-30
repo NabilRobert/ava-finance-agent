@@ -1,0 +1,8 @@
+# Beside "salah", these complain: "salah terus", "salah lagi". A bare "salah" isn't read, and
+# "selalu salah" or "semuanya salah" may be about a life.
+terus
+terus terusan
+mulu
+melulu
+lagi
+lagi lagi

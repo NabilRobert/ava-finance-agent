@@ -1,6 +1,6 @@
 """/lapor on Telegram (D98): a report or an idea in three steps, then a fixed "thanks".
 
-1. /lapor asks which: 🐞 Problem or 💡 Idea.
+1. /lapor, or "lapor" without the slash (D158), asks which: 🐞 Problem or 💡 Idea.
 2. The tap waits for the text, as the other typed waits do (bot/typed_waits.py): tapping
    any other button ends the wait. Past the limit it's asked for again.
 3. The text is shown back with ✅ Send and ✖️ Cancel. Send asks Yosan to keep it; a card
@@ -14,7 +14,7 @@ own included. Starting another typed wait (renaming a draft, say) replaces it, a
 then says it's gone.
 
 Only an approved person who accepted the agreement gets here (bot/approval.py), and the
-router exists only while REPORTS_ON is on (bot/app.py). The admin's fixed replies reach
+router exists only while REPORTS_ON is on (bot/app.py). The admin's replies reach
 the person through the web back end's notice, as entry fixes do (web/routes/report_inbox.py).
 """
 
@@ -28,7 +28,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
 from ava.content.report_tables import MAX_REPORT_CHARS
-from ava.parsing.typed_words import is_cancel_word
+from ava.parsing.typed_words import is_cancel_word, normal_word
 from ava.reports.vocabulary import REPORTS_PER_DAY
 from ava_client.reports import ReportKindName, ReportOutcome, send_report
 from bot import replies
@@ -38,6 +38,7 @@ from bot.language import language_of
 from bot.people import BotContext
 from bot.report_lines import ReportLines, report_lines_for
 from bot.support_lines import SUPPORT_LINES, with_support
+from bot.typo_lines import SPELLINGS
 
 COMMAND: Final = TelegramCommand.REPORT
 
@@ -76,8 +77,13 @@ def _confirm_buttons(lines: ReportLines) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[send, drop]])
 
 
+def is_report_word(text: str) -> bool:
+    """ "lapor" or "report" alone, without the slash: opens a report too, as on WhatsApp (D158)."""
+    return normal_word(text) in SPELLINGS["report"]
+
+
 async def on_lapor(message: Message, state: FSMContext) -> None:
-    """/lapor: which kind? Any earlier unsent report is dropped."""
+    """/lapor, or "lapor": which kind? Any earlier unsent report is dropped."""
     await state.clear()
     lines = report_lines_for(message.from_user)
     await message.answer(lines.ask_kind, reply_markup=_kind_buttons(lines))
@@ -170,6 +176,7 @@ def reports_router() -> Router:
     writing = StateFilter(Reporting.text, Reporting.confirm)
     router.message(writing, F.text.func(is_cancel_word))(on_cancel_word)
     router.message(StateFilter(Reporting.text), F.text, ~F.text.startswith("/"))(on_text)
+    router.message(F.text.func(is_report_word))(on_lapor)  # after on_text: there it's the text
     router.callback_query(SendReport.filter())(on_send)
     router.callback_query(DropReport.filter())(on_drop)
     return router

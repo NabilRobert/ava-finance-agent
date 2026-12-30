@@ -147,7 +147,8 @@ async def talk(
             operator_contact=OPERATOR_CONTACT,
             web_signup_on=is_web_signup_on,
         )
-        ava_app = create_app(settings, engine, services_with(model or failing_model()))
+        services = replace(services_with(model or failing_model()), reports_on=is_reports_on)
+        ava_app = create_app(settings, engine, services)
         ava_app.state.ava = replace(
             ava_app.state.ava, reports=reports_on() if is_reports_on else None
         )

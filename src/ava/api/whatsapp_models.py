@@ -154,12 +154,12 @@ class DueFixResponse(BaseModel):
 
 
 class DueReplyResponse(BaseModel):
-    """The admin's fixed reply to one of the person's reports (D98)."""
+    """The admin's reply to one of the person's reports (D98)."""
 
     reference: str  # names the report, as the admin's inbox does
     kind: ReportKind
     reply: ReplyKey
-    reason: str | None  # the admin's own words on a code report (D97); None on the others
+    reason: str | None  # what the admin typed (D97, D159); None: fixed words only
 
 
 class PlanNoticeResponse(BaseModel):
@@ -227,7 +227,7 @@ class WhatsAppNoticesResponse(BaseModel):
     # When Yosan lost their Google Sheet (D120); None when no loss is owed.
     lost_sheet_at: datetime | None = None
     lost_sheet_reason: str | None = None  # "not_found" or "forbidden"; None when none is owed
-    # The admin's fixed replies to their reports (D98).
+    # The admin's replies to their reports (D98).
     report_replies: list[DueReplyResponse] = Field(default_factory=list[DueReplyResponse])
     # The changed-terms message, whole and in their language, link included (D106); None
     # when no changed-terms notice is owed.

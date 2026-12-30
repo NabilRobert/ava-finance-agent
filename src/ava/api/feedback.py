@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from ava.api.question_models import FeedbackResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.ask.answer_feedback import Thumb, rate_answer
+from ava.ask.rule_signs import rule_of_request
 from ava.metadata.vocabulary import Rating
 from ava.request.gates import Admission
 
@@ -44,4 +45,8 @@ async def rate(
         if not await rate_answer(connection, thumb, datetime.now(UTC)):
             detail = "no answered question of yours has this request id"
             return JSONResponse({"detail": detail}, status_code=NOT_FOUND)
+        rule = await rule_of_request(connection, request_id)
+    watch = state_of(request).services.rule_watch
+    if watch is not None and body.rating == Rating.DOWN:  # a 👎 may switch its rule off (D157)
+        watch.review_soon(state_of(request).engine, rule)
     return FeedbackResponse(status="rated", rating=body.rating.value)

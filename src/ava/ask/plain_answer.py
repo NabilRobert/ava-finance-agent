@@ -14,6 +14,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.answer_tables import fill_table
+from ava.ask.code_rules import RuleOff
 from ava.ask.plain_reader import Asked, PlainQuestion, read_plain
 from ava.ask.plain_replies import Found, write_answer
 from ava.ask.tools import AskDeps, note_found
@@ -21,14 +22,16 @@ from ava.database.owner_scope import scope_to
 from ava.entries.biggest_by_currency import find_biggest_in_each_currency
 from ava.entries.custom_categories import custom_names
 from ava.entries.search import EntryQuery, EntrySearch, find_entries
+from ava.metadata.code_rules import CodeRule
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind, StepKind
 
 EXAMPLE_ROWS = 3  # the biggest entries listed under a total, as its cited examples
 
 
-async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | None:
-    """The answer with its entries table filled in; None when the question isn't plain."""
+async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | RuleOff | None:
+    """The answer with its entries table filled in; None when the question isn't plain, and
+    RuleOff when it is but its rule is off (D157)."""
     if deps.today is None:
         return None  # set by the gates before this runs; without it no period can be read
     async with deps.engine.connect() as connection:
@@ -40,6 +43,8 @@ async def answer_plainly(deps: AskDeps, text: str, is_follow_up: bool) -> str | 
         question = read_plain(text, asked)
         if question is None:
             return None
+        if CodeRule.PLAIN_QUESTION in deps.rules_off:
+            return RuleOff(CodeRule.PLAIN_QUESTION)
         with deps.recorder.step(StepKind.FIND_ENTRIES):
             found = await _search(connection, deps.owner, question)
     _note(deps, found)

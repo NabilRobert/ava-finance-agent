@@ -58,10 +58,14 @@ class Route(StrEnum):
     # D156: "gimana biar hemat", read whole and answered from the month's biggest categories
     # that can be cut, no model (ask/saving_tips.py).
     SAVING_TIPS = "saving_tips"
+    # D158: a complaint about Yosan, pointed to a report (ask/complaint_lines.py).
+    COMPLAINT = "complaint"
 
 
 # D112: small talk, answered by a fixed line that no judge grades and no daily count holds.
 SMALL_TALK_ROUTES = frozenset({Route.GREETING, Route.THANKS, Route.NO_WORDS})
+# Messages the day's limit neither stops nor counts (D112, D158).
+UNCOUNTED_ROUTES = frozenset({*SMALL_TALK_ROUTES, Route.COMPLAINT})
 # Answers no judge grades: small talk answers nothing (D112), a plain question's answer is
 # code's own sentence over code's own figures, with no model to check (D125), and a plan
 # question's is one fixed line pointing to Paket (D147), which a judge's call would only cost.
@@ -75,7 +79,7 @@ CODE_FIGURE_ROUTES = frozenset(
         Route.SAVING_TIPS,
     }
 )
-UNJUDGED_ROUTES = frozenset({*SMALL_TALK_ROUTES, *CODE_FIGURE_ROUTES, Route.PLAN_QUESTION})
+UNJUDGED_ROUTES = frozenset({*UNCOUNTED_ROUTES, *CODE_FIGURE_ROUTES, Route.PLAN_QUESTION})
 # D124: how-to questions with a fixed answer; still counted and judged like any question.
 HELP_ROUTES = frozenset(
     {Route.HELP_DELETE, Route.HELP_RECEIPT, Route.HELP_CURRENCY, Route.HELP_BUDGET}

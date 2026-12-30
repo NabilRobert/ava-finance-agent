@@ -261,3 +261,28 @@ async def test_the_tips_go_with_the_account(databases: Databases) -> None:
     async with databases.owner.begin() as connection:
         await connection.execute(delete(users).where(users.c.user_id == me))
     assert await _tips_kept(databases, me) == []
+
+
+async def _asked(client: httpx.AsyncClient, user_id: uuid.UUID, question: str) -> None:
+    body = {"user_id": str(user_id), "question": question}
+    response = await client.post("/v1/questions", json=body, headers=headers())
+    assert response.status_code == 200, response.text
+
+
+async def test_a_recent_saving_tips_answer_skips_the_saving_tips_tip(
+    databases: Databases,
+) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await _asked(client, me, "cara hemat")
+        saves = [await _save(client, me, tips=["saving_tips", "help"]) for _ in range(3)]
+    assert saves[2]["tip"] == "help"
+
+
+async def test_other_questions_leave_the_saving_tips_tip_offered(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await _asked(client, me, "bulan ini")
+        tips = ["this_month", "saving_tips", "help"]
+        saves = [await _save(client, me, tips=tips) for _ in range(3)]
+    assert saves[2]["tip"] == "saving_tips"

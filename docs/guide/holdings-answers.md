@@ -166,7 +166,7 @@ yet, and with nothing in either period says only that, never "sama". When the sa
 cut leaves one period empty it names those dates ("Pada 1–14 November 2026 belum ada yang
 dicatat, jadi belum ada pembanding untuk tanggal yang sama"), since the rest of that month
 may hold entries. The difference is
-code's own arithmetic on the two totals, so `recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
+code's own arithmetic on the two totals, so `recipes/noted.py: note_second` notes it as a figure the tie check accepts, as D122's
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
 bulan lalu"), a changer, two units or overlapping periods: the AI answers.
 
@@ -214,8 +214,8 @@ the same days last month, and `_shown` picks, per currency, the categories that 
 each with its two biggest entries in that currency. The answer gives the figures and ends
 "Ini menunjukkan ke mana uangnya, bukan kenapa."; it never says why, and never says "boros".
 With nothing noted on those days last month it shows the biggest categories and says there
-is nothing to compare with for those dates ("untuk tanggal yang sama"). Nothing spent this month: the AI answers. `recipes/answer.py:
-_where_went_answer` notes every figure, and the differences it states, for the tie check.
+is nothing to compare with for those dates ("untuk tanggal yang sama"). Nothing spent this month: the AI answers. `recipes/noted.py:
+where_went_answer` notes every figure, and the differences it states, for the tie check.
 
 **Shares and averages** (`recipes/reading_ratio.py`, `recipes/ratios.py`). "Berapa persen
 transport bulan ini" divides one total (a name or a category) by the side's whole total

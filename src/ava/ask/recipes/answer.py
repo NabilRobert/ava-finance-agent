@@ -19,7 +19,6 @@ code is sure. ask/routes.py: answer_by_code calls it after D125's plain answer.
 Not sure at any step: None, and the question goes on to the AI, as today.
 """
 
-import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Final
@@ -28,12 +27,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.answer_tables import fill_table
 from ava.ask.chat_memory import RememberedTurn
+from ava.ask.code_rules import RuleOff, recipe_rule
 from ava.ask.plain_tokens import normalized
 from ava.ask.recipes.blocks import RecipeRefused
 from ava.ask.recipes.checks import checked
-from ava.ask.recipes.compared import differences
 from ava.ask.recipes.follow_ups import follow_up_readings
-from ava.ask.recipes.lines import LINES
+from ava.ask.recipes.noted import note_entries, note_second, read_as_line, where_went_answer
 from ava.ask.recipes.ratios import averages, shares
 from ava.ask.recipes.reading import Reading, RecipeAsked, read_recipes
 from ava.ask.recipes.reading_compare import read_comparison
@@ -43,11 +42,12 @@ from ava.ask.recipes.reading_words import EVERY_DATE_REPLIES
 from ava.ask.recipes.replies import Chosen, write_recipe_answer
 from ava.ask.recipes.run import Counted, query_of, run_recipe
 from ava.ask.recipes.second_look import SecondLook, may_look_again, own_words, second_look
-from ava.ask.recipes.where_went import WhereWent, find_where_went, write_where_went
-from ava.ask.tools import AskDeps, note_found
+from ava.ask.recipes.where_went import find_where_went
+from ava.ask.tools import AskDeps
 from ava.database.owner_scope import scope_to
 from ava.entries.custom_categories import custom_names
 from ava.entries.search import EntrySearch, find_entries
+from ava.metadata.code_rules import CodeRule
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind, StepKind
 
@@ -173,12 +173,6 @@ def _agree(one: Chosen, other: Chosen) -> bool:
     return _same_entries(one.second, other.second)
 
 
-def _note(deps: AskDeps, found: EntrySearch) -> None:
-    """Kept as the entries tool keeps it, so citations and figures are checked the same."""
-    deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
-    note_found(deps, found)
-
-
 @dataclass(frozen=True)
 class ByRecipe:
     """The answer with its entries table filled in, and whether the second look found it
@@ -186,6 +180,7 @@ class ByRecipe:
 
     text: str
     is_second_look: bool
+    rule: CodeRule  # which kind of code answer it was (D157)
 
 
 def _may_answer(deps: AskDeps) -> bool:
@@ -194,7 +189,7 @@ def _may_answer(deps: AskDeps) -> bool:
 
 async def answer_where_went(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
-) -> ByRecipe | None:
+) -> ByRecipe | RuleOff | None:
     """Where this month's money went; None if not asked or nothing was spent. Asked before
     D125 (routes.py), whose "where did my money go" is by category, not against last month."""
     if not _may_answer(deps) or deps.today is None:
@@ -207,14 +202,18 @@ async def answer_where_went(
         asked = await _asked(connection, deps, bool(earlier))
         if not is_where_went(question, asked):
             return None
+        if CodeRule.WHERE_WENT in deps.rules_off:
+            return RuleOff(CodeRule.WHERE_WENT)  # the model's, not a plain total's (D157)
         with deps.recorder.step(StepKind.FIND_ENTRIES):
             where = await find_where_went(connection, deps.owner, asked.today)
-    return None if where is None else ByRecipe(_where_went_answer(deps, where), False)
+    if where is None:
+        return None
+    return ByRecipe(where_went_answer(deps, where), False, CodeRule.WHERE_WENT)
 
 
 async def answer_by_recipe(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
-) -> ByRecipe | None:
+) -> ByRecipe | RuleOff | None:
     """The answer, and which look found it; None when code isn't sure. Where the money went
     is answer_where_went's, asked first."""
     if not _may_answer(deps) or deps.today is None:
@@ -227,16 +226,19 @@ async def answer_by_recipe(
         chosen, look = await _chosen_by_looking(connection, deps, (question, asked), earlier)
     if chosen is None or (look is not None and _found_nothing(chosen)):
         return None  # a second look that finds nothing is no answer, never "Rp0"
-    _note(deps, chosen.counted.found)
+    rule = _rule_of(chosen.reading, (question, asked), earlier, look)
+    if rule in deps.rules_off:
+        return RuleOff(rule)  # before anything is noted: the model answers afresh (D157)
+    note_entries(deps, chosen.counted.found)
     if chosen.second is not None:
-        _note_second(deps, chosen)
+        note_second(deps, chosen)
     if chosen.reading.asking == "average":
         deps.totals_seen.update(averages(chosen.reading, chosen.counted.found).values())
     written = write_recipe_answer(chosen, deps.language)
     if look is not None and look.corrected:
-        written = f"{written}\n\n{_read_as_line(look, deps.language)}"
+        written = f"{written}\n\n{read_as_line(look, deps.language)}"
     table = fill_table(written, chosen.counted.found.rows, deps.today, deps.language)
-    return ByRecipe(table, look is not None)
+    return ByRecipe(table, look is not None, rule)
 
 
 async def _chosen_by_looking(
@@ -265,36 +267,19 @@ async def _chosen_by_looking(
         return await choose(connection, deps.owner, readings), look
 
 
-def _where_went_answer(deps: AskDeps, where: WhereWent) -> str:
-    """Where this month's money went (where_went.py), its figures noted for the tie check."""
-    assert deps.today is not None  # answer_by_recipe returns before this without it
-    for found in (where.now.found, where.before.found, *where.entries):
-        _note(deps, found)
-    deps.totals_seen.update(where.stated_differences())
-    deps.entries_covered = where.now.found.entry_count + where.before.found.entry_count
-    return write_where_went(where, deps.language, deps.today)
+def _rule_of(
+    reading: Reading,
+    asking: tuple[str, RecipeAsked],
+    earlier: Sequence[RememberedTurn],
+    look: SecondLook | None,
+) -> CodeRule:
+    """The answer's rule (D157). A follow-up is a question that gives no reading alone:
+    readings_of tries the question's own readings first."""
+    question, asked = asking
+    is_follow_up = bool(earlier) and not readings_of(question, asked, ())
+    return recipe_rule(reading.asking, is_follow_up=is_follow_up, is_second_look=look is not None)
 
 
 def _found_nothing(chosen: Chosen) -> bool:
     second = chosen.second.found.entry_count if chosen.second is not None else 0
     return chosen.counted.found.entry_count + second == 0
-
-
-def _read_as_line(look: SecondLook, language: str) -> str:
-    """ "Dibaca: kopi (kamu tulis: kpoi)."."""
-    lines = LINES[language]
-    said = [lines.wrote.format(read=read, written=written) for read, written in look.corrected]
-    return lines.read_as.format(words=", ".join(said))
-
-
-def _note_second(deps: AskDeps, chosen: Chosen) -> None:
-    """The second total's figures, and for a comparison the differences the answer states:
-    code's own arithmetic on two totals it found, noted as figures, as D122's left-over is."""
-    assert chosen.second is not None  # the caller checks
-    first, other = chosen.counted.found, chosen.second.found
-    _note(deps, other)
-    if chosen.reading.asking != "compare":
-        return  # a share's whole holds the part's entries: they're covered once
-    found = differences(chosen.reading, first, other)
-    deps.totals_seen.update(abs(difference) for difference in found.values())
-    deps.entries_covered = first.entry_count + other.entry_count

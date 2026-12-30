@@ -63,6 +63,9 @@ class DraftNoteResponse(ResponseModel):
     draft_id: str | None = None
     # D156: the kind line to show above the note, when its words call for one; None: none.
     kind_line: str | None = None
+    # not_an_entry only, D158: Ask answers it as a complaint about Yosan, so a chat asks no
+    # other reader first; None: it isn't one, or its rule is off.
+    is_complaint: bool | None = None
 
 
 class RefusalResponse(ResponseModel):

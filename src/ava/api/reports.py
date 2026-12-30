@@ -4,7 +4,7 @@ POST  /v1/people/{user_id}/reports       send one; the admin is alerted after th
 GET   /v1/admin/reports?kind=&status=&reference=  the inbox, newest first, and the count
                                          of new ones; a reference finds one report
 PATCH /v1/admin/reports/{report_id}      the status and the private note
-POST  /v1/admin/reports/{report_id}/reply  one fixed reply; says who to tell
+POST  /v1/admin/reports/{report_id}/reply  one reply; says who to tell
 
 All of them answer 404 while REPORTS_ON is off, so the feature doesn't exist until agreement
 v8 names it. Sending runs the people gates as a read does: a pending, blocked or deleting
@@ -58,6 +58,7 @@ REPLY_STATUS: Final[dict[ReplyProblem, int]] = {
     "reply_does_not_fit": 422,
     "reason_needed": 422,
     "reason_unused": 422,
+    "sensitive_number": 422,
 }
 NOT_FOUND: Final = 404
 MAX_TYPED_REFERENCE: Final = 16  # "#3F2A6C" with room for spaces; anything longer is no reference
@@ -125,6 +126,7 @@ def _inbox_report(row: InboxRow) -> InboxReportResponse:
         reply=row.reply,
         replied_at=row.replied_at,
         reason=row.reason,
+        told_on=row.told_on,
         replies=list(REPLIES_FOR[row.kind]),
         reasoned_replies=[each for each in REPLIES_FOR[row.kind] if each in REASONED_REPLIES],
     )

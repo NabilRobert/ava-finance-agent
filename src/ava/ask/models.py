@@ -14,6 +14,7 @@ from ava.ask.judge import Judging, ModelJudge
 from ava.ask.load_shedding import LoadSettings, LoadShedder
 from ava.ask.mcp_tools import gateway_toolset
 from ava.ask.provider_alert import ProviderLimitAlert
+from ava.ask.rule_watch import RuleWatch
 from ava.ask.tools import ask_toolset
 from ava.entries.categoriser import ModelCategoriser
 from ava.limits.pricing import MICROUSD_PER_INPUT_TOKEN
@@ -68,6 +69,8 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         provider_alert=ProviderLimitAlert(alerts_from(PipelineSettings())),
         plans_start_on=settings.plans_start_on,
         recipes_on=settings.question_recipes_on,
+        reports_on=settings.reports_on,
+        rule_watch=RuleWatch(alerts_from(PipelineSettings())) if settings.rule_watch_on else None,
     )
 
 
