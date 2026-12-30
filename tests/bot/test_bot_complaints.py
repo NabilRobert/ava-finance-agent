@@ -88,15 +88,20 @@ async def test_a_report_being_written_takes_a_complaint_as_its_text(
         assert talk.seen()[-1] == REPORT_EN.confirm.format(text="the app keeps crashing")
 
 
+# With plans off, "can't open the website" has no plan line to get, so Ask would answer it.
+@pytest.mark.parametrize(
+    ("said", "is_paying"),
+    [("the app is down", False), ("the app is down", True), ("websitenya gak bisa dibuka", False)],
+)
 async def test_a_complaint_while_a_report_waits_points_to_send_and_loses_nothing(
-    databases: Databases, tmp_path: Path
+    databases: Databases, tmp_path: Path, said: str, is_paying: bool
 ) -> None:
     """/lapor, as the complaint line says, would drop the waiting report (bug 257)."""
-    async with talk_to_bot(databases, tmp_path, is_reports_on=True) as talk:
+    async with talk_to_bot(databases, tmp_path, is_reports_on=True, is_paying=is_paying) as talk:
         await talk.agree_and_set_up()
         await _start_writing(talk)
         await talk.person.say("the export button does nothing")
-        await talk.person.say("the app is down")
+        await talk.person.say(said)
         assert talk.seen()[-1] == REPORT_EN.still_waiting
         send = (data for data in last_buttons(talk.session) if data.startswith("rps"))
         await talk.person.tap(next(send))

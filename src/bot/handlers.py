@@ -170,12 +170,13 @@ async def entry_from_text(
     if draft.get("status") == "not_an_entry":
         # A complaint that asks how to reach the web may get the plan's line (bug 258).
         is_complaint = draft.get("is_complaint") is True and not asks_to_open_the_web(text)
-        if is_complaint and waiting == "report":
-            await message.answer(report_lines_for(message.from_user).still_waiting)
-            return
         # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
         is_asks = is_complaint or kind_line_for(text) is not None
         if not is_asks and await reply_about_plan(message, context, user_id, text):
+            return
+        # Any complaint still here would get Ask's line, which points to /lapor (bug 257).
+        if draft.get("is_complaint") is True and waiting == "report":
+            await message.answer(report_lines_for(message.from_user).still_waiting)
             return
         if waiting != "nothing" or not await ask_about_typo(message, context, text):
             await _ask(message, context, user_id, text)
