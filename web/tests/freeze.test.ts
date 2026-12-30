@@ -13,6 +13,7 @@ import { PAGES, pagesFor } from '@/lib/pages'
 import type { ApprovedPerson, Me } from '@/lib/types'
 import AdminView from '@/pages/AdminPage.vue'
 import { createAvaRouter } from '@/router'
+import { personWith } from './adminFixtures'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -23,21 +24,7 @@ vi.mock('@/lib/api', async (original) => ({
 
 beforeEach(() => vi.clearAllMocks())
 
-const PERSON: ApprovedPerson = {
-  user_id: 'p1',
-  who: 'p1p1p1',
-  joined_at: '2026-12-01T09:00:00Z',
-  agreement_version: 8,
-  has_telegram: true,
-  is_you: false,
-  display_name: null,
-  username: null,
-  status: 'approved',
-  delete_after: null,
-  deletion_requested_by: null,
-  frozen_at: null,
-  frozen_reason: null,
-}
+const PERSON = personWith()
 const FROZEN: ApprovedPerson = { ...PERSON, frozen_at: '2026-12-20T09:00:00Z', frozen_reason: 'asked by email' }
 
 function serve(me: Partial<Me>, people: ApprovedPerson[] = []): void {

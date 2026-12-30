@@ -34,6 +34,9 @@ export default {
     typeToConfirm: 'Type {word} to confirm',
     frozen: 'Frozen',
     frozenSince: 'Frozen since {when}',
+    unpaid: 'Not paid', // D160: their own freeze, not the one above
+    unpaidSince: 'Frozen for not paying since {when}, deleted on {deleted}',
+    testUser: 'Test user',
     reason: 'Reason (only you see it)',
     reasonTooLong: 'The reason can be at most {max} characters',
   },

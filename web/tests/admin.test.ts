@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import type { ApprovedPerson } from '@/lib/types'
 import AdminView from '@/pages/AdminPage.vue'
+import { personWith } from './adminFixtures'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -16,21 +17,7 @@ vi.mock('@/lib/api', async (original) => ({
 
 beforeEach(() => vi.clearAllMocks())
 
-const APPROVED: ApprovedPerson = {
-  user_id: 'x',
-  who: 'xxxxxx',
-  joined_at: '2026-12-01T09:00:00Z',
-  agreement_version: 4,
-  has_telegram: true,
-  is_you: false,
-  display_name: null,
-  username: null,
-  status: 'approved',
-  delete_after: null,
-  deletion_requested_by: null,
-  frozen_at: null,
-  frozen_reason: null,
-}
+const APPROVED = personWith({ user_id: 'x', who: 'xxxxxx', agreement_version: 4 })
 
 // The 7-day activity is the dashboard's extra; these tests serve none, as when it fails.
 function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {

@@ -53,6 +53,11 @@ export interface ApprovedPerson {
   deletion_requested_by: 'person' | 'admin' | 'block' | null
   frozen_at: string | null // when the admin froze it at their request (D102); null when not
   frozen_reason: string | null // the admin's own words; null when not frozen
+  is_test_user: boolean // never pays, so never frozen or deleted for it (D160)
+  // The first day frozen for not paying and the day the account is deleted, as ISO dates; they
+  // may still be ahead. Null for a test user, while plans are off, or while nothing ends.
+  unpaid_frozen_on: string | null
+  unpaid_deleted_on: string | null
 }
 
 // A receipt kept with an entry (D32): what it is, never what it says.

@@ -6,7 +6,9 @@
 // bug 117). Names stay with their owner, as the privacy notice says.
 // The safety tools (D91): a blocked person is marked, a pending deletion shows its day, and
 // each row's menu asks for a confirm here before `act` goes to the page. A frozen person
-// (D102) is marked with the day it began; Freeze's confirm asks for the admin's reason.
+// (D102) is marked with the day it began; Freeze's confirm asks for the admin's reason. A test
+// user is marked, and someone frozen for not paying (D160) shows since when and the day their
+// account is deleted.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmBox from '@/components/ui/ConfirmBox.vue'
@@ -18,6 +20,7 @@ import {
   actionsFor,
   isTheirOwnDeletion,
   owesAgreement,
+  unpaidFreeze,
   type SafetyAction,
 } from '@/lib/adminPeople'
 import { dayWithYear } from '@/lib/month'
@@ -39,6 +42,11 @@ const { locale, t } = useI18n()
 const asking = ref<{ person: ApprovedPerson; action: SafetyAction } | null>(null)
 
 const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value as Lang)
+
+function unpaidLine(person: ApprovedPerson): string {
+  const days = unpaidFreeze(person)
+  return days ? t('adminPeople.unpaidSince', { when: day(days.frozenOn), deleted: day(days.deletedOn) }) : ''
+}
 
 function question(person: ApprovedPerson, action: SafetyAction): string {
   const who = person.display_name ?? person.who
@@ -82,6 +90,18 @@ function confirm(note: string): void {
           >{{ $t('adminPeople.frozen') }}</span
         >
         <span
+          v-if="unpaidFreeze(person)"
+          class="rounded-[10px] bg-(--cat-red-tint) px-2 py-px text-xs font-bold text-(--cat-red-ink)"
+          data-test="unpaid-badge"
+          >{{ $t('adminPeople.unpaid') }}</span
+        >
+        <span
+          v-if="person.is_test_user"
+          class="rounded-[10px] bg-(--cat-teal-tint) px-2 py-px text-xs font-bold text-(--cat-teal-ink)"
+          data-test="test-user-badge"
+          >{{ $t('adminPeople.testUser') }}</span
+        >
+        <span
           class="ml-auto"
           :class="{ 'font-bold text-plum-ink': owesAgreement(person, requiredVersion) }"
           data-test="agreement-version"
@@ -110,6 +130,9 @@ function confirm(note: string): void {
       <span v-if="person.frozen_at" data-test="frozen-since">
         {{ $t('adminPeople.frozenSince', { when: day(person.frozen_at) }) }}
         <template v-if="person.frozen_reason"> · {{ person.frozen_reason }}</template>
+      </span>
+      <span v-if="unpaidLine(person)" class="font-semibold text-neg" data-test="unpaid-since">
+        {{ unpaidLine(person) }}
       </span>
       <ConfirmBox
         v-if="asking?.person.user_id === person.user_id"
