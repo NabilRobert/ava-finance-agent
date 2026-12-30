@@ -16,6 +16,7 @@ from ava.payments.vocabulary import RequestState
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import PlanReason, PlanToday
 from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.reminders import OwedReminder, reminder_owed, write_owed_reminders
 
 from ...conftest import Databases
@@ -149,7 +150,6 @@ async def test_the_bell_gets_one_copy_of_each_reminder(databases: Databases) -> 
     values = {
         "plan": "pribadi",
         "ends_on": "2027-03-20",
-        "gratis_on": "2027-03-24",
         "frozen_on": "2027-03-24",
         "deleted_on": "2027-04-23",
         "is_free_month_used": False,
@@ -183,6 +183,9 @@ async def test_a_used_free_month_says_so_from_the_first_extra_day(databases: Dat
         OwedReminder(ReminderKind.EXTRA_DAY, used_on, date(2027, 2, 10))
     ]
     assert values is not None and values["is_free_month_used"] is True
+    async with databases.app.connect() as connection:
+        on_the_web = await owed_web_reminder(connection, user_id, _at(date(2027, 2, 10)))
+    assert on_the_web is not None and on_the_web.is_free_month_used
 
 
 async def test_the_morning_is_the_persons_own(databases: Databases) -> None:

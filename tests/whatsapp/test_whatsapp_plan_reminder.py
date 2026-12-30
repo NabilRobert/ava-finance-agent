@@ -36,7 +36,6 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
     reminder: PlanReminderJson = {
         "kind": "last_day",
         "ends_on": today.isoformat(),
-        "gratis_on": frozen_on,
         "frozen_on": frozen_on,
         "deleted_on": (today + timedelta(days=34)).isoformat(),
         "is_free_month_used": False,

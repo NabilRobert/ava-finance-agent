@@ -105,9 +105,12 @@ flowchart LR
 2. Whenever an identifier is added (Telegram's registration of a new account, Connect
    Telegram, WhatsApp's sign-up and connect, a web sign-up, adding an email),
    `note_if_free_month_used` fingerprints all of the person's identifiers. On a match it sets
-   `users.free_month_ends_on` to the day before, once.
-3. `plan_on` ends the free month there, so the 3 extra days start that day. Paid days are
-   untouched, and reminders say `is_free_month_used`.
+   `users.free_month_ends_on` to the day before, once. It leaves someone alone who has paid
+   days, or a proof waiting or approved: cutting their free month would leave unpaid days
+   before what they paid for.
+3. `plan_on` ends the free month there, so the 3 extra days start that day. A match after
+   the month ended by itself cuts nothing. Each reminder keeps plan_on's
+   `is_free_month_used` on its row, so every channel reads the same answer.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).
@@ -151,8 +154,7 @@ Someone whose Pribadi is ending hears it on their own clock, once a day (D137, D
 each of the 3 days before the last day (`ends_soon`), on the last day (`last_day`), on the
 first two extra days (`extra_day`) and on the third (`last_extra_day`: it freezes tomorrow).
 Nothing while frozen: the last warning before the deletion (`before_deletion`) goes out only
-with the job that deletes. "Now on Gratis" (`on_gratis`) is no longer owed; its kind stays
-for older rows. A plan that begins says so (`plan_started`, or `active_again` after a
+with the job that deletes. Gratis's "now on Gratis" kind went with 0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
 from 08:00 on its first day. Each channel tells it its own way (D138).
 

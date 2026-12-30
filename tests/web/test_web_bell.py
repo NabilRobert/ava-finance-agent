@@ -33,7 +33,7 @@ async def test_opening_the_panel_on_the_web_clears_what_it_showed(
 ) -> None:
     async with plan_page(databases, tmp_path) as page:
         async with databases.app.begin() as connection:
-            await add_notice(connection, page.payer.user_id, NoticeKind.PLAN_ENDED, {})
+            await add_notice(connection, page.payer.user_id, NoticeKind.PLAN_DELETION_SOON, {})
         newest = (await page.web.browser.get("/api/bell")).json()["notices"][0]["created_at"]
         marked = await page.post("/api/bell/seen", {"up_to": newest})
         shown = await page.web.browser.get("/api/bell")

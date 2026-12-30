@@ -10,6 +10,11 @@ returning person's free month ended.
 - `plan_reminders.owed_on` joins the key (D160: daily reminders), so a kind is written once a
   day, not once a plan. Rows from before 0095 get the day they were owed in the person's zone.
   Down keeps the first row of each kind and end, as the old key allows only one.
+- Gratis's reminder kind `on_gratis` and its bell kind `plan_ended` go: nothing writes them
+  since D160, so their rows (none outside tests) are deleted and the kinds' CHECK drops it.
+  Down puts the kind back in the CHECK, not the rows.
+- `plan_reminders.is_free_month_used`: the reminder's end was a free month cut short, as
+  plan_on worked it out when the reminder was owed; the email and the web read it from here.
 
 Written by hand.
 
@@ -30,6 +35,12 @@ depends_on: str | Sequence[str] | None = None
 KINDS = ("telegram", "whatsapp", "phone", "email")
 REMINDERS_KEY = "plan_reminders_pkey"
 OLD_KEY = ("user_id", "kind", "ends_on")
+# The reminder kinds as 0095 left them, and without Gratis's.
+KINDS_WITH_GRATIS = (
+    "ends_soon", "last_day", "on_gratis", "extra_day", "last_extra_day", "before_deletion",
+    "plan_started", "active_again",
+)  # fmt: skip
+KINDS_AFTER = tuple(kind for kind in KINDS_WITH_GRATIS if kind != "on_gratis")
 DEFAULT_TIME_ZONE = "Asia/Jakarta"  # src/ava/people/default_zone.py, as it was at 0097
 
 
@@ -45,6 +56,19 @@ def upgrade() -> None:
     op.execute("GRANT SELECT ON free_month_fingerprints TO ava_app")
     op.add_column("users", sa.Column("free_month_ends_on", sa.Date(), nullable=True))
     _key_reminders_by_day()
+    op.add_column(
+        "plan_reminders",
+        sa.Column("is_free_month_used", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
+    op.execute("DELETE FROM plan_reminders WHERE kind = 'on_gratis'")
+    op.execute("DELETE FROM person_notices WHERE kind = 'plan_ended'")
+    _replace_kinds(KINDS_AFTER)
+
+
+def _replace_kinds(kinds: Sequence[str]) -> None:
+    listed = ", ".join(f"'{kind}'" for kind in kinds)
+    op.drop_constraint("plan_reminder_kind", "plan_reminders", type_="check")
+    op.create_check_constraint("plan_reminder_kind", "plan_reminders", f"kind IN ({listed})")
 
 
 def _key_reminders_by_day() -> None:
@@ -63,6 +87,7 @@ def _key_reminders_by_day() -> None:
 
 
 def downgrade() -> None:
+    _replace_kinds(KINDS_WITH_GRATIS)
     op.execute(
         """
         DELETE FROM plan_reminders AS later
@@ -73,6 +98,7 @@ def downgrade() -> None:
     )
     op.drop_constraint(REMINDERS_KEY, "plan_reminders", type_="primary")
     op.create_primary_key(REMINDERS_KEY, "plan_reminders", list(OLD_KEY))
+    op.drop_column("plan_reminders", "is_free_month_used")
     op.alter_column("plan_reminders", "owed_on", nullable=True)
     op.drop_column("users", "free_month_ends_on")
     op.drop_table("free_month_fingerprints")

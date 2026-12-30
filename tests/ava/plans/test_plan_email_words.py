@@ -51,17 +51,15 @@ def test_every_kind_has_its_words_in_every_language(language: Language) -> None:
 def test_a_reminder_says_the_same_by_email_as_in_the_chats(
     language: Language, kind: ReminderKindName, is_free_month_used: bool
 ) -> None:
-    assert kind != "on_gratis"  # owed to no one, and it has no email (D160)
     reminder = PlanReminderJson(
         kind=kind,
         ends_on=DAYS.ends_on.isoformat(),
-        gratis_on=DAYS.frozen_on.isoformat(),
         frozen_on=DAYS.frozen_on.isoformat(),
         deleted_on=DAYS.deleted_on.isoformat(),
         is_free_month_used=is_free_month_used,
     )
     email = PlanEmail("a@example.com", language, kind, DAYS, is_free_month_used)
-    said = ending_text(reminder, language, "", NO_WAY_ON, is_free_month_used)
+    said = ending_text(reminder, language, "", NO_WAY_ON)
     assert _body(email) == (said if kind in NOTHING_TO_DO else said.rstrip())
 
 

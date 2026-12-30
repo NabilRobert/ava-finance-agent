@@ -210,6 +210,7 @@ text = "Your payments are on the web's {paket_page} page, under “{history_titl
 
 [status.cases.end_date]  # case 86
 text = "Your plan ends on {day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
+approved = "Your plan ends on {last_day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
 grace = "Your extra days run until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}. Days follow the calendar in your time zone ({zone}). If it still looks wrong, send “{report}”."
 unpaid = "Your time has ended, and your account has been frozen since {frozen_on}. If it isn't paid for, the account and all its data are deleted on {deleted_on}. Days follow the calendar in your time zone ({zone}). If something looks wrong, send “{report}”."
 test_user = "You're a test user, so your plan has no end date. If something looks wrong, send “{report}”."
@@ -366,6 +367,7 @@ text = "No payment is waiting to be checked. Send “{plan_word}” to see your 
 waiting_payment = "No proof has come in yet. After the transfer, send a photo of it here."
 telegram_waiting_payment = "No proof has come in yet. After the transfer, upload the proof on the {paket_page} page (send “{web}”)."
 proof_sent = "Your proof is being checked, usually within {check_days} working days. The news comes in this chat and on the {paket_page} page."
+approved = "Your payment is approved, so nothing is waiting to be checked. Your Pribadi plan runs from {first_day} until {last_day}."
 paid = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
 paid_next = "Your payment is approved, so nothing is waiting to be checked. Your Pribadi plan runs from {first_day} until {last_day}."
 free_month = "No payment is waiting to be checked. Your Pribadi plan is active until {day}."
@@ -467,9 +469,15 @@ unpaid = "Nothing is charged automatically, so there's nothing to cancel. Your a
 
 [stop.cases.expire]  # case 43
 text = "You have no sign-up waiting for payment."
-waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
-proof_sent = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
-rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page."
+waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+proof_sent = "While your proof of payment is being checked, your account isn't frozen or deleted."
+rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+approved = "Your payment is approved, so there is nothing to pay now."
+paid = "You have no sign-up waiting for payment. Your time ends on {day}, then you have {grace_days} extra days. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+free_month = "You have no sign-up waiting for payment. Your free month ends on {day}, then you have {grace_days} extra days. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+grace = "You have no sign-up waiting for payment. You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
+unpaid = "You have no sign-up waiting for payment. Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+test_user = "You're a test user, so your time doesn't end. Your account isn't frozen or deleted for not paying."
 
 [stop.cases.by_accident]  # case 66
 text = "If you haven't transferred yet, just cancel with “{cancel_button}” on the {paket_page} page. If you already have, that payment isn't approved and the money is returned within {money_back_days} working days."

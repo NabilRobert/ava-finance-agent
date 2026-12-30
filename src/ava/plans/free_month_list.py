@@ -17,16 +17,17 @@ from datetime import date, datetime, timedelta
 from typing import Final
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, literal, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.blocked_tables import free_month_fingerprints
+from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
 from ava.crypto import derived_key
 from ava.deletion.blocked_list import fingerprint, identifiers_of
 from ava.people.default_zone import DEFAULT_TIME_ZONE
-from ava.plans.plan_on import plan_on
+from ava.plans.plan_on import plan_on, proof_waits
 
 FREE_MONTH_KEY_CONTEXT: Final = b"yosan free month list v1"
 
@@ -71,8 +72,10 @@ async def note_if_free_month_used(
     connection: AsyncConnection, master_key: bytes, user_id: uuid.UUID | None, now: datetime
 ) -> bool:
     """After an identifier is added: on a match, the person's free month ends the day before
-    today, in their own zone. True when it was set now. `user_id` None: no account was made
-    or linked, so nothing to do."""
+    today, in their own zone. True on a match, whether the day was set now or before. Left
+    alone for someone with paid days, or a proof waiting or approved (bug 273): cutting the
+    free month would leave unpaid days before what they paid for. `user_id` None: no account
+    was made or linked, so nothing to do."""
     if user_id is None:
         return False
     person = (
@@ -82,7 +85,7 @@ async def note_if_free_month_used(
             )
         )
     ).one()
-    if person.is_test_user:
+    if person.is_test_user or await _has_paid(connection, user_id):
         return False
     if not await _is_listed(connection, free_month_list_key(master_key), user_id):
         return False
@@ -93,6 +96,11 @@ async def note_if_free_month_used(
         .values(free_month_ends_on=today - timedelta(days=1))
     )
     return True
+
+
+async def _has_paid(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    paid = exists().where(paid_periods.c.user_id == user_id)
+    return bool(await connection.scalar(select(paid | proof_waits(literal(user_id)))))
 
 
 async def _is_listed(connection: AsyncConnection, key: bytes, user_id: uuid.UUID) -> bool:

@@ -93,7 +93,7 @@ async def test_a_reminder_owed_today_is_emailed_once(databases: Databases) -> No
     assert sent == [PlanEmail(address, "en", "last_day", days)]
 
 
-@pytest.mark.parametrize("kind", [kind for kind in ReminderKind if kind != "on_gratis"])
+@pytest.mark.parametrize("kind", list(ReminderKind))
 async def test_every_reminder_the_chats_tell_is_emailed_too(
     databases: Databases, kind: ReminderKind
 ) -> None:
@@ -216,17 +216,6 @@ async def test_resend_refusing_leaves_the_email_for_the_next_round(databases: Da
     await _send(databases, sender)
     sender.is_refusing = False
     assert len(_to(await _send(databases, sender), address)) == 1
-
-
-async def test_an_old_reminder_about_the_free_plan_is_not_emailed(databases: Databases) -> None:
-    user_id, _ = await _person(databases)
-    await _owed(databases, user_id, ReminderKind.ON_GRATIS)
-    await _owed(databases, user_id, ReminderKind.LAST_DAY)
-    async with databases.app.connect() as connection:
-        due = await plan_emails._reminders_due(connection, NOW)  # pyright: ignore[reportPrivateUsage] -- the query's own filter
-    claims = [each.claim for each in due if isinstance(each.claim, plan_emails.ReminderClaim)]
-    kinds = [claim.kind for claim in claims if claim.user_id == user_id]
-    assert kinds == [ReminderKind.LAST_DAY]
 
 
 async def test_two_rounds_at_once_claim_an_email_once(databases: Databases) -> None:

@@ -86,6 +86,10 @@ def _blocked_key(settings: AvaSettings) -> bytes | None:
     return blocked_list_key(settings.master_key_bytes())
 
 
+def _deletion_lists(settings: AvaSettings) -> DeletionLists:
+    return DeletionLists(_blocked_key(settings), _free_month_list(settings))
+
+
 def _free_month_list(settings: AvaSettings) -> FreeMonthList | None:
     """The free-month list (D160), with the master key. Without it the deleted keep no
     fingerprint, so they could have a second free month: the same key the blocked list needs."""
@@ -109,7 +113,7 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
     try:
         files = FileStore(settings.files_dir)
         now = datetime.now(UTC)
-        lists = DeletionLists(_blocked_key(settings), _free_month_list(settings))
+        lists = _deletion_lists(settings)
         run = await purge_due_deletions(engine, now, files, alert, lists)
         if run.waiting_for_key:
             sender.send(missing_key_alert(run.waiting_for_key))
@@ -162,6 +166,6 @@ async def run_reapply(settings: AvaSettings, is_confirmed: bool) -> tuple[Reappl
         if not is_confirmed:
             return plan, 0
         files = FileStore(settings.files_dir)
-        return plan, await reapply_deleted(engine, plan, files, _blocked_key(settings))
+        return plan, await reapply_deleted(engine, plan, files, _deletion_lists(settings))
     finally:
         await engine.dispose()

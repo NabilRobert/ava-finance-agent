@@ -7,8 +7,7 @@ zone as plan_on is:
 - `extra_day` on the first and second extra days, `last_extra_day` on the third: the
   account freezes tomorrow.
 Nothing is owed while frozen. `before_deletion` waits for the job that deletes the unpaid
-(D160's deletion part), so it is never owed here; `on_gratis` (now on Gratis) is no longer
-owed either: there is no free plan since D160.
+(D160's deletion part), so it is never owed here.
 
 plan_on already joins paid periods that follow on, so a renewal that was paid moves the
 end and no reminder is owed for the old one. A renewal waiting for the admin (the proof
@@ -32,12 +31,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.bell.kinds import NoticeKind
 from ava.bell.person_notices import add_notice
-from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
-from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import GRACE, PlanReason, PlanToday, last_day_of_month_from, plan_on
@@ -52,15 +49,12 @@ ENDS_SOON_DAYS: Final = 3
 BELL_KINDS: Final = {
     ReminderKind.ENDS_SOON: NoticeKind.PLAN_ENDS_SOON,
     ReminderKind.LAST_DAY: NoticeKind.PLAN_ENDS_TODAY,
-    ReminderKind.ON_GRATIS: NoticeKind.PLAN_ENDED,
     ReminderKind.EXTRA_DAY: NoticeKind.PLAN_EXTRA_DAY,
     ReminderKind.LAST_EXTRA_DAY: NoticeKind.PLAN_FREEZES_TOMORROW,
     ReminderKind.BEFORE_DELETION: NoticeKind.PLAN_DELETION_SOON,
     ReminderKind.PLAN_STARTED: NoticeKind.PLAN_STARTED,
     ReminderKind.ACTIVE_AGAIN: NoticeKind.PLAN_ACTIVE_AGAIN,
 }
-# A renewal in these is the admin's to decide, so the person isn't reminded meanwhile.
-WAITING_FOR_THE_ADMIN: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
 # Wide enough to hold every zone's today, and the grace's last day yesterday.
 _NEAR_BEFORE: Final = GRACE + timedelta(days=2)
 _NEAR_AFTER: Final = timedelta(days=ENDS_SOON_DAYS + 1)
@@ -104,7 +98,7 @@ async def write_owed_reminders(connection: AsyncConnection, now: datetime, start
     written = 0
     for user_id in await _people_near_an_end(connection, now, starts_on):
         owed = await _owed_to(connection, user_id, now, starts_on)
-        if owed is None or await _is_waiting_for_the_admin(connection, user_id):
+        if owed is None:
             continue
         written += await write_reminder(connection, user_id, owed, now)
     return written
@@ -124,6 +118,7 @@ async def write_reminder(
             ends_on=owed.ends_on,
             owed_on=owed.owed_on,
             owed_at=now,
+            is_free_month_used=owed.is_free_month_used,
         )
         .on_conflict_do_nothing()
         .returning(plan_reminders.c.user_id)
@@ -133,7 +128,6 @@ async def write_reminder(
     values = {
         "plan": PlanName.PRIBADI.value,
         "ends_on": owed.ends_on.isoformat(),
-        "gratis_on": gratis_on(owed.ends_on).isoformat(),  # the web words it, never works it out
         "frozen_on": unpaid_dates(owed.ends_on).frozen_on.isoformat(),  # D160
         "deleted_on": unpaid_dates(owed.ends_on).deleted_on.isoformat(),
         "is_free_month_used": owed.is_free_month_used,
@@ -143,18 +137,12 @@ async def write_reminder(
     return True
 
 
-def gratis_on(ends_on: date) -> date:
-    """The day after the extra days: before D160 the first day on Gratis, now the day the
-    account freezes for not paying (unpaid_dates' frozen_on). Kept for the words that still
-    name it, until they are rewritten."""
-    return ends_on + GRACE + timedelta(days=1)
-
-
 async def _owed_to(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date
 ) -> OwedReminder | None:
     today = await plan_on(connection, user_id, now, starts_on)
-    if today is None:
+    # A renewal waiting for the admin is theirs to decide, so no reminder meanwhile.
+    if today is None or today.is_proof_waiting:
         return None
     return reminder_owed(today, now.astimezone(today.zone).time())
 
@@ -187,13 +175,3 @@ async def _people_near_an_end(
         )
     )
     return list(rows)
-
-
-async def _is_waiting_for_the_admin(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    found = await connection.scalar(
-        select(payment_requests.c.request_id).where(
-            payment_requests.c.user_id == user_id,
-            payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
-        )
-    )
-    return found is not None

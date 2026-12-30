@@ -10,7 +10,6 @@ from ava_client import AvaClient
 type ReminderKindName = Literal[
     "ends_soon",
     "last_day",
-    "on_gratis",
     "extra_day",
     "last_extra_day",
     "before_deletion",
@@ -22,7 +21,6 @@ type ReminderKindName = Literal[
 class PlanReminderJson(TypedDict):
     kind: ReminderKindName
     ends_on: str  # ISO date: the plan's last day, on the person's clock
-    gratis_on: str  # ISO date: the first day on Gratis, after the grace (goes with D160)
     frozen_on: str  # ISO date: the first day frozen for not paying (D160)
     deleted_on: str  # ISO date: the day the account and its data are deleted (D160)
     is_free_month_used: bool  # D160: the end is a free month cut short; one was used before

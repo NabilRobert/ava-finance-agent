@@ -58,8 +58,12 @@ async def test_the_same_once_key_adds_one_notice_however_often_it_is_called(
 async def test_a_repeated_once_key_says_nothing_was_added(databases: Databases) -> None:
     user_id = await add_person(databases.app)
     async with databases.app.begin() as connection:
-        first = await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {}, once_key="k")
-        again = await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {}, once_key="k")
+        first = await add_notice(
+            connection, user_id, NoticeKind.PLAN_DELETION_SOON, {}, once_key="k"
+        )
+        again = await add_notice(
+            connection, user_id, NoticeKind.PLAN_DELETION_SOON, {}, once_key="k"
+        )
     assert first is not None
     assert again is None
 
@@ -68,7 +72,9 @@ async def test_one_key_is_kept_apart_for_each_person(databases: Databases) -> No
     first, second = await add_person(databases.app), await add_person(databases.app)
     async with databases.app.begin() as connection:
         for user_id in (first, second):
-            await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {}, once_key="same")
+            await add_notice(
+                connection, user_id, NoticeKind.PLAN_DELETION_SOON, {}, once_key="same"
+            )
     assert (await _count(databases, first), await _count(databases, second)) == (1, 1)
 
 
@@ -76,7 +82,7 @@ async def test_without_a_once_key_each_call_adds_a_notice(databases: Databases) 
     user_id = await add_person(databases.app)
     async with databases.app.begin() as connection:
         for _ in range(2):
-            await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {})
+            await add_notice(connection, user_id, NoticeKind.PLAN_DELETION_SOON, {})
     assert await _count(databases, user_id) == 2
 
 
@@ -96,7 +102,9 @@ async def test_an_empty_or_too_long_once_key_is_refused(
     user_id = await add_person(databases.app)
     async with databases.app.begin() as connection:
         with pytest.raises(ValueError, match="once_key"):
-            await add_notice(connection, user_id, NoticeKind.PLAN_ENDED, {}, once_key=once_key)
+            await add_notice(
+                connection, user_id, NoticeKind.PLAN_DELETION_SOON, {}, once_key=once_key
+            )
 
 
 async def test_notices_go_with_the_person_when_the_account_is_deleted(
