@@ -73,7 +73,9 @@ function confirm(note: string): void {
         <span class="text-[15px] font-bold text-ink">
           {{ person.display_name ?? person.who }}
         </span>
-        <span v-if="person.username" data-test="approved-username">{{ handle(person.username) }}</span>
+        <span v-if="person.username" class="wraps-anywhere" data-test="approved-username">{{
+          handle(person.username)
+        }}</span>
         <span v-if="person.is_you" class="rounded-[10px] bg-sunk px-2 py-px text-xs font-bold">{{
           $t('admin.you')
         }}</span>
