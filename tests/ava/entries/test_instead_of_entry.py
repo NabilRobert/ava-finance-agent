@@ -282,3 +282,20 @@ def test_an_ordinary_entry_stays_an_entry(message: str) -> None:
 )
 def test_how_to_split_a_salary_goes_to_the_model_not_the_no_advice_line(message: str) -> None:
     assert route_question(message, False, ()).route == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "where should i put my 10jt",
+        "where should i put my 10 million",
+        "uang 10 juta enaknya ditaruh di mana",
+    ],
+)
+def test_a_money_choice_with_its_amount_as_the_money_goes_to_ask(message: str) -> None:
+    assert asks_instead_of_entry(message)  # bug 248
+
+
+@pytest.mark.parametrize("message", ["kopi 25rb enaknya di mana", "put 10jt in my savings"])
+def test_an_entry_beside_a_place_word_stays_an_entry(message: str) -> None:
+    assert not asks_instead_of_entry(message)
