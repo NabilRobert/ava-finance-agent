@@ -4,7 +4,8 @@ Every unpaid day is counted from the day plans started, so a mistyped or changed
 would make people overdue at once. The daily job therefore keeps the day it works with in the
 database (`kept_start_day`):
 
-- while that day is still ahead, the setting may change, or be emptied, and the job follows;
+- while that day is still ahead, the setting may move to today or later, or be emptied, and the
+  job follows. A day already past is taken for a typing mistake;
 - once it has passed, the setting has to say the same day, also after it was emptied for a
   while;
 - a day long past that the job never saw coming, such as a mistyped year, isn't believed.
@@ -66,7 +67,9 @@ async def is_start_day_right(
             if not have_plans_started:  # put off: the next day set is a new one
                 await connection.execute(delete(kept_start_day))
             return False
-        may_be_new = not have_plans_started and setting >= today - SEEN_LATE_AT_MOST
+        # Only a first day may be seen late: one that replaces a day still ahead is a mistake.
+        earliest = today - SEEN_LATE_AT_MOST if kept is None else today
+        may_be_new = not have_plans_started and setting >= earliest
         if setting == kept or may_be_new:
             await _keep(connection, setting, wrong_day=None)
             return True

@@ -92,8 +92,9 @@ payment waits, and a switched-off deletion sends the first one only.
 
 Every unpaid day is counted from `AVA_PLANS_START_ON`, so a mistyped year would make people
 overdue at once. `src/ava/deletion/start_day.py: is_start_day_right` keeps the day in the
-table `kept_start_day`. While that day is ahead, the setting may change. Once it has passed,
-the setting has to say the same day, also after it was emptied for a while. A day that was
+table `kept_start_day`. While that day is ahead, the setting may move to today or later: a
+day already past is taken for a typing mistake, and the admin is told. Once it has passed, the
+setting has to say the same day, also after it was emptied for a while. A day that was
 already more than 33 days past when the job first saw it isn't believed: the 3 extra days and
 the 30 frozen ones, as no account can be due sooner than that after plans start. Freezing isn't
 covered: putting the day back undoes it.

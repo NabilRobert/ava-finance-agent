@@ -551,6 +551,10 @@ one:
 docker compose -f compose.prod.yaml exec -T db psql -U ava_owner -d ava -c "INSERT INTO kept_start_day (is_kept, day) VALUES (true, '2027-01-15') ON CONFLICT (is_kept) DO UPDATE SET day = excluded.day, told_about = NULL"
 ```
 
+**To move the start before it has come,** type today or a later day, and before the night the jobs
+run (02:45, [backups.md](backups.md)). If the job sees the new day only after it has passed, it takes it for a mistake. Then
+empty the setting for one night and set the day again.
+
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that
 swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while

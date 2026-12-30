@@ -116,6 +116,17 @@ async def test_a_wrong_year_typed_while_the_day_is_ahead_isnt_believed(
     assert (await runs.on(DELETED_ON)).deleted == 1
 
 
+@pytest.mark.parametrize(("days_from_now", "is_followed"), [(-20, False), (-1, False), (0, True)])
+async def test_a_day_still_ahead_moves_only_to_today_or_later(
+    runs: Runs, days_from_now: int, is_followed: bool
+) -> None:
+    await runs.on(BEFORE_THE_START)
+    await runs.on(BEFORE_THE_START, starts_on=BEFORE_THE_START + days_from_now * A_DAY)
+    assert (runs.heard == []) == is_followed
+    if not is_followed:
+        assert f"until it says {STARTS_ON} again" in runs.heard[0]
+
+
 async def test_a_first_day_long_past_deletes_nobody_until_it_is_put_right(
     databases: Databases, runs: Runs
 ) -> None:
