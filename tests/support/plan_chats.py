@@ -97,6 +97,12 @@ class PayingPerson:
         assert request is not None
         return request
 
+    async def paid_days(self) -> tuple[str, str]:
+        """The newest request's first and last paid day, as Ava's answers write them."""
+        request = await self.newest()
+        assert request.first_day is not None and request.last_day is not None
+        return request.first_day.isoformat(), request.last_day.isoformat()
+
     async def is_undone(self) -> None:
         request = await self.newest()
         async with self.databases.app.begin() as connection:

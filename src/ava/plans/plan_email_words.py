@@ -76,7 +76,8 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
         "active_again": PlanEmailWords(
             "Akunmu aktif lagi",
             "aktif lagi",
-            "Akunmu aktif lagi sampai **{ends_on}**. Kamu bisa mencatat dan bertanya lagi.",
+            "Akunmu sudah aktif lagi sekarang: kamu bisa mencatat dan bertanya lagi. "
+            "Paketmu berjalan dari **{first_day}** sampai **{ends_on}**.",
         ),
         "approved": PlanEmailWords(
             "Pembayaranmu disetujui",
@@ -128,7 +129,8 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
         "active_again": PlanEmailWords(
             "Your account is active again",
             "active again",
-            "Your account is active again until **{ends_on}**. You can record and ask again.",
+            "Your account is active again now: you can record and ask again. "
+            "Your plan runs from **{first_day}** until **{ends_on}**.",
         ),
         "approved": PlanEmailWords(
             "Your payment was approved",
@@ -179,7 +181,8 @@ PLAN_EMAILS: Final[dict[Language, dict[PlanEmailKind, PlanEmailWords]]] = {
         "active_again": PlanEmailWords(
             "アカウントがまた使えるようになりました",
             "また使える",
-            "アカウントは**{ends_on}**までまた使えます。記録も質問もできます。",
+            "アカウントはもうまた使えます。記録も質問もできます。"
+            "プランの期間は**{first_day}**から**{ends_on}**までです。",
         ),
         "approved": PlanEmailWords(
             "お支払いが承認されました",

@@ -107,6 +107,14 @@ def test_a_plan_that_runs_names_its_last_day_and_asks_for_nothing(kind: Reminder
     assert "/web" not in text
 
 
+def test_an_account_open_again_is_open_now_and_names_the_plans_days() -> None:
+    reminder = _reminder("active_again")
+    reminder["first_day"] = "2027-02-21"
+    text = ending_text(reminder, "id", "/web")
+    assert text.startswith("Akunmu sudah aktif lagi sekarang")
+    assert "dari 21 Februari 2027 sampai 20 Maret 2027" in text
+
+
 def test_whatsapp_goes_on_in_the_chat() -> None:
     text = ending_text(_reminder("last_day"), "id", "web", sign_up_here("id"))
     assert text.endswith("Untuk lanjut, kirim “perpanjang”.")

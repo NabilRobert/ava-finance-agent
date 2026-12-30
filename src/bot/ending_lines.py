@@ -4,8 +4,8 @@ Indonesian, English and Japanese.
 Telegram sends it at once (bot/ending_reminders.py); WhatsApp with the next reply. Until the
 deletion, each says the day the account freezes and the day it is deleted, then the way to go
 on: in the chat on WhatsApp, on the web's Paket page on Telegram (D140). Never a price or the
-bank details. {ends_on}, {grace_end}, {frozen_on} and {deleted_on} are days written out;
-{account_page} and {export_button} are the web's own names (bot/plan_answer_texts, [names]).
+bank details. {first_day}, {ends_on}, {grace_end}, {frozen_on} and {deleted_on} are days written
+out; {account_page} and {export_button} are the web's own names (bot/plan_answer_texts, [names]).
 """
 
 from datetime import date, timedelta
@@ -158,6 +158,8 @@ def ending_text(
     deleted_on = written_day(reminder["deleted_on"], language)
     said = line.format(
         open_again=open_again.format(deleted_on=deleted_on),
+        # Only a plan start's words name it; Ava has none for a free month.
+        first_day=written_day(reminder["first_day"], language),
         ends_on=written_day(reminder["ends_on"], language),
         grace_end=written_day(_day_before(reminder["frozen_on"]), language),
         frozen_on=written_day(reminder["frozen_on"], language),

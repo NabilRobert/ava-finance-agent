@@ -142,7 +142,7 @@ def _from_the_plan(
 ) -> str | None:
     """What the plan itself already answers (D160); None for anyone else, and other topics.
     - A test user asking how to pay: there is nothing to pay.
-    - Opened by an approval: until which day it is active, which also answers what is left to
+    - Opened by an approval: it is open now, and its paid days, which also answers what is left to
       do. The code is only for someone who asks for it.
     - Past the extra days, the proof being checked: asked when the plan ends, it stays open."""
     if request is None:
@@ -150,7 +150,8 @@ def _from_the_plan(
         return nothing_to_pay(chat.language) if is_free else None
     if is_open_by_approval(plan, request["state"]):
         is_told = topic is PlanTopic.PLAN_END or topic in FOLLOWS_THE_REQUEST - {PlanTopic.CODE}
-        return opened_text(chat.language, request["active_until"]) if is_told else None
+        days = request["first_day"], request["active_until"]
+        return opened_text(chat.language, *days) if is_told else None
     is_checked = plan["reason"] == "unpaid" and request["state"] == "proof_sent"
     return chat.lines.on_check if is_checked and topic is PlanTopic.PLAN_END else None
 
