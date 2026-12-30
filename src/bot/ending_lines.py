@@ -94,6 +94,20 @@ ENDING_LINES: Final[dict[Language, dict[ReminderKindName, str]]] = {
     },
 }
 
+# "extra_day" for someone whose Telegram, number or email had its free month before, so they
+# begin in the extra days (D160).
+USED_FREE_MONTH: Final[dict[Language, str]] = {
+    "id": "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, jadi kamu "
+    "punya waktu sampai {grace_end} untuk membayar. Kalau tidak dibayar, akunmu dibekukan mulai "
+    "{frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}.",
+    "en": "The free month was already used with this Telegram, number or email, so you have "
+    "until {grace_end} to pay. If it isn't paid, your account is frozen from {frozen_on}, then "
+    "the account and all its data are deleted on {deleted_on}.",
+    "ja": "この Telegram、電話番号またはメールアドレスでは無料の一か月がすでに使われているため、"
+    "お支払いの期限は{grace_end}です。お支払いがない場合、アカウントは{frozen_on}から凍結され、"
+    "{deleted_on}にすべてのデータとともに削除されます。",
+}
+
 
 def kept_language(language: str | None) -> Language:
     """The person's kept language as one the chats speak; English when it is none of them."""
@@ -103,12 +117,19 @@ def kept_language(language: str | None) -> Language:
 
 
 def ending_text(
-    reminder: PlanReminderJson, language: Language, web: str, here: SignUpHere | None = None
+    reminder: PlanReminderJson,
+    language: Language,
+    web: str,
+    here: SignUpHere | None = None,
+    is_free_month_used: bool = False,
 ) -> str:
     """One reminder in a message: what is happening, then the way to go on: in the chat itself
-    (`here`, WhatsApp's), or on the web when that is None. Days are ISO dates."""
+    (`here`, WhatsApp's), or on the web when that is None. Days are ISO dates.
+    `is_free_month_used` moves into the reminder with Ava's free month list (D160)."""
     kind = reminder["kind"]
-    said = ENDING_LINES[language][kind].format(
+    is_used = is_free_month_used and kind == "extra_day"
+    line = USED_FREE_MONTH[language] if is_used else ENDING_LINES[language][kind]
+    said = line.format(
         ends_on=written_day(reminder["ends_on"], language),
         grace_end=written_day(_day_before(reminder["frozen_on"]), language),
         frozen_on=written_day(reminder["frozen_on"], language),

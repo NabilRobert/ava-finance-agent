@@ -58,6 +58,17 @@ def test_an_extra_day_names_the_last_one_which_is_before_the_freeze() -> None:
     assert text.startswith("Kamu sedang memakai hari tambahan, sampai 23 Maret 2027.")
 
 
+def test_a_free_month_used_before_is_named_on_an_extra_day_only() -> None:
+    extra = ending_text(_reminder("extra_day"), "id", "/web", is_free_month_used=True)
+    assert extra == (
+        "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, jadi kamu "
+        "punya waktu sampai 23 Maret 2027 untuk membayar. Kalau tidak dibayar, akunmu dibekukan "
+        "mulai 24 Maret 2027, lalu akun dan semua datanya dihapus 23 April 2027. " + ON_TELEGRAM
+    )
+    last = ending_text(_reminder("last_extra_day"), "id", "/web", is_free_month_used=True)
+    assert last == ending_text(_reminder("last_extra_day"), "id", "/web")
+
+
 @pytest.mark.parametrize("kind", WARNS)
 @pytest.mark.parametrize("language", list(ENDING_LINES))
 def test_each_daily_reminder_names_both_days(kind: ReminderKindName, language: Language) -> None:
