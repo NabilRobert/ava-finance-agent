@@ -837,13 +837,23 @@ them, it reports what it finds.
   and the other built phrases from the files named in `BUILT` in
   `src/ava/ask/kind_line_parts.py`, with rows in `tests/ava/ask/test_kind_line_built.py`),
   its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
+  Another spelling of a word in `not_harm.txt` goes in `spellings.txt` ("hidup idup"). Stress
+  beside a question about figures gets the figures, by `src/ava/ask/figure_asks.py`, with rows
+  in `tests/ava/ask/test_kind_line_figures.py`; harm always gets the line.
   It is read before any other step on Telegram (`src/bot/kind_line_first.py`) and WhatsApp
   (`whatsapp/plain_message.py: answer_kind_line_first`).
 - **Keep a question with a number from being drafted:** `src/ava/entries/instead_of_entry.py`
   (a money choice, a task off topic, the tips with an amount, a question beside a number that
   is no amount with its words in `src/ava/entries/asking_words/`, a holding beside a harm stem
-  from `src/ava/ask/harm_stem_words/`), with rows in
+  from `src/ava/ask/harm_stem_words/`, a small bare number in a long message that names nothing
+  bought, by `src/ava/entries/small_number.py`), with rows in
   `tests/ava/entries/test_instead_of_entry.py`, whose 203 entries must stay entries.
+- **Change which numbers are no money:** `src/ava/parsing/money_numbers.py` with its words in
+  `src/ava/parsing/keywords.py` (labels, measures, an age or stage beside a small number, a
+  thing's year beside its price), with rows in `tests/ava/parsing/test_stage_and_year_numbers.py`.
+- **Change an entry's side:** `src/ava/parsing/message.py: _read_direction`, and the amount's own
+  clause in `src/ava/parsing/priced_clause.py` ("abis lembur, grabfood 40rb" is spending), with
+  rows in `tests/ava/parsing/test_priced_clause.py`.
 - **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
   amount, only a message that is nothing but a holding; gold or silver inside a name is an
   entry's), with rows in `tests/ava/parsing/test_holding_place.py`.
