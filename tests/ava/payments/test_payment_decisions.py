@@ -284,7 +284,11 @@ async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
         for action in ("approve", "undo", "undo", "returned", "returned"):
             await decide(client, request_id, action)
         response = await client.get(f"/v1/people/{payer.user_id}/bell", headers=headers())
-    notices = list(reversed(response.json()["notices"]))
+    every_notice = list(reversed(response.json()["notices"]))
+    kinds = [each["kind"] for each in every_notice]
+    # D160: the payer is frozen, so the approval opens the account again, right after it.
+    assert kinds[1:3] == ["payment_approved", "plan_active_again"]
+    notices = [each for each in every_notice if each["kind"] != "plan_active_again"]
     about = {"request_id": request_id, "plan": "pribadi", "months": 1}
     no_days = {"starts_by": None, "active_until": None}
     assert [(each["kind"], each["values"]) for each in notices] == [

@@ -6488,3 +6488,41 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   typed ("5*3"), and the admin's announcements have the same marks.
 - A second reply after reopening: the person can't tell it from the first; they can send a
   new report.
+
+## D160: No Gratis plan; a free month, then pay or freeze (settled 2026-12-30, amends D129, D137)
+
+**Decided.**
+- **There is no Gratis plan.** Pribadi (Rp40.000 a month) is the only plan on sale. Migration
+  0096 deletes rows that still say 'gratis' and refuses the word; a kept payment for Gratis
+  that holds money stops it instead.
+- **Test users never pay:** `users.is_test_user`, set for everyone there at the deploy (0095).
+  Pribadi's limits, no end, never reminded, frozen or deleted for not paying.
+- **Everyone else gets one free month of Pribadi** from the day they join, or from the day
+  plans start if later, then 3 extra days. With nothing paid after those, the account is
+  frozen for not paying: nothing is recorded or answered, but signing in, reading,
+  correcting, downloading, deleting, reports and paying all work. It is deleted 30 days
+  after the first frozen day (`plans/unpaid.py`).
+- **A proof waiting for the admin** (sent, or approved and not yet on) stops both the freeze
+  and the deletion. A proof turned down or an approval undone moves the deletion to at least
+  7 days after that decision (`unpaid.deletion_day`), so its message can name the day.
+- **An approval opens a frozen account at once,** with no code to send first: an approved
+  request holds off the freeze like a waiting proof. Its paid days begin 3 days later by
+  themselves, or with the code, as before, so nobody loses a paid day to the wait.
+- **Reminders are daily,** from 3 days before the end through the last extra day, on every
+  channel. `owed_on` joins their key (0097). Nothing is started while frozen except one last
+  warning 7 days before the deletion, which goes out only with the job that deletes.
+- **A plan that begins is told** (`plan_started`), and a frozen account opened again
+  (`active_again`): Telegram at once, WhatsApp with the next reply, the bell.
+- **The free month once per person.** Deleting an account whose free month had begun keeps
+  keyed fingerprints of its Telegram id, WhatsApp id, phone and email, as the blocked list
+  (D91) does, with its own key. A newcomer who matches starts in the 3 extra days
+  (`users.free_month_ends_on`, the day before the match). Never for a test user, never
+  moved, and it never shortens paid days.
+- **Plans off** (`AVA_PLANS_START_ON` unset) changes nothing.
+
+**Considered and rejected.**
+- A stored "frozen" flag: plan_on works it out from the days, so nothing goes stale.
+- Matching a returning person by name or device: names repeat and devices change; the
+  identifiers are what an account is.
+- Reminders once a plan, as before: one ends-soon message three days ahead was easy to miss
+  when the next step is a freeze.

@@ -106,15 +106,16 @@ async def write_owed_reminders(connection: AsyncConnection, now: datetime, start
         owed = await _owed_to(connection, user_id, now, starts_on)
         if owed is None or await _is_waiting_for_the_admin(connection, user_id):
             continue
-        written += await _write(connection, user_id, owed, now)
+        written += await write_reminder(connection, user_id, owed, now)
     return written
 
 
-async def _write(
+async def write_reminder(
     connection: AsyncConnection, user_id: uuid.UUID, owed: OwedReminder, now: datetime
 ) -> bool:
     """The reminder, and its copy in the bell (D142) in the same transaction; False when it
-    was written before. The bell's once_key keeps its copy once too."""
+    was written before. The bell's once_key keeps its copy once too. Also the plan-start
+    notices' (plan_starts.py)."""
     inserted = await connection.scalar(
         insert(plan_reminders)
         .values(

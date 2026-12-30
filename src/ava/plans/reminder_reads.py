@@ -31,7 +31,7 @@ from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.offered_languages import handed_out_language
 from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
-from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on
 from ava.request.gates import not_pending
 
@@ -183,7 +183,9 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date, bool]:
         .join(users, users.c.user_id == plan_reminders.c.user_id)
         .where(
             ~renewed,
-            ~waiting,
+            # A plan's start is true whatever waits: an approval that began it today is
+            # "approved" until the next read settles it (D160).
+            plan_reminders.c.kind.in_(PLAN_STARTS) | ~waiting,
             users.c.approval_status == ApprovalStatus.APPROVED,
             not_pending(OwnerKind.USER, users.c.user_id),
             not_frozen(users.c.user_id),

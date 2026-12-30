@@ -18,3 +18,7 @@ class ReminderKind(StrEnum):
     # D160: a paid plan began (`ends_on` is its last day), or a frozen account is open again.
     PLAN_STARTED = "plan_started"
     ACTIVE_AGAIN = "active_again"
+
+
+# The notices that a plan began, or a frozen account opened again (plans/plan_starts.py).
+PLAN_STARTS = (ReminderKind.PLAN_STARTED, ReminderKind.ACTIVE_AGAIN)

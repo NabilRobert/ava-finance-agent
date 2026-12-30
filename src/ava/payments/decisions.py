@@ -41,6 +41,7 @@ from ava.payments.vocabulary import (
     RequestProblem,
     RequestState,
 )
+from ava.plans.plan_starts import write_approval_start
 from ava.request.gates import not_pending
 from ava.whatsapp.notices import has_whatsapp
 
@@ -80,7 +81,10 @@ async def approve(
     await _keep_unused_code(connection, request, starts_by)
     await _decide(connection, request, RequestState.APPROVED, now)
     await place_period(connection, request, starts_by, now)
-    return await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
+    decision = await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
+    # D160: told at once when the days begin today, or the approval opens a frozen account.
+    await write_approval_start(connection, request.user_id, now, starts_on)
+    return decision
 
 
 async def reject(
