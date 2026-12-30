@@ -23,7 +23,6 @@ from sqlalchemy import ColumnElement, Date, Select, cast, exists, func, or_, sel
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
@@ -31,8 +30,9 @@ from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.offered_languages import handed_out_language
 from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
+from ava.plans.plan_on import proof_waits
 from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
-from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on
+from ava.plans.reminders import gratis_on
 from ava.request.gates import not_pending
 
 SHOWN_ON_THE_WEB_FOR: Final = timedelta(days=7)
@@ -169,10 +169,7 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date, bool]:
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day > plan_reminders.c.ends_on,
     )
-    waiting = exists().where(
-        payment_requests.c.user_id == plan_reminders.c.user_id,
-        payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
-    )
+    waiting = proof_waits(plan_reminders.c.user_id)
     return (
         select(
             users.c.user_id,
@@ -194,9 +191,9 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date, bool]:
 
 
 def is_free_month_used() -> ColumnElement[bool]:
-    """The reminder's end is the person's free month cut short (D160)."""
-    used = users.c.free_month_ends_on == plan_reminders.c.ends_on
-    return func.coalesce(used, False).label("is_free_month_used")
+    """The reminder's end is the person's free month cut short (D160): plan_on's answer,
+    kept on the row when it was owed, so there is one rule."""
+    return plan_reminders.c.is_free_month_used
 
 
 def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:

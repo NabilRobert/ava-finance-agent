@@ -57,6 +57,7 @@ CORRECTIONS: set[Route] = {
     ("DELETE", "/v1/people/{user_id}/contact-number"),  # taking back what they gave (D153)
     ("POST", "/v1/people/{user_id}/whatsapp/codes"),  # connecting a chat records nothing
     ("POST", "/v1/people/{user_id}/bell/seen"),  # clearing the bell keeps nothing new (D142)
+    ("POST", "/v1/plan/reminder-seen"),  # closing the pop-up keeps nothing new (bug 272)
 }
 # Routes with two uses, one a Freeze refuses and one it allows: a switch whose "on" records
 # and whose "off" withdraws a use, and a number whose first is new and whose change corrects.
@@ -71,7 +72,11 @@ PAYING: set[Route] = {
     ("POST", "/v1/people/{user_id}/plan-request/proofs"),
     ("POST", "/v1/people/{user_id}/plan-request/activation"),
 }
-PAY_OR_CORRECT: set[Route] = {("PUT", "/v1/people/{user_id}/contact-number")}
+# A first username is for paying too, as a sign-up needs one (bug 268).
+PAY_OR_CORRECT: set[Route] = {
+    ("PUT", "/v1/people/{user_id}/contact-number"),
+    ("POST", "/v1/people/{user_id}/username"),
+}
 # Helpers that show what admit() just saved: a read, as the save itself was gated.
 READS_AFTER_SAVE = {("holding_edits", "_saved")}
 

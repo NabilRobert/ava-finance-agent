@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from typing import Final, Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Exists, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
@@ -105,9 +105,9 @@ async def plan_on(
     found = _plan_from(_joined([*await _paid_stretches(connection, user_id), free_month]), today)
     if found.reason == "paid" and today <= free_month[1]:
         found = replace(found, reason="free_month")
-    if found.reason == "unpaid":
-        found = await _with_decisions(connection, user_id, found, zone)
-    is_used = person.free_month_ends_on is not None and found.ends_on == free_month[1]
+    # Bug 265: for every reason, as the web and chats read it as "a proof waits".
+    found = await _with_decisions(connection, user_id, found, zone)
+    is_used = _is_cut(first_day, person.free_month_ends_on) and found.ends_on == free_month[1]
     return PlanToday(
         found.plan,
         found.reason,
@@ -125,6 +125,19 @@ def _free_month_end(first_day: date, used_on: date | None) -> date:
     (plans/free_month_list.py): it ended the day before the match, maybe before it began."""
     full = last_day_of_month_from(first_day)
     return full if used_on is None else min(full, used_on)
+
+
+def _is_cut(first_day: date, used_on: date | None) -> bool:
+    """The free month ended early: a match stored after it ended by itself cuts nothing."""
+    return used_on is not None and used_on < last_day_of_month_from(first_day)
+
+
+def proof_waits(user_id: ColumnElement[uuid.UUID]) -> Exists:
+    """A proof sent, or approved and not yet begun: no freeze, no reminder (D160)."""
+    return exists().where(
+        payment_requests.c.user_id == user_id,
+        payment_requests.c.state.in_(PROOF_WAITING_STATES),
+    )
 
 
 @dataclass(frozen=True)
@@ -152,8 +165,8 @@ async def _paid_stretches(
 async def _with_decisions(
     connection: AsyncConnection, user_id: uuid.UUID, found: _Found, zone: ZoneInfo
 ) -> _Found:
-    """Unpaid, with what the person's requests change: a proof waiting stops the freeze, and
-    the last one turned down moves the deletion day (D160)."""
+    """What the person's requests change: a proof waiting stops the freeze, and the last one
+    turned down moves the deletion day (D160)."""
     rows = await connection.execute(
         select(payment_requests.c.state, payment_requests.c.decided_at).where(
             payment_requests.c.user_id == user_id,

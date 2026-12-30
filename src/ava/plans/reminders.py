@@ -32,12 +32,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.bell.kinds import NoticeKind
 from ava.bell.person_notices import add_notice
-from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
-from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import GRACE, PlanReason, PlanToday, last_day_of_month_from, plan_on
@@ -59,8 +57,6 @@ BELL_KINDS: Final = {
     ReminderKind.PLAN_STARTED: NoticeKind.PLAN_STARTED,
     ReminderKind.ACTIVE_AGAIN: NoticeKind.PLAN_ACTIVE_AGAIN,
 }
-# A renewal in these is the admin's to decide, so the person isn't reminded meanwhile.
-WAITING_FOR_THE_ADMIN: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
 # Wide enough to hold every zone's today, and the grace's last day yesterday.
 _NEAR_BEFORE: Final = GRACE + timedelta(days=2)
 _NEAR_AFTER: Final = timedelta(days=ENDS_SOON_DAYS + 1)
@@ -104,7 +100,7 @@ async def write_owed_reminders(connection: AsyncConnection, now: datetime, start
     written = 0
     for user_id in await _people_near_an_end(connection, now, starts_on):
         owed = await _owed_to(connection, user_id, now, starts_on)
-        if owed is None or await _is_waiting_for_the_admin(connection, user_id):
+        if owed is None:
             continue
         written += await write_reminder(connection, user_id, owed, now)
     return written
@@ -124,6 +120,7 @@ async def write_reminder(
             ends_on=owed.ends_on,
             owed_on=owed.owed_on,
             owed_at=now,
+            is_free_month_used=owed.is_free_month_used,
         )
         .on_conflict_do_nothing()
         .returning(plan_reminders.c.user_id)
@@ -154,7 +151,8 @@ async def _owed_to(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date
 ) -> OwedReminder | None:
     today = await plan_on(connection, user_id, now, starts_on)
-    if today is None:
+    # A renewal waiting for the admin is theirs to decide, so no reminder meanwhile.
+    if today is None or today.is_proof_waiting:
         return None
     return reminder_owed(today, now.astimezone(today.zone).time())
 
@@ -187,13 +185,3 @@ async def _people_near_an_end(
         )
     )
     return list(rows)
-
-
-async def _is_waiting_for_the_admin(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    found = await connection.scalar(
-        select(payment_requests.c.request_id).where(
-            payment_requests.c.user_id == user_id,
-            payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
-        )
-    )
-    return found is not None

@@ -20,12 +20,13 @@ from ava.people.username_service import (
     Saved,
     SaveOutcome,
     check_username,
+    has_username,
     save_username,
     suggested_username,
     username_state,
 )
 from ava.people.usernames import UsernameProblem
-from ava.request.gates import Admission
+from ava.request.gates import Admission, Use
 
 router = APIRouter()
 TYPED_MAX_LENGTH = 200  # far over a username: what was typed is checked, not stored
@@ -118,9 +119,10 @@ async def username_save(
 ) -> UsernameSavedResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
         admission = Admission(caller_key, None, user_id, None)
-        refusal = await refusal_of(
-            connection, admission, "record", starts_on=plans_start_of(request)
-        )
+        # A sign-up needs one (D144), so a first one is open while frozen for not paying, as
+        # the contact number is (bug 268); a change after that is a correction.
+        use: Use = "correct" if await has_username(connection, user_id) else "pay"
+        refusal = await refusal_of(connection, admission, use, starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         saved = await save_username(
