@@ -6367,3 +6367,21 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   are no investment questions.
 - The person's holdings' names as things, for now: the stock codes cover the holdings people
   name by code, and the holdings' own names hold a thing word ("Emas Antam").
+
+## D158: a command with one wrong letter is asked about (settled 2026-12-30)
+
+**Decided.**
+- **"lapot" gets "Maksudmu “lapor”? Balas “lapor” untuk ...", from code,** on WhatsApp and
+  Telegram. The command never runs on the guess.
+- **One word, one letter off** (changed, missing, extra or two swapped), read by the slip
+  reader of D155. Words under five letters are not guessed at.
+- **Only lapor, bantuan and pengaturan** and their English words, and only where the chat has
+  them: none of them saves, deletes, agrees, pays or switches anything.
+- **It comes last,** after everything code reads and whatever Yosan waits for.
+- **Real words are listed with their meaning** ("lapar: hungry"), since the word lists don't
+  know them all.
+
+**Considered and rejected.**
+- Running the command at once: a wrong guess would open a report nobody asked for.
+- Leaving it to the model: it costs a question and can't open the report either.
+- A general spelling library: it would guess at names and things bought.

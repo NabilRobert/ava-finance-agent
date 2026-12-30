@@ -24,7 +24,11 @@ from ava.parsing.typed_words import is_never_a_name, normal_word
 SHORTEST_GUESSED: Final = 5
 COMMAND_START: Final = "/"
 ONE_WORD: Final = re.compile(r"[a-z]+")
-REAL_WORDS: Final = frozenset(phrase_lines(files("ava.ask.command_words"), ("real_words.txt",)))
+MEANING_MARK: Final = ":"  # real_words.txt: "lapar: hungry"
+REAL_WORDS: Final = frozenset(
+    line.partition(MEANING_MARK)[0]
+    for line in phrase_lines(files("ava.ask.command_words"), ("real_words.txt",))
+)
 
 
 def meant_command(text: str, commands: Iterable[str]) -> str | None:

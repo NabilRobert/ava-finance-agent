@@ -34,6 +34,7 @@ from bot.approval import approved_router
 from bot.assets import offer_holding
 from bot.assets_switch import on_aset
 from bot.cell import sendable
+from bot.command_typos import ask_about_typo
 from bot.commands import TelegramCommand
 from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
@@ -149,21 +150,26 @@ async def _ask(message: Message, context: BotContext, user_id: str, question: st
     await stream_answer(message, context.client, user_id, question)
 
 
-async def entry_from_text(message: Message, context: BotContext, user_id: str, text: str) -> None:
-    """The text as an entry's draft, or as a question when it isn't one."""
+async def entry_from_text(
+    message: Message, context: BotContext, user_id: str, text: str, is_waiting: bool = True
+) -> None:
+    """The text as an entry's draft, or as a question when it isn't one. `is_waiting` False:
+    no answer is waited for, so "lapot" may be asked about (D158)."""
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
         # The kind line's message is never a plan's (D156): Ask gives the line.
         is_kind = kind_line_for(text) is not None
-        if is_kind or not await reply_about_plan(message, context, user_id, text):
+        if not is_kind and await reply_about_plan(message, context, user_id, text):
+            return
+        if is_waiting or not await ask_about_typo(message, context, text):
             await _ask(message, context, user_id, text)
         return
     await send_kind_line(message, text)  # first; the draft's message never reaches Ask (D156)
     await _reply_to_draft(message, draft)
 
 
-async def on_text(message: Message, context: BotContext, user_id: str) -> None:
+async def on_text(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:
     if message.text is None:
         return
     if await reply_after_plan(message, context, user_id):  # a menu's "2" is no amount (D147)
@@ -174,7 +180,8 @@ async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     # With assets on, "emas 10 gram" is a holding (D55); anything else goes on as before.
     if await offer_holding(message, context, user_id, message.text):
         return
-    await entry_from_text(message, context, user_id, message.text)
+    is_waiting = await state.get_state() is not None  # a report waits for Send
+    await entry_from_text(message, context, user_id, message.text, is_waiting)
 
 
 async def on_photo(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:

@@ -1,11 +1,15 @@
 """A command with one wrong letter (D158): asked about, never run, and never guessed from a
 real word, a short word or a message with anything else in it."""
 
+import re
+from importlib.resources import files
+from pathlib import Path
+
 import pytest
 
 from ava.ask.command_slips import meant_command
 
-COMMANDS = ("lapor", "bantuan", "pengaturan", "paket", "report", "settings", "help")
+COMMANDS = ("lapor", "bantuan", "pengaturan", "report", "settings", "help")
 
 
 @pytest.mark.parametrize(
@@ -17,7 +21,6 @@ COMMANDS = ("lapor", "bantuan", "pengaturan", "paket", "report", "settings", "he
         ("bantan", "bantuan"),  # one missing
         ("bantuna", "bantuan"),
         ("pengaturna", "pengaturan"),
-        ("pakrt", "paket"),
         ("reprot", "report"),
         ("setings", "settings"),
         ("/lapot", "lapor"),
@@ -29,7 +32,7 @@ def test_one_wrong_letter_is_the_command_it_is_near(typed: str, command: str) ->
 
 
 @pytest.mark.parametrize(
-    "word", ["lapar", "rapor", "jaket", "raket", "palet", "repot", "resort", "bantuin", "packet"]
+    "word", ["lapar", "rapor", "labor", "batuan", "bantuin", "repot", "repost", "resort"]
 )
 def test_a_real_word_is_no_typo(word: str) -> None:
     assert meant_command(word, COMMANDS) is None
@@ -53,4 +56,31 @@ def test_a_word_near_two_commands_is_not_guessed() -> None:
 
 
 def test_a_command_the_chat_does_not_have_is_not_offered() -> None:
-    assert meant_command("pakrt", ("lapor", "bantuan")) is None
+    assert meant_command("setings", ("lapor", "bantuan")) is None
+
+
+def _words_in_word_files() -> set[str]:
+    """Every word in the repo's word lists, all of Ava's data files."""
+    found = set[str]()
+    for path in Path(str(files("ava"))).rglob("*"):
+        if path.suffix in (".txt", ".toml"):
+            found.update(re.findall(r"[a-z]+", path.read_text().lower()))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("command", "other_forms"),  # of the command's own word, so asking is right
+    [
+        ("lapor", []),
+        ("bantuan", []),
+        ("pengaturan", []),
+        ("report", ["reports"]),
+        ("settings", ["setting"]),
+    ],
+)
+def test_no_other_word_in_the_word_lists_is_taken_for_a_typo(
+    command: str, other_forms: list[str]
+) -> None:
+    words = _words_in_word_files()
+    assert len(words) > 1000  # the lists were found
+    assert [word for word in sorted(words) if meant_command(word, (command,))] == other_forms

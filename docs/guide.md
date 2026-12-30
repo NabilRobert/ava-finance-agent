@@ -207,6 +207,7 @@ them, it reports what it finds.
 | First chat (D87) | A web sign-up's first chat: with `WEB_SIGNUP_ON`, someone who signed up by email and waits, pending, may connect WhatsApp instead of Telegram, and the chat's "ya" lets them in | `src/ava/whatsapp/first_chat.py`, `web/src/components/signin/ConnectWhatsAppOption.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
+| Command typo (D158) | A command typed with one letter wrong, missing, extra or swapped ("lapot"). The chats ask which was meant and run nothing; a real word near one ("lapar") is listed in `command_words/real_words.txt` with its meaning | `src/ava/ask/command_slips.py`, `src/bot/typo_lines.py` |
 | Draft edit (D109) | On WhatsApp, the message after "ubah": a field number and its new value ("1 mcdonalds", "3 2"), a bare amount, or a whole correction split by its amount ("kopi latte 25rb makan"). It changes the draft through Telegram's route and the card comes back to confirm | `src/whatsapp/edit_reading.py`, `src/whatsapp/draft_editing.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
@@ -505,6 +506,10 @@ them, it reports what it finds.
   `src/web/routes/reports.py` and `web/src/lib/reports.ts`. The chat words are
   `src/bot/report_lines.py` (and WhatsApp's typed answers `src/whatsapp/report_lines.py`);
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
+- **Guess at typos of another command (D158):** add it to `SPELLINGS` and the lines in
+  `src/bot/typo_lines.py`, and to `shown_as` in each chat that has it. Only a command that
+  shows something or asks first; and look for real words one letter away, for
+  `src/ava/ask/command_words/real_words.txt`.
 - **Change how the WhatsApp typing sign behaves:** how often it's renewed and how long a
   call may take are `TYPING_RENEW_SECONDS` and `TYPING_CALL_SECONDS` in
   `src/whatsapp/typing_sign.py`; a new gateway implements `start_typing` and `stop_typing`
