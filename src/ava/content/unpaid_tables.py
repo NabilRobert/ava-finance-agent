@@ -16,8 +16,8 @@ id, so those deletions have a daily cap of their own.
 changed since must not delete anybody (ava/deletion/start_day.py).
 
 `unpaid_holds_ended`: when something that kept an unpaid person last ended: their pause, a
-deletion they undid, or being a test user. The database writes it itself (triggers in 0098), so
-it is also there when somebody changes the row by hand.
+deletion they undid, being a test user, or a cut free month the admin gave back. The database writes
+it itself (triggers in 0098), so it is also there when somebody changes the row by hand.
 
 `plans_switch`: whether plans were off when last looked at, and when they came on again, in one
 row (ava/plans/plans_switch.py).

@@ -52,7 +52,7 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | Warned less than 7 days ago | Waits until the 7 days are over |
 | More than 7 days past the named day | Warned again, with a new day |
 | Paused at their own request (Freeze, D102) | Stays; the admin hears once. Unpaused, they are warned again first |
-| Undid their own deletion, stopped being a test user, or plans came on again | Warned again first, and at least 7 more days |
+| Undid their own deletion, stopped being a test user, got a cut free month back, or plans came on again | Warned again first, and at least 7 more days |
 | Dates that can't be right (ended before the first free month did; for someone whose free month was used before, before the day before plans start) | Stays; the admin hears once |
 | The job has no `AVA_MASTER_KEY` | Everyone due stays, or they could have a second free month; the admin hears at every run |
 | An error on that account | Stays and is tried again daily; the others go on, and the admin hears once |
@@ -68,8 +68,8 @@ old warning no longer counts: they are warned again, and at least 7 more days pa
 and 283). `src/ava/plans/unpaid_facts.py: _restarted_at` takes the newest of:
 
 - **a payment turned down**, an approval undone, or a request cancelled after its proof;
-- **a hold that ended:** they undid their own deletion, the admin lifted their pause, or they
-  stopped being a test user. The database itself writes `unpaid_holds_ended` (triggers in
+- **a hold that ended:** they undid their own deletion, the admin lifted their pause, they stopped
+  being a test user, or the admin gave their cut free month back (it can be over already). The database itself writes `unpaid_holds_ended` (triggers in
   migration 0098), so a row changed by hand counts too;
 - **plans switched on again**, or a wrong `AVA_PLANS_START_ON` put right.
   `src/ava/plans/plans_switch.py: note_plans_switch` notes it when Yosan's API starts and at

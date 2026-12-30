@@ -25,7 +25,9 @@ from ...support.last_warnings import LastWarnings
 from ...support.payments import add_payer, add_telegram, paying_ava, post_sign_up, send_proof
 from ...support.unpaid import (
     DELETED_ON,
+    JOINED,
     STARTS_ON,
+    WARNED_ON,
     noon,
     set_person,
     tell_day,
@@ -188,6 +190,21 @@ async def test_a_deletion_that_is_carried_out_keeps_nothing_of_the_hold(
             select(unpaid_holds_ended.c.ended_at).where(unpaid_holds_ended.c.user_id == user_id)
         )
     assert kept is None
+
+
+async def test_a_free_month_given_back_voids_the_old_warning(
+    databases: Databases, runs: Runs
+) -> None:
+    """Their month was cut and is a full one again (D161), but it is over too, and their
+    warning came so late that its day is still ahead."""
+    user_id = await unpaid_person(databases, is_warned=False)
+    await set_person(databases, user_id, free_month_ends_on=JOINED.date() - A_DAY)
+    await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
+    await runs.on(HELD_FROM)
+    await set_person(databases, user_id, free_month_ends_on=None)
+    assert (await runs.on(DELETED_ON)).deleted == 0
+    assert (await runs.on(ENDED_ON)).deleted == 0
+    await _goes_7_days_after_one_new_warning(databases, runs, user_id)
 
 
 # Plans off and on again.

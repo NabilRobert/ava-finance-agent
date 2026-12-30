@@ -6507,8 +6507,8 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   and the deletion. A proof turned down or an approval undone moves the deletion to at least
   7 days after that decision (`plans/unpaid_decision.py`), so its message can name the day.
 - **The wait starts over when a hold ends:** an undone deletion, a pause lifted, a test user
-  unmarked, or plans switched on again. A warning from before it no longer counts, so the
-  person is warned again and has at least 7 more days. The first three are noted by two
+  unmarked, a cut free month given back, or plans switched on again. A warning from before it no longer counts, so the
+  person is warned again and has at least 7 more days. The first four are noted by two
   triggers in the database (0098), not by the app: a hold is sometimes ended by hand there,
   and one can begin and end between two runs of the job. There is no app code to look for.
   Plans going off and on is a setting, which no trigger sees: `plans/plans_switch.py` notes it.

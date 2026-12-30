@@ -6,9 +6,9 @@
 - `unpaid_deletion_counts`: a number per day, for the job's own daily cap. No person in it.
 - `kept_start_day`: one row, the day plans started as the job saw it, so a setting changed by
   mistake deletes nobody.
-- `unpaid_holds_ended`: when a person's pause, undone deletion or time as a test user ended, so
-  a warning from before it no longer counts. Two triggers write it, as a test user is unmarked
-  by hand.
+- `unpaid_holds_ended`: when a person's pause, undone deletion or time as a test user ended, or
+  a cut free month was given back, so a warning from before it no longer counts. Two triggers
+  write it, as these are sometimes changed by hand.
 - `plans_switch`: one row, when plans were switched on again, for the same reason.
 
 The first two and the holds go with their person (the foreign keys cascade) and hold no entry,
@@ -50,7 +50,8 @@ LANGUAGE sql AS $$
     ON CONFLICT (user_id) DO UPDATE SET ended_at = excluded.ended_at
 $$
 """
-# A pause ended, or a test user became anyone else.
+# A pause ended, a test user became anyone else, or the admin gave a cut free month back
+# (D161), which can be over already, so they stay unpaid.
 PERSON_FUNCTION = """
 CREATE FUNCTION unpaid_hold_lifted() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -61,9 +62,11 @@ END
 $$
 """
 PERSON_TRIGGER = """
-CREATE TRIGGER users_unpaid_hold_lifted AFTER UPDATE OF frozen_at, is_test_user ON users
+CREATE TRIGGER users_unpaid_hold_lifted AFTER UPDATE OF frozen_at, is_test_user, free_month_ends_on
+ON users
 FOR EACH ROW WHEN ((OLD.frozen_at IS NOT NULL AND NEW.frozen_at IS NULL)
-    OR (OLD.is_test_user AND NOT NEW.is_test_user))
+    OR (OLD.is_test_user AND NOT NEW.is_test_user)
+    OR (OLD.free_month_ends_on IS NOT NULL AND NEW.free_month_ends_on IS NULL))
 EXECUTE FUNCTION unpaid_hold_lifted()
 """
 # A deletion was undone. When it was carried out the person is gone, so nothing is kept.
