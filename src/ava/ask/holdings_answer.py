@@ -10,21 +10,26 @@ own holdings, and it is noted the same way, for the numbers grader and the citat
 
 from typing import Final
 
+from ava.ask.code_rules import RuleOff
 from ava.ask.holdings import OK, note_holdings
 from ava.ask.holdings_reader import read_holdings
 from ava.ask.holdings_replies import write_holdings
 from ava.ask.tools import AskDeps, look_up_holdings
+from ava.metadata.code_rules import CodeRule
 
 CODE_LANGUAGES: Final = frozenset({"id", "en"})
 
 
-async def answer_holdings(deps: AskDeps, asked: str, is_follow_up: bool) -> str | None:
-    """Code's own holdings answer; None for the router's path, as before D155."""
+async def answer_holdings(deps: AskDeps, asked: str, is_follow_up: bool) -> str | RuleOff | None:
+    """Code's own holdings answer; None for the router's path, as before D155, and RuleOff
+    when it reads the question but its rule is off (D157)."""
     if is_follow_up or deps.language not in CODE_LANGUAGES:
         return None
     reading = read_holdings(asked)
     if reading is None:
         return None
+    if CodeRule.HOLDINGS in deps.rules_off:
+        return RuleOff(CodeRule.HOLDINGS)
     result = await look_up_holdings(deps, deps.today)
     if result["status"] != OK:
         return None

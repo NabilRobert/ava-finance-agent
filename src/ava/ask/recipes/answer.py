@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.answer_tables import fill_table
 from ava.ask.chat_memory import RememberedTurn
+from ava.ask.code_rules import RuleOff, recipe_rule
 from ava.ask.plain_tokens import normalized
 from ava.ask.recipes.blocks import RecipeRefused
 from ava.ask.recipes.checks import checked
@@ -46,6 +47,7 @@ from ava.ask.tools import AskDeps
 from ava.database.owner_scope import scope_to
 from ava.entries.custom_categories import custom_names
 from ava.entries.search import EntrySearch, find_entries
+from ava.metadata.code_rules import CodeRule
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind, StepKind
 
@@ -178,6 +180,7 @@ class ByRecipe:
 
     text: str
     is_second_look: bool
+    rule: CodeRule  # which kind of code answer it was (D157)
 
 
 def _may_answer(deps: AskDeps) -> bool:
@@ -186,7 +189,7 @@ def _may_answer(deps: AskDeps) -> bool:
 
 async def answer_where_went(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
-) -> ByRecipe | None:
+) -> ByRecipe | RuleOff | None:
     """Where this month's money went; None if not asked or nothing was spent. Asked before
     D125 (routes.py), whose "where did my money go" is by category, not against last month."""
     if not _may_answer(deps) or deps.today is None:
@@ -199,14 +202,18 @@ async def answer_where_went(
         asked = await _asked(connection, deps, bool(earlier))
         if not is_where_went(question, asked):
             return None
+        if CodeRule.WHERE_WENT in deps.rules_off:
+            return RuleOff(CodeRule.WHERE_WENT)  # the model's, not a plain total's (D157)
         with deps.recorder.step(StepKind.FIND_ENTRIES):
             where = await find_where_went(connection, deps.owner, asked.today)
-    return None if where is None else ByRecipe(where_went_answer(deps, where), False)
+    if where is None:
+        return None
+    return ByRecipe(where_went_answer(deps, where), False, CodeRule.WHERE_WENT)
 
 
 async def answer_by_recipe(
     deps: AskDeps, question: str, earlier: Sequence[RememberedTurn]
-) -> ByRecipe | None:
+) -> ByRecipe | RuleOff | None:
     """The answer, and which look found it; None when code isn't sure. Where the money went
     is answer_where_went's, asked first."""
     if not _may_answer(deps) or deps.today is None:
@@ -219,6 +226,9 @@ async def answer_by_recipe(
         chosen, look = await _chosen_by_looking(connection, deps, (question, asked), earlier)
     if chosen is None or (look is not None and _found_nothing(chosen)):
         return None  # a second look that finds nothing is no answer, never "Rp0"
+    rule = _rule_of(chosen.reading, (question, asked), earlier, look)
+    if rule in deps.rules_off:
+        return RuleOff(rule)  # before anything is noted: the model answers afresh (D157)
     note_entries(deps, chosen.counted.found)
     if chosen.second is not None:
         note_second(deps, chosen)
@@ -228,7 +238,7 @@ async def answer_by_recipe(
     if look is not None and look.corrected:
         written = f"{written}\n\n{read_as_line(look, deps.language)}"
     table = fill_table(written, chosen.counted.found.rows, deps.today, deps.language)
-    return ByRecipe(table, look is not None)
+    return ByRecipe(table, look is not None, rule)
 
 
 async def _chosen_by_looking(
@@ -255,6 +265,19 @@ async def _chosen_by_looking(
         return None, None
     with deps.recorder.step(StepKind.FIND_ENTRIES, attempt=2):
         return await choose(connection, deps.owner, readings), look
+
+
+def _rule_of(
+    reading: Reading,
+    asking: tuple[str, RecipeAsked],
+    earlier: Sequence[RememberedTurn],
+    look: SecondLook | None,
+) -> CodeRule:
+    """The answer's rule (D157). A follow-up is a question that gives no reading alone:
+    readings_of tries the question's own readings first."""
+    question, asked = asking
+    is_follow_up = bool(earlier) and not readings_of(question, asked, ())
+    return recipe_rule(reading.asking, is_follow_up=is_follow_up, is_second_look=look is not None)
 
 
 def _found_nothing(chosen: Chosen) -> bool:

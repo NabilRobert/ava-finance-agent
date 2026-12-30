@@ -37,6 +37,7 @@ from ava.ask.agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_row
 from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, find_answer
 from ava.ask.answer_tables import TableFiller
 from ava.ask.chat_memory import RememberedTurn, as_message_history
+from ava.ask.code_rules import rule_of
 from ava.ask.deadline import Deadline
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.kind_line import kind_line_for
@@ -52,6 +53,8 @@ from ava.ask.quick_questions import asked_as_typed
 from ava.ask.record import AnswerEvent, conclude, failed_event, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import answer_by_code, holdings_rows, rows_prompt
+from ava.ask.rule_switches import SwitchCache
+from ava.ask.rule_watch import RuleWatch
 from ava.ask.tools import AskDeps, ask_toolset
 from ava.entries.categoriser import Categoriser
 from ava.languages import is_answer_language
@@ -98,6 +101,11 @@ class AskServices:
     plans_start_on: date | None = None
     # Whether code answers entries questions by recipe (D155, AVA_QUESTION_RECIPES_ON).
     recipes_on: bool = False
+    # The code rules switched off (D157), read again once a minute; always read, since the
+    # operator's switch holds without the watch.
+    rule_switches: SwitchCache = field(default_factory=SwitchCache)
+    # Switches off a rule with too many bad signs (D157); None: AVA_RULE_WATCH_ON is unset.
+    rule_watch: RuleWatch | None = None
     # Built from the model and the toolset, once (src/ava/ask/agent.py).
     agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
     rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
@@ -156,7 +164,8 @@ async def prepare(
                 return repeat
             prepared = await _look_up_or_line_up(connection, deps, question, services)
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
-            await record_route(connection, recorder.request_id, prepared.routed.route)
+            routed = prepared.routed
+            await record_route(connection, recorder.request_id, routed.route, rule_of(routed))
     except RefusedError as refusal:
         # The route, once read, stays with the refusal (bug 196): the share counts it as
         # turned away, not as a question with none.
@@ -196,6 +205,7 @@ async def _look_up_or_line_up(
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     plans_on = plan_ask is not None
     deps.recipes_on = services.recipes_on
+    deps.rules_off = await services.rule_switches.rules_off(deps.engine)
     fixed, routed = await answer_by_code(deps, asked, earlier, routed, plans_on)
     deps.route = routed.route  # a plan or plain answer took another route than the router's
     if plans_on:
@@ -403,6 +413,8 @@ async def _answer_in_turn(
     whole = "".join(answer)
     concluded = await conclude(engine, prepared, whole)
     closing.is_done = True
+    if services.rule_watch is not None:  # after the answer is kept: its grades are counted
+        services.rule_watch.review_soon(engine, rule_of(prepared.routed))
     for event in concluded:
         yield event
     if prepared.routed.route in UNJUDGED_ROUTES or prepared.routed.kind_line is not None:

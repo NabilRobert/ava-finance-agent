@@ -122,6 +122,9 @@ class AvaSettings(BaseSettings):
     # Whether code answers entries questions it reads into a recipe (D155): off when unset,
     # until the trial on the sealed sets says so. Off, they go to the AI, as before.
     question_recipes_on: bool = False
+    # Whether code rules with too many bad signs switch themselves off (D157): off when
+    # unset. A rule the operator switched off with `ava rules off` stays off either way.
+    rule_watch_on: bool = False
     # The deployed commit, stamped on each report (D98); the deploy sets it.
     app_version: str = Field(default="dev", validation_alias="APP_VERSION", max_length=40)
 
