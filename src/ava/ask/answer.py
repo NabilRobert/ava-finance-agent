@@ -38,6 +38,7 @@ from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, fin
 from ava.ask.answer_tables import TableFiller
 from ava.ask.chat_memory import RememberedTurn, as_message_history
 from ava.ask.code_rules import rule_of
+from ava.ask.complaint_lines import route_complaint
 from ava.ask.deadline import Deadline
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge, question_to_judge
 from ava.ask.kind_line import kind_line_for
@@ -61,7 +62,7 @@ from ava.languages import is_answer_language
 from ava.limits.budget import ensure_budget
 from ava.limits.rate_limits import PersonLimits
 from ava.metadata.vocabulary import (
-    SMALL_TALK_ROUTES,
+    UNCOUNTED_ROUTES,
     UNJUDGED_ROUTES,
     RefusalReason,
     RequestKind,
@@ -101,6 +102,8 @@ class AskServices:
     plans_start_on: date | None = None
     # Whether code answers entries questions by recipe (D155, AVA_QUESTION_RECIPES_ON).
     recipes_on: bool = False
+    # Whether a complaint about Yosan is pointed to a report (D158, REPORTS_ON).
+    reports_on: bool = False
     # The code rules switched off (D157), read again once a minute; always read, since the
     # operator's switch holds without the watch.
     rule_switches: SwitchCache = field(default_factory=SwitchCache)
@@ -201,11 +204,14 @@ async def _look_up_or_line_up(
     routed = route_question(asked, bool(earlier), own_ids, own_names)
     if routed.route == Route.OFF_TOPIC and routed.kind_line is None:  # D156: their own entry?
         routed = TO_AGENT if await names_an_entry(connection, deps.owner, asked) else routed
+    deps.rules_off = await services.rule_switches.rules_off(deps.engine)
+    routed = route_complaint(
+        question.text, routed, is_reports_on=services.reports_on, rules_off=deps.rules_off
+    )
     deps.route = routed.route
     plan_ask = await _meet_daily_rule(connection, deps.recorder, (routed, today), services)
     plans_on = plan_ask is not None
     deps.recipes_on = services.recipes_on
-    deps.rules_off = await services.rule_switches.rules_off(deps.engine)
     fixed, routed = await answer_by_code(deps, asked, earlier, routed, plans_on)
     deps.route = routed.route  # a plan or plain answer took another route than the router's
     if plans_on:
@@ -242,8 +248,9 @@ async def _meet_daily_rule(
     if await plans_apply(connection, plan_ask):
         return plan_ask
     # Small talk costs nothing, so it is answered past the day's limit and isn't counted
-    # (D112). Every other question counts, fixed refusals too: they are still judged.
-    if routed.route not in SMALL_TALK_ROUTES and routed.kind_line is None:  # D156
+    # (D112); nor is a complaint about Yosan (D158). Every other question counts, fixed
+    # refusals too: they are still judged.
+    if routed.route not in UNCOUNTED_ROUTES and routed.kind_line is None:  # D156
         now = datetime.now(UTC)
         await services.limits.admit_daily_question(connection, recorder.user_id, now)
     return None

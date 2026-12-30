@@ -77,6 +77,10 @@ for it. A question Yosan won't answer because of its language gets
    waited for and a report being written all come first. A real word ("lapar") goes on as
    before (`src/ava/ask/command_slips.py: meant_command`). Only `/lapor`, while reports are
    on, and "bantuan" are guessed at here; a "/" word near neither still gets no reply.
+   **A complaint about Yosan** (D158), "aplikasinya gak bisa dibuka", skips the plan reader
+   in `src/bot/handlers.py: entry_from_text` and gets Ask's line pointing to `/lapor`
+   ([how it's read](less-ai.md#complaints-point-to-a-report-d158)). "lapor" typed alone
+   opens the report too (`src/bot/reports.py: is_report_word`).
 3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
    `CallbackData` class per kind (`src/bot/button_data.py`), matched with
    `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;

@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.metadata.tables import request_routes, requests
-from ava.metadata.vocabulary import SMALL_TALK_ROUTES, RefusalReason, RequestKind, RequestStatus
+from ava.metadata.vocabulary import UNCOUNTED_ROUTES, RefusalReason, RequestKind, RequestStatus
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.request.gates import RefusedError
 
@@ -98,8 +98,9 @@ async def local_midnight(
 async def questions_asked_today(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> int:
-    """Questions the person asked since their own local midnight (D43), refusals and small
-    talk left out. A fixed refusal still counts: it is judged, so it costs (D112)."""
+    """Questions the person asked since their own local midnight (D43), refusals, small talk
+    and complaints about Yosan left out. A fixed refusal still counts: it is judged, so it
+    costs (D112)."""
     midnight = await local_midnight(connection, user_id, now)
     asked = await connection.scalar(
         select(func.count()).where(
@@ -107,17 +108,18 @@ async def questions_asked_today(
             requests.c.kind == RequestKind.ASK,
             requests.c.status != RequestStatus.REFUSED,
             requests.c.started_at >= midnight,
-            ~_is_small_talk(),
+            ~_is_uncounted(),
         )
     )
     return asked or 0
 
 
-def _is_small_talk() -> Exists:
-    """The router sent the question to small talk (request_routes, since migration 0070)."""
+def _is_uncounted() -> Exists:
+    """The router sent the message to small talk (D112) or read it as a complaint about Yosan
+    (D158), by its stored route (request_routes, since migration 0070)."""
     return exists().where(
         request_routes.c.request_id == requests.c.request_id,
-        request_routes.c.route.in_(SMALL_TALK_ROUTES),
+        request_routes.c.route.in_(UNCOUNTED_ROUTES),
     )
 
 

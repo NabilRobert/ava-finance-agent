@@ -49,6 +49,8 @@ class Question:
     text: str
     request_key: str  # the message's key for its question (IncomingMessage.request_key)
     chat_id: str  # where the message came from, and where "typing…" shows
+    # Ava answers it as a complaint about Yosan (D158), so its line is never rated.
+    is_complaint: bool = False
 
 
 def quick_question(word: Word, voice: Voice) -> str | None:
@@ -77,7 +79,9 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
             if is_repeat:
                 pieces.extend(repeated_answer(event, question.text, voice))
             _keep_for_rating(context, question, event)
-            is_rateable = is_worth_rating(question.text, event, is_repeat)
+            is_rateable = not question.is_complaint and is_worth_rating(
+                question.text, event, is_repeat
+            )  # no "was this helpful?" under a complaint's apology (D158)
         else:
             return refusal_line(event, voice.bot, voice.language)
     whole = "".join(pieces)
@@ -93,7 +97,10 @@ async def _written(context: ChatContext, user_id: str, question: Question, voice
 
 def _keep_for_rating(context: ChatContext, question: Question, done: Mapping[str, object]) -> None:
     """What the chat's next 👍 or 👎 rates. Not the fixed reply to "makasih" or to a stray
-    👍, which answers nothing."""
+    👍, which answers nothing, nor a complaint's line: a 👎 there is about
+    Yosan, not the line (D158)."""
+    if question.is_complaint:
+        return
     if not is_small_talk(question.text) and kind_line_for(question.text) is None:
         context.state.answers.keep(question.chat_id, str(done["request_id"]))
 

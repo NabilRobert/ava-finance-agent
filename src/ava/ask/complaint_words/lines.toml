@@ -1,0 +1,40 @@
+# What Yosan says to a complaint about itself (D158), one table a language. ask/complaint_lines.py
+# puts {report} (how to report from where the person is), {fix_it} and {reads_it} in. Each line
+# thanks, says who reads a report, and never argues or promises a fix. "ubah", "edit", the web's
+# page and button names are quoted as the person sees them; a test checks they still exist.
+
+[id]
+broken = "Maaf, ya, dan terima kasih sudah memberi tahu. {report} dan ceritakan apa yang tidak jalan. {reads_it}"
+wrong = "Maaf, ya, dan terima kasih sudah memberi tahu. {fix_it} Kalau jawabanku yang salah, {report} dan tulis pertanyaanmu. {reads_it}"
+unhappy = "Maaf Yosan mengecewakanmu, dan terima kasih sudah jujur. {report} dan ceritakan apa yang bikin kamu kecewa. {reads_it}"
+reads_it = "Pengelola Yosan membacanya dan bisa membalasmu."
+
+[id.report]
+whatsapp = "kirim “lapor”"
+telegram = "kirim “/lapor”"
+web = "tekan ikon bendera di atas (Laporkan / Usulkan)"
+anywhere = "kirim “lapor” di chat Yosan"
+
+[id.fix_it]
+whatsapp = "Draf bisa dibetulkan dengan “ubah”; catatan yang sudah disimpan, di halaman Catatan di web (kirim “web”)."
+telegram = "Draf bisa dibetulkan dengan tombol di bawahnya; catatan yang sudah disimpan, di halaman Catatan di web (kirim “/web”)."
+web = "Catatan yang sudah disimpan bisa diubah di halaman Catatan."
+anywhere = "Catatan yang sudah disimpan bisa diubah di halaman Catatan di web."
+
+[en]
+broken = "Sorry about that, and thanks for telling us. {report} and say what isn't working. {reads_it}"
+wrong = "Sorry about that, and thanks for telling us. {fix_it} If my answer was wrong, {report} and write your question. {reads_it}"
+unhappy = "Sorry Yosan let you down, and thanks for being honest. {report} and say what let you down. {reads_it}"
+reads_it = "Yosan's operator reads it and may answer you."
+
+[en.report]
+whatsapp = "send “report”"
+telegram = "send “/lapor”"
+web = "press the flag at the top (Report / Suggest)"
+anywhere = "send “report” in Yosan's chat"
+
+[en.fix_it]
+whatsapp = "A draft can be fixed with “edit”; a saved entry, on the web's Entries page (send “web”)."
+telegram = "A draft can be fixed with the buttons under it; a saved entry, on the web's Entries page (send “/web”)."
+web = "A saved entry can be changed on the Entries page."
+anywhere = "A saved entry can be changed on the web's Entries page."

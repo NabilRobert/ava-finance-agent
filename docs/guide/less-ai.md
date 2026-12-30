@@ -1,4 +1,4 @@
-# Less AI: categories from words (D123), help without search (D124) and the AI share (D150)
+# Less AI: categories from words (D123), help (D124), the AI share (D150), complaints (D158)
 
 Most entries used to need a paid model call to get a category. Only 97 words were listed,
 all Indonesian, so "lunch", "ランチ" and "kopi kenangan" went to the model. Now about
@@ -310,8 +310,41 @@ still gets a right answer from the model: a miss costs money, never a wrong answ
 `test_help_routing.py` keeps wrong help routes at none in every set and at least 23 of
 help.jsonl's 48 how-to questions answered fixed.
 
+## Complaints point to a report (D158)
+
+"Aplikasinya gak bisa dibuka" used to go to the model, which can neither fix it nor tell
+anyone. Now code reads it and answers with one line that says how to report it.
+
+```mermaid
+flowchart LR
+  A[Message] --> B{About Yosan, every word known?}
+  B -->|yes| C[Sorry, thanks, how to report]
+  B -->|no| D[As before]
+```
+
+1. The chats offer the message as an entry first, so an amount always wins. When it is no
+   entry, Ava's answer says whether it is a complaint (`is_complaint`,
+   `src/ava/api/draft_notes.py: with_notes`). A complaint skips the chat's plan reader and
+   goes to Ask, as every web question does.
+2. Both that note and Ask use `src/ava/ask/complaints.py: complaint_to_answer`. It says no
+   while reports are off (`REPORTS_ON`), while its rule is switched off
+   ([rule switch](rule-switch.md)), and for a message the kind line takes. Otherwise `complaints.py: read_complaint` gives each word its role from
+   `src/ava/ask/complaint_words/`. A word left over, a number, or a "?" without a "why" means
+   no complaint.
+3. `src/ava/ask/complaint_lines.py: route_complaint` gives it the route `complaint`,
+   and `complaint_line` writes the line
+   for the channel: "lapor" on WhatsApp, `/lapor` on Telegram, the flag on the web.
+4. The day's limit neither stops nor counts it (`UNCOUNTED_ROUTES` in
+   `src/ava/metadata/vocabulary.py`), no judge reads it, and "Yosan at work" counts it as a
+   fixed answer.
+
+Nothing is sent for the person: only their own "lapor" opens a [report](reports.md).
+
 ## Where to change things
 
+- **What a complaint is told (D158):** `src/ava/ask/complaint_words/lines.toml`. **Which
+  words make one:** the role files beside it, explained in that folder's `__init__.py`; add
+  the message, and one that looks like it, to `tests/ava/ask/test_complaints.py`.
 - **Which group a new route belongs to (D150):** `ROUTE_GROUPS` in
   `src/ava/activity/ai_groups.py`; `test_every_route_belongs_to_one_group` fails until it has one.
 - **Add a word:** the file of its language and category in
@@ -341,5 +374,6 @@ help.jsonl's 48 how-to questions answered fixed.
 | Fixed help answer | The line for a help route, by context, channel and language | `src/ava/ask/help_answers.py`, `help_answers.toml` |
 | Whole help page | What the model's help tool returns since D124, instead of searched sections | `src/ava/ask/help_pages.py: help_page` |
 | AI group | How a question was answered: by the AI, a plain money question, a fixed answer, small talk, refused, the cache, or unknown | `src/ava/activity/ai_groups.py: AiGroup` |
+| Complaint | A message that says something is wrong with Yosan itself, every word of it known; three kinds: broken, wrong, unhappy | `src/ava/ask/complaints.py: read_complaint` |
 | Share without AI | Questions not answered by a model, out of all but small talk and unknown | `ai_share.py: ai_share`, `web/src/lib/aiShare.ts: shareSums` |
 | Plan questions' line | How plan messages were answered per topic, over whole days, with no person or chat | `src/ava/activity/plan_question_share.py`, `web/src/lib/planQuestions.ts` |

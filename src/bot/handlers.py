@@ -158,9 +158,9 @@ async def entry_from_text(
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
-        # The kind line's message is never a plan's (D156): Ask gives the line.
-        is_kind = kind_line_for(text) is not None
-        if not is_kind and await reply_about_plan(message, context, user_id, text):
+        # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
+        is_asks = draft.get("is_complaint") is True or kind_line_for(text) is not None
+        if not is_asks and await reply_about_plan(message, context, user_id, text):
             return
         if is_waiting or not await ask_about_typo(message, context, text):
             await _ask(message, context, user_id, text)

@@ -12,12 +12,15 @@ question Yosan is waiting to have answered.
 """
 
 import re
+from collections.abc import Collection
 from importlib.resources import files
 from typing import Final, Literal
 
+from ava.ask.kind_line import kind_line_for
 from ava.ask.phrase_matching import has_phrase, phrase_table
 from ava.ask.plain_tokens import LATIN_SUFFIXES, normalized
 from ava.ask.role_words import RoleFile, load_phrases, phrase_lines, read_roles, spaced
+from ava.metadata.code_rules import CodeRule
 
 type ComplaintKind = Literal["broken", "wrong", "unhappy"]
 type ComplaintRole = Literal[
@@ -78,6 +81,19 @@ def read_complaint(text: str) -> ComplaintKind | None:
     if _is_wrong(roles):
         return "wrong"
     return "unhappy" if _is_unhappy(roles) else None
+
+
+def complaint_to_answer(
+    text: str, *, is_reports_on: bool, rules_off: Collection[CodeRule]
+) -> ComplaintKind | None:
+    """The complaint Yosan answers with its line. None, unread, while its rule is off (D157) or
+    reports are, with nowhere to point to; None too for a message the kind line takes, which
+    always comes first (D156). Ask and the draft route, for the chats, both ask here."""
+    if not is_reports_on or CodeRule.COMPLAINT in rules_off:
+        return None
+    if kind_line_for(text) is not None:
+        return None
+    return read_complaint(text)
 
 
 def _in_one_spelling(plain: str) -> str:

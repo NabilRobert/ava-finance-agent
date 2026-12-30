@@ -6421,9 +6421,27 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - Reading the switches on every question: a minute's cache is enough, and keeps the
   database out of each answer's path.
 
-## D158: a command with one wrong letter is asked about (settled 2026-12-30)
+## D158: complaints are pointed to "lapor", and so are its typos (settled 2026-12-30)
 
-**Decided.**
+**Decided, complaints.**
+- **A complaint about Yosan gets one fixed line from code,** plans on or off, on the web and
+  both chats: something doesn't work, an answer or an entry is wrong, or the person is
+  unhappy. It thanks them, says how to report from where they are and who reads it, and never
+  argues or promises a fix. Yosan sends nothing for them.
+- **Every word must be known,** by its role, or it is no complaint. "gagal", "kecewa" and
+  "salah" can be about anything, so they count only beside Yosan, a part of it, an answer or
+  an entry. "uangku hilang" and anything with an amount are never read. Unsure is the AI's.
+- **The order:** the kind line (D156), then a complaint, then the plan reader, so the line is
+  the same with plans on or off. A complaint about the price or a payment has words this
+  reader doesn't know, so it stays the plan reader's.
+- **It costs nothing:** no model, no judge, and none of the day's questions. WhatsApp asks for
+  no rating under it.
+- **Its own route and rule,** `complaint` (migration 0094), so it is counted by route, never
+  by text, and can be switched off (D157). Off, or with `REPORTS_ON` off, the message goes on
+  as before.
+- **"lapor" alone opens a report on Telegram too,** as on WhatsApp.
+
+**Decided, a command with one wrong letter.**
 - **"lapot" gets "Maksudmu “lapor”? Balas “lapor” untuk ...", from code,** on WhatsApp and
   Telegram. The command never runs on the guess.
 - **One word, one letter off** (changed, missing, extra or two swapped), read by the slip
@@ -6435,6 +6453,10 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   know them all.
 
 **Considered and rejected.**
+- Sending the complaint as a report by itself: the person never agreed to send those words.
+- Letting the model spot complaints: it costs a call, and its answer can't open a report.
+- Saying a wrong saved entry can be changed in the chat: it can't, only on the web's Entries
+  page, so the line points there.
 - Running the command at once: a wrong guess would open a report nobody asked for.
 - Leaving it to the model: it costs a question and can't open the report either.
 - A general spelling library: it would guess at names and things bought.

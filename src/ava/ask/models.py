@@ -69,6 +69,7 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         provider_alert=ProviderLimitAlert(alerts_from(PipelineSettings())),
         plans_start_on=settings.plans_start_on,
         recipes_on=settings.question_recipes_on,
+        reports_on=settings.reports_on,
         rule_watch=RuleWatch(alerts_from(PipelineSettings())) if settings.rule_watch_on else None,
     )
 

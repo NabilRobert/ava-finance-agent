@@ -27,6 +27,7 @@ class CodeRule(StrEnum):
     SECOND_LOOK = "second_look"  # a recipe found only after the second look
     HOLDINGS = "holdings"  # D155: a holdings question code answered
     SAVING_TIPS = "saving_tips"  # D156
+    COMPLAINT = "complaint"  # D158: a complaint about Yosan, pointed to a report
     SECRETS = "secrets"  # the guard rails, below
     OTHER_ACCOUNT = "other_account"
     ADVICE = "advice"

@@ -23,6 +23,7 @@ failed check and a 👎, and keeps only numbers.
 | `second_look` | a recipe found only after the second look ("berapa kpoi") | the model |
 | `holdings` | a holdings answer by code | the model |
 | `saving_tips` | "gimana biar hemat" (D156) | the agent, as before D156 |
+| `complaint` | a complaint about Yosan, pointed to a report (D158) | what it was before: the plan reader in the chats, the plan line in Ask, else the model |
 | `secrets`, `other_account`, `advice`, `off_topic` | the **guard rails**: fixed refusals | never off: they only alert |
 
 The kind line has no rule of its own. Its message is stored as any off-topic refusal is,

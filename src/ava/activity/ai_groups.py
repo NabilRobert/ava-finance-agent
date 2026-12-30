@@ -53,6 +53,7 @@ ROUTE_GROUPS: Final[Mapping[Route, AiGroup]] = {
     Route.HELP_CURRENCY: AiGroup.FIXED,
     Route.HELP_BUDGET: AiGroup.FIXED,
     Route.PLAN_QUESTION: AiGroup.FIXED,  # a line pointing to Paket, no model (D147)
+    Route.COMPLAINT: AiGroup.FIXED,  # a line pointing to a report, no model (D158)
     Route.GREETING: AiGroup.SMALL_TALK,
     Route.THANKS: AiGroup.SMALL_TALK,
     Route.NO_WORDS: AiGroup.SMALL_TALK,

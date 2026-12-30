@@ -31,7 +31,7 @@ from ava.api.draft_models import (
     MonthlyResponse,
     ShownDraftResponse,
 )
-from ava.api.kind_line_note import with_kind_line
+from ava.api.draft_notes import with_notes
 from ava.api.shared import (
     AvaState,
     CallerKey,
@@ -127,7 +127,7 @@ async def draft_from_message(
     )
     thread = Thread(body.user_id, body.business_id)
     await keep_draft_exchange(state, thread, body.channel, body.text, result)
-    return result_response(await with_kind_line(state.engine, body.user_id, body.text, result))
+    return result_response(await with_notes(state, body.user_id, body.text, result))
 
 
 @router.get("/v1/entries", response_model=EntriesResponse)

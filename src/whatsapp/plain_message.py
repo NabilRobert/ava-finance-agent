@@ -64,18 +64,18 @@ async def draft_or_question(
     """The text's draft, its name question when it's a bare amount (D112), or its answer."""
     assert message.text is not None  # the caller checked
     draft = await drafts.draft_from(context, user_id, message)
-    kind_line = kind_line_for(message.text)
     if draft.get("status") == "not_an_entry":
-        # The kind line's message is never a plan's (D156): Ask gives the line.
+        is_complaint = draft.get("is_complaint") is True
+        # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
         about_plan = None
-        if kind_line is None:
+        if not is_complaint and kind_line_for(message.text) is None:
             about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
         if about_plan is not None:  # "paket", "sudah transfer" (D134)
             return about_plan
         typo = _typo_question(context, user_id, message.text, voice)
         if typo is not None:
             return [typo]
-        question = Question(message.text, message.request_key("ask"), message.chat_id)
+        question = Question(message.text, message.request_key("ask"), message.chat_id, is_complaint)
         return await _ask(context, user_id, question, voice)
     shown = await drafts.shown_new_draft(context, user_id, draft, voice, Sent(typed=message.text))
     # The entry is offered as ever, with the kind line first (D156): this message never
