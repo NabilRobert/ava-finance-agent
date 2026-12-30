@@ -22,6 +22,7 @@ from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher
 from bot.people import BotContext
+from bot.told_days import TellSentDays
 
 from ..conftest import Databases
 from .ava_client import (
@@ -150,6 +151,7 @@ async def talk_to_bot(
         )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)
+        session.middleware(TellSentDays(context.client))  # as bot/app.py does
         dispatcher = build_dispatcher(context, is_reports_on)
         person = Person(dispatcher, bot, PERSON_ID, "Tester")
         admin = Person(dispatcher, bot, ADMIN_ID, "Admin")

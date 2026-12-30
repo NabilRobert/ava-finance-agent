@@ -21,8 +21,8 @@ from ava.agreement import NAMES_SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import pending_deletions, users
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
-from ava.plans.plan_on import plan_on
-from ava.plans.unpaid import UnpaidDates
+from ava.plans.named_days import NamedDays, named_days
+from ava.plans.unpaid_facts import unpaid_facts
 
 # What the page calls each listed status: a declined person is one the admin blocked (D91).
 type ShownStatus = Literal["approved", "blocked"]
@@ -85,9 +85,9 @@ class ListedPerson:
     frozen_at: datetime | None  # None while not frozen (D102)
     frozen_reason: str | None  # the admin's own words; None while not frozen
     is_test_user: bool  # D160: never pays, frozen or deleted for not paying
-    # D160: the first day frozen for not paying, and the deletion day (plan_on's, so a proof
-    # turned down moves it). None for a test user, while plans are off, or while a proof
-    # waits for the admin, which stops both.
+    # D160: the first day frozen for not paying, and the deletion day (plans/named_days.py,
+    # so a proof turned down moves it). Both None for a test user, while plans are off, or
+    # while a proof waits for the admin; the second alone while no day can be named.
     unpaid_frozen_on: date | None = None
     unpaid_deleted_on: date | None = None
 
@@ -100,7 +100,8 @@ async def listed_people(
     now: datetime,
 ) -> list[ListedPerson]:
     """Everyone approved or blocked, newest first. Each one's plan is worked out
-    (plan_on), at most MAX_PEOPLE times: a few small queries each, on the admin's page only."""
+    (named_days.py), at most MAX_PEOPLE times: a few small queries each, on the admin's page
+    only."""
     listed: list[ListedPerson] = []
     for row in await connection.execute(_PEOPLE):
         unpaid = await _unpaid_shown(connection, row.user_id, now, starts_on)
@@ -132,8 +133,8 @@ async def listed_people(
 
 async def _unpaid_shown(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
-) -> UnpaidDates | None:
-    today = await plan_on(connection, user_id, now, starts_on)
-    if today is None or today.is_payment_waiting:
+) -> NamedDays | None:
+    facts = await unpaid_facts(connection, user_id, now, starts_on)
+    if facts.plan is None or facts.plan.is_payment_waiting:
         return None
-    return today.unpaid
+    return named_days(facts)

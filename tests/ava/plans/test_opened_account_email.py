@@ -55,7 +55,7 @@ async def test_an_opened_account_gets_only_the_active_again_email(databases: Dat
     user_id, address = await _frozen_with_email(databases)
     request_id = await _approve_their_renewal(databases, user_id)
     sender = FakeEmailSender()
-    await send_plan_emails(databases.app, sender, NOW)
+    await send_plan_emails(databases.app, sender, STARTS_ON, NOW)
     assert [email.kind for email in sender.planned if email.to == address] == ["active_again"]
     async with databases.owner.connect() as connection:
         marked = await connection.scalar(
@@ -76,7 +76,7 @@ async def test_an_approval_at_five_to_midnight_is_still_emailed_after_it(
     user_id, address = await _frozen_with_email(databases)
     await _approve_their_renewal(databases, user_id, _jakarta(20, 23, 55))
     sender = FakeEmailSender()
-    await send_plan_emails(databases.app, sender, _jakarta(21, 0, 5))
+    await send_plan_emails(databases.app, sender, STARTS_ON, _jakarta(21, 0, 5))
     assert [email.kind for email in sender.planned if email.to == address] == ["active_again"]
 
 
@@ -94,5 +94,5 @@ async def test_an_end_reminder_from_yesterday_is_still_not_emailed(databases: Da
             )
         )
     sender = FakeEmailSender()
-    await send_plan_emails(databases.app, sender, _jakarta(21, 0, 5))
+    await send_plan_emails(databases.app, sender, STARTS_ON, _jakarta(21, 0, 5))
     assert [email for email in sender.planned if email.to == address] == []

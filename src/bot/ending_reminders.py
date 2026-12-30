@@ -5,7 +5,8 @@ Every 10 minutes it asks Yosan for the reminders owed today (src/ava/plans/remin
 sends each in the person's kept language, and tells Yosan it went. Each is sent on its own,
 so one person's failure never holds up the rest:
 - Telegram can't reach the person for good (they blocked the bot): marked told too, so the
-  bot doesn't try them again every round;
+  bot doesn't try them again every round, but as not delivered: a last warning before a
+  deletion (D160) then doesn't count;
 - the network or Telegram's server failed for this one send: it stays owed, and the round
   goes on to the next person;
 - Telegram says to slow down, or refuses the bot itself (its token revoked): the round stops
@@ -52,7 +53,8 @@ async def send_ending_reminders(
             continue
         if outcome == Delivery.SENT:
             delivered += 1
-        await reminders.told(due["user_id"], reminder)
+        is_delivered = outcome == Delivery.SENT
+        await reminders.told(due["user_id"], reminder, is_delivered=is_delivered)
     return delivered
 
 

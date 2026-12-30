@@ -56,18 +56,18 @@ async def test_without_confirming_it_shows_who_came_back_and_deletes_nobody(
 ) -> None:
     owner, settings = await _restored_after_leaving(databases, tmp_path)
 
-    plan, deleted = await run_reapply(settings, is_confirmed=False)
+    run = await run_reapply(settings, is_confirmed=False)
 
-    assert plan.restored == [owner]
-    assert deleted == 0
+    assert run.plan.restored == [owner]
+    assert (run.deleted, run.postponed) == (0, 0)
     assert await _is_present(databases, owner.owner_id)
 
 
 async def test_once_confirmed_it_deletes_them_again(databases: Databases, tmp_path: Path) -> None:
     owner, settings = await _restored_after_leaving(databases, tmp_path)
 
-    plan, deleted = await run_reapply(settings, is_confirmed=True)
+    run = await run_reapply(settings, is_confirmed=True)
 
-    assert plan.restored == [owner]
-    assert deleted == 1
+    assert run.plan.restored == [owner]
+    assert run.deleted == 1
     assert not await _is_present(databases, owner.owner_id)

@@ -270,7 +270,7 @@ def _said_days(days: PlanEmailDays | None, language: Language) -> dict[str, str]
         "ends_on": _written(days.ends_on, language),
         "grace_end": _written(last_extra_day, language),
         "frozen_on": _written(days.frozen_on, language),
-        "deleted_on": _written(days.deleted_on, language),
+        "deleted_on": "" if days.deleted_on is None else _written(days.deleted_on, language),
         "grace_days": str(GRACE_DAYS),
     }
 

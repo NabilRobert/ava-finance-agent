@@ -2,22 +2,25 @@
 (src/ava/plans/unpaid.py), the test user mark, and where the API carries them: the plan, a
 refusal, a reminder and the admin's list. The freeze itself comes with D160's core."""
 
+import json
 import uuid
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from sqlalchemy import update
 
 from ava.api.plan_reminders import PlanReminderJson
 from ava.api.shared import refused_read
 from ava.content.tables import users
 from ava.metadata.vocabulary import RefusalReason
+from ava.plans.named_days import NamedDays
 from ava.plans.plan_on import plan_on
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_reads import DueReminder
 from ava.plans.reminders import BELL_KINDS
 from ava.plans.unpaid import UnpaidDates, unpaid_dates
-from ava.request.gates import RefusedError
+from ava.request.gates import RefusedError, UnpaidAccount
 
 from ...conftest import Databases
 from ...support.ava_client import admin_headers, ava_client, headers
@@ -93,11 +96,19 @@ async def test_get_plan_marks_a_test_user_with_no_days(databases: Databases) -> 
 
 
 def test_an_unpaid_refusal_carries_its_freeze_and_deletion_days() -> None:
-    response = refused_read(RefusedError(RefusalReason.UNPAID, unpaid=FREE_MONTH_DAYS))
-    assert (response.status_code, response.body) == (
+    user_id = uuid.uuid4()
+    unpaid = UnpaidAccount(user_id, NamedDays(date(2027, 3, 4), date(2027, 4, 3)))
+    response = refused_read(RefusedError(RefusalReason.UNPAID, unpaid=unpaid))
+    assert (response.status_code, json.loads(bytes(response.body))) == (
         403,
-        b'{"status":"refused","reason":"unpaid",'
-        b'"frozen_on":"2027-03-04","deleted_on":"2027-04-03"}',
+        {
+            "status": "refused",
+            "reason": "unpaid",
+            "user_id": str(user_id),
+            "frozen_on": "2027-03-04",
+            "deleted_on": "2027-04-03",
+            "restarted_at": None,
+        },
     )
 
 
@@ -108,8 +119,20 @@ def test_a_requested_freeze_carries_no_unpaid_days() -> None:
 
 def test_every_reminder_names_the_freeze_and_deletion_days() -> None:
     reminder = DueReminder(uuid.uuid4(), ReminderKind.ENDS_SOON, date(2027, 2, 28))
-    shown = PlanReminderJson.of(reminder)
+    shown = PlanReminderJson.of(reminder, NamedDays(date(2027, 3, 4), date(2027, 4, 3)))
+    assert shown is not None
     assert (shown.frozen_on, shown.deleted_on) == (date(2027, 3, 4), date(2027, 4, 3))
+
+
+@pytest.mark.parametrize("days", [None, NamedDays(date(2027, 3, 4), None)])
+def test_a_reminder_waits_while_there_is_no_deletion_day_to_name(days: NamedDays | None) -> None:
+    ends_on = date(2027, 2, 28)
+    shown = {
+        kind
+        for kind in ReminderKind
+        if PlanReminderJson.of(DueReminder(uuid.uuid4(), kind, ends_on), days)
+    }
+    assert shown == {ReminderKind.PLAN_STARTED, ReminderKind.ACTIVE_AGAIN}
 
 
 def test_every_reminder_kind_has_its_copy_in_the_bell() -> None:

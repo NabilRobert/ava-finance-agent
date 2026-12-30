@@ -22,6 +22,7 @@ from typing import Final
 from fastapi import Request
 from fastapi.responses import PlainTextResponse, Response
 
+from bot.told_days import tell_sent, watching_replies
 from whatsapp import conversation, due_notices, plan_messages
 from whatsapp.ban_watch import BanWatch
 from whatsapp.context import ChatContext
@@ -67,9 +68,11 @@ async def _reply_to(context: ChatContext, message: IncomingMessage) -> None:
         # Sent inside the lock too, so one chat's replies come in the order of its messages.
         # The notices are marked inside it as well: the chat's next message, waiting here,
         # then can't read them as still owed and send them again (bug 139).
+        # A deletion day named in the reply counts once the reply went (bot/told_days.py).
         async with context.state.one_at_a_time(sender.whatsapp_id):
-            reply = await conversation.handle(context, message, sender)
-            is_sent = await send_replies(context, sender, reply.texts)
+            with watching_replies():
+                reply = await conversation.handle(context, message, sender)
+                is_sent = await send_replies(context, sender, reply.texts)
             if is_sent and reply.owed is not None:
                 await due_notices.mark_told(context, reply.owed)
             await plan_messages.send_plan_counts(context)
@@ -87,6 +90,7 @@ async def send_replies(context: ChatContext, sender: Sender, answers: list[str])
         for text in answers:
             await pace.wait_for_room(sender.reply_to, is_first_turn)
             await context.gateway.send_text(sender.reply_to, text)
+            await tell_sent(context.client, text)
     except Exception as error:  # any send failure is reported the same way, by type alone
         log.error("whatsapp_reply_failed error_type=%s", type(error).__name__)
         return False

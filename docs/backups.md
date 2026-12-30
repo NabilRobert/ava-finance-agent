@@ -147,14 +147,50 @@ first time in the first pull.
 
 ## Restoring for real
 
-1. Stop Yosan: `docker compose -f compose.prod.yaml stop ava bot web pipeline`.
+The commands run in `ops/deploy`.
+
+1. **Pause what runs by itself.**
+   - Comment out Yosan's three lines with `crontab -e` (`backup_ava.sh`,
+     `export_deletions.sh` and `fetch-prices`), and on a new server don't add them yet. They
+     run while Yosan is stopped too: the purge could delete people between steps 5 and 6, and
+     a `run jobs` migrates first, also a database that is half loaded.
+   - Turn the deletion for not paying off: empty `AVA_UNPAID_DELETION_ON` in
+     `ops/deploy/.env`, on a new server too, and leave it off until step 8. The backup knows
+     no payment made after it, but it does hold older warnings.
+   - Stop Yosan, all but its database:
+
+     ```bash
+     docker compose -f compose.prod.yaml stop ava bot web whatsapp pipeline pipeline-code
+     ```
 2. Run `check_bucket.sh ~/YosanBackups merged-deletions.txt` on the Mac.
 3. Pick a night with an `ava-complete-<stamp>` marker in `~/YosanBackups/ava/`, and
    decrypt that night's `ava-db-<stamp>…` and `ava-files-<stamp>…` with `age -d -i`.
 4. On a new server, put the old `AVA_MASTER_KEY` from the password manager in
    `ops/deploy/.env` before starting anything: a new one can't open the restored data.
-5. Load the dump into the server's database (`pg_restore --clean`, as `postgres`) and
-   unpack the files into the `ava-files` volume.
+5. Load the dump, here `ava.dump`, into a database made anew. This deletes the one that is
+   there, so be sure first that the dump is the right night's. On a new server the first line
+   starts the database, which makes the logins with the passwords in `owner.env`:
+
+   ```bash
+   docker compose -f compose.prod.yaml up -d --wait db
+   ```
+
+   ```bash
+   docker compose -f compose.prod.yaml exec -T db dropdb -U postgres --force ava
+   ```
+
+   ```bash
+   docker compose -f compose.prod.yaml exec -T db createdb -U postgres -O ava_owner ava
+   ```
+
+   ```bash
+   docker compose -f compose.prod.yaml exec -T db pg_restore -U postgres --exit-on-error -d ava < ava.dump
+   ```
+
+   The dump brings the tables' owner and each login's rights. Never use `--clean` over the old
+   database instead (bug 296): with a backup from before a migration, newer tables still point
+   at `users`, so its old rows stay and the next migration fails. Then unpack the files into
+   the `ava-files` volume.
 6. Put the deletion list in place: if the server's own list survived, merge it with
    `merged-deletions.txt` (`sort -u` of both) rather than overwrite it, then copy the
    result into the `ava-deletion-list` volume as `deleted-owners.txt`. Then look first:
@@ -167,10 +203,33 @@ first time in the first pull.
    anyone alive in the restored database with no deletion pending there. A genuine
    deletion asked for after that backup was taken looks like that; so does an id
    planted in the list by whoever took over the server. When the list is right, run
-   it again with `--yes`.
+   it again with `--yes`, **also when nobody came back**: it starts everyone's wait before a
+   deletion for not paying over (bug 293), and says so in its last line. Every older warning
+   stops counting, so nobody goes without a new one and at least 7 more days. It also moves
+   every deletion that waits to at least 3 days from now, people's holdings included, and says
+   how many (bug 295): one that was undone after the backup is waiting again.
 
-7. Start everything again. Each owner deleted again counts as deleted today, so that
-   day's `purge-deletions` may find its cap of two used and wait a day.
+7. Start everything again, and put the three crontab lines back. Each owner deleted again
+   counts as deleted today, so that day's `purge-deletions` may find its cap of two used and
+   wait a day.
+8. Check by hand what happened since the backup:
+   - **within 3 days, the waiting deletions and the blocked people** ("Being deleted" and
+     "Blocked" on the admin page): an Undo or an Unblock from after the backup is gone, so
+     someone may be deleted or shut out who shouldn't be. Only the person can undo a deletion
+     they asked for themselves, so ask them. Holdings deletions aren't on that page; those
+     people are reminded the day before;
+   - **the payments:** compare the bank's transfers with the payments on the admin page, and
+     put right what is missing;
+   - pauses and test users changed since then, which are gone too.
+
+   Only then set `AVA_UNPAID_DELETION_ON=true` again and restart `ava`.
+
+If step 6 is forgotten, the deletion job and Yosan's start notice the restore themselves and
+start the wait over ([how](guide/unpaid-deletion.md#when-the-wait-starts-over)). That gives the
+time to check the payments; it doesn't bring one back, and it moves no other deletion.
+
+**A snapshot of the whole server or its disk** looks to Yosan like the same database, so it
+can't notice that restore by itself: steps 6 and 8 are needed there every time.
 
 The one gap: an owner deleted after the Mac's last pull and before the server was lost
 isn't on any list the Mac holds. If the server's disk survives, its

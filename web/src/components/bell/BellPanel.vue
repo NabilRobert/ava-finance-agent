@@ -19,6 +19,7 @@ import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NOTICE_PAGES,
+  noteText,
   shortWhen,
   wordsValues,
   type BellAnnouncement as Announcement,
@@ -114,7 +115,7 @@ const isEmpty = computed(() => !props.hasFailed && props.notices.length === 0 &&
                 t(`bell.kinds.${notice.kind}.title`, wordsValues(notice, lang))
               }}</span>
               <span class="text-sm leading-[1.45] text-muted">
-                {{ t(`bell.kinds.${notice.kind}.note`, wordsValues(notice, lang)) }}
+                {{ noteText(notice, lang) }}
               </span>
               <span class="text-[13px] text-muted">{{ shortWhen(lang, notice.created_at) }}</span>
             </span>

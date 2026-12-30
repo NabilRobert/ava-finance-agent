@@ -33,6 +33,7 @@ import ava.content.report_tables
 import ava.content.sheet_tables
 import ava.content.tables
 import ava.content.tip_tables
+import ava.content.unpaid_tables
 import ava.content.username_tables
 import ava.content.whatsapp_tables
 import ava.metadata.tables  # noqa: F401 -- importing registers the tables

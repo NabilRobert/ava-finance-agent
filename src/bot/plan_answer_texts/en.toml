@@ -204,7 +204,7 @@ text = "Your plan: Pribadi."
 paid = "Your plan: Pribadi, until {day}."
 free_month = "Your plan: Pribadi, free until {day}."
 grace = "You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}."
-unpaid = "Your account has been frozen since {frozen_on} because its time ended. If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+unpaid = "Your account has been frozen since {frozen_on} because its time ended. If it isn't paid for, the account and all its data are deleted{on_deletion_day}."
 test_user = "Your plan: Pribadi, as a test user. You don't need to pay."
 
 [status.cases.history]  # case 62
@@ -214,7 +214,7 @@ text = "Your payments are on the web's {paket_page} page, under “{history_titl
 text = "Your plan ends on {day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
 approved = "Your plan ends on {last_day}. Plan months follow the calendar in your time zone ({zone}), and a plan paid early follows on after it. If it still looks wrong, send “{report}”."
 grace = "Your extra days run until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}. Days follow the calendar in your time zone ({zone}). If it still looks wrong, send “{report}”."
-unpaid = "Your time has ended, and your account has been frozen since {frozen_on}. If it isn't paid for, the account and all its data are deleted on {deleted_on}. Days follow the calendar in your time zone ({zone}). If something looks wrong, send “{report}”."
+unpaid = "Your time has ended, and your account has been frozen since {frozen_on}. If it isn't paid for, the account and all its data are deleted{on_deletion_day}. Days follow the calendar in your time zone ({zone}). If something looks wrong, send “{report}”."
 test_user = "You're a test user, so your plan has no end date. If something looks wrong, send “{report}”."
 
 [limits]
@@ -255,7 +255,7 @@ text = "After your time ends, you have {grace_days} extra days. An unpaid accoun
 paid = "Your time ends on {day}, then you have {grace_days} extra days. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 free_month = "Your free month ends on {day}, then you have {grace_days} extra days. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 grace = "You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
-unpaid = "Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+unpaid = "Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted{on_deletion_day}."
 test_user = "You're a test user, so your time doesn't end. Your account isn't frozen or deleted for not paying."
 
 [plan_end.cases.auto_renew]  # case 10
@@ -467,18 +467,18 @@ approved = "Your payment is already approved, so the sign-up can't be cancelled 
 paid = "Plans don't renew by themselves, so there's nothing to cancel. Your time ends on {day}. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 free_month = "Nothing is charged automatically, so there's nothing to cancel. Your free month ends on {day}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 grace = "Nothing is charged automatically, so there's nothing to cancel. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
-unpaid = "Nothing is charged automatically, so there's nothing to cancel. Your account is already frozen, and is deleted with all its data on {deleted_on} if it isn't paid for. To delete it now, send “{delete_word}”."
+unpaid = "Nothing is charged automatically, so there's nothing to cancel. Your account is already frozen, and is deleted with all its data{on_deletion_day} if it isn't paid for. To delete it now, send “{delete_word}”."
 
 [stop.cases.expire]  # case 43
 text = "You have no sign-up waiting for payment."
-waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+waiting_payment = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted{on_deletion_day}."
 proof_sent = "While your proof of payment is being checked, your account isn't frozen or deleted."
-rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted on {deleted_on}."
+rejected = "No. An unpaid sign-up waits until you pay or cancel it on the {paket_page} page. If it stays unpaid, the account and all its data are deleted{on_deletion_day}."
 approved = "Your payment is approved, so there is nothing to pay now."
 paid = "You have no sign-up waiting for payment. Your time ends on {day}, then you have {grace_days} extra days. If you don't renew, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 free_month = "You have no sign-up waiting for payment. Your free month ends on {day}, then you have {grace_days} extra days. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 grace = "You have no sign-up waiting for payment. You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
-unpaid = "You have no sign-up waiting for payment. Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+unpaid = "You have no sign-up waiting for payment. Your account has been frozen since {frozen_on}. Your entries are still there, and you can open them on the web (send “{web}”). If it isn't paid for, the account and all its data are deleted{on_deletion_day}."
 test_user = "You're a test user, so your time doesn't end. Your account isn't frozen or deleted for not paying."
 
 [stop.cases.by_accident]  # case 66
@@ -569,7 +569,7 @@ text = "An account is only deleted if you ask for it, or if it's still unpaid {f
 paid = "Your account isn't deleted as long as you renew. If you don't, it freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 free_month = "Your account isn't deleted if you pay after the free month. If you don't, it freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
 grace = "If it isn't paid for, your account freezes from {frozen_on}, and the account and all its data are deleted on {deleted_on}."
-unpaid = "If it isn't paid for, the account and all its data are deleted on {deleted_on}. To keep a copy, open the web's {account_page} page (send “{web}”), then “{export_button}”."
+unpaid = "If it isn't paid for, the account and all its data are deleted{on_deletion_day}. To keep a copy, open the web's {account_page} page (send “{web}”), then “{export_button}”."
 proof_sent = "While your proof of payment is being checked, your account isn't frozen or deleted."
 test_user = "You're a test user, so your account isn't deleted for not paying."
 
@@ -580,7 +580,7 @@ more = ""
 [paused.cases.paid_while_paused]  # case 36
 text = "Your account isn't paused. Plan days aren't added back while an account is paused, since the pause is your own request. Send “{plan_word}” to see your plan."
 grace = "Your account isn't frozen. You're in your extra days, until {grace_end}. If it isn't paid for, your account freezes from {frozen_on}."
-unpaid = "Your account has been frozen since {frozen_on} because its time ended. It opens again as soon as your payment is approved. If it isn't paid for, the account and all its data are deleted on {deleted_on}."
+unpaid = "Your account has been frozen since {frozen_on} because its time ended. It opens again as soon as your payment is approved. If it isn't paid for, the account and all its data are deleted{on_deletion_day}."
 
 [reminders]
 general = "when"

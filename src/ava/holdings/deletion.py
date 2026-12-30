@@ -30,8 +30,8 @@ from ava.content.asset_tables import (
     kind_liquidity,
 )
 from ava.content.tables import users
+from ava.deletion.day_counts import deleted_as_asked_today
 from ava.deletion.owners import GRACE_PERIOD, MAX_DELETIONS_PER_DAY
-from ava.metadata.tables import deletions
 from ava.offered_languages import handed_out_language
 
 REMIND_BEFORE = timedelta(days=1)  # the reminder goes the day before (D57, step 5)
@@ -98,15 +98,13 @@ def _start_of(day: date, now: datetime) -> datetime:
 async def _room_today(connection: AsyncConnection, now: datetime) -> int:
     """The day's cap, shared with deleting people: what's left of it."""
     start = _start_of(now.date(), now)
-    people = await connection.scalar(
-        select(func.count()).select_from(deletions).where(deletions.c.deleted_at >= start)
-    )
+    people = await deleted_as_asked_today(connection, now)
     holdings_done = await connection.scalar(
         select(func.count())
         .select_from(holding_deletions)
         .where(holding_deletions.c.deleted_at >= start)
     )
-    return max(0, MAX_DELETIONS_PER_DAY - (people or 0) - (holdings_done or 0))
+    return max(0, MAX_DELETIONS_PER_DAY - people - (holdings_done or 0))
 
 
 async def _due(connection: AsyncConnection, now: datetime) -> list[uuid.UUID]:

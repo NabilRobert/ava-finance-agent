@@ -8,6 +8,7 @@ from typing import get_args
 from zoneinfo import ZoneInfo
 
 import httpx
+import pytest
 
 from ava.agreement import CURRENT_VERSION
 from ava.ask.answer import AskServices
@@ -15,6 +16,7 @@ from ava.content.reminder_tables import plan_reminders
 from ava.plans.reminder_kinds import ReminderKind
 from ava_client import AvaClient
 from ava_client.plan_reminders import (
+    PlanReminderJson,
     PlanReminders,
     ReminderKindName,
     TelegramPlanReminderResponse,
@@ -22,6 +24,7 @@ from ava_client.plan_reminders import (
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, ava_client, headers
+from ...support.days_told import days_told_to
 from ...support.payments import TELEGRAM_ID, add_telegram
 from ...support.plans import JAKARTA, add_paid_period, person_who_joined
 from ...support.scripted_model import failing_model, services_with
@@ -64,6 +67,7 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
         "ends_on": today.isoformat(),
         "frozen_on": (today + timedelta(days=4)).isoformat(),
         "deleted_on": (today + timedelta(days=34)).isoformat(),
+        "restarted_at": None,
         "is_free_month_used": False,
         "first_day": (today - timedelta(days=30)).isoformat(),  # the paid period ending today
     }
@@ -80,13 +84,33 @@ async def test_telegram_reads_the_reminder_until_it_is_told(databases: Databases
     async with ava_client(databases.app, _services()) as http:
         reminders = PlanReminders(AvaClient(http, CALLER_KEY, "telegram"))
         due = _theirs(await reminders.due_on_telegram(), user_id)
-        await reminders.told(str(user_id), due[0]["reminder"])
+        await reminders.told(str(user_id), due[0]["reminder"], is_delivered=True)
         after = _theirs(await reminders.due_on_telegram(), user_id)
     telegram_id = TELEGRAM_ID + user_id.int % 1_000_000
     assert [(each["telegram_user_id"], each["reminder"]["kind"]) for each in due] == [
         (telegram_id, "last_day")
     ]
     assert after == []
+
+
+@pytest.mark.parametrize(("is_delivered", "days"), [(True, 1), (False, 0)])
+async def test_a_last_warning_counts_only_when_telegram_delivered_it(
+    databases: Databases, is_delivered: bool, days: int
+) -> None:
+    user_id, today = await _ending_today(databases)
+    warning = PlanReminderJson(
+        kind="before_deletion",
+        ends_on=today.isoformat(),
+        frozen_on=today.isoformat(),
+        deleted_on=(today + timedelta(days=7)).isoformat(),
+        restarted_at=None,
+        is_free_month_used=False,
+        first_day=None,
+    )
+    async with ava_client(databases.app, _services()) as http:
+        reminders = PlanReminders(AvaClient(http, CALLER_KEY, "telegram"))
+        await reminders.told(str(user_id), warning, is_delivered=is_delivered)
+    assert len(await days_told_to(databases, user_id)) == days
 
 
 def _theirs(

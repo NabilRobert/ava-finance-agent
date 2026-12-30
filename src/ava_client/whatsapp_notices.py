@@ -49,6 +49,8 @@ class PlanNoticeJson(TypedDict):
     reason: str | None  # None unless rejected
     active_until: str | None  # ISO date of the last paid day; None once rejected or undone
     starts_by: str | None  # ISO date it starts without the code; None unless approved
+    # ISO date; None unless rejected or undone while the account is frozen for not paying (D160).
+    deleted_on: str | None
 
 
 class ReturnedPaymentJson(TypedDict):

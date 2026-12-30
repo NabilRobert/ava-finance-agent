@@ -6505,7 +6505,21 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - **A proof waiting for the admin** (sent, or approved and its days not yet begun on the
   person's own today; bug 277) stops both the freeze
   and the deletion. A proof turned down or an approval undone moves the deletion to at least
-  7 days after that decision (`unpaid.deletion_day`), so its message can name the day.
+  7 days after that decision (`plans/unpaid_decision.py`), so its message can name the day.
+- **The wait starts over when a hold ends:** an undone deletion, a pause lifted, a test user
+  unmarked, a cut free month given back, or plans switched on again. A warning from before it
+  no longer counts, so the person is warned again and has at least 7 more days. The first four are noted by two
+  triggers in the database (0098), not by the app: a hold is sometimes ended by hand there,
+  and one can begin and end between two runs of the job. There is no app code to look for.
+  Plans going off and on is a setting, which no trigger sees: `plans/everyones_wait.py` notes it.
+- **It starts over for everyone after a restored backup** (bug 293): a payment or a pause since
+  the backup is gone from it, and the old warning is not. `ava deletions-reapply --yes` does it,
+  also when nobody on its list came back. The deletion job and Yosan's start notice a restore
+  too: `pg_restore` makes every table anew, so the table's id is no longer the one its row kept.
+  The setting still stays off until the payments since the backup are checked by hand.
+- **Every other deletion that waits gets its 3 days again** with the same command (bug 295), as
+  an Undo since the backup is gone too and nobody can tell which requests still stand. Never an
+  earlier day, and one the deletion list shows was carried out is not waiting.
 - **An approval opens a frozen account at once,** with no code to send first: an approved
   request holds off the freeze like a waiting proof. Its paid days begin 3 days later by
   themselves, or with the code, as before, so nobody loses a paid day to the wait.
@@ -6531,6 +6545,10 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - A stored "frozen" flag: plan_on works it out from the days, so nothing goes stale.
 - Matching a returning person by name or device: names repeat and devices change; the
   identifiers are what an account is.
+- Deleting the days a person was told when a hold ends: a change made by hand in the database
+  would be missed, and a warning on its way at that moment would still count.
+- Noticing a restore by a deletion list newer than the database: it is newer only when somebody
+  was deleted since the backup, so most restores would go unseen.
 - Reminders once a plan, as before: one ends-soon message three days ahead was easy to miss
   when the next step is a freeze.
 

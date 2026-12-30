@@ -15,8 +15,9 @@ import pytest
 from ava.payments.admin_filters import admins_day
 from ava.payments.setup import PaymentsSetup
 from ava.payments.vocabulary import RequestState
+from ava.plans.unpaid_decision import NOTICE
 from ava_client.payments import DecisionJson, PlanRequestJson
-from bot.plan_lines import returned_text
+from bot.plan_lines import returned_text, written_day
 from bot.telegram_plan_lines import approved_text, rejected_text, undone_text
 from web.routes.payments import told_text
 
@@ -24,11 +25,14 @@ from ..conftest import Databases
 from ..support.ava_client import jpeg
 from ..support.payments import FAKE_ACCOUNT, FAKE_NUMBER, bring_to
 from ..support.plan_web import SIGN_UP, TELEGRAM_ID, PlanPage, plan_page
+from ..support.plans import move_join_day
 from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, web_for
 
 FORBIDDEN = 403
 UNPROCESSABLE = 422
 LIST = "/api/admin/payments"
+PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
+THEIR_ZONE = UTC  # ready_person sets none, and the table's own is UTC
 
 
 @dataclass
@@ -246,6 +250,22 @@ async def test_tolak_tells_the_payer_on_telegram_to_see_why_on_the_web(
     assert payments.console.told == [(TELEGRAM_ID, rejected_text("id"))]
 
 
+async def test_a_frozen_payer_reads_the_new_deletion_day_on_telegram(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """After Tolak and after Batalkan: 7 days from now, as they froze long ago (D160)."""
+    async with desk(databases, tmp_path) as payments:
+        await move_join_day(databases, payments.page.payer.user_id, PAST_THE_FREE_MONTH)
+        await payments.send_proof()
+        await payments.decide("reject", {"reason": "Jumlahnya kurang"})
+        await payments.decide("approve")
+        await payments.decide("undo")
+    day = (datetime.now(THEIR_ZONE).date() + NOTICE).isoformat()
+    rejected, _, undone = (text for _, text in payments.console.told)
+    assert (rejected, undone) == (rejected_text("id", day), undone_text("id", day))
+    assert f"dihapus {written_day(day, 'id')}" in rejected
+
+
 async def test_batalkan_and_dikembalikan_each_tell_the_payer_on_telegram_once(
     databases: Databases, tmp_path: Path
 ) -> None:
@@ -282,6 +302,7 @@ def test_dikembalikan_is_told_with_the_day_in_jakarta_and_never_without_one() ->
         "request": request,
         "telegram_user_id": TELEGRAM_ID,
         "language": "id",
+        "deleted_on": None,
         "is_opened": False,
     }
     assert told_text("returned", decided) is None

@@ -11,6 +11,7 @@ what the bot says about a plan is shared with WhatsApp (bot/plan_lines.py).
 from dataclasses import dataclass
 from typing import Final
 
+from bot.frozen_lines import still_frozen
 from bot.language import Language
 from bot.plan_lines import written_day
 
@@ -107,9 +108,13 @@ def approved_text(language: Language, starts_by: str | None, active_until: str |
     return f"{approved}\n\n{lines.runs_by_itself.format(day=first, last_day=last)}"
 
 
-def rejected_text(language: Language) -> str:
-    return TELEGRAM_PLAN_LINES[language].rejected.format(web=WEB_COMMAND)
+def rejected_text(language: Language, deleted_on: str | None = None) -> str:
+    """`deleted_on`: the ISO date a frozen account is deleted; None: it isn't frozen."""
+    rejected = TELEGRAM_PLAN_LINES[language].rejected.format(web=WEB_COMMAND)
+    return "\n\n".join([rejected, *still_frozen(language, "telegram", deleted_on)])
 
 
-def undone_text(language: Language) -> str:
-    return TELEGRAM_PLAN_LINES[language].undone.format(web=WEB_COMMAND)
+def undone_text(language: Language, deleted_on: str | None = None) -> str:
+    """`deleted_on`: as in `rejected_text`."""
+    undone = TELEGRAM_PLAN_LINES[language].undone.format(web=WEB_COMMAND)
+    return "\n\n".join([undone, *still_frozen(language, "telegram", deleted_on)])

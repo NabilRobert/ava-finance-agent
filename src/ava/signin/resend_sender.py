@@ -106,11 +106,12 @@ class ResendSender:
     async def send_welcome(self, email: WelcomeEmail) -> None:
         await self._send(resend_welcome(email, self.web_url))
 
-    async def send_plan(self, email: PlanEmail) -> None:
-        await self._send(resend_plan(email, self.web_url))
+    async def send_plan(self, email: PlanEmail) -> bool:
+        return await self._send(resend_plan(email, self.web_url))
 
-    async def _send(self, email: ResendEmail) -> None:
-        """One POST; raises SendingRefused when the email surely didn't go."""
+    async def _send(self, email: ResendEmail) -> bool:
+        """One POST: True once Resend took it, False when it may have; raises SendingRefused
+        when the email surely didn't go."""
         # "from" is a Python keyword, so it can't be a TypedDict field; it's added here.
         payload = {"from": self.from_address, **email}
         headers = {"Authorization": f"Bearer {self.api_key}"}
@@ -122,14 +123,14 @@ class ResendSender:
             raise SendingRefused from error
         except httpx.HTTPError as error:
             log.warning("Resend didn't answer; the email may arrive (%s)", type(error).__name__)
-            return
-        _act_on(response)
+            return False
+        return _is_taken(response)
 
 
-def _act_on(response: httpx.Response) -> None:
-    """Raises SendingRefused when Resend said no; returns when it was sent, or might be."""
+def _is_taken(response: httpx.Response) -> bool:
+    """False when Resend may or may not send it; raises SendingRefused when it said no."""
     if response.is_success:
-        return
+        return True
     if response.is_client_error:
         if response.status_code in (httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN):
             log.error(
@@ -141,6 +142,7 @@ def _act_on(response: httpx.Response) -> None:
             log.warning("Resend refused an email: %s %s", response.status_code, _name(response))
         raise SendingRefused
     log.warning("Resend answered %s; the email may not arrive", response.status_code)
+    return False
 
 
 def _name(response: httpx.Response) -> str:

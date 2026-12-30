@@ -6,7 +6,10 @@ database: restoring an older backup brings back both the owner's rows and a list
 never heard of their deletion. So the ids are also copied to a file the backups don't
 touch, and from there to the backup bucket (ops/backup/export_deletions.sh), since losing
 the server is the likeliest reason to restore. After any restore, `ava deletions-reapply`
-shows who on the list came back, and deletes them again once confirmed with `--yes`.
+shows who on the list came back, and deletes them again once confirmed with `--yes`. That also
+starts everyone's wait before a deletion for not paying over, as the backup knows no payment
+made since (bug 293), and gives each deletion that waits its full grace again
+(after_restore.py).
 The file holds owner kinds and ids, nothing else. Deleting someone's holdings but not them
 (D57) adds a `holdings:<user id>:<when>` line: a restore brings back holdings made before
 that time, which `deletions-reapply` deletes again; ones added since stay. Switching an
@@ -42,6 +45,7 @@ from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import Feature, OwnerKind
+from ava.plans.everyones_wait import start_everyones_wait_over
 from ava.sheet.restore import ChoiceOff, choice_offs, is_switched_on_again, switch_off_again
 
 LIST_FILE_MODE: Final = 0o640  # the owner account copies it off through the folder's group
@@ -224,7 +228,12 @@ async def reapply_deleted(
     so that day's `purge-deletions` may find its cap used. No cap here: the person running
     it confirmed the plan (`ava deletions-reapply --yes`). A restored blocked person goes
     back on the blocked list (D91), and one whose free month was used back on that list
-    (D160): the backup may predate either."""
+    (D160): the backup may predate either.
+
+    First everyone's wait before a deletion for not paying starts over, also when nobody came
+    back, and even if a deletion here then fails."""
+    async with owner_engine.begin() as connection:
+        await start_everyones_wait_over(connection, datetime.now(UTC))
     for owner in plan.restored:
         await delete_owner_now(
             owner_engine, owner, datetime.now(UTC), files, lists or DeletionLists()

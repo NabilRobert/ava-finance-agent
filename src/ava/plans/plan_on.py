@@ -28,7 +28,7 @@ from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
 from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
-from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, deletion_day, unpaid_dates
+from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, unpaid_dates
 
 GRACE: Final = timedelta(days=GRACE_DAYS)  # after a paid period or the free month ends
 
@@ -114,7 +114,7 @@ async def plan_on(
     if found.reason == "paid" and today <= free_month[1]:
         found = replace(found, reason="free_month")
     # Bug 265: for every reason, as the web and chats read it as "a proof waits".
-    found = await _with_decisions(connection, user_id, found, today, zone)
+    waiting = await _payment_waiting(connection, user_id, today)
     is_used = _is_cut(first_day, person.free_month_ends_on) and found.ends_on == free_month[1]
     return PlanToday(
         found.plan,
@@ -123,7 +123,7 @@ async def plan_on(
         today,
         zone,
         found.unpaid,
-        found.payment_waiting,
+        waiting,
         is_free_month_used=is_used,
         free_month_ends_on=free_month[1],
     )
@@ -165,7 +165,6 @@ class _Found:
     reason: PlanReason
     ends_on: date
     unpaid: UnpaidDates
-    payment_waiting: PaymentWaiting | None = None
 
 
 async def _paid_stretches(
@@ -181,11 +180,10 @@ async def _paid_stretches(
     return [(row.first_day, row.last_day) for row in rows]
 
 
-async def _with_decisions(
-    connection: AsyncConnection, user_id: uuid.UUID, found: _Found, today: date, zone: ZoneInfo
-) -> _Found:
-    """What the person's requests change: a proof waiting stops the freeze, and the last one
-    turned down moves the deletion day (D160)."""
+async def _payment_waiting(
+    connection: AsyncConnection, user_id: uuid.UUID, today: date
+) -> PaymentWaiting | None:
+    """What stops the freeze and the deletion (D160); None: nothing waits."""
     rows = await connection.execute(
         select(payment_requests.c.state, payment_requests.c.starts_by).where(
             payment_requests.c.user_id == user_id,
@@ -193,20 +191,15 @@ async def _with_decisions(
         )
     )
     waiting = {row.state for row in rows if _is_still_waiting(row.state, row.starts_by, today)}
-    turned_down = await turned_down_at(connection, user_id)
-    turned_down_on = None if turned_down is None else turned_down.astimezone(zone).date()
-    deleted_on = deletion_day(found.unpaid, turned_down_on)
-    unpaid = replace(found.unpaid, deleted_on=deleted_on)
-    return replace(found, unpaid=unpaid, payment_waiting=_waiting_for(waiting))
+    return _waiting_for(waiting)
 
 
 async def turned_down_at(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
     """The newest proof turned down or approval undone; None: there was none. The deletion
-    waits a week after it (plans/unpaid.py: deletion_day).
+    waits a week after it (plans/unpaid_facts.py: _restarted_at).
 
     A request cancelled after its proof was sent counts too (bug 278): cancelling writes over
-    the time it was turned down, and must not bring the deletion forward, even into the past.
-    The one rule for plan_on and the deletion job (plans/unpaid_facts.py)."""
+    the time it was turned down, and must not bring the deletion forward, even into the past."""
     was_cancelled_after_a_proof = and_(
         payment_requests.c.state == RequestState.CANCELLED,
         payment_requests.c.proof_sent_at.is_not(None),

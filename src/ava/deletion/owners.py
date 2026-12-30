@@ -24,7 +24,7 @@ import logging
 import uuid
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, case, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import Insert, insert
@@ -38,10 +38,10 @@ from ava.content.tables import (
 )
 from ava.database.owner_scope import scope_to
 from ava.deletion.blocked_list import MissingBlockedKeyError, list_or_refuse
+from ava.deletion.day_counts import deleted_as_asked_today
 from ava.deletion.rows import delete_owner_rows, rows_of
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
-from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
 from ava.payments.kept_payments import keep_payments_of
@@ -162,14 +162,8 @@ class DeletionRun:
     still_due: int  # owners past their grace period, left for the next day by the cap
     holdings_deleted: int = 0  # people whose holdings alone went the same run (D57)
     waiting_for_key: int = 0  # blocked people kept: no blocked-list key (bug 76)
-
-
-async def _deleted_today(connection: AsyncConnection, now: datetime) -> int:
-    start_of_day = datetime.combine(now.date(), time.min, tzinfo=now.tzinfo)
-    deleted = await connection.scalar(
-        select(func.count()).select_from(deletions).where(deletions.c.deleted_at >= start_of_day)
-    )
-    return deleted or 0
+    unpaid_deleted: int = 0  # accounts deleted for not paying the same run (D160)
+    unpaid_waiting: int = 0  # unpaid accounts due but kept: the cap, or the switch is off
 
 
 async def _due(connection: AsyncConnection, now: datetime) -> list[Owner]:
@@ -217,7 +211,7 @@ async def purge_due_deletions(
     can't leave a committed deletion unannounced. `lists` keep fingerprints before people go:
     see DeletionLists."""
     async with owner_engine.connect() as connection:
-        room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
+        room = max(0, MAX_DELETIONS_PER_DAY - await deleted_as_asked_today(connection, now))
         due = await _due(connection, now)
     deleted: list[Owner] = []
     tried = waiting_for_key = 0
@@ -250,8 +244,8 @@ async def delete_owner_now(
     A blocked person goes on the blocked list in the same transaction (D91), so they are
     never deleted without it. Without the blocked key that would be lost, so it stops."""
     async with owner_engine.begin() as connection:
-        left = await _delete_owner(connection, owner, now, lists or DeletionLists())
-    await _remove_files(files, left)
+        left = await delete_owner_in(connection, owner, now, lists or DeletionLists())
+    await remove_files(files, left)
 
 
 async def delete_owner_if_due(
@@ -265,14 +259,16 @@ async def delete_owner_if_due(
     async with owner_engine.begin() as connection:
         if not await _lock_if_still_due(connection, owner, now):
             return False
-        left = await _delete_owner(connection, owner, now, lists or DeletionLists())
-    await _remove_files(files, left)
+        left = await delete_owner_in(connection, owner, now, lists or DeletionLists())
+    await remove_files(files, left)
     return True
 
 
-async def _delete_owner(
+async def delete_owner_in(
     connection: AsyncConnection, owner: Owner, now: datetime, lists: DeletionLists
 ) -> OwnerFiles:
+    """Everything a deletion removes from the database, in the caller's transaction. The
+    caller decides that the owner goes, and calls `remove_files` once it commits."""
     proof_ids: list[uuid.UUID] = []
     if owner.kind == OwnerKind.USER:
         proof_ids = await proof_ids_of(connection, owner.owner_id)
@@ -285,7 +281,7 @@ async def _delete_owner(
     return OwnerFiles(attachment_ids, proof_ids)
 
 
-async def _remove_files(files: FileStore, left: OwnerFiles) -> None:
+async def remove_files(files: FileStore, left: OwnerFiles) -> None:
     proofs = proof_store(files)
     removals = [(files, each) for each in left.receipts] + [(proofs, each) for each in left.proofs]
     for store, file_id in removals:

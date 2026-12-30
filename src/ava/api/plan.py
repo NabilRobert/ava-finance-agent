@@ -9,6 +9,7 @@ across their businesses made since the start, as the limits count them.
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Annotated
 
@@ -30,8 +31,10 @@ from ava.plans.catalog import (
     QuestionWindow,
     questions_a_day_after,
 )
-from ava.plans.plan_on import PaymentWaiting, PlanReason, PlanToday, plan_on
+from ava.plans.named_days import NamedDays, named_days
+from ava.plans.plan_on import PaymentWaiting, PlanReason, PlanToday
 from ava.plans.reminder_reads import owed_web_reminder
+from ava.plans.unpaid_facts import unpaid_facts
 from ava.plans.usage import month_start, receipts_used
 from ava.request.gates import Admission
 
@@ -82,9 +85,11 @@ class PlanResponse(BaseModel):
     reminder: PlanReminderJson | None
     money_back_working_days: int  # v11's promise (D146), worded by the Paket page and chats
     payment_check_working_days: WorkingDaysJson  # how long a proof's check usually takes (v11)
-    # D160: the first day frozen for not paying, and the deletion day, if nothing more is
-    # paid; past while unpaid. None for a test user, or while nothing ends.
+    # D160: the first day frozen for not paying, if nothing more is paid; past while unpaid.
+    # None for a test user.
     frozen_on: date | None = None
+    # The deletion day a text may name (plans/named_days.py). None for a test user too, and
+    # while no day can be named: a proof waits, say.
     deleted_on: date | None = None
     # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
     # still to come. Either stops the freeze and the deletion. None: nothing waits.
@@ -112,9 +117,19 @@ def _use(used: int, limit: int, back_on: date) -> UseJson:
     return UseJson(used=used, left=max(limit - used, 0), back_on=back_on)
 
 
+@dataclass(frozen=True)
+class PersonPlan:
+    """Whose plan the answer is about, and the days its texts may name."""
+
+    user_id: uuid.UUID
+    today: PlanToday
+    days: NamedDays | None  # None for a test user
+
+
 async def _plan_response(
-    connection: AsyncConnection, user_id: uuid.UUID, today: PlanToday, starts_on: date
+    connection: AsyncConnection, facts: PersonPlan, starts_on: date
 ) -> PlanResponse:
+    user_id, today, days = facts.user_id, facts.today, facts.days
     plan = PLANS[today.plan]
     counts = await question_counts(connection, user_id, today, starts_on)
     allowed = allowance_today(plan, counts, today.today)
@@ -132,13 +147,13 @@ async def _plan_response(
         ),
         receipts=_use(receipts, plan.receipts_per_month, next_month(today.today)),
         plans=[_offer(each) for each in PLANS.values()],
-        reminder=None if reminder is None else PlanReminderJson.of(reminder),
+        reminder=None if reminder is None else PlanReminderJson.of(reminder, days),
         money_back_working_days=MONEY_BACK_WORKING_DAYS,
         payment_check_working_days=WorkingDaysJson(
             fewest=PAYMENT_CHECK_WORKING_DAYS[0], most=PAYMENT_CHECK_WORKING_DAYS[-1]
         ),
-        frozen_on=None if today.unpaid is None else today.unpaid.frozen_on,
-        deleted_on=None if today.unpaid is None else today.unpaid.deleted_on,
+        frozen_on=None if days is None else days.frozen_on,
+        deleted_on=None if days is None else days.deleted_on,
         payment_waiting=today.payment_waiting,
         is_free_month_used=today.is_free_month_used,
         is_test_user=today.is_test_user,
@@ -161,7 +176,8 @@ async def my_plan(
         )
         if refusal is not None:
             return refusal
-        today = await plan_on(connection, user_id, datetime.now(UTC), starts_on)
-        if today is None or starts_on is None:
+        facts = await unpaid_facts(connection, user_id, datetime.now(UTC), starts_on)
+        if facts.plan is None or starts_on is None:
             raise HTTPException(status_code=404, detail="plans have not started")
-        return await _plan_response(connection, user_id, today, starts_on)
+        theirs = PersonPlan(user_id, facts.plan, named_days(facts))
+        return await _plan_response(connection, theirs, starts_on)

@@ -204,7 +204,7 @@ text = "Paketmu: Pribadi."
 paid = "Paketmu: Pribadi, sampai {day}."
 free_month = "Paketmu: Pribadi, gratis sampai {day}."
 grace = "Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}."
-unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 test_user = "Paketmu: Pribadi, sebagai test user. Kamu tidak perlu membayar."
 
 [status.cases.history]  # case 62
@@ -214,7 +214,7 @@ text = "Riwayat pembayaranmu ada di halaman {paket_page} di web, di bagian “{h
 text = "Paketmu berakhir {day}. Bulan paket dihitung menurut kalender di zona waktumu ({zone}), dan paket yang dibayar lebih awal disambung setelahnya. Kalau tetap terasa salah, kirim “{report}”."
 approved = "Paketmu berakhir {last_day}. Bulan paket dihitung menurut kalender di zona waktumu ({zone}), dan paket yang dibayar lebih awal disambung setelahnya. Kalau tetap terasa salah, kirim “{report}”."
 grace = "Hari tambahanmu berlaku sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau tetap terasa salah, kirim “{report}”."
-unpaid = "Masa pakaimu sudah habis, dan akunmu dibekukan sejak {frozen_on}. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau ada yang terasa salah, kirim “{report}”."
+unpaid = "Masa pakaimu sudah habis, dan akunmu dibekukan sejak {frozen_on}. Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}. Harinya dihitung menurut kalender di zona waktumu ({zone}). Kalau ada yang terasa salah, kirim “{report}”."
 test_user = "Kamu test user, jadi paketmu tidak punya tanggal berakhir. Kalau ada yang terasa salah, kirim “{report}”."
 
 [limits]
@@ -255,7 +255,7 @@ text = "Setelah masa pakai berakhir, ada {grace_days} hari tambahan. Kalau belum
 paid = "Masa pakaimu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 free_month = "Bulan gratismu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 grace = "Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
-unpaid = "Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 test_user = "Kamu test user, jadi masa pakaimu tidak berakhir. Akunmu tidak dibekukan atau dihapus karena tidak membayar."
 
 [plan_end.cases.auto_renew]  # case 10
@@ -467,18 +467,18 @@ approved = "Pembayaranmu sudah disetujui, jadi pendaftarannya tidak bisa dibatal
 paid = "Paket tidak diperpanjang sendiri, jadi tidak ada yang perlu dibatalkan. Masa pakaimu berakhir {day}. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 free_month = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Bulan gratismu berakhir {day}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 grace = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
-unpaid = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Akunmu sudah dibekukan, dan dihapus bersama semua datanya {deleted_on} kalau belum dibayar. Untuk menghapusnya sekarang, kirim “{delete_word}”."
+unpaid = "Tidak ada yang ditagih otomatis, jadi tidak ada yang perlu dibatalkan. Akunmu sudah dibekukan, dan dihapus bersama semua datanya{on_deletion_day} kalau belum dibayar. Untuk menghapusnya sekarang, kirim “{delete_word}”."
 
 [stop.cases.expire]  # case 43
 text = "Kamu tidak punya pendaftaran yang menunggu pembayaran."
-waiting_payment = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus {deleted_on}."
+waiting_payment = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 proof_sent = "Selama bukti pembayaranmu dicek, akunmu tidak dibekukan atau dihapus."
-rejected = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus {deleted_on}."
+rejected = "Tidak. Pendaftaran yang belum dibayar menunggu sampai kamu membayar atau membatalkannya di halaman {paket_page}. Kalau tetap tidak dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 approved = "Pembayaranmu sudah disetujui, jadi tidak ada yang perlu dibayar sekarang."
 paid = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Masa pakaimu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 free_month = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Bulan gratismu berakhir {day}, lalu ada {grace_days} hari tambahan. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 grace = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
-unpaid = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Kamu tidak punya pendaftaran yang menunggu pembayaran. Akunmu dibekukan sejak {frozen_on}. Catatanmu masih ada dan bisa dibuka di web (kirim “{web}”). Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 test_user = "Kamu test user, jadi masa pakaimu tidak berakhir. Akunmu tidak dibekukan atau dihapus karena tidak membayar."
 
 [stop.cases.by_accident]  # case 66
@@ -569,7 +569,7 @@ text = "Akun hanya dihapus kalau kamu memintanya, atau kalau belum dibayar {froz
 paid = "Akunmu tidak dihapus selama masa pakainya diperpanjang. Kalau tidak, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 free_month = "Akunmu tidak dihapus kalau dibayar setelah bulan gratis. Kalau tidak, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
 grace = "Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}, lalu akun dan semua datanya dihapus {deleted_on}."
-unpaid = "Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}. Untuk menyimpan salinannya, buka halaman {account_page} di web (kirim “{web}”), lalu “{export_button}”."
+unpaid = "Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}. Untuk menyimpan salinannya, buka halaman {account_page} di web (kirim “{web}”), lalu “{export_button}”."
 proof_sent = "Selama bukti pembayaranmu dicek, akunmu tidak dibekukan atau dihapus."
 test_user = "Kamu test user, jadi akunmu tidak dihapus karena tidak membayar."
 
@@ -580,7 +580,7 @@ more = ""
 [paused.cases.paid_while_paused]  # case 36
 text = "Akunmu tidak sedang dihentikan. Hari paket tidak ditambah selama akun dihentikan, karena itu permintaanmu sendiri. Kirim “{plan_word}” untuk melihat paketmu."
 grace = "Akunmu belum dibekukan. Kamu sedang memakai hari tambahan, sampai {grace_end}. Kalau belum dibayar, akunmu dibekukan mulai {frozen_on}."
-unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Akun dibuka lagi begitu pembayaranmu disetujui. Kalau belum dibayar, akun dan semua datanya dihapus {deleted_on}."
+unpaid = "Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Akun dibuka lagi begitu pembayaranmu disetujui. Kalau belum dibayar, akun dan semua datanya dihapus{on_deletion_day}."
 
 [reminders]
 general = "when"
