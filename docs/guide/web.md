@@ -298,8 +298,9 @@ flowchart TD
    band reads "new insights" when the month compares with the last, else a
    plain invitation (`hasNews`). The newest entries
    are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). Below
-   them, on a phone as on a desktop, come the charts: where the money went
-   (`CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
+   them, on a phone as on a desktop, come the charts: where the money went,
+   or where it came from (`HomeCategories.vue`, with its own Keluar / Masuk switch,
+   around `CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
    (`HomePace.vue`, `charts/PaceChart.vue`, whose `compact` shape fits a phone,
    from `lib/chart.ts: runningTotals`

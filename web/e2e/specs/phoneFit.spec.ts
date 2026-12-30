@@ -136,6 +136,12 @@ for (const { size, textScale } of RUNS) {
         const pick = () => page.locator(`[data-test=card-${figure}]:visible`).click()
         await expectFits(page, `/, showing ${figure}`, testInfo, pick, 'app')
       }
+      // The circle's own switch in its heading, then Show all under it, with a category hidden.
+      const circle = page.getByTestId('home-categories')
+      const pickIncome = () => circle.getByRole('radio', { name: say('common.in'), exact: true }).click()
+      await expectFits(page, '/, income by category', testInfo, pickIncome, 'app')
+      const hideOne = () => circle.getByRole('button', { name: LONG.incomeCategory }).click()
+      await expectFits(page, '/, an income category hidden', testInfo, hideOne, 'app')
       await walk(page, PERSON_PAGES, testInfo)
       await context.close()
     })

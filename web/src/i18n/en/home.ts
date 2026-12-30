@@ -30,6 +30,15 @@ const home: typeof homeId = {
     askAva: 'Ask Yosan',
     latest: 'Latest',
     whereMoney: 'Where the money went',
+    whereFrom: 'Where it came from',
+    noneOf: {
+      spending: 'No spending in this period yet.',
+      income: 'No income in this period yet.',
+    },
+    noneInCurrency: {
+      spending: 'No spending in {currency} in this period yet.',
+      income: 'No income in {currency} in this period yet.',
+    },
     selected: 'Selected',
     showAll: 'Show all',
     hideCharts: 'Hide charts',

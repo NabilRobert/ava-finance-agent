@@ -23,6 +23,16 @@ export default {
     askAva: 'Tanya Yosan',
     latest: 'Terbaru',
     whereMoney: 'Ke mana uangnya',
+    whereFrom: 'Dari mana uangnya',
+    noneOf: {
+      spending: 'Belum ada pengeluaran di periode ini.',
+      income: 'Belum ada pemasukan di periode ini.',
+    },
+    // Some in the other currency, which the Rp / ¥ switch shows.
+    noneInCurrency: {
+      spending: 'Belum ada pengeluaran dalam {currency} di periode ini.',
+      income: 'Belum ada pemasukan dalam {currency} di periode ini.',
+    },
     selected: 'Terpilih',
     showAll: 'Tampilkan semua',
     hideCharts: 'Sembunyikan grafik',

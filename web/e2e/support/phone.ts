@@ -32,6 +32,8 @@ export const LONG = {
   kinds: ['Reksa Dana Pasar Uang Syariah Mandiri X', 'DanaDaruratKeluargaBesarTahunDuaRibuXX'],
   owedKind: 'Cicilan Rumah Subsidi Bank Tabungan Neg',
   category: 'Langganan Aplikasi Streaming Keluargaku',
+  // In title case, as Yosan keeps a category's name.
+  incomeCategory: 'Hasil Sewa Kontrakan Keluarga Di Bekasi',
   entryName: 'Bayar cicilan rumah subsidi bulan Desember',
   amount: 987_654_321, // Rp 987.654.321, under the Rp 1.000.000.000 entry cap
   business: 'Toko Kelontong Sumber Rejeki Abadi Nusantara Jaya',
@@ -68,10 +70,10 @@ export async function phoneContext(
 async function seedThroughPage(arg: typeof LONG): Promise<void> {
   const me = (await (await fetch('/api/me')).json()) as { csrf_token: string }
   const headers = { 'content-type': 'application/json', 'X-CSRF-Token': me.csrf_token }
-  const send = async (path: string, body: object): Promise<{ draft_id?: string }> => {
+  const send = async (path: string, body: object): Promise<{ draft_id?: string; status?: string }> => {
     const answer = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) })
     if (!answer.ok) throw new Error(`${path} answered ${answer.status}: ${await answer.text()}`)
-    return (await answer.json()) as { draft_id?: string }
+    return (await answer.json()) as { draft_id?: string; status?: string }
   }
   const notice = (await (await fetch('/api/assets/notice?language=en')).json()) as { version: number }
   await send('/api/assets', { is_on: true, notice_version: notice.version })
@@ -88,17 +90,19 @@ async function seedThroughPage(arg: typeof LONG): Promise<void> {
     amount_minor: arg.amount,
   })
   const today = new Date().toISOString().slice(0, 10)
-  const draft = await send('/api/entries/drafts/form', {
-    transaction_name: arg.entryName,
-    amount_minor: arg.amount,
-    direction: 'spending',
-    occurred_on: today,
-  })
-  await send(`/api/entries/drafts/${draft.draft_id}/confirm`, { category: arg.category })
+  await send('/api/categories', { name: arg.incomeCategory, direction: 'income', ...look })
+  const save = async (direction: string, category: string): Promise<void> => {
+    const entry = { transaction_name: arg.entryName, amount_minor: arg.amount, direction, occurred_on: today }
+    const draft = await send('/api/entries/drafts/form', entry)
+    const saved = await send(`/api/entries/drafts/${draft.draft_id}/confirm`, { category })
+    if (saved.status !== 'saved') throw new Error(`the ${direction} entry wasn't saved: ${saved.status}`)
+  }
+  await save('spending', arg.category)
+  await save('income', arg.incomeCategory)
 }
 
 /** The signed-in person's widest data: assets on, long kinds and a category at the name
- * limit, a holding and an entry of Rp 987.654.321. Made through the page's own API calls. */
+ * limit, a holding, and an entry of Rp 987.654.321 each way. Made through the page's own API calls. */
 export async function fillForWidths(page: Page): Promise<void> {
   await page.evaluate(seedThroughPage, LONG)
 }

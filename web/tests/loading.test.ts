@@ -5,9 +5,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import * as entries from '@/lib/entries'
-import type { Entry, EntryList, RangeTotals } from '@/lib/types'
+import { session } from '@/lib/session'
+import type { Business, Entry, EntryList, RangeTotals } from '@/lib/types'
 import AskPage from '@/pages/AskPage.vue'
 import CategoryDonut from '@/components/categories/CategoryDonut.vue'
+import HomeCategories from '@/components/home/HomeCategories.vue'
 import HomeFigure from '@/components/home/HomeFigure.vue'
 import HomePace from '@/components/home/HomePace.vue'
 import MonthCard from '@/components/insights/MonthCard.vue'
@@ -26,6 +28,14 @@ vi.mock('@/lib/entries', async (original) => ({
   loadHighlights: vi.fn(),
 }))
 
+const BUSINESS: Business = {
+  business_id: 'b1',
+  name: 'Warung Contoh',
+  business_status: 'approved',
+  role: 'owner',
+  membership_status: 'approved',
+  invites_open: true,
+}
 const STUBS = { global: { stubs: { RouterLink: true } } }
 
 function later<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
@@ -118,6 +128,35 @@ describe("Home's big number", () => {
     await page.getComponent(MonthCard).get('[data-test=card-income]').trigger('click')
     expect(page.getComponent(HomeFigure).get('[data-test=figure-heading]').text()).toContain('income')
     page.unmount()
+  })
+
+  it('and the circle’s choice leave each other alone', async () => {
+    vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))
+    const page = mount(HomePage, STUBS)
+    await flushPromises()
+    const circle = page.getComponent(HomeCategories)
+    await page.getComponent(HomeFigure).get('[data-test=card-income]').trigger('click')
+    expect(circle.get('h2').text()).toBe('Where the money went')
+    await page.getComponent(HomeFigure).get('[data-test=card-net]').trigger('click')
+    await circle.findAll('[role=radio]')[1]!.trigger('click')
+    expect(circle.get('h2').text()).toBe('Where it came from')
+    expect(page.getComponent(HomeFigure).get('[data-test=figure-heading]').text()).toContain('Left in')
+    page.unmount()
+  })
+
+  it('is not on the business view, where the circle keeps its switch', async () => {
+    vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))
+    session.businesses = [BUSINESS]
+    session.businessId = BUSINESS.business_id
+    const page = mount(HomePage, STUBS)
+    await flushPromises()
+    const shown = {
+      number: page.findComponent(HomeFigure).exists(),
+      choices: page.getComponent(HomeCategories).findAll('[role=radio]').length,
+    }
+    page.unmount()
+    Object.assign(session, { businesses: [], businessId: null })
+    expect(shown).toEqual({ number: false, choices: 2 })
   })
 })
 
