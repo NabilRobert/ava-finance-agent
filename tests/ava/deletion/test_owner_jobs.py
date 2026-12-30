@@ -1,6 +1,7 @@
 """The owner's daily jobs (D38, rules 7 and 8): deletions capped at two a day with an alert
 each, Ava's own login unable to delete people, and old rows purged."""
 
+import asyncio
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -10,7 +11,9 @@ import pytest
 from sqlalchemy import Table, delete, func, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
+from typer.testing import CliRunner
 
+from ava.cli import app as cli_app
 from ava.content.tables import (
     entry_drafts,
     idempotency_keys,
@@ -21,8 +24,14 @@ from ava.content.tables import (
 from ava.crypto import owner_data_key
 from ava.database.owner_scope import scope_to
 from ava.deletion import owners as deletion
+from ava.deletion.one_run import DeletionsRunningError, only_deletions_run
 from ava.deletion.owner_jobs import deletion_alert, run_deletions
-from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion.owners import (
+    GRACE_PERIOD,
+    DeletionRun,
+    purge_due_deletions,
+    request_deletion,
+)
 from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
@@ -214,3 +223,44 @@ async def test_the_daily_job_deletes_unpaid_accounts_only_with_the_switch_on(
 
 def test_deleting_unpaid_accounts_is_off_unless_the_server_says_so() -> None:
     assert AvaSettings().unpaid_deletion_on is False
+
+
+async def test_a_second_run_at_the_same_time_deletes_nobody(
+    databases: Databases, tmp_path: Path
+) -> None:
+    await _people_asking_to_leave(databases, 1, datetime.now(UTC) - GRACE_PERIOD * 2)
+    settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
+    async with only_deletions_run(databases.owner):
+        with pytest.raises(DeletionsRunningError, match="this one deleted nothing"):
+            await run_deletions(settings, alerts)
+    assert alerts.sent == []
+    assert len((await run_deletions(settings, alerts)).deleted) == 1  # the lock is free again
+
+
+async def test_two_runs_at_once_stay_within_the_daily_caps(
+    databases: Databases, tmp_path: Path
+) -> None:
+    await _people_asking_to_leave(databases, 4, datetime.now(UTC) - GRACE_PERIOD * 2)
+    settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
+    runs = [run_deletions(settings, alerts) for _ in range(2)]
+    ended = await asyncio.gather(*runs, return_exceptions=True)
+    deleted = sum(len(run.deleted) for run in ended if isinstance(run, DeletionRun))
+    assert deleted == 2
+    assert all(isinstance(run, DeletionRun | DeletionsRunningError) for run in ended)
+
+
+async def test_a_run_that_failed_lets_the_next_one_go_on(databases: Databases) -> None:
+    with pytest.raises(TimeoutError):
+        async with only_deletions_run(databases.owner):
+            raise TimeoutError("Telegram didn't answer")
+    async with only_deletions_run(databases.owner):
+        pass
+
+
+def test_a_second_run_says_so_and_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def another_is_going(_settings: AvaSettings) -> DeletionRun:
+        raise DeletionsRunningError
+
+    monkeypatch.setattr("ava.cli.run_deletions", another_is_going)
+    ended = CliRunner().invoke(cli_app, ["purge-deletions"])
+    assert ended.exit_code == 1 and "another purge-deletions run is going" in ended.output

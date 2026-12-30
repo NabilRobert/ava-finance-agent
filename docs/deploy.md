@@ -115,6 +115,8 @@ delete a person; the alerts need `TELEGRAM_BOT_TOKEN` and
 docker compose -f compose.prod.yaml run --rm jobs ava purge-deletions
 ```
 
+Only one `purge-deletions` runs at a time: a second one says so, deletes nothing and fails.
+
 ## Every 6 hours: prices (D53)
 
 `ava fetch-prices` fetches the listed currencies, gold and silver, priced in rupiah and

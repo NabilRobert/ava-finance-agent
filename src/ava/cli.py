@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.api.app import create_app
 from ava.ask.mcp_server import build_mcp_server
 from ava.database.engines import make_engine
+from ava.deletion.one_run import DeletionsRunningError
 from ava.deletion.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
 from ava.holdings.price_fetch import run_fetch_prices
 from ava.people.approvals import block_person
@@ -54,7 +55,11 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
 @app.command(name="purge-deletions")
 def purge_deletions() -> None:
     """Deletes owners past their grace period, at most 2 a day, alerting on each (owner login)."""
-    run = asyncio.run(run_deletions(AvaSettings()))
+    try:
+        run = asyncio.run(run_deletions(AvaSettings()))
+    except DeletionsRunningError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=1) from None  # so cron's heartbeat shows a run that hangs
     typer.echo(f"deleted {len(run.deleted)} owners; {run.still_due} wait for the next day")
     typer.echo(f"deleted the holdings of {run.holdings_deleted} people (D57)")
     typer.echo(f"deleted {run.unpaid_deleted} unpaid accounts; {run.unpaid_waiting} more are due")

@@ -16,9 +16,12 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
+from sqlalchemy.ext.asyncio import AsyncEngine
+
 from ava.bell.retention import forget_old_deliveries, forget_old_notices
 from ava.database.engines import make_engine
 from ava.deletion.blocked_list import blocked_list_key
+from ava.deletion.one_run import only_deletions_run
 from ava.deletion.owners import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
 from ava.deletion.restore_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
 from ava.deletion.retention import PurgeResult, purge_expired
@@ -82,9 +85,25 @@ def _blocked_key(settings: AvaSettings) -> bytes | None:
 
 
 async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> DeletionRun:
+    """The day's deletions, one run at a time (one_run.py)."""
+    sender = alerts or alerts_from(PipelineSettings())
+    engine = make_engine(_owner_url(settings))
+    try:
+        async with only_deletions_run(engine):
+            try:
+                return await _delete_everyone_due(engine, settings, sender)
+            finally:
+                # Even after a failure: every deletion that committed goes on the list.
+                await export_deleted(engine, settings.deletion_list)
+    finally:
+        await engine.dispose()
+
+
+async def _delete_everyone_due(
+    engine: AsyncEngine, settings: AvaSettings, sender: Alerts
+) -> DeletionRun:
     """People past their grace first, then holdings (D57), within one cap of 2 a day; then
     the accounts that stayed unpaid (D160), within a cap of their own."""
-    sender = alerts or alerts_from(PipelineSettings())
 
     def alert(owner: Owner, still_due: int) -> None:
         sender.send(deletion_alert(owner, still_due))
@@ -92,26 +111,20 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
     def alert_holdings(user_id: uuid.UUID, still_due: int) -> None:
         sender.send(holdings_alert(user_id, still_due))
 
-    engine = make_engine(_owner_url(settings))
-    try:
-        files = FileStore(settings.files_dir)
-        now = datetime.now(UTC)
-        run = await purge_due_deletions(engine, now, files, alert, _blocked_key(settings))
-        if run.waiting_for_key:
-            sender.send(missing_key_alert(run.waiting_for_key))
-        holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
-        switches = UnpaidSwitches(settings.plans_start_on, settings.unpaid_deletion_on)
-        unpaid = await delete_unpaid_accounts(UnpaidJob(engine, now, files, switches, sender.send))
-        return replace(
-            run,
-            holdings_deleted=len(holdings_deleted),
-            unpaid_deleted=unpaid.deleted,
-            unpaid_waiting=unpaid.waiting,
-        )
-    finally:
-        # Even after a failure: every deletion that committed goes on the list.
-        await export_deleted(engine, settings.deletion_list)
-        await engine.dispose()
+    files = FileStore(settings.files_dir)
+    now = datetime.now(UTC)
+    run = await purge_due_deletions(engine, now, files, alert, _blocked_key(settings))
+    if run.waiting_for_key:
+        sender.send(missing_key_alert(run.waiting_for_key))
+    holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
+    switches = UnpaidSwitches(settings.plans_start_on, settings.unpaid_deletion_on)
+    unpaid = await delete_unpaid_accounts(UnpaidJob(engine, now, files, switches, sender.send))
+    return replace(
+        run,
+        holdings_deleted=len(holdings_deleted),
+        unpaid_deleted=unpaid.deleted,
+        unpaid_waiting=unpaid.waiting,
+    )
 
 
 @dataclass(frozen=True)
