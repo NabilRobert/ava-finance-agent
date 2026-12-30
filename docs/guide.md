@@ -92,7 +92,7 @@ at each step.
 | [Agreement v8](guide/agreement-v8.md) | Who accepts what, and why people on 5 to 7 aren't asked again (D100) |
 | [Agreement v9](guide/agreement-v9.md) | What v9 corrects (backups, drafts, the id kept after a deletion, assets), and who hears of it (D121) |
 | [Agreement v10](guide/agreement-v10.md) | Asset drafts go after 7 days and kept guesses teach; older drafts' 7 days, and who hears of it (D126) |
-| [Agreement v11](guide/agreement-v11.md) | Paid plans, the username and what is kept about a payment; everyone accepts again (D139) |
+| [Agreement v11](guide/agreement-v11.md) | The free month and paid plans, what happens to an unpaid account, the username and what is kept about a payment; everyone accepts again (D139, D160) |
 | [A Yosan username](guide/usernames.md) | From the web screen or `username citra` in a chat to the admin's line; who the chats ask, and when (D144) |
 | [The welcome email](guide/welcome-email.md) | From Accept on a web sign-up to one email through Resend (D99) |
 | [Cancelling a web sign-up](guide/cancel-signup.md) | Connect Telegram's way out, and the email handover (D104) |

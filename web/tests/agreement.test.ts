@@ -282,10 +282,20 @@ describe('the agreement in short', () => {
       expect(notes.filter((note) => note.includes(untrue))).toEqual([])
     }
     expect(notes).toEqual([
-      expect.stringContaining('Terbuka untuk siapa pun, dengan paket Gratis dan paket berbayar'),
-      expect.stringContaining('Open to anyone, with a free plan and paid plans'),
-      expect.stringContaining('誰でも使えます。無料プランと有料プランがあり'),
+      expect.stringContaining('Layanan berbayar, terbuka untuk siapa pun: bulan pertama gratis'),
+      expect.stringContaining('A paid service, open to anyone: the first month is free'),
+      expect.stringContaining('誰でも使える有料のサービスです。最初の1か月は無料で'),
     ])
+  })
+
+  it('says in every language what happens to an unpaid account, and that a fingerprint stays', () => {
+    const [id, en, ja] = [agreementId, agreementEn, agreementJa].map((words) => words.agreement.summary)
+    expect(id?.about.note).toContain('dihapus setelah 30 hari')
+    expect(en?.about.note).toContain('deleted after 30 days')
+    expect(ja?.about.note).toContain('30日後に削除')
+    expect(id?.howLong.note).toContain('bulan gratis hanya bisa dipakai sekali')
+    expect(en?.howLong.note).toContain('the free month can only be used once')
+    expect(ja?.howLong.note).toContain('無料の1か月を一度しか使えない')
   })
 
   it('keeps the full text a tap away', async () => {

@@ -10,6 +10,8 @@ from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
 from ava.people.approvals import TelegramPerson, register_telegram_user
 from bot import agreement
+from bot.agreement_points import FINGERPRINT_POINT, UNPAID_POINT
+from bot.language import Language
 from bot.layout import welcome
 from bot.lines_en import EN
 
@@ -17,9 +19,9 @@ from ..conftest import Databases
 from ..support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
 from ..support.fake_telegram import last_buttons
 
-SUMMARY_EN = agreement.SUMMARY["en"].format(
-    version=CURRENT_VERSION, url="http://127.0.0.1:8080/terms"
-)
+TERMS_URL = "http://127.0.0.1:8080/terms"
+TELEGRAM_LONGEST_MESSAGE = 4096  # characters; a longer one is refused by Telegram
+SUMMARY_EN = agreement.SUMMARY["en"].format(version=CURRENT_VERSION, url=TERMS_URL)
 
 
 @pytest.fixture
@@ -84,9 +86,7 @@ async def test_accepting_an_agreement_that_changed_shows_the_new_one(talk: Conve
     assert await talk.count(users) == 0
 
 
-RENEWED_EN = agreement.summary_text(
-    "en", CURRENT_VERSION, "http://127.0.0.1:8080/terms", is_renewal=True
-)
+RENEWED_EN = agreement.summary_text("en", CURRENT_VERSION, TERMS_URL, is_renewal=True)
 
 
 async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conversation) -> None:
@@ -154,6 +154,18 @@ def test_every_language_s_summary_tells_of_the_operator_s_fixes() -> None:
     for language, words in (("id", "memperbaikinya"), ("en", "may fix it"), ("ja", "修正")):
         assert words in agreement.SUMMARY[language]
         assert language in agreement.CHANGES[4]
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+def test_the_summary_says_what_happens_to_an_unpaid_account(language: Language) -> None:
+    summary = agreement.SUMMARY[language]
+    assert UNPAID_POINT[language] in summary and FINGERPRINT_POINT[language] in summary
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+def test_a_renewed_summary_fits_in_one_telegram_message(language: Language) -> None:
+    text = agreement.summary_text(language, CURRENT_VERSION, TERMS_URL, is_renewal=True)
+    assert len(text) <= TELEGRAM_LONGEST_MESSAGE
 
 
 def test_every_language_says_the_operator_sees_the_username() -> None:

@@ -21,6 +21,7 @@ from aiogram.types import (
 from aiogram.utils.formatting import Bold, Text
 
 from ava_client import AvaClient
+from bot.agreement_points import FINGERPRINT_POINT, UNPAID_POINT
 from bot.button_data import AcceptTerms, AcceptTermsToJoin, DeclineTerms
 from bot.cell import sendable
 from bot.language import Language, language_of
@@ -40,11 +41,13 @@ SUMMARY = {
         "• Pengelola melihat nama Telegram dan @username Anda, agar tahu siapa yang memakai "
         "Yosan. Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, "
         "dan transaksi Anda di halaman admin. Foto struk dan berkas lain tidak.\n"
-        "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
+        + UNPAID_POINT["id"]
+        + "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
         "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola, dan nomor "
         "kontak Anda agar pengelola bisa menghubungi Anda jika ada masalah. Catatan pembayaran "
         "yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
-        "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
+        + FINGERPRINT_POINT["id"]
+        + "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
         "menghapusnya), dan Anda diberi tahu di sini.\n"
         "• Yosan bukan nasihat keuangan dan bisa keliru.\n"
         "• Jangan kirim PIN, kata sandi, OTP, atau nomor kartu. Yang Anda kirim menjadi "
@@ -63,12 +66,14 @@ SUMMARY = {
         "• The operator sees your Telegram name and @username, to know who uses Yosan. To "
         "fix problems, they can see your messages, Yosan's replies and your entries on the "
         "admin page. Not your receipt photos or other files.\n"
-        "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
+        + UNPAID_POINT["en"]
+        + "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
         "Yosan keeps the payment and its proof of transfer for the operator to check, and your "
         "contact number so they can reach you if something goes wrong. The "
         "record of an approved payment is kept for 10 years, also after the account is "
         "deleted.\n"
-        "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
+        + FINGERPRINT_POINT["en"]
+        + "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
         "you'll be told here.\n"
         "• Yosan isn't financial advice and can be wrong.\n"
         "• Don't send PINs, passwords, OTP codes or card numbers. What you send is your "
@@ -88,11 +93,13 @@ SUMMARY = {
         "• 誰が使っているかを知るため、運営者にはあなたの Telegram の名前と @ユーザー名が"
         "表示されます。問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、"
         "記録を見ることがあります。レシートの写真とほかのファイルは含まれません。\n"
-        "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
+        + UNPAID_POINT["ja"]
+        + "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
         "Yosan はお支払いと振込の控えを保管し、運営者が確認します。問題があるときに運営者が"
         "連絡できるよう、連絡先の電話番号も保管します。承認されたお支払いの記録は、"
         "アカウントを削除したあとも含めて10年間保管します。\n"
-        "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
+        + FINGERPRINT_POINT["ja"]
+        + "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
         "修正はここでお知らせします。\n"
         "• Yosan は金融に関する助言ではなく、誤ることもあります。\n"
         "• PIN、パスワード、OTP、カード番号は送らないでください。送ったものはあなたの責任です。\n"
@@ -112,15 +119,18 @@ RENEWED = {
 }
 CHANGES: dict[int, dict[Language, str]] = {
     11: {
-        "id": "Baru: Yosan punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. "
+        "id": "Baru: Yosan kini layanan berbayar, dengan bulan pertama gratis. Jika akun Anda "
+        "sudah ada sebelum versi 11 berlaku, Anda tetap bisa memakai Yosan tanpa membayar. "
         "Yosan kini menyimpan username yang Anda pilih dan, jika Anda membayar paket, "
         "pembayaran, bukti transfernya, dan nomor kontak Anda. Email Anda, jika "
         "ada, juga dipakai untuk kabar pembayaran dan pengingat paket.",
-        "en": "New: Yosan has a free plan and paid plans, and recording stays free. Yosan now "
+        "en": "New: Yosan is now a paid service, with the first month free. If your account "
+        "existed before version 11 took effect, you can keep using Yosan without paying. Yosan now "
         "keeps the username you choose and, if you pay for a plan, the payment, its proof "
         "of transfer and your contact number. Your email, if you have one, is also "
         "used for payment news and plan reminders.",
-        "ja": "新しい点：Yosan に無料プランと有料プランができました。記録は無料のままです。"
+        "ja": "新しい点：Yosan は有料のサービスになり、最初の1か月は無料です。"
+        "バージョン11が有効になる前からアカウントがある場合は、支払わずに使い続けられます。"
         "あなたが選ぶユーザー名と、プランの料金を支払った場合はお支払い、振込の控え、"
         "連絡先の電話番号を保管します。"
         "メールアドレスがある場合は、お支払いとプランのお知らせにも使います。",

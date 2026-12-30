@@ -14,6 +14,7 @@ Placeholders: {version} {url} {whatsapp_terms}, and the typed words {agree} {con
 from dataclasses import dataclass
 from typing import Final
 
+from bot.agreement_points import FINGERPRINT_POINT, UNPAID_POINT
 from bot.language import Language
 
 
@@ -54,11 +55,13 @@ ID: Final = SignUpLines(
         "perlu ditebak. Foto tidak.\n"
         "• Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, dan "
         "transaksi Anda di halaman admin. Foto struk dan berkas lain tidak.\n"
-        "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
+        + UNPAID_POINT["id"]
+        + "• Anda memilih username Yosan, yang juga dilihat pengelola. Jika Anda membayar paket, "
         "Yosan menyimpan pembayaran dan bukti transfernya untuk diperiksa pengelola, dan nomor "
         "kontak Anda agar pengelola bisa menghubungi Anda jika ada masalah. Catatan pembayaran "
         "yang disetujui disimpan 10 tahun, juga setelah akun dihapus.\n"
-        "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
+        + FINGERPRINT_POINT["id"]
+        + "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
         "menghapusnya), dan Anda diberi tahu di sini.\n"
         "• Yosan bukan nasihat keuangan dan bisa keliru.\n"
         "• Jangan kirim PIN, kata sandi, OTP, atau nomor kartu. Yang Anda kirim menjadi "
@@ -131,12 +134,14 @@ EN: Final = SignUpLines(
         "guessing. Photos don't.\n"
         "• To fix problems, the operator can see your messages, Yosan's replies and your "
         "entries on the admin page. Not your receipt photos or other files.\n"
-        "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
+        + UNPAID_POINT["en"]
+        + "• You choose a Yosan username, which the operator sees too. If you pay for a plan, "
         "Yosan keeps the payment and its proof of transfer for the operator to check, and your "
         "contact number so they can reach you if something goes wrong. The "
         "record of an approved payment is kept for 10 years, also after the account is "
         "deleted.\n"
-        "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
+        + FINGERPRINT_POINT["en"]
+        + "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
         "you'll be told here.\n"
         "• Yosan isn't financial advice and can be wrong.\n"
         "• Don't send PINs, passwords, OTP codes or card numbers. What you send is your "
@@ -210,11 +215,13 @@ JA: Final = SignUpLines(
         "写真は送られません。\n"
         "• 問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、記録を見ることが"
         "あります。レシートの写真とほかのファイルは含まれません。\n"
-        "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
+        + UNPAID_POINT["ja"]
+        + "• Yosan のユーザー名を選びます。運営者にも表示されます。プランの料金を支払うと、"
         "Yosan はお支払いと振込の控えを保管し、運営者が確認します。問題があるときに運営者が"
         "連絡できるよう、連絡先の電話番号も保管します。承認されたお支払いの記録は、"
         "アカウントを削除したあとも含めて10年間保管します。\n"
-        "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
+        + FINGERPRINT_POINT["ja"]
+        + "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
         "修正はここでお知らせします。\n"
         "• Yosan は金融に関する助言ではなく、誤ることもあります。\n"
         "• PIN、パスワード、OTP、カード番号は送らないでください。送ったものはあなたの責任です。\n"

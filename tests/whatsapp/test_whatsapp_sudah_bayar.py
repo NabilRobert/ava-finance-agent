@@ -1,0 +1,86 @@
+""" "sudah bayar" on WhatsApp (D160): where the payment stands, for each state it can be in,
+read by code. Yosan can't write first there, so this is how someone who paid finds out."""
+
+from collections.abc import AsyncGenerator
+
+import pytest
+
+from bot.plan_lines import PLAN_LINES
+from whatsapp.paid_state import says_it_is_paid
+
+from ..conftest import Databases
+from ..support.plan_answer_lines import opening
+from ..support.plan_chats import REASON, PayingPerson
+from ..support.whatsapp_people import connected_person
+from ..support.whatsapp_plan import PlanTalk
+from ..support.whatsapp_talk import talk
+
+ID = PLAN_LINES["id"]
+WHERE = "payment_check/how_long"
+
+
+@pytest.fixture
+async def plan(databases: Databases) -> AsyncGenerator[PlanTalk]:
+    user_id, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app, is_paying=True) as chat:
+        yield PlanTalk(chat, lid, PayingPerson(databases, user_id))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "sudah bayar", "udah bayar kak", "udah tf", "sudah transfer", "sudah dibayar", "lunas",
+        "Sudah bayar?", "sudah bayar paket", "already paid", "i've paid",
+    ],
+)  # fmt: skip
+def test_payment_words_that_say_it_is_done_ask_where_it_stands(text: str) -> None:
+    assert says_it_is_paid(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "bayar",
+        "pembayaran",
+        "sudah",
+        "sudah bayar listrik 200rb",
+        "sudah bayar 40rb",
+        "sudah makan",
+    ],
+)
+def test_a_question_an_amount_or_a_thing_is_read_as_before(text: str) -> None:
+    assert not says_it_is_paid(text)
+
+
+async def test_with_no_proof_sent_it_asks_for_the_photo(plan: PlanTalk) -> None:
+    await plan.person.signs_up()
+    assert (await plan.say("sudah bayar"))[-1] == ID.send_photo
+
+
+async def test_a_proof_sent_is_still_being_checked(plan: PlanTalk) -> None:
+    await plan.person.has_sent_a_proof()
+    assert (await plan.say("udah tf"))[-1] == ID.checking
+    assert await plan.person.state() == "proof_sent"  # saying it approves nothing
+
+
+async def test_a_rejected_proof_says_why(plan: PlanTalk) -> None:
+    await plan.person.is_rejected()
+    await plan.say("bantuan")  # the notice of it comes with this reply
+    assert REASON in (await plan.say("sudah bayar"))[-1]
+
+
+async def test_a_plan_that_is_on_says_until_which_day(plan: PlanTalk) -> None:
+    await plan.person.is_on()
+    said = (await plan.say("sudah bayar"))[-1]
+    assert opening("id", WHERE, "paid") in said
+    assert "aktif sampai" in said
+
+
+async def test_with_nothing_to_check_it_says_so_and_never_asks_the_model(plan: PlanTalk) -> None:
+    said = "\n".join(await plan.say("sudah dibayar"))
+    assert opening("id", WHERE) in said
+
+
+async def test_with_an_amount_it_stays_an_entry(plan: PlanTalk) -> None:
+    await plan.person.has_sent_a_proof()
+    assert "200.000" in (await plan.say("sudah bayar listrik 200rb"))[-1]
