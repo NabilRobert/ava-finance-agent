@@ -6533,3 +6533,38 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   identifiers are what an account is.
 - Reminders once a plan, as before: one ends-soon message three days ahead was easy to miss
   when the next step is a freeze.
+
+## D161: The admin gives and ends test user status, and the free month again (settled 2026-12-31, amends D160)
+
+**Decided.**
+- **From the admin page,** in the same menu on each person's row as Freeze: "Make a test user",
+  or "End test user status" for someone who is one, each with its confirm. Until now the status
+  could only be changed by hand in the database.
+- **Only for someone let in,** never the admin's own account, and logged with the person's id
+  only, as the menu's other actions.
+- **It works at once.** `plan_on` reads the mark each time, so an account frozen for not paying
+  opens on every channel. A reminder written earlier and not yet told is told nowhere.
+- **Nothing is lost.** Paid days and an open payment request stay as they are and count again
+  when the status ends. Someone whose free month is over is then frozen at once, which the
+  confirm says. A deletion needs a new warning and at least 7 more days (0098).
+- **The person is sent nothing.** Their Paket page already says they are a test user.
+- **The free month again (case 282),** for someone the free-month list caught wrongly: the admin
+  types an id, number or email, as for the blocked list. An account it belongs to gets a full
+  month from its first day, and all its identifiers leave the list together. Without an account
+  only what was typed can be found. Ava's login may now delete from the list (0099).
+- **The gift is kept on the person** (`users.is_free_month_given`, 0099): a deleted account's
+  other chats can still be on the list, and connecting one later must not cut the month again
+  (bug 290). It goes with the account: once deleted and signed up again, they are listed and cut
+  as anyone.
+- **The card says what they really have:** the month's last day, or that it is over already and
+  the admin can make them a test user. It never gives a new month from today.
+- **Paid days are never touched:** someone who has paid keeps their days and their month as they
+  are, and the page says so. A full month laid over days already paid for would give nothing.
+
+**Considered and rejected.**
+- An end day for the status: nobody asked for one, and the admin can end it any day.
+- A message to the person: the admin gives this to people they already talk to.
+- A new free month when it ends: it would make the status a way to a second one (D160).
+- Keeping whose fingerprint it is, to find all of a deleted person's: the list would then link
+  the chats and email of someone who asked to be deleted.
+- Taking old reminders out of the bell: it is a record of what was said, and each has its date.

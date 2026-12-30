@@ -44,7 +44,7 @@ from ava.people.people_list import ListedPerson, ShownStatus, listed_people
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/people", dependencies=[Depends(admin_only)])
-OWN_ACCOUNT = "the admin can't block, delete, freeze or unblock their own account"
+OWN_ACCOUNT = "the admin can't use these on their own account"
 UNBLOCK_INSTEAD = "this person is blocked: Unblock is their way back, not Undo"
 PERSON_ASKED = "this person asked to be deleted: only they can undo it"
 
@@ -140,8 +140,9 @@ def _iso_day(day: date | None) -> str | None:
     return None if day is None else day.isoformat()
 
 
-def _refuse_own_account(user_id: uuid.UUID, action: AdminAction | None) -> None:
-    if action is not None and action.actor_user_id == user_id:
+def refuse_own_account(user_id: uuid.UUID, actor_user_id: uuid.UUID | None) -> None:
+    """`actor_user_id`: None for an admin with no Yosan account. Also people_test_user.py's."""
+    if actor_user_id == user_id:
         raise HTTPException(status_code=409, detail=OWN_ACCOUNT)
 
 
@@ -169,7 +170,7 @@ async def block(
 ) -> DeletionDueResponse:
     """Shuts the account, ends its web sessions, forgets its name, and schedules its
     deletion. Nothing is said to the person, on any chat (D91)."""
-    _refuse_own_account(user_id, action)
+    refuse_own_account(user_id, None if action is None else action.actor_user_id)
     async with state_of(request).engine.begin() as connection:
         deadline = await block_person(connection, user_id, datetime.now(UTC))
     if deadline is None:
@@ -182,7 +183,7 @@ async def block(
 async def unblock(
     request: Request, user_id: uuid.UUID, action: AdminAction | None = None
 ) -> UndoneResponse:
-    _refuse_own_account(user_id, action)
+    refuse_own_account(user_id, None if action is None else action.actor_user_id)
     async with state_of(request).engine.begin() as connection:
         if not await unblock_person(connection, user_id):
             raise HTTPException(status_code=404, detail="no blocked person with that id")
@@ -196,7 +197,7 @@ async def delete_data(
 ) -> DeletionDueResponse:
     """For someone who asked the admin. A blocked person's deletion comes sooner (3 days
     rather than what's left of 7); anyone else gets the usual grace, with Undo."""
-    _refuse_own_account(user_id, action)
+    refuse_own_account(user_id, None if action is None else action.actor_user_id)
     owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
     async with state_of(request).engine.begin() as connection:
         if not await owner_exists(connection, owner):
@@ -239,7 +240,7 @@ def _frozen_response(status: Literal["frozen", "unfrozen"], change: FrozenChange
 async def freeze(request: Request, user_id: uuid.UUID, action: FreezeAction) -> FrozenResponse:
     """Pauses using the person's data, at their request (D102): nothing new is recorded and
     nothing is answered until Unfreeze; everything they have is kept."""
-    _refuse_own_account(user_id, action)
+    refuse_own_account(user_id, action.actor_user_id)
     async with state_of(request).engine.begin() as connection:
         change = await freeze_person(connection, user_id, action.reason, datetime.now(UTC))
     if change is None:
@@ -253,7 +254,7 @@ async def unfreeze(
     request: Request, user_id: uuid.UUID, action: AdminAction | None = None
 ) -> FrozenResponse:
     """Ends a Freeze: Yosan records and answers for them again, and the reason is forgotten."""
-    _refuse_own_account(user_id, action)
+    refuse_own_account(user_id, None if action is None else action.actor_user_id)
     async with state_of(request).engine.begin() as connection:
         change = await unfreeze_person(connection, user_id, datetime.now(UTC))
     if change is None:

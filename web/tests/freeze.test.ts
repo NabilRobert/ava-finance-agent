@@ -127,7 +127,7 @@ describe('the admin’s Freeze', () => {
     expect(row.get('[data-test=frozen-since]').text()).toContain('asked by email')
     await row.get('[data-test=person-actions]').trigger('click')
     const offered = row.findAll('[data-test^=action-]').map((button) => button.attributes('data-test'))
-    expect(offered).toEqual(['action-unfreeze', 'action-block', 'action-delete'])
+    expect(offered).toEqual(['action-unfreeze', 'action-testUser', 'action-block', 'action-delete'])
   })
 
   it('unfreezes with no reason asked', async () => {

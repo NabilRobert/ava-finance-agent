@@ -69,8 +69,9 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 
 `plans/plan_on.py: plan_on` works it out each time; nothing is switched on or off.
 
-- **Test user:** `users.is_test_user`, set for everyone there at the deploy (migration 0095).
-  Pribadi with no end, never charged, reminded, frozen or deleted.
+- **Test user:** `users.is_test_user`, set for everyone there at the deploy (migration 0095),
+  and since then by the admin (see "Test users" below). Pribadi with no end, never charged,
+  reminded, frozen or deleted.
 - **Paid:** a `paid_periods` row covers today. The payments part writes them (D134).
 - **Free month:** a month of Pribadi from the day one joined, or from the start for someone
   who joined before it. It is worked out from `users.created_at`, with no rows written.
@@ -89,6 +90,34 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 An approval while frozen opens the account at once, with no code: an approved request holds
 off the freeze like a waiting proof. Its paid days begin by themselves 3 days later, or on
 the day the code comes (`payments/periods.py: first_day_from`).
+
+## Test users
+
+The admin gives or ends the status from a person's row menu on the Admin page (D161).
+
+```mermaid
+flowchart LR
+    A[Row menu, confirm] --> B[Web back end]
+    B --> C[Ava]
+    C --> D[users.is_test_user]
+```
+
+1. **The menu.** `web/src/lib/adminPeople.ts: actionsFor` offers "Make a test user", or "End
+   test user status" to someone who is one. Neither for a blocked person or the admin's own row.
+2. **The web back end** (`src/web/routes/business.py: act_on_person` and `end_test_user`) checks
+   it is the admin and passes their own id on.
+3. **Ava** (`src/ava/api/people_test_user.py`) refuses the admin's own account (409), and
+   `src/ava/people/mark_test_user.py` changes the one column, for an approved person only. Making
+   someone a test user twice is a 409; ending what isn't there is a 404.
+4. **What follows at once.** `plan_on` reads the column each time, so an account frozen for not
+   paying opens everywhere. A reminder written before and not yet told reaches them nowhere
+   (`plans/reminder_reads.py: still_true_reminders`); what is already in their bell stays.
+5. **Ending it.** Their paid days and an open payment request were never touched, so they count
+   again. Someone whose free month is over is frozen at once. The unpaid deletion doesn't count an
+   older warning: it warns again and waits at least 7 more days (the trigger
+   `users_unpaid_hold_lifted` in migration 0098).
+
+The person is sent nothing: their Paket page says they are a test user.
 
 ## The free month once
 
@@ -110,13 +139,38 @@ flowchart LR
    `note_if_free_month_used` fingerprints all of the person's identifiers. On a match it sets
    `users.free_month_ends_on` to the day before, once. It leaves someone alone who has paid
    days, or a proof waiting or approved: cutting their free month would leave unpaid days
-   before what they paid for.
+   before what they paid for. It also leaves alone someone the admin gave the month to (below).
 3. `plan_on` ends the free month there, so the 3 extra days start that day, but never
    before the day before its first day: a match stored while plans were off still leaves
    the extra days (`plan_on.py: _free_month_end`). A match after the month ended by itself
    cuts nothing. The reminder loop looks at a cut month that ends near today however long
    ago the person joined (`reminders.py: _people_near_an_end`, bug 279). Each reminder keeps plan_on's
    `is_free_month_used` on its row, so every channel reads the same answer.
+
+### Someone caught wrongly
+
+The admin can let somebody have the free month again (D161), from the Admin page's card "Free
+month list", which shows only while plans are on.
+
+1. They type a Telegram id, number, WhatsApp id or email
+   (`web/src/lib/fingerprintList.ts: giveFreeMonthAgain`). The list holds only fingerprints, so
+   the card can show a count and nothing else.
+2. Ava (`src/ava/api/free_month_list.py: give_again`) reads it as the blocked list does and
+   looks for the account it belongs to
+   (`src/ava/plans/free_month_again.py: give_free_month_again`).
+3. **With an account:** all its identifiers leave the list. In the same transaction
+   `users.free_month_ends_on` is cleared, so the month ends a full month from its first day, and
+   a reminder about the cut month is no longer told. `users.is_free_month_given` is set too: a
+   chat from the deleted account may still be on the list, and connecting it later must not cut
+   the month again (`note_if_free_month_used` leaves the person alone). Someone with paid days
+   is marked the same way, and keeps both their days and their month as they are.
+   It is the month from their first day, not a new one, so it may be over already: the answer
+   carries its last day from `plan_on` and whether it has passed for them, and the card names
+   it (`web/src/lib/fingerprintList.ts: outcomeOf`). To help someone that late, make them a
+   test user.
+4. **Without one:** only what was typed leaves the list. A fingerprint doesn't say whose it is,
+   so the person's other identifiers stay, and connecting one later cuts the month again. The
+   admin then types either, which marks the account.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
 date next month, or to the end of a shorter month (31 January gives 28 February).
@@ -139,6 +193,9 @@ new people yet. Deleting a business gives none of its use back.
 - Tanya's line for a plan question: `src/ava/ask/plan_lines.py` (web, chats, no known channel).
 - What the model reads about plans: the "Plans" part of `src/ava/ask/help/personal.md`.
 - How many a day, and after the month's: `src/ava/plans/allowance.py`, read from the catalogue.
+- Who can be a test user: `src/ava/people/mark_test_user.py`; the words of its menu and confirms:
+  the web's `i18n/*/adminPeople.ts`.
+- Who gets the free month again, and what it changes: `src/ava/plans/free_month_again.py`.
 - The grace: `GRACE` in `src/ava/plans/plan_on.py`.
 - The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.
@@ -196,5 +253,5 @@ flowchart LR
    with a link to the Paket page. Each email is claimed (its `emailed_at` set) before it goes.
 
 Every read asks `plans/reminder_reads.py: still_true_reminders`, so a reminder a renewal
-took back is told nowhere.
+took back, or one for someone since made a test user, is told nowhere.
 
