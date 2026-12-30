@@ -121,8 +121,8 @@ async def test_after_the_reapply_the_old_warning_deletes_nobody(
     databases: Databases, runs: Runs, tmp_path: Path, after_the_backup: Step
 ) -> None:
     await _warned_then_restored(databases, runs, after_the_backup)
-    _, deleted_again = await run_reapply(_settings(databases, tmp_path), is_confirmed=True)
-    assert deleted_again == 0
+    run = await run_reapply(_settings(databases, tmp_path), is_confirmed=True)
+    assert run.deleted == 0
     assert (await runs.on(DELETED_ON)).deleted == 0
 
 

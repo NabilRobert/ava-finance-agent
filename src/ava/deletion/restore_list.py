@@ -8,7 +8,8 @@ touch, and from there to the backup bucket (ops/backup/export_deletions.sh), sin
 the server is the likeliest reason to restore. After any restore, `ava deletions-reapply`
 shows who on the list came back, and deletes them again once confirmed with `--yes`. That also
 starts everyone's wait before a deletion for not paying over, as the backup knows no payment
-made since (bug 293).
+made since (bug 293), and gives each deletion that waits its full grace again
+(after_restore.py).
 The file holds owner kinds and ids, nothing else. Deleting someone's holdings but not them
 (D57) adds a `holdings:<user id>:<when>` line: a restore brings back holdings made before
 that time, which `deletions-reapply` deletes again; ones added since stay. Switching an

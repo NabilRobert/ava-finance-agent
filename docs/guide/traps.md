@@ -82,6 +82,9 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   and a `deletions` table that never heard of it. That is why the deletion list
   lives outside the database and the backups (`AVA_DELETION_LIST`, its own
   volume): run `ava deletions-reapply` after every restore (`docs/backups.md`).
+- **A restore also forgets every Undo since the backup,** so the request it undid waits again,
+  often due that night. `ava deletions-reapply --yes` gives each 3 days more
+  (`src/ava/deletion/after_restore.py`).
 - **A deletion must move `updated_at` forward.** If it set an older time,
   the warehouse's "only if newer" rule would ignore it.
   `delete_owner_metadata` uses `greatest(updated_at + 1 µs, now)`.

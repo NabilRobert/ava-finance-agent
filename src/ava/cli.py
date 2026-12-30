@@ -26,6 +26,7 @@ from ava.ask.mcp_server import build_mcp_server
 from ava.database.engines import make_engine
 from ava.deletion.one_run import DeletionsRunningError
 from ava.deletion.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
+from ava.deletion.owners import GRACE_PERIOD
 from ava.holdings.price_fetch import run_fetch_prices
 from ava.people.approvals import block_person
 from ava.rules_cli import rules_app
@@ -34,12 +35,13 @@ from ava.telemetry import configure_tracing
 from ava.whatsapp.rekey import RekeyOutcome, rekey_numbers, waha_lid_lookup
 
 SERVICE_NAME = "ava"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
-# After a restore, whoever is back or not (bug 293): the backup knows no payment made since.
+# After a restore, whoever is back or not: the backup knows no payment and no Undo made since
+# (bugs 293 and 295).
 WAIT_STARTED_OVER = (
     "everyone's wait before a deletion for not paying started over:"
     " a new warning first, and at least 7 more days"
 )
-RUN_WITH_YES = "after a restore, run it with --yes too: everyone's wait before a deletion restarts"
+RUN_WITH_YES = "after a restore, run it with --yes too: it gives every coming deletion more time"
 
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
 people_app = typer.Typer(no_args_is_help=True, help="People: personal use is open (2.2).")
@@ -100,9 +102,10 @@ def purge() -> None:
 def deletions_reapply(
     yes: bool = typer.Option(False, "--yes", help="Do it; without it, only show who came back."),
 ) -> None:
-    """After restoring a backup: deletes again every owner on the deletion list, and starts
-    everyone's wait before a deletion for not paying over (owner login)."""
-    plan, deleted = asyncio.run(run_reapply(AvaSettings(), is_confirmed=yes))
+    """After restoring a backup: deletes again every owner on the deletion list, and gives every
+    other deletion more time (owner login)."""
+    run = asyncio.run(run_reapply(AvaSettings(), is_confirmed=yes))
+    plan = run.plan
     typer.echo(f"{plan.listed} owners on the list; {len(plan.restored)} came back")
     typer.echo(f"{len(plan.restored_holdings)} people's deleted holdings came back")
     typer.echo(f"{len(plan.restored_choices)} switches people turned off came back on")
@@ -112,8 +115,12 @@ def deletions_reapply(
     if plan.is_anything_back and not yes:
         typer.echo("nothing deleted: check the list, then run again with --yes", err=True)
         raise typer.Exit(code=1)
-    typer.echo(f"{deleted} deleted again")
-    typer.echo(WAIT_STARTED_OVER if yes else RUN_WITH_YES)
+    typer.echo(f"{run.deleted} deleted again")
+    if not yes:
+        typer.echo(RUN_WITH_YES)
+        return
+    typer.echo(f"{run.postponed} waiting deletions moved to {GRACE_PERIOD.days} days from now")
+    typer.echo(WAIT_STARTED_OVER)
 
 
 @app.command(name="fetch-prices")
