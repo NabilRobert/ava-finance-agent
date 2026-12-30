@@ -46,7 +46,7 @@ const emptyText = computed(() => {
 </script>
 
 <template>
-  <section class="card flex flex-col gap-4 px-6 py-[22px]" data-test="home-categories">
+  <section class="card @container flex flex-col gap-4 px-6 py-[22px]" data-test="home-categories">
     <!-- On a narrow phone with larger text the switch goes under the heading. -->
     <SectionHead class="flex-wrap" :title="$t(isIncome ? 'home.whereFrom' : 'home.whereMoney')">
       <SegmentedControl v-model="direction" :options="options" :label="$t('entries.direction')" dense />

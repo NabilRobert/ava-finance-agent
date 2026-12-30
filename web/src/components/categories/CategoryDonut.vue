@@ -77,6 +77,10 @@ function dash(share: number): string {
   return `${length} ${100 - length}`
 }
 
+// The usual size puts its legend under the circle in a card (the nearest @container) too narrow
+// for both, by the card's width rather than the screen's: beside it, a computer's half-width
+// column cut the names to "G…" next to a salary's long amount.
+const isFittedToCard = computed(() => !props.compact && props.size !== 'lg')
 const circlePx = computed(() => CIRCLE_PX[props.compact ? 'compact' : (props.size ?? 'md')])
 
 // The largest font up to `largest` at which `text` fits across the hole.
@@ -97,12 +101,15 @@ function fittedFont(text: string, glyph: number, largest: number): string {
           ? 'grid-cols-[128px_1fr]'
           : size === 'lg'
             ? 'sm:grid-cols-[200px_1fr]'
-            : 'sm:grid-cols-[140px_1fr]'
+            : '@md:grid-cols-[140px_1fr]'
     "
   >
     <div
-      class="relative max-sm:justify-self-center"
-      :class="compact ? 'size-[128px]' : size === 'lg' ? 'size-[200px]' : 'size-[140px]'"
+      class="relative"
+      :class="[
+        isFittedToCard ? '@max-md:justify-self-center' : 'max-sm:justify-self-center',
+        compact ? 'size-[128px]' : size === 'lg' ? 'size-[200px]' : 'size-[140px]',
+      ]"
     >
       <svg viewBox="0 0 42 42" class="dn size-full" role="img" :aria-label="`${centerLabel} ${amount}`">
         <g transform="rotate(-90 21 21)" fill="none" :stroke-width="RING_WIDTH" stroke-linecap="round">
