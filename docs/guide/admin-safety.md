@@ -137,8 +137,8 @@ types `kopi 25000` to the bot. Later the daily summary job runs.
     `{"status": "refused", "reason": "frozen"}`. `api/shared.py: result_response` sends it
     as HTTP 403 (`REFUSAL_STATUS`). The text isn't kept in the chat thread, because
     `api/chat.py: keep_draft_exchange` only keeps drafts and their notes.
-15. `src/bot/handlers.py: _reply_to_draft` sees `bot/frozen.py: is_frozen` is true and
-    replies with `lines.frozen`, the paused line. In English
+15. `src/bot/handlers.py: _reply_to_draft` sees `bot/frozen.py: read_frozen` finds a freeze and
+    replies with its line, here `lines.frozen`, the paused line. In English
     (`src/bot/lines_en.py`): "Your account is paused, as you asked: Yosan isn't recording
     or answering for you. Your data is kept, and you can still see it, download it or
     delete it."
@@ -228,8 +228,8 @@ sequenceDiagram
   `bot/own_kinds.py`, `bot/own_categories.py`, `bot/sheet*.py`). A thumbs tap shows it
   as an alert (`bot/answers.py: on_rate`). A question's refusal goes through
   `bot/answers.py: refusal_line`.
-- **WhatsApp.** `src/whatsapp/drafts.py: _why_not` maps `frozen` to the same line
-  (`voice.bot.frozen`), and questions use the same `refusal_line` (D69). A
+- **WhatsApp.** `src/whatsapp/drafts.py: _why_not` says the same line
+  (`Frozen.line`), and questions use the same `refusal_line` (D69). A
   WhatsApp-only person gets the paused and unpaused lines with their next reply, since
   Yosan never writes first there: `src/ava/people/freeze_notices.py: flip_freeze_notice`
   marks `users.freeze_notice_due_at`, and a pause that ended before they wrote cancels

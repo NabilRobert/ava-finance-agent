@@ -22,10 +22,9 @@ from bot.approval import Tapped, approved_router
 from bot.asset_cards import notice_message
 from bot.cell import sendable
 from bot.commands import TelegramCommand
-from bot.frozen import is_frozen
+from bot.frozen import on_telegram, read_frozen
 from bot.language import language_of
 from bot.people import BotContext
-from bot.replies import lines_for
 from bot.reports import IDLE_OR_REPORT_WAITING
 from bot.sheet_button_data import RecheckLink, SwitchSheet, WalkTo
 from bot.sheet_cards import (
@@ -104,8 +103,9 @@ async def on_switch(
     sheet = Sheet(context.client)
     answer = await sheet.switch(tapped.user_id, True, callback_data.notice_version)
     await tapped.shown.edit_reply_markup(reply_markup=None)
-    if is_frozen(answer):  # the notice again would only be refused again (D102)
-        await tapped.shown.answer(lines_for(callback.from_user).frozen)
+    frozen = read_frozen(answer)
+    if frozen is not None:  # the notice again would only be refused again (D102)
+        await tapped.shown.answer(frozen.line(on_telegram(callback.from_user)))
         return
     if answer["http_status"] != OK:  # agreed to a notice that has changed since: the new one
         await _send_notice(tapped.shown, sheet, callback.from_user)

@@ -12,7 +12,7 @@ reach on the Account page. "topik baru" starts Ask's memory afresh, as /new (D37
 """
 
 from ava_client.holdings import Holdings
-from bot.frozen import is_frozen_response
+from bot.frozen import read_frozen_response
 from bot.holding_deletion_lines import DELETION_LINES
 from bot.layout import day_label
 from whatsapp.context import CHANNEL, ChatContext, Voice
@@ -102,8 +102,9 @@ async def switch_summary(context: ChatContext, user_id: str, word: Word, voice: 
 
 async def start_new_topic(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     """Ask answers from here without the earlier questions, as the bot's /new: a frozen
-    account hears the paused line (D102), and any other failure nothing, as on Telegram."""
+    account hears the frozen line (D102, D160), and any other failure nothing, as on Telegram."""
     response = await context.client.new_topic(user_id, CHANNEL)
     if response.is_success:
         return [voice.bot.new_topic]
-    return [voice.bot.frozen] if is_frozen_response(response) else []
+    frozen = read_frozen_response(response)
+    return [] if frozen is None else [frozen.line(voice.chat)]

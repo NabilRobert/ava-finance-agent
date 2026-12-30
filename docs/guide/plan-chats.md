@@ -80,6 +80,32 @@ Yosan can't write first on WhatsApp, so someone who paid asks. "sudah bayar", "u
 It only reads: it never approves, activates or postpones anything. With an amount or a thing
 beside it ("sudah bayar listrik 200rb") the message is an entry.
 
+## Frozen for not paying (D160)
+
+1. Someone whose time ended sends "kopi 35rb". Ava's gate refuses it with
+   `{"reason": "unpaid"}`, the day the account froze and the day it is deleted.
+2. `bot/frozen.py: read_frozen` turns that into a `Frozen`, and `Frozen.line` writes the one
+   reply for this chat and language (`bot/frozen_lines.py`): nothing was recorded, since when,
+   deleted when, and what to do. WhatsApp says how to pay and download; Telegram only points to
+   the web (D140).
+3. Every other path that records or asks says the same line: a tapped card, a category, a
+   holding, the sheet, a question. A button's alert holds 200 characters, so on Telegram the
+   line comes as a message there (`alert`).
+4. "paket", "sudah bayar", "perpanjang" and questions about the plan are still answered, or no
+   one could pay (`whatsapp/plain_message.py: draft_or_question`, `bot/handlers.py:
+   entry_from_text`). The help lines for someone in distress come before all of it (D156).
+
+An account paused at the person's own request (D102) keeps its own line, which names no
+payment and no deletion.
+
+## What a newcomer hears first (D160)
+
+Once `AVA_PLANS_START_ON` is set, even to a day ahead, the first message says the first month
+is free once, how long someone who used it already has to pay, and what it costs
+(`bot/offer_lines.py`). WhatsApp names the price from the catalogue
+(`ava/plans/catalog.py: PLANS`); Telegram links to the web's About page, which shows it.
+Unset, nothing is said. Someone agreeing to a newer agreement doesn't get it.
+
 ## Telegram: "paket", and one answer for the rest
 
 - A code, or "sudah transfer" in words or under a photo, gets one answer: pay, send the proof
@@ -100,6 +126,8 @@ beside it ("sudah bayar listrik 200rb") the message is an entry.
 - The words that mean a payment: `ava/parsing/payment_words.py`. Which of them say it is
   done, for "sudah bayar": `whatsapp/paid_state.py: DONE_WORDS`.
 - The words for the plan: `ava/parsing/plan_words.py: PLAN_WORDS`.
+- The reply while frozen for not paying: `bot/frozen_lines.py`. What a newcomer hears about the
+  price: `bot/offer_lines.py`.
 - What "paket" shows for each state: `bot/plan_chat.py: plan_status`. The next step is
   `next_step` there for WhatsApp, and `bot/plan_messages.py: _next_step` for Telegram.
 - How long WhatsApp waits for "ya" or "bukan": `whatsapp/plan_state.py: QUESTION_SECONDS`.

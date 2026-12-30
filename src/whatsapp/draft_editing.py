@@ -24,6 +24,7 @@ from ava_client import DraftChanges, JsonObject
 from bot import layout
 from bot.card_entry import card_entry_of
 from bot.category_lines import CATEGORY_LINES
+from bot.frozen import Frozen
 from bot.own_categories import (
     MENDED_BY_ANOTHER_NAME,
     SENSITIVE,
@@ -92,7 +93,7 @@ class EditTurn:
             return Unchanged([self.voice.bot.sensitive])
         self.context.state.take_draft(self.user_id)
         self.context.state.forget_edit(self.user_id)
-        return Unchanged([as_whatsapp(layout.gone_card(changed, self.voice.bot))])
+        return Unchanged([as_whatsapp(layout.gone_card(changed, self.voice.bot, self.voice.chat))])
 
     def shown(self, changed: JsonObject) -> list[str]:
         """The changed draft's card, kept as the open draft with its photo."""
@@ -264,7 +265,7 @@ async def _make_category(turn: EditTurn, name: str) -> list[str]:
     result = await made_or_existing(
         turn.context.client, turn.user_id, name, turn.open_draft.direction
     )
-    if isinstance(result, str):
+    if isinstance(result, str | Frozen):
         if result in MENDED_BY_ANOTHER_NAME:
             turn.keep_editing()  # "3" and another name mends it
         else:
@@ -275,14 +276,15 @@ async def _make_category(turn: EditTurn, name: str) -> list[str]:
     return [told, *await _changed(turn, {"category": filed_under})]
 
 
-def _refusal_line(reason: CategoryRefusal, voice: Voice) -> str:
+def _refusal_line(reason: CategoryRefusal | Frozen, voice: Voice) -> str:
     """Why a new category wasn't made, as the bot says it."""
+    if isinstance(reason, Frozen):
+        return reason.line(voice.chat)
     category_lines = CATEGORY_LINES[voice.language]
     refusals: dict[CategoryRefusal, str] = {
         "bad_name": category_lines.bad_name,
         "sensitive_number": voice.bot.sensitive,
         "too_many": category_lines.too_many,
-        "frozen": voice.bot.frozen,
         "other_side": category_lines.other_side,
         "not_known": category_lines.bad_name,
     }

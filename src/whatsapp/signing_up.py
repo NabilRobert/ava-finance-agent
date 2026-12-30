@@ -21,6 +21,7 @@ from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from ava_client.whatsapp import SignUpStatusName
 from bot.agreement import RENEWED, newest_change, terms_url
 from bot.language import Language
+from bot.offer_lines import whatsapp_offer
 from whatsapp import first_setup
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice
@@ -54,7 +55,8 @@ async def guide_newcomer(
         return [voice.sign_up.unavailable]  # Yosan shows no agreement naming nobody
     context.state.mark_guided(sender.whatsapp_id)
     summary = _summary(voice, shown.version, terms_url(context.web_url), is_renewal=False)
-    return [guide_text(voice, summary, has_sent_an_entry)]
+    offer = whatsapp_offer(language) if context.is_offer_told else None
+    return [guide_text(voice, summary, has_sent_an_entry, offer)]
 
 
 async def show_agreement(
