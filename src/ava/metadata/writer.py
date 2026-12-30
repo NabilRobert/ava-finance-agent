@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ids import uuid7
+from ava.metadata.code_rules import CodeRule
 from ava.metadata.records import (
     FeedbackRecord,
     GradeRecord,
@@ -66,9 +67,14 @@ async def record_channel(
     await connection.execute(statement.on_conflict_do_nothing(index_elements=["request_id"]))
 
 
-async def record_route(connection: AsyncConnection, request_id: uuid.UUID, route: Route) -> None:
-    """Which path Ask's router took for this question (D112)."""
-    await connection.execute(insert(request_routes).values(request_id=request_id, route=route))
+async def record_route(
+    connection: AsyncConnection, request_id: uuid.UUID, route: Route, rule: CodeRule | None = None
+) -> None:
+    """Which path Ask's router took for this question (D112), and the code rule that answered
+    it (D157); None: the model, or a limit's refusal."""
+    await connection.execute(
+        insert(request_routes).values(request_id=request_id, route=route, rule=rule)
+    )
 
 
 async def record_steps(connection: AsyncConnection, records: Sequence[StepRecord]) -> None:

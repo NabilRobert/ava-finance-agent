@@ -23,6 +23,7 @@ from ava.entries.search import (
     find_entries,
     photos_for,
 )
+from ava.metadata.code_rules import CodeRule
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, Route, StepKind
 from ava.request.recording import Recorder, StepFailedError
@@ -38,6 +39,9 @@ class AskDeps:
     today: date | None = None
     # Whether code answers entries questions by recipe (D155); set from AskServices.
     recipes_on: bool = False
+    # The code rules switched off (D157), as this process last read them: their questions go
+    # to the model. Empty: every rule is on.
+    rules_off: frozenset[CodeRule] = frozenset()
     language: str = "en"  # the question's ("en", "id" or "ja"), named in the instructions
     # The router's reading, kept with a refusal too (bug 196); None until the router has read it.
     route: Route | None = None

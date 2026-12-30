@@ -6,6 +6,7 @@ ava purge                 # drop old drafts, idempotency keys and expired links 
 ava deletions-reapply     # after a restore: show who on the deletion list came back; --yes deletes
 ava fetch-prices          # currencies, gold and silver in rupiah and yen (cron, every 6 hours)
 ava people block ID       # Block someone for abuse: the account shuts and its sessions end
+ava rules [on|off RULE]   # the code rules: list them, or switch one (D157; ava/rules_cli.py)
 """
 
 import asyncio
@@ -26,6 +27,7 @@ from ava.database.engines import make_engine
 from ava.deletion.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
 from ava.holdings.price_fetch import run_fetch_prices
 from ava.people.approvals import block_person
+from ava.rules_cli import rules_app
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing
 from ava.whatsapp.rekey import RekeyOutcome, rekey_numbers, waha_lid_lookup
@@ -35,6 +37,7 @@ SERVICE_NAME = "ava"  # the name the pipeline's watcher looks for (AVA_WATCHED_S
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
 people_app = typer.Typer(no_args_is_help=True, help="People: personal use is open (2.2).")
 app.add_typer(people_app, name="people")
+app.add_typer(rules_app, name="rules")
 
 
 @app.command()

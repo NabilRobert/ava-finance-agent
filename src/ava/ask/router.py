@@ -38,6 +38,7 @@ from ava.ask.phrase_matching import (
 )
 from ava.ask.refusal_doubts import makes_a_refusal_unsure
 from ava.ask.saving_tips import asks_for_saving_tips
+from ava.metadata.code_rules import CodeRule
 from ava.metadata.vocabulary import HELP_ROUTES, SMALL_TALK_ROUTES, HoldingKind, Route
 from ava.parsing.holding_words import CURRENCY_WORDS, HOLDING_KINDS, YEN_WORDS
 
@@ -79,6 +80,8 @@ class Routed:
     holding: HoldingWord | None = None  # set for HOLDING_VALUE only
     # The kind line's kind, under the route OFF_TOPIC (D156); never stored. None: none.
     kind_line: KindLine | None = None
+    # Which code answer it was (D157), once code wrote one; None: the router's alone.
+    rule: CodeRule | None = None
 
 
 TO_AGENT = Routed(Route.AGENT)

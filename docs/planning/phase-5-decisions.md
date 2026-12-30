@@ -6368,6 +6368,59 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - The person's holdings' names as things, for now: the stock codes cover the holdings people
   name by code, and the holdings' own names hold a thing word ("Emas Antam").
 
+## D157: a code rule that goes wrong switches itself off (slice 1 settled 2026-12-30)
+
+**Decided.**
+- **Each kind of code answer is one rule** (`ava/metadata/code_rules.py: CodeRule`), stored
+  beside the route in `request_routes.rule` (migration 0092). The model's answers, and a
+  limit's refusal, store none. The rules, and what happens to a question while each is off:
+  - `where_went` ("habis ke mana?"): the model. Never the plain total D125 would give.
+  - `plain_question` (D125): the model. Never a recipe.
+  - `recipe_total`, `recipe_count`, `recipe_biggest`, `recipe_last`, `recipe_list`,
+    `recipe_compare`, `recipe_share`, `recipe_average` (D155, by what the recipe asks): the
+    model. One off leaves the others answering.
+  - `recipe_follow_up` (the last turn's recipe with one part changed) and `second_look` (a
+    recipe found only after the second look): the model. Their rule wins over what they ask.
+  - `holdings` (D155): the model.
+  - `saving_tips` (D156): the agent, as before D156.
+  - `secrets`, `other_account`, `advice`, `off_topic`: the guard rails. Never off.
+- **An off rule ends code's turn.** Each reader checks its rule once it knows the question is
+  its own, before it looks anything up or notes a figure, and returns `RuleOff`;
+  `routes.py: answer_by_code` sends the question to the model and tries no other reader.
+- **The kind line has no rule.** Nothing may show that it was sent (D156): its message is
+  stored as any off-topic refusal is, rule `off_topic` included. A test checks the stored
+  rows of the two are the same apart from ids and times.
+- **Two signs, both already stored, with two bars,** over the rule's last 50 answers:
+  - a failed check (a grade that didn't pass), code's own fault: 3 switch the rule off,
+    whoever asked;
+  - a 👎, an opinion: 5 from at least 3 people switch it off. From fewer, one alert and the
+    rule stays on, so one person can't switch a rule off. The people are counted from the
+    requests' own `user_id` in the query; nothing new is stored.
+- **A guard rail only alerts.** A refusal that goes wrong is still safer than none. `ava rules
+  off` refuses one, and so does the table (a CHECK).
+- **One alert per change,** to the operator, in English: the rule and the counts only, and
+  that the daily budget cap still holds. The change is one upsert that returns a row only if
+  it changed one, so two processes reviewing at once send one alert.
+- **Switching back on starts a new count.** `ava rules on <rule>` keeps the row with `is_off`
+  false and a new `counted_from`; only answers after it are counted, so the same 50 can't
+  switch it straight off again. `ava rules off <rule>` switches one off by hand.
+- **Failure is safe.** The switches are read at most once a minute per process; a read that
+  fails keeps the last state, and with none every rule is on. A review runs in the
+  background after the answer is kept: a failed one is logged and never touches the answer.
+- **`AVA_RULE_WATCH_ON`, off when unset,** starts the watch. A rule the operator switched off
+  stays off whatever it says.
+
+**Considered and rejected.**
+- A `kind_line` rule: it would mark who was in distress (D156).
+- "Asked again at once" as a sign: "kopi bulan ini" then "makan bulan ini" is no complaint,
+  and without the texts the two can't be told apart. Left out of slice 1.
+- "Bukan itu" as a sign: no such reply exists in the code.
+- One bar for both signs: a 👎 is an opinion and a failed check is a fault, so they need
+  different proof.
+- Switching back on by itself after a while: a rule that went wrong needs a look first.
+- Reading the switches on every question: a minute's cache is enough, and keeps the
+  database out of each answer's path.
+
 ## D158: a command with one wrong letter is asked about (settled 2026-12-30)
 
 **Decided.**

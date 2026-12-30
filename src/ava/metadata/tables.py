@@ -29,6 +29,7 @@ from sqlalchemy import (
 )
 
 from ava.database.schema import metadata, stored_values
+from ava.metadata.code_rules import GUARD_RAILS, CodeRule, SwitchedBy
 from ava.metadata.vocabulary import (
     ChatChannel,
     DocumentType,
@@ -180,6 +181,31 @@ request_routes = Table(
         primary_key=True,
     ),
     Column("route", _vocabulary(Route, "request_route"), nullable=False),
+    # Which kind of code answer it was (D157); None: the model's, a limit's refusal, or older.
+    Column("rule", _vocabulary(CodeRule, "code_rule"), nullable=True),
+    Index("request_routes_by_rule", "rule"),
+)
+
+# Each code rule's switch and its counts when it last changed (D157). No row: on, counting
+# every answer. Numbers only: no text and no person.
+code_rule_switches = Table(
+    "code_rule_switches",
+    metadata,
+    Column("rule", _vocabulary(CodeRule, "code_rule"), primary_key=True),
+    Column("is_off", Boolean, nullable=False),
+    Column("is_alerted", Boolean, nullable=False),  # this count's one alert went
+    # Answers before this aren't counted: the operator switched it back on then. None: all.
+    Column("counted_from", DateTime(timezone=True), nullable=True),
+    Column("changed_at", DateTime(timezone=True), nullable=False),
+    Column("changed_by", _vocabulary(SwitchedBy, "switched_by"), nullable=False),
+    Column("answers", Integer, nullable=False),
+    Column("failed_checks", Integer, nullable=False),
+    Column("thumbs_down", Integer, nullable=False),
+    Column("people", Integer, nullable=False),
+    CheckConstraint(
+        f"NOT is_off OR rule NOT IN ({', '.join(repr(str(rule)) for rule in sorted(GUARD_RAILS))})",
+        name="guard_rails_stay_on",
+    ),
 )
 
 deletions = Table(
