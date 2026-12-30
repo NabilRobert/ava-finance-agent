@@ -10,6 +10,8 @@ returning person's free month ended.
 - `plan_reminders.owed_on` joins the key (D160: daily reminders), so a kind is written once a
   day, not once a plan. Rows from before 0095 get the day they were owed in the person's zone.
   Down keeps the first row of each kind and end, as the old key allows only one.
+- `plan_reminders.is_free_month_used`: the reminder's end was a free month cut short, as
+  plan_on worked it out when the reminder was owed; the email and the web read it from here.
 
 Written by hand.
 
@@ -45,6 +47,10 @@ def upgrade() -> None:
     op.execute("GRANT SELECT ON free_month_fingerprints TO ava_app")
     op.add_column("users", sa.Column("free_month_ends_on", sa.Date(), nullable=True))
     _key_reminders_by_day()
+    op.add_column(
+        "plan_reminders",
+        sa.Column("is_free_month_used", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
 
 
 def _key_reminders_by_day() -> None:
@@ -73,6 +79,7 @@ def downgrade() -> None:
     )
     op.drop_constraint(REMINDERS_KEY, "plan_reminders", type_="primary")
     op.create_primary_key(REMINDERS_KEY, "plan_reminders", list(OLD_KEY))
+    op.drop_column("plan_reminders", "is_free_month_used")
     op.alter_column("plan_reminders", "owed_on", nullable=True)
     op.drop_column("users", "free_month_ends_on")
     op.drop_table("free_month_fingerprints")
