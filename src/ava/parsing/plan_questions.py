@@ -15,12 +15,17 @@ The words are data, in parsing/plan_question_words/ (its docstring says how to a
 from dataclasses import dataclass
 from typing import Final
 
-from ava.ask import plain_words
 from ava.ask.plain_tokens import Token, normalized, tokens_of
 from ava.parsing.amount import clean_text, find_amounts
 from ava.parsing.plan_question_amounts import TAKES_AN_AMOUNT, says_not_yet
 from ava.parsing.plan_question_everyday import is_everyday_money
 from ava.parsing.plan_question_grouping import MENU, PlanMessage, PlanQuestion, grouped
+from ava.parsing.plan_question_lengths import (
+    ASKING_ROLES,
+    FILLER_ROLES,
+    compares_lengths,
+    without_lengths,
+)
 from ava.parsing.plan_question_lexicon import (
     ASKING,
     CLEAR_NAMES,
@@ -51,14 +56,8 @@ __all__ = [
 
 # A length only makes sense for these: "perpanjang 3 bulan", "harga 6 bulan".
 TAKES_A_LENGTH: Final = frozenset({PlanTopic.RENEW, PlanTopic.SIGN_UP, PlanTopic.PRICE})
-MONTHS_IN_A_YEAR: Final = 12
+BEST_LENGTH: Final = "best_length"  # the price case that compares lengths
 QUESTION_MARKS: Final = ("?", "？")
-# Roles that only carry a question; a follow-up word is one too, inside a question (R22),
-# and so are the words that ask: "bisa", "ada", and "berapa", which also asks a length's
-# price ("brp 3 bln").
-ASKING_ROLES: Final = frozenset({"plan_asking", "how_much"})
-# A part alone is a small word: "pulsa admin 2rb" (plan_question_parts.py).
-FILLER_ROLES: Final = frozenset({"filler", "plan_follow_up", "plan_part"}) | ASKING_ROLES
 
 
 @dataclass(frozen=True)
@@ -73,6 +72,8 @@ def read_plan_message(text: str, is_after_a_plan_answer: bool = False) -> PlanMe
     (bug 207); and another thing's package or account ("paket lebaran") is not the plan's."""
     if names_another_thing(text):
         return None
+    if compares_lengths(text):
+        return PlanMessage((PlanQuestion(PlanTopic.PRICE, None, (BEST_LENGTH,)),))
     tokens = tokens_of(text, PLAN_LEXICON)
     if is_money_talk(text, tokens, is_after_a_plan_answer):
         # A clear name always holds a plan word, so it only matters beside an unknown word.
@@ -86,7 +87,7 @@ def _read_tokens(text: str, tokens: list[Token] | None) -> PlanMessage | None:
     """`text` read from its tokens; None (`tokens`) means a word of it is unknown."""
     if tokens is None:
         return _read_with_an_unknown_word(text)
-    split = _without_lengths(tokens)
+    split = without_lengths(tokens)
     if split is None:
         return _read_beside_an_amount(text)
     lengths, rest = split
@@ -139,7 +140,7 @@ def _read_beside_an_amount(text: str) -> PlanMessage | None:
         rest = rest[: amount.start] + " " + rest[amount.end :]
     tokens = tokens_of(rest, PLAN_LEXICON)
     is_read = bool(tokens) and not is_everyday_money(text, tokens or [])
-    split = _without_lengths(tokens or []) if is_read else None
+    split = without_lengths(tokens or []) if is_read else None
     if split is None or split[0]:
         return None
     is_asked = text.rstrip().endswith(QUESTION_MARKS)
@@ -166,7 +167,7 @@ def read_plan_question(text: str) -> PlanQuestion | None:
 def read_plan_length(text: str) -> int | None:
     """The months of a message that is only a length ("3 bulan", "setahun"), the answer to
     "how long?" (D148); None for anything else, a number alone included."""
-    split = _without_lengths(tokens_of(text, PLAN_LEXICON) or [])
+    split = without_lengths(tokens_of(text, PLAN_LEXICON) or [])
     if split is None:
         return None
     lengths, rest = split
@@ -178,7 +179,7 @@ def read_follow_up(text: str) -> FollowUp | None:
     fillers, with at most one length ("kalau 6 bulan?", "terus gimana?", "yang 1 tahun?").
     None for anything else; a number with no unit is still an amount."""
     tokens = tokens_of(text, PLAN_LEXICON)
-    split = None if tokens is None else _without_lengths(tokens)
+    split = None if tokens is None else without_lengths(tokens)
     if split is None:
         return None
     lengths, rest = split
@@ -202,39 +203,6 @@ def _names_the_plan_clearly(text: str) -> bool:
         if not name.isascii() and name in plain:
             return True
     return False
-
-
-def _without_lengths(tokens: list[Token]) -> tuple[list[int], list[Token]] | None:
-    """The lengths said, in months, and the other tokens. None when a number is not a
-    length: "langganan 40000" is a price, so the message is an entry."""
-    lengths: list[int] = []
-    rest: list[Token] = []
-    position = 0
-    while position < len(tokens):
-        token = tokens[position]
-        after = tokens[position + 1] if position + 1 < len(tokens) else None
-        if token.role == "count" and after is not None and after.role == "plan_unit":
-            lengths.append(int(token.value) * int(after.value))
-            position += 2
-            continue
-        length = _length_alone(token)
-        if length is not None:
-            lengths.append(length)
-        elif token.role in ("count", "plan_unit", "month", "year"):
-            return None
-        else:
-            rest.append(token)
-        position += 1
-    return lengths, rest
-
-
-def _length_alone(token: Token) -> int | None:
-    """ "setahun", or Japanese "1年", which the tokens read as a year too small to be one."""
-    if token.role == "plan_length":
-        return int(token.value)
-    if token.role == "year" and int(token.value) < plain_words.EARLIEST_YEAR:
-        return int(token.value) * MONTHS_IN_A_YEAR
-    return None
 
 
 def _questions(tokens: list[Token], is_asked: bool) -> PlanMessage | None:

@@ -88,6 +88,9 @@ flowchart LR
   `ava/parsing/plan_question_words/<language>/`. Indonesian first, with slang and typos.
   A phrase with two meanings fails loading, so a mistake shows at once.
 - **A follow-up word** ("nah", "what about"): `follow_ups.txt` in the same folders.
+- **A word that compares two lengths** ("lebih hemat mana 3 bulan atau 12 bulan"):
+  `choosing.txt` in the same folders, read only beside two lengths by
+  `ava/parsing/plan_question_lengths.py: compares_lengths`.
 - **An answer's wording:** the case's line in `bot/plan_answer_texts/<language>.toml`.
   Keep numbers and names as placeholders; `tests/bot/test_plan_texts.py` checks that
   every placeholder has a value and that Telegram's lines name no price.
