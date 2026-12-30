@@ -40,11 +40,13 @@ NOTES = (
     " 'told_odd_dates', 'told_failed', 'told_would_delete')"
 )
 
+# clock_timestamp(), not now(): that is when the transaction began, which is too early when it
+# had to wait for the person's lock.
 KEEP_HOLD_ENDED = """
 CREATE FUNCTION keep_unpaid_hold_ended(person uuid) RETURNS void
 LANGUAGE sql AS $$
     INSERT INTO unpaid_holds_ended (user_id, ended_at)
-    SELECT user_id, now() FROM users WHERE user_id = person
+    SELECT user_id, clock_timestamp() FROM users WHERE user_id = person
     ON CONFLICT (user_id) DO UPDATE SET ended_at = excluded.ended_at
 $$
 """
