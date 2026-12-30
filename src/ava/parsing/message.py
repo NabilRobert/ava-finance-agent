@@ -49,6 +49,7 @@ from ava.parsing.keywords import (
     PER_ITEM_PATTERN,
     SALARY_CATEGORY,
     SALARY_WORDS,
+    SOLD_PATTERN,
     SPENDING_VERBS,
 )
 from ava.parsing.money_numbers import (
@@ -56,7 +57,8 @@ from ava.parsing.money_numbers import (
     has_per_item_price,
     word_next_to,
 )
-from ava.parsing.priced_clause import spends_in_the_priced_clause
+from ava.parsing.per_item_total import money_named, total_that_fits
+from ava.parsing.priced_clause import spends_in_the_priced_clause, without_got_counts
 from ava.parsing.sensitive import hide_long_numbers
 from ava.parsing.starter_words import starter_category
 from ava.parsing.times import SaidTime
@@ -69,7 +71,7 @@ _GLUED_TIMES_PATTERN: Final = re.compile(r"(?<=[0-9])[x\u00d7](?=[0-9])")
 _FOREIGN_CURRENCY: Final = re.compile(FOREIGN_CURRENCY_PATTERN)
 _PER_ITEM: Final = re.compile(PER_ITEM_PATTERN)
 _NOT_A_TRANSACTION: Final = re.compile(NOT_A_TRANSACTION_PATTERN)
-_MONEY_IN: Final = re.compile(MONEY_IN_PATTERN)
+_MONEY_IN: Final = re.compile(f"{MONEY_IN_PATTERN}|{SOLD_PATTERN}")
 # Any yen mark in the message, glued to a word or not ("ramen¥1200"), to catch one no amount took.
 _YEN_MARK: Final = re.compile(rf"[{YEN_SIGNS}]|(?<![a-z])(?:{YEN_WORDS})(?![a-z])")
 _DESCRIPTION_EDGES: Final = string.punctuation + " "
@@ -184,7 +186,8 @@ def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
     if currency_doubt is not None:
         return currency_doubt
     if has_per_item_price(cleaned, _PER_ITEM):
-        return Ambiguous(AmbiguityReason.PER_ITEM_PRICE)
+        total = total_that_fits(cleaned, money)
+        return Ambiguous(AmbiguityReason.PER_ITEM_PRICE) if total is None else total.value
     if len(money) > 1:
         return Ambiguous(AmbiguityReason.SEVERAL_AMOUNTS, _candidates_of(money))
     only_amount = money[0]
@@ -197,6 +200,7 @@ def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
 
 def _read_direction(words: list[str], cleaned: str) -> Direction:
     """P4: income by keyword, spending otherwise. The reply always says which it was."""
+    words = without_got_counts(words, cleaned)
     has_spending_verb = not SPENDING_VERBS.isdisjoint(words)
     has_income_word = (
         not (SALARY_WORDS.isdisjoint(words) and OTHER_INCOME_WORDS.isdisjoint(words))
@@ -287,7 +291,7 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     if direction is Direction.INCOME and len(money) == 1:
         direction = _side_of_the_priced_clause(cleaned, money[0])
     category = read_category(description, direction)
-    currency, is_currency_implied = _currency_of(money)
+    currency, is_currency_implied = _currency_of(money_named(cleaned, money))
     shared = (direction, category, description, currency, is_currency_implied)
     if isinstance(verdict, Ambiguous):
         return AmbiguousEntry(
