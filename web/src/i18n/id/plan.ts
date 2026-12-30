@@ -13,6 +13,7 @@ export default {
       active: 'Pribadi',
       ending_soon: 'Pribadi segera berakhir',
       grace: 'Hari tambahan',
+      proof_waiting: 'Bukti diperiksa',
       unpaid: 'Dibekukan: belum dibayar',
       test_user: 'Pengguna uji coba',
     },
@@ -22,7 +23,7 @@ export default {
       active: 'Aktif sampai {date}.',
       ending_soon: 'Berakhir {date}, {n} hari lagi. Perpanjang supaya Yosan tetap berjalan.',
       grace: 'Masa pakaimu berakhir {date}. Kamu masih bisa memakai Yosan di hari tambahan, sampai {lastExtraDay}.',
-      proofAfterEnd: 'Masa pakaimu berakhir {date}.',
+      proof_waiting: 'Masa pakaimu berakhir {date}.',
       unpaid:
         'Akunmu dibekukan sejak {frozen} karena belum dibayar. Kalau tetap belum dibayar, akun dan semua datanya dihapus pada {deleted}.',
       test_user:

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '@/lib/session'
 import type { PlanToday } from '@/lib/plan'
-import { TEST_USER, UNPAID, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+import { TEST_USER, UNPAID, UNPAID_BUT_CHECKED, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
 import { ME, mountOptions, pageWith } from './planPageMount'
 
 vi.mock('vue-router', async (original) => ({
@@ -49,12 +49,16 @@ describe('what not paying leads to', () => {
     expect(page.get('[data-test=plan-note]').text()).toContain('on the extra days, until 11 Jan 2027')
   })
 
-  it('says a waiting proof stops both, in place of the warning', async () => {
-    const waiting = { ...planToday('grace', '2027-01-08'), is_proof_waiting: true }
+  it.each([
+    ['on the extra days', { ...planToday('grace', '2026-12-31'), is_proof_waiting: true }],
+    ['past them', UNPAID_BUT_CHECKED],
+  ])('says a waiting proof stops both, in place of the warning (%s)', async (_when, waiting) => {
     const page = await pageWith(summaryWith(waiting), PROOF_SENT)
     expect(page.get('[data-test=plan-proof-waiting]').text()).toContain('won’t be frozen or deleted')
     expect(page.find('[data-test=plan-if-unpaid]').exists()).toBe(false)
-    expect(page.get('[data-test=plan-note]').text()).toBe('Your time ended 8 Jan 2027.') // no last extra day
+    expect(page.get('[data-test=plan-note]').text()).toBe('Your time ended 31 Dec 2026.')
+    expect(page.get('[data-test=plan-chip]').text()).toBe('Proof being checked')
+    expect(page.find('[data-test=plan-still-works]').exists()).toBe(false)
   })
 })
 
