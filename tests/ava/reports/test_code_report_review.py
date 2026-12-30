@@ -93,13 +93,19 @@ async def test_rejecting_lifts_the_pause_at_once(reports: CodeReports) -> None:
 
 
 async def test_a_reason_on_a_bug_reports_reply_is_refused(reports: CodeReports) -> None:
-    """Only a code report's decision carries the admin's own words (D98's fixed replies)."""
+    """A fixed reply takes no words of the admin's (D98); their own reply is its own choice."""
     body = {"kind": "bug", "text": "The chart is blank", "channel": "telegram"}
     sent = await reports.client.post(
         f"/v1/people/{reports.user_id}/reports", json=body, headers=headers()
     )
     refused = await reports.answer(sent.json()["report_id"], "fixed", REASON)
     assert (refused.status_code, refused.json()) == (422, {"detail": "reason_unused"})
+
+
+async def test_a_code_report_is_decided_never_answered_in_own_words(reports: CodeReports) -> None:
+    report_id = await _reported(reports)
+    refused = await reports.answer(report_id, "custom", REASON)
+    assert (refused.status_code, refused.json()) == (422, {"detail": "reply_does_not_fit"})
 
 
 async def test_a_person_cannot_send_a_code_report_from_a_chat(reports: CodeReports) -> None:

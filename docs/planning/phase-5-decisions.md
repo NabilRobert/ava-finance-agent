@@ -3431,6 +3431,7 @@ anywhere and nothing costs money.
   translation, and a model costs money. Both were ruled out when the feature was settled.
   D97 later added one exception: a sign-in code report's decision carries the admin's
   typed reason, shown as written under the fixed line.
+  D159 then let the admin answer in their own words.
 - Holding the merge until v8 instead of a switch: the branch would sit open beside the other
   Yosan branches for as long as v8 takes.
 
@@ -6460,3 +6461,30 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - Running the command at once: a wrong guess would open a report nobody asked for.
 - Leaving it to the model: it costs a question and can't open the report either.
 - A general spelling library: it would guess at names and things bought.
+
+## D159: The admin may answer a report in their own words (settled 2026-12-30, amends D98)
+
+**Decided.**
+- **One more reply, "Tulis balasan sendiri" / "Write your own",** last under the fixed ones,
+  for a problem or an idea. A sign-in code report keeps its two decisions with a reason (D97).
+- **It is the reply `custom`, with its text in `reports.reason`:** the column, its 500
+  characters and the box on the card were there for D97, so there is no migration.
+- **The person reads the text as typed** under the usual heading, on Telegram or with their
+  next WhatsApp message. Yosan adds no formatting and translates nothing.
+- **The same rules as the others:** one reply per report, which closes it. Reopening the
+  report doesn't allow a second one.
+- **Refused when it is empty or looks like a card or account number**
+  (`parsing/sensitive.py: looks_sensitive`, as reports themselves), said on the card, which
+  keeps what was typed.
+- **The admin's own report gets its reply too.** It was skipped as noise, but then a test
+  report looked as if replies were broken.
+- **The card says where the person will read it:** Telegram, their next WhatsApp message, or
+  nowhere when no chat is connected. Only the place.
+
+**Considered and rejected.**
+- A column of its own for the text: a migration for the same words with the same limit.
+- Translating it: a model costs money, and could change what was promised.
+- Removing `*` and `_`, which WhatsApp draws as bold and italic: it would change what was
+  typed ("5*3"), and the admin's announcements have the same marks.
+- A second reply after reopening: the person can't tell it from the first; they can send a
+  new report.

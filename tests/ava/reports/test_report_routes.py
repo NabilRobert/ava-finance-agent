@@ -60,7 +60,8 @@ async def test_a_report_is_kept_and_the_admin_is_alerted_without_its_text(
     assert sent.status_code == 201
     (report,) = listed["reports"]
     assert (report["page"], report["app_version"], listed["new_count"]) == ("/insights", VERSION, 1)
-    assert report["replies"] == ["fixed", "already_known", "works_as_intended", "need_detail"]
+    fixed = ["fixed", "already_known", "works_as_intended", "need_detail"]
+    assert (report["replies"], report["reasoned_replies"]) == ([*fixed, "custom"], ["custom"])
     (alert,) = alerts.sent
     assert "bug report on the web" in alert
     assert "chart" not in alert

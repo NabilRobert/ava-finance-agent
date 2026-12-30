@@ -1,5 +1,6 @@
-"""The admin's inbox (D98): newest first, filtered, counted; status and note; one fixed
-reply that fits the kind, which closes the report unless it asks for more detail."""
+"""The admin's inbox (D98): newest first, filtered, counted; status and note; one reply that
+fits the kind, fixed or in the admin's own words (D159), which closes the report unless it
+asks for more detail; and the chat a reply would reach."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -19,13 +20,16 @@ from ava.reports.inbox import (
     count_new,
     list_reports,
 )
+from ava.reports.notices import ToldOn
 from ava.reports.sending import NewReport, send_report
 from ava.reports.vocabulary import ReplyKey, ReportChannel, ReportKind, ReportStatus
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
+from ...support.whatsapp_people import connected_person, ready_person
 
 NOW = datetime(2026, 12, 22, 9, tzinfo=UTC)
+OWN_REPLY = "Halo!\nGrafiknya sudah muncul lagi, coba buka ulang ya."
 
 
 async def _sent(
@@ -55,9 +59,21 @@ async def _row(databases: Databases, report_id: uuid.UUID) -> Row[tuple[object, 
         ).one()
 
 
-async def _answer(databases: Databases, report_id: uuid.UUID, reply: ReplyKey) -> ReplyTarget:
+async def _answer(
+    databases: Databases, report_id: uuid.UUID, reply: ReplyKey, typed: str | None = None
+) -> ReplyTarget:
     async with databases.app.begin() as connection:
-        return await answer_report(connection, report_id, reply, NOW)
+        return await answer_report(connection, report_id, reply, NOW, typed)
+
+
+async def _told_on(databases: Databases, user_id: uuid.UUID) -> ToldOn | None:
+    """Where the inbox says a reply to this person's report would reach them."""
+    await _sent(databases, user_id, ReportKind.BUG)
+    async with databases.app.connect() as connection:
+        [listed] = [
+            row for row in await list_reports(connection, InboxFilter()) if row.user_id == user_id
+        ]
+    return listed.told_on
 
 
 async def test_the_inbox_lists_newest_first_and_filters_by_kind_and_status(
@@ -158,3 +174,48 @@ async def test_answering_an_unknown_report_is_refused(databases: Databases) -> N
     with pytest.raises(ReplyRefusedError) as refused:
         await _answer(databases, uuid.uuid4(), ReplyKey.FIXED)
     assert refused.value.problem == "no_such_report"
+
+
+@pytest.mark.parametrize("kind", [ReportKind.BUG, ReportKind.IDEA])
+async def test_the_admin_s_own_words_answer_a_problem_or_an_idea_and_close_it(
+    databases: Databases, kind: ReportKind
+) -> None:
+    report_id = await _sent(databases, await add_person(databases.app), kind)
+    target = await _answer(databases, report_id, ReplyKey.CUSTOM, OWN_REPLY)
+    assert (target.reply, target.reason) == (ReplyKey.CUSTOM, OWN_REPLY)
+    row = await _row(databases, report_id)
+    assert (row.status, row.closed_at, row.reason) == ("done", NOW, OWN_REPLY)
+
+
+async def test_reopening_a_report_does_not_allow_a_second_reply(databases: Databases) -> None:
+    report_id = await _sent(databases, await add_person(databases.app), ReportKind.BUG)
+    await _answer(databases, report_id, ReplyKey.CUSTOM, OWN_REPLY)
+    await _change(databases, report_id, ReportChange(status=ReportStatus.SEEN))
+    with pytest.raises(ReplyRefusedError) as refused:
+        await _answer(databases, report_id, ReplyKey.CUSTOM, "Satu lagi")
+    assert refused.value.problem == "already_answered"
+    assert (await _row(databases, report_id)).reason == OWN_REPLY
+
+
+@pytest.mark.parametrize(
+    ("typed", "problem"),
+    [(None, "reason_needed"), ("Bayar ke 4111 1111 1111 1111 ya", "sensitive_number")],
+)
+async def test_an_own_reply_with_no_words_or_a_card_number_is_refused(
+    databases: Databases, typed: str | None, problem: str
+) -> None:
+    report_id = await _sent(databases, await add_person(databases.app), ReportKind.IDEA)
+    with pytest.raises(ReplyRefusedError) as refused:
+        await _answer(databases, report_id, ReplyKey.CUSTOM, typed)
+    assert refused.value.problem == problem
+    assert (await _row(databases, report_id)).reply is None
+
+
+async def test_the_inbox_says_which_chat_brings_the_reply(databases: Databases) -> None:
+    """Telegram for someone with both, though the report came from WhatsApp (D159)."""
+    with_both, _ = await connected_person(databases.app, telegram_user_id=4242)
+    whatsapp_only, _ = await connected_person(databases.app, telegram_user_id=None)
+    with_no_chat = await ready_person(databases.app, None, None)
+    assert await _told_on(databases, with_both) == "telegram"
+    assert await _told_on(databases, whatsapp_only) == "whatsapp"
+    assert await _told_on(databases, with_no_chat) is None

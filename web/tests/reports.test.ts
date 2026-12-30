@@ -1,7 +1,8 @@
 // "Report / Suggest" and the admin's inbox (D98): the form sends the kind, the text and the
 // page, counts to 2,000 and says Yosan's refusals in words; the inbox counts the new ones,
-// offers only the fixed replies that fit, and saves a status, a note or a reply, then loads
-// again; a sign-in code report (D97) is approved or rejected only with a reason; and Reports
+// offers only the replies that fit, the admin's own words last (D159), says where the person
+// reads it, and saves a status, a note or a reply, then loads again, or says on the card why
+// not; a sign-in code report (D97) is approved or rejected only with a reason; and Reports
 // shows in the navigation only while REPORTS_ON is on.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -41,8 +42,9 @@ const REPORT: InboxReport = {
   reply: null,
   replied_at: null,
   reason: null,
-  replies: ['fixed', 'already_known', 'works_as_intended', 'need_detail'],
-  reasoned_replies: [],
+  told_on: 'telegram',
+  replies: ['fixed', 'already_known', 'works_as_intended', 'need_detail', 'custom'],
+  reasoned_replies: ['custom'],
 }
 
 const CODE_REPORT: InboxReport = {
@@ -126,6 +128,36 @@ describe('a report in the inbox', () => {
     expect(card.find('[data-test="report-reason-field"]').exists()).toBe(false)
   })
 
+  it("sends the admin's own words as typed, and nothing while the box is blank", async () => {
+    const card = mount(ReportCard, { props: { report: REPORT, isBusy: false } })
+    const own = card.findAll('input[type="radio"]').at(-1)!
+    await own.setValue(true)
+    const send = card.find('[data-test="send-reply"]')
+    await card.find('[data-test="report-reason-field"]').setValue('  \n ')
+    expect(card.find('[data-test="own-reply-empty"]').text()).toBe('Write something first, then send it.')
+    expect(send.attributes('disabled')).toBeDefined()
+    await card.find('[data-test="report-reason-field"]').setValue('Hi!\nTry it again now. ')
+    expect(card.find('[data-test="own-reply-empty"]').exists()).toBe(false)
+    await send.trigger('click')
+    expect(card.emitted('reply')).toEqual([[{ reply: 'custom', reason: 'Hi!\nTry it again now.' }]])
+  })
+
+  it("shows the admin's own words once sent, with no reason before them", () => {
+    const answered = { ...REPORT, reply: 'custom' as const, reason: 'Hi!\nTry again.', status: 'done' as const }
+    const card = mount(ReportCard, { props: { report: answered, isBusy: false } })
+    expect(card.find('[data-test="report-reason"]').element.textContent).toBe('Hi!\nTry again.')
+    expect(card.find('[data-test="report-reply"]').text()).not.toContain('Reason:')
+  })
+
+  it.each([
+    ['telegram', 'They read it on Telegram.'],
+    ['whatsapp', 'They read it with their next WhatsApp message.'],
+    [null, 'They have no chat connected, so a reply reaches no one.'],
+  ] as const)('says where the person reads the reply (%s)', (toldOn, line) => {
+    const card = mount(ReportCard, { props: { report: { ...REPORT, told_on: toldOn }, isBusy: false } })
+    expect(card.find('[data-test="told-on"]').text()).toBe(line)
+  })
+
   it("sends a code report's decision only with a reason, trimmed", async () => {
     const card = mount(ReportCard, { props: { report: CODE_REPORT, isBusy: false } })
     await card.findAll('input[type="radio"]')[1]!.setValue(true)
@@ -189,6 +221,25 @@ describe('the inbox page', () => {
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/admin/reports/r1/reply', { reply: 'fixed' })
     expect(api.getJson).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['sensitive_number', "That looks like a card or account number, so it wasn't sent."],
+    ['already_answered', 'This one is already answered. Load the page again to see the reply.'],
+  ])('says %s on the card it was about, and keeps what was typed', async (reason, line) => {
+    vi.mocked(api.getJson).mockResolvedValue({ reports: [{ ...REPORT, report_id: 'r2' }, REPORT], new_count: 2 })
+    vi.mocked(api.postJson).mockRejectedValue(new ApiError(422, reason))
+    const page = mount(ReportsPage)
+    await flushPromises()
+    const [other, card] = page.findAllComponents(ReportCard)
+    await card!.findAll('input[type="radio"]').at(-1)!.setValue(true)
+    await card!.find('[data-test="report-reason-field"]').setValue('4111 1111 1111 1111')
+    await card!.find('[data-test="send-reply"]').trigger('click')
+    await flushPromises()
+    expect(card!.find('[role="alert"]').text()).toBe(line)
+    expect((card!.find('[data-test="report-reason-field"]').element as HTMLTextAreaElement).value).toContain('4111')
+    expect(other!.find('[role="alert"]').exists()).toBe(false)
+    expect(api.getJson).toHaveBeenCalledTimes(1)
   })
 
   it('asks Yosan again when a filter changes', async () => {

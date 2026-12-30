@@ -26,12 +26,12 @@ class DueFixJson(TypedDict):
 
 
 class DueReplyJson(TypedDict):
-    """The admin's fixed reply to one of the person's reports (Ava's DueReplyResponse, D98)."""
+    """The admin's reply to one of the person's reports (Ava's DueReplyResponse, D98)."""
 
     reference: str  # names the report, as the admin's inbox does
     kind: RepliedKindName
     reply: ReplyKeyName
-    reason: str | None  # the admin's own words on a code report (D97); None on the others
+    reason: str | None  # what the admin typed (D97, D159); None: fixed words only
 
 
 class UsernameQuestionJson(TypedDict):

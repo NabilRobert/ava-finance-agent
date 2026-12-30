@@ -72,7 +72,7 @@ at each step.
 | [Liquid switches, bonds and percentages](guide/liquid-bonds-percents.md) | From the drawer's Liquid switch to the shares on Assets and Home (D103) |
 | [WhatsApp](guide/whatsapp.md)<a id="the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72"></a> | From "HUBUNGKAN 482913" to a saved entry (D69-D72) |
 | [The admin's safety tools](guide/admin-safety.md) | From Block to the purge (D91), and Freeze (D102) |
-| [A report](guide/reports.md) | From "Laporkan / Usulkan" to a fixed reply (D98) |
+| [A report](guide/reports.md) | From "Laporkan / Usulkan" to a reply, fixed or in the admin's own words (D98, D159) |
 | [The Paket page](guide/paket-web.md) | From "Daftar Pribadi" to Pribadi switched on, and every state on the way (D135) |
 | [Pembayaran](guide/payments-web.md) | The admin's list of payments, a proof, and Setujui, Tolak, Batalkan and Dikembalikan (D136) |
 | [The run logs](guide/run-logs.md) | From "Logs" to a run from months ago, a page at a time (D101) |
@@ -220,7 +220,8 @@ them, it reports what it finds.
 | Report token | The one-time token in a code email's "Report it" link, never the code: a week long, kept only as a keyed hash beside the inbox's account; only an inbox on an account gets one. Used with the owner's description, it pauses codes to that inbox for a day and files a code report in the reports inbox, where the admin approves or rejects it with a reason (D97) | `src/ava/signin/code_reports.py`, `web/src/pages/ReportPage.vue` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
 | Report | A problem or an idea someone sends from the web, `/lapor` or `lapor` (D98): its kind, text, channel, page, Yosan's version and the time, five a day per person, kept until 90 days after it is done | `src/ava/reports/`, `src/ava/content/report_tables.py` |
-| Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines; nothing the admin types reaches a person | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
+| Fixed reply | One of six set answers to a report (fixed, already known, works as intended, planned, not planned, need more detail), whose words live in the i18n files and the bot's report lines | `src/ava/reports/vocabulary.py: ReplyKey`, `src/bot/report_lines.py`, `web/src/i18n/*/reports.ts` |
+| Own reply | The admin's own words as the whole reply to a problem or an idea (`custom`, D159): up to 500 characters, sent as typed, refused when it looks like a card or account number | `src/ava/reports/vocabulary.py: ReplyKey`, `src/ava/reports/inbox.py: _problem_with` |
 | Reports switch | `REPORTS_ON`: whether reports exist at all, read by Ava, the web, the bot and WhatsApp alike. Off until agreement v8 is live (D98) | `src/ava/settings.py`, `src/web/settings.py`, `src/bot/settings.py`, `src/whatsapp/settings.py` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code, and the one welcome email after a web sign-up (D99): Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
@@ -513,8 +514,10 @@ them, it reports what it finds.
   `src/ava/reports/vocabulary.py` (the web repeats the first two in `web/src/lib/reports.ts`).
   To add a fixed reply, add it to `ReplyKey` and `REPLIES_FOR` there, its words to
   `replies` in `src/bot/report_lines.py` and to `reports.replies` in
-  `web/src/i18n/*/reports.ts`, and its name to the Literals in `src/ava_client/reports.py`,
-  `src/web/routes/reports.py` and `web/src/lib/reports.ts`. The chat words are
+  `web/src/i18n/*/reports.ts`, and its name to `FixedReplyName` in
+  `src/ava_client/reports.py` and `ReplyKey` in `web/src/lib/reports.ts`. An own reply's
+  limit is `MAX_REASON_CHARS` in `src/ava/content/report_tables.py`, repeated in
+  `web/src/lib/reports.ts`. The chat words are
   `src/bot/report_lines.py` (and WhatsApp's typed answers `src/whatsapp/report_lines.py`);
   the admin's alert is `src/ava/reports/alert.py: alert_text`.
 - **Guess at typos of another command (D158):** add it to `SPELLINGS` and the lines in

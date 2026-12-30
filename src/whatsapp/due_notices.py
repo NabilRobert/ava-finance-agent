@@ -156,7 +156,7 @@ def _lost_sheet(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
 
 
 def _from_the_admin(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
-    """The admin's fixes to entries (D89), then the fixed replies to reports (D98)."""
+    """The admin's fixes to entries (D89), then their replies to reports (D98)."""
     fixes = [
         fix_notice(voice.bot, fix["transaction_name"], dict(fix["changes"]), fix["currency"])
         for fix in due["fixes"]

@@ -1,6 +1,7 @@
 """'lapor' on WhatsApp (D98), as chats: 1 or 2, the text, then "ya" keeps it with thanks;
 "batal" keeps nothing; any other message closes the question and is answered as usual; a
-card number is refused; and the admin's fixed reply comes with the next message, once."""
+card number is refused; and the admin's reply, fixed or in their own words (D159), comes
+with the next message, once."""
 
 import uuid
 
@@ -138,12 +139,13 @@ async def test_help_names_lapor_while_reports_are_on(databases: Databases) -> No
     assert f"• *lapor* · */lapor*: {HELP_ID.describe[Word.REPORT]}" in helped[-1]
 
 
-async def _answer_it(chat: Talk, databases: Databases, reply: str) -> str:
+async def _answer_it(chat: Talk, databases: Databases, reply: str, typed: str | None = None) -> str:
     """Answers the one report, and its reference."""
+    body = {"reply": reply} if typed is None else {"reply": reply, "reason": typed}
     async with databases.owner.connect() as connection:
         report_id = await connection.scalar(select(reports.c.report_id))
     answered = await chat.ava.post(
-        f"/v1/admin/reports/{report_id}/reply", json={"reply": reply}, headers=admin_headers()
+        f"/v1/admin/reports/{report_id}/reply", json=body, headers=admin_headers()
     )
     assert answered.status_code == 200, answered.text
     return str(answered.json()["reference"])
@@ -160,6 +162,22 @@ async def test_the_admin_s_fixed_reply_comes_first_with_the_next_message_once(
         first = await chat.say(lid, "bantuan")
         second = await chat.say(lid, "bantuan")
     told = reply_notice(REPORT_ID, reference, "bug", "fixed", None)
+    assert first[0] == told
+    assert told not in second
+
+
+async def test_the_admin_s_own_words_come_as_typed_with_the_next_message_once(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    typed = "Halo!\n\nSudah kami perbaiki, coba lagi ya."
+    async with talk(databases.app, is_reports_on=True) as chat:
+        await _write(chat, lid)
+        await chat.say(lid, "ya")
+        reference = await _answer_it(chat, databases, "custom", typed)
+        first = await chat.say(lid, "bantuan")
+        second = await chat.say(lid, "bantuan")
+    told = f"💬 Tentang laporan masalah darimu #{reference}:\n{typed}"
     assert first[0] == told
     assert told not in second
 

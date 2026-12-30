@@ -12,6 +12,7 @@ import {
   TEXT_SCALES,
   fillForWidths,
   phoneContext,
+  sendReport,
   showLongBusiness,
   showWhatsAppConnected,
   type PhoneSize,
@@ -138,8 +139,16 @@ for (const { size, textScale } of RUNS) {
       const context = await phoneContext(browser, stack.web, size, textScale)
       const page = await context.newPage()
       await signInAdmin(page, yosan)
+      await sendReport(page)
       await slowYosanDown(page)
       await walk(page, ADMIN_PAGES, testInfo)
+      await page.goto('/admin/reports')
+      const writeOwn = async () => {
+        const card = page.getByTestId('report-card').first()
+        await card.getByLabel(say('reports.writeOwn')).check()
+        await card.getByTestId('report-reason-field').fill(LONG.email.repeat(4))
+      }
+      await expectFits(page, 'a report, own reply', testInfo, writeOwn, 'app')
       // A filter menu opens leftwards when its chip sits near the right edge (at 360 wide with
       // the browser's text size, the category chip does), rather than off the screen.
       await page.goto('/admin/activity/logs')

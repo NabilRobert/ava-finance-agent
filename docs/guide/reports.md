@@ -1,12 +1,12 @@
-# The flow of a report: from "Laporkan / Usulkan" to a fixed reply (D98)
+# The flow of a report: from "Laporkan / Usulkan" to a reply (D98, D159)
 
 Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains the words.
 
 Someone tells Yosan about a problem, or suggests an idea, from the web, Telegram or
-WhatsApp. The admin reads it on Admin → Reports and answers with one fixed reply, which
-reaches the person in their own language (a sign-in code report's decision also carries
-the admin's typed reason, D97). No model is called anywhere. Everything here is
-off until `REPORTS_ON` is set, which waits for agreement v8.
+WhatsApp. The admin reads it on Admin → Reports and answers once: with a fixed reply, which
+reaches the person in their own language, or in their own words, which arrive as typed
+(D159). A sign-in code report's decision also carries the admin's typed reason (D97). No
+model is called anywhere. Everything here is off until `REPORTS_ON` is set, which waits for agreement v8.
 
 ```mermaid
 flowchart LR
@@ -54,16 +54,31 @@ flowchart LR
    (`src/ava/reports/inbox.py: list_reports`), filtered by kind and status, and the sidebar
    counts the new ones (`count_new`). Each card (`ReportCard.vue`) changes the status (new,
    seen, done) or the private note (`change_report`). Done stamps `closed_at`; reopening
-   clears it.
+   clears it. Above the replies it says where the person will read one (`told_on`, worked
+   out by `src/ava/reports/notices.py: told_on`): on Telegram whenever they have it, even
+   for a report sent from WhatsApp; else with their next WhatsApp message; or nowhere, when
+   no chat is connected.
 6. **The reply.** The admin picks one of the replies that fit the kind
    (`src/ava/reports/vocabulary.py: REPLIES_FOR`). `answer_report` keeps it once (a second
    is 409), marks the report done (or seen, for "need more detail"), and says who to tell.
    Someone with Telegram is told at once by the web back end, through the bot
    (`src/web/routes/reports.py: _tell_person`), in their language
-   (`src/bot/report_lines.py: reply_notice`). Someone on WhatsApp alone has it marked
+   (`src/bot/report_lines.py: reply_notice`), the admin's own report included. Someone on
+   WhatsApp alone has it marked
    `whatsapp_due`, and their next message brings it (`src/ava/reports/notices.py:
    owed_replies`, shown by `whatsapp/due_notices.py: owed_notices`), marked told only
    once that reply was sent (`mark_replies_told`, bug 139).
+
+**A reply in the admin's own words (D159).** The last choice on a problem or an idea, "Tulis
+balasan sendiri", opens a box of 500 characters. It is the reply `custom`, with its text in
+`reports.reason`; no fixed line and no "Alasan:" goes with it. The person reads the usual
+heading, then the text as typed, line breaks included, in whichever language the admin wrote.
+Yosan adds no formatting and Telegram shows none; WhatsApp itself draws `*word*` as bold,
+which can't be switched off. `inbox.py: _problem_with` refuses it with no words
+(`reason_needed`; spaces alone are a 422 from `ReplyBody`) and when it looks like a card or
+account number (`sensitive_number`). The card says why, on the card it was about
+(`web/src/lib/reports.ts: replyFailure`), and keeps what was typed.
+
 **A sign-in code report (D97)** comes from the code email's report page instead
 ([web.md](web.md), "Report it"): kind `code`, channel `email`, the owner's description,
 and the reported inbox's keyed hash (`reports.address_hash`), filed by
@@ -90,3 +105,17 @@ it (`?reference=`, read by `typed_reference`, so `#3f2a6c` works too).
 WhatsApp (`src/whatsapp/settings.py`). Off, Ava's and the web's routes answer 404, the page
 shows no flag or Reports item, the bot has no `/lapor`, and `lapor` on WhatsApp is an
 ordinary message.
+
+**Going back to a version before D159.** It doesn't know the reply `custom`. While such a
+report is listed, Admin → Reports doesn't load there (the New filter still does). Someone on
+WhatsApp with such a reply still waiting gets normal answers, but none of their waiting
+notices. Nothing is lost: both work again once the newer version is back. To stay on the
+older one, first move each text into its private note. The report then shows as not answered,
+and a reply still waiting is not sent:
+
+```sql
+UPDATE reports
+SET note = left(concat_ws(E'\n', note, reason), 1000),
+    reply = NULL, replied_at = NULL, reason = NULL, whatsapp_due = false
+WHERE reply = 'custom';
+```
