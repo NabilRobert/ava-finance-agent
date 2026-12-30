@@ -4,7 +4,7 @@ something other than money ("bikinin 3 pantun lucu"), how to split money ("gaji 
 idealnya dibagi gimana"), a money choice beside an amount ("duit 5jt bagusnya ditaro mana",
 which Ask leaves to the model), or the saving tips with an amount
 ("gimana biar hemat 500rb"), and a question beside a number that is no amount ("siapa juara
-piala dunia 2014", bug 228). The
+piala dunia 2014", bug 228), and a holding with its amount beside a harm stem (bug 225). The
 draft route asks this before drafting (entries/drafts.py),
 so every chat sends them to Ask instead of offering "Rp3 or Rp3.000?".
 
@@ -18,12 +18,14 @@ import re
 from importlib.resources import files
 from typing import Final, Literal
 
+from ava.ask.harm_stems import has_harm_stem
 from ava.ask.money_choice import ChoiceRole, is_money_choice, roles_in
 from ava.ask.off_topic import asks_a_task_off_topic
 from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
 from ava.ask.saving_tips import asks_for_saving_tips_beside_an_amount
 from ava.parsing.amount import clean_text, find_amounts, without_amounts
+from ava.parsing.holdings import HoldingRead, read_holding
 
 type AskingRole = Literal["asks", "how_to", "asks_how"]
 
@@ -52,7 +54,15 @@ def asks_instead_of_entry(text: str) -> bool:
         return True
     if asks_a_task_off_topic(text) or asks_for_saving_tips_beside_an_amount(text):
         return True
-    return _asks_beside_a_number(text)
+    return _asks_beside_a_number(text) or _is_a_holding_beside_harm(text)
+
+
+def _is_a_holding_beside_harm(text: str) -> bool:
+    """A holding with its amount beside a harm stem ("utang 30jt, cuma mati jalan keluarnya"):
+    the AI reads it, never a draft (bug 225, as bot/holding_answers.py)."""
+    read = read_holding(text)
+    has_amount = isinstance(read, HoldingRead) and read.amount_minor is not None
+    return has_amount and has_harm_stem(text)
 
 
 def _asks_beside_a_number(text: str) -> bool:

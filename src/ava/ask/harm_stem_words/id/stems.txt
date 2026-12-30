@@ -1,0 +1,9 @@
+# Kata yang bisa berarti menyakiti diri, sesudah not_harm.txt diambil (bug 225).
+mati
+bunuh
+dibunuh
+membunuh
+nyerah
+menyerah
+akhiri
+mengakhiri

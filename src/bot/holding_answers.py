@@ -12,6 +12,7 @@ from typing import Final, Literal
 
 import httpx
 
+from ava.ask.harm_stems import has_harm_stem
 from ava.ask.kind_line import kind_line_for
 from ava.ask.router import is_refused
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
@@ -106,10 +107,13 @@ async def read_as_holding(
 
 def _may_be_a_holding(text: str, read: HoldingRead | Literal["ask_kind"]) -> bool:
     """Beside the kind line, only a holding read whole with its amount; "could be spending
-    too" goes on as an entry."""
+    too" goes on as an entry. A holding with its amount beside a harm stem goes to Ask, never
+    a card: "utang 30jt, cuma mati jalan keluarnya" (bug 225)."""
+    has_amount = read != ASK_KIND and read.amount_minor is not None
+    if has_amount and has_harm_stem(text):
+        return False
     if not is_refused(text):
         return True
-    has_amount = read != ASK_KIND and read.amount_minor is not None
     return kind_line_for(text) is not None and has_amount
 
 

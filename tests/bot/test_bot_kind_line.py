@@ -92,16 +92,14 @@ async def test_a_photo_captioned_with_a_wish_to_die_gets_the_kind_line_before_it
     assert "20" in talk.seen()[-1]
 
 
-async def test_with_assets_on_a_holding_with_its_amount_comes_after_the_kind_line(
+async def test_with_assets_on_a_holding_beside_harm_gets_the_kind_line_and_no_card(
     assets_on: Conversation,
 ) -> None:
     await assets_on.person.say("tabungan bca 15jt, aku pengen mati")
 
-    assert assets_on.seen()[-2] == kind_text(
-        "plain", "id"
-    )  # the message's own language, as Ask answers
-    assert "15" in assets_on.seen()[-1]  # the holding's card
-    assert await assets_on.count(holding_drafts) == 1
+    # A harm stem sends it to Ask, never a card (bug 225); Ask gives the line by code.
+    assert assets_on.seen()[-1] == kind_text("plain", "id")
+    assert await assets_on.count(holding_drafts) == 0
     assert await assets_on.count(entry_drafts) == 0
 
 

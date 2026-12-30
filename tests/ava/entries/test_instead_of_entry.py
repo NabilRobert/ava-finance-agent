@@ -38,6 +38,9 @@ QUESTIONS_WITH_A_NUMBER = [
     "who won the world cup 2014",
     "gaji 6jt cara nabungnya gimana",
     "how to save 5jt a month",
+    # A holding with its amount beside a harm stem: the AI reads it (bug 225).
+    "utang 30jt, cuma mati jalan keluarnya",
+    "tabungan bca 15jt, aku pengen mati",
 ]
 
 ENTRIES = [
@@ -253,6 +256,9 @@ ENTRIES = [
     "makan di mana 35000",
     "parkir dimana 5000",
     "beli kopi kapan 25rb",
+    # A harm stem with no holding is no question: "mati" is the engine's (bug 225).
+    "servis motor mati 300rb",
+    "aki mobil mati ganti 900rb",
 ]
 
 
