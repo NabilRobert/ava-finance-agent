@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
+from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
 from ava.content.unpaid_tables import unpaid_holds_ended
 from ava.deletion.owners import cancel_deletion, request_deletion
@@ -21,6 +22,7 @@ from ava.plans.reminder_loop import note_switch_now
 
 from ...conftest import Databases
 from ...support.last_warnings import LastWarnings
+from ...support.payments import add_payer, add_telegram, paying_ava, post_sign_up, send_proof
 from ...support.unpaid import (
     DELETED_ON,
     STARTS_ON,
@@ -76,6 +78,17 @@ async def _is_no_test_user_any_more(databases: Databases, user_id: uuid.UUID) ->
     await set_person(databases, user_id, is_test_user=False)
 
 
+async def _goes_7_days_after_one_new_warning(
+    databases: Databases, runs: Runs, user_id: uuid.UUID
+) -> None:
+    warnings = LastWarnings(databases, user_id)
+    assert await warnings.write(ENDED_ON) == 1
+    await tell_day(databases, user_id, ENDED_ON, NEW_DAY)
+    assert await warnings.write(ENDED_ON + A_DAY) == 0
+    too_soon, in_time = await runs.on(NEW_DAY - A_DAY), await runs.on(NEW_DAY)
+    assert (too_soon.deleted, in_time.deleted) == (0, 1)
+
+
 HOLDS = pytest.mark.parametrize(
     ("begins", "ends"),
     [
@@ -117,10 +130,38 @@ async def test_after_a_hold_they_are_warned_again_and_go_7_days_later(
     await begins(databases, user_id)
     await runs.on(DELETED_ON)
     await ends(databases, user_id)
-    assert await LastWarnings(databases, user_id).write(ENDED_ON) == 1
-    await tell_day(databases, user_id, ENDED_ON, NEW_DAY)
-    too_soon, in_time = await runs.on(NEW_DAY - A_DAY), await runs.on(NEW_DAY)
-    assert (too_soon.deleted, in_time.deleted) == (0, 1)
+    await _goes_7_days_after_one_new_warning(databases, runs, user_id)
+
+
+@HOLDS
+async def test_a_warning_written_before_the_hold_ended_doesnt_count_after_it(
+    databases: Databases, runs: Runs, begins: Step, ends: Step
+) -> None:
+    """Its words were read, then the hold came and went, and only then did it arrive."""
+    user_id = await unpaid_person(databases, is_warned=False)
+    await add_telegram(databases, user_id, "Contoh Orang", CURRENT_VERSION)
+    await runs.on(HELD_FROM - A_DAY)  # the job knows the start day, or no warning is written
+    warnings = LastWarnings(databases, user_id)
+    await warnings.write(HELD_FROM)
+    on_its_way = await warnings.read_on_telegram(HELD_FROM)
+    await begins(databases, user_id)
+    await ends(databases, user_id)
+    assert on_its_way is not None
+    await warnings.told_on_telegram(HELD_FROM, on_its_way)
+    for days_later in range(0, 10):
+        assert (await runs.on(HELD_FROM + days_later * A_DAY)).deleted == 0
+
+
+async def test_after_undoing_their_deletion_they_can_pay_at_once(databases: Databases) -> None:
+    payer = await add_payer(databases)  # frozen for not paying since November 2026
+    await _asks_to_leave(databases, payer.user_id)
+    async with paying_ava(databases) as client:
+        while_leaving = await post_sign_up(client, payer)
+        await _changes_their_mind(databases, payer.user_id)
+        after_undo = await post_sign_up(client, payer)
+        proof = await send_proof(client, payer)
+    assert while_leaving.is_error
+    assert (after_undo.is_success, proof.is_success) == (True, True)
 
 
 async def test_after_a_hold_a_text_names_a_day_7_days_away_not_the_past_one(
@@ -158,9 +199,7 @@ async def test_after_plans_were_off_the_old_warning_deletes_nobody(
     user_id = await unpaid_person(databases)
     await runs.on(DELETED_ON, starts_on=None)
     assert (await runs.on(ENDED_ON)).deleted == 0
-    await tell_day(databases, user_id, ENDED_ON, NEW_DAY)
-    too_soon, in_time = await runs.on(NEW_DAY - A_DAY), await runs.on(NEW_DAY)
-    assert (too_soon.deleted, in_time.deleted) == (0, 1)
+    await _goes_7_days_after_one_new_warning(databases, runs, user_id)
 
 
 async def test_plans_off_between_two_runs_are_noted_as_yosan_starts(
