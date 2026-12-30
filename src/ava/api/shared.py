@@ -45,6 +45,7 @@ REFUSAL_STATUS = {
     RefusalReason.ASSETS_OFF: 403,
     RefusalReason.TOO_MANY_HOLDINGS: 409,
     RefusalReason.FROZEN: 403,
+    RefusalReason.UNPAID: 403,  # frozen for not paying (D160)
 }
 SERVICE_UNAVAILABLE = 503
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
@@ -169,6 +170,6 @@ async def refusal_of(
 
 def refused_read(refusal: RefusedError) -> JSONResponse:
     return JSONResponse(
-        {"status": "refused", "reason": refusal.reason.value},
+        {"status": "refused", "reason": refusal.reason.value, **refusal.unpaid_fields()},
         status_code=REFUSAL_STATUS[refusal.reason],
     )

@@ -90,4 +90,6 @@ async def refused(
     back_on = refusal.back_on if isinstance(refusal, RefusedError) else None
     if back_on is not None:
         response["back_on"] = back_on.isoformat()
+    if isinstance(refusal, RefusedError):
+        response.update(refusal.unpaid_fields())  # frozen for not paying (D160)
     return response

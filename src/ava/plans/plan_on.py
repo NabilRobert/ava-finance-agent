@@ -11,7 +11,7 @@ Before plans start (`plans_start_on` unset or still to come) there is no plan at
 
 import calendar
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Final, Literal
 from zoneinfo import ZoneInfo
@@ -23,12 +23,14 @@ from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
+from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, unpaid_dates
 
-GRACE: Final = timedelta(days=3)  # after a paid period or the free month ends
+GRACE: Final = timedelta(days=GRACE_DAYS)  # after a paid period or the free month ends
 
 # Why the person is on their plan: a paid period, the free month, the grace after either,
-# or none of those.
-type PlanReason = Literal["paid", "free_month", "grace", "gratis"]
+# unpaid (frozen for not paying, D160), a test user (D160, never pays), or Gratis. Gratis
+# goes with D160's core; "unpaid" and "test_user" are given once it lands.
+type PlanReason = Literal["paid", "free_month", "grace", "unpaid", "test_user", "gratis"]
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,12 @@ class PlanToday:
     ends_on: date | None
     today: date  # the person's own day
     zone: ZoneInfo
+    # D160: when the account freezes for not paying and is deleted, if nothing more is paid;
+    # past while unpaid. None for a test user, or with no end to count from.
+    unpaid: UnpaidDates | None = None
+    # D160: a proof waits for the admin's check, which stops the freeze and the deletion.
+    is_proof_waiting: bool = False
+    is_test_user: bool = False  # users.is_test_user (D160): never pays, frozen or deleted
 
 
 def last_day_of_month_from(first_day: date) -> date:
@@ -65,7 +73,9 @@ async def plan_on(
     """The person's plan at `now`; None before plans start."""
     person = (
         await connection.execute(
-            select(users.c.time_zone, users.c.created_at).where(users.c.user_id == user_id)
+            select(users.c.time_zone, users.c.created_at, users.c.is_test_user).where(
+                users.c.user_id == user_id
+            )
         )
     ).one()
     zone = ZoneInfo(person.time_zone or DEFAULT_TIME_ZONE)
@@ -79,8 +89,16 @@ async def plan_on(
         stretches.append(free_month)
     found = _plan_from(_joined(stretches), today, zone)
     if found.reason == "paid" and free_month is not None and today <= free_month[1]:
-        return PlanToday(found.plan, "free_month", found.ends_on, today, zone)
-    return found
+        found = PlanToday(found.plan, "free_month", found.ends_on, today, zone)
+    return _with_d160_fields(found, is_test_user=person.is_test_user)
+
+
+def _with_d160_fields(found: PlanToday, *, is_test_user: bool) -> PlanToday:
+    """D160's fields, before its core lands: the test user mark, and the unpaid dates
+    counted from the plan's end. The freeze itself isn't applied yet."""
+    if is_test_user or found.ends_on is None:
+        return replace(found, is_test_user=is_test_user)
+    return replace(found, unpaid=unpaid_dates(found.ends_on))
 
 
 async def _paid_stretches(

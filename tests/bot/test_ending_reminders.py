@@ -26,10 +26,17 @@ from ..support.telegram_errors import (
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
 ENDS_ON, GRATIS_ON = "2027-03-20", "2027-03-24"
+DELETED_ON = "2027-04-23"  # D160: 30 days after the first frozen day, GRATIS_ON
 
 
 def _reminder(kind: ReminderKindName) -> PlanReminderJson:
-    return {"kind": kind, "ends_on": ENDS_ON, "gratis_on": GRATIS_ON}
+    return {
+        "kind": kind,
+        "ends_on": ENDS_ON,
+        "gratis_on": GRATIS_ON,
+        "frozen_on": GRATIS_ON,
+        "deleted_on": DELETED_ON,
+    }
 
 
 def test_ends_soon_names_the_last_day_and_how_to_renew() -> None:
@@ -67,7 +74,7 @@ def test_an_unknown_kept_language_reads_as_english() -> None:
 
 
 def _due(telegram_user_id: int) -> TelegramPlanReminderResponse:
-    reminder: PlanReminderJson = {"kind": "last_day", "ends_on": ENDS_ON, "gratis_on": GRATIS_ON}
+    reminder = _reminder("last_day")
     return {
         "user_id": str(uuid.uuid4()),
         "telegram_user_id": telegram_user_id,

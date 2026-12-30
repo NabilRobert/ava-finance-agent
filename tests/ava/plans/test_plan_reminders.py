@@ -121,7 +121,13 @@ async def test_the_bell_gets_one_copy_of_each_reminder(databases: Databases) -> 
             )
         )
         copies = [(row.kind, row.notice_values) for row in rows]
-    values = {"plan": "pribadi", "ends_on": "2027-03-20", "gratis_on": "2027-03-24"}
+    values = {
+        "plan": "pribadi",
+        "ends_on": "2027-03-20",
+        "gratis_on": "2027-03-24",
+        "frozen_on": "2027-03-24",
+        "deleted_on": "2027-04-23",
+    }
     assert copies == [("plan_ends_soon", values)]
 
 

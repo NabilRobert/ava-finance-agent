@@ -69,7 +69,7 @@ class WorkingDaysJson(BaseModel):
 
 class PlanResponse(BaseModel):
     plan: PlanName
-    reason: PlanReason  # paid, free_month, grace or gratis
+    reason: PlanReason  # paid, free_month, grace, unpaid, test_user (D160), or gratis until D160
     ends_on: date | None  # the last day of Pribadi; in grace, the day it ended; None on Gratis
     today: date  # the person's own day
     time_zone: str  # the zone that day is in (D43), which the plan's days and limits follow
@@ -82,6 +82,12 @@ class PlanResponse(BaseModel):
     reminder: PlanReminderJson | None
     money_back_working_days: int  # v11's promise (D146), worded by the Paket page and chats
     payment_check_working_days: WorkingDaysJson  # how long a proof's check usually takes (v11)
+    # D160: the first day frozen for not paying, and the deletion day, if nothing more is
+    # paid; past while unpaid. None for a test user, or while nothing ends.
+    frozen_on: date | None = None
+    deleted_on: date | None = None
+    is_proof_waiting: bool = False  # a proof waits for the admin: no freeze, no deletion
+    is_test_user: bool = False  # never pays, reminded, frozen or deleted for not paying
 
 
 def _offer(plan: Plan) -> PlanOfferJson:
@@ -126,6 +132,10 @@ async def _plan_response(
         payment_check_working_days=WorkingDaysJson(
             fewest=PAYMENT_CHECK_WORKING_DAYS[0], most=PAYMENT_CHECK_WORKING_DAYS[-1]
         ),
+        frozen_on=None if today.unpaid is None else today.unpaid.frozen_on,
+        deleted_on=None if today.unpaid is None else today.unpaid.deleted_on,
+        is_proof_waiting=today.is_proof_waiting,
+        is_test_user=today.is_test_user,
     )
 
 

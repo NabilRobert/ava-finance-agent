@@ -10,7 +10,7 @@ they come back for people on v5 and for the viewer; anyone still on v4 stays a t
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Final, Literal
 
 from sqlalchemy import func, select
@@ -50,6 +50,7 @@ _PEOPLE = (
         pending_deletions.c.requested_by,
         users.c.frozen_at,
         users.c.frozen_reason,
+        users.c.is_test_user,
     )
     .outerjoin(
         pending_deletions,
@@ -81,6 +82,11 @@ class ListedPerson:
     deletion_requested_by: DeletionRequester | None
     frozen_at: datetime | None  # None while not frozen (D102)
     frozen_reason: str | None  # the admin's own words; None while not frozen
+    is_test_user: bool  # D160: never pays, frozen or deleted for not paying
+    # D160: the first day frozen for not paying, and the deletion day. None for a test user,
+    # while plans are off, or while nothing ends. Filled with D160's core.
+    unpaid_frozen_on: date | None = None
+    unpaid_deleted_on: date | None = None
 
 
 async def listed_people(
@@ -107,6 +113,7 @@ async def listed_people(
                 deletion_requested_by=requested_by,
                 frozen_at=row.frozen_at,
                 frozen_reason=row.frozen_reason,
+                is_test_user=row.is_test_user,
             )
         )
     return listed

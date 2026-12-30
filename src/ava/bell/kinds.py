@@ -31,3 +31,11 @@ class NoticeKind(StrEnum):
     PLAN_ENDS_SOON = "plan_ends_soon"
     PLAN_ENDS_TODAY = "plan_ends_today"
     PLAN_ENDED = "plan_ended"
+    # D160, from the plan reminders of the same names: {"plan", "ends_on", "frozen_on",
+    # "deleted_on"}.
+    PLAN_EXTRA_DAY = "plan_extra_day"
+    PLAN_FREEZES_TOMORROW = "plan_freezes_tomorrow"
+    PLAN_DELETION_SOON = "plan_deletion_soon"
+    # D160: {"plan", "ends_on"}, the last paid day; they can record again.
+    PLAN_STARTED = "plan_started"
+    PLAN_ACTIVE_AGAIN = "plan_active_again"

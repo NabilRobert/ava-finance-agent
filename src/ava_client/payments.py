@@ -165,8 +165,13 @@ class PlanJson(TypedDict):
     """The parts of GET /v1/plan the chats read."""
 
     plan: PlanNameText
-    reason: Literal["paid", "free_month", "grace", "gratis"]
+    reason: Literal["paid", "free_month", "grace", "unpaid", "test_user", "gratis"]
     ends_on: str | None  # None on Gratis
+    # D160: ISO dates, frozen for not paying from, and deleted on. None for a test user.
+    frozen_on: str | None
+    deleted_on: str | None
+    is_proof_waiting: bool  # a proof waits for the admin: no freeze, no deletion
+    is_test_user: bool
     time_zone: str  # the person's own, which their days and limits follow (D43)
     questions: PlanUseJson  # today on Gratis, this month on Pribadi
     questions_today: PlanUseJson  # Pribadi's 3 a day once its month is used, too

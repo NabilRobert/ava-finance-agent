@@ -27,6 +27,7 @@ from ava.content.tables import (
 from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
 from ava.parsing.amount import Currency
+from ava.plans.unpaid import UnpaidDates
 from ava.request.json_types import JsonObject
 
 # What a request does with the person's data, for G3's Freeze check (D102). "record" adds
@@ -38,12 +39,28 @@ type Use = Literal["read", "correct", "record"]
 
 
 class RefusedError(Exception):
-    def __init__(self, reason: RefusalReason, back_on: date | None = None) -> None:
+    def __init__(
+        self,
+        reason: RefusalReason,
+        back_on: date | None = None,
+        unpaid: UnpaidDates | None = None,
+    ) -> None:
         super().__init__(reason.value)
         self.reason = reason
         # The person's day it comes back, for a plan's limit (D129); None for the rest,
         # whose replies already say when ("tomorrow", "in a few minutes").
         self.back_on = back_on
+        # Frozen for not paying (D160): since when, and the deletion day. None otherwise.
+        self.unpaid = unpaid
+
+    def unpaid_fields(self) -> dict[str, str]:
+        """The refusal's dates for the frozen reply (D160); none unless frozen for not paying."""
+        if self.unpaid is None:
+            return {}
+        return {
+            "frozen_on": self.unpaid.frozen_on.isoformat(),
+            "deleted_on": self.unpaid.deleted_on.isoformat(),
+        }
 
 
 @dataclass(frozen=True)

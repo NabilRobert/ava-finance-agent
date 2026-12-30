@@ -59,6 +59,8 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
         "kind": "last_day",
         "ends_on": today.isoformat(),
         "gratis_on": (today + timedelta(days=4)).isoformat(),
+        "frozen_on": (today + timedelta(days=4)).isoformat(),
+        "deleted_on": (today + timedelta(days=34)).isoformat(),
     }
     body = {"user_id": str(user_id), "kind": "last_day", "ends_on": today.isoformat()}
     async with ava_client(databases.app, _services()) as client:

@@ -26,6 +26,7 @@ from ava.plans.reminder_reads import (
     mark_seen_on_web,
     mark_told_in_chat,
 )
+from ava.plans.unpaid import unpaid_dates
 from ava.request.gates import Admission
 
 router = APIRouter()
@@ -36,11 +37,22 @@ class PlanReminderJson(BaseModel):
 
     kind: ReminderKind
     ends_on: date  # the plan's last day, on the person's clock
-    gratis_on: date  # the first day on Gratis, after the 3 days' grace
+    gratis_on: date  # the first day on Gratis, after the 3 days' grace (goes with D160)
+    # D160: the first day frozen for not paying, and the day it and its data are deleted,
+    # if nothing more is paid. Every reminder names both.
+    frozen_on: date
+    deleted_on: date
 
     @classmethod
     def of(cls, reminder: DueReminder) -> Self:
-        return cls(kind=reminder.kind, ends_on=reminder.ends_on, gratis_on=reminder.gratis_on)
+        unpaid = unpaid_dates(reminder.ends_on)
+        return cls(
+            kind=reminder.kind,
+            ends_on=reminder.ends_on,
+            gratis_on=reminder.gratis_on,
+            frozen_on=unpaid.frozen_on,
+            deleted_on=unpaid.deleted_on,
+        )
 
     def reminder_of(self, user_id: uuid.UUID) -> DueReminder:
         return DueReminder(user_id, self.kind, self.ends_on, self.gratis_on)

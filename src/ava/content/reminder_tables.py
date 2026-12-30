@@ -38,6 +38,8 @@ plan_reminders = Table(
     ),
     Column("ends_on", Date, primary_key=True),  # the last day of the plan it is about
     Column("owed_at", DateTime(timezone=True), nullable=False),
+    # The person's day it was owed (D160: daily reminders); None on rows written before 0095.
+    Column("owed_on", Date, nullable=True),
     # None until that channel has told the person.
     Column("told_in_chat_at", DateTime(timezone=True), nullable=True),
     Column("emailed_at", DateTime(timezone=True), nullable=True),

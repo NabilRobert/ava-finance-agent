@@ -102,6 +102,10 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "questions": {"used": 300, "left": 0, "back_on": "2027-01-01"},
         "questions_today": {"used": 1, "left": 2, "back_on": "2026-12-29"},
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
+        "frozen_on": "2027-02-04",
+        "deleted_on": "2027-03-06",
+        "is_proof_waiting": False,
+        "is_test_user": False,
     }
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)
 

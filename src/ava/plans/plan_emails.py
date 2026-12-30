@@ -120,7 +120,13 @@ def _reminders_query(now: datetime) -> Select[uuid.UUID, ReminderKind, date, str
         still_true_reminders()
         .add_columns(account_emails.c.email, users.c.language)
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
-        .where(plan_reminders.c.emailed_at.is_(None), owed_today(now), _may_email(users.c.user_id))
+        .where(
+            plan_reminders.c.emailed_at.is_(None),
+            # Only kinds with an email's words: D160's new kinds get theirs with its core.
+            plan_reminders.c.kind.in_(EMAIL_KINDS),
+            owed_today(now),
+            _may_email(users.c.user_id),
+        )
         .order_by(plan_reminders.c.owed_at)
     )
 

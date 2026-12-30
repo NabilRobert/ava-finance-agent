@@ -170,6 +170,9 @@ users = Table(
     # the admin's own words for why, never shown to the person. Both None while not frozen.
     Column("frozen_at", DateTime(timezone=True), nullable=True),
     Column("frozen_reason", String(FROZEN_REASON_MAX), nullable=True),
+    # D160: an account there at the January deploy (migration 0095). Never pays, and is never
+    # reminded, frozen or deleted for not paying.
+    Column("is_test_user", Boolean, nullable=False, server_default=false()),
     # A Freeze or Unfreeze a WhatsApp-only person hasn't heard of, since when (D117): set
     # while what they were last told is no longer true. None when nothing is owed.
     Column("freeze_notice_due_at", DateTime(timezone=True), nullable=True),

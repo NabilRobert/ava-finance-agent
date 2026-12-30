@@ -16,7 +16,7 @@ own row offers no actions). Each action is logged with the person's id only.
 
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -83,6 +83,11 @@ class ListedPersonResponse(BaseModel):
     delete_after: str | None  # ISO time; None while no deletion is pending
     deletion_requested_by: DeletionRequester | None  # the person's own: no Undo (bug 74)
     frozen_at: str | None  # ISO time; None while not frozen (D102)
+    is_test_user: bool  # D160: never pays, frozen or deleted for not paying
+    # D160: ISO dates, frozen for not paying from, and deleted on, if nothing more is paid.
+    # None for a test user, while plans are off, or while nothing ends.
+    unpaid_frozen_on: str | None
+    unpaid_deleted_on: str | None
     frozen_reason: str | None  # the admin's own words; None while not frozen
 
 
@@ -125,7 +130,14 @@ def _listed_response(person: ListedPerson) -> ListedPersonResponse:
         deletion_requested_by=person.deletion_requested_by,
         frozen_at=None if person.frozen_at is None else person.frozen_at.isoformat(),
         frozen_reason=person.frozen_reason,
+        is_test_user=person.is_test_user,
+        unpaid_frozen_on=_iso_day(person.unpaid_frozen_on),
+        unpaid_deleted_on=_iso_day(person.unpaid_deleted_on),
     )
+
+
+def _iso_day(day: date | None) -> str | None:
+    return None if day is None else day.isoformat()
 
 
 def _refuse_own_account(user_id: uuid.UUID, action: AdminAction | None) -> None:

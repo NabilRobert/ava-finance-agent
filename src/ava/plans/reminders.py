@@ -38,6 +38,7 @@ from ava.people.freezing import not_frozen
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import GRACE, PlanToday, last_day_of_month_from, plan_on
 from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.unpaid import unpaid_dates
 from ava.plans.usage import made_since
 from ava.request.gates import not_pending
 
@@ -48,6 +49,11 @@ BELL_KINDS: Final = {
     ReminderKind.ENDS_SOON: NoticeKind.PLAN_ENDS_SOON,
     ReminderKind.LAST_DAY: NoticeKind.PLAN_ENDS_TODAY,
     ReminderKind.ON_GRATIS: NoticeKind.PLAN_ENDED,
+    ReminderKind.EXTRA_DAY: NoticeKind.PLAN_EXTRA_DAY,
+    ReminderKind.LAST_EXTRA_DAY: NoticeKind.PLAN_FREEZES_TOMORROW,
+    ReminderKind.BEFORE_DELETION: NoticeKind.PLAN_DELETION_SOON,
+    ReminderKind.PLAN_STARTED: NoticeKind.PLAN_STARTED,
+    ReminderKind.ACTIVE_AGAIN: NoticeKind.PLAN_ACTIVE_AGAIN,
 }
 # A renewal in these is the admin's to decide, so the person isn't reminded meanwhile.
 WAITING_FOR_THE_ADMIN: Final = (RequestState.PROOF_SENT, RequestState.APPROVED)
@@ -121,6 +127,8 @@ async def _write(
         "plan": PlanName.PRIBADI.value,
         "ends_on": owed.ends_on.isoformat(),
         "gratis_on": gratis_on(owed.ends_on).isoformat(),  # the web words it, never works it out
+        "frozen_on": unpaid_dates(owed.ends_on).frozen_on.isoformat(),  # D160
+        "deleted_on": unpaid_dates(owed.ends_on).deleted_on.isoformat(),
     }
     once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}"
     await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)

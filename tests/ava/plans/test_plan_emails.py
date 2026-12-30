@@ -205,8 +205,18 @@ async def test_resend_refusing_leaves_the_email_for_the_next_round(databases: Da
 
 def test_reminder_days_name_the_end_and_the_first_day_on_gratis() -> None:
     ends_on = date(2027, 3, 20)
-    days = [plan_emails._reminder_day(kind, ends_on) for kind in ReminderKind]  # pyright: ignore[reportPrivateUsage] -- one small rule, checked on its own
+    days = [plan_emails._reminder_day(kind, ends_on) for kind in plan_emails.EMAIL_KINDS]  # pyright: ignore[reportPrivateUsage] -- one small rule, checked on its own
     assert days == [ends_on, date(2027, 3, 24), None]
+
+
+async def test_a_reminder_with_no_email_words_is_not_emailed(databases: Databases) -> None:
+    user_id, _ = await _person(databases)
+    await _owed(databases, user_id, ReminderKind.PLAN_STARTED)
+    await _owed(databases, user_id, ReminderKind.LAST_DAY)
+    async with databases.app.connect() as connection:
+        due = await plan_emails._reminders_due(connection, NOW)  # pyright: ignore[reportPrivateUsage] -- the query's own filter
+    kinds = [each.claim.kind for each in due if each.claim.user_id == user_id]
+    assert kinds == [ReminderKind.LAST_DAY]
 
 
 async def test_two_rounds_at_once_claim_an_email_once(databases: Databases) -> None:
