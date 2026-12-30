@@ -124,6 +124,15 @@ describe('Chat on WhatsApp on the public About', () => {
     expect(chatLink(await publicAbout(false)).attributes('href')).toBe(GREETING)
   })
 
+  it('is named among the chats while Yosan has a number, and only then', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ON)
+    const named = (await publicAbout(false)).text()
+    expect(named).toContain('Yosan is on WhatsApp, Telegram and the web.')
+    expect(named).toContain('On WhatsApp, Telegram or the web, in your own words.')
+    vi.mocked(api.getJson).mockRejectedValue(new Error('offline'))
+    expect((await publicAbout(false)).text()).toContain('Yosan is on Telegram and the web.')
+  })
+
   // A WhatsApp no account knows would open a second account in the chat.
   it('is not offered to someone signed in and waiting', async () => {
     vi.mocked(api.getJson).mockResolvedValue(ON)

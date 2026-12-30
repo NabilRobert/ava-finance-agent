@@ -57,6 +57,10 @@ export function messageTo(chatLink: string, text: string): ChatMessage {
 // right when the page's language isn't the one the person set in the chat.
 const SIGN_IN_WORD = 'web'
 
+// The chats Yosan is in, as a sentence names them: WhatsApp only while Yosan has a number
+// there. Both are brands, the same in every language.
+export const chatNames = (hasWhatsApp: boolean): string => (hasWhatsApp ? 'WhatsApp, Telegram' : 'Telegram')
+
 export interface WhatsAppLinks {
   greeting: ComputedRef<string | null> // opens the chat for someone new, a greeting typed in
   signIn: ComputedRef<string | null> // opens it to ask for a sign-in link (D118)

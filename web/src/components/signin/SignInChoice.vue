@@ -29,7 +29,7 @@ const OPTIONS = [
 <template>
   <WelcomeLayout :kicker="$t('email.way.chooseKicker')" :head="$t('email.way.chooseHead')">
     <div class="flex flex-col gap-2">
-      <WhatYosanIs />
+      <WhatYosanIs :has-whatsapp="whatsappGreeting !== null" />
       <SignUpPrice is-short />
     </div>
     <div class="flex flex-col gap-3.5" data-test="sign-in-choice">
