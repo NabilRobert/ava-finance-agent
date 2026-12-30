@@ -32,6 +32,12 @@ QUESTIONS_WITH_A_NUMBER = [
     "tips hemat 50rb sehari",
     "gimana caranya biar bisa hemat 1jt sebulan",
     "how can i save 500k a month",
+    # A question beside a number that is no amount, or asking how beside one (bug 228).
+    "siapa juara piala dunia 2014",
+    "kapan lebaran 2027",
+    "who won the world cup 2014",
+    "gaji 6jt cara nabungnya gimana",
+    "how to save 5jt a month",
 ]
 
 ENTRIES = [
@@ -242,6 +248,11 @@ ENTRIES = [
     "beli saham mana aja 2jt",
     "beli 2 lagu 30rb",
     "tiket nonton 3 film 150rb",
+    # An asking word beside an amount names a place or a time, and stays an entry (bug 228).
+    "kopi 25rb di mana",
+    "makan di mana 35000",
+    "parkir dimana 5000",
+    "beli kopi kapan 25rb",
 ]
 
 
