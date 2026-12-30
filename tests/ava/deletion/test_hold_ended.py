@@ -2,6 +2,7 @@
 longer counts, so nobody goes the first night after. They are warned again, and go at least 7
 days later. Made-up people, warned on 31 March 2027 for 7 April, in a throwaway database."""
 
+import base64
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
@@ -17,10 +18,12 @@ from ava.deletion.owners import cancel_deletion, request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.people.freezing import freeze_person, unfreeze_person
+from ava.plans.free_month_again import AccountOutcome, give_free_month_again
 from ava.plans.named_days import named_days_of
 from ava.plans.reminder_loop import note_switch_now
 
 from ...conftest import Databases
+from ...support.ava_client import MASTER_KEY
 from ...support.last_warnings import LastWarnings
 from ...support.payments import add_payer, add_telegram, paying_ava, post_sign_up, send_proof
 from ...support.unpaid import (
@@ -34,11 +37,13 @@ from ...support.unpaid import (
     unpaid_person,
 )
 from ...support.unpaid_runs import Runs
+from ...support.whatsapp_people import add_email
 
 A_DAY = timedelta(days=1)
 HELD_FROM = DELETED_ON - A_DAY
 ENDED_ON = DELETED_ON + 3 * A_DAY
 NEW_DAY = ENDED_ON + 7 * A_DAY
+EMAIL = "contoh291@example.com"
 
 type Step = Callable[[Databases, uuid.UUID], Awaitable[None]]
 
@@ -192,6 +197,16 @@ async def test_a_deletion_that_is_carried_out_keeps_nothing_of_the_hold(
     assert kept is None
 
 
+async def _is_given_the_month(databases: Databases, user_id: uuid.UUID) -> AccountOutcome:
+    """The admin types their email on the free-month card; what it did to the account."""
+    await add_email(databases.app, user_id, EMAIL)
+    async with databases.app.begin() as connection:
+        given = await give_free_month_again(
+            connection, base64.b64decode(MASTER_KEY), EMAIL, noon(HELD_FROM), STARTS_ON
+        )
+    return given.account.outcome
+
+
 async def test_a_free_month_given_back_voids_the_old_warning(
     databases: Databases, runs: Runs
 ) -> None:
@@ -201,10 +216,20 @@ async def test_a_free_month_given_back_voids_the_old_warning(
     await set_person(databases, user_id, free_month_ends_on=JOINED.date() - A_DAY)
     await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     await runs.on(HELD_FROM)
-    await set_person(databases, user_id, free_month_ends_on=None)
+    assert await _is_given_the_month(databases, user_id) == AccountOutcome.CHANGED
     assert (await runs.on(DELETED_ON)).deleted == 0
     assert (await runs.on(ENDED_ON)).deleted == 0
     await _goes_7_days_after_one_new_warning(databases, runs, user_id)
+
+
+async def test_a_free_month_that_was_never_cut_leaves_the_warning_standing(
+    databases: Databases, runs: Runs
+) -> None:
+    """The gift only marks them (D161): what they owe and what they were told are the same."""
+    user_id = await unpaid_person(databases)
+    await runs.on(HELD_FROM)
+    assert await _is_given_the_month(databases, user_id) == AccountOutcome.UNCHANGED
+    assert (await runs.on(DELETED_ON)).deleted == 1
 
 
 # Plans off and on again.
