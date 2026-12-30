@@ -117,6 +117,14 @@ QUESTION_WORDS = (
 )  # fmt: skip
 # Buying or selling a holding thing: spending, or the holding itself? The person picks.
 TRADE_WORDS = ("beli", "jual", "buy", "sell", "bought", "sold", "買", "売")
+# A value or balance said of something, never a price paid: "kebun warisan di garut nilainya
+# 90jt", "cc mandiri outstanding 2jt" (bug 246). With an amount and no money moved, the
+# person is asked whether it is spending or something they own; it never makes a card itself.
+VALUE_WORDS = ("nilainya", "isinya", "uang cash", "worth", "outstanding", "owe")
+# Money moved, beside SPENDING_WORDS and TRADE_WORDS: such a message keeps its entry.
+MONEY_MOVED_WORDS = (
+    "dibayar", "lunas", "terima", "diterima", "dapat", "dapet", "received", "got",
+)  # fmt: skip
 # Money going out for a holding thing is spending: petrol for the car, a loan repayment.
 SPENDING_WORDS = (
     "bayar", "bensin", "servis", "service", "parkir", "cuci", "topup", "top up", "isi",

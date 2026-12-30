@@ -40,13 +40,15 @@ from ava.parsing.holding_words import (
     CURRENCY_WORDS,
     HAVE_WORDS,
     HOLDING_KINDS,
+    MONEY_MOVED_WORDS,
     PLAIN_HOLDING_KINDS,
     QUESTION_WORDS,
     SPENDING_WORDS,
     TRADE_WORDS,
+    VALUE_WORDS,
     YEN_WORDS,
 )
-from ava.parsing.money_numbers import SERIES_PLACE
+from ava.parsing.money_numbers import SERIES_PLACE, amounts_that_could_be_money
 from ava.parsing.name_matching import fold_name
 from ava.parsing.widths import fold_widths
 
@@ -194,6 +196,15 @@ def _not_spending(own_kinds: OwnKinds) -> OwnKinds:
     )
 
 
+def _states_a_value(body: str) -> bool:
+    """ "celengan kaleng isinya 200rb": a value or balance beside an amount, no money moved,
+    and nothing asked ("net worth aku per 31 oktober berapa" is a question)."""
+    not_a_statement = (*TRADE_WORDS, *MONEY_MOVED_WORDS, *QUESTION_WORDS)
+    if not _has_any(body, VALUE_WORDS) or _has_any(body, not_a_statement):
+        return False
+    return bool(amounts_that_could_be_money(body))
+
+
 def read_holding(
     text: str, home: str = "IDR", own_kinds: OwnKinds = ()
 ) -> HoldingRead | Literal["ask_kind"] | None:
@@ -213,7 +224,7 @@ def read_holding(
     found = _kind_of(body, kinds_read, is_plain or has_have)
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
-        return None
+        return ASK_KIND if _states_a_value(body) else None
     is_weighed = found is not None and found.kind in WEIGHED_KINDS
     if not is_plain and is_weighed and is_inside_a_name(body, metal_words()):
         return None  # "kopi emas 20rb" is coffee (bug 226)
