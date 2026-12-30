@@ -23,8 +23,9 @@ from typing import Final, Literal
 from pydantic import BaseModel, ConfigDict
 
 from ava.ask.kind_line_parts import built_phrases
+from ava.ask.phrase_matching import compile_phrase
 from ava.ask.plain_tokens import normalized
-from ava.ask.role_words import RoleFile, load_phrases, read_roles
+from ava.ask.role_words import RoleFile, RolePhrase, load_phrases, phrase_lines, read_roles, spaced
 from ava.languages import detected_language
 from ava.offered_languages import is_offered
 from ava.parsing.amount import names_an_amount
@@ -36,8 +37,36 @@ type KindLine = Literal["plain", "about_debt"]
 WORDS: Final = files("ava.ask.kind_line_words")
 LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 ROLES: Final[tuple[KindRole, ...]] = ("harm", "despair", "hounded", "debt", "money_asks")
-NOT_HARM: Final = load_phrases(
-    WORDS, [RoleFile((language, "not_harm.txt"), "not_harm") for language in LANGUAGES]
+
+
+def _spellings() -> dict[str, tuple[str, ...]]:
+    """Each word of spellings.txt with its other spellings: "hidup" -> ("idup",)."""
+    spellings: dict[str, tuple[str, ...]] = {}
+    for language in LANGUAGES:
+        for line in phrase_lines(WORDS, (language, "spellings.txt")):
+            word, *others = line.split()
+            spellings[word] = tuple(others)
+    return spellings
+
+
+def _with_spellings(phrases: list[RolePhrase[str]]) -> list[RolePhrase[str]]:
+    """`phrases` and each one again with a word in another spelling, longest first (bug 232)."""
+    spelled = list(phrases)
+    for phrase in phrases:
+        for word, others in SPELLINGS.items():
+            if word not in phrase.phrase.split():
+                continue
+            for other in others:
+                text = re.sub(rf"\b{word}\b", other, phrase.phrase)
+                spelled.append(RolePhrase(text, phrase.role, compile_phrase(spaced(text))))
+    return sorted(spelled, key=lambda phrase: len(phrase.phrase), reverse=True)
+
+
+SPELLINGS: Final = _spellings()
+NOT_HARM: Final = _with_spellings(
+    load_phrases(
+        WORDS, [RoleFile((language, "not_harm.txt"), "not_harm") for language in LANGUAGES]
+    )
 )
 # What not_harm takes stands as a thing, a word, never a clause start a spoken phrase needs:
 # "hp mau mati" is no speaker about to die.

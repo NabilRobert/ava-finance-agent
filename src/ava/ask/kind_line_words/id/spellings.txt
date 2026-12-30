@@ -1,0 +1,3 @@
+# One word, its other spellings after it, read alike in not_harm.txt (bug 232):
+# "males idup irit" lives thrifty as "males hidup irit" does.
+hidup idup
