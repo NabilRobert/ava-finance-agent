@@ -24,7 +24,7 @@ from ava.deletion.blocked_list import (
     remove_blocked,
 )
 from ava.deletion.owner_jobs import run_deletions
-from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion.owners import GRACE_PERIOD, DeletionLists, purge_due_deletions, request_deletion
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -51,7 +51,9 @@ async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversat
 
 async def _purge(databases: Databases, tmp_path: Path, key: bytes | None = KEY) -> int:
     later = datetime.now(UTC) + AFTER_THE_BLOCK
-    run = await purge_due_deletions(databases.owner, later, FileStore(tmp_path), blocked_key=key)
+    run = await purge_due_deletions(
+        databases.owner, later, FileStore(tmp_path), lists=DeletionLists(key)
+    )
     return len(run.deleted)
 
 

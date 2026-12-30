@@ -25,7 +25,11 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
     async with databases.app.begin() as connection:
         await connection.execute(
             plan_reminders.insert().values(
-                user_id=user_id, kind=ReminderKind.LAST_DAY, ends_on=today, owed_at=now
+                user_id=user_id,
+                kind=ReminderKind.LAST_DAY,
+                ends_on=today,
+                owed_at=now,
+                owed_on=today,
             )
         )
     gratis_on = (today + timedelta(days=4)).isoformat()
@@ -35,6 +39,7 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
         "gratis_on": gratis_on,
         "frozen_on": gratis_on,
         "deleted_on": (today + timedelta(days=34)).isoformat(),
+        "is_free_month_used": False,
     }
     said = ending_text(reminder, "id", "web", sign_up_here("id"))
     assert "Kirim “perpanjang”" in said

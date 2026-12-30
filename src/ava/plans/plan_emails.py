@@ -59,6 +59,8 @@ class ReminderClaim:
     user_id: uuid.UUID
     kind: ReminderKind
     ends_on: date
+    # The day it was owed: a kind comes daily (D160), so yesterday's row is another one.
+    owed_on: date
 
 
 @dataclass(frozen=True)
@@ -114,11 +116,14 @@ def _may_email(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
     return agreed & let_in & not_frozen(user_id) & not_pending(OwnerKind.USER, user_id)
 
 
-def _reminders_query(now: datetime) -> Select[uuid.UUID, ReminderKind, date, str, str]:
-    """Each reminder to email: person, kind, end, address, language."""
+def _reminders_query(
+    now: datetime,
+) -> Select[uuid.UUID, ReminderKind, date, bool, str, str, date]:
+    """Each reminder to email: person, kind, end, whether the free month was used, address,
+    language, the day owed."""
     return (
         still_true_reminders()
-        .add_columns(account_emails.c.email, users.c.language)
+        .add_columns(account_emails.c.email, users.c.language, plan_reminders.c.owed_on)
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
         .where(
             plan_reminders.c.emailed_at.is_(None),
@@ -136,8 +141,15 @@ async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[Due
     for row in await connection.execute(_reminders_query(now)):
         kind: ReminderKind = row.kind
         day = _reminder_day(kind, row.ends_on)
-        email = PlanEmail(row.email, language_of(row.language), EMAIL_KINDS[kind], day)
-        due.append(DueEmail(email, ReminderClaim(row.user_id, kind, row.ends_on)))
+        email = PlanEmail(
+            row.email,
+            language_of(row.language),
+            EMAIL_KINDS[kind],
+            day,
+            is_free_month_used=row.is_free_month_used,
+        )
+        claim = ReminderClaim(row.user_id, kind, row.ends_on, row.owed_on)
+        due.append(DueEmail(email, claim))
     return due
 
 
@@ -198,6 +210,7 @@ async def _is_still_due(
             plan_reminders.c.user_id == claim.user_id,
             plan_reminders.c.kind == claim.kind,
             plan_reminders.c.ends_on == claim.ends_on,
+            plan_reminders.c.owed_on == claim.owed_on,
         )
     return (await connection.execute(query.limit(1))).first() is not None
 
@@ -221,5 +234,6 @@ def _marking(claim: ReminderClaim | ApprovalClaim, at: datetime | None) -> Updat
         plan_reminders.c.user_id == claim.user_id,
         plan_reminders.c.kind == claim.kind,
         plan_reminders.c.ends_on == claim.ends_on,
+        plan_reminders.c.owed_on == claim.owed_on,
     )
     return rows.where(column.is_(None) if at else column.is_not(None)).values(emailed_at=at)

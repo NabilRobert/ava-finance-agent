@@ -19,6 +19,7 @@ from ava.deletion import owners as deletion
 from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.owners import (
     GRACE_PERIOD,
+    DeletionLists,
     pending_deadline,
     purge_due_deletions,
     request_deletion,
@@ -154,7 +155,9 @@ async def test_an_unblock_after_the_purge_read_the_list_keeps_the_person(
 
     monkeypatch.setattr(deletion, "_due", due_then_unblocked)
     later = datetime.now(UTC) + AFTER_THE_BLOCK
-    run = await purge_due_deletions(databases.owner, later, FileStore(tmp_path), blocked_key=KEY)
+    run = await purge_due_deletions(
+        databases.owner, later, FileStore(tmp_path), lists=DeletionLists(KEY)
+    )
     assert (run.deleted, await _exists(databases, owner)) == ([], True)
 
 
@@ -177,7 +180,7 @@ async def test_an_unblock_during_the_deletion_waits_and_then_finds_nobody(
         waiting = asyncio.create_task(unblock())
         await asyncio.sleep(LOCK_WAIT)
         assert not waiting.done()
-        await deletion._delete_owner(purge, owner, now, KEY)  # pyright: ignore[reportPrivateUsage]
+        await deletion._delete_owner(purge, owner, now, DeletionLists(KEY))  # pyright: ignore[reportPrivateUsage]
     assert await waiting is False
     assert not await _exists(databases, owner)
 
@@ -217,6 +220,6 @@ async def test_a_persons_request_goes_before_a_wave_of_blocks(
     files = FileStore(tmp_path)
     for days in (7, 8):
         a_minute_in = day_0 + timedelta(days=days, minutes=1)
-        await purge_due_deletions(databases.owner, a_minute_in, files, blocked_key=KEY)
+        await purge_due_deletions(databases.owner, a_minute_in, files, lists=DeletionLists(KEY))
     assert deadline == day_0 + timedelta(days=8)
     assert not await _exists(databases, owner)

@@ -46,6 +46,8 @@ class DueReminder:
     kind: ReminderKind
     ends_on: date  # the plan's last day
     gratis_on: date  # the first day on Gratis, after the grace
+    # D160: the end is a free month cut short, as one was used before (part 2 words it).
+    is_free_month_used: bool = False
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,9 @@ async def due_telegram_reminders(
     rows = await connection.execute(query)
     return [
         TelegramReminder(
-            _due(row.user_id, row.kind, row.ends_on), int(row.telegram_user_id), row.language
+            _due(row.user_id, row.kind, row.ends_on, row.is_free_month_used),
+            int(row.telegram_user_id),
+            row.language,
         )
         for row in rows
     ]
@@ -81,7 +85,7 @@ async def owed_whatsapp_reminder(
         users.c.user_id == user_id, users.c.telegram_user_id.is_(None)
     )
     row = (await connection.execute(query)).first()
-    return None if row is None else _due(row.user_id, row.kind, row.ends_on)
+    return None if row is None else _due(*row)
 
 
 async def owed_web_reminder(
@@ -99,12 +103,13 @@ async def owed_web_reminder(
         .limit(1)
     )
     row = (await connection.execute(query)).first()
-    return None if row is None else _due(row.user_id, row.kind, row.ends_on)
+    return None if row is None else _due(*row)
 
 
 async def mark_told_in_chat(
     connection: AsyncConnection, reminder: DueReminder, now: datetime
 ) -> None:
+    """Every untold row of the kind and end: the earlier days' are no longer owed (D160)."""
     await connection.execute(
         update(plan_reminders)
         .where(_is_the_one(reminder), plan_reminders.c.told_in_chat_at.is_(None))
@@ -116,7 +121,7 @@ async def mark_seen_on_web(
     connection: AsyncConnection, reminder: DueReminder, now: datetime
 ) -> None:
     """Closing the pop-up closes the older ones too: the newest said all they said."""
-    shown_owed_at = select(plan_reminders.c.owed_at).where(_is_the_one(reminder))
+    shown_owed_at = select(func.max(plan_reminders.c.owed_at)).where(_is_the_one(reminder))
     await connection.execute(
         update(plan_reminders)
         .where(
@@ -148,7 +153,7 @@ def _day_of_person(moment: datetime | ColumnElement[datetime]) -> ColumnElement[
     return cast(func.timezone(zone, moment), Date)
 
 
-def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
+def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date, bool]:
     return (
         still_true_reminders()
         .where(plan_reminders.c.told_in_chat_at.is_(None), owed_today(now))
@@ -157,7 +162,7 @@ def _chat_reminders(now: datetime) -> Select[uuid.UUID, ReminderKind, date]:
     )
 
 
-def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
+def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date, bool]:
     """Reminders whose person, kind and end are still true: no renewal paid or waiting for
     the admin since, and a person let in, neither paused nor waiting to be deleted."""
     renewed = exists().where(
@@ -169,7 +174,12 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
         payment_requests.c.state.in_(WAITING_FOR_THE_ADMIN),
     )
     return (
-        select(users.c.user_id, plan_reminders.c.kind, plan_reminders.c.ends_on)
+        select(
+            users.c.user_id,
+            plan_reminders.c.kind,
+            plan_reminders.c.ends_on,
+            is_free_month_used(),
+        )
         .join(users, users.c.user_id == plan_reminders.c.user_id)
         .where(
             ~renewed,
@@ -181,6 +191,12 @@ def still_true_reminders() -> Select[uuid.UUID, ReminderKind, date]:
     )
 
 
+def is_free_month_used() -> ColumnElement[bool]:
+    """The reminder's end is the person's free month cut short (D160)."""
+    used = users.c.free_month_ends_on == plan_reminders.c.ends_on
+    return func.coalesce(used, False).label("is_free_month_used")
+
+
 def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:
     return (
         (plan_reminders.c.user_id == reminder.user_id)
@@ -189,5 +205,5 @@ def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:
     )
 
 
-def _due(user_id: uuid.UUID, kind: ReminderKind, ends_on: date) -> DueReminder:
-    return DueReminder(user_id, kind, ends_on, gratis_on(ends_on))
+def _due(user_id: uuid.UUID, kind: ReminderKind, ends_on: date, is_used: bool) -> DueReminder:
+    return DueReminder(user_id, kind, ends_on, gratis_on(ends_on), is_used)

@@ -37,7 +37,7 @@ from ava.content.asset_tables import (
     kind_liquidity,
 )
 from ava.content.tables import businesses, pending_deletions, users
-from ava.deletion.owners import delete_owner_now
+from ava.deletion.owners import DeletionLists, delete_owner_now
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
@@ -225,7 +225,8 @@ async def reapply_deleted(
     it confirmed the plan (`ava deletions-reapply --yes`). A restored blocked person goes
     back on the blocked list (D91), which the backup may predate."""
     for owner in plan.restored:
-        await delete_owner_now(owner_engine, owner, datetime.now(UTC), files, blocked_key)
+        lists = DeletionLists(blocked_key)
+        await delete_owner_now(owner_engine, owner, datetime.now(UTC), files, lists)
     for user_id, deleted_at in plan.restored_holdings:  # amounts go with their holdings
         async with owner_engine.begin() as connection:
             for table in HOLDINGS_TABLES:

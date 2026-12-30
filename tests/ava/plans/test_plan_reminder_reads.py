@@ -60,7 +60,11 @@ async def _owed(
     async with databases.app.begin() as connection:
         await connection.execute(
             plan_reminders.insert().values(
-                user_id=user_id, kind=kind, ends_on=ENDS_ON, owed_at=owed_at
+                user_id=user_id,
+                kind=kind,
+                ends_on=ENDS_ON,
+                owed_at=owed_at,
+                owed_on=owed_at.astimezone(ZoneInfo(JAKARTA)).date(),
             )
         )
 

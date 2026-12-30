@@ -46,6 +46,7 @@ from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
 from ava.payments.kept_payments import keep_payments_of
 from ava.payments.proof_files import proof_ids_of, proof_store
+from ava.plans.free_month_list import FreeMonthList, keep_free_month_used
 
 logger = logging.getLogger(__name__)
 MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava
@@ -191,20 +192,30 @@ async def _due(connection: AsyncConnection, now: datetime) -> list[Owner]:
 OnDeleted = Callable[[Owner, int], None]  # the owner just deleted, and how many still wait
 
 
+@dataclass(frozen=True)
+class DeletionLists:
+    """What a deletion keeps before a person goes. `blocked_key` fingerprints a blocked
+    person's chat identifiers (deletion/blocked_list.py); without it a blocked person is kept,
+    counted, and the others still go (bug 76). `free_month` keeps the identifiers of someone
+    whose free month had begun (D160, plans/free_month_list.py); None keeps nothing."""
+
+    blocked_key: bytes | None = None
+    free_month: FreeMonthList | None = None
+
+
 async def purge_due_deletions(
     owner_engine: AsyncEngine,
     now: datetime,
     files: FileStore,
     on_deleted: OnDeleted | None = None,
-    blocked_key: bytes | None = None,
+    lists: DeletionLists | None = None,
 ) -> DeletionRun:
     """Deletes the owners whose grace period is over, oldest first, up to the day's cap;
     one transaction each. Needs the owner's login: Ava's own can't delete people.
 
     `on_deleted` runs right after each deletion commits, so a failure later in the run
-    can't leave a committed deletion unannounced. `blocked_key` fingerprints a blocked
-    person's chat identifiers before they go (src/ava/deletion/blocked_list.py); without it a
-    blocked person is kept, counted, and the others still go (bug 76)."""
+    can't leave a committed deletion unannounced. `lists` keep fingerprints before people go:
+    see DeletionLists."""
     async with owner_engine.connect() as connection:
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
         due = await _due(connection, now)
@@ -215,7 +226,7 @@ async def purge_due_deletions(
             break
         tried += 1
         try:
-            if not await delete_owner_if_due(owner_engine, owner, now, files, blocked_key):
+            if not await delete_owner_if_due(owner_engine, owner, now, files, lists):
                 continue  # undone or unblocked since `_due` read it (bug 75)
         except MissingBlockedKeyError:
             waiting_for_key += 1
@@ -231,15 +242,15 @@ async def delete_owner_now(
     owner: Owner,
     now: datetime,
     files: FileStore,
-    blocked_key: bytes | None = None,
+    lists: DeletionLists | None = None,
 ) -> None:
     """Deletes one owner in one transaction, then their files. No cap, no grace: the
     callers decide (re-applying the list after a restore).
 
     A blocked person goes on the blocked list in the same transaction (D91), so they are
-    never deleted without it. Without `blocked_key` that would be lost, so it stops."""
+    never deleted without it. Without the blocked key that would be lost, so it stops."""
     async with owner_engine.begin() as connection:
-        left = await _delete_owner(connection, owner, now, blocked_key)
+        left = await _delete_owner(connection, owner, now, lists or DeletionLists())
     await _remove_files(files, left)
 
 
@@ -248,25 +259,26 @@ async def delete_owner_if_due(
     owner: Owner,
     now: datetime,
     files: FileStore,
-    blocked_key: bytes | None = None,
+    lists: DeletionLists | None = None,
 ) -> bool:
     """The daily job's delete: as above, unless the deletion is no longer due (bug 75)."""
     async with owner_engine.begin() as connection:
         if not await _lock_if_still_due(connection, owner, now):
             return False
-        left = await _delete_owner(connection, owner, now, blocked_key)
+        left = await _delete_owner(connection, owner, now, lists or DeletionLists())
     await _remove_files(files, left)
     return True
 
 
 async def _delete_owner(
-    connection: AsyncConnection, owner: Owner, now: datetime, blocked_key: bytes | None
+    connection: AsyncConnection, owner: Owner, now: datetime, lists: DeletionLists
 ) -> OwnerFiles:
     proof_ids: list[uuid.UUID] = []
     if owner.kind == OwnerKind.USER:
         proof_ids = await proof_ids_of(connection, owner.owner_id)
         await keep_payments_of(connection, owner.owner_id, now)
-        await list_or_refuse(connection, blocked_key, owner.owner_id, now.date())
+        await list_or_refuse(connection, lists.blocked_key, owner.owner_id, now.date())
+        await keep_free_month_used(connection, lists.free_month, owner.owner_id, now)
     attachment_ids = await delete_owner_rows(connection, owner)
     await delete_owner_metadata(connection, owner, now)
     await connection.execute(delete(pending_deletions).where(rows_of(pending_deletions, owner)))

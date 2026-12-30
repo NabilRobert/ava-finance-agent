@@ -59,6 +59,7 @@ from ava.deletion.owners import owner_exists
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.offered_languages import OfferedOrFallback
+from ava.plans.free_month_list import note_if_free_month_used
 from ava.signin.email_accounts import (
     account_of,
     has_chat,
@@ -181,6 +182,7 @@ async def add_email(
         if not await _take_address(connection, user_id, address, now):
             raise HTTPException(status_code=409, detail=TAKEN)
         await queue_email_notice(connection, user_id, now)  # for a WhatsApp-only person
+        await note_if_free_month_used(connection, state.keys.master_key, user_id, now)  # D160
         await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
     return EmailVerifiedResponse()
 

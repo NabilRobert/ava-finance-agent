@@ -56,6 +56,9 @@ class PlanToday:
     # D160: a proof waits for the admin's check, which stops the freeze and the deletion.
     is_proof_waiting: bool = False
     is_test_user: bool = False  # users.is_test_user (D160): never pays, frozen or deleted
+    # D160: `ends_on` is a free month cut short, as one was used before on these identifiers
+    # (users.free_month_ends_on, plans/free_month_list.py).
+    is_free_month_used: bool = False
 
 
 def last_day_of_month_from(first_day: date) -> date:
@@ -81,9 +84,12 @@ async def plan_on(
     """The person's plan at `now`; None before plans start."""
     person = (
         await connection.execute(
-            select(users.c.time_zone, users.c.created_at, users.c.is_test_user).where(
-                users.c.user_id == user_id
-            )
+            select(
+                users.c.time_zone,
+                users.c.created_at,
+                users.c.is_test_user,
+                users.c.free_month_ends_on,
+            ).where(users.c.user_id == user_id)
         )
     ).one()
     zone = ZoneInfo(person.time_zone or DEFAULT_TIME_ZONE)
@@ -93,15 +99,30 @@ async def plan_on(
     if person.is_test_user:
         return PlanToday(PlanName.PRIBADI, "test_user", None, today, zone, is_test_user=True)
     first_day = max(person.created_at.astimezone(zone).date(), starts_on)
-    free_month = (first_day, last_day_of_month_from(first_day))
+    free_month = (first_day, _free_month_end(first_day, person.free_month_ends_on))
     found = _plan_from(_joined([*await _paid_stretches(connection, user_id), free_month]), today)
     if found.reason == "paid" and today <= free_month[1]:
         found = replace(found, reason="free_month")
     if found.reason == "unpaid":
         found = replace(found, is_proof_waiting=await _is_proof_waiting(connection, user_id))
+    is_used = person.free_month_ends_on is not None and found.ends_on == free_month[1]
     return PlanToday(
-        found.plan, found.reason, found.ends_on, today, zone, found.unpaid, found.is_proof_waiting
+        found.plan,
+        found.reason,
+        found.ends_on,
+        today,
+        zone,
+        found.unpaid,
+        found.is_proof_waiting,
+        is_free_month_used=is_used,
     )
+
+
+def _free_month_end(first_day: date, used_on: date | None) -> date:
+    """A month from the first day, or less for someone whose free month was used before
+    (plans/free_month_list.py): it ended the day before the match, maybe before it began."""
+    full = last_day_of_month_from(first_day)
+    return full if used_on is None else min(full, used_on)
 
 
 @dataclass(frozen=True)

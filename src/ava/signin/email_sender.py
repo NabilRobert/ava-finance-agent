@@ -62,6 +62,8 @@ class PlanEmail:
     # The day its words name: the plan's last day for ends_soon, the first day on Gratis for
     # last_day. None for on_gratis and approved, whose words name no day.
     day: date | None
+    # D160: the reminder's end is a free month cut short, as one was used before.
+    is_free_month_used: bool = False
 
 
 class SendingRefused(Exception):

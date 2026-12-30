@@ -173,6 +173,9 @@ users = Table(
     # D160: an account there at the January deploy (migration 0095). Never pays, and is never
     # reminded, frozen or deleted for not paying.
     Column("is_test_user", Boolean, nullable=False, server_default=false()),
+    # D160: a returning person's free month ended this day, the day before their identifier
+    # matched the free-month list (plans/free_month_list.py). None: a full month.
+    Column("free_month_ends_on", Date, nullable=True),
     # A Freeze or Unfreeze a WhatsApp-only person hasn't heard of, since when (D117): set
     # while what they were last told is no longer true. None when nothing is owed.
     Column("freeze_notice_due_at", DateTime(timezone=True), nullable=True),

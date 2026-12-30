@@ -186,7 +186,7 @@ async def test_the_pop_up_shows_the_reminder_owed_until_the_person_closes_it(
         async with databases.owner.begin() as connection:
             await connection.execute(
                 plan_reminders.insert().values(
-                    user_id=user_id, kind="last_day", ends_on=today, owed_at=now
+                    user_id=user_id, kind="last_day", ends_on=today, owed_at=now, owed_on=today
                 )
             )
         shown = (await page.web.browser.get("/api/plan")).json()["reminder"]

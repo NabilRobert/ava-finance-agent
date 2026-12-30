@@ -37,6 +37,7 @@ from ava.api.email import (
 from ava.api.shared import AvaState, state_of
 from ava.deletion.blocked_list import is_blocked_email
 from ava.offered_languages import OfferedOrFallback
+from ava.plans.free_month_list import note_if_free_month_used
 from ava.signin.email_sender import SendingRefused, WelcomeEmail
 from ava.signin.email_signup import EmailSignUp, sign_up_by_email
 from ava.signin.email_themes import MAX_THEME_TYPED, theme_named
@@ -99,6 +100,9 @@ async def sign_up(
         if await is_blocked_email(connection, state.keys.master_key, address):
             return JSONResponse({"detail": CODE_GONE}, GONE)
         signed_up = await sign_up_by_email(connection, sign_up_request, datetime.now(UTC))
+        if signed_up is not None and signed_up.is_new_account:  # D160
+            master_key, user_id = state.keys.master_key, signed_up.person.user_id
+            await note_if_free_month_used(connection, master_key, user_id, datetime.now(UTC))
     if signed_up is None:  # the inbox's account predates the proof, or was signed out since
         return JSONResponse({"detail": CODE_GONE}, GONE)
     if signed_up.is_new_account:  # committed by now: the transaction above has ended

@@ -42,6 +42,9 @@ class PlanReminderJson(BaseModel):
     # if nothing more is paid. Every reminder names both.
     frozen_on: date
     deleted_on: date
+    # D160: the end is a free month cut short, as these identifiers had one before; the
+    # extra days then begin at once.
+    is_free_month_used: bool = False
 
     @classmethod
     def of(cls, reminder: DueReminder) -> Self:
@@ -52,10 +55,13 @@ class PlanReminderJson(BaseModel):
             gratis_on=reminder.gratis_on,
             frozen_on=unpaid.frozen_on,
             deleted_on=unpaid.deleted_on,
+            is_free_month_used=reminder.is_free_month_used,
         )
 
     def reminder_of(self, user_id: uuid.UUID) -> DueReminder:
-        return DueReminder(user_id, self.kind, self.ends_on, self.gratis_on)
+        return DueReminder(
+            user_id, self.kind, self.ends_on, self.gratis_on, self.is_free_month_used
+        )
 
 
 class TelegramPlanReminderResponse(BaseModel):
