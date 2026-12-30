@@ -1,0 +1,5 @@
+# "Cepet": hanya recipes/reading_where.py yang membacanya, di samping kata bahwa uangnya
+# habis ("duitku cepet abis"). Di tempat lain ini pengubah, jadi AI yang menjawab.
+cepet
+cepat
+cpt

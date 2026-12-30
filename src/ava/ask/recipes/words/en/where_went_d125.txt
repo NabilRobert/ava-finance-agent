@@ -1,0 +1,5 @@
+# D125's own where-went phrases (plain_words.py MEASURES "categories"), read here as where the
+# money went (bug 216). Only while recipes are on: routes.py then asks reading_where.py before
+# D125, so "where did my money go this month" compares with last month. With recipes off, and
+# for any other period, D125 answers it by category as before.
+where did my money go

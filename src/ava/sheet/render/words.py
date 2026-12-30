@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from ava.content.sheet_tables import SheetLanguage
+from ava.month_names import SHORT_MONTHS
 
 
 @dataclass(frozen=True)
@@ -18,7 +19,7 @@ class SheetWords:
     separator: str  # a formula's argument separator in that locale
     decimal_mark: str  # in a note's rate, written as text
     date_pattern: str  # a date cell's number format
-    # A copy of src/bot/lines_*.py's months: ava can't import bot.
+    # ava/month_names.py's, which the bot's lines and answers' entries tables use too.
     months: tuple[str, ...]  # for the update time, written as text
     when: str  # the update time: {day} {month} {year} {time}
     list_separator: str
@@ -62,7 +63,7 @@ WORDS: Final = {
         separator=";",  # Indonesian's decimal mark is the comma
         decimal_mark=",",
         date_pattern="d mmm yyyy",
-        months=("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"),
+        months=SHORT_MONTHS["id"],
         when="{day} {month} {year} {time}",
         list_separator=", ",
         summary_tab="Ringkasan",
@@ -117,7 +118,7 @@ WORDS: Final = {
         separator=",",
         decimal_mark=".",
         date_pattern="d mmm yyyy",
-        months=("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+        months=SHORT_MONTHS["en"],
         when="{day} {month} {year} {time}",
         list_separator=", ",
         summary_tab="Summary",
@@ -172,7 +173,7 @@ WORDS: Final = {
         separator=",",
         decimal_mark=".",
         date_pattern="yyyy/m/d",
-        months=("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
+        months=SHORT_MONTHS["ja"],
         when="{year}年{month}月{day}日 {time}",
         list_separator="、",
         summary_tab="概要",

@@ -52,7 +52,7 @@ async def _ask(databases: Databases, judging: Judging) -> None:
         judging=judging,
     )
     async with ava_client(databases.app, services) as client:
-        body = {"user_id": str(user_id), "question": "Berapa internet bulan Maret?"}
+        body = {"user_id": str(user_id), "question": "Berapa internet sebelum April?"}
         await client.post("/v1/questions", json=body, headers=headers())
     await finish_judging()  # the judgement runs after the answer is sent
 
@@ -69,7 +69,7 @@ async def test_a_sampled_answer_is_judged_on_what_the_model_saw(databases: Datab
     judge = FakeJudge(score=5)
     await _ask(databases, Judging(judge, monthly_budget_usd=3.0, sample_rate=1.0))
     assert await _judge_grades(databases) == [(True, 5)]
-    assert judge.seen == [("Berapa internet bulan Maret?", 1, "Kamu bayar Rp350.000.")]
+    assert judge.seen == [("Berapa internet sebelum April?", 1, "Kamu bayar Rp350.000.")]
     async with databases.owner.connect() as connection:
         judge_step = (
             await connection.execute(

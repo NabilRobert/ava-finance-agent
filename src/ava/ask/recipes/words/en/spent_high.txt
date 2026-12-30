@@ -1,0 +1,7 @@
+# Words that an amount is high: "why is my spending so high". Alone they are vague (what
+# is?), so recipes/reading_where.py reads them only beside a spending or money word. To
+# every other reader they change the meaning, so the AI answers.
+so high
+this high
+too high
+way too much

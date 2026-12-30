@@ -65,9 +65,11 @@ flowchart LR
     S --> A[Answer, or the AI]
 ```
 
-1. `ask/routes.py: answer_by_code` tries recipes after D125's plain answer, only when the
+1. `ask/routes.py: _entries_by_code` tries recipes after D125's plain answer, only when the
    router sent the question to the agent, and only with the switch on
-   (`ava/settings.py: AvaSettings.question_recipes_on`).
+   (`ava/settings.py: AvaSettings.question_recipes_on`). Where the money went is the one
+   recipe asked before D125 (`recipes/answer.py: answer_where_went`), since D125 answers its
+   own "where did my money go" by category.
 2. `recipes/reading.py: read_recipes` cuts the question into words with roles
    (`plain_tokens.py: pieces_of`). The roles come from word files in
    `recipes/words/id/` and `en/`: what is asked (berapa, terakhir, kapan, berapa kali), the
@@ -135,12 +137,17 @@ subject ("yg terakhir kapan?") is never read alone, since it leans on the last t
 reading leaves nothing to answer, `recipes/answer.py: _chosen_by_looking` looks once more,
 seeing more than the first time. Small talk that carries nothing ("eh min mau nanya dong",
 "btw", from `words/*/small_talk.txt`) is left out. A word the reader doesn't know is kept
-if it is in the person's own entry names or categories. Any other unknown word must be one
+if it is in the person's own entry names or categories, and one of those with -nya, -ku or
+-mu on it is read as that word ("kopinya" as "kopi", `_own_without_ending`). Any other
+unknown word must be one
 slip (a letter wrong, missing, extra, or two swapped) from exactly one word the reader or
 the person's entries know: "kpoi" is read as "kopi", and the answer ends "Dibaca: kopi
 (kamu tulis: kpoi)." Two different words to choose from, a word of three letters or fewer,
 or a slip near a word that changes the meaning ("tnapa" near "tanpa") means code isn't
 sure, and the AI answers. A second look that finds no entries goes to the AI, never Rp0.
+A question with no word the reader doesn't know (`recipes/second_look.py: may_look_again`)
+gets no second look, and costs no query; a step is recorded only for a search code runs,
+the second look's as attempt 2.
 Its answers keep the route `recipe_second_look` (migration 0090), so the routes alone count
 how each question ended: `recipe_question` (first look), `recipe_second_look`, or `agent`.
 "Yosan at work" counts both recipe routes as code's (`activity/ai_groups.py`).
@@ -149,12 +156,66 @@ how each question ended: `recipe_question` (first look), `recipe_second_look`, o
 bulan ini vs bulan lalu" is the same total for two periods: two period words or months of
 the same unit, apart, with a comparing word (`words/*/compare.txt`: "vs", "dibanding",
 "than") or "sama"/"and" between them. A running month is compared with the same days of
-the other (to the 15th of December against 1 to 15 November), and the answer says "hari
-yang sama"; weeks, days and years are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
-per currency. The difference is code's own arithmetic on the two totals, so
-`recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
+the other (to the 15th of December against 1 to 15 November), and so are a running week
+(Monday and Tuesday against last Monday and Tuesday) and year (to 1 March against the same
+dates last year; 29 February is the 28th in a year without it); the answer says "hari yang
+sama". Days are compared whole. It gives both totals and the difference in words ("Rp43.000 lebih banyak"),
+per currency. A currency only one period holds gets no difference: nothing noted is not
+Rp0, so `recipes/compared.py: write_comparison` says there is nothing to compare it with
+yet, and with nothing in either period says only that, never "sama". When the same-days
+cut leaves one period empty it names those dates ("Pada 1–14 November 2026 belum ada yang
+dicatat, jadi belum ada pembanding untuk tanggal yang sama"), since the rest of that month
+may hold entries. The difference is
+code's own arithmetic on the two totals, so `recipes/answer.py: _note_second` notes it as a figure the tie check accepts, as D122's
 left-over is. Anything else asked (the biggest, how many times), no subject ("bulan ini vs
 bulan lalu"), a changer, two units or overlapping periods: the AI answers.
+
+People compare in more ways than that, so `recipes/compare_pieces.py: comparison_pieces`
+first reads the words around the comparing word, each by its role and only in its one place.
+A yes/no tail ("naik ga", "or not", `compare_tail.txt`) is left out at the end or right after
+the comparing word. "Dari" or "from" after it joins it (`compare_from.txt`). "Lebih dari" or
+"more than" compares only right before a period (`compare_link.txt`); before an amount it is
+still a changer. "Antara"/"between" before a period is left out only beside a comparing word
+(`compare_between.txt`). "Lebih boros", "lebih hemat" or "spend more"
+(`compare_spending.txt`) compare and mean spending: with no subject, all spending is
+compared, and beside an income word the reader refuses the two. Plain "boros" is not one of
+them: "boros bulan lalu" asks about one month. A comparison of two subjects ("kopi sm bensin
+bulan ini dibanding bulan lalu") goes to the AI: one joined total compares neither. Then `recipes/reading_compare.py: _split`
+also takes the period compared with first ("dibanding bulan lalu, kopi bulan ini"), or said
+alone after the comparing word ("kopi naik dari bulan lalu"): the other is this one, and only
+a period before this one implies it. A rise word (`words/*/compare_rise.txt`: "naik",
+"banyakan", "go up", "higher") beside this period alone, with no word naming a base
+(`compare_pieces.py: is_only_rising`), compares it with the one before ("kopi bulan ini
+naik ga", "did coffee go up this month"); "naik bulan lalu" asks about last month itself,
+so the AI answers. "Naik" and "turun" (`words/*/compare_rise_verb.txt`) are also verbs of
+their own, so they compare only after their subject or at the end, never right before a
+name: "tiket naik bus" is a bus ticket. Comparatives stand anywhere ("lebih banyak kopi bulan
+ini dibanding bulan lalu"). Fillers alone between the two periods join them in a question that
+compares ("banyakan minggu ini apa minggu lalu"), and "gede mana" or "banyak mana" compare
+like "vs". Anywhere else those words stay changers, and the AI answers.
+
+**Where the money went** (`recipes/reading_where.py`, `recipes/where_went.py`). "Kenapa aku
+boros?", "habis ke mana?" and "lebih boros ga?" are read by word roles: a where-went phrase
+(`words/*/where_went.txt`), "where" (`where_at.txt`) with a money word and one that it
+went (`gone.txt`: "where is my money going"), or a word that spending rose
+(`spent_more.txt`, `compare_spending.txt`; "naik" beside "kenapa" or a spending word;
+"gede banget" from `spent_high.txt` beside a spending or money word; "cepet" from
+`fast.txt` beside money running out), with "kenapa" (`why.txt`), "di mana" or a yes/no
+tail around it. "Padahal baru tanggal 12" (`day_said.txt`) may name today's day; another
+day goes to the AI. Any other word must say nothing more (a filler,
+"uang", "pengeluaran", "bulan ini"); a name, a category, another period or a changer goes to
+the AI. "Bulan lalu" may stand only as the base of a word that compares spending ("lebih boros
+dari bulan lalu", "spending more than last month"), or of a comparing word in a question
+that says spending rose or asks why ("am i overspending compared to last month"), the base
+the answer uses anyway.
+D125's "where did my money go" (`words/en/where_went_d125.txt`) is read here too, with
+recipes on; with them off, or for another period, D125 answers it by category. `recipes/where_went.py: find_where_went` then compares this month up to today with
+the same days last month, and `_shown` picks, per currency, the categories that rose most,
+each with its two biggest entries in that currency. The answer gives the figures and ends
+"Ini menunjukkan ke mana uangnya, bukan kenapa."; it never says why, and never says "boros".
+With nothing noted on those days last month it shows the biggest categories and says there
+is nothing to compare with for those dates ("untuk tanggal yang sama"). Nothing spent this month: the AI answers. `recipes/answer.py:
+_where_went_answer` notes every figure, and the differences it states, for the tie check.
 
 **Shares and averages** (`recipes/reading_ratio.py`, `recipes/ratios.py`). "Berapa persen
 transport bulan ini" divides one total (a name or a category) by the side's whole total
@@ -198,11 +259,16 @@ read.
 - **Change how a count is said** ("1 entry", "1 time"): `ava/ask/how_many.py`, shared
   with D125's plain answers. **Add a rolling span** ("sebulan terakhir"):
   `ava/ask/rolling_periods.py`, which both readers send to the AI.
+- **Teach a way to ask where the money went** ("duitku kemana"): `words/*/where_went.txt`;
+  a word that spending rose: `spent_more.txt`. Their words live in
+  `recipes/where_went_lines.py`.
 - **Teach small talk the second look leaves out** ("numpang tanya"):
   `words/*/small_talk.txt`. Never a word that changes the meaning; a test checks it.
 - **Teach a share or average word** ("persentase", "rerata", "per pekan"):
   `words/*/share.txt`, `average.txt`, `per_day.txt`, `per_week.txt`, `per_month.txt`.
-- **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`.
+- **Teach a comparing word** ("dibandingin", "versus"): `words/*/compare.txt`; one that
+  also means spending ("lebih boros"): `compare_spending.txt`; a yes/no tail ("ga sih"):
+  `compare_tail.txt`. Each word in one file only: the loader refuses a second meaning.
 - **Teach a follow-up opener** ("kalau", "and what about"): `words/*/follow_up_openers.txt`.
 - **Turn the recipes on or off:** `AVA_QUESTION_RECIPES_ON` (off when unset).
 - **Add a block:** a dataclass and its rule in `ava/ask/recipes/blocks.py`, then its part

@@ -99,10 +99,10 @@ async def test_a_follow_up_is_sent_with_the_earlier_turns_dated_and_without_cita
     await _add_entry(databases, user_id)
     seen: Seen = []
     async with ava_client(databases.app, services_with(citing_model(seen))) as client:
-        await _ask(client, user_id, "internet bulan maret?", "telegram")
+        await _ask(client, user_id, "internet sebelum april?", "telegram")
         await _ask(client, user_id, "dan bulan lalu?", "web")
     today = datetime.now(UTC).date()
-    assert earlier_turns(seen[1]) == [f"[{today}] internet bulan maret?", "Rp350.000"]
+    assert earlier_turns(seen[1]) == [f"[{today}] internet sebelum april?", "Rp350.000"]
     assert isinstance(seen[1][1], ModelResponse)
 
 

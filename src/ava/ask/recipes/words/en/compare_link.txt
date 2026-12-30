@@ -1,0 +1,5 @@
+# Words that compare only right before a period: "coffee more than last month". Before an
+# amount ("more than 50k"), and to every other reader, they change the meaning, so the AI
+# answers. Read by recipes/compare_pieces.py.
+more than
+less than

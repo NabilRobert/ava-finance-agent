@@ -1,0 +1,5 @@
+# "From" joins a comparing word before it: "coffee up from last month". Alone ("coffee from
+# last month") it compares nothing, so there, and to every other reader, it changes the
+# meaning and the AI answers. Indonesian "dari" does this as a share word (share_of.txt).
+# Read by recipes/compare_pieces.py.
+from

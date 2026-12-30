@@ -182,3 +182,17 @@ def test_one_slip_is_one_letter_wrong_missing_extra_or_swapped() -> None:
 
 def test_a_word_of_three_letters_is_never_guessed() -> None:
     assert second_look("brp grb bulan ini", ASKED, OWN_WORDS) is None  # only "grab" is near
+
+
+def test_an_ending_never_leaves_a_stem_as_short_as_a_slip() -> None:
+    with_bu = OWN_WORDS | {"bu"}  # "Warung Bu Siti": "buku" is a book, not "bu" with "-ku"
+
+    look = second_look("brp buku bulan ini", ASKED, with_bu)
+
+    assert look is None or ("bu", "buku") not in look.corrected
+
+
+def test_an_ending_near_a_word_that_changes_the_meaning_is_not_read() -> None:
+    with_seja = OWN_WORDS | {"seja"}  # "sejaku" is "seja" with "-ku", and one slip from "sejak"
+
+    assert second_look("brp kopi sejaku", ASKED, with_seja) is None

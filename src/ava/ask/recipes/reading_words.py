@@ -21,6 +21,27 @@ LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
 NOTE_MARK: Final = "#"
 NAME_SEPARATOR: Final = ","
 COMPARING: Final = "compare"  # the value of a changer that compares two periods
+# Changers that recipes/compare_pieces.py reads in a comparison, each in one place only.
+# "naik", "go up": compares, and with one period alone means the one before (reading_compare).
+COMPARE_RISE: Final = "compare_rise"
+# "up", "rose": a rise only at the end; elsewhere part of a name ("make up"), as bug 219.
+COMPARE_RISE_END: Final = "compare_rise_end"
+# "naik", "turun": a rise, but never right before a name ("anak naik grab"), as bug 223.
+COMPARE_RISE_VERB: Final = "compare_rise_verb"
+COMPARE_TAIL: Final = "compare_tail"  # "ga", "or not": at the end or after a comparing word
+COMPARE_LINK: Final = "compare_link"  # "lebih dari": compares right before a period
+COMPARE_FROM: Final = "compare_from"  # "from": joins a comparing word before it, nothing alone
+COMPARE_BETWEEN: Final = "compare_between"  # "antara": before a period, beside a comparing word
+COMPARE_SPENDING: Final = "compare_spending"  # "lebih boros": compares, and means spending
+# Changers that recipes/reading_where.py reads: "kenapa aku boros", "habis ke mana".
+WHY: Final = "why"
+WHERE_WENT: Final = "where_went"
+SPENT_MORE: Final = "spent_more"
+SPENT_HIGH: Final = "spent_high"  # "gede banget": rose only beside a spending or money word
+WHERE_AT: Final = "where_at"  # "di mana", "where": beside a rise, or money going
+FAST: Final = "fast"  # "cepet": beside money running out
+GONE: Final = "gone"  # "going", "running out": money leaving
+DAY_SAID: Final = "day_said"  # "padahal baru tanggal": today's day number follows
 ROLE_FILES: Final[dict[str, Token]] = {
     "asks_last": Token("asks_last"),
     "asks_when": Token("asks_when"),
@@ -30,6 +51,22 @@ ROLE_FILES: Final[dict[str, Token]] = {
     "changer": Token("changer"),
     # A changer to every reader but recipes/reading_compare.py, which reads it between periods.
     "compare": Token("changer", COMPARING),
+    "compare_rise": Token("changer", COMPARE_RISE),
+    "compare_rise_end": Token("changer", COMPARE_RISE_END),
+    "compare_rise_verb": Token("changer", COMPARE_RISE_VERB),
+    "compare_tail": Token("changer", COMPARE_TAIL),
+    "compare_link": Token("changer", COMPARE_LINK),
+    "compare_from": Token("changer", COMPARE_FROM),
+    "compare_between": Token("changer", COMPARE_BETWEEN),
+    "compare_spending": Token("changer", COMPARE_SPENDING),
+    "why": Token("changer", WHY),
+    "where_went": Token("changer", WHERE_WENT),
+    "spent_more": Token("changer", SPENT_MORE),
+    "spent_high": Token("changer", SPENT_HIGH),
+    "where_at": Token("changer", WHERE_AT),
+    "fast": Token("changer", FAST),
+    "gone": Token("changer", GONE),
+    "day_said": Token("changer", DAY_SAID),
     # Changers too, but recipes/reading_ratio.py reads them: a share, its "dari", an average
     # and its unit.
     "share": Token("changer", "share"),
@@ -48,6 +85,8 @@ ROLE_FILES: Final[dict[str, Token]] = {
 TWO_MEANING_FILES: Final[dict[str, Token]] = {
     "maybe_spending": Token("maybe_measure", "spending"),
     "maybe_income": Token("maybe_measure", "income"),
+    # D125's "where did my money go" is by category there, and where it went here (bug 216).
+    "where_went_d125": Token("changer", WHERE_WENT),
 }
 # "belanja" is D125's ambiguous word: the Belanja category, or any spending. The recipe
 # reader keeps both readings, carried in the token's value, and answers only if they agree.

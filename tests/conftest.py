@@ -26,6 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.entries.file_store import FileStore
 from ava.offered_languages import BASE_LANGUAGES, switch_japanese
 from bot.language import LANGUAGES, take_offered
 from pipeline.ingest.run import IngestTarget
@@ -75,6 +76,22 @@ def environment_as_at_start() -> Iterator[None]:
     restore_environment(ENVIRONMENT_AT_START)
     yield
     restore_environment(ENVIRONMENT_AT_START)
+
+
+# The free space every test sees on the files' disk. Receipts are refused below 3 GB free
+# (entries/receipt_room.py), so a nearly full laptop made photo tests fail whatever the code.
+# The guard's own tests set the floor above this themselves; a test marked real_disk measures.
+TEST_FREE_DISK_BYTES = 100 * 1024**3
+
+
+def _test_free_bytes(_store: FileStore) -> int:
+    return TEST_FREE_DISK_BYTES
+
+
+@pytest.fixture(autouse=True)
+def fixed_free_disk(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    if request.node.get_closest_marker("real_disk") is None:
+        monkeypatch.setattr(FileStore, "free_bytes", _test_free_bytes)
 
 
 @pytest.fixture

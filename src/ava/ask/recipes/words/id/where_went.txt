@@ -1,0 +1,23 @@
+# "Ke mana uangnya": hanya recipes/reading_where.py yang membacanya; bagi pembaca lain ini
+# pengubah, jadi AI yang menjawab.
+habis ke mana
+habis kemana
+abis ke mana
+abis kemana
+ke mana aja
+kemana aja
+ke mana saja
+kemana saja
+larinya ke mana
+larinya kemana
+lari ke mana
+lari kemana
+buat apa aja
+buat apa saja
+untuk apa aja
+untuk apa saja
+# "Buat apa" saja menanyakan hal lain; hanya bersama kata bahwa uangnya habis (bug 222).
+habis buat apa
+abis buat apa
+habis untuk apa
+abis untuk apa

@@ -1,0 +1,6 @@
+# Kata naik yang juga kata kerja lain: dibaca seperti compare_rise.txt, sesudah subjeknya
+# ("kopi naik ga bulan ini") atau di akhir, tapi tidak pernah tepat sebelum nama atau kategori.
+# Di sana artinya naik kendaraan atau turun mesin ("anak naik grab", "adik turun mesin"), jadi
+# AI yang menjawab (bug 223).
+naik
+turun

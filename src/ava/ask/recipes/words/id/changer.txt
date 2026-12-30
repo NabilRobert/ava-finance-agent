@@ -10,17 +10,9 @@ belum
 blm
 tidak
 tdk
-gak
-ga
-nggak
-ngga
-enggak
-engga
 jangan
 # Amounts above or below
-lebih dari
 lebih
-kurang dari
 kurang
 di atas
 diatas
@@ -28,11 +20,6 @@ di bawah
 dibawah
 # Comparing two periods: compare.txt, read by recipes/reading_compare.py.
 # Why, how, if, should, can
-kenapa
-mengapa
-knp
-gimana
-gmn
 bagaimana
 kalau
 kalo
@@ -64,7 +51,18 @@ sampai
 sampe
 hingga
 sejak
-antara
+semenjak
+sebelum
+sebelumnya
+sesudah
+setelah
+sehabis
+# Part of a period: "kopi awal bulan ini" asks the first days, never a name "kopi awal". Phrases
+# holding one ("sejak awal") are read whole first. A name with one ("RS Awal Bros") goes to the
+# AI too.
+awal
+akhir
+pertengahan
 sekarang
 nanti
 besok

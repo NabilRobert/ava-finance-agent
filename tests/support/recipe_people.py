@@ -5,12 +5,15 @@ person's own today, so "this month" is theirs."""
 import json
 import uuid
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, tzinfo
+from typing import Self
 
+import pytest
 from sqlalchemy import select
 
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import request_routes
+from ava.request import owners
 from ava.request.owners import owner_today
 
 from ..ava.ask.test_ask_fixed_replies import counting_model
@@ -76,3 +79,15 @@ async def route_of(databases: Databases, answered: Answered) -> str:
         request = uuid.UUID(str(answered.final["request_id"]))
         query = select(request_routes.c.route).where(request_routes.c.request_id == request)
         return str(await connection.scalar(query))
+
+
+def pin_clock(monkeypatch: pytest.MonkeyPatch, day: date) -> None:
+    """Every person's today is this day (noon in their own zone), so a test can stand on a
+    weekday or a month's middle whatever the real date is."""
+
+    class _PinnedClock(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> Self:
+            return cls(day.year, day.month, day.day, 12, tzinfo=tz)
+
+    monkeypatch.setattr(owners, "datetime", _PinnedClock)

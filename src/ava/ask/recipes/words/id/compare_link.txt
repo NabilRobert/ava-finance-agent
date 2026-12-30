@@ -1,0 +1,5 @@
+# "Lebih dari" membandingkan hanya tepat sebelum periode: "kopi lebih dari bulan lalu".
+# Sebelum jumlah ("lebih dari 50rb") dan bagi pembaca lain ini pengubah, jadi AI yang
+# menjawab. Dibaca oleh recipes/compare_pieces.py.
+lebih dari
+kurang dari

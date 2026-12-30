@@ -3,6 +3,7 @@
 Casual "kamu", like the web app's Indonesian; the agreement keeps its formal "Anda".
 """
 
+from ava.month_names import SHORT_MONTHS
 from bot.lines import Lines
 
 ID = Lines(
@@ -153,7 +154,7 @@ ID = Lines(
     date_header="Tanggal",
     amount_header="Jumlah",
     weekdays=("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"),
-    months=("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"),
+    months=SHORT_MONTHS["id"],
     implied_rupiah="Dibaca sebagai rupiah dari cara kamu menulisnya; untuk yen, tulis ¥.",
     setup_language_question=(
         "Kamu sudah bisa pakai Yosan! Empat pertanyaan singkat dulu. Mau pakai bahasa apa?"

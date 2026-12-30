@@ -1,0 +1,6 @@
+# "Where": only recipes/reading_where.py reads it, beside words that spending rose ("where
+# am i overspending") or that money went ("where is my money going"). Anywhere else it
+# changes the meaning, so the AI answers.
+where
+where's
+wheres
