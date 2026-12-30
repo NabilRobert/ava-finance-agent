@@ -16,7 +16,7 @@ export default {
       proof_waiting: 'Bukti diperiksa',
       approved: 'Disetujui',
       unpaid: 'Dibekukan: belum dibayar',
-      test_user: 'Pengguna uji coba',
+      test_user: 'Test user',
     },
     standingNote: {
       free_month:

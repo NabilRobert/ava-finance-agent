@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import ColumnElement, Select, Update, exists, func, select, update
+from sqlalchemy import ColumnElement, Select, Update, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.agreement import PLAN_EMAILS_FROM_VERSION
@@ -34,7 +34,7 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
-from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.plans.reminder_reads import owed_today, still_true_reminders
 from ava.plans.unpaid import unpaid_dates
 from ava.request.gates import not_pending
@@ -127,6 +127,15 @@ def _may_email(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
     return agreed & let_in & not_frozen(user_id) & not_pending(OwnerKind.USER, user_id)
 
 
+def _still_timely(now: datetime) -> ColumnElement[bool]:
+    """An end's reminder only on the day it was owed: its words say "today". A plan's start
+    names both its days, so it stays true for as long as an approval's email does: one owed
+    late in the evening, or refused until midnight, still goes (bug 289)."""
+    is_a_start = plan_reminders.c.kind.in_(PLAN_STARTS)
+    is_recent = plan_reminders.c.owed_at >= now - APPROVED_EMAIL_WITHIN
+    return or_(is_a_start & is_recent, ~is_a_start & owed_today(now))
+
+
 def _reminders_query(
     now: datetime,
 ) -> Select[uuid.UUID, ReminderKind, date, bool, str, str, date]:
@@ -139,7 +148,7 @@ def _reminders_query(
         .where(
             plan_reminders.c.emailed_at.is_(None),
             plan_reminders.c.kind.in_(EMAIL_KINDS),
-            owed_today(now),
+            _still_timely(now),
             _may_email(users.c.user_id),
         )
         .order_by(plan_reminders.c.owed_at)
