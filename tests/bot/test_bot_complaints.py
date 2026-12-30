@@ -7,6 +7,7 @@ import pytest
 
 from ava.ask.complaint_lines import complaint_line
 from ava.ask.complaints import ComplaintKind
+from ava.content.report_tables import reports
 from ava.content.tables import entry_drafts
 from ava.metadata.code_rules import CodeRule
 from ava.metadata.vocabulary import ChatChannel
@@ -70,6 +71,22 @@ async def test_a_report_being_written_takes_a_complaint_as_its_text(
         await _start_writing(talk)
         await talk.person.say("the app keeps crashing")
         assert talk.seen()[-1] == REPORT_EN.confirm.format(text="the app keeps crashing")
+
+
+async def test_a_complaint_while_a_report_waits_points_to_send_and_loses_nothing(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """/lapor, as the complaint line says, would drop the waiting report (bug 257)."""
+    async with talk_to_bot(databases, tmp_path, is_reports_on=True) as talk:
+        await talk.agree_and_set_up()
+        await _start_writing(talk)
+        await talk.person.say("the export button does nothing")
+        await talk.person.say("the app is down")
+        assert talk.seen()[-1] == REPORT_EN.still_waiting
+        send = (data for data in last_buttons(talk.session) if data.startswith("rps"))
+        await talk.person.tap(next(send))
+        assert talk.seen()[-1] == REPORT_EN.sent
+        assert await talk.count(reports) == 1
 
 
 async def test_with_reports_off_no_line_points_to_lapor(
