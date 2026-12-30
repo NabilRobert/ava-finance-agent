@@ -45,6 +45,7 @@ from tests.conftest import (
     migrate_to_head,
     run_as_admin,
 )
+from tests.support.ava_client import SUPPORT_EMAIL
 from tests.support.payments import PLANS_ON
 from tests.support.ports import bound_socket, port_of
 from tests.support.web_harness import ava_http, passing_turnstile, web_settings
@@ -91,6 +92,7 @@ def web_app_on(ava: Bot) -> FastAPI:
         is_web_signup_on=IS_WEB_SIGNUP_ON,
         is_reports_on=True,
         plans_start_on=PLANS_ON.starts_on,
+        support_email=SUPPORT_EMAIL,
     ).model_copy(
         update={
             "static_dir": STATIC_DIR,

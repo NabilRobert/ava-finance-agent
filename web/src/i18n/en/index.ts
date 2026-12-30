@@ -20,6 +20,7 @@ import records from './records'
 import report from './report'
 import reports from './reports'
 import setup from './setup'
+import support from './support'
 import username from './username'
 import sheet from './sheet'
 import whatsapp from './whatsapp'
@@ -34,6 +35,7 @@ export default {
   ...activity,
   ...agreement,
   ...setup,
+  ...support,
   ...username,
   ...whatsNew,
   ...range,

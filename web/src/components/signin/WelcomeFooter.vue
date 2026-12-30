@@ -6,17 +6,24 @@
 // link comes here: the two must use the same variant, or some height has no link (bug 103). A phone's foot stays two lines (bug 96: a third pushed the sign-in page into
 // a scroll in id and ja): "What is Yosan?" takes the privacy line's place there, and the
 // privacy line shows only on screens without it (mid-step and the About page itself),
-// never on a short phone.
+// never on a short phone. The support email is a third line there, so on a `mid` screen the
+// foot gives up its padding and, on a phone, some of the gap above it (WelcomeLayout):
+// without that the sign-in page scrolled by up to 20px.
 import { Lock } from 'lucide-vue-next'
 import { MAKER } from '@/lib/maker'
+import HelpContact from '../ui/HelpContact.vue'
 
 // hidesAboutLink: this is the About page itself, so a link to it would go nowhere, or a
 // step is under way that leaving would lose (bug 95).
-defineProps<{ hidesAboutLink?: boolean }>()
+// supportEmail: whom someone who can't get in writes to; nothing shows without one.
+defineProps<{ hidesAboutLink?: boolean; supportEmail?: string | null }>()
 </script>
 
 <template>
-  <footer class="mt-auto flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 pt-3 text-[13px] text-muted">
+  <footer
+    class="mt-auto flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 pt-3 text-[13px] text-muted"
+    :class="{ 'mid:gap-y-0.5 mid:pt-0': supportEmail }"
+  >
     <span v-if="hidesAboutLink" class="flex items-center gap-1.5 short:hidden md:hidden" data-test="foot-privacy"
       ><Lock class="size-3.5" aria-hidden="true" />{{ $t('signin.onlyYouLong') }}<span aria-hidden="true">·</span></span
     >
@@ -37,5 +44,6 @@ defineProps<{ hidesAboutLink?: boolean }>()
         }}</a></template
       >
     </i18n-t>
+    <HelpContact :email="supportEmail" />
   </footer>
 </template>
