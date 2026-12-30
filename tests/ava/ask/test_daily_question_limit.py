@@ -14,6 +14,7 @@ from ava.content.tables import users
 from ava.limits.rate_limits import PersonLimits, questions_asked_today
 from ava.metadata.tables import requests
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
+from bot.frozen import InChat
 from bot.lines_en import EN
 
 from ...conftest import Databases
@@ -121,4 +122,7 @@ def test_the_bot_says_questions_are_back_tomorrow() -> None:
     streamed = _Streamed.__new__(_Streamed)
     streamed.pieces = []
     refusal: dict[str, object] = {"type": "refused", "status": "refused", "reason": "daily_limit"}
-    assert _final_text(streamed, refusal, EN, "en").as_kwargs()["text"] == EN.questions_tomorrow
+    assert (
+        _final_text(streamed, refusal, EN, InChat("en", "telegram")).as_kwargs()["text"]
+        == EN.questions_tomorrow
+    )
