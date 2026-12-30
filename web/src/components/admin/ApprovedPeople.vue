@@ -45,7 +45,10 @@ const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value 
 
 function unpaidLine(person: ApprovedPerson): string {
   const days = unpaidFreeze(person)
-  return days ? t('adminPeople.unpaidSince', { when: day(days.frozenOn), deleted: day(days.deletedOn) }) : ''
+  if (!days) return ''
+  const when = day(days.frozenOn)
+  if (!days.deletedOn) return t('adminPeople.unpaidSince', { when }) // held, so no day to give
+  return t('adminPeople.unpaidDeletedOn', { when, deleted: day(days.deletedOn) })
 }
 
 function question(person: ApprovedPerson, action: SafetyAction): string {

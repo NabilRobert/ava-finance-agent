@@ -35,7 +35,8 @@ export default {
     frozen: '凍結中',
     frozenSince: '{when} から凍結中',
     unpaid: 'Not paid', // D160: their own freeze, not the one above
-    unpaidSince: 'Frozen for not paying since {when}, deleted on {deleted}',
+    unpaidSince: 'Frozen for not paying since {when}',
+    unpaidDeletedOn: 'Frozen for not paying since {when}, deleted on {deleted}',
     testUser: 'Test user',
     reason: '理由（あなたにだけ表示）',
     reasonTooLong: '理由は {max} 文字までです',

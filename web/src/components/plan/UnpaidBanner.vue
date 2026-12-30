@@ -4,15 +4,15 @@
 // own first card (PlanStanding), so the shell leaves the banner out there. The freeze a person
 // asked for has its own words (shell.frozen).
 import { Package } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dayWithYear } from '@/lib/month'
-import type { UnpaidDays } from '@/lib/ownPlan'
+import { unpaidWords, type UnpaidDays } from '@/lib/ownPlan'
 import type { Lang } from '@/lib/preferences'
 import DownloadData from './DownloadData.vue'
 
-defineProps<{ days: UnpaidDays }>()
+const props = defineProps<{ days: UnpaidDays }>()
 const { locale } = useI18n()
-const day = (iso: string): string => dayWithYear(iso, locale.value as Lang)
+const words = computed(() => unpaidWords(props.days, locale.value as Lang))
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const day = (iso: string): string => dayWithYear(iso, locale.value as Lang)
     data-test="unpaid-banner"
   >
     <p class="m-0 text-sm leading-[1.45] text-ink">
-      {{ $t('plan.standingNote.unpaid', { frozen: day(days.frozenOn), deleted: day(days.deletedOn) }) }}
+      {{ $t('plan.standingNote.unpaid', words) }}
     </p>
     <div class="flex flex-wrap gap-2.5">
       <RouterLink to="/plan" class="btn btn-primary btn-sm no-underline" data-test="unpaid-pay">

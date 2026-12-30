@@ -28,7 +28,7 @@ const dates = computed(() => {
   return {
     date: dayWithYear(ends_on, lang),
     frozen: dayWithYear(frozen_on, lang),
-    deleted: dayWithYear(deleted_on, lang),
+    deleted: deleted_on ? dayWithYear(deleted_on, lang) : '',
   }
 })
 const title = computed(() => words('title'))

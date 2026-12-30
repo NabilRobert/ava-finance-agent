@@ -67,6 +67,11 @@ describe('the banner', () => {
     expect(app.get(`${BANNER} [data-test=download-data]`).attributes('href')).toBe('/api/export')
   })
 
+  it.each(['/', '/plan'])('on %s still says the account is deleted when no day can be named', async (path) => {
+    const { app } = await openAt(path, { ...UNPAID, deleted_on: null })
+    expect(app.text()).toContain('the account and all its data are deleted.')
+  })
+
   it('is not there for anyone whose plan runs, or while plans are off', async () => {
     expect((await openAt('/', PAID)).app.find(BANNER).exists()).toBe(false)
     expect(unpaidDays(null)).toBeNull()

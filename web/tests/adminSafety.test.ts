@@ -91,6 +91,11 @@ describe('someone who pays, doesn’t pay, or never has to (D160)', () => {
     expect(page.find(`${ROW} [data-test=frozen-badge]`).exists()).toBe(false)
   })
 
+  it('gives no deletion day while there is none to give', async () => {
+    const page = await opened([personWith({ unpaid_frozen_on: '2026-01-04', unpaid_deleted_on: null })])
+    expect(page.get(`${ROW} [data-test=unpaid-since]`).text()).toBe('Frozen for not paying since 4 Jan 2026')
+  })
+
   it('marks nobody before their first frozen day', async () => {
     const page = await opened([personWith({ unpaid_frozen_on: '2999-01-04', unpaid_deleted_on: '2999-02-03' })])
     expect(page.find(`${ROW} [data-test=unpaid-badge]`).exists()).toBe(false)

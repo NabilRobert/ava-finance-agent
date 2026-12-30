@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { dayWithYear, momentDay } from '@/lib/month'
 import type { OwnPayment } from '@/lib/ownPayments'
+import { unpaidDays, unpaidWords } from '@/lib/ownPlan'
 import {
   daysLeft,
   lastExtraDay,
@@ -48,9 +49,10 @@ const standing = computed(() => planStanding(props.plan))
 const day = (iso: string | null): string => (iso ? dayWithYear(iso, locale.value as Lang) : '')
 const freezeDays = computed(() => ({ frozen: day(props.plan.frozen_on), deleted: day(props.plan.deleted_on) }))
 const note = computed(() => {
+  const unpaid = unpaidDays(props.plan)
+  if (unpaid) return t('plan.standingNote.unpaid', unpaidWords(unpaid, locale.value as Lang))
   const days = daysLeft(props.plan) ?? 0
   const named = {
-    ...freezeDays.value,
     date: day(props.plan.ends_on),
     lastExtraDay: day(lastExtraDay(props.plan)),
     n: days,

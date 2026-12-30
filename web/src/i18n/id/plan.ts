@@ -25,10 +25,12 @@ export default {
       grace: 'Masa pakaimu berakhir {date}. Kamu masih bisa memakai Yosan di hari tambahan, sampai {lastExtraDay}.',
       proof_waiting: 'Masa pakaimu berakhir {date}.',
       unpaid:
-        'Akunmu dibekukan sejak {frozen} karena belum dibayar. Kalau tetap belum dibayar, akun dan semua datanya dihapus pada {deleted}.',
+        'Akunmu dibekukan sejak {frozen} karena belum dibayar. Kalau tetap belum dibayar, akun dan semua datanya dihapus{onDeletionDay}.',
       test_user:
         'Yosan gratis untukmu, dengan isi dan batas paket Pribadi. Tidak ada yang perlu dibayar, dan akunmu tidak akan dibekukan atau dihapus karena pembayaran.',
     },
+    // Follows "dihapus" in standingNote.unpaid; nothing when no day can be named (D160).
+    onDeletionDay: ' pada {day}',
     ifUnpaid:
       'Kalau belum dibayar, akunmu dibekukan mulai {frozen}, lalu akun dan semua datanya dihapus pada {deleted}.',
     proofWaiting: 'Bukti bayarmu sedang diperiksa. Selama itu akunmu tidak dibekukan atau dihapus.',
