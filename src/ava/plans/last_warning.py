@@ -7,8 +7,8 @@ It goes on Telegram and by email, and with the next reply on WhatsApp, as every 
   exactly when the job would wait for it. A day's reminder is only told that day, so a warning
   that reached nobody is owed again the next day, with a later deletion day.
 - `keep_warning_told` is called only once a message was delivered. It keeps the day named, from
-  which the 7 days count, with the payment decision the words were written after: if a payment
-  was turned down in between, the warning doesn't count and a new one is owed.
+  which the 7 days count, with when the wait had last started over as the words were written: if a
+  payment was turned down in between, say, the warning doesn't count and a new one is owed.
 - The bell gets its copy then too, not when the warning is written, so it only ever names a day
   the job keeps to.
 """

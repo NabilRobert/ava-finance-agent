@@ -19,14 +19,14 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 
 1. **31 March, 7 days before.** The decision turns to "warn" and Yosan sends the
    [last warning](#the-last-warning). Once it has reached the person, `src/ava/plans/unpaid_facts.py: record_day_told` keeps the day it named (7 April)
-   and when. A warning that never arrived is never written, so it can't count. The newest
-   payment turned down as the text was written is kept with it: if another is turned down
-   while the text is on its way, the two differ and the text doesn't count.
+   and when. A warning that never arrived is never written, so it can't count. When the
+   wait had last [started over](#when-the-wait-starts-over) is kept with it: if it starts over
+   again while the text is on its way, the two differ and the text doesn't count.
 2. **Every day** `ava purge-deletions` runs with the owner's login
    (`src/ava/deletion/owner_jobs.py: run_deletions`). People who asked to leave go first, then
    `src/ava/deletion/unpaid_job.py: delete_unpaid_accounts` looks at everyone unpaid.
-3. **The decision.** `src/ava/plans/unpaid_facts.py: unpaid_facts` reads the plan, the payments
-   turned down and the days told; `src/ava/plans/unpaid_decision.py: unpaid_decision` answers
+3. **The decision.** `src/ava/plans/unpaid_facts.py: unpaid_facts` reads the plan, when the
+   wait last started over and the days told; `src/ava/plans/unpaid_decision.py: unpaid_decision` answers
    delete, warn or neither, with the reason. It is one pure function, so every rule is tested
    without a database.
 4. **7 April.** `_delete_if_still_due` locks the person's row, reads everything again and asks
@@ -51,7 +51,8 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | No warning reached them | Stays frozen; the admin hears once, 7 days after it was due |
 | Warned less than 7 days ago | Waits until the 7 days are over |
 | More than 7 days past the named day | Warned again, with a new day |
-| Paused at their own request (Freeze, D102) | Stays; the admin hears once |
+| Paused at their own request (Freeze, D102) | Stays; the admin hears once. Unpaused, they are warned again first |
+| Undid their own deletion, stopped being a test user, or plans came on again | Warned again first, and at least 7 more days |
 | Dates that can't be right (ended before the first free month did; for someone whose free month was used before, before the day before plans start) | Stays; the admin hears once |
 | The job has no `AVA_MASTER_KEY` | Everyone due stays, or they could have a second free month; the admin hears at every run |
 | An error on that account | Stays and is tried again daily; the others go on, and the admin hears once |
@@ -59,6 +60,20 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | `AVA_UNPAID_DELETION_ON` off | Stays; the admin hears once who would have gone, and no second warning is owed |
 
 A reply that named the day counts as a warning too, but the last warning still goes out.
+
+## When the wait starts over
+
+Someone could be warned, then have a reason to think they are safe. When that reason ends, an
+old warning no longer counts: they are warned again, and at least 7 more days pass (bugs 266
+and 283). `src/ava/plans/unpaid_facts.py: _restarted_at` takes the newest of:
+
+- **a payment turned down**, an approval undone, or a request cancelled after its proof;
+- **a hold that ended:** they undid their own deletion, the admin lifted their pause, or they
+  stopped being a test user. The database itself writes `unpaid_holds_ended` (triggers in
+  migration 0098), so a row changed by hand counts too;
+- **plans switched on again**, or a wrong `AVA_PLANS_START_ON` put right.
+  `src/ava/plans/plans_switch.py: note_plans_switch` notes it when Yosan's API starts and at
+  each run of the job.
 
 ## The one day every text names
 
@@ -82,7 +97,7 @@ there, so none can name a day the job won't keep to.
 3. Once a channel delivered it, `keep_warning_told` keeps the day it named and puts a copy in the
    bell. Blocking the bot, or an email Resend may not have taken, doesn't count.
 4. If nobody could be reached that day, it is owed again the next day, with a day 7 days
-   after that. After one that arrived there is no second, unless a payment is turned down or
+   after that. After one that arrived there is no second, unless the wait starts over or
    more than 7 days pass after the day without a deletion.
 
 None is written while the setting's start day isn't the one the job knows (below), or while a

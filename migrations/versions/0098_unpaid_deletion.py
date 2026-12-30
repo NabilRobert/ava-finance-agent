@@ -1,4 +1,4 @@
-"""Deleting accounts that stay unpaid (D160): four tables for the job.
+"""Deleting accounts that stay unpaid (D160): six tables for the job.
 
 - `deletion_days_told`: the deletion days that reached a frozen person, and when. Nobody is
   deleted without one.
@@ -6,13 +6,17 @@
 - `unpaid_deletion_counts`: a number per day, for the job's own daily cap. No person in it.
 - `kept_start_day`: one row, the day plans started as the job saw it, so a setting changed by
   mistake deletes nobody.
+- `unpaid_holds_ended`: when a person's pause, undone deletion or time as a test user ended, so
+  a warning from before it no longer counts. Two triggers write it, as a test user is unmarked
+  by hand.
+- `plans_switch`: one row, when plans were switched on again, for the same reason.
 
-The first two go with their person (the foreign keys cascade) and hold no entry, so they have
-no row security, like `plan_reminders`. Yosan's own login writes the days it told someone; the
-notes, the counts and the start day are the job's, which runs with the owner's login; Yosan's
-may read the start day.
+The first two and the holds go with their person (the foreign keys cascade) and hold no entry,
+so they have no row security, like `plan_reminders`. Yosan's own login writes the days it told
+someone; the notes, the counts and the start day are the job's, which runs with the owner's
+login; Yosan's may read the start day. Both write the last two.
 
-The downgrade drops all four: accounts already deleted stay deleted, and everyone else has to
+The downgrade drops all six: accounts already deleted stay deleted, and everyone else has to
 be warned again before the job may delete them.
 
 Written by hand.
@@ -35,6 +39,45 @@ NOTES = (
     "note IN ('warning_owed', 'told_no_warning', 'told_paused', 'told_proof',"
     " 'told_odd_dates', 'told_failed', 'told_would_delete')"
 )
+
+KEEP_HOLD_ENDED = """
+CREATE FUNCTION keep_unpaid_hold_ended(person uuid) RETURNS void
+LANGUAGE sql AS $$
+    INSERT INTO unpaid_holds_ended (user_id, ended_at)
+    SELECT user_id, now() FROM users WHERE user_id = person
+    ON CONFLICT (user_id) DO UPDATE SET ended_at = excluded.ended_at
+$$
+"""
+# A pause ended, or a test user became anyone else.
+PERSON_FUNCTION = """
+CREATE FUNCTION unpaid_hold_lifted() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM keep_unpaid_hold_ended(NEW.user_id);
+    RETURN NULL;
+END
+$$
+"""
+PERSON_TRIGGER = """
+CREATE TRIGGER users_unpaid_hold_lifted AFTER UPDATE OF frozen_at, is_test_user ON users
+FOR EACH ROW WHEN ((OLD.frozen_at IS NOT NULL AND NEW.frozen_at IS NULL)
+    OR (OLD.is_test_user AND NOT NEW.is_test_user))
+EXECUTE FUNCTION unpaid_hold_lifted()
+"""
+# A deletion was undone. When it was carried out the person is gone, so nothing is kept.
+UNDO_FUNCTION = """
+CREATE FUNCTION unpaid_deletion_undone() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM keep_unpaid_hold_ended(OLD.owner_id);
+    RETURN NULL;
+END
+$$
+"""
+UNDO_TRIGGER = """
+CREATE TRIGGER pending_deletions_undone AFTER DELETE ON pending_deletions
+FOR EACH ROW WHEN (OLD.owner_kind = 'user') EXECUTE FUNCTION unpaid_deletion_undone()
+"""
 
 
 def _person() -> sa.Column[object]:
@@ -82,9 +125,42 @@ def upgrade() -> None:
         sa.CheckConstraint("is_kept", name="one_kept_start_day"),
     )
     op.execute("GRANT SELECT ON kept_start_day TO ava_app")
+    _create_restarts()
+
+
+def _create_restarts() -> None:
+    """What starts the wait before a deletion over, besides a payment turned down."""
+    op.create_table(
+        "unpaid_holds_ended",
+        _person(),
+        sa.Column("ended_at", sa.DateTime(timezone=True), nullable=False),
+    )
+    op.create_table(
+        "plans_switch",
+        sa.Column("is_kept", sa.Boolean(), primary_key=True),
+        sa.Column("is_off", sa.Boolean(), nullable=False),
+        sa.Column("on_again_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint("is_kept", name="one_plans_switch"),
+    )
+    op.execute("GRANT SELECT, INSERT, UPDATE ON unpaid_holds_ended, plans_switch TO ava_app")
+    for statement in (
+        KEEP_HOLD_ENDED,
+        PERSON_FUNCTION,
+        PERSON_TRIGGER,
+        UNDO_FUNCTION,
+        UNDO_TRIGGER,
+    ):
+        op.execute(statement)
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER pending_deletions_undone ON pending_deletions")
+    op.execute("DROP TRIGGER users_unpaid_hold_lifted ON users")
+    op.execute("DROP FUNCTION unpaid_deletion_undone()")
+    op.execute("DROP FUNCTION unpaid_hold_lifted()")
+    op.execute("DROP FUNCTION keep_unpaid_hold_ended(uuid)")
+    op.drop_table("plans_switch")
+    op.drop_table("unpaid_holds_ended")
     op.drop_table("kept_start_day")
     op.drop_table("unpaid_deletion_counts")
     op.drop_table("unpaid_notes")

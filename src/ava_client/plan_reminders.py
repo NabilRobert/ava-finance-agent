@@ -25,7 +25,7 @@ class PlanReminderJson(TypedDict):
     # ISO date: the day the account and its data are deleted (D160). None only for a kind whose
     # words don't name it (a plan began, or opened again).
     deleted_on: str | None
-    restarted_at: str | None  # ISO time, sent back as it came; None: no payment turned down
+    restarted_at: str | None  # ISO time, sent back as it came; None: it never started over
     is_free_month_used: bool  # D160: the end is a free month cut short; one was used before
 
 

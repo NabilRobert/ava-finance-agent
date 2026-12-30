@@ -15,7 +15,7 @@ from ava.plans.plan_on import last_day_of_month_from
 from ava.plans.unpaid import unpaid_dates
 
 from ...conftest import REPO_ROOT, Databases
-from ...support.unpaid import DELETED_ON, STARTS_ON, unpaid_person
+from ...support.unpaid import DELETED_ON, STARTS_ON, WARNED_ON, tell_day, unpaid_person
 from ...support.unpaid_runs import Runs
 
 A_DAY = timedelta(days=1)
@@ -48,19 +48,26 @@ async def test_a_day_changed_after_plans_started_deletes_nobody_and_is_told_once
 async def test_a_new_day_after_plans_started_never_takes_the_place_of_the_first(
     databases: Databases, runs: Runs, days_from_now: int
 ) -> None:
-    await unpaid_person(databases)
+    user_id = await unpaid_person(databases, is_warned=False)
     await runs.on(STARTS_ON)
     ten_days_in = STARTS_ON + 10 * A_DAY
     await runs.on(ten_days_in, starts_on=ten_days_in + days_from_now * A_DAY)
     assert len(runs.heard) == 1 and f"until it says {STARTS_ON} again" in runs.heard[0]
+    await runs.on(ten_days_in + A_DAY)  # put back the next day
+    await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     assert (await runs.on(DELETED_ON)).deleted == 1
 
 
-async def test_putting_the_day_back_lets_the_job_go_on(databases: Databases, runs: Runs) -> None:
-    await unpaid_person(databases)
+async def test_putting_the_day_back_lets_the_job_go_on_after_a_new_warning(
+    databases: Databases, runs: Runs
+) -> None:
+    user_id = await unpaid_person(databases)
     await runs.on(BEFORE_THE_START)
     await runs.on(DELETED_ON, starts_on=WRONG_YEAR)
-    assert (await runs.on(DELETED_ON + A_DAY)).deleted == 1
+    put_back_on, new_day = DELETED_ON + A_DAY, DELETED_ON + 8 * A_DAY
+    assert (await runs.on(put_back_on)).deleted == 0
+    await tell_day(databases, user_id, put_back_on, new_day)
+    assert (await runs.on(new_day)).deleted == 1
 
 
 async def test_a_day_changed_wrongly_again_is_told_again(runs: Runs) -> None:
@@ -97,10 +104,11 @@ async def test_a_start_put_off_in_time_leaves_no_old_day_behind(runs: Runs) -> N
 
 
 async def test_a_day_still_ahead_may_be_moved_or_put_off(databases: Databases, runs: Runs) -> None:
-    await unpaid_person(databases)
+    user_id = await unpaid_person(databases, is_warned=False)
     await runs.on(BEFORE_THE_START, starts_on=STARTS_ON + 20 * A_DAY)
     await runs.on(BEFORE_THE_START, starts_on=None)
     await runs.on(BEFORE_THE_START + A_DAY)
+    await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     assert (await runs.on(DELETED_ON)).deleted == 1
     assert len(runs.heard) == 1  # the deletion only
 
@@ -169,11 +177,12 @@ def test_a_day_believed_late_makes_nobody_overdue_at_once() -> None:
 async def test_a_day_emptied_while_ahead_and_put_back_20_days_after_it_is_believed(
     databases: Databases, runs: Runs
 ) -> None:
-    await unpaid_person(databases)
+    user_id = await unpaid_person(databases, is_warned=False)
     await runs.on(BEFORE_THE_START)
     await runs.on(BEFORE_THE_START + A_DAY, starts_on=None)
     await runs.on(STARTS_ON + 20 * A_DAY)
     assert runs.heard == []
+    await tell_day(databases, user_id, WARNED_ON, DELETED_ON)
     assert (await runs.on(DELETED_ON)).deleted == 1
 
 

@@ -9,7 +9,7 @@ from ava_client import AvaClient
 class NamedDayJson(TypedDict):
     user_id: str
     deleted_on: str  # ISO date: the day the reply named
-    restarted_at: str | None  # ISO time; None: no payment was turned down
+    restarted_at: str | None  # ISO time; None: the wait never started over
 
 
 async def tell_deletion_day(client: AvaClient, named: NamedDayJson) -> None:

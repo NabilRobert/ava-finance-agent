@@ -26,7 +26,7 @@ class NamedDays:
     # proof waits, say), or its day has passed and the job will act on it.
     deleted_on: date | None
     # What `deleted_on` was worked out from: kept with the day once a text told it to them
-    # (unpaid_facts.py: record_day_told). None: no payment was turned down.
+    # (unpaid_facts.py: record_day_told). None: the wait never started over.
     restarted_at: datetime | None = None
 
 

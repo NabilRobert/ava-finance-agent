@@ -7,11 +7,13 @@ last warning and every text that names the day ask here too, so they can't disag
 The rules, each on the person's own days:
 - Only someone unpaid is ever deleted: never a test user, never while plans are off, while a
   proof waits, or while the account is paused at the person's own request (D102).
-- The day is 30 days after the freeze, and at least NOTICE after a proof was turned down or an
-  approval undone, or after a later day that was already named to them.
+- The wait starts over when a proof is turned down or an approval undone, when a hold ends (a
+  pause, an undone deletion, a test user) and when plans are switched on again.
+- The day is 30 days after the freeze, and at least NOTICE after the wait started over, or a
+  later day that was already named to them.
 - Nobody is deleted unless they were told a day while frozen, at least NOTICE before. A day
-  told in a text written before the newest payment was turned down doesn't count: they may
-  have thought they had paid (bug 266).
+  told in a text written before the wait started over doesn't count: they may have thought
+  they had paid, or were safe (bugs 266, 283).
 - Dates that can't be right are left to the admin: nobody's plan ends before the first free
   month does. A free month used before (plans/free_month_list.py) is cut to the day before the
   match, so for them it is the day before plans start.
@@ -28,7 +30,7 @@ from typing import Final
 
 from ava.plans.plan_on import PlanToday, last_day_of_month_from
 
-# Between the last warning and the deletion, and after a payment was turned down (D160).
+# Between the last warning and the deletion, and after the wait started over (D160).
 NOTICE: Final = timedelta(days=7)
 
 
@@ -52,7 +54,7 @@ class UnpaidReason(StrEnum):
     TOO_EARLY = "too_early"  # more than NOTICE before the day
     LAST_WARNING_DUE = "last_warning_due"  # the day is NOTICE away or less
     # They had a last warning, but it no longer counts: its day is more than NOTICE past, or
-    # it is from before a payment was turned down.
+    # it is from before the wait started over.
     WARNING_TOO_OLD = "warning_too_old"
     TOLD_AND_WAITING = "told_and_waiting"  # they know the day, and it is still to come
     TOLD_AND_DUE = "told_and_due"  # they knew the day in time, and it has come
@@ -67,7 +69,7 @@ class DayTold:
     is_last_warning: bool  # False: only a reply to something they wrote
     # UnpaidFacts.restarted_at as it was when the text was written; None: there was none. Not
     # told_at compared with it: a payment turned down while the text was on its way would then
-    # look older than the text.
+    # look older than the text, say.
     restarted_at: datetime | None = None
 
 
@@ -78,7 +80,7 @@ class UnpaidFacts:
     plan: PlanToday | None  # None while plans are off
     plans_start_on: date | None  # None while plans are off
     is_paused_at_request: bool  # D102's Freeze: the person asked for it
-    # The newest proof turned down or approval undone; None: there was none.
+    # When the wait last started over (unpaid_facts.py: _restarted_at); None: it never did.
     restarted_at: datetime | None
     days_told: Sequence[DayTold]  # every one on record, older freezes' too
 
@@ -171,7 +173,7 @@ def _planned_day(
 def _by_warning(
     plan: PlanToday, planned_day: date, counting: Sequence[DayTold], *, had_last_warning: bool
 ) -> UnpaidDecision:
-    """`counting`: the days told since a payment was turned down, the only ones that allow a
+    """`counting`: the days told since the wait last started over, the only ones that allow a
     deletion. `had_last_warning`: also before that, so a new one is the second."""
     today = plan.today
     acting_on = max(planned_day, today)  # late, when the job didn't run or its cap was full

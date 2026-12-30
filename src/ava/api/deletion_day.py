@@ -27,7 +27,7 @@ NO_CONTENT: Final = 204
 class DeletionDayBody(BaseModel):
     user_id: uuid.UUID
     deleted_on: date  # the day the reply named
-    restarted_at: datetime | None  # None: no payment was turned down
+    restarted_at: datetime | None  # None: the wait never started over
 
 
 @router.post("/v1/deletion-day/told", status_code=NO_CONTENT)

@@ -14,6 +14,13 @@ id, so those deletions have a daily cap of their own.
 
 `kept_start_day`: the day plans started, as the job has seen it, in one row. A setting that was
 changed since must not delete anybody (ava/deletion/start_day.py).
+
+`unpaid_holds_ended`: when something that kept an unpaid person last ended: their pause, a
+deletion they undid, or being a test user. The database writes it itself (triggers in 0098), so
+it is also there when somebody changes the row by hand.
+
+`plans_switch`: whether plans were off when last looked at, and when they came on again, in one
+row (ava/plans/plans_switch.py).
 """
 
 from enum import StrEnum
@@ -60,8 +67,8 @@ deletion_days_told = Table(
     Column("told_at", DateTime(timezone=True), nullable=False),
     # When the last warning named it; None: only replies to something they wrote did.
     Column("last_warning_at", DateTime(timezone=True), nullable=True),
-    # When the newest payment had been turned down as the text was written: only a text that
-    # knew of it counts (bug 266). None: there was none.
+    # When the wait had last started over as the text was written (unpaid_decision.py:
+    # UnpaidFacts.restarted_at): only a text that knew of it counts (bugs 266, 283).
     Column("restarted_at", DateTime(timezone=True), nullable=True),
 )
 
@@ -96,6 +103,29 @@ unpaid_deletion_counts = Table(
     Column("day", Date, primary_key=True),  # UTC, as the day's cap on deletions counts
     Column("deleted", Integer, nullable=False),
     CheckConstraint("deleted > 0", name="unpaid_deletion_count"),
+)
+
+unpaid_holds_ended = Table(
+    "unpaid_holds_ended",
+    metadata,
+    Column(
+        "user_id",
+        Uuid,
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("ended_at", DateTime(timezone=True), nullable=False),
+)
+
+plans_switch = Table(
+    "plans_switch",
+    metadata,
+    # Always true: the key that keeps this to one row.
+    Column("is_kept", Boolean, primary_key=True),
+    Column("is_off", Boolean, nullable=False),
+    # None: they haven't come on again since they were first seen off.
+    Column("on_again_at", DateTime(timezone=True), nullable=True),
+    CheckConstraint("is_kept", name="one_plans_switch"),
 )
 
 kept_start_day = Table(

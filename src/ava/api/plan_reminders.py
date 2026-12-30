@@ -45,7 +45,7 @@ class PlanReminderJson(BaseModel):
     # for a plan that began or opened again, whose words don't name it.
     deleted_on: date | None
     # What the day was worked out from (NamedDays.restarted_at): sent back once a last
-    # warning was told. None: no payment was turned down.
+    # warning was told. None: the wait never started over.
     restarted_at: datetime | None = None
     # D160: the end is a free month cut short, as these identifiers had one before; the
     # extra days then begin at once.

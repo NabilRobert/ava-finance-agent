@@ -46,6 +46,7 @@ from ava.deletion.unpaid_alerts import (
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.plans.plans_switch import note_plans_switch
 from ava.plans.unpaid import FROZEN_FOR
 from ava.plans.unpaid_decision import UnpaidStep, unpaid_decision
 from ava.plans.unpaid_facts import unpaid_facts
@@ -97,6 +98,8 @@ async def delete_unpaid_accounts(job: UnpaidJob) -> UnpaidRun:
     """Deletes who is due, up to the day's cap, and tells the admin what stays and why."""
     starts_on = job.switches.plans_start_on
     is_day_right = await is_start_day_right(job.owner_engine, starts_on, job.now, job.send)
+    async with job.owner_engine.begin() as connection:  # also while off, or it goes unseen
+        await note_plans_switch(connection, starts_on, job.now)
     if starts_on is None or not is_day_right:
         return UnpaidRun()
     checked = await _checked_accounts(job, starts_on)
