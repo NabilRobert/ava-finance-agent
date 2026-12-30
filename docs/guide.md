@@ -838,8 +838,10 @@ them, it reports what it finds.
   `src/ava/ask/kind_line_parts.py`, with rows in `tests/ava/ask/test_kind_line_built.py`),
   its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
   Another spelling of a word in `not_harm.txt` goes in `spellings.txt` ("hidup idup"). Stress
-  beside a question about figures gets the figures, by `src/ava/ask/figure_asks.py`, with rows
-  in `tests/ava/ask/test_kind_line_figures.py`; harm always gets the line.
+  beside a question about figures, or beside money named outside the line's own phrases, goes on
+  to a reader or the model, by `src/ava/ask/figure_asks.py`, with rows in
+  `tests/ava/ask/test_kind_line_figures.py` and `test_kind_line_money.py`; harm always gets
+  the line.
   It is read before any other step on Telegram (`src/bot/kind_line_first.py`) and WhatsApp
   (`whatsapp/plain_message.py: answer_kind_line_first`).
 - **Keep a question with a number from being drafted:** `src/ava/entries/instead_of_entry.py`
