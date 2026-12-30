@@ -46,6 +46,7 @@ from ava.metadata.vocabulary import (
 )
 from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
 from ava.parsing.identifiers import holding_text_is_sensitive
+from ava.parsing.several_holdings import separate_holdings
 from ava.request.gates import Admission, RefusedError
 from ava.request.owners import owner_home_currency, owner_now
 from ava.request.recorded import Gate, recorded_request
@@ -227,7 +228,9 @@ async def _read(
         # it, a draft could name a kind just deleted, and its ✅ would fail (no such kind).
         await take_turn(connection, LIST_NAME, request.admission.user_id)
         own = await kind_rows(connection, request.admission.user_id)
-        read = read_holding(request.text, home.value, _names_and_sides(own))
+        names = _names_and_sides(own)
+        first, *left_out = separate_holdings(request.text, home.value, names)
+        read = read_holding(first, home.value, names)
     if read is None or read == ASK_KIND:
         status = "not_a_holding" if read is None else "ask_kind"
         return DraftNotReadResponse(status=status).model_dump(mode="json")
@@ -246,7 +249,9 @@ async def _read(
         for match in matches
     ]
     which_holding = choices if len(matches) > 1 else []
-    answer = HoldingDraftReadResponse(**shown.model_dump(), which_holding=which_holding)
+    answer = HoldingDraftReadResponse(
+        **shown.model_dump(), which_holding=which_holding, left_out=left_out
+    )
     return answer.model_dump(mode="json")
 
 

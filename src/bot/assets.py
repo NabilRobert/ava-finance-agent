@@ -52,6 +52,7 @@ from bot.assets_switch import keep_waiting, on_aset, on_switch, show_notice, swi
 from bot.cell import sendable
 from bot.commands import TelegramCommand
 from bot.holding_answers import (
+    left_out_text,
     not_drafted_line,
     read_as_holding,
     refusal_before_asking,
@@ -96,6 +97,9 @@ async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> b
     if _is_draft(draft):
         lines = asset_lines_for(message.from_user)
         await _show_draft(message, context, draft, lines)
+        others = left_out_text(draft["left_out"], lines)
+        if others is not None:
+            await message.answer(others, parse_mode=None)
         if message.photo:
             await message.answer(lines.photo_not_kept)
         return True

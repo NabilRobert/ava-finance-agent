@@ -7,7 +7,7 @@ line, and each chat only sends it.
 """
 
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Final, Literal
 
 import httpx
@@ -22,7 +22,7 @@ from ava_client import AvaClient
 from ava_client.holding_types import CustomKindResponse
 from ava_client.holdings import Holdings, is_assets_off
 from bot import replies
-from bot.asset_lines import ASSET_LINES
+from bot.asset_lines import ASSET_LINES, AssetLines
 from bot.frozen import is_frozen
 from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
 from bot.language import Language
@@ -138,6 +138,14 @@ def not_drafted_line(answer: Mapping[str, object], language: Language) -> str | 
     if answer.get("reason") == "rate_limited":
         return replies.LINES[language].slow_down
     return None
+
+
+def left_out_text(left_out: Sequence[str], lines: AssetLines) -> str | None:
+    """What a card says of the message's other holdings ("tabungan bca 5jt, dana darurat
+    10jt"), each as it can be sent on its own; None when there are none."""
+    if not left_out:
+        return None
+    return "\n".join([lines.others_left_out, *(f"“{each}”" for each in left_out)])
 
 
 def unchanged_line(answer: Mapping[str, object], language: Language) -> str:

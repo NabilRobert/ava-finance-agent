@@ -50,6 +50,7 @@ class AssetLines:
     other_unit: str
     assets_off: str  # Yosan refused: assets were switched off since the card was shown
     photo_not_kept: str  # a photo came with a holding, which keeps none
+    others_left_out: str  # the message named more holdings: each follows on a line of its own
     spend_or_hold: str
     spending_button: str
     holding_button: str
@@ -94,6 +95,8 @@ EN = AssetLines(
     other_unit="That holding is counted in another unit. Write the amount in its unit.",
     assets_off="Assets aren't on yet. Switch them on with /aset first.",
     photo_not_kept="The photo isn't kept: holdings have no photos.",
+    others_left_out="This card holds one asset. The rest isn't recorded yet: save this one first, "
+    "then send each on its own.",
     spend_or_hold="Is this spending, or something you own?",
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
@@ -141,6 +144,8 @@ ID = AssetLines(
     other_unit="Aset itu dihitung dalam satuan lain. Tulis jumlahnya dalam satuannya.",
     assets_off="Aset belum aktif. Nyalakan di /aset dulu.",
     photo_not_kept="Fotonya tidak disimpan: aset tidak punya foto.",
+    others_left_out="Kartu ini hanya untuk satu aset. Sisanya belum dicatat: simpan yang ini dulu, "
+    "lalu kirim satu per satu.",
     spend_or_hold="Ini pengeluaran, atau sesuatu yang kamu punya?",
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
@@ -186,6 +191,8 @@ JA = AssetLines(
     other_unit="その資産は別の単位で記録されています。その単位で書いてください。",
     assets_off="資産はまだオンになっていません。先に /aset でオンにしてください。",
     photo_not_kept="写真は保存されません。資産には写真をつけられません。",
+    others_left_out="This card holds one asset. The rest isn't recorded yet: save this one first, "
+    "then send each on its own.",
     spend_or_hold="これは支出ですか、それとも持っているものですか？",
     spending_button="💸 支出",
     holding_button="🏦 資産",

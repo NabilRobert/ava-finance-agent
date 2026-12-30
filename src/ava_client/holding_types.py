@@ -102,6 +102,7 @@ class HoldingDraftReadResponse(HoldingDraftResponse):
 
     request_id: str  # a draft is a recorded request
     which_holding: list[HoldingChoiceResponse]  # empty unless several holdings match
+    left_out: list[str]  # the message's other holdings, each to be sent on its own
 
 
 class DraftNotReadResponse(TypedDict):
