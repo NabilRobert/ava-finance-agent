@@ -38,6 +38,7 @@ from bot.settings import BotSettings
 from bot.sheet_notices import run_lost_sheet_notices
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
 from bot.tell_terms import owed_counts, report_lines, tell_terms
+from bot.told_days import TellSentDays, watch_updates
 from bot.typed_waits import end_waits_on_a_tap
 from bot.username_notices import run_username_notices
 from bot.usernames import usernames_router
@@ -82,6 +83,7 @@ def build_dispatcher(context: BotContext, is_reports_on: bool = False) -> Dispat
     left unanswered, before any router sees them.
     """
     dispatcher = Dispatcher(storage=MemoryStorage())
+    watch_updates(dispatcher)  # a deletion day named in a reply counts once it went (D160)
     dispatcher.message.filter(F.chat.type == ChatType.PRIVATE)
     dispatcher.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
     dispatcher.include_routers(
@@ -144,6 +146,7 @@ async def _run(settings: BotSettings) -> None:
         bot.session.middleware(
             ReplyLimit(settings.replies_per_second, settings.replies_per_chat_second)
         )
+        bot.session.middleware(TellSentDays(context.client))
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62

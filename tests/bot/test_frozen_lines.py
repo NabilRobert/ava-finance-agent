@@ -22,13 +22,10 @@ from bot.replies import LINES
 from bot.sheet_answers import refresh_reply
 from bot.sheet_lines import SHEET_LINES
 
-UNPAID: JsonObject = {
-    "status": "refused",
-    "reason": "unpaid",
-    "frozen_on": "2027-03-08",
-    "deleted_on": "2027-04-07",
-}
-FROZEN = Frozen("2027-03-08", "2027-04-07")
+from ..support.unpaid_refusal import NAMED_DAY, UNPAID_REFUSAL
+
+UNPAID = UNPAID_REFUSAL
+FROZEN = Frozen("2027-03-08", "2027-04-07", NAMED_DAY)
 WHATSAPP, TELEGRAM = InChat("id", "whatsapp"), InChat("id", "telegram")
 
 
@@ -39,6 +36,19 @@ def test_an_unpaid_refusal_says_since_when_and_when_it_is_deleted(chat: InChat) 
     said = FROZEN.line(chat)
     assert "dibekukan sejak 8 Maret 2027" in said
     assert "dihapus 7 April 2027" in said
+
+
+@pytest.mark.parametrize("channel", ["telegram", "whatsapp"])
+@pytest.mark.parametrize(
+    ("language", "without_a_day"),
+    [("id", "akun dan semua datanya dihapus."), ("en", "all its data are deleted.")],
+)
+def test_without_a_day_to_name_it_still_says_the_account_is_deleted(
+    language: Language, without_a_day: str, channel: Channel
+) -> None:
+    frozen = read_frozen({**UNPAID, "deleted_on": None})
+    assert frozen is not None and frozen == Frozen("2027-03-08")
+    assert without_a_day in frozen.line(InChat(language, channel))
 
 
 def test_whatsapp_says_how_to_pay_and_how_to_download() -> None:

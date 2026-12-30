@@ -31,7 +31,14 @@ from ava_client.payments import (
 )
 from ava_client.whatsapp_notices import PlanNoticeJson
 from bot.language import Language
-from bot.plan_lines import PLAN_LINES, PlanLines, approved_lines, rejected_text, written_day
+from bot.plan_lines import (
+    PLAN_LINES,
+    PlanLines,
+    approved_lines,
+    on_deletion_day,
+    rejected_text,
+    written_day,
+)
 from bot.replies import LINES, money
 from bot.support_lines import SUPPORT_LINES, with_support
 
@@ -197,7 +204,7 @@ def _plan_line(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
         day=chat.day(ends_on),
         grace_end=chat.day(grace_end),
         frozen_on=chat.day(plan["frozen_on"]),
-        deleted_on=chat.day(plan["deleted_on"]),
+        on_deletion_day=on_deletion_day(plan["deleted_on"], chat.language),
     )
 
 

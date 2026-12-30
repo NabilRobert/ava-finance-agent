@@ -92,7 +92,9 @@ beside it ("sudah bayar listrik 200rb") the message is an entry.
 3. Every other path that records or asks says the same line: a tapped card, a category, a
    holding, the sheet, a question. A button's alert holds 200 characters, so on Telegram the
    line comes as a message there (`alert`).
-4. "paket", "sudah bayar", "perpanjang" and questions about the plan are still answered, or no
+4. Once that reply was sent, `bot/told_days.py: tell_sent` tells Ava which day it named. Only a
+   day that reached the person counts as a warning; a reply that failed reports nothing.
+5. "paket", "sudah bayar", "perpanjang" and questions about the plan are still answered, or no
    one could pay (`whatsapp/plain_message.py: draft_or_question`, `bot/handlers.py:
    entry_from_text`). The help lines for someone in distress come before all of it (D156).
 

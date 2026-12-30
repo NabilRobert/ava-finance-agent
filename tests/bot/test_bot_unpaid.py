@@ -13,14 +13,14 @@ from bot.frozen import Frozen, InChat
 
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.unpaid_refusal import UNPAID_REFUSAL
 
 FROZEN_LINE = Frozen("2027-03-08", "2027-04-07").line(InChat("en", "telegram"))
 WEB_URL = "http://127.0.0.1:8080"
 
 
 async def _refuses(*_: object, **__: object) -> JsonObject:
-    days: JsonObject = {"frozen_on": "2027-03-08", "deleted_on": "2027-04-07"}
-    return {"status": "refused", "reason": "unpaid", **days}
+    return UNPAID_REFUSAL
 
 
 @pytest.fixture

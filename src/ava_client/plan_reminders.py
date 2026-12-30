@@ -24,7 +24,9 @@ class PlanReminderJson(TypedDict):
     ends_on: str  # ISO date: the plan's last day, on the person's clock
     gratis_on: str  # ISO date: the first day on Gratis, after the grace (goes with D160)
     frozen_on: str  # ISO date: the first day frozen for not paying (D160)
-    deleted_on: str  # ISO date: the day the account and its data are deleted (D160)
+    # ISO date: the day the account and its data are deleted (D160). None only for a kind whose
+    # words don't name it (a plan began, or opened again).
+    deleted_on: str | None
     is_free_month_used: bool  # D160: the end is a free month cut short; one was used before
 
 

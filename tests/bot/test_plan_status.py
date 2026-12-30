@@ -13,6 +13,7 @@ from ava.content.tables import users
 from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.plans.plan_on import GRACE, last_day_of_month_from
 from ava.plans.unpaid import unpaid_dates
+from ava.plans.unpaid_decision import NOTICE
 from ava_client.payments import PlanJson
 from bot.frozen import Frozen, InChat
 from bot.language import Language
@@ -136,10 +137,13 @@ def test_the_grace_line_never_calls_the_ended_day_a_day_to_use_it_until(language
 
 
 async def _is_past_the_extra_days(talk: Conversation) -> tuple[str, str]:
-    """Nothing paid after a free month that ended 1 November: the days it froze and is deleted."""
+    """Nothing paid after a free month that ended 1 November: the day it froze, and the one to
+    name for the deletion. The 30 days are over, so that is the first a warning today allows."""
     await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     dates = unpaid_dates(last_day_of_month_from(PAST_THE_FREE_MONTH.date()))
-    return dates.frozen_on.isoformat(), dates.deleted_on.isoformat()
+    today = datetime.now(UTC).astimezone(ZoneInfo(DEFAULT_TIME_ZONE)).date()
+    assert dates.deleted_on < today + NOTICE
+    return dates.frozen_on.isoformat(), (today + NOTICE).isoformat()
 
 
 async def test_frozen_for_not_paying_it_names_both_days_and_no_questions_left(
@@ -147,7 +151,9 @@ async def test_frozen_for_not_paying_it_names_both_days_and_no_questions_left(
 ) -> None:
     frozen_on, deleted_on = (written_day(day, "en") for day in await _is_past_the_extra_days(talk))
     said = await _asks(talk)
-    assert said.startswith(EN.on_unpaid.format(frozen_on=frozen_on, deleted_on=deleted_on))
+    assert said.startswith(
+        EN.on_unpaid.format(frozen_on=frozen_on, on_deletion_day=f" on {deleted_on}")
+    )
     assert "questions" not in said
 
 

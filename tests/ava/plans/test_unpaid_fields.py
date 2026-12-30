@@ -7,6 +7,7 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from sqlalchemy import update
 
 from ava.api.plan_reminders import PlanReminderJson
@@ -120,7 +121,19 @@ def test_every_reminder_names_the_freeze_and_deletion_days() -> None:
         uuid.uuid4(), ReminderKind.ENDS_SOON, date(2027, 2, 28), date(2027, 3, 4)
     )
     shown = PlanReminderJson.of(reminder, NamedDays(date(2027, 3, 4), date(2027, 4, 3)))
+    assert shown is not None
     assert (shown.frozen_on, shown.deleted_on) == (date(2027, 3, 4), date(2027, 4, 3))
+
+
+@pytest.mark.parametrize("days", [None, NamedDays(date(2027, 3, 4), None)])
+def test_a_reminder_waits_while_there_is_no_deletion_day_to_name(days: NamedDays | None) -> None:
+    ends_on, frozen_on = date(2027, 2, 28), date(2027, 3, 4)
+    shown = {
+        kind
+        for kind in ReminderKind
+        if PlanReminderJson.of(DueReminder(uuid.uuid4(), kind, ends_on, frozen_on), days)
+    }
+    assert shown == {ReminderKind.PLAN_STARTED, ReminderKind.ACTIVE_AGAIN}
 
 
 def test_every_reminder_kind_has_its_copy_in_the_bell() -> None:

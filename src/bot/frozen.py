@@ -17,11 +17,13 @@ from aiogram.types import CallbackQuery, Message, User
 
 from ava.parsing.plan_words import RENEW_WORDS
 from ava_client import json_object
+from ava_client.deletion_day import NamedDayJson
 from bot.frozen_lines import UNPAID_LINES
 from bot.language import Language, language_of
-from bot.plan_lines import written_day
+from bot.plan_lines import on_deletion_day, written_day
 from bot.plan_texts import Channel, load_texts
 from bot.replies import LINES
+from bot.told_days import note_written
 
 REQUESTED: Final = "frozen"  # Yosan's RefusalReason for an account paused at their request
 UNPAID: Final = "unpaid"  # and for one frozen for not paying
@@ -45,16 +47,25 @@ def on_telegram(who: User | None) -> InChat:
 class Frozen:
     """Yosan's refusal because the account is frozen."""
 
-    # ISO days; None: paused at their request (D102), which has no end or deletion day.
+    # ISO days. No `frozen_on`: paused at their request (D102). No `deleted_on`: that, or
+    # Yosan has no day to name now.
     frozen_on: str | None = None
     deleted_on: str | None = None
+    # What to tell Yosan once a reply naming `deleted_on` went (told_days.py); None: no day.
+    named: NamedDayJson | None = None
 
     def line(self, chat: InChat) -> str:
-        if self.frozen_on is None or self.deleted_on is None:
+        line = self._words(chat)
+        if self.named is not None:
+            note_written(line, self.named)
+        return line
+
+    def _words(self, chat: InChat) -> str:
+        if self.frozen_on is None:
             return LINES[chat.language].frozen
         return UNPAID_LINES[chat.language][chat.channel].format(
             frozen_on=written_day(self.frozen_on, chat.language),
-            deleted_on=written_day(self.deleted_on, chat.language),
+            on_deletion_day=on_deletion_day(self.deleted_on, chat.language),
             renew_word=RENEW_WORDS[chat.language],
             **load_texts(chat.language).names,
         )
@@ -64,8 +75,25 @@ def read_frozen(answer: Mapping[str, object]) -> Frozen | None:
     """The freeze Yosan refused for; None for any other answer."""
     reason = answer.get("reason")
     if reason == UNPAID:
-        return Frozen(str(answer["frozen_on"]), str(answer["deleted_on"]))
+        return _unpaid(answer)
     return Frozen() if reason == REQUESTED else None
+
+
+def _unpaid(answer: Mapping[str, object]) -> Frozen:
+    frozen_on, deleted_on = str(answer["frozen_on"]), _text(answer["deleted_on"])
+    if deleted_on is None:
+        return Frozen(frozen_on)
+    named = NamedDayJson(
+        user_id=str(answer["user_id"]),
+        deleted_on=deleted_on,
+        turned_down_at=_text(answer["turned_down_at"]),
+    )
+    return Frozen(frozen_on, deleted_on, named)
+
+
+def _text(value: object) -> str | None:
+    """None stays None: Yosan gave no such day."""
+    return None if value is None else str(value)
 
 
 def is_unpaid(answer: Mapping[str, object]) -> bool:

@@ -51,7 +51,7 @@ class PlanLines:
     on_free_month: str  # {day}
     # {frozen_on}, {grace_end}: the grace's last day; the day Pribadi ended is past (bug 190)
     on_grace: str
-    on_unpaid: str  # {frozen_on} {deleted_on}: frozen for not paying (D160)
+    on_unpaid: str  # {frozen_on} {on_deletion_day}: frozen for not paying (D160)
     on_check: str  # past the extra days, but open while a proof is checked (D160)
     on_test_user: str  # never pays (D160)
     left_today: str  # {questions}
@@ -116,7 +116,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_grace="Paket Pribadimu sudah berakhir, tapi batas Pribadi masih berlaku sampai "
         "{grace_end}. Kalau tidak diperpanjang, akunmu dibekukan mulai {frozen_on}.",
         on_unpaid="Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau tetap "
-        "begitu, akun dan semua datanya dihapus {deleted_on}.",
+        "begitu, akun dan semua datanya dihapus{on_deletion_day}.",
         on_check="Masa pakai Yosan-mu sudah habis, tapi akunmu tetap terbuka selama buktimu dicek.",
         on_test_user="Paketmu: Pribadi, sebagai pengguna uji coba.",
         left_today="Sisa hari ini: {questions} pertanyaan AI.",
@@ -176,7 +176,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_grace="Your Pribadi plan has ended, but Pribadi's limits still apply until {grace_end}. "
         "If it isn't renewed, your account is frozen from {frozen_on}.",
         on_unpaid="Your account has been frozen since {frozen_on} because its time ended. If it "
-        "stays that way, the account and all its data are deleted on {deleted_on}.",
+        "stays that way, the account and all its data are deleted{on_deletion_day}.",
         on_check="Your time with Yosan has ended, but your account stays open while your proof is "
         "checked.",
         on_test_user="Your plan: Pribadi, as a test user.",
@@ -241,7 +241,7 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_grace="Pribadi プランは終了しましたが、{grace_end}までは Pribadi の上限で使えます。"
         "延長しない場合、アカウントは{frozen_on}から凍結されます。",
         on_unpaid="利用期間が終わったため、アカウントは{frozen_on}から凍結されています。このままの場合、"
-        "アカウントとすべてのデータは{deleted_on}に削除されます。",
+        "アカウントとすべてのデータは{on_deletion_day}削除されます。",
         on_check="Yosan の利用期間は終わりましたが、証明の確認中はアカウントを使えます。",
         on_test_user="プラン：Pribadi（テストユーザー）",
         left_today="今日の残り：AIへの質問 {questions} 回",
@@ -290,6 +290,18 @@ def written_day(iso_day: str | None, language: Language) -> str:
         return ""
     day = date.fromisoformat(iso_day)
     return period_text(Period(day, day), language)
+
+
+# The words around the deletion day, for {on_deletion_day}.
+_ON_DAY: Final[dict[Language, str]] = {"id": " {day}", "en": " on {day}", "ja": "{day}に"}
+
+
+def on_deletion_day(iso_day: str | None, language: Language) -> str:
+    """ " on 7 April 2027", to follow "deleted"; "" when Ava gives no day to name (its
+    named_days.py), so the sentence only says what happens if it stays unpaid."""
+    if iso_day is None:
+        return ""
+    return _ON_DAY[language].format(day=written_day(iso_day, language))
 
 
 def returned_text(language: Language, months: int, returned_on: str) -> str:
