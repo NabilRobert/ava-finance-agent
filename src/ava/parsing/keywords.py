@@ -59,7 +59,7 @@ STAGE_MEASURE_WORDS: Final = frozenset("taun thn bln semester".split())
 # (a span, never an amount: bug 211).
 MEASURE_WORDS: Final = frozenset(
     "kg kilo gram gr ons liter l km meter ml pcs buah biji butir bungkus botol gelas porsi kotak lembar ekor "
-    "orang kali hari minggu bulan tahun jam menit "
+    "orang kali hari minggu bulan tahun jam menit gb mb "
     "day days week weeks month months year years hour hours minute minutes".split()
 )
 # What may come right before an item count: "beli 2 kopi 50rb", "jual 3 kue 45rb".

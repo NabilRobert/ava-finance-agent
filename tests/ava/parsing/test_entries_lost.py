@@ -63,3 +63,16 @@ def test_money_from_selling_in_english_is_income(message: str) -> None:
 @pytest.mark.parametrize("message", ["selling fee shopee 5k", "sell my desk 200k"])
 def test_a_selling_fee_or_a_sale_not_yet_made_stays_spending(message: str) -> None:
     assert _entry(message).direction == Direction.SPENDING
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [("pulsa 50rb dapet 10 gb", 50_000), ("paket data 100rb dapet 25gb", 100_000)],
+)
+def test_dapet_before_a_count_is_what_came_with_the_purchase(message: str, amount: int) -> None:
+    entry = _entry(message)  # 10 gb is no money and no income (bug 243)
+    assert (entry.amount_minor, entry.direction) == (amount, Direction.SPENDING)
+
+
+def test_dapet_before_money_is_still_income() -> None:
+    assert _entry("dapet 50rb dari ibu").direction == Direction.INCOME

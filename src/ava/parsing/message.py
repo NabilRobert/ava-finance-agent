@@ -57,7 +57,7 @@ from ava.parsing.money_numbers import (
     has_per_item_price,
     word_next_to,
 )
-from ava.parsing.priced_clause import spends_in_the_priced_clause
+from ava.parsing.priced_clause import spends_in_the_priced_clause, without_got_counts
 from ava.parsing.sensitive import hide_long_numbers
 from ava.parsing.starter_words import starter_category
 from ava.parsing.times import SaidTime
@@ -198,6 +198,7 @@ def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
 
 def _read_direction(words: list[str], cleaned: str) -> Direction:
     """P4: income by keyword, spending otherwise. The reply always says which it was."""
+    words = without_got_counts(words, cleaned)
     has_spending_verb = not SPENDING_VERBS.isdisjoint(words)
     has_income_word = (
         not (SALARY_WORDS.isdisjoint(words) and OTHER_INCOME_WORDS.isdisjoint(words))

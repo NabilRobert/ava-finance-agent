@@ -14,6 +14,7 @@ from ava.parsing.amount import FoundAmount
 from ava.parsing.holding_place import CLAUSE_MARK
 from ava.parsing.keywords import (
     DEFAULT_SPENDING_CATEGORY,
+    MEASURE_WORDS,
     MONEY_IN_PATTERN,
     OTHER_INCOME_WORDS,
     SALARY_WORDS,
@@ -27,6 +28,21 @@ INCOME_WORDS: Final = SALARY_WORDS | OTHER_INCOME_WORDS
 OVER_WORDS: Final = frozenset("abis habis selesai kelar pulang sambil lagi after while".split())
 # What money received is named by: "uang makan", "buat jajan", "tunjangan", "voucher".
 FOR_WORDS: Final = frozenset("uang buat tunjangan voucher".split())
+# "dapet" before a count is what came with the purchase, no money in: "pulsa 50rb dapet 10 gb"
+# (bug 243).
+GOT_WORDS: Final = frozenset("dapat dapet".split())
+GOT_WORD: Final = re.compile(rf"\b(?:{'|'.join(GOT_WORDS)})\b")
+GOT_A_COUNT: Final = re.compile(
+    rf"\b(?:{'|'.join(GOT_WORDS)}) [0-9]+(?:[.,][0-9]+)? ?(?:{'|'.join(MEASURE_WORDS)})\b"
+)
+
+
+def without_got_counts(words: list[str], cleaned: str) -> list[str]:
+    """`words` less "dapet" when every "dapet" names a count that came with it."""
+    got = GOT_WORD.findall(cleaned)
+    if not got or len(got) != len(GOT_A_COUNT.findall(cleaned)):
+        return words
+    return [word for word in words if word not in GOT_WORDS]
 
 
 def spends_in_the_priced_clause(cleaned: str, amount: FoundAmount) -> bool:
