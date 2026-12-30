@@ -95,6 +95,9 @@ PER_ITEM_PATTERN: Final = (
     r"@|(?<![a-z])[0-9]+ ?[x\u00d7](?![a-z])|(?<![a-z0-9])[x\u00d7] ?[0-9]"
     r"|\b(?:per|tiap|setiap|masing|each)\b|(?:rb|ribu|k|jt|juta|[0-9])/[a-z]"
 )
+# "tiap" or "setiap" before a date says how often, not when: "kirim adek 500rb tiap tgl 10"
+# is no price per item and wasn't sent on the 10th (bug 239).
+EVERY_WORDS: Final = frozenset("tiap setiap".split())
 # How often, after a times sign: "2x seminggu" is twice a week, no price per item (bug 227).
 HOW_OFTEN_WORDS: Final = frozenset(
     "sehari seminggu sepekan sebulan setahun daily weekly monthly yearly".split()

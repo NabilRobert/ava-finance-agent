@@ -26,3 +26,20 @@ def test_rm_beside_a_number_is_still_ringgit(message: str) -> None:
     entry = read_message(message)
     assert isinstance(entry, AmbiguousEntry)
     assert entry.ambiguity.reason == AmbiguityReason.FOREIGN_CURRENCY
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [
+        ("kirim adek 500rb tiap tgl 10, udah tadi", 500_000),
+        ("bayar kos 1jt tiap tanggal 5", 1_000_000),
+    ],
+)
+def test_tiap_before_a_date_says_how_often_not_when(message: str, amount: int) -> None:
+    entry = _entry(message)  # no price per item, and not dated the 10th (bug 239)
+    assert (entry.amount_minor, entry.said_date) == (amount, None)
+
+
+def test_a_date_without_tiap_is_still_the_entrys_date() -> None:
+    said_date = _entry("bayar kos 1jt tgl 5").said_date
+    assert said_date is not None and said_date.day == 5
