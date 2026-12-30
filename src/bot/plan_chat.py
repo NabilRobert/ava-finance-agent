@@ -212,9 +212,17 @@ def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> s
     if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
         return chat.lines.needs_username
     lines = chat.lines if chat.sign_up_here is None else chat.sign_up_here
-    # Unpaid stands where Gratis did (D160): nothing running, so a sign-up; else a renewal.
-    line = lines.to_sign_up if plan["reason"] == "unpaid" else lines.to_renew
+    line = lines.to_renew if _is_renewing(plan, mine) else lines.to_sign_up
     return line.format(web=chat.web_word)
+
+
+def _is_renewing(plan: PlanJson, mine: MyPlanRequestJson) -> bool:
+    """Paid days run now or follow (D160): a newcomer's free month alone is a sign-up, and
+    so is being unpaid, as Gratis was."""
+    if plan["reason"] == "paid":
+        return True
+    is_paid_on = mine["request"] is not None and mine["request"]["state"] == "active"
+    return plan["reason"] in ("free_month", "grace") and is_paid_on
 
 
 def plan_notice(notice: PlanNoticeJson, language: Language, support_email: str | None) -> list[str]:
