@@ -18,7 +18,8 @@ flowchart LR
 ```
 
 1. **Photo.** `whatsapp/plan_messages.py: take_as_proof` looks at every photo first, and lets
-   it pass unless a request is open. The table below says what happens then.
+   it pass unless a request is open. The table below says what happens then. Someone with no
+   Telegram is also told to send "sudah bayar" later: nothing else can tell them there (D160).
 2. **Decision.** The admin approves, rejects or undoes on the web. The person hears it on
    every channel they have (D141): Telegram at once, the web's bell, and WhatsApp with their
    next reply, because Yosan never writes there first (`payments/notices.py` keeps it,
@@ -94,6 +95,13 @@ beside it ("sudah bayar listrik 200rb") the message is an entry.
 4. "paket", "sudah bayar", "perpanjang" and questions about the plan are still answered, or no
    one could pay (`whatsapp/plain_message.py: draft_or_question`, `bot/handlers.py:
    entry_from_text`). The help lines for someone in distress come before all of it (D156).
+
+While a proof is being checked the account stays open, so "paket" says that and never that it
+is frozen (`bot/plan_chat.py: is_frozen_for_not_paying`). A test user is never asked to pay.
+
+The reminders before the freeze and the last warning before the deletion name the same two
+days (`bot/ending_lines.py`). WhatsApp's end with "kirim “perpanjang”", Telegram's with the
+web's Paket page.
 
 An account paused at the person's own request (D102) keeps its own line, which names no
 payment and no deletion.

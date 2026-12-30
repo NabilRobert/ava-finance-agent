@@ -64,11 +64,11 @@ async def test_a_short_payment_asked_about_is_answered_and_is_no_entry(
     assert "Rp" not in said
 
 
-async def test_signing_up_from_gratis_says_the_way_to_pribadi(
+async def test_signing_up_in_the_free_month_says_the_way_to_pribadi(
     talk: Conversation, person: PayingPerson
 ) -> None:
     await person.can_sign_up()
-    assert EN.to_sign_up.format(web="/web") in await _asks(talk, "upgrade to pribadi")
+    assert EN.to_go_on.format(web="/web") in await _asks(talk, "upgrade to pribadi")
 
 
 @pytest.mark.parametrize("text", ["how to pay for my plan", "nomor rekening yosan"])
@@ -109,7 +109,7 @@ async def test_the_code_names_no_code_before_an_approval(talk: Conversation) -> 
 async def test_something_else_named_gets_no_plan_answer(talk: Conversation, text: str) -> None:
     said = await _asks(talk, text)
     assert PRICES_ON_WEB not in said
-    assert EN.to_sign_up.format(web="/web") not in said
+    assert EN.to_go_on.format(web="/web") not in said
 
 
 async def test_while_plans_are_off_a_plan_question_gets_no_plan_answer(

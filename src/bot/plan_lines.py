@@ -50,14 +50,16 @@ class PlanLines:
     on_paid: str  # {day}
     on_free_month: str  # {day}
     on_grace: str  # {grace_end}: the grace's last day; the day Pribadi ended is past (bug 190)
-    on_gratis: str
+    on_unpaid: str  # {frozen_on} {deleted_on}: frozen for not paying (D160)
+    on_check: str  # past the extra days, but open while a proof is checked (D160)
+    on_test_user: str  # never pays (D160)
     left_today: str  # {questions}
     left_month: str  # {questions} {receipts}
     left_receipts: str  # {receipts}
-    to_sign_up: str  # {web}
+    to_go_on: str  # {web}: for someone who hasn't paid yet, and under a reminder (D160)
     needs_email: str  # {web}
     needs_username: str  # no {suggestion} here: the "username" word alone gives one (D144)
-    to_renew: str  # {web}
+    to_renew: str  # {web}: while paid days run or follow
     not_open_yet: str
     to_pay: str  # {months} {amount} {web}
     checking: str
@@ -112,14 +114,17 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_free_month="Paketmu: Pribadi, gratis sampai {day}.",
         on_grace="Paket Pribadimu sudah berakhir, tapi batas Pribadi masih berlaku sampai "
         "{grace_end}.",
-        on_gratis="Paketmu: Gratis.",
+        on_unpaid="Akunmu dibekukan sejak {frozen_on} karena masa pakainya habis. Kalau tetap "
+        "begitu, akun dan semua datanya dihapus {deleted_on}.",
+        on_check="Masa pakai Yosan-mu sudah habis, tapi akunmu tetap terbuka selama buktimu dicek.",
+        on_test_user="Paketmu: Pribadi, sebagai pengguna uji coba.",
         left_today="Sisa hari ini: {questions} pertanyaan AI.",
         left_month="Sisa bulan ini: {questions} pertanyaan AI dan {receipts} foto struk.",
         left_receipts="Sisa bulan ini: {receipts} foto struk.",
-        to_sign_up="Mau Pribadi? Daftar di halaman Paket di web. Kirim “{web}” untuk tautannya.",
-        needs_email="Mau Pribadi? Tambahkan emailmu dulu: kirim “{web}” untuk tautan masuk, "
+        to_go_on="Buka halaman Paket di web: kirim “{web}” untuk tautannya.",
+        needs_email="Untuk lanjut, tambahkan emailmu dulu: kirim “{web}” untuk tautan masuk, "
         "buka halaman Akun, lalu daftar di halaman Paket.",
-        needs_username="Mau Pribadi? Pilih username Yosan-mu dulu, agar admin bisa mengenali "
+        needs_username="Untuk lanjut, pilih username Yosan-mu dulu, agar admin bisa mengenali "
         "pembayaranmu. Ketik: username nama_pilihanmu",
         to_renew="Mau memperpanjang? Buka halaman Paket di web (kirim “{web}”). Hari yang sudah "
         "dibayar tidak hilang.",
@@ -168,14 +173,18 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_paid="Your plan: Pribadi, until {day}.",
         on_free_month="Your plan: Pribadi, free until {day}.",
         on_grace="Your Pribadi plan has ended, but Pribadi's limits still apply until {grace_end}.",
-        on_gratis="Your plan: Gratis.",
+        on_unpaid="Your account has been frozen since {frozen_on} because its time ended. If it "
+        "stays that way, the account and all its data are deleted on {deleted_on}.",
+        on_check="Your time with Yosan has ended, but your account stays open while your proof is "
+        "checked.",
+        on_test_user="Your plan: Pribadi, as a test user.",
         left_today="Left today: {questions} AI questions.",
         left_month="Left this month: {questions} AI questions and {receipts} receipt photos.",
         left_receipts="Left this month: {receipts} receipt photos.",
-        to_sign_up="Want Pribadi? Sign up on the web's Plan page. Send “{web}” for the link.",
-        needs_email="Want Pribadi? Add your email first: send “{web}” for a sign-in link, open "
+        to_go_on="Open the web's Plan page: send “{web}” for the link.",
+        needs_email="To go on, add your email first: send “{web}” for a sign-in link, open "
         "the Account page, then sign up on the Plan page.",
-        needs_username="Want Pribadi? Choose your Yosan username first, so the admin can "
+        needs_username="To go on, choose your Yosan username first, so the admin can "
         "recognise your payment. Send: username your_name",
         to_renew="Want to renew? Open the web's Plan page (send “{web}”). Days you've paid for "
         "aren't lost.",
@@ -228,15 +237,17 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_paid="プラン：Pribadi（{day} まで）",
         on_free_month="プラン：Pribadi（{day} まで無料）",
         on_grace="Pribadi プランは終了しましたが、{grace_end}までは Pribadi の上限で使えます。",
-        on_gratis="プラン：Gratis",
+        on_unpaid="利用期間が終わったため、アカウントは{frozen_on}から凍結されています。このままの場合、"
+        "アカウントとすべてのデータは{deleted_on}に削除されます。",
+        on_check="Yosan の利用期間は終わりましたが、証明の確認中はアカウントを使えます。",
+        on_test_user="プラン：Pribadi（テストユーザー）",
         left_today="今日の残り：AIへの質問 {questions} 回",
         left_month="今月の残り：AIへの質問 {questions} 回、レシート写真 {receipts} 枚",
         left_receipts="今月の残り：レシート写真 {receipts} 枚",
-        to_sign_up="Pribadi を使うには、ウェブのプランのページで申し込んでください。"
-        "「{web}」と送るとリンクが届きます。",
-        needs_email="Pribadi を使うには、先にメールアドレスを追加してください。"
+        to_go_on="ウェブのプランのページを開いてください。「{web}」と送るとリンクが届きます。",
+        needs_email="続けるには、先にメールアドレスを追加してください。"
         "「{web}」と送って届くリンクからアカウントのページを開き、その後プランのページで申し込んでください。",
-        needs_username="Pribadi を使うには、先にユーザー名を決めてください。管理者がお支払いを"
+        needs_username="続けるには、先にユーザー名を決めてください。管理者がお支払いを"
         "確認するときに使います。「username 好きな名前」と送ってください。",
         to_renew="延長するには、ウェブのプランのページを開いてください（「{web}」と送信）。"
         "お支払い済みの日数はなくなりません。",

@@ -1,4 +1,5 @@
-# delete_account: deleting an account while a plan is on (D147). One case. "+": "hapus data"
+# delete_account: deleting an account while a plan is on (D147), and when an unpaid one is
+# deleted (D160). "+": "hapus data"
 # is the chats' own command word, so alone it stays one.
 [with_plan]
 +hapus akun
@@ -16,3 +17,31 @@ kalau akun dihapus
 kalo akun dihapus
 akun dihapus
 akunnya dihapus
+[unpaid_deletion]
+kapan dihapus
+dihapus kapan
+kapan dihapusnya
+dihapusnya kapan
+kapan akunku dihapus
+kapan akun saya dihapus
+kapan akun dihapus
+kapan akunnya dihapus
+akunku dihapus kapan
+akun saya dihapus kapan
+akun dihapus kapan
+akunnya dihapus kapan
+kapan dataku dihapus
+kapan data saya dihapus
+kapan datanya dihapus
+dataku dihapus kapan
+datanya dihapus kapan
+akunku bakal dihapus
+akunku akan dihapus
+akunku mau dihapus
+akun saya akan dihapus
+akun saya mau dihapus
+akunku dihapus
+dihapus kalau belum bayar
+dihapus kalo belum bayar
+dihapus kalo ga bayar
+dihapus kalau tidak bayar

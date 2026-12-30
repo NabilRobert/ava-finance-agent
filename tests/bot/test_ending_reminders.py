@@ -1,8 +1,9 @@
 """Telegram's plan reminders (bot/ending_reminders.py, bot/ending_lines.py, D138): the words
-name the day and the way on, in every language; when Telegram fails for one person the
+name the days and the way on, in every language; when Telegram fails for one person the
 others still hear, a chat gone for good isn't tried again, and a busy one waits a round.
 Yosan and Telegram are faked."""
 
+import re
 import uuid
 from typing import get_args
 
@@ -15,7 +16,10 @@ from ava_client.plan_reminders import (
     TelegramPlanReminderResponse,
 )
 from bot.ending_lines import ENDING_LINES, ending_text, kept_language
+from bot.language import Language
+from bot.plan_lines import written_day
 from bot.tell_terms import SECONDS_BETWEEN_SENDS
+from whatsapp.plan_sign_up_lines import sign_up_here
 
 from ..support.telegram_errors import (
     chat_not_found,
@@ -25,48 +29,68 @@ from ..support.telegram_errors import (
 )
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
-ENDS_ON, GRATIS_ON = "2027-03-20", "2027-03-24"
-DELETED_ON = "2027-04-23"  # D160: 30 days after the first frozen day, GRATIS_ON
+ENDS_ON, FROZEN_ON, DELETED_ON = "2027-03-20", "2027-03-24", "2027-04-23"  # as unpaid_dates
 
 
 def _reminder(kind: ReminderKindName) -> PlanReminderJson:
     return {
         "kind": kind,
         "ends_on": ENDS_ON,
-        "gratis_on": GRATIS_ON,
-        "frozen_on": GRATIS_ON,
+        "gratis_on": FROZEN_ON,
+        "frozen_on": FROZEN_ON,
         "deleted_on": DELETED_ON,
     }
 
 
-def test_ends_soon_names_the_last_day_and_how_to_renew() -> None:
-    assert ending_text(_reminder("ends_soon"), "en", "/web") == (
-        "Your Pribadi plan ends on 20 March 2027. Want to renew? Open the web's Plan page "
-        "(send “/web”). Days you've paid for aren't lost."
+ON_TELEGRAM = "Buka halaman Paket di web: kirim “/web” untuk tautannya."
+WARNS: tuple[ReminderKindName, ...] = ("ends_soon", "last_day", "extra_day", "last_extra_day")
+
+
+def test_ends_soon_names_the_last_day_the_freeze_and_the_deletion() -> None:
+    assert ending_text(_reminder("ends_soon"), "id", "/web") == (
+        "Masa pakai Yosan-mu berakhir 20 Maret 2027. Kalau tidak diperpanjang, akunmu dibekukan "
+        "mulai 24 Maret 2027, lalu akun dan semua datanya dihapus 23 April 2027. " + ON_TELEGRAM
     )
 
 
-def test_the_last_day_names_the_first_day_on_gratis() -> None:
-    text = ending_text(_reminder("last_day"), "id", "web")
-    assert text.startswith("Hari ini hari terakhir paket Pribadimu. Mulai 24 Maret 2027 ")
+def test_an_extra_day_names_the_last_one_which_is_before_the_freeze() -> None:
+    text = ending_text(_reminder("extra_day"), "id", "/web")
+    assert text.startswith("Kamu sedang memakai hari tambahan, sampai 23 Maret 2027.")
 
 
-def test_gratis_says_its_numbers_and_how_to_sign_up_again() -> None:
-    assert ending_text(_reminder("on_gratis"), "en", "web") == (
-        "You're on Gratis now: 3 AI questions a day and 10 receipt photos a month. "
-        "Want Pribadi? Sign up on the web's Plan page. Send “web” for the link."
-    )
+@pytest.mark.parametrize("kind", WARNS)
+@pytest.mark.parametrize("language", list(ENDING_LINES))
+def test_each_daily_reminder_names_both_days(kind: ReminderKindName, language: Language) -> None:
+    text = ending_text(_reminder(kind), language, "/web")
+    assert written_day(FROZEN_ON, language) in text
+    assert written_day(DELETED_ON, language) in text
 
 
-def test_japanese_puts_no_space_between_its_sentences() -> None:
-    assert "終了します。延長" in ending_text(_reminder("ends_soon"), "ja", "/web")
+def test_the_last_warning_says_it_cannot_be_undone_and_how_to_keep_a_copy() -> None:
+    text = ending_text(_reminder("before_deletion"), "id", "/web")
+    assert "akan dihapus 23 April 2027 dan tidak bisa dikembalikan" in text
+    assert "buka Akun di web, lalu Ekspor data" in text
+
+
+@pytest.mark.parametrize("kind", ["plan_started", "active_again"])
+def test_a_plan_that_runs_names_its_last_day_and_asks_for_nothing(kind: ReminderKindName) -> None:
+    text = ending_text(_reminder(kind), "id", "/web")
+    assert "sampai 20 Maret 2027" in text
+    assert "/web" not in text
+
+
+def test_whatsapp_goes_on_in_the_chat() -> None:
+    text = ending_text(_reminder("last_day"), "id", "web", sign_up_here("id"))
+    assert text.endswith("Untuk lanjut, kirim “perpanjang”.")
 
 
 @pytest.mark.parametrize("kind", get_args(ReminderKindName.__value__))
-def test_every_language_fills_every_reminder(kind: ReminderKindName) -> None:
-    for language in ENDING_LINES:
-        text = ending_text(_reminder(kind), language, "/web")
-        assert "{" not in text and "/web" in text
+@pytest.mark.parametrize("language", list(ENDING_LINES))
+def test_telegram_names_no_price_and_every_day_is_filled(
+    kind: ReminderKindName, language: Language
+) -> None:
+    text = ending_text(_reminder(kind), language, "/web")
+    assert not re.search(r"\{|Rp|IDR|[0-9][.,][0-9]{3}|bayar", text)  # D140
 
 
 def test_an_unknown_kept_language_reads_as_english() -> None:

@@ -14,8 +14,10 @@ from bot.plan_chat import SignUpHere
 
 @dataclass(frozen=True)
 class PlanSignUpLines:
-    to_sign_up: str  # under "paket" and a reminder, on Gratis
-    to_renew: str  # the same, with a plan
+    to_go_on: str  # under "paket" and a reminder, for someone who hasn't paid yet (D160)
+    to_renew: str  # under "paket", while paid days run or follow
+    # Under a proof just sent, for someone with no Telegram: Yosan can't write first (D160).
+    ask_when_paid: str
     which_length: str  # above the lengths
     length: str  # one of them: {months} {amount}
     length_answer: str  # {months}: the numbers to choose from; {cancel}
@@ -37,8 +39,10 @@ class PlanSignUpLines:
 
 PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
     "id": PlanSignUpLines(
-        to_sign_up="Mau Pribadi? Kirim “daftar pribadi”.",
+        to_go_on="Untuk lanjut, kirim “perpanjang”.",
         to_renew="Mau memperpanjang? Kirim “perpanjang”. Hari yang sudah dibayar tidak hilang.",
+        ask_when_paid="Yosan tidak bisa mengirim kabar duluan di WhatsApp. Kirim “sudah bayar” ke "
+        "Yosan untuk melihat apakah paketmu sudah aktif.",
         which_length="Pribadi untuk berapa lama?",
         length="• {months} bulan: {amount}",
         length_answer="Balas {months}, atau *{cancel}*.",
@@ -72,8 +76,10 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         failed="Yosan belum bisa memprosesnya. Kirim jawabanmu sekali lagi sebentar lagi.",
     ),
     "en": PlanSignUpLines(
-        to_sign_up="Want Pribadi? Send “sign up for pribadi”.",
+        to_go_on="To go on, send “renew”.",
         to_renew="Want to renew? Send “renew”. Days you've paid for aren't lost.",
+        ask_when_paid="Yosan can't write to you first on WhatsApp. Send “already paid” to Yosan to "
+        "see whether your plan is active.",
         which_length="How long do you want Pribadi for?",
         length="• {months} mo: {amount}",
         length_answer="Reply {months}, or *{cancel}*.",
@@ -107,8 +113,10 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
         failed="Yosan couldn't do that yet. Send your answer once more in a moment.",
     ),
     "ja": PlanSignUpLines(
-        to_sign_up="Pribadi を使うには「申し込み」と送ってください。",
+        to_go_on="続けるには「更新」と送ってください。",
         to_renew="延長するには「更新」と送ってください。お支払い済みの日数はなくなりません。",
+        ask_when_paid="Yosan から先に WhatsApp でお知らせすることはできません。プランが有効に"
+        "なったかは「振込済み」と送って確認してください。",
         which_length="Pribadi を何か月使いますか？",
         length="・{months}か月：{amount}",
         length_answer="{months} のどれかで答えてください。やめるときは *{cancel}*。",
@@ -147,4 +155,4 @@ PLAN_SIGN_UP_LINES: Final[dict[Language, PlanSignUpLines]] = {
 def sign_up_here(language: Language) -> SignUpHere:
     """What "paket" and a plan's reminder say to do next, instead of "open the web"."""
     lines = PLAN_SIGN_UP_LINES[language]
-    return SignUpHere(lines.to_sign_up, lines.to_renew)
+    return SignUpHere(lines.to_go_on, lines.to_renew)

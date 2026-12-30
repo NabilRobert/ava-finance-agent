@@ -28,16 +28,16 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
                 user_id=user_id, kind=ReminderKind.LAST_DAY, ends_on=today, owed_at=now
             )
         )
-    gratis_on = (today + timedelta(days=4)).isoformat()
+    frozen_on = (today + timedelta(days=4)).isoformat()
     reminder: PlanReminderJson = {
         "kind": "last_day",
         "ends_on": today.isoformat(),
-        "gratis_on": gratis_on,
-        "frozen_on": gratis_on,
+        "gratis_on": frozen_on,
+        "frozen_on": frozen_on,
         "deleted_on": (today + timedelta(days=34)).isoformat(),
     }
     said = ending_text(reminder, "id", "web", sign_up_here("id"))
-    assert "Kirim “perpanjang”" in said
+    assert "kirim “perpanjang”" in said
     return said
 
 

@@ -27,10 +27,9 @@ from ava.plans.catalog import (
     price_of,
     questions_a_day_after,
 )
-from ava.plans.former_gratis import FORMER_GRATIS_QUESTIONS_A_DAY, FORMER_GRATIS_RECEIPTS_A_MONTH
 from ava.plans.plan_on import GRACE
-from ava.plans.reminder_kinds import ReminderKind
-from ava.plans.reminders import ENDS_SOON_DAYS, OWED_FROM, gratis_on
+from ava.plans.reminders import ENDS_SOON_DAYS, OWED_FROM
+from ava.plans.unpaid import FROZEN_FOR
 from ava.signin.web_signin import SIGNIN_LIFETIME
 from ava_client.payments import MyPlanRequestJson, PlanJson, PlanRequestJson
 from bot.language import Language
@@ -78,14 +77,12 @@ def _rule_values(language: Language) -> dict[str, str]:
     pribadi = PLANS[PlanName.PRIBADI]
     return {
         "monthly": money(pribadi.price_minor, pribadi.currency),
-        # Stopgap until the Gratis words go (D160).
-        "gratis_questions": str(FORMER_GRATIS_QUESTIONS_A_DAY),
-        "gratis_receipts": str(FORMER_GRATIS_RECEIPTS_A_MONTH),
         "pribadi_questions": str(pribadi.ai_questions),
         "pribadi_per_day": str(pribadi.ai_questions_per_day),
         "pribadi_receipts": str(pribadi.receipts_per_month),
         "after_month": str(questions_a_day_after(pribadi)),
         "grace_days": str(GRACE.days),
+        "frozen_days": str(FROZEN_FOR.days),
         "wait_days": str(WAIT_FOR_THE_CODE.days),
         "proofs_per_try": str(MAX_PROOFS_PER_TRY),
         "check_days": check_days(language),
@@ -97,7 +94,6 @@ def _rule_values(language: Language) -> dict[str, str]:
         "link_minutes": str(int(SIGNIN_LIFETIME.total_seconds()) // SECONDS_IN_A_MINUTE),
         "reminder_days": str(ENDS_SOON_DAYS),
         "reminder_hour": OWED_FROM.strftime("%H.%M" if language == "id" else "%H:%M"),
-        "reminder_count": str(len(ReminderKind)),
         "agreement_version": str(REQUIRED_VERSION),
         "plan_word": PLAN_WORDS[language][0],
     }
@@ -114,7 +110,10 @@ def _plan_values(facts: AnswerFacts) -> dict[str, str]:
         ended = date.fromisoformat(plan["ends_on"])
         values["day"] = written_day(plan["ends_on"], language)
         values["grace_end"] = written_day((ended + GRACE).isoformat(), language)
-        values["gratis_on"] = written_day(gratis_on(ended).isoformat(), language)
+    if plan["frozen_on"] is not None:
+        values["frozen_on"] = written_day(plan["frozen_on"], language)
+    if plan["deleted_on"] is not None:
+        values["deleted_on"] = written_day(plan["deleted_on"], language)
     choices = facts.mine["choices"]
     if choices:
         values["next_day"] = written_day(choices[0]["first_day"], language)
@@ -136,6 +135,7 @@ def _request_values(request: PlanRequestJson | None, language: Language) -> dict
     }
     optional = {
         "starts_by": request["starts_by"],
+        "first_day": request["first_day"],
         "last_day": request["active_until"],
         "returned_day": None if request["returned_at"] is None else request["returned_at"][:10],
     }

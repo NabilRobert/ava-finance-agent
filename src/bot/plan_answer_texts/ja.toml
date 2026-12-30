@@ -64,27 +64,35 @@ general = "compare"
 more = "Pribadi に上限があるか、AI がよくなるかも聞けます。"
 
 [about.cases.compare]  # case 1
-text = "Yosan のプランは Gratis と Pribadi です。Gratis：AIへの質問は日に{gratis_questions}回、レシート写真は月に{gratis_receipts}枚。Pribadi（月{monthly}）：AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回）、レシート写真は月に{pribadi_receipts}枚。記録はどちらも無料です。"
-telegram = "Yosan のプランは Gratis と Pribadi です。Gratis：AIへの質問は日に{gratis_questions}回、レシート写真は月に{gratis_receipts}枚。Pribadi：AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回）、レシート写真は月に{pribadi_receipts}枚。記録は無料です。料金はウェブの{paket_page}のページにあります（「{web}」と送る）。"
+text = "Yosan のプランは Pribadi だけです（月{monthly}）。AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回）、レシート写真は月に{pribadi_receipts}枚。最初の一か月は同じ内容で無料です。そのあとの無料プランはありません。"
+telegram = "Yosan のプランは Pribadi だけです。AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回）、レシート写真は月に{pribadi_receipts}枚。最初の一か月は同じ内容で無料です。そのあとの無料プランはありません。料金はウェブの{paket_page}のページにあります（「{web}」と送る）。"
 
 [about.cases.unlimited]  # case 61
-text = "いいえ、Pribadi にも上限があります。AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回、使い切ると月が替わるまで日に{after_month}回）、レシート写真は月に{pribadi_receipts}枚です。記録はプランで制限されません。"
+text = "いいえ、Pribadi にも上限があります。AIへの質問は月に{pribadi_questions}回（日に最大{pribadi_per_day}回、使い切ると月が替わるまで日に{after_month}回）、レシート写真は月に{pribadi_receipts}枚です。記録の数に上限はありません。"
 
 [about.cases.better_ai]  # case 91
-text = "AI は Gratis でも Pribadi でも同じです。違うのは AI への質問とレシート写真の数だけです。"
+text = "AI は全員同じです。無料の一か月のあいだも変わりません。"
 
 [free_stuff]
-general = "recording"
-more = "以前のレシートや Gratis の機能についても聞けます。"
+general = "free_plan"
+more = "以前のレシートや、無料の一か月の機能についても聞けます。"
+
+[free_stuff.cases.free_plan]  # D160
+text = "無料プランはありません。無料なのは最初の一か月だけで、一人一回、内容は Pribadi と同じです。そのあとは月{monthly}です。"
+telegram = "無料プランはありません。無料なのは最初の一か月だけで、一人一回、内容は Pribadi と同じです。そのあとは有料です。料金はウェブの{paket_page}のページにあります（「{web}」と送る）。"
+test_user = "あなたはテストユーザーなので、支払わずに Pribadi を使えます。"
+telegram_test_user = "あなたはテストユーザーなので、支払わずに Pribadi を使えます。"
 
 [free_stuff.cases.recording]  # case 50
-text = "はい、収入と支出の記録は、どのプランでも無料です。"
+text = "最初の一か月は、記録も無料です。そのあとは Pribadi に含まれます。お支払いがないとアカウントは凍結され、Yosan は記録しません。"
+test_user = "はい。あなたはテストユーザーなので、支払わずに記録できます。"
 
 [free_stuff.cases.old_receipts]  # case 92
-text = "はい。プランが終わっても、記録と以前のレシート写真はすべて残ります。Gratis の上限は新しい写真にだけかかります。"
+text = "利用期間が終わっても、凍結中も、記録と以前のレシート写真はすべて残ります。お支払いがないまま{frozen_days}日間凍結されると、アカウントとすべてのデータが削除されます。"
+test_user = "はい、記録と以前のレシート写真はすべて残ります。"
 
 [free_stuff.cases.features]  # case 93
-text = "はい。資産、Google スプレッドシート、ダウンロードは Gratis でも Pribadi でも同じです。違うのは AI への質問とレシート写真の数だけです。"
+text = "無料の一か月のあいだも、資産、Google スプレッドシート、ダウンロードなど、すべての機能を使えます。"
 
 [price]
 general = "per_length"
@@ -127,8 +135,12 @@ general = "trial"
 more = ""
 
 [free_month.cases.trial]  # case 3
-text = "無料の一か月は、有料プランの開始前から Yosan を使っていた方に一度だけ提供されました。ほかのお試しはありませんが、Gratis はずっと無料です。"
+text = "Yosan を使い始めるときに、Pribadi と同じ内容の無料の一か月が全員にあります。使えるのは一度だけです。"
 free_month = "無料の一か月は{day}までです。いま Pribadi に申し込むと、支払った月は{next_day}から始まるので、日数が無駄になりません。"
+paid = "無料の一か月は一度だけです。いまは支払い済みの Pribadi を{day}まで使えます。"
+grace = "無料の一か月は一度だけです。いまは追加の日数で、{grace_end}まで使えます。お支払いがない場合、{frozen_on}からアカウントが凍結されます。"
+unpaid = "無料の一か月は一度だけで、利用期間は終わりました。アカウントは{frozen_on}から凍結されています。お支払いが承認され次第、再開します。"
+test_user = "あなたはテストユーザーなので、支払わずに Pribadi を使えます。終わる無料期間はありません。"
 
 [sign_up]
 general = "steps"
@@ -141,6 +153,8 @@ paid = "延長はウェブの{paket_page}のページでできます（「{web}�
 free_month = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
 telegram_paid = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
 telegram_free_month = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
+test_user = "あなたはテストユーザーなので、申し込みもお支払いもいりません。"
+telegram_test_user = "あなたはテストユーザーなので、申し込みもお支払いもいりません。"
 
 [sign_up.cases.why_email]  # case 30
 text = "メールアドレスは、お支払いのお知らせとプランのリマインダーに使います。Yosan のユーザー名は、運営者がお支払いを確認するために使います。"
@@ -154,9 +168,10 @@ more = "期間の変更や、いつから延長できるかについても聞け
 
 [renew.cases.how]  # case 5
 text = "延長はウェブの{paket_page}のページでできます（「{web}」と送る）。新しい月は今のプランが終わったあとの{next_day}から始まるので、支払い済みの日数はなくなりません。"
-gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。"
-telegram_gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。"
-grace = "Pribadi プランは{day}に終了しました。{paket_page}のページでもう一度申し込むと（「{web}」と送る）、承認され次第すぐに始まります。"
+grace = "いまは追加の日数で、{grace_end}まで使えます。{paket_page}のページで申し込むと（「{web}」と送る）、承認され次第すぐに始まります。"
+unpaid = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。お支払いが承認され次第、アカウントは再開します。"
+telegram_unpaid = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。お支払いが承認され次第、アカウントは再開します。"
+test_user = "あなたはテストユーザーなので、延長もお支払いもいりません。"
 
 [renew.cases.change_length]  # case 6
 text = "まだ申し込みはありません。期間は{paket_page}のページで申し込むときに選びます。"
@@ -166,13 +181,14 @@ rejected = "期間を変えたい場合は、{paket_page}のページで「{canc
 approved = "承認された期間は変えられませんが、別の期間をいつでも追加できます。日数は今のプランのあとに続きます。"
 paid = "承認された期間は変えられませんが、別の期間をいつでも追加できます。日数は今のプランのあとに続きます。"
 free_month = "承認された期間は変えられませんが、別の期間をいつでも追加できます。日数は今のプランのあとに続きます。"
-grace = "プランは{day}に終了したので、変える期間はありません。{paket_page}のページでもう一度申し込むときに、好きな期間を選んでください。承認され次第すぐに始まります。"
+grace = "いまは追加の日数なので、変える期間はありません。{paket_page}のページで申し込むときに、好きな期間を選んでください。承認され次第すぐに始まります。"
 
 [renew.cases.longer_mid]  # case 51
 text = "使用中のプランを長くすることはできませんが、いま別の期間を申し込めます。その月は今のプランが終わったあとの{next_day}から始まります。"
-gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。"
-telegram_gratis = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。"
-grace = "Pribadi プランは{day}に終了しました。{paket_page}のページでもう一度申し込むと（「{web}」と送る）、承認され次第すぐに始まります。"
+grace = "いまは追加の日数で、{grace_end}まで使えます。{paket_page}のページで申し込むと（「{web}」と送る）、承認され次第すぐに始まります。"
+unpaid = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ（{lengths}か月）。3) 表示された口座に振り込む。4) 控えの写真をここに送るか、{paket_page}のページでアップロードする。お支払いが承認され次第、アカウントは再開します。"
+telegram_unpaid = "Pribadi の申し込み方法：1)「{web}」と送り、{paket_page}のページを開く。2) 期間を選ぶ。3) 表示された口座に振り込む。4) 控えを{paket_page}のページでアップロードする。Telegram ではお支払いできません。お支払いが承認され次第、アカウントは再開します。"
+test_user = "あなたはテストユーザーなので、延長もお支払いもいりません。"
 
 [renew.cases.how_early]  # case 68
 text = "ほかの申し込みが手続き中でなければ、いつでもできます。新しい月は今のプランのあとに続くので、日数は無駄になりません。"
@@ -182,40 +198,38 @@ general = "my_plan"
 more = "お支払いの履歴や、おかしいと思う日付についても聞けます。"
 
 [status.cases.my_plan]  # case 7
-text = "プラン：Gratis"
+text = "プラン：Pribadi"
 paid = "プラン：Pribadi（{day} まで）"
 free_month = "プラン：Pribadi（{day} まで無料）"
-grace = "Pribadi プランは{day}に終了しましたが、{grace_end}までは Pribadi の上限で使えます。"
+grace = "いまは追加の日数で、{grace_end}まで使えます。お支払いがない場合、{frozen_on}からアカウントが凍結されます。"
+unpaid = "利用期間が終わったため、アカウントは{frozen_on}から凍結されています。お支払いがない場合、アカウントとすべてのデータは{deleted_on}に削除されます。"
+test_user = "プラン：Pribadi（テストユーザー）。お支払いはいりません。"
 
 [status.cases.history]  # case 62
 text = "お支払いは、ウェブの{paket_page}のページの「{history_title}」にあります。日付、期間、金額、状態を確認できます。リンクは「{web}」と送ると届きます。"
 
 [status.cases.end_date]  # case 86
 text = "プランは{day}に終わります。プランの月は、あなたのタイムゾーン（{zone}）のカレンダーで数え、早めに払った分はそのあとに続きます。それでもおかしいと思ったら「{report}」と送ってください。"
-gratis = "Gratis をお使いなので、終了日はありません。おかしいと思ったら「{report}」と送ってください。"
-grace = "プランは{day}に終了し、{grace_end}までは Pribadi の上限で使え、{gratis_on}から Gratis に戻ります。プランの月は、あなたのタイムゾーン（{zone}）のカレンダーで数えます。それでもおかしいと思ったら「{report}」と送ってください。"
+grace = "追加の日数は{grace_end}までです。お支払いがない場合、{frozen_on}からアカウントが凍結されます。日数は、あなたのタイムゾーン（{zone}）のカレンダーで数えます。それでもおかしいと思ったら「{report}」と送ってください。"
+unpaid = "利用期間は終わり、アカウントは{frozen_on}から凍結されています。お支払いがない場合、アカウントとすべてのデータは{deleted_on}に削除されます。日数は、あなたのタイムゾーン（{zone}）のカレンダーで数えます。おかしいと思ったら「{report}」と送ってください。"
+test_user = "あなたはテストユーザーなので、終了日はありません。おかしいと思ったら「{report}」と送ってください。"
 
 [limits]
 general = "why_limited"
 more = "何が数えられるか、いつ戻るか、追加についても聞けます。"
 
 [limits.cases.why_limited]  # case 8
-text = "Gratis では、AI が毎日{gratis_questions}回まで質問に答え、レシート写真は毎月{gratis_receipts}枚まで保存できます。今日の残りは{questions_left}回です。質問は日付が変わると戻り（{zone}）、記録はそのまま使えます。"
-paid = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
-free_month = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
-grace = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
+text = "Pribadi では、AI が月に{pribadi_questions}回（日に最大{pribadi_per_day}回）まで答え、使い切ると月が替わるまで日に{after_month}回です。レシート写真は月に{pribadi_receipts}枚です。今日の残りは{questions_left}回です。記録はそのまま使えます。"
+unpaid = "利用期間が終わったため、アカウントは{frozen_on}から凍結されていて、Yosan は回答も記録もできません。お支払いが承認され次第、再開します。"
 
 [limits.cases.extra]  # case 48
-text = "質問や写真の追加購入はできません。Pribadi なら、AIへの質問が月に{pribadi_questions}回、レシート写真が{pribadi_receipts}枚です。"
+text = "質問や写真の追加購入はできません。AIへの質問は月に{pribadi_questions}回、レシート写真は{pribadi_receipts}枚で、全員同じです。"
 
 [limits.cases.what_counts]  # case 49
 text = "数えるのは AI が答えた質問だけです。このような決まった返事、簡単な集計、雑談、同じ質問への繰り返しの答えは数えません。"
 
 [limits.cases.reset_time]  # case 87
-text = "質問は毎日、日付が変わると戻り、レシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
-paid = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
-free_month = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
-grace = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
+text = "日ごとの上限は日付が変わると戻り、月ごとの上限とレシート写真は毎月はじめに戻ります（タイムゾーン：{zone}）。"
 
 [limits.cases.count_wrong]  # case 88
 text = "今日は AI への質問を{questions_used}回使い、残りは{questions_left}回です。数えるのは AI が答えた質問だけです。それでもおかしいと思ったら「{report}」と送ってください。"
@@ -231,23 +245,27 @@ text = "プランの終了日と上限が戻る時刻は、Yosan に設定した
 
 [plan_end]
 general = "what_happens"
-more = "自動更新、終了後の数日間、いますぐ Gratis に戻ることについても聞けます。"
+more = "自動更新、追加の日数、いますぐプランを終わらせることについても聞けます。"
 
 [plan_end.cases.what_happens]  # case 9
-text = "Pribadi が終わると、{grace_days}日間を経て Gratis に戻ります。記録はすべて残ります。"
-paid = "プランは{day}に終わります。その後{grace_days}日間を経て、{gratis_on}から Gratis に戻ります。記録はすべて残ります。"
-free_month = "プランは{day}に終わります。その後{grace_days}日間を経て、{gratis_on}から Gratis に戻ります。記録はすべて残ります。"
-grace = "プランは{day}に終了し、{gratis_on}から Gratis に戻ります。記録はすべて残ります。"
+text = "利用期間が終わったあと、さらに{grace_days}日間使えます。お支払いがない場合、そのあとアカウントは凍結され、Yosan は記録も回答もしません。{frozen_days}日間凍結されると、アカウントとすべてのデータが削除されます。"
+paid = "利用期間は{day}に終わり、そのあと{grace_days}日間使えます。延長しない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+free_month = "無料の一か月は{day}に終わり、そのあと{grace_days}日間使えます。お支払いがない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+grace = "いまは追加の日数で、{grace_end}まで使えます。お支払いがない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+unpaid = "アカウントは{frozen_on}から凍結されています。記録は残っていて、ウェブで見られます（「{web}」と送る）。お支払いがない場合、アカウントとすべてのデータは{deleted_on}に削除されます。"
+test_user = "あなたはテストユーザーなので、利用期間は終わりません。お支払いがないことを理由に、アカウントが凍結されたり削除されたりすることはありません。"
 
 [plan_end.cases.auto_renew]  # case 10
-text = "いいえ。プランは自動で更新されず、自動で請求されることもありません。延長しなければ Gratis に戻ります。"
+text = "いいえ。プランは自動で更新されず、自動で請求されることもありません。延長しない場合、追加の{grace_days}日間のあとアカウントは凍結されます。"
+test_user = "いいえ。あなたはテストユーザーなので、請求はありません。"
 
 [plan_end.cases.grace]  # case 47
-text = "プランの最終日のあと{grace_days}日間は、Pribadi の上限のまま使えます。その後 Gratis に戻ります。"
-grace = "プランは{day}に終了し、いまはその後の{grace_days}日間です。{grace_end}までは Pribadi の上限で使え、{gratis_on}から Gratis になります。"
+text = "利用期間の最終日のあと{grace_days}日間は、Pribadi の上限のまま使えます。お支払いがない場合、そのあとアカウントは凍結されます。"
+grace = "いまは追加の{grace_days}日間で、{grace_end}まで使えます。お支払いがない場合、{frozen_on}からアカウントが凍結されます。"
+unpaid = "追加の日数は終わり、アカウントは{frozen_on}から凍結されています。お支払いが承認され次第、再開します。"
 
-[plan_end.cases.to_gratis_now]  # case 95
-text = "プランを途中で終わらせることはできません。使うのをやめても残りの日数は使えますが、返金はありません。"
+[plan_end.cases.end_now]  # case 95
+text = "プランを途中で終わらせることはできず、無料プランもありません。使うのをやめても残りの日数は使えますが、返金はありません。"
 
 [start_day]
 general = "when"
@@ -264,6 +282,8 @@ grace = "いま支払うと、承認され次第すぐにプランが始まり�
 telegram_paid = "いま支払う月は、今のプランが終わった翌日の{next_day}から始まります。"
 telegram_free_month = "いま支払う月は、今のプランが終わった翌日の{next_day}から始まります。"
 telegram_grace = "いま支払うと、承認され次第すぐにプランが始まります。"
+unpaid = "お支払いが承認され次第、アカウントは再開します。コードを送る必要はありません。"
+telegram_unpaid = "お支払いが承認され次第、アカウントは再開します。"
 
 [start_day.cases.two_plans]  # case 67
 text = "手続き中の申し込みは一度にひとつだけです。支払った月は順番につながり、同時に進むことはありません。"
@@ -347,6 +367,10 @@ waiting_payment = "控えはまだ届いていません。振り込んだら、�
 telegram_waiting_payment = "控えはまだ届いていません。振り込んだら、{paket_page}のページで控えをアップロードしてください（「{web}」と送る）。"
 proof_sent = "控えを確認しています（通常{check_days}営業日）。結果はこのチャットと{paket_page}のページでお知らせします。"
 paid = "確認待ちの支払いはありません。Pribadi プランは{day}まで有効です。"
+paid_next = "お支払いは承認済みで、確認待ちのものはありません。Pribadi プランは{first_day}から{last_day}までです。"
+free_month = "確認待ちの支払いはありません。Pribadi プランは{day}まで有効です。"
+unpaid = "確認待ちの支払いはありません。アカウントは{frozen_on}から凍結されています。お支払いは「更新」と送ってください。振り込み済みの場合は、先に申し込んでから、控えの写真をここに送ってください。"
+telegram_unpaid = "確認待ちの支払いはありません。アカウントは{frozen_on}から凍結されています。お支払いは{paket_page}のページから（「{web}」と送る）。"
 test_user = "あなたはテストユーザーなので、確認するお支払いはありません。"
 
 [payment_check.cases.pending_transfer]  # case 37
@@ -431,14 +455,15 @@ general = "cancel"
 more = "未払いの申し込みや、プランの一時停止についても聞けます。"
 
 [stop.cases.cancel]  # case 21
-text = "Gratis をお使いなので、止める必要のあるものはありません。"
+text = "プランは自動で更新されないので、解約の手続きはいりません。Yosan の利用をやめるには、「{delete_word}」と送ってアカウントを削除してください。"
 waiting_payment = "承認前の申し込みは、{paket_page}のページの「{cancel_button}」で取り消せます（「{web}」と送る）。振り込み済みなら取り消さず、控えを送ってください。"
 proof_sent = "承認前の申し込みは、{paket_page}のページの「{cancel_button}」で取り消せます（「{web}」と送る）。振り込み済みなら取り消さず、控えを送ってください。"
 rejected = "承認前の申し込みは、{paket_page}のページの「{cancel_button}」で取り消せます（「{web}」と送る）。振り込み済みなら取り消さず、控えを送ってください。"
 approved = "お支払いはすでに承認されているため、申し込みは取り消せません。残りの日数の返金はありません。"
-paid = "プランは自動で更新されないので、解約の手続きはいりません。プランは{day}に終わり、{gratis_on}から Gratis に戻ります。"
-free_month = "プランは自動で更新されないので、解約の手続きはいりません。プランは{day}に終わり、{gratis_on}から Gratis に戻ります。"
-grace = "プランは自動で更新されないので、解約の手続きはいりません。{gratis_on}から Gratis に戻り、記録はすべて残ります。"
+paid = "プランは自動で更新されないので、解約の手続きはいりません。利用期間は{day}に終わります。延長しない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+free_month = "自動で請求されることはないので、解約の手続きはいりません。無料の一か月は{day}に終わります。お支払いがない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+grace = "自動で請求されることはないので、解約の手続きはいりません。お支払いがない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+unpaid = "自動で請求されることはないので、解約の手続きはいりません。アカウントはすでに凍結されていて、お支払いがない場合、すべてのデータとともに{deleted_on}に削除されます。いま削除するには「{delete_word}」と送ってください。"
 
 [stop.cases.expire]  # case 43
 text = "お支払い待ちの申し込みはありません。"
@@ -488,10 +513,10 @@ text = "Yosan の有料プランは Pribadi だけです。"
 text = "有料プランの開始以降に作った事業で送った質問とレシート写真は、あなた自身のプランで数えます。そうした事業は当面メンバーを招待できません。"
 
 [one_account]
-general = "still_gratis"
+general = "paid_not_active"
 more = "すべてのチャットでのプランや、新しい番号についても聞けます。"
 
-[one_account.cases.still_gratis]  # case 31
+[one_account.cases.paid_not_active]  # case 31
 text = "このアカウントには Pribadi のお支払いがありません。つながっていない別のチャットなど、別のアカウントから申し込んだのかもしれません。「{report}」と送ってください。運営者が確認します。"
 proof_sent = "控えを確認しています（通常{check_days}営業日）。結果はこのチャットと{paket_page}のページでお知らせします。"
 approved = "お支払いは承認されています。有効にすると始まり、何もしなければ{starts_by}に自動で始まります。"
@@ -526,22 +551,34 @@ more = ""
 [delete_account.cases.with_plan]  # case 35
 text = "アカウントはいつでも削除できます。「{delete_word}」と送るか、{account_page}のページの「{delete_button}」を使ってください。{undo_days}日以内なら「{undo_word}」で取り消せます。プランの残りの日数の返金はなく、振込の控えも削除されます。承認されたお支払いがある場合は、その記録（ユーザー名、名前、日付、金額、期間、コード、返金の有無）を{record_years}年間、運営者だけのために保管します。"
 
+[delete_account.cases.unpaid_deletion]  # D160
+text = "アカウントが削除されるのは、あなたが希望したときか、凍結から{frozen_days}日たってもお支払いがないときだけです。"
+paid = "延長すれば、アカウントは削除されません。延長しない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+free_month = "無料の一か月のあとに支払えば、アカウントは削除されません。お支払いがない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+grace = "お支払いがない場合、{frozen_on}からアカウントが凍結され、アカウントとすべてのデータは{deleted_on}に削除されます。"
+unpaid = "お支払いがない場合、アカウントとすべてのデータは{deleted_on}に削除されます。写しを残すには、ウェブの{account_page}のページを開き（「{web}」と送る）、「{export_button}」を使ってください。"
+proof_sent = "振込の控えを確認しているあいだ、アカウントが凍結されたり削除されたりすることはありません。"
+test_user = "あなたはテストユーザーなので、お支払いがないことを理由にアカウントが削除されることはありません。"
+
 [paused]
 general = "paid_while_paused"
 more = ""
 
 [paused.cases.paid_while_paused]  # case 36
 text = "アカウントは停止されていません。プランは「{plan_word}」と送ると確認できます。"
+grace = "アカウントは凍結されていません。いまは追加の日数で、{grace_end}まで使えます。お支払いがない場合、{frozen_on}からアカウントが凍結されます。"
+unpaid = "利用期間が終わったため、アカウントは{frozen_on}から凍結されています。お支払いが承認され次第、再開します。お支払いがない場合、アカウントとすべてのデータは{deleted_on}に削除されます。"
 
 [reminders]
 general = "when"
 more = "リマインダーをオフにすることや、支払い後に届いたリマインダーについても聞けます。"
 
 [reminders.cases.when]  # case 105
-text = "リマインダーは、プランの最終日の{reminder_days}日前、最終日、Gratis に戻ったときに、{reminder_hour}（{zone}）以降に届きます。チャット、ウェブ、メールアドレスがあればメールで届きます。オンにする必要はありません。"
+text = "リマインダーは、利用期間が終わる{reminder_days}日前から追加の最終日まで毎日、{reminder_hour}（{zone}）以降に届きます。チャット、ウェブ、メールアドレスがあればメールで届きます。アカウントが凍結された場合は、削除の前にもう一度届きます。オンにする必要はありません。"
+test_user = "あなたはテストユーザーなので、お支払いのリマインダーはありません。"
 
 [reminders.cases.off]  # case 53
-text = "プランのリマインダーはオフにできません。プランの終わりごとに{reminder_count}回だけです。"
+text = "このリマインダーはオフにできませんが、お支払いの控えを送ると止まります。"
 
 [reminders.cases.after_paying]  # case 45
 text = "延長の控えを送ると、リマインダーは止まります。振り込んだのに控えをまだ送っていない場合は、いま送ってください。"

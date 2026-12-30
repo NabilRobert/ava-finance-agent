@@ -1,4 +1,4 @@
-# delete_account: deleting an account while a plan is on (D147). One case. "+": close to the
+# delete_account: deleting an account while a plan is on (D147), and when an unpaid one is deleted (D160). "+": close to the
 # chats' own delete command, so alone it stays that.
 [with_plan]
 +アカウント削除
@@ -8,3 +8,7 @@
 +アカウントを消
 アカウントを削除したら
 アカウント削除したら
+[unpaid_deletion]
+アカウントはいつ削除
+データはいつ削除
+いつ消され

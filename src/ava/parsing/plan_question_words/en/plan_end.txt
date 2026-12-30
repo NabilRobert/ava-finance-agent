@@ -59,7 +59,7 @@ extra days
 three extra days
 bonus days
 the extra days
-[to_gratis_now]
+[end_now]
 +end it now
 +end now
 +end early
