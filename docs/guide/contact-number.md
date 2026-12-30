@@ -35,8 +35,9 @@ flowchart LR
 ## The rules
 
 - **Changed at any time, on Paket.** Removed only when no request is open, no paid day is left
-  and the grace after them is over (`remove_number`). It takes the same turn as a sign-up, so
-  the two at once can't leave a request without a number.
+  and the grace after them is over (`remove_number`). Someone who never paid may remove theirs
+  in the 3 extra days after the free month too. It takes the same turn as a sign-up, so the two
+  at once can't leave a request without a number.
 - **Someone frozen** can still change or remove the number they gave: v11 promises both, and
   Paket shows both buttons. A first number is new data, which a Freeze refuses, so Paket shows
   them no box (`src/ava/api/contact_number.py`).

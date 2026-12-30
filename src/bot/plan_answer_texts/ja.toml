@@ -535,7 +535,7 @@ approved = "お支払いは承認されています。有効にすると始ま�
 text = "はい。プランはアカウントのものなので、同じアカウントにつながったウェブ、Telegram、WhatsApp で使えます。"
 
 [one_account.cases.contact_number]  # case 107
-text = "Your contact number is on the web's {paket_page} page (send “{web}”): press “{change_contact_button}” to change it, or “{remove_contact_button}” to delete it. While you have a paid plan, it can only be changed."
+text = "Your contact number is on the web's {paket_page} page (send “{web}”): press “{change_contact_button}” to change it, or “{remove_contact_button}” to delete it. While you're using or paying for a paid plan, it can only be changed."
 
 [one_account.cases.new_number]  # case 33
 text = "WhatsApp の番号は、ウェブの{account_page}のページの「{change_number_button}」で変更できます。新しい Telegram アカウントの場合は、以前のチャットか WhatsApp から「{report}」と送ってください。運営者がお手伝いします。"

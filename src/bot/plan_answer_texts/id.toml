@@ -535,7 +535,7 @@ approved = "Pembayaranmu sudah disetujui; paketmu mulai saat diaktifkan, atau se
 text = "Ya. Paket milik akunmu, jadi berlaku di web, Telegram, dan WhatsApp yang terhubung ke akun yang sama."
 
 [one_account.cases.contact_number]  # case 107
-text = "Nomor kontakmu ada di halaman {paket_page} di web (kirim “{web}”): tekan “{change_contact_button}” untuk menggantinya, atau “{remove_contact_button}” untuk menghapusnya. Selama paket berbayarmu berjalan, nomornya hanya bisa diganti."
+text = "Nomor kontakmu ada di halaman {paket_page} di web (kirim “{web}”): tekan “{change_contact_button}” untuk menggantinya, atau “{remove_contact_button}” untuk menghapusnya. Selama kamu memakai atau sedang membayar paket berbayar, nomornya hanya bisa diganti."
 
 [one_account.cases.new_number]  # case 33
 text = "Nomor WhatsApp bisa diganti dengan “{change_number_button}” di halaman {account_page} di web. Untuk akun Telegram baru, kirim “{report}” dari chat lama atau dari WhatsApp; pengelola membantu."
