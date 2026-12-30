@@ -57,7 +57,8 @@ flowchart LR
    is 409), marks the report done (or seen, for "need more detail"), and says who to tell.
    Someone with Telegram is told at once by the web back end, through the bot
    (`src/web/routes/reports.py: _tell_person`), in their language
-   (`src/bot/report_lines.py: reply_notice`). Someone on WhatsApp alone has it marked
+   (`src/bot/report_lines.py: reply_notice`), the admin's own report included. Someone on
+   WhatsApp alone has it marked
    `whatsapp_due`, and their next message brings it (`src/ava/reports/notices.py:
    owed_replies`, shown by `whatsapp/due_notices.py: owed_notices`), marked told only
    once that reply was sent (`mark_replies_told`, bug 139).

@@ -119,9 +119,7 @@ async def test_a_second_reply_is_refused_and_tells_no_one(pair: tuple[Web, Web])
     assert len(console.told) == 1
 
 
-async def test_the_admin_s_own_report_is_answered_without_a_message(
-    pair: tuple[Web, Web],
-) -> None:
+async def test_the_admin_s_own_report_gets_its_reply_too(pair: tuple[Web, Web]) -> None:
     console, _ = pair
     report_id = await _sent(console)
     await console.browser.post(
@@ -129,7 +127,7 @@ async def test_the_admin_s_own_report_is_answered_without_a_message(
         json={"reply": "fixed"},
         headers=console.change_headers(),
     )
-    assert console.told == []
+    assert [told_id for told_id, _ in console.told] == [ADMIN_TELEGRAM_ID]
 
 
 async def test_me_says_whether_reports_are_on(pair: tuple[Web, Web]) -> None:

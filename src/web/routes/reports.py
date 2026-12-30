@@ -133,10 +133,10 @@ async def change(
 
 async def _tell_person(state: WebState, sent: ReplySentResponse) -> None:
     """The fixed reply on Telegram, in the person's own language; nothing here for someone
-    without Telegram, whose reply waits in WhatsApp's queue, for a code report with nobody
-    to tell, or for the admin's own report."""
+    without Telegram, whose reply waits in WhatsApp's queue, or for a code report with nobody
+    to tell. The admin's own report is answered like anyone's."""
     telegram_user_id = sent.get("telegram_user_id")
-    if telegram_user_id is None or telegram_user_id == state.settings.admin_telegram_id:
+    if telegram_user_id is None:
         return
     lines = report_lines_in(sent.get("language"))
     await state.tell_person(
