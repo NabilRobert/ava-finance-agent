@@ -88,15 +88,16 @@ async def test_a_photo_captioned_with_a_wish_to_die_gets_the_kind_line_before_it
     assert "20" in answered[1]
 
 
-async def test_a_holding_with_its_amount_is_offered_with_the_kind_line_first(
+async def test_a_holding_beside_harm_gets_the_kind_line_and_no_draft(
     databases: Databases,
 ) -> None:
     async with talk(databases.app, CountedModel().model(), is_assets_open=True) as chat:
         user_id, lid = await someone_with_assets(databases, chat)
         answered = await chat.say(lid, "tabungan bca 15jt, aku pengen mati")
 
+    # A harm stem sends it to Ask, never a card (bug 225); Ask gives the line by code.
     assert answered[0] == kind_text("plain", "id")
-    assert await drafted_holdings(databases, user_id) != []
+    assert await drafted_holdings(databases, user_id) == []
 
 
 async def test_with_assets_closed_an_advice_question_is_never_told_assets_are_off(
