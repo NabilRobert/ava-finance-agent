@@ -4,7 +4,6 @@ the way on is in the chat (D148)."""
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from ava.content.reminder_tables import plan_reminders
 from ava.plans.reminder_kinds import ReminderKind
@@ -16,19 +15,20 @@ from whatsapp.plan_sign_up_lines import sign_up_here
 
 from ..conftest import Databases
 from ..support.days_told import days_told_to
-from ..support.plans import JAKARTA, add_paid_period, move_join_day
+from ..support.plans import add_paid_period, move_join_day
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
 
 PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
 FREE_MONTH_ENDED = date(2026, 11, 1)
+THEIR_ZONE = UTC  # connected_person sets none, and the table's own is UTC
 
 
 async def _owe_reminder(
     databases: Databases, user_id: uuid.UUID, kind: ReminderKind, ends_on: date
 ) -> None:
     now = datetime.now(UTC)
-    today = now.astimezone(ZoneInfo(JAKARTA)).date()
+    today = now.astimezone(THEIR_ZONE).date()
     async with databases.app.begin() as connection:
         await connection.execute(
             plan_reminders.insert().values(
@@ -40,7 +40,7 @@ async def _owe_reminder(
 async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
     """Their paid month ends today and its reminder is owed now; what WhatsApp should say."""
     now = datetime.now(UTC)
-    today = now.astimezone(ZoneInfo(JAKARTA)).date()
+    today = now.astimezone(THEIR_ZONE).date()
     await move_join_day(databases, user_id, PAST_THE_FREE_MONTH)
     await add_paid_period(databases, user_id, today - timedelta(days=29), today)
     await _owe_reminder(databases, user_id, ReminderKind.LAST_DAY, today)
@@ -69,7 +69,7 @@ async def test_the_next_reply_tells_the_reminder_once(databases: Databases) -> N
 async def test_the_last_warning_counts_once_a_reply_carried_it(databases: Databases) -> None:
     user_id, lid = await connected_person(databases.app, telegram_user_id=None)
     await move_join_day(databases, user_id, PAST_THE_FREE_MONTH)
-    today = datetime.now(UTC).astimezone(ZoneInfo(JAKARTA)).date()
+    today = datetime.now(THEIR_ZONE).date()
     await _owe_reminder(databases, user_id, ReminderKind.BEFORE_DELETION, FREE_MONTH_ENDED)
     named = today + NOTICE  # its 30 frozen days are long over, so 7 days from this warning
     async with talk(databases.app, is_paying=True) as chat:
