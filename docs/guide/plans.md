@@ -79,9 +79,12 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 - **Grace (the extra days):** 3 days of Pribadi after a paid stretch or the free month ends.
 - **Unpaid:** otherwise. `unpaid` carries the day the account freezes for not paying and the
   day it is deleted (`plans/unpaid.py: unpaid_dates`), counted from the newest end however
-  long ago, and `is_proof_waiting` says a proof waits for the admin (sent, or approved and
-  not yet on), which holds off both. A proof turned down or an approval undone moves the
-  deletion to at least a week after that decision (`plans/unpaid_decision.py: unpaid_decision`).
+  long ago, and `payment_waiting` says a payment waits (`check`: a proof the admin has yet to
+  look at; `start`: approved, its days still to come on the person's own today, whatever the
+  request reads, as nothing settles it to active until a page is read; bug 277), which holds
+  off both. A proof turned down, an approval undone or a request cancelled after its proof
+  (`plan_on.py: turned_down_at`, bug 278) moves the deletion to at least a week after that
+  decision (`plans/unpaid_decision.py: unpaid_decision`).
 
 An approval while frozen opens the account at once, with no code: an approved request holds
 off the freeze like a waiting proof. Its paid days begin by themselves 3 days later, or on
@@ -108,8 +111,11 @@ flowchart LR
    `users.free_month_ends_on` to the day before, once. It leaves someone alone who has paid
    days, or a proof waiting or approved: cutting their free month would leave unpaid days
    before what they paid for.
-3. `plan_on` ends the free month there, so the 3 extra days start that day. A match after
-   the month ended by itself cuts nothing. Each reminder keeps plan_on's
+3. `plan_on` ends the free month there, so the 3 extra days start that day, but never
+   before the day before its first day: a match stored while plans were off still leaves
+   the extra days (`plan_on.py: _free_month_end`). A match after the month ended by itself
+   cuts nothing. The reminder loop looks at a cut month that ends near today however long
+   ago the person joined (`reminders.py: _people_near_an_end`, bug 279). Each reminder keeps plan_on's
    `is_free_month_used` on its row, so every channel reads the same answer.
 
 Days are the person's own, in their time zone. A month runs to the day before the same
@@ -157,7 +163,11 @@ While frozen there is only the last warning before the deletion (`before_deletio
 [its own guide](unpaid-deletion.md#the-last-warning)). Gratis's "now on Gratis" kind went with
 0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
-from 08:00 on its first day. Each channel tells it its own way (D138).
+from 08:00 on its first day. `active_again` only when the payment came on or after the first
+frozen day (its proof, or the approval with none); a proof sent in the extra days held the
+freeze off, so that is `plan_started` (bug 280). An account the approval opens gets one
+email, `active_again`; its "approved" one is marked sent (`payments/decisions.py:
+_skip_approved_email`, bug 281). Each channel tells it its own way (D138).
 
 ```mermaid
 flowchart LR

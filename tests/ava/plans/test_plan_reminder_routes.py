@@ -69,6 +69,7 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
         "deleted_on": (today + timedelta(days=34)).isoformat(),
         "restarted_at": None,
         "is_free_month_used": False,
+        "first_day": (today - timedelta(days=30)).isoformat(),  # the paid period ending today
     }
     body = {"user_id": str(user_id), "kind": "last_day", "ends_on": today.isoformat()}
     async with ava_client(databases.app, _services()) as client:
@@ -104,6 +105,7 @@ async def test_a_last_warning_counts_only_when_telegram_delivered_it(
         deleted_on=(today + timedelta(days=7)).isoformat(),
         restarted_at=None,
         is_free_month_used=False,
+        first_day=None,
     )
     async with ava_client(databases.app, _services()) as http:
         reminders = PlanReminders(AvaClient(http, CALLER_KEY, "telegram"))

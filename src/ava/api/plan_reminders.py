@@ -50,6 +50,9 @@ class PlanReminderJson(BaseModel):
     # D160: the end is a free month cut short, as these identifiers had one before; the
     # extra days then begin at once.
     is_free_month_used: bool = False
+    # The first day of the paid period ending then, so "active again" can say the days run
+    # from it to the end (D160); None for a free month's end.
+    first_day: date | None = None
 
     @classmethod
     def of(cls, reminder: DueReminder, days: NamedDays | None) -> Self | None:
@@ -65,10 +68,13 @@ class PlanReminderJson(BaseModel):
             deleted_on=deleted_on,
             restarted_at=None if days is None else days.restarted_at,
             is_free_month_used=reminder.is_free_month_used,
+            first_day=reminder.first_day,
         )
 
     def reminder_of(self, user_id: uuid.UUID) -> DueReminder:
-        return DueReminder(user_id, self.kind, self.ends_on, self.is_free_month_used)
+        return DueReminder(
+            user_id, self.kind, self.ends_on, self.is_free_month_used, self.first_day
+        )
 
 
 async def keep_reminder_told(

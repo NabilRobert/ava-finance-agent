@@ -113,7 +113,8 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "receipts": {"used": 0, "left": 50, "back_on": "2027-01-01"},
         "frozen_on": "2027-02-04",
         "deleted_on": "2027-03-06",
-        "is_proof_waiting": False,
+        "payment_waiting": None,
+        "is_free_month_used": False,
         "free_month_ends_on": None,
         "is_test_user": False,
     }
@@ -182,9 +183,7 @@ async def test_an_approval_that_opened_the_account_leaves_nothing_to_press(
 ) -> None:
     await _is_past_the_extra_days(talk)
     await person.is_approved()
-    last_day = (await person.newest()).last_day
-    assert last_day is not None
-    active_again = opened_text("en", last_day.isoformat())
+    active_again = opened_text("en", *await person.paid_days())
     assert await _asks(talk) == f"{active_again}\n" + "\n".join(
         [EN.left_today.format(questions=30), EN.left_month.format(questions=300, receipts=100)]
     )

@@ -134,7 +134,7 @@ def _stays(reason: UnpaidReason) -> UnpaidDecision:
 
 def _hold(facts: UnpaidFacts, plan: PlanToday) -> UnpaidReason | None:
     """Why an unpaid account stays whatever the day; None: nothing holds it."""
-    if plan.is_proof_waiting:
+    if plan.is_payment_waiting:
         return UnpaidReason.PROOF_WAITING
     if facts.is_paused_at_request:
         return UnpaidReason.PAUSED_AT_REQUEST

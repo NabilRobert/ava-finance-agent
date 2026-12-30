@@ -120,7 +120,7 @@ def test_someone_who_paid_in_the_meantime_is_never_deleted(reason: PlanReason) -
 
 
 def test_a_proof_waiting_for_the_admin_stops_the_deletion() -> None:
-    waiting = replace(_plan(DELETED_ON), is_proof_waiting=True)
+    waiting = replace(_plan(DELETED_ON), payment_waiting="check")
     facts = replace(_facts(DELETED_ON, LAST_WARNING), plan=waiting)
     assert unpaid_decision(facts) == _held(UnpaidReason.PROOF_WAITING)
 

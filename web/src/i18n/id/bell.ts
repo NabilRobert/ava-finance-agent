@@ -65,7 +65,7 @@ export default {
       },
       plan_active_again: {
         title: 'Akunmu aktif lagi',
-        note: 'Berlaku sampai {ends_on}. Yosan mencatat dan menjawab lagi untukmu.',
+        note: 'Sudah aktif sekarang. Hari berbayarmu dari {first_day} sampai {ends_on}.',
       },
     },
   },

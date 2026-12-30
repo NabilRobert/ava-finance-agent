@@ -7,13 +7,21 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
 from ava.content.blocked_tables import free_month_fingerprints
 from ava.content.tables import users
-from ava.deletion.owners import GRACE_PERIOD, DeletionLists, purge_due_deletions, request_deletion
+from ava.deletion.owners import (
+    GRACE_PERIOD,
+    DeletionLists,
+    delete_owner_now,
+    purge_due_deletions,
+    request_deletion,
+)
+from ava.deletion.restore_list import export_deleted, plan_reapply, reapply_deleted
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
+from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
 from ava.plans.free_month_list import (
     FreeMonthList,
@@ -161,3 +169,27 @@ async def test_signing_up_on_telegram_again_finds_the_used_free_month(
                 select(users.c.free_month_ends_on).where(users.c.user_id == await again.user_id())
             )
     assert ends_on is not None
+
+
+async def test_a_restored_person_deleted_again_stays_on_the_list(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """A backup from before their deletion brings them back; deleting them again keeps their
+    fingerprints, which the backup may predate."""
+    files, list_file = FileStore(tmp_path / "files"), tmp_path / "deleted-owners.txt"
+    gone = await _with_telegram(databases, TELEGRAM_ID)
+    owner = Owner(kind=OwnerKind.USER, owner_id=gone)
+    await delete_owner_now(databases.owner, owner, NOW, files, DeletionLists())
+    await export_deleted(databases.owner, list_file)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            users.insert().values(
+                user_id=gone, created_at=NOW - timedelta(days=60), telegram_user_id=TELEGRAM_ID
+            )
+        )
+        await connection.execute(delete(deletions).where(deletions.c.owner_id == gone))
+    plan = await plan_reapply(databases.owner, list_file)
+    await reapply_deleted(databases.owner, plan, files, DeletionLists(free_month=LIST))
+    async with databases.owner.connect() as connection:
+        listed = await connection.scalar(select(func.count()).select_from(free_month_fingerprints))
+    assert listed == 1

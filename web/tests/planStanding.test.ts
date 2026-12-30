@@ -5,7 +5,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '@/lib/session'
 import type { PlanToday } from '@/lib/plan'
-import { TEST_USER, UNPAID, UNPAID_BUT_CHECKED, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+import {
+  TEST_USER,
+  UNPAID,
+  UNPAID_BUT_CHECKED,
+  paidAhead,
+  planToday,
+  requestIn,
+  summaryWith,
+  viewWith,
+} from './planFixtures'
 import { ME, mountOptions, pageWith } from './planPageMount'
 
 vi.mock('vue-router', async (original) => ({
@@ -44,13 +53,26 @@ describe('what not paying leads to', () => {
     expect(page.find('[data-test=plan-if-unpaid]').exists()).toBe(false)
   })
 
+  it('calls paid days that follow the free month an active plan, with no word of a freeze', async () => {
+    const page = await paketOf(paidAhead())
+    expect(page.get('[data-test=plan-chip]').text()).toBe('Pribadi')
+    expect(page.get('[data-test=plan-note]').text()).toBe('Active until 3 Mar 2027.')
+    expect(page.find('[data-test=plan-if-unpaid]').exists()).toBe(false)
+    expect(page.text()).not.toContain('free month')
+  })
+
   it('names the last extra day, the day before the freeze', async () => {
     const page = await paketOf(planToday('grace', '2027-01-08'))
     expect(page.get('[data-test=plan-note]').text()).toContain('on the extra days, until 11 Jan 2027')
   })
 
+  it('never says a proof is checked about a payment already approved (bug 276)', async () => {
+    const page = await paketOf({ ...planToday('free_month', '2027-01-08'), payment_waiting: 'start' })
+    expect(page.find('[data-test=plan-proof-waiting]').exists()).toBe(false)
+  })
+
   it.each([
-    ['on the extra days', { ...planToday('grace', '2026-12-31'), is_proof_waiting: true }],
+    ['on the extra days', { ...planToday('grace', '2026-12-31'), payment_waiting: 'check' as const }],
     ['past them', UNPAID_BUT_CHECKED],
   ])('says a waiting proof stops both, in place of the warning (%s)', async (_when, waiting) => {
     const page = await pageWith(summaryWith(waiting), PROOF_SENT)

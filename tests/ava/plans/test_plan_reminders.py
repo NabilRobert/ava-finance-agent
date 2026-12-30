@@ -149,6 +149,7 @@ async def test_the_bell_gets_one_copy_of_each_reminder(databases: Databases) -> 
         copies = [(row.kind, row.notice_values) for row in rows]
     values = {
         "plan": "pribadi",
+        "first_day": "2027-02-21",  # the paid period's, which ends on 20 March
         "ends_on": "2027-03-20",
         "frozen_on": "2027-03-24",
         "deleted_on": "2027-04-23",

@@ -52,6 +52,7 @@ async def _owed_today(databases: Databases, user_id: uuid.UUID) -> str:
         "deleted_on": (today + timedelta(days=34)).isoformat(),
         "restarted_at": None,
         "is_free_month_used": False,
+        "first_day": None,
     }
     said = ending_text(reminder, "id", "web", sign_up_here("id"))
     assert "kirim “perpanjang”" in said

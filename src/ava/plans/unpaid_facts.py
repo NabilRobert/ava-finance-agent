@@ -11,15 +11,13 @@ text, whatever the clocks say.
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, and_, case, func, literal_column, or_, select
+from sqlalchemy import ColumnElement, case, func, literal_column, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.payment_tables import payment_requests
 from ava.content.unpaid_tables import deletion_days_told, unpaid_holds_ended
-from ava.payments.vocabulary import RequestState
 from ava.people.freezing import is_frozen
-from ava.plans.plan_on import plan_on
+from ava.plans.plan_on import plan_on, turned_down_at
 from ava.plans.plans_switch import plans_on_again_at
 from ava.plans.unpaid_decision import DayTold, UnpaidFacts
 
@@ -86,29 +84,11 @@ async def _restarted_at(connection: AsyncConnection, user_id: uuid.UUID) -> date
         select(unpaid_holds_ended.c.ended_at).where(unpaid_holds_ended.c.user_id == user_id)
     )
     moments = [
-        await _turned_down_at(connection, user_id),
+        await turned_down_at(connection, user_id),
         hold_ended_at,
         await plans_on_again_at(connection),
     ]
     return max((moment for moment in moments if moment is not None), default=None)
-
-
-async def _turned_down_at(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
-    """The newest proof turned down or approval undone; None: there was none.
-
-    A request they cancelled after sending a proof counts too: cancelling writes over the time
-    it was turned down, and must not bring the deletion forward to today."""
-    was_cancelled_after_a_proof = and_(
-        payment_requests.c.state == RequestState.CANCELLED,
-        payment_requests.c.proof_sent_at.is_not(None),
-    )
-    was_turned_down = payment_requests.c.state.in_((RequestState.REJECTED, RequestState.UNDONE))
-    return await connection.scalar(
-        select(func.max(payment_requests.c.decided_at)).where(
-            payment_requests.c.user_id == user_id,
-            or_(was_turned_down, was_cancelled_after_a_proof),
-        )
-    )
 
 
 async def _days_told(connection: AsyncConnection, user_id: uuid.UUID) -> list[DayTold]:

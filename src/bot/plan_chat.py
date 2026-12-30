@@ -190,7 +190,10 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     request = mine["request"]
     if request is not None and is_open_by_approval(plan, request["state"]):
         # Nothing left to do. The line stands alone, so its notice never repeats it.
-        return [opened_text(chat.language, request["active_until"]), "\n".join(left)]
+        return [
+            opened_text(chat.language, request["first_day"], request["active_until"]),
+            "\n".join(left),
+        ]
     first = "\n".join([_plan_line(chat, plan), *left])
     if request is None or request["state"] not in OPEN_STATES:
         if plan["is_test_user"]:  # never has to pay (D160)
@@ -199,9 +202,12 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     return [first, *step(chat, request)]
 
 
-def opened_text(language: Language, last_day: str | None) -> str:
-    """An approval opened the frozen account (D160): until which day, an ISO date."""
-    return PLAN_LINES[language].active_again.format(ends_on=written_day(last_day, language))
+def opened_text(language: Language, first_day: str | None, last_day: str | None) -> str:
+    """An approval opened the frozen account (D160): open now, and its paid days, ISO dates
+    an approved request always has. The same words as the reminder's (ending_lines.py)."""
+    return PLAN_LINES[language].active_again.format(
+        first_day=written_day(first_day, language), ends_on=written_day(last_day, language)
+    )
 
 
 def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
@@ -211,7 +217,10 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
         "paid": chat.lines.on_paid,
         "free_month": chat.lines.on_free_month,
         "grace": chat.lines.on_grace,
-        "unpaid": chat.lines.on_check if plan["is_proof_waiting"] else chat.lines.on_unpaid,
+        # "start" (approved, days to come) is told before this, by is_open_by_approval.
+        "unpaid": chat.lines.on_check
+        if plan["payment_waiting"] == "check"
+        else chat.lines.on_unpaid,
         "test_user": chat.lines.on_test_user,
     }[reason]
     ends_on = plan["ends_on"]

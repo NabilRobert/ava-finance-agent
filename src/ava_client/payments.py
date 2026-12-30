@@ -155,6 +155,7 @@ class DecisionJson(TypedDict):
     # ISO date the account is deleted, for a rejection or an undo while it is frozen for not
     # paying (D160); None otherwise.
     deleted_on: str | None
+    is_opened: bool  # an approval opened the frozen account: open now, nothing to press (D160)
 
 
 class PlanUseJson(TypedDict):
@@ -174,7 +175,10 @@ class PlanJson(TypedDict):
     # D160: ISO dates, frozen for not paying from, and deleted on. None for a test user.
     frozen_on: str | None
     deleted_on: str | None
-    is_proof_waiting: bool  # a proof waits for the admin: no freeze, no deletion
+    # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
+    # still to come. Either keeps the account open. None: nothing waits.
+    payment_waiting: Literal["check", "start"] | None
+    is_free_month_used: bool  # D160: the free month was cut short, as it was used before
     # D160: ISO date, the free month's last day: paid days may follow it. None for a test user.
     free_month_ends_on: str | None
     is_test_user: bool

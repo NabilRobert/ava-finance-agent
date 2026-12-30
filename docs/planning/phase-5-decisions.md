@@ -6502,9 +6502,10 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   frozen for not paying: nothing is recorded or answered, but signing in, reading,
   correcting, downloading, deleting, reports and paying all work. It is deleted 30 days
   after the first frozen day (`plans/unpaid.py`).
-- **A proof waiting for the admin** (sent, or approved and not yet on) stops both the freeze
+- **A proof waiting for the admin** (sent, or approved and its days not yet begun on the
+  person's own today; bug 277) stops both the freeze
   and the deletion. A proof turned down or an approval undone moves the deletion to at least
-  7 days after that decision (`unpaid.deletion_day`), so its message can name the day.
+  7 days after that decision (`plans/unpaid_decision.py`), so its message can name the day.
 - **The wait starts over when a hold ends:** an undone deletion, a pause lifted, a test user
   unmarked, or plans switched on again. A warning from before it no longer counts, so the
   person is warned again and has at least 7 more days. The first three are noted by two
@@ -6514,6 +6515,12 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - **An approval opens a frozen account at once,** with no code to send first: an approved
   request holds off the freeze like a waiting proof. Its paid days begin 3 days later by
   themselves, or with the code, as before, so nobody loses a paid day to the wait.
+  - **Why the days don't begin at the approval:** the brief asks only that the approval opens
+    the account with no code first, and this does it. Keeping the days as they are gives the
+    person up to 3 days more, never fewer, and changes nothing in the payments. So a frozen
+    person is told it is open now and the paid days run from X to Y (the Paket page, the
+    bell, the chats, the email), with no code and no "start now", which would only cost them
+    days. A code sent anyway still works. Everyone else keeps the code as before.
 - **Reminders are daily,** from 3 days before the end through the last extra day, on every
   channel. `owed_on` joins their key (0097). Nothing is started while frozen except one last
   warning 7 days before the deletion, which goes out only with the job that deletes.

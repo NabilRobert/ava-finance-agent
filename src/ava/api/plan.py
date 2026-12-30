@@ -32,7 +32,7 @@ from ava.plans.catalog import (
     questions_a_day_after,
 )
 from ava.plans.named_days import NamedDays, named_days
-from ava.plans.plan_on import PlanReason, PlanToday
+from ava.plans.plan_on import PaymentWaiting, PlanReason, PlanToday
 from ava.plans.reminder_reads import owed_web_reminder
 from ava.plans.unpaid_facts import unpaid_facts
 from ava.plans.usage import month_start, receipts_used
@@ -91,7 +91,10 @@ class PlanResponse(BaseModel):
     # The deletion day a text may name (plans/named_days.py). None for a test user too, and
     # while no day can be named: a proof waits, say.
     deleted_on: date | None = None
-    is_proof_waiting: bool = False  # a proof waits for the admin: no freeze, no deletion
+    # Bug 276: "check", a proof the admin has yet to look at; "start", approved and its days
+    # still to come. Either stops the freeze and the deletion. None: nothing waits.
+    payment_waiting: PaymentWaiting | None = None
+    is_free_month_used: bool = False  # D160: the free month was cut short, used before
     # D160: the free month's last day; paid days may follow it. None for a test user.
     free_month_ends_on: date | None = None
     is_test_user: bool = False  # never pays, reminded, frozen or deleted for not paying
@@ -151,7 +154,8 @@ async def _plan_response(
         ),
         frozen_on=None if days is None else days.frozen_on,
         deleted_on=None if days is None else days.deleted_on,
-        is_proof_waiting=today.is_proof_waiting,
+        payment_waiting=today.payment_waiting,
+        is_free_month_used=today.is_free_month_used,
         is_test_user=today.is_test_user,
         free_month_ends_on=today.free_month_ends_on,
     )

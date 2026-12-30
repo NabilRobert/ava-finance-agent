@@ -9,7 +9,7 @@ export type PlanName = 'pribadi'
 export type QuestionWindow = 'day' | 'month'
 // Why the person is on their plan today (src/ava/plans/plan_on.py: PlanToday.reason).
 // D160: 'grace' is the extra days after the end, 'unpaid' the days after those. An unpaid
-// account is frozen, unless a proof waits (is_proof_waiting): read planStanding, not this.
+// account is frozen, unless a payment waits (payment_waiting): read planStanding, not this.
 export type PlanReason = 'paid' | 'free_month' | 'grace' | 'unpaid' | 'test_user'
 
 // One plan's numbers, as Ava's catalogue gives them (src/ava/api/plan.py: PlanLimitsJson).
@@ -39,14 +39,19 @@ export interface Use {
 export interface PlanToday {
   plan: PlanName
   reason: PlanReason
-  ends_on: string | null // the free month's or paid plan's last day; null for a test user
+  // The last day of the free month or the paid plan, paid days that follow on without a gap
+  // included; null for a test user.
+  ends_on: string | null
+  free_month_ends_on: string | null // the free month's own last day; null for a test user
   // The first day frozen for not paying, if nothing more is paid (D160); past while unpaid.
   // Null for a test user.
   frozen_on: string | null
   // The day the account is then deleted. Null for a test user too, and while unpaid when Ava
   // has no day to name (the deletion is held, say): the words then leave it out.
   deleted_on: string | null
-  is_proof_waiting: boolean // a proof waits for the admin: no freeze, no deletion, also if unpaid
+  // Bug 276: 'check', a proof the admin has yet to look at; 'start', approved and its days
+  // still to come. Either stops the freeze and the deletion, also if unpaid. Null: nothing waits.
+  payment_waiting: 'check' | 'start' | null
   is_test_user: boolean // never pays, and is never frozen or deleted for not paying
   today: string // the person's own day, so "ends in 3 days" counts as Ava does
 }
@@ -217,10 +222,20 @@ function daysBetween(fromDay: string, toDay: string): number {
 // being checked comes before the reason, as it keeps the account open.
 export type PlanStanding = 'free_month' | 'active' | 'ending_soon' | 'grace' | 'proof_waiting' | 'unpaid' | 'test_user'
 
+// Still in the free month, with days already paid for after it: `ends_on` is their last day,
+// so every text about it is the paid plan's. Calling it the free month's would be wrong.
+function doPaidDaysFollow(plan: PlanToday): boolean {
+  if (plan.reason !== 'free_month' || !plan.ends_on || !plan.free_month_ends_on) return false
+  return plan.ends_on > plan.free_month_ends_on // both YYYY-MM-DD, so text order is day order
+}
+
+// Whether `ends_on` is the end of the free month and of nothing else.
+export const isOnlyFreeMonth = (plan: PlanToday): boolean => plan.reason === 'free_month' && !doPaidDaysFollow(plan)
+
 export function planStanding(plan: PlanToday): PlanStanding {
   const isPastTheEnd = plan.reason === 'grace' || plan.reason === 'unpaid'
-  if (isPastTheEnd && plan.is_proof_waiting) return 'proof_waiting'
-  if (plan.reason !== 'paid') return plan.reason
+  if (isPastTheEnd && plan.payment_waiting !== null) return 'proof_waiting'
+  if (plan.reason !== 'paid' && !doPaidDaysFollow(plan)) return plan.reason
   const isEndingSoon = plan.ends_on !== null && daysBetween(plan.today, plan.ends_on) < ENDING_SOON_DAYS
   return isEndingSoon ? 'ending_soon' : 'active'
 }
@@ -239,5 +254,5 @@ export function lastExtraDay(plan: PlanToday): string | null {
 // Not beside months already paid, nor while a proof is checked, as nothing happens then.
 export function warnsOfFreeze(plan: PlanToday): boolean {
   const warned: PlanStanding[] = ['free_month', 'ending_soon', 'grace']
-  return plan.frozen_on !== null && !plan.is_proof_waiting && warned.includes(planStanding(plan))
+  return plan.frozen_on !== null && plan.payment_waiting === null && warned.includes(planStanding(plan))
 }

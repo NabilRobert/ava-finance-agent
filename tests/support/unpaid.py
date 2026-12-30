@@ -4,7 +4,7 @@
 on 7 April. Every one of them exists only in a test's own throwaway database."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import insert, update
 
@@ -60,9 +60,12 @@ async def add_request(
     decided_on: date | None = None,
     *,
     has_proof: bool = True,
+    starts_by: date | None = None,
 ) -> uuid.UUID:
-    """A one-month sign-up in `state`; `decided_on` None: nobody has decided."""
+    """A one-month sign-up in `state`; `decided_on` None: nobody has decided. `starts_by`: the
+    day an approval's paid days begin, a month after DELETED_ON unless told."""
     request_id = uuid.uuid4()
+    is_approved = state == RequestState.APPROVED
     async with databases.owner.begin() as connection:
         await connection.execute(
             insert(payment_requests).values(
@@ -75,6 +78,9 @@ async def add_request(
                 state=state,
                 created_at=noon(ENDED_ON),
                 proof_sent_at=noon(ENDED_ON) if has_proof else None,
+                # An approved request always has both.
+                code=str(10_000 + request_id.int % 89_999) if is_approved else None,
+                starts_by=(starts_by or DELETED_ON + timedelta(days=30)) if is_approved else None,
                 decided_at=None if decided_on is None else noon(decided_on),
             )
         )

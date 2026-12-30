@@ -116,4 +116,5 @@ def _answered(action: str, decision: Decision) -> DecisionResponse:
         telegram_user_id=decision.telegram_user_id,
         language=decision.language,
         deleted_on=decision.deleted_on,
+        is_opened=decision.is_opened,
     )

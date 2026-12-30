@@ -102,12 +102,12 @@ async def test_the_free_month_alone_ends_on_its_own_last_day(talk: Conversation)
 
 
 @pytest.mark.parametrize("text", ["sudah bayar", WHEN_IT_ENDS])
-async def test_an_account_opened_by_an_approval_says_until_when_and_nothing_to_do(
+async def test_an_account_opened_by_an_approval_names_its_paid_days_and_nothing_to_do(
     talk: Conversation, person: PayingPerson, text: str
 ) -> None:
     await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     await person.is_approved()
-    assert await _asks(talk, text) == opened_text("en", await _last_paid_day(person))
+    assert await _asks(talk, text) == opened_text("en", *await person.paid_days())
 
 
 @pytest.mark.parametrize("is_past_the_end", [True, False])

@@ -113,6 +113,18 @@ async def test_a_waiting_proof_keeps_the_account_and_the_admin_hears_once(
     assert len(runs.heard) == 1 and "their payment still waits" in runs.heard[0]
 
 
+async def test_an_approval_holds_the_account_only_until_its_paid_days_begin(
+    databases: Databases, runs: Runs
+) -> None:
+    """Bug 277: nobody read the page since, so the request still says "approved"."""
+    user_id = await unpaid_person(databases)
+    begins_on = DELETED_ON + A_DAY
+    await add_request(databases, user_id, RequestState.APPROVED, WARNED_ON, starts_by=begins_on)
+    while_waiting = await runs.on(DELETED_ON)
+    from_that_day = await runs.on(begins_on)
+    assert (while_waiting.deleted, from_that_day.deleted) == (0, 1)
+
+
 @pytest.mark.parametrize("state", [RequestState.REJECTED, RequestState.UNDONE])
 async def test_a_warning_from_before_a_payment_was_turned_down_deletes_nobody(
     databases: Databases, runs: Runs, state: RequestState

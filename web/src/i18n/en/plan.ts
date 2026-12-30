@@ -153,6 +153,7 @@ export default {
       activating: 'Starting…',
       startsBy: 'Otherwise, Pribadi starts by itself on {date}.',
       carriesOn: 'Your Pribadi carries on by itself until {date}. You don’t need to send the code to keep it.',
+      openedNow: 'Your account is open again now. Your paid days run from {from} to {to}, by themselves.',
     },
     activated: 'Pribadi is on until {date}.',
     cancel: {

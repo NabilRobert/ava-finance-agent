@@ -135,6 +135,6 @@ async def _unpaid_shown(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
 ) -> NamedDays | None:
     facts = await unpaid_facts(connection, user_id, now, starts_on)
-    if facts.plan is None or facts.plan.is_proof_waiting:
+    if facts.plan is None or facts.plan.is_payment_waiting:
         return None
     return named_days(facts)

@@ -200,7 +200,7 @@ async def _refuse_if_unpaid(
     for the admin. Worked out from the dates each time, so a payment opens it at once."""
     facts = await unpaid_facts(connection, user_id, datetime.now(UTC), starts_on)
     plan, days = facts.plan, named_days(facts)
-    if plan is None or days is None or plan.reason != "unpaid" or plan.is_proof_waiting:
+    if plan is None or days is None or plan.reason != "unpaid" or plan.is_payment_waiting:
         return
     raise RefusedError(RefusalReason.UNPAID, unpaid=UnpaidAccount(user_id, days))
 

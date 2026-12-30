@@ -76,7 +76,7 @@ Yosan can't write first on WhatsApp, so someone who paid asks. "sudah bayar", "u
 | proof sent | still being checked |
 | rejected | why, and to send a new photo |
 | approved, code not used yet | the code |
-| approved while the account was frozen | active again, and until which day; no code |
+| approved while the account was frozen | open again now, and which days the plan runs; no code |
 | nothing open | nothing to check, and the day the plan is active until |
 
 It only reads: it never approves, activates or postpones anything. With an amount or a thing
@@ -103,8 +103,8 @@ While a proof is being checked the account stays open, so "paket" says that and 
 is frozen (`bot/plan_standing.py: is_frozen_for_not_paying`). A test user is never asked to pay.
 
 An approval opens a frozen account at once, before its paid days begin. Then "paket", "sudah
-bayar" and the notice say until which day it is active, and no code is asked for; someone who
-asks for the code still gets it (`is_open_by_approval` in the same file).
+bayar" and the notice say it is open now and which days the plan runs, and no code is asked for;
+someone who asks for the code still gets it (`is_open_by_approval` in the same file).
 
 Some questions are answered from the plan alone, before a topic's own lines
 (`bot/plan_answers.py: _from_the_plan`): "kapan paketku habis" while a proof is checked or once
@@ -136,7 +136,7 @@ Unset, nothing is said. Someone agreeing to a newer agreement doesn't get it.
   and switch the plan on at the web's Paket page (`bot/telegram_plan_lines.py:
   pay_elsewhere_text`). It names WhatsApp only when this account has one connected, as a new
   WhatsApp chat would be another account.
-  Once an approval opened a frozen account, it says until which day the account is active.
+  Once an approval opened a frozen account, it says so and which days the plan runs.
 - The photo is never fetched. A photo with any other words, or none, is what it is on any
   other day, and a file is met with silence.
 - "paket" shows the plan and what is left, as on WhatsApp. The next step then names no price,

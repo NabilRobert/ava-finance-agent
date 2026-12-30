@@ -10,7 +10,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
-import { lengthText, type LengthChoice, type PlanToday } from '@/lib/plan'
+import { isOnlyFreeMonth, lengthText, type LengthChoice, type PlanToday } from '@/lib/plan'
 import type { Lang } from '@/lib/preferences'
 import BusyLabel from '../ui/BusyLabel.vue'
 import ConfirmBox from '../ui/ConfirmBox.vue'
@@ -33,13 +33,13 @@ const words = computed(() => (runsUntil.value ? 'extend' : 'signUp'))
 // Under the lengths, so nobody thinks they pay twice: the new months follow on from the end.
 const startsAfter = computed(() => {
   if (!runsUntil.value) return ''
-  const key = props.today.reason === 'free_month' ? 'plan.choose.afterFreeMonth' : 'plan.choose.afterPaid'
+  const key = isOnlyFreeMonth(props.today) ? 'plan.choose.afterFreeMonth' : 'plan.choose.afterPaid'
   return t(key, { date: day(runsUntil.value) })
 })
 
 const question = computed(() => {
   if (!runsUntil.value) return ''
-  const key = props.today.reason === 'free_month' ? 'plan.extend.freeMonth' : 'plan.extend.paid'
+  const key = isOnlyFreeMonth(props.today) ? 'plan.extend.freeMonth' : 'plan.extend.paid'
   return t(key, { day: day(runsUntil.value) })
 })
 const newDays = computed(() => {

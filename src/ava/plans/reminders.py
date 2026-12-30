@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Final
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -148,8 +148,10 @@ async def add_to_bell(
 ) -> None:
     """The reminder's copy in the bell, once per `once_key`."""
     deleted_on = days.deleted_on
+    first_day = await _first_paid_day(connection, user_id, owed.ends_on)
     values = {
         "plan": PlanName.PRIBADI.value,
+        "first_day": None if first_day is None else first_day.isoformat(),  # "active again"
         "ends_on": owed.ends_on.isoformat(),
         "frozen_on": days.frozen_on.isoformat(),  # D160
         "deleted_on": None if deleted_on is None else deleted_on.isoformat(),
@@ -158,12 +160,23 @@ async def add_to_bell(
     await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
 
 
+async def _first_paid_day(
+    connection: AsyncConnection, user_id: uuid.UUID, ends_on: date
+) -> date | None:
+    """The first day of the paid period ending on `ends_on`; None for a free month's end."""
+    return await connection.scalar(
+        select(func.min(paid_periods.c.first_day)).where(
+            paid_periods.c.user_id == user_id, paid_periods.c.last_day == ends_on
+        )
+    )
+
+
 async def _owed_to(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date
 ) -> OwedReminder | None:
     today = await plan_on(connection, user_id, now, starts_on)
     # A renewal waiting for the admin is theirs to decide, so no reminder meanwhile.
-    if today is None or today.is_proof_waiting:
+    if today is None or today.is_payment_waiting:
         return None
     return reminder_owed(today, now.astimezone(today.zone).time())
 
@@ -173,7 +186,9 @@ async def _people_near_an_end(
 ) -> list[uuid.UUID]:
     """Everyone a plan's end may bring a reminder today: a paid period ending near today, or
     a free month that may: they joined lately, or before the start, whose free month ends
-    near today. More than that is fine: plan_on decides."""
+    near today, or one cut short that ends near today however long ago they joined (bug 279;
+    never before the day before plans started, as plan_on: _free_month_end). More than that
+    is fine: plan_on decides."""
     today = now.date()
     near = (today - _NEAR_BEFORE, today + _NEAR_AFTER)
     ending_near = exists().where(
@@ -185,7 +200,14 @@ async def _people_near_an_end(
     # Joined before the start in some zone: a day's margin past WIB's midnight.
     joined_early = users.c.created_at < made_since(starts_on) + timedelta(days=1)
     joined_lately = users.c.created_at >= datetime.combine(today - _FREE_MONTH_REACH, time(0), UTC)
-    near_ends = [ending_near, joined_lately, *([joined_early] if is_free_month_near else [])]
+    cut_end = func.greatest(users.c.free_month_ends_on, starts_on - timedelta(days=1))
+    is_cut_near = users.c.free_month_ends_on.is_not(None) & cut_end.between(*near)
+    near_ends = [
+        ending_near,
+        joined_lately,
+        is_cut_near,
+        *([joined_early] if is_free_month_near else []),
+    ]
     whose = or_(*near_ends)
     rows = await connection.scalars(
         select(users.c.user_id).where(

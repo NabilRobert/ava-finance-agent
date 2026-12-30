@@ -46,14 +46,23 @@ function daysAfter(isoDate: string, days: number): string {
   return day.toISOString().slice(0, isoDate.length)
 }
 
+// Someone still in the free month, which ends on 3 February, with a month already paid for
+// after it: Ava's ends_on is the last paid day.
+export const paidAhead = (): PlanToday => ({
+  ...planToday('free_month', '2027-03-03'),
+  free_month_ends_on: '2027-02-03',
+})
+
 export function planToday(reason: PlanToday['reason'], endsOn: string | null, today = '2027-01-10'): PlanToday {
   return {
     plan: 'pribadi',
     reason,
     ends_on: endsOn,
+    // Past, but for someone still in it.
+    free_month_ends_on: reason === 'free_month' ? endsOn : endsOn && '2026-12-31',
     frozen_on: endsOn && daysAfter(endsOn, FROZEN_AFTER_DAYS),
     deleted_on: endsOn && daysAfter(endsOn, DELETED_AFTER_DAYS),
-    is_proof_waiting: false,
+    payment_waiting: null,
     is_test_user: reason === 'test_user',
     today,
   }
@@ -62,7 +71,7 @@ export function planToday(reason: PlanToday['reason'], endsOn: string | null, to
 // Frozen for not paying (D160): the free month ended on 31 December.
 export const UNPAID = planToday('unpaid', '2026-12-31')
 // The same days while their proof is checked: Ava keeps the reason, but nothing is frozen.
-export const UNPAID_BUT_CHECKED: PlanToday = { ...UNPAID, is_proof_waiting: true }
+export const UNPAID_BUT_CHECKED: PlanToday = { ...UNPAID, payment_waiting: 'check' }
 export const TEST_USER = planToday('test_user', null)
 
 export function summaryWith(plan: PlanToday): PlanSummary {

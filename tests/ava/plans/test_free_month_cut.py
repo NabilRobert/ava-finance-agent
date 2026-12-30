@@ -76,7 +76,7 @@ async def test_a_proof_waits_whatever_the_reason(
     await with_a_proof(databases, payer, NOW)
     async with databases.app.connect() as connection:
         today = await plan_on(connection, payer.user_id, NOW, STARTS_ON)
-    assert today is not None and today.reason != "unpaid" and today.is_proof_waiting
+    assert today is not None and today.reason != "unpaid" and today.payment_waiting == "check"
 
 
 async def test_paid_days_keep_a_used_free_month_whole(databases: Databases) -> None:

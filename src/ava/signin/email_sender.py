@@ -69,6 +69,7 @@ class PlanEmailDays:
     frozen_on: date  # the first day frozen for not paying, after the extra days
     # The day the account and its data are deleted; None only for a kind that doesn't name it.
     deleted_on: date | None
+    first_day: date | None = None  # of the paid period ending then; None for a free month
 
 
 @dataclass(frozen=True)

@@ -23,10 +23,12 @@ const CONTACT = '+6281200000001'
 const PHONE = { width: 390, height: 844 }
 const SMALL_PHONE = { width: 360, height: 640 }
 const LARGEST_TEXT = 1.3 // Android's largest usual font size
-// Daftar's foot this far from the screen's. A browser moves a field that opens off the screen,
+// The question's yes this far from the screen's foot. A browser moves a field that opens off the screen,
 // but not one that opens at its very edge, under the bar.
-const DAFTAR_HEIGHTS_PX = [90, 130, 170, 210]
+const QUESTION_HEIGHTS_PX = [90, 130, 170, 210]
 const INSIDE_PX = 3 // a tap this far inside the field's lower edge
+// The paid days begin once the free month ends, whichever day that is.
+const STARTS_LATER = new RegExp(`^${say('plan.history.badges.starts', { date: '' })}\\S`)
 const FAKE_NUMBER = '0012003400' // tests/support/payments.py: FAKE_NUMBER, never a real one
 // A 1×1 PNG: the smallest photo Ava takes as a proof.
 // The one part of GET /api/plan read here (src/lib/plan.ts: PlanSummary, which imports what
@@ -39,15 +41,17 @@ const PROOF_PNG = Buffer.from(
   'base64',
 )
 
-// Daftar asks for the number the operator may reach them on (D153): the way back keeps the
+// Perpanjang asks for the number the operator may reach them on (D153): the way back keeps the
 // length, a bad number says why, and saving a good one makes the request by itself.
-async function giveNumberAtDaftar(page: Page): Promise<void> {
+async function giveNumberAtPerpanjang(page: Page): Promise<void> {
   const box = page.getByTestId('contact-number-step')
   await page.getByTestId('plan-sign-up-button').click()
+  await page.getByTestId('confirm').click()
   await expect(page.getByTestId('contact-number-input')).toBeFocused()
   await page.getByTestId('contact-number-keep').click()
   await expect(page.getByTestId('plan-total')).toBeVisible()
   await page.getByTestId('plan-sign-up-button').click()
+  await page.getByTestId('confirm').click()
   await box.getByTestId('contact-number-input').fill('812 0000 0001')
   await box.getByTestId('contact-number-save').click()
   await expect(box.getByTestId('contact-number-problem')).toHaveText(say('plan.contactNumber.problems.no_country'))
@@ -69,9 +73,9 @@ async function readCheckDays(page: Page): Promise<PlanCheckTime['payment_check_w
 async function signUpAndSendProof(page: Page): Promise<void> {
   await page.goto('/plan')
   const checkDays = await readCheckDays(page)
-  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.gratis'))
+  await expect(page.getByTestId('plan-chip')).toHaveText(say('plan.standing.free_month'))
   await expect(page.getByTestId('contact-number-form')).toHaveCount(0) // the prices come first
-  await giveNumberAtDaftar(page)
+  await giveNumberAtPerpanjang(page)
   await expect(page.getByTestId('pay-number')).toHaveText(FAKE_NUMBER)
   await page.getByTestId('proof-pick').locator('input[type=file]').setInputFiles({
     name: 'bukti.png',
@@ -107,7 +111,7 @@ async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Prom
 // The paid person's Riwayat pembayaran opens like a receipt, and their proof opens from it.
 async function openOwnProof(page: Page): Promise<void> {
   const payment = page.getByTestId('own-payment')
-  await expect(payment.getByTestId('own-payment-badge')).toHaveText(say('plan.history.badges.active'))
+  await expect(payment.getByTestId('own-payment-badge')).toHaveText(STARTS_LATER) // after the free month
   await payment.getByTestId('own-payment-toggle').click()
   await expect(payment.getByTestId('receipt-code')).toHaveText(/^\d{5}$/)
   const proof = await payment.getByTestId('payment-proof').getAttribute('href')
@@ -140,23 +144,24 @@ async function pick(page: Page, menu: string, option: string): Promise<void> {
   await page.getByRole('option', { name: option, exact: true }).click()
 }
 
-// Semua's filters reach Ava and combine: Aktif finds the paid plan, and a time and chat it
-// doesn't match find nothing, with a reset that brings it back.
+// Semua's filters reach Ava and combine: a status finds the extension that waits and not the
+// paid plan, and a time and chat neither matches find nothing, with a reset that brings both back.
 async function filterPembayaran(page: Page, yosan: Yosan, payerName: string): Promise<void> {
   await signOutFromSidebar(page)
   await signInAdmin(page, yosan)
   await page.goto('/admin/payments')
   await page.getByRole('radio', { name: say('payments.views.all') }).click()
-  await pick(page, say('payments.filters.status'), say('payments.filters.statuses.active'))
+  await pick(page, say('payments.filters.status'), say('payments.filters.statuses.waiting_payment'))
   const paid = page.getByTestId('payment-active').filter({ hasText: payerName })
-  await expect(paid.getByTestId('payment-badge')).toHaveText(say('payments.standing.active'))
-  await expect(page.getByTestId('payment-waiting_payment')).toHaveCount(0) // the extension waits
+  const extension = page.getByTestId('payment-waiting_payment').filter({ hasText: payerName })
+  await expect(extension).toBeVisible()
+  await expect(paid).toHaveCount(0)
   await pick(page, say('payments.filters.when'), say('payments.filters.times.ends_month'))
   await pick(page, say('payments.filters.channel'), say('payments.channels.whatsapp'))
   await expect(page.getByText(say('payments.noMatch'))).toBeVisible()
   await page.getByTestId('payments-reset-empty').click()
-  await expect(page.getByTestId('payment-waiting_payment').filter({ hasText: payerName })).toBeVisible()
-  await expect(paid).toBeVisible()
+  await expect(extension).toBeVisible()
+  await expect(paid.getByTestId('payment-badge')).toHaveText(STARTS_LATER)
 }
 
 // Dikembalikan asks first, naming the payer, and this month's income keeps the payment.
@@ -227,8 +232,10 @@ test('with large text, the number box opens clear of the bottom bar', async ({ b
   // Indonesian: its longer lines push the field furthest down.
   await context.addInitScript(() => window.localStorage.setItem('ava-lang', 'id'))
   await page.goto('/plan')
-  for (const height of DAFTAR_HEIGHTS_PX) {
-    await page.getByTestId('plan-sign-up-button').evaluate((button, fromFoot) => {
+  for (const height of QUESTION_HEIGHTS_PX) {
+    await page.getByTestId('plan-sign-up-button').click()
+    // Its yes is the press that opens the number box.
+    await page.getByTestId('confirm').evaluate((button, fromFoot) => {
       window.scrollBy(0, button.getBoundingClientRect().bottom - (window.innerHeight - fromFoot))
       if (button instanceof HTMLElement) button.click()
     }, height)
@@ -238,7 +245,7 @@ test('with large text, the number box opens clear of the bottom bar', async ({ b
       const { left, bottom, width } = element.getBoundingClientRect()
       return document.elementFromPoint(left + width / 2, bottom - inside) === element
     }, INSIDE_PX)
-    expect.soft(isOnTop, `the bar covers the field, Daftar at ${height}px`).toBe(true)
+    expect.soft(isOnTop, `the bar covers the field, yes at ${height}px`).toBe(true)
     await page.getByTestId('contact-number-keep').click()
   }
   await context.close()

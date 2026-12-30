@@ -27,6 +27,7 @@ class PlanReminderJson(TypedDict):
     deleted_on: str | None
     restarted_at: str | None  # ISO time, sent back as it came; None: it never started over
     is_free_month_used: bool  # D160: the end is a free month cut short; one was used before
+    first_day: str | None  # ISO date: of the paid period ending then; None for a free month
 
 
 class TelegramPlanReminderResponse(TypedDict):

@@ -150,7 +150,7 @@ def _reminders_query(
     """Each reminder to email: person, kind, end, whether the free month was used, address,
     language, the day owed."""
     return (
-        still_true_reminders()
+        still_true_reminders(now)
         .add_columns(account_emails.c.email, users.c.language, plan_reminders.c.owed_on)
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
         .where(
@@ -181,7 +181,12 @@ async def _reminders_due(
             row.email,
             language_of(row.language),
             EMAIL_KINDS[kind],
-            PlanEmailDays(row.ends_on, unpaid_dates(row.ends_on).frozen_on, days.deleted_on),
+            PlanEmailDays(
+                row.ends_on,
+                unpaid_dates(row.ends_on).frozen_on,
+                days.deleted_on,
+                row.first_day,
+            ),
             is_free_month_used=row.is_free_month_used,
         )
         claim = ReminderClaim(row.user_id, kind, row.ends_on, row.owed_on)

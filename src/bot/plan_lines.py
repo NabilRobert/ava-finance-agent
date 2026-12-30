@@ -54,7 +54,7 @@ class PlanLines:
     on_unpaid: str  # {frozen_on} {on_deletion_day}: frozen for not paying (D160)
     on_check: str  # past the extra days, but open while a proof is checked (D160)
     on_test_user: str  # never pays (D160)
-    active_again: str  # {ends_on}: a frozen account opened by an approval (D160)
+    active_again: str  # {first_day}, {ends_on}: a frozen account open again (D160)
     left_today: str  # {questions}
     left_month: str  # {questions} {receipts}
     left_receipts: str  # {receipts}
@@ -120,7 +120,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "begitu, akun dan semua datanya dihapus{on_deletion_day}.",
         on_check="Masa pakai Yosan-mu sudah habis, tapi akunmu tetap terbuka selama buktimu dicek.",
         on_test_user="Paketmu: Pribadi, sebagai pengguna uji coba.",
-        active_again="Akunmu aktif lagi sampai {ends_on}. Kamu bisa mencatat dan bertanya lagi.",
+        active_again="Akunmu sudah aktif lagi sekarang: kamu bisa mencatat dan bertanya lagi. "
+        "Paketmu berjalan dari {first_day} sampai {ends_on}.",
         left_today="Sisa hari ini: {questions} pertanyaan AI.",
         left_month="Sisa bulan ini: {questions} pertanyaan AI dan {receipts} foto struk.",
         left_receipts="Sisa bulan ini: {receipts} foto struk.",
@@ -182,7 +183,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         on_check="Your time with Yosan has ended, but your account stays open while your proof is "
         "checked.",
         on_test_user="Your plan: Pribadi, as a test user.",
-        active_again="Your account is active again until {ends_on}. You can record and ask again.",
+        active_again="Your account is active again now: you can record and ask again. "
+        "Your plan runs from {first_day} until {ends_on}.",
         left_today="Left today: {questions} AI questions.",
         left_month="Left this month: {questions} AI questions and {receipts} receipt photos.",
         left_receipts="Left this month: {receipts} receipt photos.",
@@ -247,7 +249,8 @@ PLAN_LINES: Final[dict[Language, PlanLines]] = {
         "アカウントとすべてのデータは{on_deletion_day}削除されます。",
         on_check="Yosan の利用期間は終わりましたが、証明の確認中はアカウントを使えます。",
         on_test_user="プラン：Pribadi（テストユーザー）",
-        active_again="アカウントは{ends_on}までまた使えます。記録も質問もできます。",
+        active_again="アカウントはもうまた使えます。記録も質問もできます。"
+        "プランの期間は{first_day}から{ends_on}までです。",
         left_today="今日の残り：AIへの質問 {questions} 回",
         left_month="今月の残り：AIへの質問 {questions} 回、レシート写真 {receipts} 枚",
         left_receipts="今月の残り：レシート写真 {receipts} 枚",
