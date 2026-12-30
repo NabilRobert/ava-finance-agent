@@ -172,6 +172,8 @@ class PlanJson(TypedDict):
     frozen_on: str | None
     deleted_on: str | None
     is_proof_waiting: bool  # a proof waits for the admin: no freeze, no deletion
+    # D160: ISO date, the free month's last day: paid days may follow it. None for a test user.
+    free_month_ends_on: str | None
     is_test_user: bool
     time_zone: str  # the person's own, which their days and limits follow (D43)
     questions: PlanUseJson  # today on Gratis, this month on Pribadi

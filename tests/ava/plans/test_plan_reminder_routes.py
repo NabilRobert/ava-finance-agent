@@ -65,7 +65,6 @@ async def test_the_plan_carries_the_pop_up_until_it_is_closed(databases: Databas
     said = {
         "kind": "last_day",
         "ends_on": today.isoformat(),
-        "gratis_on": (today + timedelta(days=4)).isoformat(),
         "frozen_on": (today + timedelta(days=4)).isoformat(),
         "deleted_on": (today + timedelta(days=34)).isoformat(),
         "turned_down_at": None,
@@ -101,7 +100,6 @@ async def test_a_last_warning_counts_only_when_telegram_delivered_it(
     warning = PlanReminderJson(
         kind="before_deletion",
         ends_on=today.isoformat(),
-        gratis_on=today.isoformat(),
         frozen_on=today.isoformat(),
         deleted_on=(today + timedelta(days=7)).isoformat(),
         turned_down_at=None,

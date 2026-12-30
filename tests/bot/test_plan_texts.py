@@ -35,6 +35,7 @@ PLAN: PlanJson = {
     "frozen_on": "2027-04-04",
     "deleted_on": "2027-05-04",
     "is_proof_waiting": False,
+    "free_month_ends_on": None,
     "is_test_user": False,
 }
 REQUEST: PlanRequestJson = {

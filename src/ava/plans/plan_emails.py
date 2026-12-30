@@ -155,7 +155,6 @@ def _reminders_query(
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
         .where(
             plan_reminders.c.emailed_at.is_(None),
-            # Not on_gratis: old rows only, and there is no free plan to tell of (D160).
             plan_reminders.c.kind.in_(EMAIL_KINDS),
             owed_today(now),
             _may_email(users.c.user_id),

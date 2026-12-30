@@ -92,6 +92,8 @@ class PlanResponse(BaseModel):
     # while no day can be named: a proof waits, say.
     deleted_on: date | None = None
     is_proof_waiting: bool = False  # a proof waits for the admin: no freeze, no deletion
+    # D160: the free month's last day; paid days may follow it. None for a test user.
+    free_month_ends_on: date | None = None
     is_test_user: bool = False  # never pays, reminded, frozen or deleted for not paying
 
 
@@ -151,6 +153,7 @@ async def _plan_response(
         deleted_on=None if days is None else days.deleted_on,
         is_proof_waiting=today.is_proof_waiting,
         is_test_user=today.is_test_user,
+        free_month_ends_on=today.free_month_ends_on,
     )
 
 

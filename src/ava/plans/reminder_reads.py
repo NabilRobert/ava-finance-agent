@@ -7,7 +7,7 @@
   reply (`owed_whatsapp_reminder`), since Yosan never writes first there;
 - the web shows the newest one not closed yet for a week, since its words carry dates. Not
   one that says the end is still to come once the person's day is past it (bug 191): the
-  grace is explained on the Paket page, and on_gratis follows on the first Gratis day.
+  extra days and the freeze are explained on the Paket page.
 
 Every read leaves out a reminder that stopped being true after it was written: a renewal
 was paid (a later paid period) or now waits for the admin. A person paused or waiting to
@@ -32,7 +32,6 @@ from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
 from ava.plans.plan_on import proof_waits
 from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
-from ava.plans.reminders import gratis_on
 from ava.request.gates import not_pending
 
 SHOWN_ON_THE_WEB_FOR: Final = timedelta(days=7)
@@ -45,7 +44,6 @@ class DueReminder:
     user_id: uuid.UUID
     kind: ReminderKind
     ends_on: date  # the plan's last day
-    gratis_on: date  # the first day on Gratis, after the grace
     # D160: the end is a free month cut short, as one was used before (part 2 words it).
     is_free_month_used: bool = False
 
@@ -205,4 +203,4 @@ def _is_the_one(reminder: DueReminder) -> ColumnElement[bool]:
 
 
 def _due(user_id: uuid.UUID, kind: ReminderKind, ends_on: date, is_used: bool) -> DueReminder:
-    return DueReminder(user_id, kind, ends_on, gratis_on(ends_on), is_used)
+    return DueReminder(user_id, kind, ends_on, is_used)

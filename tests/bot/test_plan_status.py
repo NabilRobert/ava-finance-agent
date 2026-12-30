@@ -17,7 +17,7 @@ from ava.plans.unpaid_decision import NOTICE
 from ava_client.payments import PlanJson
 from bot.frozen import Frozen, InChat
 from bot.language import Language
-from bot.plan_chat import what_is_left
+from bot.plan_chat import opened_text, what_is_left
 from bot.plan_lines import PLAN_LINES, written_day
 
 from ..conftest import Databases
@@ -114,6 +114,7 @@ def test_a_used_up_month_still_shows_the_questions_left_today() -> None:
         "frozen_on": "2027-02-04",
         "deleted_on": "2027-03-06",
         "is_proof_waiting": False,
+        "free_month_ends_on": None,
         "is_test_user": False,
     }
     assert what_is_left(EN, used_up)[0] == EN.left_today.format(questions=2)
@@ -174,6 +175,20 @@ async def test_while_a_proof_is_checked_it_never_says_the_account_is_frozen(
     assert EN.left_today.format(questions=30) in said
     assert "has been frozen" not in await _asks(talk, "what happens when my plan ends?")
     assert "35.000" in await _asks(talk, "kopi 35rb")  # and it still records
+
+
+async def test_an_approval_that_opened_the_account_leaves_nothing_to_press(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await _is_past_the_extra_days(talk)
+    await person.is_approved()
+    last_day = (await person.newest()).last_day
+    assert last_day is not None
+    active_again = opened_text("en", last_day.isoformat())
+    assert await _asks(talk) == f"{active_again}\n" + "\n".join(
+        [EN.left_today.format(questions=30), EN.left_month.format(questions=300, receipts=100)]
+    )
+    assert await _asks(talk, "how do i renew my plan") == active_again
 
 
 async def test_a_test_user_is_not_asked_to_go_on_or_renew(talk: Conversation) -> None:

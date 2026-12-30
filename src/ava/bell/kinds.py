@@ -30,7 +30,6 @@ class NoticeKind(StrEnum):
     # D137, plan reminders (sign-up session): {"plan", "ends_on"}.
     PLAN_ENDS_SOON = "plan_ends_soon"
     PLAN_ENDS_TODAY = "plan_ends_today"
-    PLAN_ENDED = "plan_ended"
     # D160, from the plan reminders of the same names: {"plan", "ends_on", "frozen_on",
     # "deleted_on"}.
     PLAN_EXTRA_DAY = "plan_extra_day"

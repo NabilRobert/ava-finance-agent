@@ -36,7 +36,6 @@ def _reminder(kind: ReminderKindName) -> PlanReminderJson:
     return {
         "kind": kind,
         "ends_on": ENDS_ON,
-        "gratis_on": FROZEN_ON,
         "frozen_on": FROZEN_ON,
         "deleted_on": DELETED_ON,
         "turned_down_at": None,
@@ -61,14 +60,14 @@ def test_an_extra_day_names_the_last_one_which_is_before_the_freeze() -> None:
 
 
 def test_a_free_month_used_before_is_named_on_an_extra_day_only() -> None:
-    extra = ending_text(_reminder("extra_day"), "id", "/web", is_free_month_used=True)
-    assert extra == (
+    extra, last = _reminder("extra_day"), _reminder("last_extra_day")
+    extra["is_free_month_used"] = last["is_free_month_used"] = True
+    assert ending_text(extra, "id", "/web") == (
         "Bulan gratis sudah pernah dipakai dengan Telegram, nomor atau email ini, jadi kamu "
         "punya waktu sampai 23 Maret 2027 untuk membayar. Kalau tidak dibayar, akunmu dibekukan "
         "mulai 24 Maret 2027, lalu akun dan semua datanya dihapus 23 April 2027. " + ON_TELEGRAM
     )
-    last = ending_text(_reminder("last_extra_day"), "id", "/web", is_free_month_used=True)
-    assert last == ending_text(_reminder("last_extra_day"), "id", "/web")
+    assert ending_text(last, "id", "/web") == ending_text(_reminder("last_extra_day"), "id", "/web")
 
 
 @pytest.mark.parametrize("kind", WARNS)

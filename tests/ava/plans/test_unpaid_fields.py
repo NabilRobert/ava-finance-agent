@@ -79,6 +79,7 @@ async def test_get_plan_carries_the_days_and_the_test_user_mark(databases: Datab
         days.deleted_on.isoformat(),
     )
     assert (answer["is_test_user"], answer["is_proof_waiting"]) == (False, False)
+    assert answer["free_month_ends_on"] == answer["ends_on"]  # D160: nothing paid follows it
 
 
 async def test_get_plan_marks_a_test_user_with_no_days(databases: Databases) -> None:
@@ -117,9 +118,7 @@ def test_a_requested_freeze_carries_no_unpaid_days() -> None:
 
 
 def test_every_reminder_names_the_freeze_and_deletion_days() -> None:
-    reminder = DueReminder(
-        uuid.uuid4(), ReminderKind.ENDS_SOON, date(2027, 2, 28), date(2027, 3, 4)
-    )
+    reminder = DueReminder(uuid.uuid4(), ReminderKind.ENDS_SOON, date(2027, 2, 28))
     shown = PlanReminderJson.of(reminder, NamedDays(date(2027, 3, 4), date(2027, 4, 3)))
     assert shown is not None
     assert (shown.frozen_on, shown.deleted_on) == (date(2027, 3, 4), date(2027, 4, 3))
@@ -127,11 +126,11 @@ def test_every_reminder_names_the_freeze_and_deletion_days() -> None:
 
 @pytest.mark.parametrize("days", [None, NamedDays(date(2027, 3, 4), None)])
 def test_a_reminder_waits_while_there_is_no_deletion_day_to_name(days: NamedDays | None) -> None:
-    ends_on, frozen_on = date(2027, 2, 28), date(2027, 3, 4)
+    ends_on = date(2027, 2, 28)
     shown = {
         kind
         for kind in ReminderKind
-        if PlanReminderJson.of(DueReminder(uuid.uuid4(), kind, ends_on, frozen_on), days)
+        if PlanReminderJson.of(DueReminder(uuid.uuid4(), kind, ends_on), days)
     }
     assert shown == {ReminderKind.PLAN_STARTED, ReminderKind.ACTIVE_AGAIN}
 

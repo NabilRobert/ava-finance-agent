@@ -39,6 +39,12 @@ from bot.plan_lines import (
     rejected_text,
     written_day,
 )
+from bot.plan_standing import (
+    do_paid_days_follow,
+    has_paid_days,
+    is_frozen_for_not_paying,
+    is_open_by_approval,
+)
 from bot.replies import LINES, money
 from bot.support_lines import SUPPORT_LINES, with_support
 
@@ -179,8 +185,12 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     mine = await chat.payments.mine(chat.user_id)
     if plan is None or mine is None:
         return None
-    first = "\n".join([_plan_line(chat, plan, mine), *what_is_left(chat.lines, plan)])
+    left = what_is_left(chat.lines, plan)
     request = mine["request"]
+    if request is not None and is_open_by_approval(plan, request["state"]):
+        # Nothing left to do. The line stands alone, so its notice never repeats it.
+        return [opened_text(chat.language, request["active_until"]), "\n".join(left)]
+    first = "\n".join([_plan_line(chat, plan), *left])
     if request is None or request["state"] not in OPEN_STATES:
         if plan["is_test_user"]:  # never has to pay (D160)
             return [first]
@@ -188,9 +198,14 @@ async def plan_status(chat: PlanChat, step: NextStep = next_step) -> list[str] |
     return [first, *step(chat, request)]
 
 
-def _plan_line(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
+def opened_text(language: Language, last_day: str | None) -> str:
+    """An approval opened the frozen account (D160): until which day, an ISO date."""
+    return PLAN_LINES[language].active_again.format(ends_on=written_day(last_day, language))
+
+
+def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
     # The last day given counts the paid days that follow, so "free until" would be wrong.
-    reason = "paid" if do_paid_days_follow(plan, mine) else plan["reason"]
+    reason = "paid" if do_paid_days_follow(plan) else plan["reason"]
     line = {
         "paid": chat.lines.on_paid,
         "free_month": chat.lines.on_free_month,
@@ -206,21 +221,6 @@ def _plan_line(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> str:
         frozen_on=chat.day(plan["frozen_on"]),
         on_deletion_day=on_deletion_day(plan["deleted_on"], chat.language),
     )
-
-
-def is_frozen_for_not_paying(plan: PlanJson) -> bool:
-    """A proof waiting for the admin's check keeps the account open (D160)."""
-    return plan["reason"] == "unpaid" and not plan["is_proof_waiting"]
-
-
-def do_paid_days_follow(plan: PlanJson, mine: MyPlanRequestJson) -> bool:
-    """In the free month with a payment already on: its days begin once the month ends (D160).
-    Read from the newest request, so a second sign-up hides it until that one is on too."""
-    return plan["reason"] == "free_month" and _is_newest_active(mine)
-
-
-def _is_newest_active(mine: MyPlanRequestJson) -> bool:
-    return mine["request"] is not None and mine["request"]["state"] == "active"
 
 
 def what_is_left(lines: PlanLines, plan: PlanJson) -> list[str]:
@@ -245,16 +245,14 @@ def way_to_pribadi(chat: PlanChat, plan: PlanJson, mine: MyPlanRequestJson) -> s
     if not mine["has_username"]:  # after the email, as Ava's sign-up asks (payments/requests.py)
         return chat.lines.needs_username
     lines = chat.lines if chat.sign_up_here is None else chat.sign_up_here
-    line = lines.to_renew if _is_renewing(plan, mine) else lines.to_go_on
+    line = lines.to_renew if _is_renewing(plan) else lines.to_go_on
     return line.format(web=chat.web_word)
 
 
-def _is_renewing(plan: PlanJson, mine: MyPlanRequestJson) -> bool:
-    """Paid days run now or follow (D160): a newcomer's free month alone is a sign-up, and
-    so is being unpaid."""
-    if plan["reason"] == "paid" or do_paid_days_follow(plan, mine):
-        return True
-    return plan["reason"] == "grace" and _is_newest_active(mine)
+def _is_renewing(plan: PlanJson) -> bool:
+    """Paid days run now, follow, or just ended (D160): a newcomer's free month alone is a
+    sign-up, and so is being unpaid."""
+    return plan["reason"] != "unpaid" and has_paid_days(plan)
 
 
 def plan_notice(notice: PlanNoticeJson, language: Language, support_email: str | None) -> list[str]:

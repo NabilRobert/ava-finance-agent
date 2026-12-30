@@ -6,8 +6,7 @@ zone as plan_on is:
 - `last_day` on the last day, when the 3 extra days begin tomorrow;
 - `extra_day` on the first and second extra days, `last_extra_day` on the third: the
   account freezes tomorrow.
-Nothing is owed while frozen but one last warning, which last_warning.py writes. `on_gratis`
-(now on Gratis) is no longer owed: there is no free plan since D160.
+Nothing is owed while frozen but one last warning, which last_warning.py writes.
 
 plan_on already joins paid periods that follow on, so a renewal that was paid moves the
 end and no reminder is owed for the old one. A renewal waiting for the admin (the proof
@@ -50,7 +49,6 @@ ENDS_SOON_DAYS: Final = 3
 BELL_KINDS: Final = {
     ReminderKind.ENDS_SOON: NoticeKind.PLAN_ENDS_SOON,
     ReminderKind.LAST_DAY: NoticeKind.PLAN_ENDS_TODAY,
-    ReminderKind.ON_GRATIS: NoticeKind.PLAN_ENDED,
     ReminderKind.EXTRA_DAY: NoticeKind.PLAN_EXTRA_DAY,
     ReminderKind.LAST_EXTRA_DAY: NoticeKind.PLAN_FREEZES_TOMORROW,
     ReminderKind.BEFORE_DELETION: NoticeKind.PLAN_DELETION_SOON,
@@ -153,19 +151,11 @@ async def add_to_bell(
     values = {
         "plan": PlanName.PRIBADI.value,
         "ends_on": owed.ends_on.isoformat(),
-        "gratis_on": gratis_on(owed.ends_on).isoformat(),  # the web words it, never works it out
         "frozen_on": days.frozen_on.isoformat(),  # D160
         "deleted_on": None if deleted_on is None else deleted_on.isoformat(),
         "is_free_month_used": owed.is_free_month_used,
     }
     await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
-
-
-def gratis_on(ends_on: date) -> date:
-    """The day after the extra days: before D160 the first day on Gratis, now the day the
-    account freezes for not paying (unpaid_dates' frozen_on). Kept for the words that still
-    name it, until they are rewritten."""
-    return ends_on + GRACE + timedelta(days=1)
 
 
 async def _owed_to(

@@ -17,13 +17,15 @@ from typing import Final
 
 import httpx
 
-from ava_client.whatsapp_notices import ToldNoticesJson, WhatsAppNoticesJson
+from ava_client.payments import PlanPayments
+from ava_client.whatsapp_notices import PlanNoticeJson, ToldNoticesJson, WhatsAppNoticesJson
 from bot.announcement_lines import announcement_message
 from bot.ending_lines import ending_text
 from bot.fix_notice import fix_notice
 from bot.layout import day_label
-from bot.plan_chat import plan_notice
+from bot.plan_chat import opened_text, plan_notice
 from bot.plan_lines import returned_text
+from bot.plan_standing import is_opened
 from bot.report_lines import reply_notice, report_lines_in
 from bot.sheet_cards import lost_text
 from bot.username_chat import question_text
@@ -64,15 +66,13 @@ async def owed_notices(context: ChatContext, user_id: str, voice: Voice) -> Owed
     security = not_me.security_notices(due, voice)
     # Ava writes it whole in their language, as plain text with "•" bullets: no as_whatsapp.
     terms = [] if due["terms_notice"] is None else [due["terms_notice"]]
-    decision = due["plan"]
-    plan = list[str]()
-    if decision is not None:
-        plan = plan_notice(decision, voice.language, context.support_email)
+    plan = await _decision(context, user_id, due["plan"], voice)
     plan += [
         returned_text(voice.language, each["months"], each["returned_on"])
         for each in due["returned_payments"]
     ]
-    plan += _ending(due, voice)
+    # An account opened again is told by the decision and the reminder: said once (D160).
+    plan += without_repeats(_ending(due, voice), plan)
     urgent = _freeze_lines(due, voice) + plan + _deletion_reminder(due, voice)
     urgent += _announcements(due)
     lines = urgent + _lost_sheet(due, voice) + _from_the_admin(due, voice) + security.lines
@@ -111,6 +111,18 @@ def _freeze_lines(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:
     if due["freeze_state"] is None:
         return []
     return [voice.bot.frozen if due["freeze_state"] == "frozen" else voice.bot.unfrozen]
+
+
+async def _decision(
+    context: ChatContext, user_id: str, decision: PlanNoticeJson | None, voice: Voice
+) -> list[str]:
+    """The admin's decision on their payment. An approval that opened a frozen account asks
+    for no code (D160)."""
+    if decision is None:
+        return []
+    if decision["state"] == "approved" and await is_opened(PlanPayments(context.client), user_id):
+        return [opened_text(voice.language, decision["active_until"])]
+    return plan_notice(decision, voice.language, context.support_email)
 
 
 def _ending(due: WhatsAppNoticesJson, voice: Voice) -> list[str]:

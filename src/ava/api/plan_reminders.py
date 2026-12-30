@@ -25,7 +25,6 @@ from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.plans.reminder_reads import (
     DueReminder,
     due_telegram_reminders,
-    gratis_on,
     mark_seen_on_web,
     mark_told_in_chat,
 )
@@ -40,7 +39,6 @@ class PlanReminderJson(BaseModel):
 
     kind: ReminderKind
     ends_on: date  # the plan's last day, on the person's clock
-    gratis_on: date  # the first day on Gratis, after the 3 days' grace (goes with D160)
     # D160: the first day frozen for not paying, if nothing more is paid.
     frozen_on: date
     # The day the account and its data are then deleted, as named_days.py gives it. None only
@@ -63,7 +61,6 @@ class PlanReminderJson(BaseModel):
         return cls(
             kind=reminder.kind,
             ends_on=reminder.ends_on,
-            gratis_on=reminder.gratis_on,
             frozen_on=unpaid_dates(reminder.ends_on).frozen_on,
             deleted_on=deleted_on,
             turned_down_at=None if days is None else days.turned_down_at,
@@ -71,9 +68,7 @@ class PlanReminderJson(BaseModel):
         )
 
     def reminder_of(self, user_id: uuid.UUID) -> DueReminder:
-        return DueReminder(
-            user_id, self.kind, self.ends_on, self.gratis_on, self.is_free_month_used
-        )
+        return DueReminder(user_id, self.kind, self.ends_on, self.is_free_month_used)
 
 
 async def keep_reminder_told(
@@ -102,7 +97,7 @@ class ReminderBody(BaseModel):
     ends_on: date
 
     def reminder(self) -> DueReminder:
-        return DueReminder(self.user_id, self.kind, self.ends_on, gratis_on(self.ends_on))
+        return DueReminder(self.user_id, self.kind, self.ends_on)
 
 
 class ReminderToldBody(BaseModel):

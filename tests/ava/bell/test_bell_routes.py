@@ -95,7 +95,7 @@ async def test_the_unread_count_includes_notices_older_than_the_list(databases: 
     start = datetime.now(UTC) - timedelta(days=1)
     for minute in range(BELL_ITEMS + 2):
         at = start + timedelta(minutes=minute)
-        await _add(databases, payer.user_id, NoticeKind.PLAN_ENDED, {}, at)
+        await _add(databases, payer.user_id, NoticeKind.PLAN_DELETION_SOON, {}, at)
     async with paying_ava(databases) as ava:
         shown = await _bell(ava, payer.user_id)
     assert (len(shown["notices"]), shown["unread"]) == (BELL_ITEMS, BELL_ITEMS + 2)
@@ -125,7 +125,7 @@ async def test_seen_from_the_future_marks_nothing_added_later(databases: Databas
     async with paying_ava(databases) as ava:
         future = (datetime.now(UTC) + timedelta(days=1)).isoformat()
         await ava.post(_path(payer.user_id, "/seen"), json={"up_to": future}, headers=headers())
-        await _add(databases, payer.user_id, NoticeKind.PLAN_ENDED, {}, datetime.now(UTC))
+        await _add(databases, payer.user_id, NoticeKind.PLAN_DELETION_SOON, {}, datetime.now(UTC))
         shown = await _bell(ava, payer.user_id)
     assert shown["unread"] == 1
 

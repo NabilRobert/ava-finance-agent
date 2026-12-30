@@ -76,6 +76,7 @@ Yosan can't write first on WhatsApp, so someone who paid asks. "sudah bayar", "u
 | proof sent | still being checked |
 | rejected | why, and to send a new photo |
 | approved, code not used yet | the code |
+| approved while the account was frozen | active again, and until which day; no code |
 | nothing open | nothing to check, and the day the plan is active until |
 
 It only reads: it never approves, activates or postpones anything. With an amount or a thing
@@ -99,7 +100,19 @@ beside it ("sudah bayar listrik 200rb") the message is an entry.
    entry_from_text`). The help lines for someone in distress come before all of it (D156).
 
 While a proof is being checked the account stays open, so "paket" says that and never that it
-is frozen (`bot/plan_chat.py: is_frozen_for_not_paying`). A test user is never asked to pay.
+is frozen (`bot/plan_standing.py: is_frozen_for_not_paying`). A test user is never asked to pay.
+
+An approval opens a frozen account at once, before its paid days begin. Then "paket", "sudah
+bayar" and the notice say until which day it is active, and no code is asked for; someone who
+asks for the code still gets it (`is_open_by_approval` in the same file).
+
+Some questions are answered from the plan alone, before a topic's own lines
+(`bot/plan_answers.py: _from_the_plan`): "kapan paketku habis" while a proof is checked or once
+an approval opened the account, and "cara bayar" from a test user, who has nothing to pay
+("perpanjang" too: `whatsapp/plan_sign_up.py: start`). Someone in
+the free month who has paid is told the last paid day, never "free until" it: Ava gives the
+free month's own last day (`free_month_ends_on`), and a later end is a paid one
+(`plan_standing.py: has_paid_days`).
 
 The reminders before the freeze and the last warning before the deletion name the same two
 days (`bot/ending_lines.py`). The last warning also says that paying before that day opens
@@ -123,6 +136,7 @@ Unset, nothing is said. Someone agreeing to a newer agreement doesn't get it.
   and switch the plan on at the web's Paket page (`bot/telegram_plan_lines.py:
   pay_elsewhere_text`). It names WhatsApp only when this account has one connected, as a new
   WhatsApp chat would be another account.
+  Once an approval opened a frozen account, it says until which day the account is active.
 - The photo is never fetched. A photo with any other words, or none, is what it is on any
   other day, and a file is met with silence.
 - "paket" shows the plan and what is left, as on WhatsApp. The next step then names no price,

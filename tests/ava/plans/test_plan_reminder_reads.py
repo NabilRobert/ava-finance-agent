@@ -27,7 +27,7 @@ from ...conftest import Databases
 from ...support.plans import JAKARTA, add_paid_period, ask_for_a_renewal, person_who_joined
 
 ENDS_ON = date(2027, 3, 20)
-GRATIS_ON = date(2027, 3, 24)  # after the 3 days' grace
+LAST_EXTRA_DAY_ON = date(2027, 3, 23)  # the last of the 3 extra days
 WIB = ZoneInfo("Asia/Jakarta")
 TELEGRAM_ID = 555_001
 TOKYO = "Asia/Tokyo"  # two hours ahead of Jakarta
@@ -70,7 +70,7 @@ async def _owed(
 
 
 def _for(user_id: uuid.UUID, kind: ReminderKind = ReminderKind.LAST_DAY) -> DueReminder:
-    return DueReminder(user_id, kind, ENDS_ON, GRATIS_ON)
+    return DueReminder(user_id, kind, ENDS_ON)
 
 
 async def _telegram(databases: Databases) -> list[DueReminder]:
@@ -164,8 +164,8 @@ async def test_the_web_shows_the_newest_until_it_is_closed(databases: Databases)
 
 async def test_the_web_stops_showing_it_after_a_week(databases: Databases) -> None:
     user_id = await _person(databases)
-    await _owed(databases, user_id, ReminderKind.ON_GRATIS, _at(GRATIS_ON))
-    assert await _web(databases, user_id, _at(GRATIS_ON) + timedelta(days=8)) is None
+    await _owed(databases, user_id, ReminderKind.LAST_EXTRA_DAY, _at(LAST_EXTRA_DAY_ON))
+    assert await _web(databases, user_id, _at(LAST_EXTRA_DAY_ON) + timedelta(days=8)) is None
 
 
 def _owed_on(kind: ReminderKind) -> date:
@@ -209,8 +209,8 @@ async def test_the_last_day_is_the_persons_own(databases: Databases) -> None:
     assert shown == (_for(in_jakarta), None)
 
 
-async def test_the_web_shows_plan_ended_on_the_first_gratis_day(databases: Databases) -> None:
+async def test_the_web_shows_the_last_extra_day_after_the_end(databases: Databases) -> None:
     user_id = await _person(databases)
-    await _owed(databases, user_id, ReminderKind.ON_GRATIS, _at(GRATIS_ON, 8))
-    shown = await _web(databases, user_id, _at(GRATIS_ON, 10))
-    assert shown == _for(user_id, ReminderKind.ON_GRATIS)
+    await _owed(databases, user_id, ReminderKind.LAST_EXTRA_DAY, _at(LAST_EXTRA_DAY_ON, 8))
+    shown = await _web(databases, user_id, _at(LAST_EXTRA_DAY_ON, 10))
+    assert shown == _for(user_id, ReminderKind.LAST_EXTRA_DAY)
