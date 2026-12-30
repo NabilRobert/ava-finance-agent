@@ -80,7 +80,8 @@ The last two are for everyone at once, so they are one row, `everyones_wait`
 (`src/ava/plans/everyones_wait.py`). `note_restarts` looks for both when Yosan's API starts and
 at each run of the job, so a restore is noticed also when nobody typed the command. The row
 keeps the ids of the Postgres server and of its own table. A restore makes the table anew, with
-another id, while the row still holds the old one.
+another id, while the row still holds the old one. A snapshot of the whole server keeps both
+ids, so there only the command helps.
 
 ## The one day every text names
 
