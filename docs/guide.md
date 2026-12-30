@@ -839,8 +839,16 @@ them, it reports what it finds.
   It is read before any other step on Telegram (`src/bot/kind_line_first.py`) and WhatsApp
   (`whatsapp/plain_message.py: answer_kind_line_first`).
 - **Keep a question with a number from being drafted:** `src/ava/entries/instead_of_entry.py`
-  (a money choice, a task off topic, the tips with an amount), with rows in
+  (a money choice, a task off topic, the tips with an amount, a question beside a number that
+  is no amount with its words in `src/ava/entries/asking_words/`, a holding beside a harm stem
+  from `src/ava/ask/harm_stem_words/`), with rows in
   `tests/ava/entries/test_instead_of_entry.py`, whose 203 entries must stay entries.
+- **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
+  amount, only a message that is nothing but a holding; gold or silver inside a name is an
+  entry's), with rows in `tests/ava/parsing/test_holding_place.py`.
+- **Change what makes a code refusal unsure:** `src/ava/ask/refusal_doubts.py`, its own words in
+  `src/ava/ask/refusal_doubt_words/` and the kind line's and tips' files it borrows; rows in
+  `tests/ava/ask/test_refusal_doubts.py`.
 - **Change what a bare amount is asked, or add a greeting:** see
   [Fewer model calls](guide/fewer-model-calls.md#where-to-change-things).
 - **Change which questions code answers before the agent:** the phrase tables in
