@@ -57,6 +57,7 @@ def test_a_reminder_says_the_same_by_email_as_in_the_chats(
         frozen_on=DAYS.frozen_on.isoformat(),
         deleted_on=DAYS.deleted_on.isoformat(),
         is_free_month_used=is_free_month_used,
+        first_day=None,
     )
     email = PlanEmail("a@example.com", language, kind, DAYS, is_free_month_used)
     said = ending_text(reminder, language, "", NO_WAY_ON)

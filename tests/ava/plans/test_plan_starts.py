@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
 
+from ava.bell.kinds import NoticeKind
+from ava.content.bell_tables import person_notices
 from ava.content.payment_tables import payment_requests
 from ava.content.plan_tables import paid_periods
 from ava.content.reminder_tables import plan_reminders
@@ -97,6 +99,26 @@ async def test_an_approval_opens_a_frozen_account_at_once(databases: Databases) 
     assert await _told(databases, user_id) == [(ReminderKind.ACTIVE_AGAIN, date(2027, 4, 12))]
 
 
+async def test_the_opened_account_is_told_from_when_to_when_its_paid_days_run(
+    databases: Databases,
+) -> None:
+    """The bell, the chats and the email name both days, and no code (D160)."""
+    user_id = await person_who_joined(databases, JOINED_BEFORE)
+    approved_at = _at(date(2027, 3, 10), 23)
+    await _approved(databases, user_id, approved_at)
+    async with databases.app.connect() as connection:
+        shown = await owed_web_reminder(connection, user_id, approved_at)
+        values = await connection.scalar(
+            select(person_notices.c.notice_values).where(
+                person_notices.c.user_id == user_id,
+                person_notices.c.kind == NoticeKind.PLAN_ACTIVE_AGAIN,
+            )
+        )
+    assert shown is not None and shown.first_day == date(2027, 3, 13)
+    assert values is not None
+    assert (values["first_day"], values["ends_on"]) == ("2027-03-13", "2027-04-12")
+
+
 async def test_the_days_beginning_later_say_nothing_more(databases: Databases) -> None:
     user_id = await person_who_joined(databases, JOINED_BEFORE)
     await _approved(databases, user_id, _at(date(2027, 3, 10)))
@@ -121,7 +143,8 @@ async def test_the_code_after_that_brings_the_days_to_today(databases: Databases
     async with databases.app.begin() as connection:
         answer = await activate(connection, user_id, code, now, STARTS_ON)
     assert (answer.status, answer.active_until) == ("active", date(2027, 4, 9))
-    assert (ReminderKind.ACTIVE_AGAIN, date(2027, 4, 9)) in await _told(databases, user_id)
+    # One notice, with the days the code gave: the approval's own (12 April) went (bug 275).
+    assert await _told(databases, user_id) == [(ReminderKind.ACTIVE_AGAIN, date(2027, 4, 9))]
 
 
 async def test_an_undone_approval_no_longer_says_the_account_is_open(

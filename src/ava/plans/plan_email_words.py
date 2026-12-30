@@ -261,7 +261,9 @@ def _said_days(days: PlanEmailDays | None, language: Language) -> dict[str, str]
     if days is None:
         return {}
     last_extra_day = days.frozen_on - timedelta(days=1)
+    first_day = days.first_day or days.ends_on  # only a plan start's words name it
     return {
+        "first_day": _written(first_day, language),
         "ends_on": _written(days.ends_on, language),
         "grace_end": _written(last_extra_day, language),
         "frozen_on": _written(days.frozen_on, language),

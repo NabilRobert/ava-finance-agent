@@ -150,6 +150,7 @@ export default {
       activating: '開始中…',
       startsBy: '押さなくても、Pribadi は {date} に自動で始まります。',
       carriesOn: 'Pribadi は {date} まで自動で続きます。続けるためにコードを送る必要はありません。',
+      openedNow: 'アカウントは今また使えます。支払った日数は {from} から {to} まで自動で続きます。',
     },
     activated: 'Pribadi は {date} まで有効です。',
     cancel: {

@@ -133,7 +133,7 @@ def _reminders_query(
     """Each reminder to email: person, kind, end, whether the free month was used, address,
     language, the day owed."""
     return (
-        still_true_reminders()
+        still_true_reminders(now)
         .add_columns(account_emails.c.email, users.c.language, plan_reminders.c.owed_on)
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
         .where(
@@ -150,7 +150,7 @@ async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[Due
     due: list[DueEmail] = []
     for row in await connection.execute(_reminders_query(now)):
         kind: ReminderKind = row.kind
-        days = _reminder_days(row.ends_on)
+        days = _reminder_days(row.ends_on, row.first_day)
         email = PlanEmail(
             row.email,
             language_of(row.language),
@@ -163,9 +163,9 @@ async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[Due
     return due
 
 
-def _reminder_days(ends_on: date) -> PlanEmailDays:
+def _reminder_days(ends_on: date, first_day: date | None) -> PlanEmailDays:
     unpaid = unpaid_dates(ends_on)
-    return PlanEmailDays(ends_on, unpaid.frozen_on, unpaid.deleted_on)
+    return PlanEmailDays(ends_on, unpaid.frozen_on, unpaid.deleted_on, first_day)
 
 
 def _approvals_query(now: datetime) -> Select[uuid.UUID, str, str]:

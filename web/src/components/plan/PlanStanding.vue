@@ -93,7 +93,12 @@ const paidLines = computed(() => {
       <p class="m-0 text-[15px] leading-normal" data-test="plan-still-works">{{ $t('plan.unpaid.stillWorks') }}</p>
       <DownloadData class="btn-sm self-start" />
     </template>
-    <NoteBox v-if="plan.payment_waiting === 'check'" kind="clock" :text="$t('plan.proofWaiting')" data-test="plan-proof-waiting" />
+    <NoteBox
+      v-if="plan.payment_waiting === 'check'"
+      kind="clock"
+      :text="$t('plan.proofWaiting')"
+      data-test="plan-proof-waiting"
+    />
     <ul v-if="paidLines.length" class="m-0 flex list-none flex-col gap-1 p-0 text-sm text-muted" data-test="plan-paid">
       <li v-for="line in paidLines" :key="line">{{ line }}</li>
     </ul>

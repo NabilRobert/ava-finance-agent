@@ -150,6 +150,7 @@ export default {
       activating: 'Mengaktifkan…',
       startsBy: 'Kalau tidak, Pribadi aktif sendiri pada {date}.',
       carriesOn: 'Pribadi-mu berlanjut sendiri sampai {date}. Kodenya tidak perlu dikirim untuk tetap memakainya.',
+      openedNow: 'Akunmu sudah aktif lagi sekarang. Hari berbayarmu berjalan sendiri dari {from} sampai {to}.',
     },
     activated: 'Pribadi aktif sampai {date}.',
     cancel: {

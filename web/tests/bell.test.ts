@@ -197,9 +197,14 @@ describe('the panel', () => {
     expect(document.body.textContent).toContain('6 March 2027')
   })
 
-  it.each(['plan_started', 'plan_active_again'] as const)('says until which day they can record (%s)', (kind) => {
-    panel([notice(kind, { ends_on: '2027-01-31' })])
+  it('says until which day they can record', () => {
+    panel([notice('plan_started', { ends_on: '2027-01-31' })])
     expect(document.body.textContent).toContain('runs until 31 January 2027')
+  })
+
+  it('says a frozen account is open now and from when to when its paid days run (D160)', () => {
+    panel([notice('plan_active_again', { first_day: '2027-01-04', ends_on: '2027-02-03' })])
+    expect(document.body.textContent).toContain('Open now. Your paid days run from 4 January 2027 to 3 February 2027.')
   })
 
   it('says a length as Paket does, a year as one year', () => {

@@ -111,6 +111,11 @@ flowchart LR
   `unpaid` with the days, so `lib/plan.ts: planStanding` looks at `payment_waiting` first: the
   card says "Bukti diperiksa", the banner goes, and Add and Ask open. The note that the proof
   is checked shows only for `check`, never about a payment already approved (bug 276).
+- **An approval that opened a frozen account** (`reason` unpaid, `payment_waiting` `start`)
+  shows "open now, your paid days run from X to Y" (`plan.approved.openedNow`), and no code
+  card and no "Start now": starting sooner would only cost them days
+  (`components/plan/PlanRequestStep.vue: openedNow`). The bell's `plan_active_again` names the
+  same two days (`first_day`, `ends_on`).
 - **The freeze a person asks for** (D102) is another one, with its own words (`shell.frozen`):
   paying doesn't open it.
 

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Final
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -125,8 +125,10 @@ async def write_reminder(
     )
     if inserted is None:
         return False
+    first_day = await _first_paid_day(connection, user_id, owed.ends_on)
     values = {
         "plan": PlanName.PRIBADI.value,
+        "first_day": None if first_day is None else first_day.isoformat(),  # "active again"
         "ends_on": owed.ends_on.isoformat(),
         "frozen_on": unpaid_dates(owed.ends_on).frozen_on.isoformat(),  # D160
         "deleted_on": unpaid_dates(owed.ends_on).deleted_on.isoformat(),
@@ -135,6 +137,17 @@ async def write_reminder(
     once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}:{owed.owed_on}"
     await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
     return True
+
+
+async def _first_paid_day(
+    connection: AsyncConnection, user_id: uuid.UUID, ends_on: date
+) -> date | None:
+    """The first day of the paid period ending on `ends_on`; None for a free month's end."""
+    return await connection.scalar(
+        select(func.min(paid_periods.c.first_day)).where(
+            paid_periods.c.user_id == user_id, paid_periods.c.last_day == ends_on
+        )
+    )
 
 
 async def _owed_to(

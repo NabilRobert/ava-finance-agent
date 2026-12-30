@@ -150,7 +150,7 @@ export function closeBell(): void {
 
 // The dates a notice may carry, each shown in full. Ava works out the freeze and the deletion
 // (D160), so the web never repeats that rule.
-const DATE_VALUES = ['ends_on', 'frozen_on', 'deleted_on', 'returned_on'] as const
+const DATE_VALUES = ['first_day', 'ends_on', 'frozen_on', 'deleted_on', 'returned_on'] as const
 
 // The values a kind's words are filled with: dates in full, a length as Paket says it ("1 tahun"),
 // the payer as the admin sees them, or "Seseorang" once their account is gone.

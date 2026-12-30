@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime
 import pytest
 from sqlalchemy import update
 
+from ava.content.payment_tables import payment_requests
 from ava.content.tables import users
 from ava.payments.vocabulary import RequestState
 from ava.plans.catalog import PlanName
@@ -112,6 +113,12 @@ async def test_an_unpaid_account_says_what_payment_waits(
 ) -> None:
     user_id = await person_who_joined(databases, BEFORE_START)
     await ask_for_a_renewal(databases, user_id, state, datetime(2027, 3, 5, tzinfo=UTC))
+    async with databases.owner.begin() as connection:  # an approval's days begin later
+        await connection.execute(
+            update(payment_requests)
+            .where(payment_requests.c.state == RequestState.APPROVED)
+            .values(code="12345", starts_by=date(2027, 3, 13))
+        )
     found = await _plan(databases, user_id, datetime(2027, 3, 10, 5, tzinfo=UTC))
     assert found is not None and (found.reason, found.payment_waiting) == ("unpaid", waiting)
 

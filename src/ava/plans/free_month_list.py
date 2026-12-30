@@ -85,11 +85,11 @@ async def note_if_free_month_used(
             )
         )
     ).one()
-    if person.is_test_user or await _has_paid(connection, user_id):
+    today = now.astimezone(ZoneInfo(person.time_zone or DEFAULT_TIME_ZONE)).date()
+    if person.is_test_user or await _has_paid(connection, user_id, today):
         return False
     if not await _is_listed(connection, free_month_list_key(master_key), user_id):
         return False
-    today = now.astimezone(ZoneInfo(person.time_zone or DEFAULT_TIME_ZONE)).date()
     await connection.execute(
         update(users)
         .where(users.c.user_id == user_id, users.c.free_month_ends_on.is_(None))
@@ -98,9 +98,10 @@ async def note_if_free_month_used(
     return True
 
 
-async def _has_paid(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+async def _has_paid(connection: AsyncConnection, user_id: uuid.UUID, today: date) -> bool:
     paid = exists().where(paid_periods.c.user_id == user_id)
-    return bool(await connection.scalar(select(paid | proof_waits(literal(user_id)))))
+    waiting = proof_waits(literal(user_id), literal(today))
+    return bool(await connection.scalar(select(paid | waiting)))
 
 
 async def _is_listed(connection: AsyncConnection, key: bytes, user_id: uuid.UUID) -> bool:

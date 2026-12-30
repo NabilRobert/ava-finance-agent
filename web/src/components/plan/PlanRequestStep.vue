@@ -80,11 +80,24 @@ const canSendProof = computed(
 const canCancel = computed(
   () => props.request !== null && ['waiting_payment', 'proof_sent', 'rejected'].includes(props.request.state),
 )
+// D160: an approval opens a frozen account at once, its paid days to come (payment_waiting
+// 'start'). No code and no "start now" for them: starting sooner would only cost them days.
+const isOpenedByApproval = computed(() => props.today.reason === 'unpaid' && props.today.payment_waiting === 'start')
+const openedNow = computed(() => {
+  const request = props.request
+  if (props.step !== 'approved' || !isOpenedByApproval.value) return ''
+  if (!request?.starts_by || !request.active_until) return ''
+  const lang = locale.value as Lang
+  return t('plan.approved.openedNow', {
+    from: dayWithYear(request.starts_by, lang),
+    to: dayWithYear(request.active_until, lang),
+  })
+})
 // The approval is enough (bug 172, D160): the plan runs by itself to its new end, and nobody
 // has to send the code.
 const carriesOn = computed(() => {
   const until = props.request?.active_until
-  if (props.step !== 'approved' || !until) return ''
+  if (props.step !== 'approved' || !until || openedNow.value) return ''
   return t('plan.approved.carriesOn', { date: dayWithYear(until, locale.value as Lang) })
 })
 const asksOnWhatsApp = computed(() => props.hasOnlyWhatsApp && props.whatsAppChat !== null)
@@ -123,9 +136,10 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
       <p class="m-0 text-[15px]">{{ $t('plan.rejected.note') }}</p>
       <PayToCard v-if="payTo" :pay-to="payTo" :amount="{ minor: request.amount_minor, currency: request.currency }" />
     </template>
+    <NoteBox v-if="openedNow" kind="info" :text="openedNow" data-test="plan-opened-now" />
     <NoteBox v-if="carriesOn" kind="info" :text="carriesOn" data-test="plan-carries-on" />
     <PlanCodeCard
-      v-if="step === 'approved' && request?.code"
+      v-if="step === 'approved' && request?.code && !openedNow"
       :code="request.code"
       :starts-by="carriesOn ? null : request.starts_by"
       :whats-app-chat="whatsAppChat"

@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from typing import Final, Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, Exists, exists, select
+from sqlalchemy import ColumnElement, Exists, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.payment_tables import payment_requests
@@ -116,7 +116,7 @@ async def plan_on(
     if found.reason == "paid" and today <= free_month[1]:
         found = replace(found, reason="free_month")
     # Bug 265: for every reason, as the web and chats read it as "a proof waits".
-    found = await _with_decisions(connection, user_id, found, zone)
+    found = await _with_decisions(connection, user_id, found, today, zone)
     is_used = _is_cut(first_day, person.free_month_ends_on) and found.ends_on == free_month[1]
     return PlanToday(
         found.plan,
@@ -143,11 +143,17 @@ def _is_cut(first_day: date, used_on: date | None) -> bool:
     return used_on is not None and used_on < last_day_of_month_from(first_day)
 
 
-def proof_waits(user_id: ColumnElement[uuid.UUID]) -> Exists:
-    """A proof sent, or approved and not yet begun: no freeze, no reminder (D160)."""
+def proof_waits(user_id: ColumnElement[uuid.UUID], today: ColumnElement[date]) -> Exists:
+    """A proof sent, or approved and not yet begun on the person's `today`: no freeze, no
+    reminder (D160). From its first day the paid days say it, so an approval nobody read since
+    (still "approved") doesn't hold the account open for ever (bug 277)."""
     return exists().where(
         payment_requests.c.user_id == user_id,
-        payment_requests.c.state.in_(PROOF_WAITING_STATES),
+        or_(
+            payment_requests.c.state == RequestState.PROOF_SENT,
+            (payment_requests.c.state == RequestState.APPROVED)
+            & (payment_requests.c.starts_by > today),
+        ),
     )
 
 
@@ -174,12 +180,14 @@ async def _paid_stretches(
 
 
 async def _with_decisions(
-    connection: AsyncConnection, user_id: uuid.UUID, found: _Found, zone: ZoneInfo
+    connection: AsyncConnection, user_id: uuid.UUID, found: _Found, today: date, zone: ZoneInfo
 ) -> _Found:
     """What the person's requests change: a proof waiting stops the freeze, and the last one
     turned down moves the deletion day (D160)."""
     rows = await connection.execute(
-        select(payment_requests.c.state, payment_requests.c.decided_at).where(
+        select(
+            payment_requests.c.state, payment_requests.c.decided_at, payment_requests.c.starts_by
+        ).where(
             payment_requests.c.user_id == user_id,
             payment_requests.c.state.in_((*PROOF_WAITING_STATES, *TURNED_DOWN_STATES)),
         )
@@ -188,12 +196,20 @@ async def _with_decisions(
     turned_down: list[date] = []
     for row in rows:
         if row.state in PROOF_WAITING_STATES:
-            waiting.add(row.state)
+            if _is_still_waiting(row.state, row.starts_by, today):
+                waiting.add(row.state)
         elif row.decided_at is not None:
             turned_down.append(row.decided_at.astimezone(zone).date())
     deleted_on = deletion_day(found.unpaid, max(turned_down, default=None))
     unpaid = replace(found.unpaid, deleted_on=deleted_on)
     return replace(found, unpaid=unpaid, payment_waiting=_waiting_for(waiting))
+
+
+def _is_still_waiting(state: RequestState, starts_by: date | None, today: date) -> bool:
+    """An approval waits only until its days begin (bug 277); then they say it."""
+    if state != RequestState.APPROVED:
+        return True
+    return starts_by is not None and starts_by > today
 
 
 def _waiting_for(states: set[RequestState]) -> PaymentWaiting | None:

@@ -24,6 +24,7 @@ class PlanReminderJson(TypedDict):
     frozen_on: str  # ISO date: the first day frozen for not paying (D160)
     deleted_on: str  # ISO date: the day the account and its data are deleted (D160)
     is_free_month_used: bool  # D160: the end is a free month cut short; one was used before
+    first_day: str | None  # ISO date: of the paid period ending then; None for a free month
 
 
 class TelegramPlanReminderResponse(TypedDict):

@@ -63,8 +63,8 @@ const bell: typeof bellId = {
         note: 'It runs until {ends_on}. Happy recording!',
       },
       plan_active_again: {
-        title: 'Your account is active again',
-        note: 'It runs until {ends_on}. Yosan records and answers for you again.',
+        title: 'Your account is open again',
+        note: 'Open now. Your paid days run from {first_day} to {ends_on}.',
       },
     },
   },

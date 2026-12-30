@@ -80,7 +80,9 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
 - **Unpaid:** otherwise. `unpaid` carries the day the account freezes for not paying and the
   day it is deleted (`plans/unpaid.py: unpaid_dates`), counted from the newest end however
   long ago, and `payment_waiting` says a payment waits (`check`: a proof the admin has yet to
-  look at; `start`: approved, its days still to come), which holds off both. A proof turned down or an approval undone moves the
+  look at; `start`: approved, its days still to come on the person's own today, whatever the
+  request reads, as nothing settles it to active until a page is read; bug 277), which holds
+  off both. A proof turned down or an approval undone moves the
   deletion to at least a week after that decision (`plans/unpaid.py: deletion_day`).
 
 An approval while frozen opens the account at once, with no code: an approved request holds
