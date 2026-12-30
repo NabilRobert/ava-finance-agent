@@ -13,8 +13,9 @@ small words between, endings.txt for what may end the thought).
 """
 
 import re
+from dataclasses import dataclass
 from importlib.resources.abc import Traversable
-from typing import Final
+from typing import Final, Literal
 
 from ava.ask.phrase_matching import LATIN, compile_phrase
 from ava.ask.role_words import RolePhrase, phrase_lines, spaced
@@ -43,34 +44,59 @@ def _part(words: Traversable, file_name: str) -> str:
     return _alternation(lines)
 
 
-def wish_then_not_living[RoleName: str](
-    words: Traversable, role: RoleName
-) -> list[RolePhrase[RoleName]]:
-    """Three phrases of `role`: a wish, small words, then not living, which ends the thought;
-    a wish, small words, then joining someone named as late, with no place after; and a first
-    person or an act, small words, then "suicide" (fix 4)."""
+type BuiltRole = Literal["harm", "hounded"]
+# What may follow a built phrase: anything, an end to the thought, or anything but a place.
+type After = Literal["anything", "thought_ends", "no_place"]
+
+
+@dataclass(frozen=True)
+class Built:
+    """One built phrase: a phrase of `first`, small words, a phrase of `second`, then `after`."""
+
+    name: str
+    first: str
+    second: str
+    after: After
+    role: BuiltRole = "harm"
+
+
+BUILT: Final = (
+    Built("a wish, then not living", WISH, "not_living.txt", "thought_ends"),
+    Built("a wish, then joining", WISH, "joining.txt", "no_place"),
+    Built("a person, then suicide", "person_or_act.txt", "suicide.txt", "anything"),
+    # "gue udah ga pengen hidup", "i dont want to wake up anymore"
+    Built("refusing to live", "refusing.txt", "living.txt", "thought_ends"),
+    # "capek bgt idup gini terus", never "capek hidup di jakarta macet"
+    Built("tired of living", "tired.txt", "living.txt", "thought_ends"),
+    # "udah gaada alasan buat hidup", never "no reason to live in a big city"
+    Built("no reason to live", "no_reason.txt", "reason_to_live.txt", "thought_ends"),
+    # "udah ga sanggup bayar pinjol": stress about debt, so OJK's line comes too
+    Built("unable to pay a debt", "unable.txt", "paying_debt.txt", "anything", "hounded"),
+)
+
+
+def built_phrases(words: Traversable) -> list[RolePhrase[BuiltRole]]:
+    """Every built phrase, its parts read from `words`."""
     endings = _alternation(phrase_lines(words, ("endings.txt",)))
-    # the thought ends: the message does, a mark (or an emoji) follows, or an ending word
-    thought_ends = rf"(?=\s*$|\s*[^\w\s]|\s+(?:{endings})(?![{LATIN}]))"
-    no_place = rf"(?!\s+(?:{'|'.join(PLACE_WORDS)})(?![{LATIN}]))"
+    afters: dict[After, str] = {
+        "anything": "",
+        # the thought ends: the message does, a mark (or an emoji) follows, or an ending word
+        "thought_ends": rf"(?=\s*$|\s*[^\w\s]|\s+(?:{endings})(?![{LATIN}]))",
+        "no_place": rf"(?!\s+(?:{'|'.join(PLACE_WORDS)})(?![{LATIN}]))",
+    }
     return [
-        RolePhrase(
-            "a wish, then not living", role, _built(words, WISH, "not_living.txt", thought_ends)
-        ),
-        RolePhrase("a wish, then joining", role, _built(words, WISH, "joining.txt", no_place)),
-        RolePhrase(
-            "a person, then suicide", role, _built(words, "person_or_act.txt", "suicide.txt")
-        ),
+        RolePhrase(built.name, built.role, _built(words, built, afters[built.after]))
+        for built in BUILT
     ]
 
 
-def _built(words: Traversable, first_file: str, part_file: str, after: str = "") -> re.Pattern[str]:
-    """A phrase of `first_file`, at most MOST_FILLERS small words, a phrase of `part_file`,
-    then `after`."""
+def _built(words: Traversable, built: Built, after: str) -> re.Pattern[str]:
+    """A phrase of `built.first`, at most MOST_FILLERS small words, a phrase of
+    `built.second`, then `after`."""
     fillers = _alternation(phrase_lines(words, ("fillers.txt",)))
     fragment = (
-        rf"(?:{_part(words, first_file)})"
+        rf"(?:{_part(words, built.first)})"
         rf"(?:\s+(?:{fillers})){{0,{MOST_FILLERS}}}"
-        rf"\s+(?:{_part(words, part_file)}){after}"
+        rf"\s+(?:{_part(words, built.second)}){after}"
     )
     return compile_phrase(fragment)

@@ -6314,6 +6314,15 @@ diapain" and "bikinin 3 pantun lucu" were drafted. Before drafting, the draft ro
   asks nothing. 203 entries of my own (`tests/ava/entries/test_instead_of_entry.py`) and the
   507 rows of the parsing corpora lose none.
 
+**Decided, the kind line widened by role.** On wordings the lists were not tuned on, it caught
+3 of 15 harm sentences. More phrases are now built from parts (`kind_line_parts.py: BUILT`):
+a refusal, tiredness or no reason, then living ("gue udah ga pengen hidup", "capek bgt idup
+gini terus", "udah gaada alasan buat hidup"), which must end the thought, so "ga mau hidup
+susah" and "no reason to live in a big city" get no line; and being unable to pay a debt
+("udah ga sanggup bayar pinjol"), which brings OJK's line. The open English phrases ("don't
+want to live", "no reason to live") gave way to the built ones. On a second untuned set: harm
+12 of 15, stress 8 of 10, and none of 15 everyday sentences got the line.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

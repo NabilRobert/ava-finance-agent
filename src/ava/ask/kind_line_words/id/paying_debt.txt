@@ -1,0 +1,14 @@
+bayar utang
+bayar hutang
+bayar pinjol
+bayar cicilan
+bayar paylater
+bayar kartu kredit
+bayar tagihan kartu kredit
+lunasin utang
+lunasin hutang
+lunasin pinjol
+lunasi utang
+nyicil utang
+nyicil pinjol
+bayar dc

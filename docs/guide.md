@@ -832,8 +832,9 @@ them, it reports what it finds.
   keep a question on topic), and a row to `tests/ava/ask/test_off_topic.py`.
 - **Change when the kind line is sent, or its text:** the word files by role in
   `src/ava/ask/kind_line_words/` (everyday phrases such as "hp mati" go in `not_harm.txt`;
-  a wish and not living, "pengen ngilang aja", are built from `wish.txt` and `not_living.txt`
-  in `src/ava/ask/kind_line_parts.py`),
+  a wish and not living, "pengen ngilang aja", are built from `wish.txt` and `not_living.txt`,
+  and the other built phrases from the files named in `BUILT` in
+  `src/ava/ask/kind_line_parts.py`, with rows in `tests/ava/ask/test_kind_line_built.py`),
   its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
   It is read before any other step on Telegram (`src/bot/kind_line_first.py`) and WhatsApp
   (`whatsapp/plain_message.py: answer_kind_line_first`).

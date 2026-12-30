@@ -21,7 +21,7 @@ from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from ava.ask.kind_line_parts import wish_then_not_living
+from ava.ask.kind_line_parts import built_phrases
 from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
 from ava.languages import detected_language
@@ -40,7 +40,7 @@ NOT_HARM: Final = load_phrases(
 )
 # The built phrase is read first: it is longer than any fixed one it holds.
 PHRASES: Final = [
-    *wish_then_not_living(WORDS, "harm"),
+    *built_phrases(WORDS),
     *load_phrases(
         WORDS,
         [
