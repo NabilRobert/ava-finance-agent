@@ -1,0 +1,5 @@
+# The person's own spending (bug 229).
+my spending
+my expenses
+my expense
+my shopping

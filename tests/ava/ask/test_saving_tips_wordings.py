@@ -121,10 +121,11 @@ def test_a_goal_an_amount_a_period_or_another_subject_is_never_given_tips(messag
     assert not asks_for_saving_tips(message)
 
 
-def test_a_money_choice_before_the_ask_is_refused_as_advice() -> None:
+def test_a_money_choice_before_the_ask_goes_to_the_model_not_a_refusal() -> None:
     message = "mending jual emas, terus gimana biar hemat"
     assert asks_for_saving_tips(message)  # the reader alone would give tips
-    assert route_question(message, False, ()).route == Route.ADVICE
+    # Neither tips nor the advice line: "hemat" makes the refusal unsure (bug 229).
+    assert route_question(message, False, ()).route == Route.AGENT
 
 
 @pytest.mark.parametrize("message", ["gimana biar hemat 500rb", "how can i save 500k a month"])

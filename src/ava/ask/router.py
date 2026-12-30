@@ -36,6 +36,7 @@ from ava.ask.phrase_matching import (
     has_phrase,
     phrase_table,
 )
+from ava.ask.refusal_doubts import makes_a_refusal_unsure
 from ava.ask.saving_tips import asks_for_saving_tips
 from ava.metadata.vocabulary import HELP_ROUTES, SMALL_TALK_ROUTES, HoldingKind, Route
 from ava.parsing.holding_words import CURRENCY_WORDS, HOLDING_KINDS, YEN_WORDS
@@ -57,6 +58,8 @@ FIXED_ROUTES = frozenset(
 )
 # The fixed lines that turn a question down rather than answer it.
 REFUSAL_ROUTES = frozenset({Route.SECRETS, Route.OTHER_ACCOUNT, Route.ADVICE, Route.OFF_TOPIC})
+# The refusals that a stress, saving, comparing or own-spending word makes unsure (bug 229).
+UNSURE_REFUSALS = frozenset({Route.ADVICE, Route.OFF_TOPIC})
 HOLDINGS_ROUTES = frozenset(
     {Route.HOLDING_VALUE, Route.HOLDINGS_LIST, Route.OWED_TOTAL, Route.NET_WORTH}
 )
@@ -309,6 +312,8 @@ def route_question(
         return Routed(Route.OTHER_ACCOUNT)
     text = unicodedata.normalize("NFKC", question).strip()
     fixed = _fixed_route(text, has_earlier_turns, own_names)
+    if fixed in UNSURE_REFUSALS and makes_a_refusal_unsure(text):
+        return TO_AGENT  # "aku stres sama pengeluaranku, mending saham atau emas" (bug 229)
     if fixed is not None:
         return Routed(fixed)
     if has_earlier_turns:
