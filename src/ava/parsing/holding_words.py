@@ -117,13 +117,20 @@ QUESTION_WORDS = (
 )  # fmt: skip
 # Buying or selling a holding thing: spending, or the holding itself? The person picks.
 TRADE_WORDS = ("beli", "jual", "buy", "sell", "bought", "sold", "買", "売")
-# A value or balance said of something, never a price paid: "kebun warisan di garut nilainya
-# 90jt", "cc mandiri outstanding 2jt" (bug 246). With an amount and no money moved, the
-# person is asked whether it is spending or something they own; it never makes a card itself.
-VALUE_WORDS = ("nilainya", "isinya", "uang cash", "worth", "outstanding", "owe")
-# Money moved, beside SPENDING_WORDS and TRADE_WORDS: such a message keeps its entry.
+# A value or balance said of something, never a price paid (bug 246). With an amount and no
+# money moved, the person is asked whether it is spending or something they own; it never
+# makes a card itself. These count anywhere: "uang cash di brankas 3jt", "I still owe my
+# brother 500k".
+VALUE_WORDS = ("uang cash", "owe")
+# These only right before the amount: "celengan kaleng isinya 200rb", "kebun warisan
+# nilainya 90jt", "cc mandiri outstanding 2jt". "nasi box isinya ayam 35rb" and "worth it
+# 80rb" don't.
+VALUE_BEFORE_AN_AMOUNT = ("nilainya", "isinya", "outstanding", "worth")
+# Money moved or given, beside SPENDING_WORDS and TRADE_WORDS: such a message keeps its entry
+# ("kasih uang cash ke ibu 500rb").
 MONEY_MOVED_WORDS = (
-    "dibayar", "lunas", "terima", "diterima", "dapat", "dapet", "received", "got",
+    "dibayar", "lunas", "terima", "diterima", "dapat", "dapet", "kasih", "ngasih", "buat",
+    "untuk", "ke", "received", "got",
 )  # fmt: skip
 # Money going out for a holding thing is spending: petrol for the car, a loan repayment.
 SPENDING_WORDS = (

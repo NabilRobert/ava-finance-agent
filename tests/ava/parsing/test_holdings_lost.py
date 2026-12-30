@@ -44,9 +44,20 @@ def test_a_value_or_balance_with_no_money_moved_asks_which_it_is(message: str) -
         "beli hp nilainya 3jt",  # bought
         "net worth aku per 31 oktober berapa",  # asked
         "kebun nilainya besar",  # no amount
+        "nasi box isinya ayam 35rb",  # something bought
+        "nasi box isinya 35rb",  # food, though isinya stands right before the amount
+        "hampers isinya 200rb",  # listed as bought, under Lainnya
+        "hampers isinya kue 150rb",  # isinya not right before the amount
+        "parcel isinya buah 250rb",
+        "paket skincare isinya 3 botol 200rb",
+        "makan enak worth it 80rb",  # "worth it" is no value
+        "kerja worth it, makan 50rb",
+        "worth it banget sepatunya 300rb",
+        "kasih uang cash ke ibu 500rb",  # money given
+        "uang cash buat pasar 100rb",  # money set aside for shopping
     ],
 )
-def test_a_value_word_beside_money_moved_a_question_or_no_amount_asks_nothing(
+def test_a_value_word_beside_money_moved_bought_asked_or_no_amount_asks_nothing(
     message: str,
 ) -> None:
     assert read_holding(message) is None

@@ -45,11 +45,13 @@ from ava.parsing.holding_words import (
     QUESTION_WORDS,
     SPENDING_WORDS,
     TRADE_WORDS,
+    VALUE_BEFORE_AN_AMOUNT,
     VALUE_WORDS,
     YEN_WORDS,
 )
-from ava.parsing.money_numbers import SERIES_PLACE, amounts_that_could_be_money
+from ava.parsing.money_numbers import SERIES_PLACE, amounts_that_could_be_money, word_next_to
 from ava.parsing.name_matching import fold_name
+from ava.parsing.starter_words import starter_category
 from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
@@ -197,12 +199,18 @@ def _not_spending(own_kinds: OwnKinds) -> OwnKinds:
 
 
 def _states_a_value(body: str) -> bool:
-    """ "celengan kaleng isinya 200rb": a value or balance beside an amount, no money moved,
-    and nothing asked ("net worth aku per 31 oktober berapa" is a question)."""
-    not_a_statement = (*TRADE_WORDS, *MONEY_MOVED_WORDS, *QUESTION_WORDS)
-    if not _has_any(body, VALUE_WORDS) or _has_any(body, not_a_statement):
+    """ "celengan kaleng isinya 200rb": a value or balance beside an amount, with no money
+    moved, nothing asked ("net worth aku per 31 oktober berapa") and nothing bought named
+    ("nasi box isinya 35rb" is food)."""
+    if _has_any(body, (*TRADE_WORDS, *MONEY_MOVED_WORDS, *QUESTION_WORDS)):
         return False
-    return bool(amounts_that_could_be_money(body))
+    if starter_category(body) is not None:
+        return False  # a listed thing is bought, Lainnya too: "hampers isinya 200rb"
+    money = amounts_that_could_be_money(body)
+    if not money:
+        return False
+    words_before = {word_next_to(amount, body)[0] for amount in money}
+    return _has_any(body, VALUE_WORDS) or not words_before.isdisjoint(VALUE_BEFORE_AN_AMOUNT)
 
 
 def read_holding(
