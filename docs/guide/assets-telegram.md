@@ -38,7 +38,9 @@ flowchart LR
    A card holds one holding: "tabungan bca 5jt, dana darurat 10jt" drafts the first, and a
    second message names the other as it can be sent on its own
    (`src/ava/parsing/several_holdings.py: separate_holdings`,
-   `bot/holding_answers.py: left_out_text`). WhatsApp says the same below its card.
+   `bot/holding_answers.py: left_out_text`). WhatsApp says the same below its card. So is
+   an entry after a holding: "tabungan bca 5jt, kopi 25rb" names "kopi 25rb". Only one with
+   a category Yosan knows counts, as "emas 10 gram, beli 14jt" is about the gold.
 3. **The card.** The draft shows as a card (`bot/asset_cards.py: holding_card`) with
    ✅, 🏷️ for the kind, ❌, and ✏️ Keterangan for a description. ✏️ waits for the next
    message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes
