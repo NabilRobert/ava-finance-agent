@@ -14,6 +14,7 @@ import { useOwnPayments } from '@/lib/ownPayments'
 import { lengthText, planStep, showsContactNumber } from '@/lib/plan'
 import { usePlanPage } from '@/lib/planPage'
 import type { Lang } from '@/lib/preferences'
+import { canReport } from '@/lib/reports'
 import { usePhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
 import { readWhatsApp } from '@/lib/whatsapp'
@@ -23,6 +24,7 @@ import PlanCompare from '@/components/plan/PlanCompare.vue'
 import PlanRequestStep from '@/components/plan/PlanRequestStep.vue'
 import PlanSignUp from '@/components/plan/PlanSignUp.vue'
 import PlanStanding from '@/components/plan/PlanStanding.vue'
+import HelpContact from '@/components/ui/HelpContact.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import NoteBox from '@/components/ui/NoteBox.vue'
@@ -125,6 +127,7 @@ onMounted(async () => {
         @email-saved="page.load"
         @username-saved="page.load"
       />
+      <HelpContact :email="session.me?.support_email" :names-lapor="canReport(session.me)" />
       <ContactNumberCard
         v-if="waitingMonths === null && showsContactNumber(view, step, summary)"
         :number="view.contact_number"

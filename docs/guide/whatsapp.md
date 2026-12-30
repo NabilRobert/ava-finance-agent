@@ -168,7 +168,8 @@ flowchart LR
    word, grouped, with its slash form, for "bantuan", "/help", "/start", "?" and any other
    message starting with "/", which never reaches Ask (`words.py: _command`). To add a word: add it to `Word` and `WORDS`,
    place it in `HELP_GROUPS`, describe it in `help_lines.py` for each language, and add it
-   to the profile text in `docs/deploy.md` if people should find it there. **Holdings**
+   to the profile text in `docs/deploy.md` if people should find it there. Help's last line
+   is the support email, when one is set (`src/bot/support_lines.py: help_line`). **Holdings**
    ("tabungan bca 15jt", typed or as a photo's caption) and "aset" are read before entries:
    see [assets on WhatsApp](assets-whatsapp.md) (`plain_message.py: answer_plain`, D119).
    An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
@@ -194,6 +195,11 @@ flowchart LR
    edit leaves the draft as it was; a category that doesn't exist is offered, and "ya"
    makes it. The edit stays open until "ya" or "batal", and the card says so after each
    change ("kirim ya untuk simpan").
+   **A command with one wrong letter** (D158): "lapot" gets "Maksudmu “lapor”? Balas “lapor”
+   untuk melaporkan masalah atau mengusulkan ide." (`plain_message.py: _typo_question`),
+   and the same for "bantuan" and "pengaturan". It is the last step before Ask, never runs
+   the command, and isn't asked while a draft waits for "ya". "/lapot" gets the help list,
+   as every "/..." does. The lines are `src/bot/typo_lines.py`, shared with Telegram.
 7. **Photos.** A photo with a caption drafts its entry from the caption; the caption is
    never read as a word, so a receipt captioned "simpan" doesn't save the open draft
    (`conversation.py: handle`, bug 131), and a caption that is no entry asks for one

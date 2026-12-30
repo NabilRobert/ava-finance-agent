@@ -9,6 +9,7 @@ never reaches a model. Strangers get the newcomer guide instead (D70), before an
 
 from typing import Final
 
+from bot.support_lines import help_line
 from whatsapp.context import Voice
 from whatsapp.help_lines import HELP_LINES, HelpGroup, HelpLines
 from whatsapp.words import WORDS, Word
@@ -34,11 +35,16 @@ SLASH: Final = "/"
 
 
 def help_text(
-    voice: Voice, is_reports_on: bool, is_assets_open: bool, is_plans_on: bool = False
+    voice: Voice,
+    is_reports_on: bool,
+    is_assets_open: bool,
+    is_plans_on: bool = False,
+    support_email: str | None = None,
 ) -> str:
     """The whole list in the person's language; the report group only while reports are on,
     as "lapor" is read as help while they're off (D98), and assets' and the Google Sheet's
-    only once assets open. "paket" is named only while plans are on (D134)."""
+    only once assets open. "paket" is named only while plans are on (D134). The support email
+    comes last, when one is set."""
     lines = HELP_LINES[voice.language]
     groups = [lines.heading]
     for group, words in HELP_GROUPS:
@@ -49,6 +55,9 @@ def help_text(
         if group is HelpGroup.PLAN and not is_plans_on:
             continue
         groups.append(_group(lines, group, words, voice))
+    support = help_line(voice.language, support_email)
+    if support is not None:
+        groups.append(support)
     return "\n\n".join(groups)
 
 

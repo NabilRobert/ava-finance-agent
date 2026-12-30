@@ -37,6 +37,10 @@ The texts are `src/ava/agreement/texts/v11.*.md`, the Indonesian one binding.
   now shows proofs of transfer. An email was only for codes and the welcome: it now also
   carries payment news and the plan's reminders. The operator never saw a phone number: now
   they see the one a person gives as their contact number.
+- **A report may get a reply in the operator's own words.** v10 said "a short fixed reply".
+  Today every reply but a sign-in report's reason is still a fixed one
+  ([reports](reports.md)); v11 no longer says so, so that replies written by hand need no
+  new agreement.
 - **After an account is deleted.** The record of each approved payment stays 10 years, with
   the username and name, for the bookkeeping (D145). The proof goes.
 
@@ -69,6 +73,6 @@ still v10, and only someone who has accepted `REQUIRED_VERSION` can be owed it.
 **The email clause is version 3** (`src/ava/signin/email_terms.py`), as its uses grew. Whoever
 adds an email accepts it on the page; someone who already has one accepts it inside v11.
 
-**The date is the release day.** v11 and What's new say 1 January 2027 for now. On deploy day,
+**The date is the release day.** v11 and What's new say 31 December 2026. On deploy day,
 change the three version lines and the release id in one commit if it's another day.
 `test_v11s_date_is_the_same_in_every_language_and_in_whats_new` checks they agree.

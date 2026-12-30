@@ -5,7 +5,7 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
-      '2027-01-01': {
+      '2026-12-31': {
         terms: {
           title: 'Ketentuan versi 11',
           note: 'Yosan kini punya paket Gratis dan paket berbayar, dan mencatat tetap gratis. Ketentuan menjelaskan cara membayar, kapan uang dikembalikan, username yang Anda pilih, serta apa yang disimpan tentang pembayaran Anda dan berapa lama. Setujui versi baru untuk lanjut.',

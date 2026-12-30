@@ -21,6 +21,7 @@ from ava.reports.vocabulary import REPORTS_PER_DAY
 from ava_client.reports import ReportKindName, ReportOutcome, send_report
 from bot.report_lines import REPORT_LINES as CHAT_LINES
 from bot.report_lines import ReportLines
+from bot.support_lines import SUPPORT_LINES, with_support
 from whatsapp.chat_state import ReportQuestion, ReportStep
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage
@@ -128,14 +129,16 @@ async def _send(turn: ReportTurn) -> list[str] | None:
         return None
     kind, text = turn.question.kind, turn.question.text
     if kind is None or text is None:  # a confirm step always has both
-        return [_outcome_line("refused", turn.voice)]
+        return [_outcome_line("refused", turn)]
     outcome = await send_report(turn.context.client, turn.user_id, kind, text, "whatsapp")
-    return [_outcome_line(outcome, turn.voice)]
+    return [_outcome_line(outcome, turn)]
 
 
-def _outcome_line(outcome: ReportOutcome, voice: Voice) -> str:
+def _outcome_line(outcome: ReportOutcome, turn: ReportTurn) -> str:
+    voice = turn.voice
     if outcome == "sent":
-        return _chat(voice).sent
+        line = SUPPORT_LINES[voice.language].report
+        return with_support(_chat(voice).sent, line, turn.context.support_email)
     if outcome == "sensitive_number":
         return voice.bot.sensitive
     if outcome == "daily_limit":

@@ -168,6 +168,7 @@ def web_settings(
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
     plans_start_on: date | None = None,
+    support_email: str | None = None,
 ) -> WebSettings:
     return WebSettings.model_validate(
         {
@@ -185,6 +186,7 @@ def web_settings(
             "REPORTS_ON": is_reports_on,
             # Set here, None included, so a developer's .env can't switch plans on (D135).
             "PLANS_START_ON": plans_start_on,
+            "AVA_OPERATOR_CONTACT": support_email,
         }
     )
 
@@ -202,6 +204,7 @@ async def web_for(
     is_web_signup_on: bool = False,
     is_reports_on: bool = False,
     plans_start_on: date | None = None,
+    support_email: str | None = None,
 ) -> AsyncGenerator[Web]:
     """Turnstile passes unless the test hands in its own check; the email routes answer
     only with `is_email_signin_on`, as on a server with EMAIL_SIGNIN_ON set, and an email
@@ -211,6 +214,7 @@ async def web_for(
         is_web_signup_on=is_web_signup_on,
         is_reports_on=is_reports_on,
         plans_start_on=plans_start_on,
+        support_email=support_email,
     )
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []

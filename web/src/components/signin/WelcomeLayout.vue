@@ -28,6 +28,7 @@
 // own `short:md:` (the column's top padding). And an empty steps row still takes a gap, so it
 // renders only when a step fills the slot.
 import { Lock, Ticket } from 'lucide-vue-next'
+import { computed } from 'vue'
 import AvaKite from '@/components/brand/AvaKite.vue'
 import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
@@ -55,6 +56,8 @@ defineProps<{
   hidesAboutLink?: boolean
   needsRoom?: boolean
 }>()
+// Only for someone signed out: once in, the step itself or Account says where to ask.
+const supportEmail = computed(() => (session.me?.signed_in === false ? session.me.support_email : null))
 </script>
 
 <template>
@@ -93,6 +96,7 @@ defineProps<{
       </header>
       <section
         class="flex min-h-0 min-w-0 flex-1 flex-col gap-7 px-6 pt-5 pb-3 mid:gap-5 short:gap-4 short:pt-4 md:px-0 md:pt-0 md:pb-0 mid:md:gap-4 short:md:pt-0"
+        :class="{ 'mid:max-md:gap-3 short:max-md:gap-2': supportEmail }"
         data-test="welcome-column"
       >
         <div class="flex items-center justify-between gap-2 max-md:hidden">
@@ -143,7 +147,7 @@ defineProps<{
           </div>
           <slot />
         </div>
-        <WelcomeFooter :hides-about-link="hidesAboutLink" />
+        <WelcomeFooter :hides-about-link="hidesAboutLink" :support-email="supportEmail" />
       </section>
       <section
         class="flex min-w-0 flex-col gap-6 rounded-[32px] bg-pattern-brand px-10 py-9 short:py-6 text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.12)] stacked:hidden"

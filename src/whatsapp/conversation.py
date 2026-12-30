@@ -257,4 +257,5 @@ async def _word(
     if command is not None:
         return command
     is_plans_on = await plan_messages.is_plans_on(context, user_id, voice)
-    return [help_text(voice, context.is_reports_on, context.is_assets_open, is_plans_on)]
+    is_open = (context.is_reports_on, context.is_assets_open, is_plans_on)
+    return [help_text(voice, *is_open, context.support_email)]

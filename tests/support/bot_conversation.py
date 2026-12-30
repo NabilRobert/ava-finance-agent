@@ -116,6 +116,7 @@ async def talk_to_bot(
     sheets: FakeSheets | None = None,
     is_reports_on: bool = False,
     is_paying: bool = False,
+    support_email: str | None = None,
 ) -> AsyncGenerator[Conversation]:
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
     `is_reports_on`, /lapor works and Ava keeps reports (D98). With `is_paying`, plans have
@@ -142,6 +143,8 @@ async def talk_to_bot(
             admin_telegram_id=ADMIN_ID,
             admin_key=ADMIN_KEY,
             assets_open=assets_open,
+            support_email=support_email,
+            reports_on=is_reports_on,
         )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)

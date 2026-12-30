@@ -19,6 +19,7 @@ from ava.parsing.plan_words import CODE_MESSAGE
 from ava.plans.catalog import PAYMENT_CHECK_WORKING_DAYS
 from bot.language import Language
 from bot.plan_texts import load_texts
+from bot.support_lines import SUPPORT_LINES, with_support
 
 
 @dataclass(frozen=True)
@@ -283,5 +284,7 @@ def returned_text(language: Language, months: int, returned_on: str) -> str:
     return PLAN_LINES[language].returned.format(months=months, day=day)
 
 
-def rejected_text(language: Language, reason: str) -> str:
-    return PLAN_LINES[language].rejected.format(reason=reason)
+def rejected_text(language: Language, reason: str, support_email: str | None = None) -> str:
+    """WhatsApp's words for a proof turned down, with the support email when one is set."""
+    text = PLAN_LINES[language].rejected.format(reason=reason)
+    return with_support(text, SUPPORT_LINES[language].payment, support_email)
