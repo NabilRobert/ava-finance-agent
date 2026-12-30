@@ -16,7 +16,7 @@ from ..conftest import REPO_ROOT, database_url, run_as_admin
 COUNT_TABLES = (
     "SELECT count(*) FROM pg_tables WHERE tablename IN"
     " ('deletion_days_told', 'unpaid_notes', 'unpaid_deletion_counts',"
-    " 'kept_start_day', 'unpaid_holds_ended', 'plans_switch')"
+    " 'kept_start_day', 'unpaid_holds_ended', 'everyones_wait')"
 )
 MAY_TELL = "SELECT has_table_privilege('ava_app', 'deletion_days_told', 'SELECT, INSERT, UPDATE')"
 MAY_FORGET = "SELECT has_table_privilege('ava_app', 'deletion_days_told', 'DELETE')"

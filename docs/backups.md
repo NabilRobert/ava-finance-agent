@@ -147,7 +147,10 @@ first time in the first pull.
 
 ## Restoring for real
 
-1. Stop Yosan: `docker compose -f compose.prod.yaml stop ava bot web pipeline`.
+1. Turn the deletion for not paying off: empty `AVA_UNPAID_DELETION_ON` in `ops/deploy/.env`,
+   on a new server too, and leave it off until step 8. The backup knows no payment made after
+   it, but it does hold older warnings. Then stop Yosan:
+   `docker compose -f compose.prod.yaml stop ava bot web pipeline`.
 2. Run `check_bucket.sh ~/YosanBackups merged-deletions.txt` on the Mac.
 3. Pick a night with an `ava-complete-<stamp>` marker in `~/YosanBackups/ava/`, and
    decrypt that night's `ava-db-<stamp>…` and `ava-files-<stamp>…` with `age -d -i`.
@@ -167,10 +170,19 @@ first time in the first pull.
    anyone alive in the restored database with no deletion pending there. A genuine
    deletion asked for after that backup was taken looks like that; so does an id
    planted in the list by whoever took over the server. When the list is right, run
-   it again with `--yes`.
+   it again with `--yes`, **also when nobody came back**: it starts everyone's wait before a
+   deletion for not paying over (bug 293), and says so in its last line. Every older warning
+   stops counting, so nobody goes without a new one and at least 7 more days.
 
 7. Start everything again. Each owner deleted again counts as deleted today, so that
    day's `purge-deletions` may find its cap of two used and wait a day.
+8. Check the payments made since the backup by hand: compare the bank's transfers with the
+   payments on the admin page, and put right what is missing. Pauses and test users changed
+   since then are gone too. Only then set `AVA_UNPAID_DELETION_ON=true` again and restart `ava`.
+
+If step 6 is forgotten, the deletion job and Yosan's start notice the restore themselves and
+start the wait over ([how](guide/unpaid-deletion.md#when-the-wait-starts-over)). That gives the
+time to check the payments; it doesn't bring one back.
 
 The one gap: an owner deleted after the Mac's last pull and before the server was lost
 isn't on any list the Mac holds. If the server's disk survives, its

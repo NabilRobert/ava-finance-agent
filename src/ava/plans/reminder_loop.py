@@ -18,10 +18,10 @@ from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.plans.everyones_wait import note_restarts
 from ava.plans.last_warning import write_last_warnings
 from ava.plans.plan_emails import send_plan_emails
 from ava.plans.plan_starts import write_plan_starts
-from ava.plans.plans_switch import note_plans_switch
 from ava.plans.reminders import write_owed_reminders
 from ava.signin.email_sender import EmailSender
 
@@ -93,14 +93,14 @@ async def run_plan_reminders(
         await sleep(REMINDER_CHECK_SECONDS)
 
 
-async def note_switch_now(engine: AsyncEngine, starts_on: date | None, now: datetime) -> None:
-    """Whether plans are on, noted as Yosan starts; logged, never raised, as the deletion job
-    notes it too before it decides anything."""
+async def note_restarts_now(engine: AsyncEngine, starts_on: date | None, now: datetime) -> None:
+    """Whether plans came on again or a backup was restored, looked at as Yosan starts. A failure
+    is logged, never raised, as the deletion job looks too before it decides anything."""
     try:
         async with engine.begin() as connection:
-            await note_plans_switch(connection, starts_on, now)
+            await note_restarts(connection, starts_on, now)
     except Exception:
-        log.exception("noting whether plans are on failed; the deletion job tries again")
+        log.exception("looking for a restore or plans on again failed; the deletion job looks too")
 
 
 @asynccontextmanager
@@ -112,7 +112,7 @@ async def reminders_running(
     is_deletion_on: bool,
 ) -> AsyncGenerator[None]:
     """The loop for as long as Yosan's API runs; none while plans are off."""
-    await note_switch_now(engine, starts_on, datetime.now(UTC))
+    await note_restarts_now(engine, starts_on, datetime.now(UTC))
     if starts_on is None:
         yield
         return

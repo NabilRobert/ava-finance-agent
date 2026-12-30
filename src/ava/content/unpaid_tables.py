@@ -19,8 +19,8 @@ changed since must not delete anybody (ava/deletion/start_day.py).
 deletion they undid, being a test user, or a cut free month the admin gave back. The database writes
 it itself (triggers in 0098), so it is also there when somebody changes the row by hand.
 
-`plans_switch`: whether plans were off when last looked at, and when they came on again, in one
-row (ava/plans/plans_switch.py).
+`everyones_wait`: when the wait before a deletion last started over for everyone, in one row, as
+plans came on again or a backup was restored (ava/plans/everyones_wait.py).
 """
 
 from enum import StrEnum
@@ -34,6 +34,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    String,
     Table,
     Uuid,
 )
@@ -117,15 +118,17 @@ unpaid_holds_ended = Table(
     Column("ended_at", DateTime(timezone=True), nullable=False),
 )
 
-plans_switch = Table(
-    "plans_switch",
+everyones_wait = Table(
+    "everyones_wait",
     metadata,
     # Always true: the key that keeps this to one row.
     Column("is_kept", Boolean, primary_key=True),
-    Column("is_off", Boolean, nullable=False),
-    # None: they haven't come on again since they were first seen off.
-    Column("on_again_at", DateTime(timezone=True), nullable=True),
-    CheckConstraint("is_kept", name="one_plans_switch"),
+    Column("are_plans_off", Boolean, nullable=False),  # when last looked at
+    # None: it never started over.
+    Column("started_over_at", DateTime(timezone=True), nullable=True),
+    # The database the row was written in: another than this one means it came from a backup.
+    Column("written_in", String(40), nullable=False),
+    CheckConstraint("is_kept", name="one_everyones_wait"),
 )
 
 kept_start_day = Table(

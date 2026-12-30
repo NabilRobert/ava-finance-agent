@@ -2,7 +2,7 @@
 
 import base64
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from sqlalchemy import select
@@ -17,7 +17,8 @@ from ava.plans.free_month_list import FreeMonthList, free_month_list_key
 
 from ..conftest import Databases
 from .ava_client import MASTER_KEY
-from .unpaid import STARTS_ON, noon
+from .last_warnings import LastWarnings
+from .unpaid import STARTS_ON, noon, tell_day
 
 # The free-month list with the tests' own master key, as owner_jobs.py makes it on a server.
 FREE_MONTH_LIST = FreeMonthList(free_month_list_key(base64.b64decode(MASTER_KEY)), STARTS_ON)
@@ -73,3 +74,16 @@ class Runs:
                 select(users.c.user_id).where(users.c.user_id == user_id)
             )
         return found is not None
+
+
+async def goes_7_days_after_one_new_warning(
+    runs: Runs, user_id: uuid.UUID, warned_on: date
+) -> None:
+    """From `warned_on` they are owed one warning, and deleted 7 days after it, no sooner."""
+    warnings = LastWarnings(runs.databases, user_id)
+    a_day, new_day = timedelta(days=1), warned_on + timedelta(days=7)
+    assert await warnings.write(warned_on) == 1
+    await tell_day(runs.databases, user_id, warned_on, new_day)
+    assert await warnings.write(warned_on + a_day) == 0
+    too_soon, in_time = await runs.on(new_day - a_day), await runs.on(new_day)
+    assert (too_soon.deleted, in_time.deleted) == (0, 1)

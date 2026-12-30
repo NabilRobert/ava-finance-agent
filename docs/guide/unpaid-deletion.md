@@ -53,6 +53,7 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | More than 7 days past the named day | Warned again, with a new day |
 | Paused at their own request (Freeze, D102) | Stays; the admin hears once. Unpaused, they are warned again first |
 | Undid their own deletion, stopped being a test user, got a cut free month back, or plans came on again | Warned again first, and at least 7 more days |
+| A backup was restored | Everyone is warned again first, and has at least 7 more days: a payment since the backup is gone from it |
 | Dates that can't be right (ended before the first free month did; for someone whose free month was used before, before the day before plans start) | Stays; the admin hears once |
 | The job has no `AVA_MASTER_KEY` | Everyone due stays, or they could have a second free month; the admin hears at every run |
 | An error on that account | Stays and is tried again daily; the others go on, and the admin hears once |
@@ -64,16 +65,22 @@ A reply that named the day counts as a warning too, but the last warning still g
 ## When the wait starts over
 
 Someone could be warned, then have a reason to think they are safe. When that reason ends, an
-old warning no longer counts: they are warned again, and at least 7 more days pass (bugs 266
-and 283). `src/ava/plans/unpaid_facts.py: _restarted_at` takes the newest of:
+old warning no longer counts: they are warned again, and at least 7 more days pass (bugs 266,
+283 and 293). `src/ava/plans/unpaid_facts.py: _restarted_at` takes the newest of:
 
 - **a payment turned down**, an approval undone, or a request cancelled after its proof;
 - **a hold that ended:** they undid their own deletion, the admin lifted their pause, they stopped
   being a test user, or the admin gave their cut free month back (it can be over already). The database itself writes `unpaid_holds_ended` (triggers in
   migration 0098), so a row changed by hand counts too;
-- **plans switched on again**, or a wrong `AVA_PLANS_START_ON` put right.
-  `src/ava/plans/plans_switch.py: note_plans_switch` notes it when Yosan's API starts and at
-  each run of the job.
+- **plans switched on again**, or a wrong `AVA_PLANS_START_ON` put right;
+- **a backup restored:** somebody may have paid since it was made.
+  `ava deletions-reapply --yes` starts the wait over ([backups.md](../backups.md)).
+
+The last two are for everyone at once, so they are one row, `everyones_wait`
+(`src/ava/plans/everyones_wait.py`). `note_restarts` looks for both when Yosan's API starts and
+at each run of the job, so a restore is noticed also when nobody typed the command. The row
+keeps the ids of the Postgres server and of its own table. A restore makes the table anew, with
+another id, while the row still holds the old one.
 
 ## The one day every text names
 

@@ -9,7 +9,8 @@
 - `unpaid_holds_ended`: when a person's pause, undone deletion or time as a test user ended, or
   a cut free month was given back, so a warning from before it no longer counts. Two triggers
   write it, as these are sometimes changed by hand.
-- `plans_switch`: one row, when plans were switched on again, for the same reason.
+- `everyones_wait`: one row, when the wait started over for everyone, for the same reason: plans
+  were switched on again, or a backup was restored.
 
 The first two and the holds go with their person (the foreign keys cascade) and hold no entry,
 so they have no row security, like `plan_reminders`. Yosan's own login writes the days it told
@@ -143,13 +144,14 @@ def _create_restarts() -> None:
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_table(
-        "plans_switch",
+        "everyones_wait",
         sa.Column("is_kept", sa.Boolean(), primary_key=True),
-        sa.Column("is_off", sa.Boolean(), nullable=False),
-        sa.Column("on_again_at", sa.DateTime(timezone=True), nullable=True),
-        sa.CheckConstraint("is_kept", name="one_plans_switch"),
+        sa.Column("are_plans_off", sa.Boolean(), nullable=False),
+        sa.Column("started_over_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("written_in", sa.String(40), nullable=False),
+        sa.CheckConstraint("is_kept", name="one_everyones_wait"),
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE ON unpaid_holds_ended, plans_switch TO ava_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE ON unpaid_holds_ended, everyones_wait TO ava_app")
     for statement in (
         KEEP_HOLD_ENDED,
         PERSON_FUNCTION,
@@ -166,7 +168,7 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION unpaid_deletion_undone()")
     op.execute("DROP FUNCTION unpaid_hold_lifted()")
     op.execute("DROP FUNCTION keep_unpaid_hold_ended(uuid)")
-    op.drop_table("plans_switch")
+    op.drop_table("everyones_wait")
     op.drop_table("unpaid_holds_ended")
     op.drop_table("kept_start_day")
     op.drop_table("unpaid_deletion_counts")

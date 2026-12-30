@@ -17,8 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.unpaid_tables import deletion_days_told, unpaid_holds_ended
 from ava.people.freezing import is_frozen
+from ava.plans.everyones_wait import everyones_wait_started_over_at
 from ava.plans.plan_on import plan_on, turned_down_at
-from ava.plans.plans_switch import plans_on_again_at
 from ava.plans.unpaid_decision import DayTold, UnpaidFacts
 
 
@@ -78,15 +78,16 @@ def _or_never(moment: ColumnElement[datetime | None]) -> ColumnElement[datetime 
 
 
 async def _restarted_at(connection: AsyncConnection, user_id: uuid.UUID) -> datetime | None:
-    """The newest of a payment turned down, a hold that ended and plans switched on again: in
-    all three they could think they were safe (bugs 266, 283). None: none of them happened."""
+    """The newest of a payment turned down, a hold that ended, and what starts everyone's wait
+    over: after each they could think they were safe, or be it (bugs 266, 283, 293). None: none
+    of them happened."""
     hold_ended_at = await connection.scalar(
         select(unpaid_holds_ended.c.ended_at).where(unpaid_holds_ended.c.user_id == user_id)
     )
     moments = [
         await turned_down_at(connection, user_id),
         hold_ended_at,
-        await plans_on_again_at(connection),
+        await everyones_wait_started_over_at(connection),
     ]
     return max((moment for moment in moments if moment is not None), default=None)
 

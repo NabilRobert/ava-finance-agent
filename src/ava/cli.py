@@ -3,7 +3,7 @@
 ava serve                 # the API on 127.0.0.1:8000
 ava purge-deletions       # delete owners past their 3-day grace, 2 a day (owner login)
 ava purge                 # drop old drafts, idempotency keys and expired links (owner login)
-ava deletions-reapply     # after a restore: show who on the deletion list came back; --yes deletes
+ava deletions-reapply     # after a restore: who on the deletion list came back; --yes deletes them
 ava fetch-prices          # currencies, gold and silver in rupiah and yen (cron, every 6 hours)
 ava people block ID       # Block someone for abuse: the account shuts and its sessions end
 ava rules [on|off RULE]   # the code rules: list them, or switch one (D157; ava/rules_cli.py)
@@ -34,6 +34,12 @@ from ava.telemetry import configure_tracing
 from ava.whatsapp.rekey import RekeyOutcome, rekey_numbers, waha_lid_lookup
 
 SERVICE_NAME = "ava"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
+# After a restore, whoever is back or not (bug 293): the backup knows no payment made since.
+WAIT_STARTED_OVER = (
+    "everyone's wait before a deletion for not paying started over:"
+    " a new warning first, and at least 7 more days"
+)
+RUN_WITH_YES = "after a restore, run it with --yes too: everyone's wait before a deletion restarts"
 
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
 people_app = typer.Typer(no_args_is_help=True, help="People: personal use is open (2.2).")
@@ -92,9 +98,10 @@ def purge() -> None:
 
 @app.command(name="deletions-reapply")
 def deletions_reapply(
-    yes: bool = typer.Option(False, "--yes", help="Delete them; without it, only show who."),
+    yes: bool = typer.Option(False, "--yes", help="Do it; without it, only show who came back."),
 ) -> None:
-    """After restoring a backup: deletes again every owner on the deletion list (owner login)."""
+    """After restoring a backup: deletes again every owner on the deletion list, and starts
+    everyone's wait before a deletion for not paying over (owner login)."""
     plan, deleted = asyncio.run(run_reapply(AvaSettings(), is_confirmed=yes))
     typer.echo(f"{plan.listed} owners on the list; {len(plan.restored)} came back")
     typer.echo(f"{len(plan.restored_holdings)} people's deleted holdings came back")
@@ -106,6 +113,7 @@ def deletions_reapply(
         typer.echo("nothing deleted: check the list, then run again with --yes", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"{deleted} deleted again")
+    typer.echo(WAIT_STARTED_OVER if yes else RUN_WITH_YES)
 
 
 @app.command(name="fetch-prices")

@@ -132,8 +132,8 @@ At 35 past, away from the hourly pipeline run at 5 past. Every fetch is kept; wh
 sources of a half fail, the last prices stay and the admin gets one alert until a fetch
 works again. It exits 1 then, so cron's mail shows it too.
 
-After restoring a backup, always run `ava deletions-reapply` the same way
-(docs/backups.md, "Restoring for real").
+After restoring a backup, always run `ava deletions-reapply` the same way, then again with
+`--yes`, also when nobody came back (docs/backups.md, "Restoring for real").
 
 ## Updating
 

@@ -20,7 +20,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.people.freezing import freeze_person, unfreeze_person
 from ava.plans.free_month_again import AccountOutcome, give_free_month_again
 from ava.plans.named_days import named_days_of
-from ava.plans.reminder_loop import note_switch_now
+from ava.plans.reminder_loop import note_restarts_now
 
 from ...conftest import Databases
 from ...support.ava_client import MASTER_KEY
@@ -36,7 +36,7 @@ from ...support.unpaid import (
     tell_day,
     unpaid_person,
 )
-from ...support.unpaid_runs import Runs
+from ...support.unpaid_runs import Runs, goes_7_days_after_one_new_warning
 from ...support.whatsapp_people import add_email
 
 A_DAY = timedelta(days=1)
@@ -85,17 +85,6 @@ async def _is_no_test_user_any_more(databases: Databases, user_id: uuid.UUID) ->
     await set_person(databases, user_id, is_test_user=False)
 
 
-async def _goes_7_days_after_one_new_warning(
-    databases: Databases, runs: Runs, user_id: uuid.UUID
-) -> None:
-    warnings = LastWarnings(databases, user_id)
-    assert await warnings.write(ENDED_ON) == 1
-    await tell_day(databases, user_id, ENDED_ON, NEW_DAY)
-    assert await warnings.write(ENDED_ON + A_DAY) == 0
-    too_soon, in_time = await runs.on(NEW_DAY - A_DAY), await runs.on(NEW_DAY)
-    assert (too_soon.deleted, in_time.deleted) == (0, 1)
-
-
 HOLDS = pytest.mark.parametrize(
     ("begins", "ends"),
     [
@@ -137,7 +126,7 @@ async def test_after_a_hold_they_are_warned_again_and_go_7_days_later(
     await begins(databases, user_id)
     await runs.on(DELETED_ON)
     await ends(databases, user_id)
-    await _goes_7_days_after_one_new_warning(databases, runs, user_id)
+    await goes_7_days_after_one_new_warning(runs, user_id, ENDED_ON)
 
 
 @HOLDS
@@ -219,7 +208,7 @@ async def test_a_free_month_given_back_voids_the_old_warning(
     assert await _is_given_the_month(databases, user_id) == AccountOutcome.CHANGED
     assert (await runs.on(DELETED_ON)).deleted == 0
     assert (await runs.on(ENDED_ON)).deleted == 0
-    await _goes_7_days_after_one_new_warning(databases, runs, user_id)
+    await goes_7_days_after_one_new_warning(runs, user_id, ENDED_ON)
 
 
 async def test_a_free_month_that_was_never_cut_leaves_the_warning_standing(
@@ -241,7 +230,7 @@ async def test_after_plans_were_off_the_old_warning_deletes_nobody(
     user_id = await unpaid_person(databases)
     await runs.on(DELETED_ON, starts_on=None)
     assert (await runs.on(ENDED_ON)).deleted == 0
-    await _goes_7_days_after_one_new_warning(databases, runs, user_id)
+    await goes_7_days_after_one_new_warning(runs, user_id, ENDED_ON)
 
 
 async def test_plans_off_between_two_runs_are_noted_as_yosan_starts(
@@ -249,8 +238,8 @@ async def test_plans_off_between_two_runs_are_noted_as_yosan_starts(
 ) -> None:
     await unpaid_person(databases)
     await runs.on(HELD_FROM)
-    await note_switch_now(databases.app, None, noon(HELD_FROM))
-    await note_switch_now(databases.app, STARTS_ON, noon(HELD_FROM))
+    await note_restarts_now(databases.app, None, noon(HELD_FROM))
+    await note_restarts_now(databases.app, STARTS_ON, noon(HELD_FROM))
     assert (await runs.on(DELETED_ON)).deleted == 0
 
 
@@ -259,5 +248,5 @@ async def test_restarting_yosan_with_plans_on_voids_no_warning(
 ) -> None:
     await unpaid_person(databases)
     await runs.on(HELD_FROM)
-    await note_switch_now(databases.app, STARTS_ON, noon(HELD_FROM))
+    await note_restarts_now(databases.app, STARTS_ON, noon(HELD_FROM))
     assert (await runs.on(DELETED_ON)).deleted == 1
