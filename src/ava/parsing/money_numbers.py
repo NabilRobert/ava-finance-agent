@@ -11,7 +11,15 @@ import string
 from typing import Final
 
 from ava.parsing.amount import AmbiguityReason, FoundAmount, find_amounts
-from ava.parsing.keywords import COUNTING_VERBS, HOW_OFTEN_WORDS, MEASURE_WORDS, NUMBER_LABEL_WORDS
+from ava.parsing.keywords import (
+    COUNTING_VERBS,
+    HOW_OFTEN_WORDS,
+    MEASURE_WORDS,
+    NUMBER_LABEL_WORDS,
+    STAGE_LABEL_PHRASES,
+    STAGE_LABEL_WORDS,
+    STAGE_MEASURE_WORDS,
+)
 from ava.parsing.spelled import SPELLED_WORDS
 
 # A times sign beside a number, as keywords.PER_ITEM_PATTERN writes it: "2x", "x 2".
@@ -48,6 +56,20 @@ def _is_labelled_number(amount: FoundAmount, cleaned: str) -> bool:
     return word_before in NUMBER_LABEL_WORDS or word_after in MEASURE_WORDS
 
 
+def _is_stage_number(amount: FoundAmount, cleaned: str) -> bool:
+    """True for a small number beside an age, stage or span word: "umurku 47", "anak ke 3"
+    (bug 230). A big one stays: "bayar semester 5000000" is the fee."""
+    if isinstance(amount.value, int):
+        return False
+    word_before, word_after = word_next_to(amount, cleaned)
+    two_words_before = " ".join(cleaned[: amount.start].split()[-2:])
+    return (
+        word_before in STAGE_LABEL_WORDS
+        or two_words_before in STAGE_LABEL_PHRASES
+        or word_after in STAGE_MEASURE_WORDS
+    )
+
+
 def _is_written_in_full(amount: FoundAmount) -> bool:
     """True for 86400, 86.400 or Rp86.400: sure, and in no shorthand such as 86rb."""
     return isinstance(amount.value, int) and not amount.is_currency_implied
@@ -75,6 +97,7 @@ def amounts_that_could_be_money(cleaned: str) -> list[FoundAmount]:
     for amount in found:
         is_not_money = amount.is_bare and (
             _is_labelled_number(amount, cleaned)
+            or _is_stage_number(amount, cleaned)
             or _is_title_number(amount, found[-1], cleaned)
             or (has_clear_amount and _is_item_count(amount, cleaned))
         )

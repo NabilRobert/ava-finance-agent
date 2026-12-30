@@ -24,6 +24,7 @@ from ava.ask.off_topic import asks_a_task_off_topic
 from ava.ask.plain_tokens import normalized
 from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
 from ava.ask.saving_tips import asks_for_saving_tips_beside_an_amount
+from ava.entries.small_number import is_a_small_number_in_a_long_message
 from ava.parsing.amount import clean_text, find_amounts, without_amounts
 from ava.parsing.holdings import HoldingRead, read_holding
 
@@ -54,6 +55,8 @@ def asks_instead_of_entry(text: str) -> bool:
         return True
     if asks_a_task_off_topic(text) or asks_for_saving_tips_beside_an_amount(text):
         return True
+    if is_a_small_number_in_a_long_message(text):
+        return True  # "udah nyoba berkali kali selama ini tapi tetep gagal 3" (bug 230)
     return _asks_beside_a_number(text) or _is_a_holding_beside_harm(text)
 
 
