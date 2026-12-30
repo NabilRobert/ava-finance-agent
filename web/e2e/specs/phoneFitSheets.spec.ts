@@ -13,6 +13,7 @@ import { say } from '../support/words'
 const SHEETS_TIMEOUT_MS = 180_000
 const [NARROW] = PHONE_SIZES
 const LARGEST_TEXT = TEXT_SCALES[TEXT_SCALES.length - 1]
+const SHORT_NAME = 'Contoh Satu' // leaves room beside it for the version, not for the button too
 const RECEIPT_ID = 'e2e-stand-in-receipt'
 // A tall receipt photo, wider than the screen, as a phone camera takes it.
 const RECEIPT_PICTURE =
@@ -80,8 +81,8 @@ async function standInForPayment(page: Page): Promise<void> {
   )
 }
 
-// Two people on the admin's list with the longest name and everything a row can say: one who can
-// be made a test user, and one whose status can be ended (D161).
+// The admin's list: two people with the longest name and everything a row can say, one who can be
+// made a test user and one whose status can be ended (D161), and one with a short name.
 async function standInForPeople(page: Page): Promise<void> {
   const person = {
     user_id: '3f2a6c00-0000-4000-8000-000000000001',
@@ -109,7 +110,16 @@ async function standInForPeople(page: Page): Promise<void> {
     who: '7b1d9e',
     is_test_user: true,
   }
-  const list = { people: [person, testUser], required_version: 11, grace_days: 3, block_grace_days: 7 }
+  // The button once went to the row's left end here, and its menu opened off the screen.
+  const shortNamed = {
+    ...person,
+    ...noDays,
+    user_id: person.user_id.replace(/1$/, '3'),
+    who: '5c8e20',
+    display_name: SHORT_NAME,
+    username: null,
+  }
+  const list = { people: [person, testUser, shortNamed], required_version: 11, grace_days: 3, block_grace_days: 7 }
   await page.route(
     (url) => url.pathname === '/api/admin/people',
     (route) => route.fulfill({ json: list }),
@@ -159,6 +169,10 @@ test.describe(`a phone at ${NARROW.width}×${NARROW.height}, text ${Math.round(L
       await fits(`${action}, the menu`, () => row.getByTestId('person-actions').click())
       await fits(`${action}, confirm`, () => row.getByTestId(`action-${action}`).click())
     }
+
+    await openPage(page, '/admin')
+    const shortRow = page.getByTestId('person-5c8e20')
+    await fits('the menu beside a short name', () => shortRow.getByTestId('person-actions').click())
 
     await openPage(page, '/account')
     await fits('sign out everywhere, confirm', () => page.getByTestId('sign-out-all').click())

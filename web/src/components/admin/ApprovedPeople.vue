@@ -103,22 +103,26 @@ function confirm(note: string): void {
           data-test="test-user-badge"
           >{{ $t('adminPeople.testUser') }}</span
         >
-        <span
-          class="ml-auto"
-          :class="{ 'font-bold text-plum-ink': owesAgreement(person, requiredVersion) }"
-          data-test="agreement-version"
-        >
-          {{
-            person.agreement_version ? $t('admin.agreed', { version: person.agreement_version }) : $t('admin.notAgreed')
-          }}
+        <!-- Together, so the button never wraps to the left, where its menu would open off a phone. -->
+        <span class="ml-auto flex items-center gap-x-2">
+          <span
+            :class="{ 'font-bold text-plum-ink': owesAgreement(person, requiredVersion) }"
+            data-test="agreement-version"
+          >
+            {{
+              person.agreement_version
+                ? $t('admin.agreed', { version: person.agreement_version })
+                : $t('admin.notAgreed')
+            }}
+          </span>
+          <PersonActions
+            v-if="actionsFor(person).length"
+            :who="person.display_name ?? person.who"
+            :actions="actionsFor(person)"
+            :busy="busyId === person.user_id"
+            @choose="(action) => (asking = { person, action })"
+          />
         </span>
-        <PersonActions
-          v-if="actionsFor(person).length"
-          :who="person.display_name ?? person.who"
-          :actions="actionsFor(person)"
-          :busy="busyId === person.user_id"
-          @choose="(action) => (asking = { person, action })"
-        />
       </span>
       <span class="truncate font-mono text-[11px] md:text-xs">{{ person.user_id }}</span>
       <span>
