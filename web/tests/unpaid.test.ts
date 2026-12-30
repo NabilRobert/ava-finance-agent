@@ -14,7 +14,7 @@ import { ownPlan, unpaidDays } from '@/lib/ownPlan'
 import type { PlanToday } from '@/lib/plan'
 import type { AnswerEvent, Me } from '@/lib/types'
 import { createAvaRouter } from '@/router'
-import { UNPAID, planToday, summaryWith, viewWith } from './planFixtures'
+import { UNPAID, UNPAID_BUT_CHECKED, planToday, summaryWith, viewWith } from './planFixtures'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -70,6 +70,12 @@ describe('the banner', () => {
   it('is not there for anyone whose plan runs, or while plans are off', async () => {
     expect((await openAt('/', PAID)).app.find(BANNER).exists()).toBe(false)
     expect(unpaidDays(null)).toBeNull()
+  })
+
+  it.each(['/', '/add', '/ask'])('is gone, and %s open, while a proof is checked', async (path) => {
+    const { app } = await openAt(path, UNPAID_BUT_CHECKED)
+    expect(app.find(BANNER).exists()).toBe(false)
+    expect(app.find(CLOSED).exists()).toBe(false)
   })
 
   it('is left out on Paket, whose first card says the same', async () => {
@@ -134,6 +140,13 @@ describe('a tab opened before the freeze', () => {
     await useChat(() => null).send('kopi bulan ini berapa?', [])
     await flushPromises()
     expect(ownPlan.today?.reason).toBe('unpaid')
+  })
+
+  it('catches up when the proof that kept it open was turned down', async () => {
+    ownPlan.today = summaryWith(UNPAID_BUT_CHECKED)
+    failureMessage(new api.ApiError(403, 'unpaid'))
+    await flushPromises()
+    expect(unpaidDays(ownPlan.today)).not.toBeNull()
   })
 
   it('reads the plan once, not at every refusal', async () => {

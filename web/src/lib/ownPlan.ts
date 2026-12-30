@@ -5,10 +5,10 @@
 // the one a person asks for (D102, session.me.is_frozen): paying opens it.
 import { reactive } from 'vue'
 import { getJson, postJson } from './api'
-import type { PlanReminder, PlanSummary } from './plan'
+import { planStanding, type PlanReminder, type PlanSummary } from './plan'
 import { forgetOnSignOut } from './session'
 
-const UNPAID = 'unpaid' // Ava's refusal and plan reason (src/ava/metadata/vocabulary.py)
+const UNPAID = 'unpaid' // Ava's refusal (src/ava/metadata/vocabulary.py)
 
 interface OwnPlan {
   today: PlanSummary | null // null until read, and while plans are off
@@ -23,9 +23,10 @@ export interface UnpaidDays {
   deletedOn: string
 }
 
-// Since when the account is frozen for not paying, and when it is deleted; null: it isn't.
+// Since when the account is frozen for not paying, and when it is deleted; null: it isn't,
+// also while a proof is checked, though the days still come (they count if it's turned down).
 export function unpaidDays(plan: PlanSummary | null): UnpaidDays | null {
-  if (plan?.reason !== UNPAID || !plan.frozen_on || !plan.deleted_on) return null
+  if (!plan || planStanding(plan) !== 'unpaid' || !plan.frozen_on || !plan.deleted_on) return null
   return { frozenOn: plan.frozen_on, deletedOn: plan.deleted_on }
 }
 
@@ -47,9 +48,9 @@ export async function closePlanReminder(): Promise<void> {
   await postJson('/api/plan/reminder-seen', { kind: shown.kind, ends_on: shown.ends_on }).catch(() => undefined)
 }
 
-// A refusal for not paying in a tab from before the freeze: the banner shows from here on. If
+// A refusal for not paying in a tab from before the freeze, or before a proof was turned down: the banner shows from here on. If
 // the read fails, the refusal was still told in words.
 export function catchUpOnUnpaid(reason: string): void {
-  if (reason !== UNPAID || ownPlan.today?.reason === UNPAID) return
+  if (reason !== UNPAID || unpaidDays(ownPlan.today)) return
   loadOwnPlan().catch(() => undefined)
 }

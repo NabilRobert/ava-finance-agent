@@ -60,6 +60,10 @@ describe('how the plan stands', () => {
     expect(planStanding(planToday(reason, '2027-01-20'))).toBe(reason)
   })
 
+  it.each(['grace', 'unpaid'] as const)('puts a proof being checked before %s', (reason) => {
+    expect(planStanding({ ...planToday(reason, '2027-01-08'), is_proof_waiting: true })).toBe('proof_waiting')
+  })
+
   it('names the last extra day, the day before the freeze', () => {
     expect(lastExtraDay(planToday('grace', '2027-02-28'))).toBe('2027-03-03')
     expect(lastExtraDay(TEST_USER)).toBeNull()

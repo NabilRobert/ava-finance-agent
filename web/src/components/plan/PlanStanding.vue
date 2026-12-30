@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Paket page's first card (D135, D160): how the person stands today (the free month,
-// active, ending soon, the extra days, frozen for not paying, or a test user), then what they
-// have used. The free month says until when it runs and that paying now adds after it, so nobody
+// active, ending soon, the extra days, a proof being checked, frozen for not paying, or a test
+// user), then what they have used. The free month says until when it runs and that paying now adds after it, so nobody
 // thinks they pay twice; near an end, the card says the day of the freeze and of the deletion.
 // While a proof waits neither happens, and it says so. Frozen, it says what still works.
 // A paid plan says when its days began and end, and the length, amount and day it was paid
@@ -33,6 +33,7 @@ const CHIP_COLOURS: Record<PlanStanding, string> = {
   active: 'bg-(--cat-teal-tint) text-(--cat-teal-ink)',
   ending_soon: 'bg-(--cat-gold-tint) text-(--cat-gold-ink)',
   grace: 'bg-(--cat-red-tint) text-(--cat-red-ink)',
+  proof_waiting: 'bg-(--cat-gold-tint) text-(--cat-gold-ink)',
   unpaid: 'bg-(--cat-red-tint) text-(--cat-red-ink)',
   test_user: 'bg-(--cat-teal-tint) text-(--cat-teal-ink)',
 }
@@ -48,15 +49,13 @@ const day = (iso: string | null): string => (iso ? dayWithYear(iso, locale.value
 const freezeDays = computed(() => ({ frozen: day(props.plan.frozen_on), deleted: day(props.plan.deleted_on) }))
 const note = computed(() => {
   const days = daysLeft(props.plan) ?? 0
-  // A waiting proof keeps the account open past the last extra day, so that day isn't named.
-  const isPastTheEnd = standing.value === 'grace' && props.plan.is_proof_waiting
   const named = {
     ...freezeDays.value,
     date: day(props.plan.ends_on),
     lastExtraDay: day(lastExtraDay(props.plan)),
     n: days,
   }
-  return t(`plan.standingNote.${isPastTheEnd ? 'proofAfterEnd' : standing.value}`, named, days)
+  return t(`plan.standingNote.${standing.value}`, named, days)
 })
 const paidLines = computed(() => {
   const payment = props.paid
