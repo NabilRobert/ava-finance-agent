@@ -38,6 +38,7 @@ class UnpaidNote(StrEnum):
     TOLD_PAUSED = "told_paused"  # the admin knows that a pause at their request keeps them
     TOLD_PROOF = "told_proof"  # the admin knows that a proof waiting for them keeps them
     TOLD_ODD_DATES = "told_odd_dates"  # the admin knows that their dates can't be right
+    TOLD_FAILED = "told_failed"  # the admin knows that an error keeps them
     TOLD_WOULD_DELETE = "told_would_delete"  # the admin knows: due, but the switch is off
 
 

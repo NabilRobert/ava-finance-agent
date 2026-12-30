@@ -50,6 +50,7 @@ Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8
 | More than 7 days past the named day | Warned again, with a new day |
 | Paused at their own request (Freeze, D102) | Stays; the admin hears once |
 | Dates that can't be right (ended before the first free month did) | Stays; the admin hears once |
+| An error on that account | Stays and is tried again daily; the others go on, and the admin hears once |
 | `AVA_UNPAID_DELETION_ON` off | Stays; the admin hears once who would have gone, and no second warning is owed |
 
 A reply that named the day counts as a warning too, but the last warning still goes out.

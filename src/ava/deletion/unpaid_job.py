@@ -11,9 +11,11 @@ the approval is seen here and nobody is deleted, or it comes after and finds nob
 
 Nothing is deleted unless AVA_UNPAID_DELETION_ON is set. The rows, files and records go as
 /delete takes them (owners.py: delete_owner_in), with no further grace: the 30 days and the
-warning were it. What the admin hears is in unpaid_alerts.py.
+warning were it. An account that fails with an error is left for the next day, and the others
+go on. What the admin hears is in unpaid_alerts.py.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -23,12 +25,15 @@ from sqlalchemy import Select, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.tables import memberships, users
+from ava.content.unpaid_tables import UnpaidNote
 from ava.deletion.day_counts import count_unpaid_deletion, unpaid_deleted_on
 from ava.deletion.owners import OwnerFiles, delete_owner_in, remove_files
 from ava.deletion.unpaid_alerts import (
     CheckedAccount,
+    NotedAccount,
     SendAlert,
     deleted_alert,
+    tell_once,
     tell_what_holds,
     tell_would_delete,
 )
@@ -40,6 +45,7 @@ from ava.plans.unpaid_decision import UnpaidStep, unpaid_decision
 from ava.plans.unpaid_facts import unpaid_facts
 from ava.request.gates import not_pending
 
+log: Final = logging.getLogger(__name__)
 # As many as people's own (owners.py), for the same reason: a mistake can't empty Yosan.
 MAX_UNPAID_DELETIONS_PER_DAY: Final = 2
 
@@ -57,7 +63,8 @@ class UnpaidRun:
     """What one run did."""
 
     deleted: int = 0
-    waiting: int = 0  # due, but left for tomorrow by the cap, or while the switch is off
+    # Due, but left for tomorrow: by the cap, by an error, or while the switch is off.
+    waiting: int = 0
 
 
 @dataclass(frozen=True)
@@ -84,7 +91,7 @@ async def delete_unpaid_accounts(job: UnpaidJob) -> UnpaidRun:
     starts_on = job.switches.plans_start_on
     if starts_on is None:
         return UnpaidRun()
-    checked = await _checked_accounts(job.owner_engine, job.now, starts_on)
+    checked = await _checked_accounts(job, starts_on)
     due = [each for each in checked if each.decision.step == UnpaidStep.DELETE]
     if job.switches.is_deletion_on:
         run = await _delete_due(job, starts_on, due)
@@ -96,19 +103,37 @@ async def delete_unpaid_accounts(job: UnpaidJob) -> UnpaidRun:
     return run
 
 
-async def _checked_accounts(
-    owner_engine: AsyncEngine, now: datetime, starts_on: date
-) -> list[CheckedAccount]:
+async def _checked_accounts(job: UnpaidJob, starts_on: date) -> list[CheckedAccount]:
     """Everyone unpaid, with today's decision, the longest overdue first."""
+    async with job.owner_engine.connect() as connection:
+        people = list(await connection.scalars(_people_to_check(job.now)))
     checked: list[CheckedAccount] = []
-    async with owner_engine.connect() as connection:
-        for user_id in list(await connection.scalars(_people_to_check(now))):
-            facts = await unpaid_facts(connection, user_id, now, starts_on)
-            if facts.plan is None or facts.plan.reason != "unpaid" or facts.plan.ends_on is None:
-                continue
-            decision = unpaid_decision(facts)
-            checked.append(CheckedAccount(user_id, facts.plan.ends_on, facts.plan.today, decision))
+    for user_id in people:
+        try:
+            account = await _checked(job, user_id, starts_on)
+        except Exception as error:  # whatever it is, the others must not wait for it
+            # The plan's end couldn't be read, so the day plans started stands in for it.
+            await _report_failure(job, NotedAccount(user_id, starts_on), error)
+            continue
+        if account is not None:
+            checked.append(account)
     return sorted(checked, key=lambda account: account.decision.deletes_on or date.max)
+
+
+async def _checked(job: UnpaidJob, user_id: uuid.UUID, starts_on: date) -> CheckedAccount | None:
+    """None: they aren't unpaid. A connection each, as an error spoils the one it is on."""
+    async with job.owner_engine.connect() as connection:
+        facts = await unpaid_facts(connection, user_id, job.now, starts_on)
+    plan = facts.plan
+    if plan is None or plan.reason != "unpaid" or plan.ends_on is None:
+        return None
+    return CheckedAccount(user_id, plan.ends_on, plan.today, unpaid_decision(facts))
+
+
+async def _report_failure(job: UnpaidJob, account: NotedAccount, error: Exception) -> None:
+    """The kind of error only: its text can hold what the person wrote."""
+    log.warning("unpaid_account_failed error_type=%s", type(error).__name__)
+    await tell_once(job.owner_engine, account, UnpaidNote.TOLD_FAILED, job.now, job.send)
 
 
 def _people_to_check(now: datetime) -> Select[uuid.UUID]:
@@ -126,19 +151,24 @@ async def _delete_due(job: UnpaidJob, starts_on: date, due: list[CheckedAccount]
     async with job.owner_engine.connect() as connection:
         deleted_before = await unpaid_deleted_on(connection, job.now.date())
     room = MAX_UNPAID_DELETIONS_PER_DAY - deleted_before
-    deleted = tried = 0
+    deleted = tried = failed = 0
     for account in due:
         if deleted >= room:
             break
         tried += 1
-        gone = await _delete_if_still_due(job.owner_engine, account.user_id, job.now, starts_on)
+        try:
+            gone = await _delete_if_still_due(job.owner_engine, account.user_id, job.now, starts_on)
+        except Exception as error:  # rolled back; the ones behind it must not wait for it
+            failed += 1
+            await _report_failure(job, account, error)
+            continue
         if gone is None:
             continue  # paid, or sent a proof, since the list was read: no room used
         deleted += 1
         await remove_files(job.files, gone.files)
-        waiting = max(0, len(due) - tried - (room - deleted))
+        waiting = max(0, len(due) - tried - (room - deleted)) + failed
         job.send(deleted_alert(account.user_id, gone.emptied_businesses, waiting))
-    return UnpaidRun(deleted, len(due) - tried)
+    return UnpaidRun(deleted, len(due) - tried + failed)
 
 
 async def _delete_if_still_due(

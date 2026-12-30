@@ -2,10 +2,10 @@
 
 An account was deleted, or would have been but AVA_UNPAID_DELETION_ON is off, or stays past
 its day: no warning reached the person, a proof waits for the admin, the account is paused at
-the person's own request (D102), or its dates can't be right. Each message names a tag from the
-id, as the other deletion alerts do, never who it is. All but the first are sent once for each
-plan end: a note is written in the
-transaction that sends, so a message that fails to go out is tried again the next day.
+the person's own request (D102), its dates can't be right, or an error stops the job there.
+Each message names a tag from the id, as the other deletion alerts do, never who it is. All
+but the first are sent once for each plan end: a note is written in the transaction that
+sends, so a message that fails to go out is tried again the next day.
 """
 
 import uuid
@@ -28,11 +28,17 @@ type SendAlert = Callable[[str], None]
 
 
 @dataclass(frozen=True)
-class CheckedAccount:
-    """An unpaid account and what the job may do with it today."""
+class NotedAccount:
+    """Whose note, and for which plan end: each thing is said once for the two together."""
 
     user_id: uuid.UUID
     ends_on: date  # the last day of the plan they didn't renew
+
+
+@dataclass(frozen=True)
+class CheckedAccount(NotedAccount):
+    """An unpaid account and what the job may do with it today."""
+
     today: date  # the person's own day
     decision: UnpaidDecision
 
@@ -88,6 +94,14 @@ def odd_dates_alert(user_id: uuid.UUID) -> str:
     )
 
 
+def failed_alert(user_id: uuid.UUID) -> str:
+    return (
+        f"⚠️ An error keeps Yosan from checking a person ({tag_of(user_id)}) for unpaid accounts to"
+        " delete, or from deleting theirs. The others go on, and this one is tried again every"
+        " day; the job's log has the kind of error."
+    )
+
+
 # The notes that stand for a message to the admin; the other one is the job's own.
 type AdminNote = Literal[
     UnpaidNote.TOLD_WOULD_DELETE,
@@ -95,6 +109,7 @@ type AdminNote = Literal[
     UnpaidNote.TOLD_PAUSED,
     UnpaidNote.TOLD_PROOF,
     UnpaidNote.TOLD_ODD_DATES,
+    UnpaidNote.TOLD_FAILED,
 ]
 ALERTS: Final[dict[AdminNote, Callable[[uuid.UUID], str]]] = {
     UnpaidNote.TOLD_WOULD_DELETE: would_delete_alert,
@@ -102,6 +117,7 @@ ALERTS: Final[dict[AdminNote, Callable[[uuid.UUID], str]]] = {
     UnpaidNote.TOLD_PAUSED: paused_alert,
     UnpaidNote.TOLD_PROOF: proof_alert,
     UnpaidNote.TOLD_ODD_DATES: odd_dates_alert,
+    UnpaidNote.TOLD_FAILED: failed_alert,
 }
 HOLD_NOTES: Final[dict[UnpaidReason, AdminNote]] = {
     UnpaidReason.PAUSED_AT_REQUEST: UnpaidNote.TOLD_PAUSED,
@@ -114,7 +130,7 @@ async def tell_would_delete(
     owner_engine: AsyncEngine, due: Sequence[CheckedAccount], now: datetime, send: SendAlert
 ) -> None:
     for account in due:
-        await _tell_once(owner_engine, account, UnpaidNote.TOLD_WOULD_DELETE, now, send)
+        await tell_once(owner_engine, account, UnpaidNote.TOLD_WOULD_DELETE, now, send)
 
 
 async def tell_what_holds(
@@ -131,11 +147,11 @@ async def tell_what_holds(
         unreached = await _owed_for_too_long(connection, now)
     for account in checked:
         if account.user_id in unreached:
-            await _tell_once(owner_engine, account, UnpaidNote.TOLD_NO_WARNING, now, send)
+            await tell_once(owner_engine, account, UnpaidNote.TOLD_NO_WARNING, now, send)
         held_from = account.decision.held_from
         if held_from is not None and account.today >= held_from:
             note = HOLD_NOTES[account.decision.reason]
-            await _tell_once(owner_engine, account, note, now, send)
+            await tell_once(owner_engine, account, note, now, send)
 
 
 def is_warning_wanted(decision: UnpaidDecision, is_deletion_on: bool) -> bool:
@@ -170,20 +186,21 @@ async def _owed_for_too_long(connection: AsyncConnection, now: datetime) -> set[
     return {row.user_id for row in rows if now.date() - row.noted_at.date() >= NOTICE}
 
 
-async def _tell_once(
+async def tell_once(
     owner_engine: AsyncEngine,
-    account: CheckedAccount,
+    account: NotedAccount,
     note: AdminNote,
     now: datetime,
     send: SendAlert,
 ) -> None:
+    """Sends the note's message, unless it was sent before for the same plan end."""
     async with owner_engine.begin() as connection:
         if await _note(connection, account, note, now):
             send(ALERTS[note](account.user_id))
 
 
 async def _note(
-    connection: AsyncConnection, account: CheckedAccount, note: UnpaidNote, now: datetime
+    connection: AsyncConnection, account: NotedAccount, note: UnpaidNote, now: datetime
 ) -> bool:
     """Writes the note; False when it was there already."""
     written = await connection.scalar(

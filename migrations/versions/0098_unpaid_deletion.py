@@ -30,7 +30,7 @@ depends_on: str | Sequence[str] | None = None
 
 NOTES = (
     "note IN ('warning_owed', 'told_no_warning', 'told_paused', 'told_proof',"
-    " 'told_odd_dates', 'told_would_delete')"
+    " 'told_odd_dates', 'told_failed', 'told_would_delete')"
 )
 
 
