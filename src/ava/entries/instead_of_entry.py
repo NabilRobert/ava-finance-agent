@@ -22,7 +22,7 @@ from ava.ask.harm_stems import has_harm_stem
 from ava.ask.money_choice import ChoiceRole, is_money_choice, roles_in
 from ava.ask.off_topic import asks_a_task_off_topic
 from ava.ask.plain_tokens import normalized
-from ava.ask.role_words import BLANK, RoleFile, load_phrases, read_roles
+from ava.ask.role_words import RoleFile, load_phrases, read_roles
 from ava.ask.saving_tips import asks_for_saving_tips_beside_an_amount
 from ava.entries.small_number import is_a_small_number_in_a_long_message
 from ava.parsing.amount import clean_text, find_amounts, without_amounts
@@ -43,6 +43,9 @@ ASKING_PHRASES: Final = load_phrases(
         for role in ASKING_ROLES
     ],
 )
+
+
+AMOUNT_AS_MONEY: Final = " uang "
 
 
 def asks_instead_of_entry(text: str) -> bool:
@@ -95,4 +98,5 @@ def _weighs_a_choice_beside_an_amount(text: str, roles: set[ChoiceRole]) -> bool
     choosing word, and no act: "beli saham bbca 1jt sekarang" buys, and stays an entry."""
     if not {"advising", "choosing"} <= roles or "acts" in roles:
         return False
-    return is_money_choice(without_amounts(text, BLANK))
+    # The amount stands as the money it names: "where should i put my 10jt" (bug 248).
+    return is_money_choice(without_amounts(text, AMOUNT_AS_MONEY))
