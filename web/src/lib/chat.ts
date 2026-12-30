@@ -19,7 +19,7 @@ import {
 } from './chatThread'
 import { failureMessage, savedReceiptMessage } from './failure'
 import { attachReceipts } from './receipts'
-import type { Draft, SavedEntry } from './types'
+import type { AnswerEvent, Draft, SavedEntry } from './types'
 
 export type { ChatTurn } from './chatThread'
 
@@ -52,11 +52,18 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
       catchUpOnFreeze(turn.refusal)
     }
     if (event.type === 'error') noteFailure(turn, event.reason)
-    if (event.type === 'done') {
-      turn.requestId = event.request_id ?? null
-      turn.entryCount = event.entry_count ?? 0
-    }
+    if (event.type === 'done') takeDone(turn, event)
   }
+}
+
+// The final event. The kind text is shown once, as Ava cut it, and with no thumbs (bug 251);
+// an answer that never ends with this event has no request id, so no thumbs either.
+function takeDone(turn: ChatTurn, event: AnswerEvent): void {
+  turn.requestId = event.request_id ?? null
+  turn.entryCount = event.entry_count ?? 0
+  if (!event.is_kind_text) return
+  turn.answer = event.answer ?? turn.answer
+  turn.isKindText = true
 }
 
 // Read as an entry first; true when it was one (a draft, or a note saying why not).

@@ -221,4 +221,6 @@ export interface AnswerEvent {
   back_on?: string // on a plan's refusal (D129): the day the questions come back, YYYY-MM-DD
   request_id?: string // on the final event
   entry_count?: number // on the final event: how many entries the answer's totals cover
+  answer?: string // on the final event: the whole answer
+  is_kind_text?: boolean // on the final event: the answer is the kind text, shown once and unrated (bug 251)
 }

@@ -142,6 +142,9 @@ async def stream_answer(
             await streamed.show(partial)
             continue
         final = _final_text(streamed, event, lines, language_of(who))
+        if event.get("is_kind_text") is True:  # the kind text, once, unrated (bug 251)
+            is_kind_line = True
+            streamed.pieces = [str(event["answer"])]
         if event.get("type") == "done" and event.get("request_id") and not is_kind_line:
             request_id = uuid.UUID(str(event["request_id"]))
             buttons = answer_buttons(request_id, language_of(who))

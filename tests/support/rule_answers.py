@@ -16,10 +16,12 @@ START = datetime(2026, 12, 1, tzinfo=UTC)
 
 @dataclass(frozen=True)
 class Stored:
-    """One answer to store; `down_from`: who gave it a 👎, None: no one."""
+    """One answer to store; `down_from`: who gave it a 👎, None: no one. `asked_by`: who asked,
+    None: the one who gave the 👎, else someone new."""
 
     is_failed: bool = False
     down_from: uuid.UUID | None = None
+    asked_by: uuid.UUID | None = None
 
 
 async def store_answers(
@@ -30,7 +32,7 @@ async def store_answers(
     async with engine.begin() as connection:
         for answer in answers:
             request_id = uuid.uuid4()
-            asker = answer.down_from or uuid.uuid4()
+            asker = answer.asked_by or answer.down_from or uuid.uuid4()
             await connection.execute(
                 insert(requests).values(
                     request_id=request_id, user_id=asker, kind="ask", status="succeeded",
@@ -63,6 +65,11 @@ def fine(count: int) -> list[Stored]:
 
 def failed(count: int) -> list[Stored]:
     return [Stored(is_failed=True) for _ in range(count)]
+
+
+def failed_for(person: uuid.UUID, count: int) -> list[Stored]:
+    """`count` failed answers, all to one person's questions."""
+    return [Stored(is_failed=True, asked_by=person) for _ in range(count)]
 
 
 def thumbs_down(people: list[uuid.UUID]) -> list[Stored]:
