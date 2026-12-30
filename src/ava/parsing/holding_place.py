@@ -37,8 +37,8 @@ MAX_NAME_WORDS: Final = 3
 CLAUSE_MARK: Final = re.compile(r"[,;.!?](?:\s|$)|\n")
 # Words that are part of an amount, not of the name: "10 gram", "2 jt", "$ 300".
 AMOUNT_WORDS: Final = frozenset(
-    {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "rb", "ribu", "k", "m", "miliar",
-     "$", "€", "¥"}
+    {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "million", "rb", "ribu", "k", "m",
+     "miliar", "$", "€", "¥"}
 )  # fmt: skip
 END_MARKS: Final = ".!"
 WEIGHED_KINDS: Final = frozenset({HoldingKind.GOLD, HoldingKind.SILVER})

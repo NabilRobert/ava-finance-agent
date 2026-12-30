@@ -16,6 +16,7 @@ from ava.parsing.keywords import (
     HOW_OFTEN_WORDS,
     MEASURE_WORDS,
     NUMBER_LABEL_WORDS,
+    SERIES_PLACE_PATTERN,
     STAGE_LABEL_PHRASES,
     STAGE_LABEL_WORDS,
     STAGE_MEASURE_WORDS,
@@ -29,6 +30,7 @@ TIMES: Final = re.compile(r"[0-9]+ ?[x\u00d7]|[x\u00d7] ?[0-9]+")
 FIRST_YEAR: Final = 1980
 LAST_YEAR: Final = 2035
 ROUND_HUNDRED: Final = 100
+SERIES_PLACE: Final = re.compile(SERIES_PLACE_PATTERN)
 
 
 def word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
@@ -63,15 +65,20 @@ def _is_labelled_number(amount: FoundAmount, cleaned: str) -> bool:
 
 def _is_stage_number(amount: FoundAmount, cleaned: str) -> bool:
     """True for a small number beside an age, stage or span word: "umurku 47", "anak ke 3"
-    (bug 230). A big one stays: "bayar semester 5000000" is the fee."""
+    (bug 230), "ke 3 dari 12" (bug 247). A big one stays: "bayar semester 5000000" is the fee."""
     if isinstance(amount.value, int):
         return False
     word_before, word_after = word_next_to(amount, cleaned)
     two_words_before = " ".join(cleaned[: amount.start].split()[-2:])
+    is_in_a_series = any(
+        place.start() <= amount.start and amount.end <= place.end()
+        for place in SERIES_PLACE.finditer(cleaned)
+    )
     return (
         word_before in STAGE_LABEL_WORDS
         or two_words_before in STAGE_LABEL_PHRASES
         or word_after in STAGE_MEASURE_WORDS
+        or is_in_a_series
     )
 
 
