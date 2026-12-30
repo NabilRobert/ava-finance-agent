@@ -40,10 +40,9 @@ class RuleChange:
 def change_text(change: RuleChange) -> str:
     """The operator's alert: the rule and the counts only."""
     signs, rule = change.signs, change.rule
-    people = "person" if signs.people == 1 else "people"
     counts = (
-        f"{signs.failed_checks} failed checks and {signs.thumbs_down} 👎 from {signs.people} "
-        f"{people} in its last {signs.answers} answers"
+        f"{signs.failed_checks} failed checks from {_people(signs.failed_people)} and "
+        f"{signs.thumbs_down} 👎 from {_people(signs.people)} in its last {signs.answers} answers"
     )
     if change.verdict == "switch_off":
         return (
@@ -52,8 +51,13 @@ def change_text(change: RuleChange) -> str:
         )
     return (
         f"⚠️ The code answer '{rule}' stays on, but look at it: {counts}. A guard rail never "
-        "switches off, and 👎 from fewer than 3 people never switch a rule off."
+        "switches off, nor does a rule for one person's failed checks or for 👎 from fewer "
+        "than 3 people."
     )
+
+
+def _people(count: int) -> str:
+    return f"{count} person" if count == 1 else f"{count} people"
 
 
 def _changed(signs: Signs, is_off: bool, now: datetime) -> dict[str, object]:

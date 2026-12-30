@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.answer_cache import CachedAnswer, keep_answer
-from ava.ask.graders import Grade, Pulled, answer_is_tied, grade_answer
+from ava.ask.graders import Grade, Pulled, answer_is_tied, entry_names, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
 from ava.ask.money_choice import advises_on_money
 from ava.ask.provider_alert import ProviderLimitAlert
@@ -81,7 +81,8 @@ async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) ->
     events: list[TextEvent] = []
     deps = prepared.deps
     grounding = check_grounding(answer, deps.retrieved_entry_ids | deps.holdings.holding_ids)
-    pulled = Pulled(deps.entry_amounts, deps.totals_seen | deps.holdings.figures, deps.totals_seen)
+    figures = deps.totals_seen | deps.holdings.figures
+    pulled = Pulled(deps.entry_amounts, figures, deps.totals_seen, entry_names(deps.pulled_rows))
     # A fixed reply is Yosan's own line, not the model's: its examples ("コーヒー 500円") are
     # no figures, so only its citations are checked, as before (D122). A plain question's
     # answer (D125) states the search's figures, and a holdings answer (D155) the lookup's,

@@ -1,8 +1,10 @@
 """A code rule's bad signs over its last answers, and what they call for (D157).
 
 Two signs, both already stored, and no text or person kept beside them:
-- a failed check: a grade that didn't pass on the answer (ask/graders.py), code's own fault,
-  so FAILED_CHECKS of the last WINDOW switch the rule off, whoever asked;
+- a failed check: a grade that didn't pass on the answer (ask/graders.py). Mostly code's own
+  fault, but an answer repeats the person's own words, so FAILED_CHECKS of the last WINDOW
+  switch the rule off only from at least FAILED_CHECK_PEOPLE people (bug 255): one person's
+  odd entry names can't. From one, one alert;
 - a 👎 (ask/answer_feedback.py), an opinion, so THUMBS_DOWN of the last WINDOW switch it off
   only from at least PEOPLE people: one person can't switch a rule off. From fewer, one alert.
 The people are counted from the requests' own user_id in the query; nothing new is stored.
@@ -24,6 +26,7 @@ from ava.metadata.vocabulary import Rating, RequestKind
 
 WINDOW: Final = 50  # the last answers looked at
 FAILED_CHECKS: Final = 3
+FAILED_CHECK_PEOPLE: Final = 2
 THUMBS_DOWN: Final = 5
 PEOPLE: Final = 3
 # fine: nothing to do; switch_off: off, with an alert; alert: an alert, the rule stays on.
@@ -36,6 +39,7 @@ class Signs:
     failed_checks: int
     thumbs_down: int
     people: int  # how many people gave the 👎
+    failed_people: int  # how many people's answers failed a check
     # Where the count started when the signs were read; None: never switched on by hand. The
     # change is written only if it still starts there (bug 256).
     counted_from: datetime | None = None
@@ -43,11 +47,13 @@ class Signs:
 
 def verdict_of(rule: CodeRule, signs: Signs) -> Verdict:
     """What the signs call for. A guard rail is never switched off: it alerts instead."""
+    too_many_failed = signs.failed_checks >= FAILED_CHECKS
     too_many_thumbs = signs.thumbs_down >= THUMBS_DOWN
-    goes_off = signs.failed_checks >= FAILED_CHECKS or (too_many_thumbs and signs.people >= PEOPLE)
-    if goes_off:
+    failed_widely = too_many_failed and signs.failed_people >= FAILED_CHECK_PEOPLE
+    thumbed_widely = too_many_thumbs and signs.people >= PEOPLE
+    if failed_widely or thumbed_widely:
         return "alert" if rule in GUARD_RAILS else "switch_off"
-    return "alert" if too_many_thumbs else "fine"
+    return "alert" if too_many_failed or too_many_thumbs else "fine"
 
 
 async def rule_of_request(connection: AsyncConnection, request_id: uuid.UUID) -> CodeRule | None:
@@ -84,6 +90,7 @@ async def signs_of(connection: AsyncConnection, rule: CodeRule) -> Signs:
                 func.count().filter(failed),
                 func.count().filter(down),
                 func.count(distinct(last.c.user_id)).filter(down),
+                func.count(distinct(last.c.user_id)).filter(failed),
             ).select_from(last)
         )
     ).one()
@@ -92,5 +99,6 @@ async def signs_of(connection: AsyncConnection, rule: CodeRule) -> Signs:
         failed_checks=row[1],
         thumbs_down=row[2],
         people=row[3],
+        failed_people=row[4],
         counted_from=counted_from,
     )

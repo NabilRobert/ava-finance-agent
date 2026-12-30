@@ -16,7 +16,14 @@ from ava.ask.rule_watch import RuleWatch, review_rule
 from ava.metadata.code_rules import CodeRule
 
 from ...conftest import Databases
-from ...support.rule_answers import failed, fine, is_off, store_answers, thumbs_down
+from ...support.rule_answers import (
+    failed,
+    failed_for,
+    fine,
+    is_off,
+    store_answers,
+    thumbs_down,
+)
 
 RULE = CodeRule.RECIPE_TOTAL
 NOW = datetime(2026, 12, 30, tzinfo=UTC)
@@ -61,6 +68,28 @@ async def test_failed_checks_before_the_last_fifty_are_not_counted(databases: Da
     await store_answers(databases.app, RULE, [*failed(3), *fine(LAST)])
 
     assert (await _review(databases), await is_off(databases.app, RULE)) == ([], False)
+
+
+async def test_one_person_s_failed_checks_alert_once_and_leave_a_rule_on(
+    databases: Databases,
+) -> None:
+    """An answer repeats the person's own entry names (bug 255)."""
+    await store_answers(databases.app, RULE, failed_for(uuid.uuid4(), 5))
+
+    first, second = await _review(databases), await _review(databases)
+
+    assert not await is_off(databases.app, RULE)
+    assert len(first) == 1 and "5 failed checks from 1 person" in first[0]
+    assert second == []
+
+
+async def test_failed_checks_from_two_people_switch_a_rule_off(databases: Databases) -> None:
+    two = [*failed_for(uuid.uuid4(), 2), *failed_for(uuid.uuid4(), 1)]
+    await store_answers(databases.app, RULE, two)
+
+    await _review(databases)
+
+    assert await is_off(databases.app, RULE)
 
 
 async def test_another_rule_s_failed_checks_are_not_counted(databases: Databases) -> None:
@@ -179,9 +208,9 @@ async def test_the_alert_holds_the_rule_and_counts_only(databases: Databases) ->
 
     assert str(person) not in sent[0]
     assert sent[0] == (
-        "⚠️ Yosan switched off the code answer 'recipe_total': 3 failed checks and 1 👎 from "
-        "1 person in its last 4 answers. Its questions go to the model now; the daily budget "
-        "cap still holds. Back on: `ava rules on recipe_total`."
+        "⚠️ Yosan switched off the code answer 'recipe_total': 3 failed checks from 3 people "
+        "and 1 👎 from 1 person in its last 4 answers. Its questions go to the model now; the "
+        "daily budget cap still holds. Back on: `ava rules on recipe_total`."
     )
 
 
