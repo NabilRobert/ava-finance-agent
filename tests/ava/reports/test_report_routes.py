@@ -6,6 +6,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import httpx
+import pytest
 
 from ava.api.shared import ReportsSetup
 from ava.metadata.vocabulary import ApprovalStatus
@@ -159,3 +160,38 @@ async def test_a_report_is_kept_when_the_alert_fails(databases: Databases) -> No
         listed = (await client.get("/v1/admin/reports", headers=admin_headers())).json()
     assert sent.status_code == 201
     assert listed["new_count"] == 1
+
+
+# Postgres can't store a NUL, and invisible characters alone reach the person as nothing
+# (bugs 259, 260). Each is refused with a 422, never a 500.
+UNWRITTEN = ["kosong\u0000", "\u200b", "\u2060 \ufeff"]
+
+
+async def _reported(client: httpx.AsyncClient, user_id: uuid.UUID) -> str:
+    await _send(client, user_id, BUG)
+    (report,) = (await client.get("/v1/admin/reports", headers=admin_headers())).json()["reports"]
+    return f"/v1/admin/reports/{report['report_id']}"
+
+
+@pytest.mark.parametrize("text", UNWRITTEN)
+async def test_a_report_s_text_with_a_nul_or_nothing_visible_is_refused(
+    databases: Databases, text: str
+) -> None:
+    user_id = await ready_person(databases.app)
+    async with _reports_on(databases) as client:
+        sent = await _send(client, user_id, {**BUG, "text": text})
+        from_page = await _send(client, user_id, {**BUG, "page": "/insights\u0000"})
+    assert (sent.status_code, from_page.status_code) == (422, 422)
+
+
+@pytest.mark.parametrize("words", UNWRITTEN)
+async def test_an_admin_s_note_or_reply_with_a_nul_or_nothing_visible_is_refused(
+    databases: Databases, words: str
+) -> None:
+    user_id = await ready_person(databases.app)
+    async with _reports_on(databases) as client:
+        path = await _reported(client, user_id)
+        noted = await client.patch(path, json={"note": words}, headers=admin_headers())
+        reply = {"reply": "custom", "reason": words}
+        replied = await client.post(f"{path}/reply", json=reply, headers=admin_headers())
+    assert (noted.status_code, replied.status_code) == (422, 422)

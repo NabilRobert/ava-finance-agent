@@ -32,8 +32,8 @@ from whatsapp import drafts, plan_sign_up
 from whatsapp.context import ChatContext, Voice
 from whatsapp.gateway import IncomingMessage, MediaUnavailableError
 from whatsapp.name_wait import is_name_asked
-from whatsapp.paid_state import says_it_is_paid, where_the_payment_stands
-from whatsapp.plan_sign_up_lines import sign_up_here
+from whatsapp.paid_state import WHERE_IT_STANDS, says_it_is_paid, where_the_payment_stands
+from whatsapp.plan_sign_up_lines import PLAN_SIGN_UP_LINES, sign_up_here
 from whatsapp.plan_state import ProofQuestion
 from whatsapp.plan_turn import PlanTurn
 from whatsapp.words import Typed, Word, is_no
@@ -61,7 +61,10 @@ async def reply_about_plan(
     have become a question for the model; None otherwise."""
     text, chat = message.text or "", _chat(context, user_id, voice)
     if says_it_is_paid(text):
-        return await where_the_payment_stands(chat, _rules(voice))
+        stands = await where_the_payment_stands(chat, _rules(voice))
+        if stands is not None:
+            _note_answered(context, user_id, WHERE_IT_STANDS)
+        return stands
     asked = read_plan_message(text)
     sign_up = _sign_up_asked(asked)
     if sign_up is not None:
@@ -72,9 +75,14 @@ async def reply_about_plan(
     reply = await answer_plan_message(chat, asked, _rules(voice))
     if reply is None:
         return None
+    _note_answered(context, user_id, asked)
+    return reply_texts(reply)
+
+
+def _note_answered(context: ChatContext, user_id: str, asked: PlanMessage) -> None:
+    """For the next message ("makasih", "terus gimana?") and for the plan counts (D147)."""
     remember_plan_reply(context.state.plan_answers, user_id, asked, context.state.clock())
     context.state.plan_counts.extend(counts_of(asked, "answered"))
-    return reply_texts(reply)
 
 
 async def send_plan_counts(context: ChatContext) -> None:
@@ -212,14 +220,27 @@ async def _keep_proofs(
 ) -> list[str]:
     """Sends each photo to Ava, then says so once; why, if one wasn't kept. `is_quiet`: a
     later photo of an album already answered for, so only a failure is said."""
-    chat, said = _chat(context, user_id, voice), list[str]()
+    chat, said, is_any_kept = _chat(context, user_id, voice), list[str](), False
     for message in messages:
         is_kept, lines = await _keep_proof(context, chat, message)
         if is_kept:
+            is_any_kept = True
             context.state.proofs.mark_kept(user_id, message)
         if not (is_kept and is_quiet):
             said.extend(line for line in lines if line not in said)
+    if is_any_kept and not is_quiet and await _hears_only_here(chat):
+        said.append(PLAN_SIGN_UP_LINES[voice.language].ask_when_paid)
     return said
+
+
+async def _hears_only_here(chat: PlanChat) -> bool:
+    """No Telegram, so nothing tells them of the approval until they write (D160). Ava not
+    answering only leaves the line out: the proof is kept."""
+    try:
+        mine = await chat.payments.mine(chat.user_id)
+    except httpx.HTTPError:
+        return False
+    return mine is not None and not mine["has_telegram"]
 
 
 async def _keep_proof(

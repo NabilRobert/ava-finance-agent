@@ -326,6 +326,10 @@ flowchart LR
    entry, Ava's answer says whether it is a complaint (`is_complaint`,
    `src/ava/api/draft_notes.py: with_notes`). A complaint skips the chat's plan reader and
    goes to Ask, as every web question does.
+   One that asks how to reach the web ("websitenya gak bisa dibuka",
+   `complaints.py: asks_to_open_the_web`) still gets the plan's web-access line where plans
+   apply, in the chats and in Ask (`routes.py: answer_by_code`); Yosan being down stays a
+   complaint (bug 258).
 2. Both that note and Ask use `src/ava/ask/complaints.py: complaint_to_answer`. It says no
    while reports are off (`REPORTS_ON`), while its rule is switched off
    ([rule switch](rule-switch.md)), and for a message the kind line takes. Otherwise `complaints.py: read_complaint` gives each word its role from

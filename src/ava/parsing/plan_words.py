@@ -18,6 +18,9 @@ PLAN_WORDS: Final[dict[WordLanguage, tuple[str, ...]]] = {
     "en": ("plan", "my plan"),
     "ja": ("プラン",),
 }
+# What WhatsApp tells people to send to pay (D148). The renew topic reads it, with every other
+# way to say it (plan_question_words/<language>/renew.txt).
+RENEW_WORDS: Final[dict[WordLanguage, str]] = {"id": "perpanjang", "en": "renew", "ja": "更新"}
 CODE_MESSAGE: Final = "PAKET {code}"  # what the page and the chats give people to send
 SPELLINGS: Final = frozenset(word for words in PLAN_WORDS.values() for word in words)
 # The digits may be spaced ("paket 482 13"), as people type a code they read aloud.

@@ -4,7 +4,7 @@ true, at most the day's room, approvals first; Resend refusing leaves them for l
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -24,6 +24,7 @@ from ava.signin.email_sender import (
     CodeEmail,
     FakeEmailSender,
     PlanEmail,
+    PlanEmailDays,
     SendingRefused,
     WelcomeEmail,
 )
@@ -88,7 +89,18 @@ async def test_a_reminder_owed_today_is_emailed_once(databases: Databases) -> No
     sender = FakeEmailSender()
     await _send(databases, sender)
     sent = _to(await _send(databases, sender), address)
-    assert sent == [PlanEmail(address, "en", "last_day", TODAY + timedelta(days=4))]
+    days = PlanEmailDays(TODAY, TODAY + timedelta(days=4), TODAY + timedelta(days=34))
+    assert sent == [PlanEmail(address, "en", "last_day", days)]
+
+
+@pytest.mark.parametrize("kind", [kind for kind in ReminderKind if kind != "on_gratis"])
+async def test_every_reminder_the_chats_tell_is_emailed_too(
+    databases: Databases, kind: ReminderKind
+) -> None:
+    user_id, address = await _person(databases)
+    await _owed(databases, user_id, kind)
+    sent = _to(await _send(databases, FakeEmailSender()), address)
+    assert [email.kind for email in sent] == [kind.value]
 
 
 async def test_no_email_before_agreement_v11_and_none_marked_sent(databases: Databases) -> None:
@@ -206,15 +218,9 @@ async def test_resend_refusing_leaves_the_email_for_the_next_round(databases: Da
     assert len(_to(await _send(databases, sender), address)) == 1
 
 
-def test_reminder_days_name_the_end_and_the_first_day_on_gratis() -> None:
-    ends_on = date(2027, 3, 20)
-    days = [plan_emails._reminder_day(kind, ends_on) for kind in plan_emails.EMAIL_KINDS]  # pyright: ignore[reportPrivateUsage] -- one small rule, checked on its own
-    assert days == [ends_on, date(2027, 3, 24), None]
-
-
-async def test_a_reminder_with_no_email_words_is_not_emailed(databases: Databases) -> None:
+async def test_an_old_reminder_about_the_free_plan_is_not_emailed(databases: Databases) -> None:
     user_id, _ = await _person(databases)
-    await _owed(databases, user_id, ReminderKind.PLAN_STARTED)
+    await _owed(databases, user_id, ReminderKind.ON_GRATIS)
     await _owed(databases, user_id, ReminderKind.LAST_DAY)
     async with databases.app.connect() as connection:
         due = await plan_emails._reminders_due(connection, NOW)  # pyright: ignore[reportPrivateUsage] -- the query's own filter

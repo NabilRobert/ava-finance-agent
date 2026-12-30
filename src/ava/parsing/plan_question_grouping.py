@@ -35,10 +35,11 @@ class PlanMessage:
 MENU: Final = PlanMessage(())
 
 # A topic left out when one it yields to is asked too: "udah bayar tp masih gratis" asks
-# whether the payment was checked, not about two accounts (one_account's still_gratis), and
+# whether the payment was checked, not about two accounts (one_account's paid_not_active), and
 # "diingetin ga kalo mau abis" asks about the reminder, not the plan's end.
 YIELDS_TO: Final = {
     PlanTopic.ONE_ACCOUNT: frozenset({PlanTopic.PAYMENT_CHECK}),
+    PlanTopic.FREE_MONTH: frozenset({PlanTopic.PAYMENT_CHECK}),  # "masih gratis" there too
     PlanTopic.PLAN_END: frozenset({PlanTopic.REMINDERS}),
     # A payment problem's answer covers its check and its money back: "udah tf tp blm
     # daftar", "tf nya kelebihan bisa dibalikin?".

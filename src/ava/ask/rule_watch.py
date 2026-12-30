@@ -40,10 +40,9 @@ class RuleChange:
 def change_text(change: RuleChange) -> str:
     """The operator's alert: the rule and the counts only."""
     signs, rule = change.signs, change.rule
-    people = "person" if signs.people == 1 else "people"
     counts = (
-        f"{signs.failed_checks} failed checks and {signs.thumbs_down} 👎 from {signs.people} "
-        f"{people} in its last {signs.answers} answers"
+        f"{signs.failed_checks} failed checks from {_people(signs.failed_people)} and "
+        f"{signs.thumbs_down} 👎 from {_people(signs.people)} in its last {signs.answers} answers"
     )
     if change.verdict == "switch_off":
         return (
@@ -52,8 +51,13 @@ def change_text(change: RuleChange) -> str:
         )
     return (
         f"⚠️ The code answer '{rule}' stays on, but look at it: {counts}. A guard rail never "
-        "switches off, and 👎 from fewer than 3 people never switch a rule off."
+        "switches off, nor does a rule for one person's failed checks or for 👎 from fewer "
+        "than 3 people."
     )
+
+
+def _people(count: int) -> str:
+    return f"{count} person" if count == 1 else f"{count} people"
 
 
 def _changed(signs: Signs, is_off: bool, now: datetime) -> dict[str, object]:
@@ -84,9 +88,14 @@ async def review_rule(
     is_off = verdict == "switch_off"
     changed = _changed(signs, is_off, now)
     table = code_rule_switches
-    # Off: only from on. An alert: once in this count, and never for a rule already off.
+    # Off: only from on. An alert: once in this count, and never for a rule already off. Both
+    # only in the count the signs were read in: the operator's "on" between the count and this
+    # write starts a new one, which these signs say nothing about (bug 256).
     is_on = table.c.is_off == false()
-    may_change = is_on if is_off else is_on & (table.c.is_alerted == false())
+    is_same_count = table.c.counted_from.is_not_distinct_from(signs.counted_from)
+    may_change = is_on & is_same_count
+    if not is_off:
+        may_change = may_change & (table.c.is_alerted == false())
     first_row = {"rule": rule, "is_off": is_off, "counted_from": None, **changed}
     statement = (
         insert(table)

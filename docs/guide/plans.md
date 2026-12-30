@@ -177,7 +177,8 @@ flowchart LR
    day, so the grace never shows an end still to come (bug 191).
 5. Email: after writing, the loop calls `plans/plan_emails.py: send_plan_emails`. It emails
    the approved payments, then the reminders owed today, to people who accepted agreement
-   v11, at most 50 in 24 hours. Each email is claimed (its `emailed_at` set) before it goes.
+   v11, at most 50 in 24 hours. The words (`plans/plan_email_words.py`) are the chats' own,
+   with a link to the Paket page. Each email is claimed (its `emailed_at` set) before it goes.
 
 Every read asks `plans/reminder_reads.py: still_true_reminders`, so a reminder a renewal
 took back is told nowhere.

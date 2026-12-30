@@ -7,6 +7,7 @@ import pytest
 
 from ava.ask.complaint_lines import complaint_line
 from ava.ask.complaints import ComplaintKind
+from ava.content.report_tables import reports
 from ava.content.tables import entry_drafts
 from ava.metadata.code_rules import CodeRule
 from ava.metadata.vocabulary import ChatChannel
@@ -15,7 +16,7 @@ from bot.report_lines import EN as REPORT_EN
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.fake_telegram import last_buttons
-from ..support.plan_answer_lines import opening
+from ..support.plan_answer_lines import opening, shows_case
 from ..support.rule_switching import switch_off
 
 
@@ -39,6 +40,21 @@ async def test_a_complaint_is_pointed_to_lapor_plans_on_or_off(
         assert talk.seen()[-1] == _line("broken")
         await talk.person.say("the answer is wrong")
         assert talk.seen()[-1] == _line("wrong")
+
+
+@pytest.mark.parametrize("is_paying", [False, True])
+async def test_cant_open_the_website_gets_the_web_access_line_where_plans_apply(
+    databases: Databases, tmp_path: Path, is_paying: bool
+) -> None:
+    """Bug 258: the web-access line where plans apply, else the complaint line."""
+    async with talk_to_bot(databases, tmp_path, is_reports_on=True, is_paying=is_paying) as talk:
+        await talk.agree_and_set_up()
+        await talk.person.say("the website won't open")
+        said = talk.seen()[-1]
+        await talk.person.say("yosan is down")
+        assert talk.seen()[-1] == _line("broken")
+    is_web_line = shows_case(said, "en", "web_access/find_page")
+    assert (is_web_line, said == _line("broken")) == (is_paying, not is_paying)
 
 
 async def test_with_its_rule_off_the_plan_reader_takes_it_as_before(
@@ -70,6 +86,27 @@ async def test_a_report_being_written_takes_a_complaint_as_its_text(
         await _start_writing(talk)
         await talk.person.say("the app keeps crashing")
         assert talk.seen()[-1] == REPORT_EN.confirm.format(text="the app keeps crashing")
+
+
+# With plans off, "can't open the website" has no plan line to get, so Ask would answer it.
+@pytest.mark.parametrize(
+    ("said", "is_paying"),
+    [("the app is down", False), ("the app is down", True), ("websitenya gak bisa dibuka", False)],
+)
+async def test_a_complaint_while_a_report_waits_points_to_send_and_loses_nothing(
+    databases: Databases, tmp_path: Path, said: str, is_paying: bool
+) -> None:
+    """/lapor, as the complaint line says, would drop the waiting report (bug 257)."""
+    async with talk_to_bot(databases, tmp_path, is_reports_on=True, is_paying=is_paying) as talk:
+        await talk.agree_and_set_up()
+        await _start_writing(talk)
+        await talk.person.say("the export button does nothing")
+        await talk.person.say(said)
+        assert talk.seen()[-1] == REPORT_EN.still_waiting
+        send = (data for data in last_buttons(talk.session) if data.startswith("rps"))
+        await talk.person.tap(next(send))
+        assert talk.seen()[-1] == REPORT_EN.sent
+        assert await talk.count(reports) == 1
 
 
 async def test_with_reports_off_no_line_points_to_lapor(

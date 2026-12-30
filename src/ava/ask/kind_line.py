@@ -33,6 +33,7 @@ from ava.parsing.amount import names_an_amount
 type KindRole = Literal["harm", "despair", "hounded", "debt", "money_asks"]
 # Which kind line a message gets: the plain one, or the one ending with OJK's number.
 type KindLine = Literal["plain", "about_debt"]
+KIND_LINES_LONGEST_FIRST: Final[tuple[KindLine, ...]] = ("about_debt", "plain")
 
 WORDS: Final = files("ava.ask.kind_line_words")
 LANGUAGES: Final = ("id", "en")  # Indonesian first; Japanese is off (D154)
@@ -177,3 +178,22 @@ def kind_text(kind: KindLine, language: str) -> str:
     helps = [*words.helps, words.about_debt] if kind == "about_debt" else list(words.helps)
     numbered = [f"{number}. {help_line}" for number, help_line in enumerate(helps, start=1)]
     return "\n".join([words.opening, *numbered])
+
+
+def whole_kind_text_in(answer: str) -> str | None:
+    """The whole fixed kind text the answer holds, in any language, exactly as kind_text
+    writes it; None when it holds none (bug 251). The model is told the text and often sends
+    it itself, sometimes twice or under other words: the answer is then that text alone. An
+    answer that only shares a line with it holds none. The longer text, about debt, which
+    starts with the plain one, is looked for first."""
+    for language in TEXTS:
+        for kind in KIND_LINES_LONGEST_FIRST:
+            text = kind_text(kind, language)
+            if text in answer:
+                return text
+    return None
+
+
+def is_kind_text(answer: str) -> bool:
+    """Whether the answer is a whole kind text and nothing else, as it was kept."""
+    return bool(answer) and whole_kind_text_in(answer) == answer

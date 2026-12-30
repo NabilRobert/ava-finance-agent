@@ -7,11 +7,10 @@
 // line only, so the choice still fits with no scroll (a short desktop has room for the
 // points); the foot's "What is Yosan?" link, under the card, has the rest.
 import { ChartPie, MessageCircle, ShieldCheck } from 'lucide-vue-next'
-import { computed } from 'vue'
-import { chatNames } from '@/lib/whatsapp'
+import { useChatNames } from '@/lib/whatsapp'
 
 const props = defineProps<{ hasWhatsapp: boolean }>()
-const chats = computed(() => chatNames(props.hasWhatsapp))
+const chats = useChatNames(() => props.hasWhatsapp)
 
 const POINTS = [
   { key: 'email.way.about.chat', icon: MessageCircle },

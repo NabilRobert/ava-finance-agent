@@ -2,7 +2,9 @@
 
 import pytest
 
-from ava.parsing.plan_words import is_plan_word, read_bare_code, read_plan_code
+from ava.parsing.plan_questions import PlanMessage, PlanQuestion, PlanTopic, read_plan_message
+from ava.parsing.plan_words import RENEW_WORDS, is_plan_word, read_bare_code, read_plan_code
+from ava.parsing.typed_words import WordLanguage
 
 
 @pytest.mark.parametrize(
@@ -37,3 +39,9 @@ def test_the_word_alone_asks_about_the_plan(typed: str) -> None:
 @pytest.mark.parametrize("typed", ["paket 48rb", "paket shopee", "paket liburan 2jt"])
 def test_a_parcel_is_not_the_plan(typed: str) -> None:
     assert not is_plan_word(typed)
+
+
+@pytest.mark.parametrize("language", list(RENEW_WORDS))
+def test_the_renew_word_people_are_told_to_send_is_read_as_renewing(language: WordLanguage) -> None:
+    asked = read_plan_message(RENEW_WORDS[language])
+    assert asked == PlanMessage((PlanQuestion(PlanTopic.RENEW, None),))

@@ -5,19 +5,9 @@ the same account
 different accounts
 linked accounts
 connected accounts
-[still_gratis]
-still on free
-still on gratis
-still gratis
-still shows free
-still shows gratis
-still says free
-still says gratis
-still on the free plan
+[paid_not_active]
 paid but still free
 paid but still gratis
-shows gratis
-says gratis
 still not pribadi
 not pribadi yet
 [all_chats]

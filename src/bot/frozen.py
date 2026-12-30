@@ -15,6 +15,7 @@ from typing import Final
 import httpx
 from aiogram.types import CallbackQuery, Message, User
 
+from ava.parsing.plan_words import RENEW_WORDS
 from ava_client import json_object
 from bot.frozen_lines import UNPAID_LINES
 from bot.language import Language, language_of
@@ -54,6 +55,7 @@ class Frozen:
         return UNPAID_LINES[chat.language][chat.channel].format(
             frozen_on=written_day(self.frozen_on, chat.language),
             deleted_on=written_day(self.deleted_on, chat.language),
+            renew_word=RENEW_WORDS[chat.language],
             **load_texts(chat.language).names,
         )
 

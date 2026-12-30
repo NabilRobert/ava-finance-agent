@@ -31,6 +31,7 @@ from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.chat_memory import RememberedTurn
 from ava.ask.code_rules import RuleOff
 from ava.ask.complaint_lines import complaint_line
+from ava.ask.complaints import asks_to_open_the_web
 from ava.ask.help_answers import AskContext, help_answer
 from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
 from ava.ask.holdings_answer import answer_holdings
@@ -92,8 +93,10 @@ async def answer_by_code(
     """Code's own answer, if it has one, and the route it took; None for the model's."""
     channel = current_channel()
     fixed = fixed_line(routed, deps.language, deps.context, channel)
-    # The kind line comes first (D156), then a complaint about Yosan (D158).
-    if plans_apply and routed.kind_line is None and routed.complaint is None:
+    # The kind line comes first (D156), then a complaint about Yosan (D158), unless it asks how
+    # to reach the web, which the plan's web-access line answers (bug 258).
+    is_complaint = routed.complaint is not None and not asks_to_open_the_web(asked)
+    if plans_apply and routed.kind_line is None and not is_complaint:
         line = plan_answer(asked, deps.language, channel)
         if line is not None:
             return line, Routed(Route.PLAN_QUESTION)

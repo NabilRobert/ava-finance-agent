@@ -168,9 +168,11 @@ async def kept_answer(
             if event["type"] == "text":
                 shown.append(event["text"])
             if event["type"] == "done":
+                # The kind text is kept once, as shown; the flag itself never is (bug 251).
+                answer = event["answer"] if event.get("is_kind_text") else "".join(shown)
                 body: ExchangeBody = {
                     "text": question,
-                    "answer": "".join(shown),
+                    "answer": answer,
                     "entry_count": event.get("entry_count", 0),
                 }
                 request_id = uuid.UUID(event["request_id"])

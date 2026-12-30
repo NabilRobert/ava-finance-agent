@@ -14,7 +14,7 @@ from ava.metadata.vocabulary import ChatChannel
 from bot.report_lines import ID as REPORT_ID
 
 from ..conftest import Databases
-from ..support.plan_answer_lines import opening
+from ..support.plan_answer_lines import opening, shows_case
 from ..support.rule_switching import switch_off
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_talk import talk
@@ -40,6 +40,20 @@ async def test_a_complaint_is_pointed_to_lapor_with_no_model_plans_on_or_off(
     assert counted.calls == 0
     async with databases.owner.connect() as connection:
         assert (await connection.execute(select(reports.c.text))).all() == []  # only suggested
+
+
+@pytest.mark.parametrize("is_paying", [False, True])
+async def test_cant_open_the_website_gets_the_web_access_line_where_plans_apply(
+    databases: Databases, is_paying: bool
+) -> None:
+    """Bug 258: the web-access line where plans apply, else the complaint line."""
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app, is_reports_on=True, is_paying=is_paying) as chat:
+        said = await chat.say(lid, "websitenya gak bisa dibuka")
+        down = await chat.say(lid, "yosan down ya")
+    is_web_line = shows_case("\n".join(said), "id", "web_access/find_page")
+    assert (is_web_line, said[-1] == _line("broken")) == (is_paying, not is_paying)
+    assert down[-1] == _line("broken")
 
 
 async def test_with_its_rule_off_the_plan_reader_takes_it_as_before(databases: Databases) -> None:
