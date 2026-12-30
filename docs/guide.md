@@ -857,6 +857,16 @@ them, it reports what it finds.
 - **Change an entry's side:** `src/ava/parsing/message.py: _read_direction`, and the amount's own
   clause in `src/ava/parsing/priced_clause.py` ("abis lembur, grabfood 40rb" is spending), with
   rows in `tests/ava/parsing/test_priced_clause.py`.
+- **Change when a total beside a price each wins:** `src/ava/parsing/per_item_total.py` (a
+  count times the price each must make the amount after "total" or "jadi", `TOTAL_WORDS` in
+  `keywords.py`); when "dapet" names what came with a purchase, `without_got_counts` in
+  `priced_clause.py` (only a quantity from `QUANTITY_WORDS`, after something bought); rows in
+  `tests/ava/parsing/test_entries_lost.py`.
+- **Change which values or balances ask "spending, or something you own?":** `VALUE_WORDS`
+  (anywhere) and `VALUE_BEFORE_AN_AMOUNT` (right before the amount) in
+  `src/ava/parsing/holding_words.py`, with `MONEY_MOVED_WORDS` keeping an entry; the rule is
+  `_states_a_value` in `holdings.py`, and it only asks. Rows go to
+  `tests/ava/parsing/test_holdings_lost.py`.
 - **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
   amount, only a message that is nothing but a holding; gold or silver inside a name is an
   entry's), with rows in `tests/ava/parsing/test_holding_place.py`.
