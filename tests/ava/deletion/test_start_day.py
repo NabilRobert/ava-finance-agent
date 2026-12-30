@@ -10,7 +10,10 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
+from ava.deletion.start_day import SEEN_LATE_AT_MOST
 from ava.deletion.unpaid_job import UnpaidRun
+from ava.plans.plan_on import last_day_of_month_from
+from ava.plans.unpaid import unpaid_dates
 
 from ...conftest import REPO_ROOT, Databases
 from ...support.unpaid import DELETED_ON, STARTS_ON, unpaid_person, use_core_plans
@@ -144,12 +147,30 @@ async def test_the_command_in_the_deploy_notes_makes_a_right_day_believed(
     assert (await runs.on(DELETED_ON)).deleted == 1
 
 
-@pytest.mark.parametrize(("days_late", "is_believed"), [(0, True), (7, True), (8, False)])
-async def test_a_first_day_is_believed_up_to_7_days_late(
+@pytest.mark.parametrize(("days_late", "is_believed"), [(0, True), (33, True), (34, False)])
+async def test_a_first_day_is_believed_up_to_the_extra_and_the_frozen_days_late(
     runs: Runs, days_late: int, is_believed: bool
 ) -> None:
     await runs.on(STARTS_ON + days_late * A_DAY)
     assert (runs.heard == []) == is_believed
+
+
+def test_a_day_believed_late_makes_nobody_overdue_at_once() -> None:
+    for days in range(366):  # any day of the year, the shortest month too
+        starts_on = STARTS_ON + days * A_DAY
+        first_due = unpaid_dates(last_day_of_month_from(starts_on)).deleted_on
+        assert first_due > starts_on + SEEN_LATE_AT_MOST
+
+
+async def test_a_day_emptied_while_ahead_and_put_back_20_days_after_it_is_believed(
+    databases: Databases, runs: Runs
+) -> None:
+    await unpaid_person(databases)
+    await runs.on(BEFORE_THE_START)
+    await runs.on(BEFORE_THE_START + A_DAY, starts_on=None)
+    await runs.on(STARTS_ON + 20 * A_DAY)
+    assert runs.heard == []
+    assert (await runs.on(DELETED_ON)).deleted == 1
 
 
 async def test_a_wrong_day_is_told_the_next_day_when_the_alert_failed(runs: Runs) -> None:

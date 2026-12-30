@@ -62,10 +62,11 @@ Every unpaid day is counted from `AVA_PLANS_START_ON`, so a mistyped year would 
 overdue at once. `src/ava/deletion/start_day.py: is_start_day_right` keeps the day in the
 table `kept_start_day`. While that day is ahead, the setting may change. Once it has passed,
 the setting has to say the same day, also after it was emptied for a while. A day that was
-already more than 7 days past when the job first saw it isn't believed. Freezing isn't
+already more than 33 days past when the job first saw it isn't believed: the 3 extra days and
+the 30 frozen ones, as no account can be due sooner than that after plans start. Freezing isn't
 covered: putting the day back undoes it.
 
-So the job has to be deployed before plans start, or at most 7 days after. Later than that it
+So the job has to see the day before plans start, or at most 33 days after. Later than that it
 doubts the right day too, deletes nobody and tells the admin, and the row in `kept_start_day`
 is set by hand: [deploy.md](../deploy.md#plans) has the command.
 

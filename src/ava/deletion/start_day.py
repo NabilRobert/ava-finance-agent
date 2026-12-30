@@ -10,9 +10,9 @@ database (`kept_start_day`):
 - a day long past that the job never saw coming, such as a mistyped year, isn't believed.
 
 While the setting is wrong no account is deleted, and the admin is told once what to put back.
-A job first deployed long after plans started doubts the right day too: the row is then set by
-hand (docs/deploy.md, Plans).
-Freezing isn't covered: putting the day back undoes it.
+A job that first sees the day more than SEEN_LATE_AT_MOST after it doubts the right day too:
+the row is then set by hand (docs/deploy.md, Plans). Freezing isn't covered: putting the day
+back undoes it.
 """
 
 from collections.abc import Callable
@@ -26,10 +26,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.unpaid_tables import kept_start_day
 from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.plans.unpaid import FROZEN_FOR, GRACE_DAYS
 
-# How long ago a day may have passed when the job first sees it: a day set for today is seen
-# by tomorrow's run, or later if the job missed a few.
-SEEN_LATE_AT_MOST: Final = timedelta(days=7)
+# How long ago a day may have passed when the job first sees it: the extra days and the frozen
+# days. A free month comes before them, so no account can be due that soon after plans start,
+# and a day first seen within it makes nobody overdue at once.
+SEEN_LATE_AT_MOST: Final = timedelta(days=GRACE_DAYS) + FROZEN_FOR
 
 
 def changed_day_alert(kept: date, setting: date) -> str:

@@ -539,10 +539,11 @@ service reads it, at each run.
 
 **Deploy the deletions job before the start day.** It keeps the day it sees in the table
 `kept_start_day` and deletes nobody once the setting says another one
-([guide](guide/unpaid-deletion.md)). First deployed more than 7 days after plans started, it
-can't tell the right day from a mistyped one: it deletes nobody and tells the admin. Check the
-day in `.env` first. Only if it is right, set the row by hand, with the owner's login and your
-own start day in place of this one:
+([guide](guide/unpaid-deletion.md)). If it first sees the day more than 33 days late (the 3
+extra days and the 30 frozen ones), it can't tell the right day from a mistyped one: it
+deletes nobody and tells the admin. If the day in `.env` is wrong, correct it there. Only if it
+is right, set the row by hand, with the owner's login and your own start day in place of this
+one:
 
 ```bash
 docker compose -f compose.prod.yaml exec -T db psql -U ava_owner -d ava -c "INSERT INTO kept_start_day (is_kept, day) VALUES (true, '2027-01-15') ON CONFLICT (is_kept) DO UPDATE SET day = excluded.day, told_about = NULL"
