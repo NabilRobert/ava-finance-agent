@@ -111,3 +111,9 @@ def test_one_of_a_series_is_no_money_and_the_payment_is_spending() -> None:
 
 def test_a_count_of_days_is_no_amount() -> None:
     assert read_message("besok genap 100 harinya") is None  # bug 247
+
+
+def test_foreign_digits_with_no_amount_are_still_asked_about() -> None:
+    entry = read_message("097r\u00b2b,")
+    assert isinstance(entry, AmbiguousEntry)
+    assert entry.ambiguity.reason == AmbiguityReason.FOREIGN_DIGITS

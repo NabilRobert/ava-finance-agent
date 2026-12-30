@@ -18,6 +18,8 @@ PER_ITEM: Final = re.compile(PER_ITEM_PATTERN)
 def total_that_fits(cleaned: str, money: list[FoundAmount]) -> FoundAmount | None:
     """The last amount, when a price each stands beside it, "total" or "jadi" before it, and
     a count times a price each makes it; None otherwise."""
+    if not money:
+        return None  # foreign digits alone: "097r²b"
     total = money[-1]
     word_before, _ = word_next_to(total, cleaned)
     if word_before not in TOTAL_WORDS or not has_per_item_price(cleaned, PER_ITEM):
