@@ -57,11 +57,17 @@ STAGE_LABEL_PHRASES: Final = ("anak ke",)
 STAGE_MEASURE_WORDS: Final = frozenset("taun thn bln semester".split())
 # A number right before one of these counts something else: "5 kg", "2 orang", "6 months"
 # (a span, never an amount: bug 211).
-MEASURE_WORDS: Final = frozenset(
+# Quantities of a thing ("5 kg", "10 gb"), which may come with a purchase (bug 243), and spans
+# of time or people ("2 minggu", "5 orang"), which money received is often paid for.
+QUANTITY_WORDS: Final = frozenset(
     "kg kilo gram gr ons liter l km meter ml pcs buah biji butir bungkus botol gelas porsi kotak lembar ekor "
-    "orang kali hari minggu bulan tahun jam menit gb mb harinya "
+    "gb mb".split()
+)
+SPAN_WORDS: Final = frozenset(
+    "orang kali hari minggu bulan tahun jam menit harinya "
     "day days week weeks month months year years hour hours minute minutes".split()
 )
+MEASURE_WORDS: Final = QUANTITY_WORDS | SPAN_WORDS
 # What may come right before an item count: "beli 2 kopi 50rb", "jual 3 kue 45rb".
 COUNTING_VERBS: Final = frozenset("beli jual terjual".split())
 

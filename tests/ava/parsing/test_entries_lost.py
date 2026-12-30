@@ -117,3 +117,21 @@ def test_foreign_digits_with_no_amount_are_still_asked_about() -> None:
     entry = read_message("097r\u00b2b,")
     assert isinstance(entry, AmbiguousEntry)
     assert entry.ambiguity.reason == AmbiguityReason.FOREIGN_DIGITS
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "dapet 2 minggu kerja 500rb",
+        "dapet 3 hari jaga toko 300rb",
+        "dapat 2 jam ngajar 200rb",
+        "dapet 5 orang arisan 1jt",
+        "dapet 2 bulan komisi 3jt",
+        "komisi 1jt dapet 2 bulan",  # a span is paid for, never what came with a purchase
+        "jaga toko 300rb dapet 3 hari",  # a span, though "toko" names a shop
+        "ngajar 200rb dapet 2 liter minyak",  # nothing bought before the price
+    ],
+)
+def test_dapet_beside_money_received_stays_income(message: str) -> None:
+    assert _entry(message).direction == Direction.INCOME  # bug 243: the price comes after
+
