@@ -49,6 +49,7 @@ from ava.parsing.keywords import (
     PER_ITEM_PATTERN,
     SALARY_CATEGORY,
     SALARY_WORDS,
+    SOLD_PATTERN,
     SPENDING_VERBS,
 )
 from ava.parsing.money_numbers import (
@@ -69,7 +70,7 @@ _GLUED_TIMES_PATTERN: Final = re.compile(r"(?<=[0-9])[x\u00d7](?=[0-9])")
 _FOREIGN_CURRENCY: Final = re.compile(FOREIGN_CURRENCY_PATTERN)
 _PER_ITEM: Final = re.compile(PER_ITEM_PATTERN)
 _NOT_A_TRANSACTION: Final = re.compile(NOT_A_TRANSACTION_PATTERN)
-_MONEY_IN: Final = re.compile(MONEY_IN_PATTERN)
+_MONEY_IN: Final = re.compile(f"{MONEY_IN_PATTERN}|{SOLD_PATTERN}")
 # Any yen mark in the message, glued to a word or not ("ramen¥1200"), to catch one no amount took.
 _YEN_MARK: Final = re.compile(rf"[{YEN_SIGNS}]|(?<![a-z])(?:{YEN_WORDS})(?![a-z])")
 _DESCRIPTION_EDGES: Final = string.punctuation + " "

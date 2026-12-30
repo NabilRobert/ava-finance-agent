@@ -4,7 +4,7 @@ it is, or asks. Every message is made up."""
 import pytest
 
 from ava.parsing.amount import AmbiguityReason
-from ava.parsing.message import AmbiguousEntry, ParsedEntry, read_message
+from ava.parsing.message import AmbiguousEntry, Direction, ParsedEntry, read_message
 
 
 def _entry(message: str) -> ParsedEntry:
@@ -51,3 +51,15 @@ def test_a_date_without_tiap_is_still_the_entrys_date() -> None:
 )
 def test_million_in_english_is_juta(message: str, amount: int) -> None:
     assert _entry(message).amount_minor == amount  # bug 240
+
+
+@pytest.mark.parametrize(
+    "message", ["got 200k from selling my old desk", "sold my bike 1.5 million"]
+)
+def test_money_from_selling_in_english_is_income(message: str) -> None:
+    assert _entry(message).direction == Direction.INCOME  # bug 245
+
+
+@pytest.mark.parametrize("message", ["selling fee shopee 5k", "sell my desk 200k"])
+def test_a_selling_fee_or_a_sale_not_yet_made_stays_spending(message: str) -> None:
+    assert _entry(message).direction == Direction.SPENDING
