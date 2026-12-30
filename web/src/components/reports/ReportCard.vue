@@ -126,7 +126,9 @@ function sendReply(): void {
         report.reply === 'custom' ? report.reason : $t('reports.reasonShown', { reason: report.reason })
       }}</span>
     </div>
-    <fieldset v-else class="m-0 flex flex-col gap-2 border-0 p-0">
+    <!-- min-w-0: a fieldset is never narrower than its content by default, and the text box's
+         built-in width (20 columns of the font) passed the card on a phone (bug 261). -->
+    <fieldset v-else class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend class="mb-1 text-sm font-semibold">{{ $t('reports.reply') }}</legend>
       <span class="text-[13px] text-muted">{{ $t('reports.replyNote') }}</span>
       <span class="text-[13px] font-semibold" data-test="told-on">{{
