@@ -41,6 +41,15 @@ async def test_two_months_of_a_name_are_compared_with_the_difference_in_words(
     assert answered.final["is_grounded"] is True
 
 
+async def test_a_comparative_before_its_name_still_compares(databases: Databases) -> None:
+    user_id, _ = await _person_with_two_months(databases)
+
+    answered = await ask(databases, user_id, "lebih banyak kopi bulan ini dibanding bulan lalu")
+
+    assert answered.model_calls == []
+    assert ": Rp43.000 lebih banyak." in answered.text
+
+
 async def test_a_comparison_with_nothing_noted_on_one_side_gives_no_difference(
     databases: Databases,
 ) -> None:

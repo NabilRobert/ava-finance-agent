@@ -39,6 +39,8 @@ ID_WAYS: Final = (
     "{name} lebih banyak {a} atau {b}", "{name} banyakan {a} apa {b}",
     "gede mana {name} {a} sama {b}", "{name} {a} sama {b} banyakan mana",
     "{name} lebih mahal {a} ato {b}", "lebih gede mana {name} {a} atau {b}",
+    # A comparative before its subject still compares (bug 224).
+    "lebih banyak {name} {a} dibanding {b}", "lebih sedikit {name} {a} dibanding {b}",
 )  # fmt: skip
 EN_WAYS: Final = (
     "{name} {a} vs {b}", "{name} {a} compared to {b}", "how much {name} {a} compared with {b}",
@@ -47,6 +49,7 @@ EN_WAYS: Final = (
     "difference in {name} between {a} and {b}", "compared to {b}, how much {name} {a}",
     "was {name} more {a} or {b}", "is {name} higher {a} than {b}",
     "did {name} go up {a} compared to {b}", "has {name} gone down {a} compared to {b}",
+    "more {name} {a} than {b}", "less {name} {a} than {b}",  # bug 224
 )  # fmt: skip
 # No subject but a word that means spending: all spending is compared.
 ID_SPENDING_WAYS: Final = (

@@ -29,7 +29,7 @@ MARK: Final = Token("changer", COMPARING)
 SPENDING: Final = Token("measure", "spending")
 # What may follow a tail at the question's end: "naik ga sih", "naik ga brp".
 AFTER_A_TAIL: Final[frozenset[Role]] = frozenset({"filler", "how_much", "break"})
-# What a rise may follow: "kopi naik", "pengeluaran naik". Before them it is another verb:
+# What "naik" or "turun" may follow: "kopi naik", "pengeluaran naik". Before them it is a verb:
 # "naik grab" is riding Grab, "turun mesin" an engine overhaul (bug 218).
 SUBJECT_ROLES: Final[frozenset[Role]] = frozenset(
     {"unknown", "category", "category_word", "measure", "maybe_measure", "business"}
@@ -66,14 +66,16 @@ def _is_before_a_name(pieces: Sequence[Token], at: int) -> bool:
 
 
 def _is_rise_in_place(pieces: Sequence[Token], at: int) -> bool:
-    """A rise after its subject ("kopi naik ga bulan ini") or at the end ("bulan ini naik
-    ga"), never before the subject ("naik grab bulan ini", bug 218), and "naik" or "turun"
-    never right before a name ("anak naik grab", bug 223). A one-word rise that is no
-    comparative ("up", "rose") only at the end or before "from": "make up bulan ini" is a
-    name (bug 219)."""
+    """A rise verb after its subject ("kopi naik ga bulan ini") or at the end ("bulan ini
+    naik ga"), never before the subject ("naik grab bulan ini", bug 218) or right before a
+    name ("tiket naik bus", bug 223). A comparative stands anywhere: "lebih banyak kopi bulan
+    ini dibanding bulan lalu" (bug 224). A one-word rise that is no comparative ("up",
+    "rose") only at the end or before "from": "make up bulan ini" is a name (bug 219)."""
     if _is(pieces[at], COMPARE_RISE_END):
         return _is_at_the_end(pieces, at) or _is_before_a_base(pieces, at)
-    if _is(pieces[at], COMPARE_RISE_VERB) and _is_before_a_name(pieces, at):
+    if not _is(pieces[at], COMPARE_RISE_VERB):
+        return True
+    if _is_before_a_name(pieces, at):
         return False
     has_subject = any(piece.role in SUBJECT_ROLES for piece in pieces[:at])
     return has_subject or _is_at_the_end(pieces, at)

@@ -188,7 +188,9 @@ a period before this one implies it. A rise word (`words/*/compare_rise.txt`: "n
 (`compare_pieces.py: is_only_rising`), compares it with the one before ("kopi bulan ini
 naik ga", "did coffee go up this month"); "naik bulan lalu" asks about last month itself,
 so the AI answers. "Naik" and "turun" (`words/*/compare_rise_verb.txt`) are also verbs of
-their own, so right before a name they never compare: "tiket naik bus" is a bus ticket. Fillers alone between the two periods join them in a question that
+their own, so they compare only after their subject or at the end, never right before a
+name: "tiket naik bus" is a bus ticket. Comparatives stand anywhere ("lebih banyak kopi bulan
+ini dibanding bulan lalu"). Fillers alone between the two periods join them in a question that
 compares ("banyakan minggu ini apa minggu lalu"), and "gede mana" or "banyak mana" compare
 like "vs". Anywhere else those words stay changers, and the AI answers.
 
