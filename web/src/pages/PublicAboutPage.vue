@@ -8,13 +8,12 @@
 // and waiting, nor AboutPage's people: a WhatsApp no account knows would open a second
 // account in the chat, so they connect theirs with a code from Account instead.
 import { ArrowRight } from 'lucide-vue-next'
-import { computed } from 'vue'
 import ChatOnWhatsApp from '@/components/signin/ChatOnWhatsApp.vue'
 import SignUpPrice from '@/components/signin/SignUpPrice.vue'
 import StepList from '@/components/ui/StepList.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 import { useAboutSteps } from '@/lib/about'
-import { chatNames, useWhatsAppLinks } from '@/lib/whatsapp'
+import { useChatNames, useWhatsAppLinks } from '@/lib/whatsapp'
 
 // signedIn: true when they're signed in but have no pages yet, so the button opens Yosan
 // rather than offering to sign in; null when it isn't known (Yosan couldn't be reached).
@@ -22,7 +21,7 @@ import { chatNames, useWhatsAppLinks } from '@/lib/whatsapp'
 defineProps<{ signedIn: boolean | null }>()
 
 const { greeting: whatsappGreeting } = useWhatsAppLinks()
-const chats = computed(() => chatNames(whatsappGreeting.value !== null))
+const chats = useChatNames(() => whatsappGreeting.value !== null)
 const steps = useAboutSteps(chats)
 </script>
 
