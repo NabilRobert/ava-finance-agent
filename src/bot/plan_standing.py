@@ -4,7 +4,7 @@ lines depend on beyond the plan's own reason. No words here (bot/plan_lines.py h
 
 import httpx
 
-from ava_client.payments import MyPlanRequestJson, PlanJson, PlanPayments, RequestStateName
+from ava_client.payments import PlanJson, PlanPayments, RequestStateName
 
 
 def is_frozen_for_not_paying(plan: PlanJson) -> bool:
@@ -28,12 +28,13 @@ async def is_opened(payments: PlanPayments, user_id: str) -> bool:
     return plan is not None and is_open_by_approval(plan, "approved")
 
 
-def do_paid_days_follow(plan: PlanJson, mine: MyPlanRequestJson) -> bool:
-    """In the free month with a payment approved: its days begin once the month ends. Read
-    from the newest request, so a second sign-up hides it until that one is approved too."""
-    is_paid = mine["request"] is not None and mine["request"]["state"] in ("approved", "active")
-    return plan["reason"] == "free_month" and is_paid
+def do_paid_days_follow(plan: PlanJson) -> bool:
+    """In the free month with a payment approved: its days begin once the month ends."""
+    return plan["reason"] == "free_month" and has_paid_days(plan)
 
 
-def is_newest_active(mine: MyPlanRequestJson) -> bool:
-    return mine["request"] is not None and mine["request"]["state"] == "active"
+def has_paid_days(plan: PlanJson) -> bool:
+    """The end Ava gives is a paid day, not the free month's own last one. ISO dates, so the
+    later day is the greater text. A test user has neither."""
+    ends_on, free_until = plan["ends_on"], plan["free_month_ends_on"]
+    return ends_on is not None and free_until is not None and ends_on > free_until

@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api'
 import type { PlanSummary } from '@/lib/plan'
 import { planFailureMessage } from '@/lib/planPage'
 import { session } from '@/lib/session'
-import { FAKE_PAY_TO, UNPAID, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
+import { FAKE_PAY_TO, UNPAID, paidAhead, planToday, requestIn, summaryWith, viewWith } from './planFixtures'
 import { ME, NO_PAYMENTS, answering, mountOptions, pageWith } from './planPageMount'
 
 const NOT_FOUND = 404
@@ -316,6 +316,12 @@ describe('extending a plan that still runs', () => {
   it('asks the free month in its own words', async () => {
     const { page } = await pressExtend(summaryWith(planToday('free_month', '2027-02-03')))
     expect(page.text()).toContain('Your free month still runs until 3 Feb 2027.')
+  })
+
+  it('asks as for a paid plan when paid days already follow the free month', async () => {
+    const { page } = await pressExtend(summaryWith(paidAhead()))
+    expect(page.text()).toContain('Your plan is still active until 3 Mar 2027.')
+    expect(page.get('[data-test=plan-starts-after]').text()).toBe('The months you pay for are added after 3 Mar 2027.')
   })
 
   it('opens nothing on Batal', async () => {

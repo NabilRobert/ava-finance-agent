@@ -107,8 +107,10 @@ asks for the code still gets it (`is_open_by_approval` in the same file).
 Some questions are answered from the plan alone, before a topic's own lines
 (`bot/plan_answers.py: _from_the_plan`): "kapan paketku habis" while a proof is checked or once
 an approval opened the account, and "cara bayar" from a test user, who has nothing to pay
-("perpanjang" too: `whatsapp/plan_sign_up.py: start`). Someone in the free month whose payment
-is approved is told the last paid day, never "free until" it.
+("perpanjang" too: `whatsapp/plan_sign_up.py: start`). Someone in
+the free month who has paid is told the last paid day, never "free until" it: Ava gives the
+free month's own last day (`free_month_ends_on`), and a later end is a paid one
+(`plan_standing.py: has_paid_days`).
 
 The reminders before the freeze and the last warning before the deletion name the same two
 days (`bot/ending_lines.py`). The last warning also says that paying before that day opens

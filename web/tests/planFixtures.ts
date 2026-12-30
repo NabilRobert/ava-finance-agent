@@ -46,11 +46,20 @@ function daysAfter(isoDate: string, days: number): string {
   return day.toISOString().slice(0, isoDate.length)
 }
 
+// Someone still in the free month, which ends on 3 February, with a month already paid for
+// after it: Ava's ends_on is the last paid day.
+export const paidAhead = (): PlanToday => ({
+  ...planToday('free_month', '2027-03-03'),
+  free_month_ends_on: '2027-02-03',
+})
+
 export function planToday(reason: PlanToday['reason'], endsOn: string | null, today = '2027-01-10'): PlanToday {
   return {
     plan: 'pribadi',
     reason,
     ends_on: endsOn,
+    // Past, but for someone still in it.
+    free_month_ends_on: reason === 'free_month' ? endsOn : endsOn && '2026-12-31',
     frozen_on: endsOn && daysAfter(endsOn, FROZEN_AFTER_DAYS),
     deleted_on: endsOn && daysAfter(endsOn, DELETED_AFTER_DAYS),
     payment_waiting: null,

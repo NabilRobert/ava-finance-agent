@@ -3,7 +3,7 @@ behind the free month, an account open past its extra days, a test user. Real ro
 made up here."""
 
 from collections.abc import AsyncGenerator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -21,7 +21,7 @@ from bot.plan_lines import PLAN_LINES, written_day
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.plan_chats import PayingPerson
-from ..support.plans import move_join_day
+from ..support.plans import add_paid_period, move_join_day
 
 EN = PLAN_LINES["en"]
 PAST_THE_FREE_MONTH = datetime(2026, 10, 2, tzinfo=UTC)  # its free month ended 1 November
@@ -69,6 +69,37 @@ async def test_paid_days_approved_in_the_free_month_are_never_called_free(
     assert "free month" not in said
 
 
+@pytest.mark.parametrize("is_cancelled", [False, True])
+@pytest.mark.parametrize("text", ["paket", WHEN_IT_ENDS])
+async def test_a_second_sign_up_never_turns_the_paid_days_into_free_ones(
+    talk: Conversation, person: PayingPerson, text: str, is_cancelled: bool
+) -> None:
+    await person.is_on()
+    last_paid_day = written_day(await _last_paid_day(person), "en")
+    await (person.signs_up_and_cancels() if is_cancelled else person.signs_up())
+    said = await _asks(talk, text)
+    assert last_paid_day in said
+    assert "free until" not in said
+    assert "free month" not in said
+
+
+async def test_after_a_cancelled_second_sign_up_the_check_answer_names_the_paid_days(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await person.is_on()
+    paid = await person.newest()
+    assert paid.first_day is not None and paid.last_day is not None
+    await person.signs_up_and_cancels()
+    said = await _asks(talk, "pembayaran dicek berapa lama")
+    for day in (paid.first_day, paid.last_day):
+        assert written_day(day.isoformat(), "en") in said
+
+
+async def test_the_free_month_alone_ends_on_its_own_last_day(talk: Conversation) -> None:
+    free_until = written_day(last_day_of_month_from(_today()).isoformat(), "en")
+    assert (await _asks(talk, "paket")).startswith(EN.on_free_month.format(day=free_until))
+
+
 @pytest.mark.parametrize("text", ["sudah bayar", WHEN_IT_ENDS])
 async def test_an_account_opened_by_an_approval_says_until_when_and_nothing_to_do(
     talk: Conversation, person: PayingPerson, text: str
@@ -97,6 +128,16 @@ async def test_an_end_date_doubted_after_an_approval_names_the_last_paid_day(
     await person.is_approved()
     said = await _asks(talk, "tanggal berakhirnya salah")
     assert written_day(await _last_paid_day(person), "en") in said
+
+
+async def test_in_the_extra_days_someone_who_paid_is_asked_to_renew(
+    talk: Conversation, person: PayingPerson
+) -> None:
+    await person.can_sign_up()
+    user_id, ended = await talk.user_id(), _today() - timedelta(days=1)
+    await move_join_day(talk.databases, user_id, PAST_THE_FREE_MONTH)
+    await add_paid_period(talk.databases, user_id, ended - timedelta(days=29), ended)
+    assert EN.to_renew.format(web="/web") in await _asks(talk, "paket")
 
 
 async def test_while_the_proof_is_checked_the_end_asked_for_is_that_it_stays_open(
