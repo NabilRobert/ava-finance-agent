@@ -17,8 +17,8 @@ flowchart LR
 
 Made-up example: free until 4 March 2027, extra days 5 to 7 March, frozen from 8 March.
 
-1. **31 March, 7 days before.** The decision turns to "warn". Once a last warning has reached
-   the person, `src/ava/plans/unpaid_facts.py: record_day_told` keeps the day it named (7 April)
+1. **31 March, 7 days before.** The decision turns to "warn" and Yosan sends the
+   [last warning](#the-last-warning). Once it has reached the person, `src/ava/plans/unpaid_facts.py: record_day_told` keeps the day it named (7 April)
    and when. A warning that never arrived is never written, so it can't count. The newest
    payment turned down as the text was written is kept with it: if another is turned down
    while the text is on its way, the two differ and the text doesn't count.
@@ -71,6 +71,23 @@ there, so none can name a day the job won't keep to.
 - A frozen reply counts as telling the day only once it was sent: the chat then calls
   `src/ava/api/deletion_day.py: deletion_day_told` with what the refusal carried.
 
+## The last warning
+
+1. Every 10 minutes Yosan's loop calls `src/ava/plans/last_warning.py: write_last_warnings`. From
+   08:00 where they live, it asks the decision above about everyone long unpaid, and writes a
+   `before_deletion` reminder for those to warn today.
+2. It goes out like every reminder ([plans.md](plans.md#reminders-when-a-plan-ends)): on
+   Telegram, by email, and on WhatsApp with the next reply. The web shows it too, but a
+   pop-up doesn't count as telling them.
+3. Once a channel delivered it, `keep_warning_told` keeps the day it named and puts a copy in the
+   bell. Blocking the bot, or an email Resend may not have taken, doesn't count.
+4. If nobody could be reached that day, it is owed again the next day, with a day 7 days
+   after that. After one that arrived there is no second, unless a payment is turned down or
+   more than 7 days pass after the day without a deletion.
+
+None is written while the setting's start day isn't the one the job knows (below), or while a
+payment waits, and a switched-off deletion sends the first one only.
+
 ## The day plans start can't be changed by mistake
 
 Every unpaid day is counted from `AVA_PLANS_START_ON`, so a mistyped year would make people
@@ -97,6 +114,7 @@ nothing, says so and exits with an error.
 
 ## Where to change things
 
+- When the last warning is owed and what counts as told: `src/ava/plans/last_warning.py`.
 - The rules and the 7 days: `src/ava/plans/unpaid_decision.py` (`NOTICE`).
 - The 30 days and the 3 extra days: `src/ava/plans/unpaid.py`.
 - The daily cap: `src/ava/deletion/unpaid_job.py`.

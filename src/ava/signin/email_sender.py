@@ -67,7 +67,8 @@ class PlanEmailDays:
 
     ends_on: date  # the plan's last day
     frozen_on: date  # the first day frozen for not paying, after the extra days
-    deleted_on: date  # the day the account and its data are deleted
+    # The day the account and its data are deleted; None only for a kind that doesn't name it.
+    deleted_on: date | None
 
 
 @dataclass(frozen=True)
@@ -92,7 +93,9 @@ class EmailSender(Protocol):
 
     async def send_welcome(self, email: WelcomeEmail) -> None: ...
 
-    async def send_plan(self, email: PlanEmail) -> None: ...
+    async def send_plan(self, email: PlanEmail) -> bool:
+        """False: it may or may not arrive, so nothing may count on it."""
+        ...
 
 
 @dataclass
@@ -101,6 +104,7 @@ class FakeEmailSender:
     welcomed: list[WelcomeEmail] = field(default_factory=list[WelcomeEmail])
     planned: list[PlanEmail] = field(default_factory=list[PlanEmail])
     is_refusing: bool = False  # as Resend does once the day's quota is spent
+    is_unsure: bool = False  # as when Resend never answers: a plan email may arrive
 
     async def send_code(self, email: CodeEmail) -> None:
         if self.is_refusing:
@@ -112,10 +116,11 @@ class FakeEmailSender:
             raise SendingRefused
         self.welcomed.append(email)
 
-    async def send_plan(self, email: PlanEmail) -> None:
+    async def send_plan(self, email: PlanEmail) -> bool:
         if self.is_refusing:
             raise SendingRefused
         self.planned.append(email)
+        return not self.is_unsure
 
     def last_code_to(self, address: str) -> str:
         """The latest code sent to `address`, as a test reads it from the inbox."""

@@ -118,6 +118,14 @@ def unpaid_decision(facts: UnpaidFacts) -> UnpaidDecision:
     return _by_warning(plan, planned_day, counting, had_last_warning=had_last_warning)
 
 
+def is_warning_wanted(decision: UnpaidDecision, *, is_deletion_on: bool) -> bool:
+    """While the deletion is switched off, the first warning goes out but no second one: it
+    would name day after day on which nothing happens."""
+    if decision.step != UnpaidStep.WARN:
+        return False
+    return is_deletion_on or decision.reason != UnpaidReason.WARNING_TOO_OLD
+
+
 def _stays(reason: UnpaidReason) -> UnpaidDecision:
     return UnpaidDecision(UnpaidStep.NEITHER, reason, None)
 

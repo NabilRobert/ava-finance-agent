@@ -534,8 +534,10 @@ letting people in are refused there too, bug 180, but a day's notice keeps it fr
 
 **`AVA_UNPAID_DELETION_ON=true`** lets the daily job delete accounts unpaid for 30 days
 (D160). Unset, nobody is deleted for not paying: the admin hears once for each account that
-would have gone, which is a way to check the job before switching it on. Only the `jobs`
-service reads it, at each run.
+would have gone, which is a way to check the job before switching it on. The `jobs`
+service reads it at each run. Yosan's API reads it when it starts, only to stop repeating the last
+warning while it is off, so restart `ava` after a change:
+`docker compose -f compose.prod.yaml up -d --no-deps ava`.
 
 **Deploy the deletions job before the start day.** It keeps the day it sees in the table
 `kept_start_day` and deletes nobody once the setting says another one

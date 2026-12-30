@@ -22,7 +22,7 @@ from ava.content.unpaid_tables import UnpaidNote, unpaid_notes
 from ava.payments.proof_alert import PAYMENTS_PAGE
 from ava.people.shown_names import tag_of
 from ava.plans.unpaid import FROZEN_FOR
-from ava.plans.unpaid_decision import NOTICE, UnpaidDecision, UnpaidReason, UnpaidStep
+from ava.plans.unpaid_decision import NOTICE, UnpaidDecision, UnpaidReason, is_warning_wanted
 
 type SendAlert = Callable[[str], None]
 
@@ -150,7 +150,9 @@ async def tell_what_holds(
     send: SendAlert,
 ) -> None:
     """The accounts past their day that stay, each told once."""
-    owed = [each for each in checked if is_warning_wanted(each.decision, is_deletion_on)]
+    owed = [
+        each for each in checked if is_warning_wanted(each.decision, is_deletion_on=is_deletion_on)
+    ]
     async with owner_engine.begin() as connection:
         await _keep_owed_warnings(connection, owed, now)
         unreached = await _owed_for_too_long(connection, now)
@@ -161,14 +163,6 @@ async def tell_what_holds(
         if held_from is not None and account.today >= held_from:
             note = HOLD_NOTES[account.decision.reason]
             await tell_once(owner_engine, account, note, now, send)
-
-
-def is_warning_wanted(decision: UnpaidDecision, is_deletion_on: bool) -> bool:
-    """While the deletion is switched off, the first warning goes out but no second one: it
-    would name day after day on which nothing happens."""
-    if decision.step != UnpaidStep.WARN:
-        return False
-    return is_deletion_on or decision.reason != UnpaidReason.WARNING_TOO_OLD
 
 
 async def _keep_owed_warnings(

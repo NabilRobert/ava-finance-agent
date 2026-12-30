@@ -30,15 +30,18 @@ from ava.signin.email_sender import (
 )
 
 from ...conftest import Databases
-from ...support.plans import JAKARTA, ask_for_a_renewal, person_who_joined
+from ...support.plans import JAKARTA, add_paid_period, ask_for_a_renewal, person_who_joined
 
 NOW = datetime.now(UTC)
 TODAY = NOW.astimezone(ZoneInfo(JAKARTA)).date()
+STARTS_ON = TODAY - timedelta(days=90)  # long since, so nobody's free month is still running
 
 
 async def _person(databases: Databases, version: int = 11) -> tuple[uuid.UUID, str]:
-    """Someone with an account email who accepted agreement `version`; their address."""
+    """Someone with an account email who accepted agreement `version`, whose paid month ends
+    today; their address."""
     user_id = await person_who_joined(databases, NOW - timedelta(days=40))
+    await add_paid_period(databases, user_id, TODAY - timedelta(days=29), TODAY)
     address = f"orang-{user_id.hex[:8]}@example.com"
     async with databases.owner.begin() as connection:
         await connection.execute(
@@ -74,7 +77,7 @@ async def _approved(databases: Databases, user_id: uuid.UUID, state: RequestStat
 
 
 async def _send(databases: Databases, sender: FakeEmailSender) -> list[PlanEmail]:
-    await send_plan_emails(databases.app, sender, NOW)
+    await send_plan_emails(databases.app, sender, STARTS_ON, NOW)
     return sender.planned
 
 
@@ -161,11 +164,12 @@ class RefusingSender:
     async def send_welcome(self, email: WelcomeEmail) -> None:
         """Not used here: plan emails only."""
 
-    async def send_plan(self, email: PlanEmail) -> None:
+    async def send_plan(self, email: PlanEmail) -> bool:
         self.asked.append(email.to)
         if self.refused is None or email.to in self.refused:
             raise SendingRefused
         self.sent.append(email.to)
+        return True
 
 
 async def test_one_refused_address_holds_back_nobody_behind_it(databases: Databases) -> None:
@@ -174,7 +178,7 @@ async def test_one_refused_address_holds_back_nobody_behind_it(databases: Databa
     await _owed(databases, first_id, ReminderKind.LAST_DAY)
     await _owed(databases, second_id, ReminderKind.LAST_DAY)
     sender = RefusingSender({first_to})
-    await send_plan_emails(databases.app, sender, NOW)
+    await send_plan_emails(databases.app, sender, STARTS_ON, NOW)
     assert (first_to in sender.sent, second_to in sender.sent) == (False, True)
 
 
@@ -183,7 +187,7 @@ async def test_refusals_in_a_row_end_the_round(databases: Databases) -> None:
         user_id, _ = await _person(databases)
         await _owed(databases, user_id, ReminderKind.LAST_DAY)
     sender = RefusingSender(None)
-    await send_plan_emails(databases.app, sender, NOW)
+    await send_plan_emails(databases.app, sender, STARTS_ON, NOW)
     assert len(sender.asked) == plan_emails.REFUSALS_ENDING_A_ROUND
 
 
@@ -205,7 +209,7 @@ async def test_refusals_with_a_send_between_them_do_not_end_the_round(
                 )
             )
     sender = RefusingSender(set(addresses[::2]))  # every other one, starting with the first
-    await send_plan_emails(databases.app, sender, NOW)
+    await send_plan_emails(databases.app, sender, STARTS_ON, NOW)
     assert addresses[-1] in sender.sent
 
 
@@ -223,7 +227,7 @@ async def test_an_old_reminder_about_the_free_plan_is_not_emailed(databases: Dat
     await _owed(databases, user_id, ReminderKind.ON_GRATIS)
     await _owed(databases, user_id, ReminderKind.LAST_DAY)
     async with databases.app.connect() as connection:
-        due = await plan_emails._reminders_due(connection, NOW)  # pyright: ignore[reportPrivateUsage] -- the query's own filter
+        due = await plan_emails._reminders_due(connection, NOW, STARTS_ON)  # pyright: ignore[reportPrivateUsage] -- the query's own filter
     claims = [each.claim for each in due if isinstance(each.claim, plan_emails.ReminderClaim)]
     kinds = [claim.kind for claim in claims if claim.user_id == user_id]
     assert kinds == [ReminderKind.LAST_DAY]

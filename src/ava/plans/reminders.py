@@ -6,9 +6,8 @@ zone as plan_on is:
 - `last_day` on the last day, when the 3 extra days begin tomorrow;
 - `extra_day` on the first and second extra days, `last_extra_day` on the third: the
   account freezes tomorrow.
-Nothing is owed while frozen. `before_deletion` waits for the job that deletes the unpaid
-(D160's deletion part), so it is never owed here; `on_gratis` (now on Gratis) is no longer
-owed either: there is no free plan since D160.
+Nothing is owed while frozen but one last warning, which last_warning.py writes. `on_gratis`
+(now on Gratis) is no longer owed: there is no free plan since D160.
 
 plan_on already joins paid periods that follow on, so a renewal that was paid moves the
 end and no reminder is owed for the old one. A renewal waiting for the admin (the proof
@@ -38,6 +37,7 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.people.freezing import not_frozen
 from ava.plans.catalog import PlanName
+from ava.plans.named_days import NamedDays
 from ava.plans.plan_on import GRACE, PlanReason, PlanToday, last_day_of_month_from, plan_on
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.unpaid import GRACE_DAYS, unpaid_dates
@@ -112,6 +112,19 @@ async def write_reminder(
     """The reminder, and its copy in the bell (D142) in the same transaction; False when it
     was written before. The bell's once_key keeps its copy once too. Also the plan-start
     notices' (plan_starts.py)."""
+    if not await keep_reminder(connection, user_id, owed, now):
+        return False
+    dates = unpaid_dates(owed.ends_on)
+    days = NamedDays(dates.frozen_on, dates.deleted_on)
+    once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}:{owed.owed_on}"
+    await add_to_bell(connection, user_id, owed, days, once_key)
+    return True
+
+
+async def keep_reminder(
+    connection: AsyncConnection, user_id: uuid.UUID, owed: OwedReminder, now: datetime
+) -> bool:
+    """The reminder for the chats, the web and the emails; False when it was written before."""
     inserted = await connection.scalar(
         insert(plan_reminders)
         .values(
@@ -125,19 +138,27 @@ async def write_reminder(
         .on_conflict_do_nothing()
         .returning(plan_reminders.c.user_id)
     )
-    if inserted is None:
-        return False
+    return inserted is not None
+
+
+async def add_to_bell(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    owed: OwedReminder,
+    days: NamedDays,
+    once_key: str,
+) -> None:
+    """The reminder's copy in the bell, once per `once_key`."""
+    deleted_on = days.deleted_on
     values = {
         "plan": PlanName.PRIBADI.value,
         "ends_on": owed.ends_on.isoformat(),
         "gratis_on": gratis_on(owed.ends_on).isoformat(),  # the web words it, never works it out
-        "frozen_on": unpaid_dates(owed.ends_on).frozen_on.isoformat(),  # D160
-        "deleted_on": unpaid_dates(owed.ends_on).deleted_on.isoformat(),
+        "frozen_on": days.frozen_on.isoformat(),  # D160
+        "deleted_on": None if deleted_on is None else deleted_on.isoformat(),
         "is_free_month_used": owed.is_free_month_used,
     }
-    once_key = f"plan_reminder:{owed.kind.value}:{owed.ends_on.isoformat()}:{owed.owed_on}"
     await add_notice(connection, user_id, BELL_KINDS[owed.kind], values, once_key)
-    return True
 
 
 def gratis_on(ends_on: date) -> date:

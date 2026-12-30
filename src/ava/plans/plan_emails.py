@@ -34,7 +34,9 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
-from ava.plans.reminder_kinds import ReminderKind
+from ava.plans.last_warning import keep_warning_told
+from ava.plans.named_days import NamedDays, named_days_of
+from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.plans.reminder_reads import owed_today, still_true_reminders
 from ava.plans.unpaid import unpaid_dates
 from ava.request.gates import not_pending
@@ -80,24 +82,37 @@ class ApprovalClaim:
 
 
 @dataclass(frozen=True)
+class LastWarning:
+    """The days a last warning before a deletion names, to keep once it went."""
+
+    user_id: uuid.UUID
+    ends_on: date
+    days: NamedDays
+
+
+@dataclass(frozen=True)
 class DueEmail:
     email: PlanEmail
     claim: ReminderClaim | ApprovalClaim  # the row whose column says it went
+    warning: LastWarning | None = None  # None: any other email
 
 
-async def send_plan_emails(engine: AsyncEngine, sender: EmailSender, now: datetime) -> int:
+async def send_plan_emails(
+    engine: AsyncEngine, sender: EmailSender, starts_on: date, now: datetime
+) -> int:
     """One round; how many emails went."""
     async with engine.connect() as connection:
         room = DAILY_PLAN_EMAILS - await _sent_since(connection, now - ROOM_WINDOW)
         if room <= 0:
             return 0
-        due = await _approvals_due(connection, now) + await _reminders_due(connection, now)
+        due = await _approvals_due(connection, now)
+        due += await _reminders_due(connection, now, starts_on)
     sent = refused_in_a_row = 0
     for each in due[:room]:
         if not await _is_claimed(engine, each.claim, now):
             continue  # another process took it, or a renewal took it back
         try:
-            await sender.send_plan(each.email)
+            is_taken = await sender.send_plan(each.email)
         except SendingRefused:
             await _give_back(engine, each.claim)
             refused_in_a_row += 1
@@ -107,6 +122,8 @@ async def send_plan_emails(engine: AsyncEngine, sender: EmailSender, now: dateti
             continue
         sent += 1
         refused_in_a_row = 0
+        if is_taken and each.warning is not None:
+            await _keep_told(engine, each.warning, now)
     return sent
 
 
@@ -147,26 +164,32 @@ def _reminders_query(
     )
 
 
-async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[DueEmail]:
+async def _keep_told(engine: AsyncEngine, warning: LastWarning, now: datetime) -> None:
+    async with engine.begin() as connection:
+        await keep_warning_told(connection, warning.user_id, warning.ends_on, warning.days, now)
+
+
+async def _reminders_due(
+    connection: AsyncConnection, now: datetime, starts_on: date
+) -> list[DueEmail]:
     due: list[DueEmail] = []
     for row in await connection.execute(_reminders_query(now)):
         kind: ReminderKind = row.kind
-        days = _reminder_days(row.ends_on)
+        days = await named_days_of(connection, row.user_id, now, starts_on)
+        if days is None or (days.deleted_on is None and kind not in PLAN_STARTS):
+            continue  # its words name a day there isn't
         email = PlanEmail(
             row.email,
             language_of(row.language),
             EMAIL_KINDS[kind],
-            days,
+            PlanEmailDays(row.ends_on, unpaid_dates(row.ends_on).frozen_on, days.deleted_on),
             is_free_month_used=row.is_free_month_used,
         )
         claim = ReminderClaim(row.user_id, kind, row.ends_on, row.owed_on)
-        due.append(DueEmail(email, claim))
+        is_warning = kind == ReminderKind.BEFORE_DELETION
+        warning = LastWarning(row.user_id, row.ends_on, days) if is_warning else None
+        due.append(DueEmail(email, claim, warning))
     return due
-
-
-def _reminder_days(ends_on: date) -> PlanEmailDays:
-    unpaid = unpaid_dates(ends_on)
-    return PlanEmailDays(ends_on, unpaid.frozen_on, unpaid.deleted_on)
 
 
 def _approvals_query(now: datetime) -> Select[uuid.UUID, str, str]:

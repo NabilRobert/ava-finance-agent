@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.chat_notice import mark_whatsapp_notice_told, owed_whatsapp_notice
 from ava.api.announcement_chats import chat_shown
-from ava.api.plan_reminders import PlanReminderJson
+from ava.api.plan_reminders import PlanReminderJson, keep_reminder_told
 from ava.api.shared import plans_start_of, state_of
 from ava.api.whatsapp_models import (
     DueFixResponse,
@@ -51,7 +51,7 @@ from ava.payments.notices import (
 from ava.people.freeze_notices import mark_freeze_told, owed_freeze_notice
 from ava.people.username_notices import UsernameQuestion, mark_asked, owed_on_whatsapp
 from ava.plans.named_days import named_days_of
-from ava.plans.reminder_reads import mark_told_in_chat, owed_whatsapp_reminder
+from ava.plans.reminder_reads import owed_whatsapp_reminder
 from ava.reports.notices import mark_replies_told, owed_replies
 from ava.sheet.notices import mark_told as mark_lost_sheet_told
 from ava.sheet.notices import owed_lost_sheet
@@ -204,7 +204,7 @@ async def _mark_plan_and_later_notices(
         await mark_plan_notice_told(connection, user_id, body.plan_due_at)
     await mark_returns_told(connection, user_id, body.returned_request_ids)
     if body.plan_reminder is not None:
-        await mark_told_in_chat(connection, body.plan_reminder.reminder_of(user_id), now)
+        await keep_reminder_told(connection, user_id, body.plan_reminder, now)
     await mark_told_on_whatsapp(connection, user_id, body.announcement_ids, now)
     if body.is_username_asked:
         await mark_asked(connection, user_id, now)

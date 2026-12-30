@@ -39,6 +39,7 @@ def _reminder(kind: ReminderKindName) -> PlanReminderJson:
         "gratis_on": FROZEN_ON,
         "frozen_on": FROZEN_ON,
         "deleted_on": DELETED_ON,
+        "turned_down_at": None,
         "is_free_month_used": False,
     }
 
@@ -128,7 +129,8 @@ def _due(telegram_user_id: int) -> TelegramPlanReminderResponse:
     }
 
 
-TOLD: list[str] = []  # whose reminders the fake Yosan was told went
+TOLD: list[str] = []  # whose reminders the fake Yosan was told are done with
+DELIVERED: list[bool] = []  # and whether each one reached them
 
 
 class FakeYosan:
@@ -142,8 +144,9 @@ class FakeYosan:
     async def due_on_telegram(self) -> list[TelegramPlanReminderResponse]:
         return list(self.due)
 
-    async def told(self, user_id: str, _reminder: PlanReminderJson) -> None:
+    async def told(self, user_id: str, _reminder: PlanReminderJson, *, is_delivered: bool) -> None:
         TOLD.append(user_id)
+        DELIVERED.append(is_delivered)
 
 
 class FailingFirstChat:
@@ -172,6 +175,7 @@ class Telegram:
 @pytest.fixture(autouse=True)
 def fake_yosan(monkeypatch: pytest.MonkeyPatch) -> None:
     TOLD.clear()
+    DELIVERED.clear()
     monkeypatch.setattr(ending_reminders, "PlanReminders", FakeYosan)
 
 
@@ -182,12 +186,13 @@ async def _no_wait(seconds: float) -> None:
     WAITS.append(seconds)
 
 
-async def test_a_chat_gone_for_good_is_marked_told_and_the_next_person_still_hears() -> None:
+async def test_a_chat_gone_for_good_is_done_with_but_nobody_was_told() -> None:
     telegram = FailingFirstChat(chat_not_found(FIRST_CHAT))
     # The fakes stand in for aiogram's Bot and the AvaClient, which the loop only calls.
     delivered = await ending_reminders.send_ending_reminders(telegram, object(), _no_wait)  # type: ignore[arg-type]
     assert (delivered, telegram.sent) == (1, [SECOND_CHAT])
     assert TOLD == [due["user_id"] for due in FakeYosan.due]
+    assert DELIVERED == [False, True]
 
 
 @pytest.mark.parametrize("error", [too_many_requests(FIRST_CHAT), token_revoked(FIRST_CHAT)])

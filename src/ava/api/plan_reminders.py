@@ -16,8 +16,10 @@ from typing import Literal, Self
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
+from ava.plans.last_warning import keep_warning_told
 from ava.plans.named_days import NamedDays, named_days_of
 from ava.plans.reminder_kinds import PLAN_STARTS, ReminderKind
 from ava.plans.reminder_reads import (
@@ -44,6 +46,9 @@ class PlanReminderJson(BaseModel):
     # The day the account and its data are then deleted, as named_days.py gives it. None only
     # for a plan that began or opened again, whose words don't name it.
     deleted_on: date | None
+    # What the day was worked out from (NamedDays.turned_down_at): sent back once a last
+    # warning was told. None: no payment was turned down.
+    turned_down_at: datetime | None = None
     # D160: the end is a free month cut short, as these identifiers had one before; the
     # extra days then begin at once.
     is_free_month_used: bool = False
@@ -61,6 +66,7 @@ class PlanReminderJson(BaseModel):
             gratis_on=reminder.gratis_on,
             frozen_on=unpaid_dates(reminder.ends_on).frozen_on,
             deleted_on=deleted_on,
+            turned_down_at=None if days is None else days.turned_down_at,
             is_free_month_used=reminder.is_free_month_used,
         )
 
@@ -68,6 +74,17 @@ class PlanReminderJson(BaseModel):
         return DueReminder(
             user_id, self.kind, self.ends_on, self.gratis_on, self.is_free_month_used
         )
+
+
+async def keep_reminder_told(
+    connection: AsyncConnection, user_id: uuid.UUID, told: PlanReminderJson, now: datetime
+) -> None:
+    """A chat's message with this reminder was delivered. A last warning's day counts from now
+    on (last_warning.py)."""
+    await mark_told_in_chat(connection, told.reminder_of(user_id), now)
+    if told.kind == ReminderKind.BEFORE_DELETION:
+        days = NamedDays(told.frozen_on, told.deleted_on, told.turned_down_at)
+        await keep_warning_told(connection, user_id, told.ends_on, days, now)
 
 
 class TelegramPlanReminderResponse(BaseModel):
@@ -78,7 +95,7 @@ class TelegramPlanReminderResponse(BaseModel):
 
 
 class ReminderBody(BaseModel):
-    """Which reminder was told or closed, as it was read."""
+    """Which reminder was closed on the web, as it was read."""
 
     user_id: uuid.UUID
     kind: ReminderKind
@@ -88,36 +105,56 @@ class ReminderBody(BaseModel):
         return DueReminder(self.user_id, self.kind, self.ends_on, gratis_on(self.ends_on))
 
 
+class ReminderToldBody(BaseModel):
+    """A reminder the bot is done with, as it was read."""
+
+    user_id: uuid.UUID
+    reminder: PlanReminderJson
+    # False: Telegram can't reach them for good, so it isn't tried again, but nobody was told.
+    is_delivered: bool
+
+
 class ReminderMarkedResponse(BaseModel):
     status: Literal["told", "seen"]
 
 
-@router.get("/v1/plan-reminders/telegram")
-async def telegram_reminders(request: Request) -> list[TelegramPlanReminderResponse]:
-    now, starts_on = datetime.now(UTC), plans_start_of(request)
+async def owed_on_telegram(
+    connection: AsyncConnection, now: datetime, starts_on: date | None
+) -> list[TelegramPlanReminderResponse]:
+    """Each person's newest reminder of today, with the days its words may name now.
+    `starts_on` None: plans are off, so there are no days to name."""
     owed: list[TelegramPlanReminderResponse] = []
-    async with state_of(request).engine.connect() as connection:
-        for each in await due_telegram_reminders(connection, now):
-            user_id = each.reminder.user_id
-            days = await named_days_of(connection, user_id, now, starts_on)
-            reminder = PlanReminderJson.of(each.reminder, days)
-            if reminder is None:
-                continue
-            owed.append(
-                TelegramPlanReminderResponse(
-                    user_id=str(user_id),
-                    telegram_user_id=each.telegram_user_id,
-                    language=each.language,
-                    reminder=reminder,
-                )
+    for each in await due_telegram_reminders(connection, now):
+        user_id = each.reminder.user_id
+        days = await named_days_of(connection, user_id, now, starts_on)
+        reminder = PlanReminderJson.of(each.reminder, days)
+        if reminder is None:
+            continue
+        owed.append(
+            TelegramPlanReminderResponse(
+                user_id=str(user_id),
+                telegram_user_id=each.telegram_user_id,
+                language=each.language,
+                reminder=reminder,
             )
+        )
     return owed
 
 
+@router.get("/v1/plan-reminders/telegram")
+async def telegram_reminders(request: Request) -> list[TelegramPlanReminderResponse]:
+    async with state_of(request).engine.connect() as connection:
+        return await owed_on_telegram(connection, datetime.now(UTC), plans_start_of(request))
+
+
 @router.post("/v1/plan-reminders/told")
-async def reminder_told(request: Request, body: ReminderBody) -> ReminderMarkedResponse:
+async def reminder_told(request: Request, body: ReminderToldBody) -> ReminderMarkedResponse:
+    now = datetime.now(UTC)
     async with state_of(request).engine.begin() as connection:
-        await mark_told_in_chat(connection, body.reminder(), datetime.now(UTC))
+        if body.is_delivered:
+            await keep_reminder_told(connection, body.user_id, body.reminder, now)
+        else:
+            await mark_told_in_chat(connection, body.reminder.reminder_of(body.user_id), now)
     return ReminderMarkedResponse(status="told")
 
 

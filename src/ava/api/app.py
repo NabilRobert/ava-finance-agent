@@ -253,7 +253,12 @@ def create_app(
         async with (
             heartbeat(database_check(database)),
             queue_running(database, sheet),
-            reminders_running(database, settings.plans_start_on, email_sender),
+            reminders_running(
+                database,
+                settings.plans_start_on,
+                email_sender,
+                is_deletion_on=settings.unpaid_deletion_on,
+            ),
         ):
             yield
         await finish_judging()  # judgements still running need the database (D33)

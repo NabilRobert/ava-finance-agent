@@ -17,7 +17,8 @@ from bot.plan_chat import SignUpHere
 
 WEB_URL = "https://yosan.example"
 # Free until 4 March, extra days 5 to 7 March, frozen from 8 March, deleted 7 April.
-DAYS = PlanEmailDays(date(2027, 3, 4), date(2027, 3, 8), date(2027, 4, 7))
+DELETED_ON = date(2027, 4, 7)
+DAYS = PlanEmailDays(date(2027, 3, 4), date(2027, 3, 8), DELETED_ON)
 NO_WAY_ON = SignUpHere("", "")  # the email has its link instead of the chats' last sentence
 SHARED_KINDS: tuple[ReminderKindName, ...] = (
     "ends_soon",
@@ -57,7 +58,8 @@ def test_a_reminder_says_the_same_by_email_as_in_the_chats(
         ends_on=DAYS.ends_on.isoformat(),
         gratis_on=DAYS.frozen_on.isoformat(),
         frozen_on=DAYS.frozen_on.isoformat(),
-        deleted_on=DAYS.deleted_on.isoformat(),
+        deleted_on=DELETED_ON.isoformat(),
+        turned_down_at=None,
         is_free_month_used=is_free_month_used,
     )
     email = PlanEmail("a@example.com", language, kind, DAYS, is_free_month_used)

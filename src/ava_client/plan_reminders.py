@@ -27,6 +27,7 @@ class PlanReminderJson(TypedDict):
     # ISO date: the day the account and its data are deleted (D160). None only for a kind whose
     # words don't name it (a plan began, or opened again).
     deleted_on: str | None
+    turned_down_at: str | None  # ISO time, sent back as it came; None: no payment turned down
     is_free_month_used: bool  # D160: the end is a free month cut short; one was used before
 
 
@@ -47,7 +48,8 @@ class PlanReminders:
         response.raise_for_status()
         return response.json()
 
-    async def told(self, user_id: str, reminder: PlanReminderJson) -> None:
-        body = {"user_id": user_id, "kind": reminder["kind"], "ends_on": reminder["ends_on"]}
+    async def told(self, user_id: str, reminder: PlanReminderJson, *, is_delivered: bool) -> None:
+        """Done with this one: it was delivered, or Telegram can never reach the person."""
+        body = {"user_id": user_id, "reminder": reminder, "is_delivered": is_delivered}
         response = await self._client.call("POST", "/v1/plan-reminders/told", body=body)
         response.raise_for_status()
