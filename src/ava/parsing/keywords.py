@@ -35,8 +35,8 @@ OTHER_INCOME_WORDS: Final = frozenset(
 # cold: "tiket masuk", "biaya masuk", "karcis masuk", "ongkos masuk", "masuk angin".
 MONEY_IN_PATTERN: Final = r"(?<!tiket )(?<!biaya )(?<!karcis )(?<!ongkos )\bmasuk\b(?! angin)"
 # English selling, done (bug 245): "got 200k from selling my old desk", "sold my bike". Not
-# "sell" ("sell my desk 200k" may be for sale, as "dijual" is) nor a "selling fee".
-SOLD_PATTERN: Final = r"\bsold\b|\bfrom selling\b"
+# "sell" ("sell my desk 200k" may be for sale, as "dijual" is), a "selling fee", nor "sold out".
+SOLD_PATTERN: Final = r"\bsold\b(?! out)|\bfrom selling\b"
 # "bayar gaji art" is money leaving, whatever the word "gaji" suggests.
 SPENDING_VERBS: Final = frozenset("bayar beli".split())
 

@@ -135,3 +135,6 @@ def test_foreign_digits_with_no_amount_are_still_asked_about() -> None:
 def test_dapet_beside_money_received_stays_income(message: str) -> None:
     assert _entry(message).direction == Direction.INCOME  # bug 243: the price comes after
 
+
+def test_sold_out_is_no_money_in() -> None:
+    assert _entry("sold out sepatu 300k").direction == Direction.SPENDING  # bug 245
