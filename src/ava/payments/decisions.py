@@ -44,6 +44,7 @@ from ava.payments.vocabulary import (
 from ava.plans.plan_starts import (
     forget_untrue_starts,
     mark_opened_told,
+    opens_a_frozen_account,
     write_approval_start,
 )
 from ava.plans.reminder_kinds import ReminderKind
@@ -83,13 +84,16 @@ async def approve(
     if request.state in (RequestState.APPROVED, RequestState.ACTIVE):
         return await _nothing_new(connection, request)
     _require(request, UNPAID_STATES)
+    is_opening = await opens_a_frozen_account(connection, request, now, starts_on)  # bug 288
     starts_by = await next_first_day(connection, request.user_id, now, now, starts_on)
     await _keep_unused_code(connection, request, starts_by)
     await _decide(connection, request, RequestState.APPROVED, now)
     await place_period(connection, request, starts_by, now)
     decision = await _something_new(connection, request, NoticeKind.PAYMENT_APPROVED)
     # D160: told at once when the days begin today, or the approval opens a frozen account.
-    told = await write_approval_start(connection, request.user_id, now, starts_on)
+    told = await write_approval_start(
+        connection, request.user_id, now, starts_on, is_opening=is_opening
+    )
     if told == ReminderKind.ACTIVE_AGAIN:
         await _skip_approved_email(connection, request.request_id, now)
     if decision.telegram_user_id is None:
