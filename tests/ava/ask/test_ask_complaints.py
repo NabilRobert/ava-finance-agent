@@ -89,6 +89,27 @@ async def test_a_complaint_about_the_price_or_a_payment_stays_a_plan_question(
     assert (await tanya.ask(message)).route == "plan_question"
 
 
+CANT_OPEN_THE_WEB = ["websitenya gak bisa dibuka", "situsnya ga kebuka"]
+
+
+@pytest.mark.parametrize("message", CANT_OPEN_THE_WEB)
+async def test_cant_open_the_website_gets_the_web_access_line_where_plans_apply(
+    databases: Databases, message: str
+) -> None:
+    """Bug 258: the web-access line says how to get in; Yosan down stays a complaint."""
+    tanya = await _asker(databases, STARTED)
+    assert (await tanya.ask(message)).route == "plan_question"
+    assert (await tanya.ask("yosan down ya")).route == "complaint"
+
+
+@pytest.mark.parametrize("message", CANT_OPEN_THE_WEB)
+async def test_cant_open_the_website_stays_a_complaint_where_plans_dont_apply(
+    databases: Databases, message: str
+) -> None:
+    tanya = await _asker(databases)
+    assert (await tanya.ask(message)).route == "complaint"
+
+
 async def test_the_kind_line_comes_before_a_complaint(databases: Databases) -> None:
     tanya = await _asker(databases, STARTED)
     message = "i'm useless, yosan error terus"

@@ -6,6 +6,7 @@ like an empty one. Free text (a message, a question) has NULs dropped instead: t
 meant the rest of it.
 """
 
+import unicodedata
 from datetime import date
 from typing import Annotated
 
@@ -28,6 +29,16 @@ LAST_DAY = date(2100, 12, 31)
 def _refuse_nul(text: str) -> str:
     if "\x00" in text:
         raise ValueError("text can't contain a NUL character (\\u0000)")
+    return text
+
+
+def refuse_nul_or_invisible(text: str) -> str:
+    """Text written for someone to read: a report, the page it came from, an admin's note or
+    reply (bugs 259, 260). A NUL can't be stored, and a text made only of invisible
+    characters (a zero-width space, a word joiner) would reach the person as nothing."""
+    _refuse_nul(text)
+    if text and all(char.isspace() or unicodedata.category(char) == "Cf" for char in text):
+        raise ValueError("text can't be made only of invisible characters")
     return text
 
 

@@ -30,6 +30,7 @@ class ChatMessageResponse(ResponseModel):
     entry_id: str | None  # the entry a saved draft became
     receipts: list[dict[str, object]]  # that entry's receipts: what they are, not what they say
     rating: str | None  # the person's thumb on an answer, if any
+    is_kind_text: bool  # the answer is the kind text, by its words (D156): shown unrated
 
 
 class ChatResponse(ResponseModel):

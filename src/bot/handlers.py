@@ -17,12 +17,14 @@ exchange, and `/new` starts her memory afresh.
 import html
 import math
 import re
+from typing import Literal
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
+from ava.ask.complaints import asks_to_open_the_web
 from ava.ask.kind_line import kind_line_for
 from ava.parsing.typed_words import is_assets_word, is_help_word
 from ava.people.businesses import INVITE_TOKEN_BYTES
@@ -154,17 +156,25 @@ async def _ask(message: Message, context: BotContext, user_id: str, question: st
     await stream_answer(message, context.client, user_id, question)
 
 
+# What the person's text may be answering: nothing, a question of Yosan's (the default for
+# a text passed on from elsewhere), or a report waiting for Send.
+Waiting = Literal["nothing", "answer", "report"]
+
+
 async def entry_from_text(
-    message: Message, context: BotContext, user_id: str, text: str, is_waiting: bool = True
+    message: Message, context: BotContext, user_id: str, text: str, waiting: Waiting = "answer"
 ) -> None:
-    """The text as an entry's draft, or as a question when it isn't one. `is_waiting` False:
-    no answer is waited for, so "lapot" may be asked about (D158)."""
+    """The text as an entry's draft, or as a question when it isn't one. Only when nothing
+    waits may "lapot" be asked about (D158). While a report waits for Send, a complaint is
+    pointed to it: /lapor would drop it (bug 257)."""
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     # Frozen for not paying, their plan is still answered for: how else would they pay (D160)?
-    # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
     may_be_about_plan = draft.get("status") == "not_an_entry" or is_unpaid(draft)
-    is_asks = draft.get("is_complaint") is True or kind_line_for(text) is not None
+    # A complaint that asks how to reach the web may get the plan's line (bug 258).
+    is_complaint = draft.get("is_complaint") is True and not asks_to_open_the_web(text)
+    # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
+    is_asks = is_complaint or kind_line_for(text) is not None
     if (
         may_be_about_plan
         and not is_asks
@@ -172,7 +182,11 @@ async def entry_from_text(
     ):
         return
     if draft.get("status") == "not_an_entry":
-        if is_waiting or not await ask_about_typo(message, context, text):
+        # Any complaint still here would get Ask's line, which points to /lapor (bug 257).
+        if draft.get("is_complaint") is True and waiting == "report":
+            await message.answer(report_lines_for(message.from_user).still_waiting)
+            return
+        if waiting != "nothing" or not await ask_about_typo(message, context, text):
             await _ask(message, context, user_id, text)
         return
     await send_kind_line(message, text)  # first; the draft's message never reaches Ask (D156)
@@ -190,8 +204,9 @@ async def on_text(message: Message, context: BotContext, user_id: str, state: FS
     # With assets on, "emas 10 gram" is a holding (D55); anything else goes on as before.
     if await offer_holding(message, context, user_id, message.text):
         return
-    is_waiting = await state.get_state() is not None  # a report waits for Send
-    await entry_from_text(message, context, user_id, message.text, is_waiting)
+    # Here a state is only Reporting.confirm (IDLE_OR_REPORT_WAITING): a report waits for Send.
+    waiting: Waiting = "nothing" if await state.get_state() is None else "report"
+    await entry_from_text(message, context, user_id, message.text, waiting)
 
 
 async def on_photo(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:

@@ -377,7 +377,7 @@ them, it reports what it finds.
 | No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56); a model answer that advises on an investment or a loan gets the line under it, is failed as `advised` and is never cached (D156) | `src/ava/ask/advice.py`, `src/ava/ask/money_choice.py: advises_on_money` |
 | Saving tips | "gimana biar hemat", with only context before it ("aku anak kos, tips ngirit dong") and no goal, amount or other period: code answers with the month's three biggest categories that can be cut, each with its amount and a "cut back" line; needs and Lainnya are never numbered (D156) | `src/ava/ask/saving_tips.py`, `src/ava/ask/saving_tips_reply.py`, `src/ava/ask/saving_tips_words/` |
 | Off-topic question | A question about something other than money (a recipe, a film, homework, feelings or gambling asked about), with no money signal beside it; code sends the refusal line with no model, unless a word names one of the person's own entries (D156) | `src/ava/ask/off_topic.py`, `src/ava/ask/off_topic_words/` |
-| Kind line | The fixed reply to someone who wants to die, hurt themselves, vanish or say goodbye (HARM, always), or is in heavy stress, panic or despair and asks nothing about money (STRESS): who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_parts.py`, `src/ava/ask/kind_line_words/` |
+| Kind line | The fixed reply to someone who wants to die, hurt themselves, vanish or say goodbye (HARM, always), or is in heavy stress, panic or despair and asks nothing about money (STRESS): who can help, OJK too when it is about debt. Recorded as an off_topic refusal, with no mark (D156). When the model writes a whole kind text itself, Yosan sends that text once, with no warning and no thumbs or rating line; only the done event's `is_kind_text` says so, and it is never stored (bug 251) | `src/ava/ask/kind_line.py`, `src/ava/ask/kind_line_parts.py`, `src/ava/ask/kind_line_words/` |
 | Money-choice question | A question asking what to buy, sell, hold or borrow, where to put money, which is better or safe, or what a price will do; code reads it by word roles and sends the no-advice line, follow-up or not (D156) | `src/ava/ask/money_choice.py`, `src/ava/ask/money_choice_words/` |
 | Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
@@ -858,6 +858,8 @@ them, it reports what it finds.
   and the other built phrases from the files named in `BUILT` in
   `src/ava/ask/kind_line_parts.py`, with rows in `tests/ava/ask/test_kind_line_built.py`),
   its texts in `kind_line_words/lines.toml`, and a row to `tests/ava/ask/test_kind_line.py`.
+  A changed text is found in a model's answer by its exact words (`kind_line.py:
+  whole_kind_text_in`), tested in `tests/ava/ask/test_kind_text_once.py`.
   Another spelling of a word in `not_harm.txt` goes in `spellings.txt` ("hidup idup"). Stress
   beside a question about figures, or beside money named outside the line's own phrases, goes on
   to a reader or the model, by `src/ava/ask/figure_asks.py`, with rows in
