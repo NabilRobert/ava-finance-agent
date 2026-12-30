@@ -215,7 +215,8 @@ async def test_a_reminder_with_no_email_words_is_not_emailed(databases: Database
     await _owed(databases, user_id, ReminderKind.LAST_DAY)
     async with databases.app.connect() as connection:
         due = await plan_emails._reminders_due(connection, NOW)  # pyright: ignore[reportPrivateUsage] -- the query's own filter
-    kinds = [each.claim.kind for each in due if each.claim.user_id == user_id]
+    claims = [each.claim for each in due if isinstance(each.claim, plan_emails.ReminderClaim)]
+    kinds = [claim.kind for claim in claims if claim.user_id == user_id]
     assert kinds == [ReminderKind.LAST_DAY]
 
 

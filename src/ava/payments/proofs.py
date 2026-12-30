@@ -70,7 +70,8 @@ async def add_proof(
     is_committed = False
     try:
         async with engine.begin() as connection:
-            await check_people(connection, admission, "record")
+            # Paying stays open while frozen for not paying (D160), so no start date is needed.
+            await check_people(connection, admission, "pay", starts_on=None)
             request = await unpaid_request(connection, admission.user_id, now)
             sent_hash = _hash_of(keeper.master_key, sent)
             if not await _is_kept_already(connection, request, sent_hash):

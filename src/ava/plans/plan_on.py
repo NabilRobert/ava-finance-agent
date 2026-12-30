@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.plan_tables import paid_periods
 from ava.content.tables import users
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.catalog import PlanName
 from ava.plans.unpaid import GRACE_DAYS, UnpaidDates, unpaid_dates
 

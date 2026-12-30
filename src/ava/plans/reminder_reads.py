@@ -29,7 +29,7 @@ from ava.content.reminder_tables import plan_reminders
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.offered_languages import handed_out_language
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.freezing import not_frozen
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminders import WAITING_FOR_THE_ADMIN, gratis_on

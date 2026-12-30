@@ -159,7 +159,13 @@ async def prepare(
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
+                repeat = await admit(
+                    connection,
+                    admission,
+                    services.caller_key,
+                    RequestKind.ASK,
+                    starts_on=services.plans_start_on,
+                )
                 if repeat is None:
                     await _admit_unless_kind(services, admission.user_id, question.text)
                     _check_language(question.text)

@@ -17,7 +17,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.plans.reminder_kinds import ReminderKind
 from ava.plans.reminder_reads import (
     DueReminder,
@@ -108,7 +108,9 @@ async def reminder_seen(
 ) -> ReminderMarkedResponse | JSONResponse:
     async with state_of(request).engine.begin() as connection:
         admission = Admission(caller_key, None, body.user_id, None)
-        refusal = await refusal_of(connection, admission, "record")
+        refusal = await refusal_of(
+            connection, admission, "record", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         await mark_seen_on_web(connection, body.reminder(), datetime.now(UTC))

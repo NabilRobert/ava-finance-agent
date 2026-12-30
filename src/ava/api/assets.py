@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.agreement import Language
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.content.asset_tables import feature_choices
 from ava.holdings.deletion import cancel_deletion
 from ava.holdings.worth_store import newest_choice
@@ -80,7 +80,12 @@ async def read_choice(
 ) -> AssetsChoiceResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         newest = await newest_choice(connection, user_id, Feature.ASSETS)
@@ -110,7 +115,10 @@ async def record_choice(
     stopped: StoppedSheet | None = None
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None:
             return refusal

@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.api.question_models import FeedbackResponse
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.ask.answer_feedback import Thumb, rate_answer
 from ava.ask.rule_signs import rule_of_request
 from ava.metadata.vocabulary import Rating
@@ -39,7 +39,9 @@ async def rate(
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     thumb = Thumb(body.user_id, body.business_id, request_id, body.rating)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, admission, "record")
+        refusal = await refusal_of(
+            connection, admission, "record", starts_on=plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         if not await rate_answer(connection, thumb, datetime.now(UTC)):

@@ -21,7 +21,7 @@ the bot hold it, and each lets only the admin's Telegram id use it.
 import logging
 import uuid
 from dataclasses import asdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -45,6 +45,7 @@ from ava.api.people_models import (
 from ava.api.shared import (
     AdminKey,
     CallerKey,
+    plans_start_of,
     refusal_of,
     refused_read,
     require_admin,
@@ -128,7 +129,10 @@ async def new_business(
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, body.user_id, None), "record"
+            connection,
+            Admission(caller_key, None, body.user_id, None),
+            "record",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None:
             return refusal
@@ -144,7 +148,12 @@ async def my_businesses(
 ) -> BusinessesResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         found = await businesses_of(connection, user_id)
@@ -162,7 +171,10 @@ async def new_invite(
         # The owner's own gates first: someone who owes the new agreement, or is waiting
         # to be deleted, brings nobody in (G3, G4).
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, body.user_id, None), "record"
+            connection,
+            Admission(caller_key, None, body.user_id, None),
+            "record",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None:
             return refusal
@@ -191,10 +203,15 @@ async def join(request: Request, body: JoinBody) -> JSONResponse:
 
 
 async def _owner_may_decide(
-    connection: AsyncConnection, owner_id: uuid.UUID, business_id: uuid.UUID, caller_key: str | None
+    connection: AsyncConnection,
+    owner_id: uuid.UUID,
+    business_id: uuid.UUID,
+    caller_key: str | None,
+    starts_on: date | None,
 ) -> JSONResponse | None:
     """The owner's own gates (G3), then ownership of this approved business."""
-    refusal = await refusal_of(connection, Admission(caller_key, None, owner_id, None), "record")
+    admission = Admission(caller_key, None, owner_id, None)
+    refusal = await refusal_of(connection, admission, "record", starts_on=starts_on)
     if refusal is not None:
         return refusal
     if not await owns_approved_business(connection, owner_id, business_id):
@@ -213,7 +230,9 @@ async def waiting_to_join(
 ) -> JoinRequestsResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
-        refusal = await _owner_may_decide(connection, user_id, business_id, caller_key)
+        refusal = await _owner_may_decide(
+            connection, user_id, business_id, caller_key, plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         waiting = await join_requests_of(connection, business_id)
@@ -230,7 +249,9 @@ async def decide_joiner(
 ) -> DecidedResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await _owner_may_decide(connection, body.user_id, business_id, caller_key)
+        refusal = await _owner_may_decide(
+            connection, body.user_id, business_id, caller_key, plans_start_of(request)
+        )
         if refusal is not None:
             return refusal
         # A request that came in before plans started can't be let in after (bug 180, D131);

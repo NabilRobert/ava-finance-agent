@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.holding_models import StatusResponse
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.content.asset_tables import feature_choices
 from ava.deletion.owners import GRACE_PERIOD
 from ava.holdings.deletion import (
@@ -104,7 +104,12 @@ async def read_deletion(
 ) -> HoldingDeletionResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None), "read")
+        refusal = await refusal_of(
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "read",
+            starts_on=plans_start_of(request),
+        )
         if refusal is not None:
             return refusal
         goes = await what_goes(connection, user_id)
@@ -131,7 +136,10 @@ async def ask_deletion(
     channel = (body or DeletionBody()).channel
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None:
             return refusal
@@ -163,7 +171,10 @@ async def undo_deletion(
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None:
             return refusal

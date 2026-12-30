@@ -23,7 +23,7 @@ from ava.api.ledger_models import (
     TotalsResponse,
     WeekdayTotalResponse,
 )
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import CallerKey, plans_start_of, refusal_of, state_of
 from ava.entries.highlights import biggest_entries, entry_counts, weekday_totals
 from ava.entries.totals import DayRange, Grain, category_totals, first_entry_day, period_totals
 from ava.request.gates import Admission
@@ -75,7 +75,7 @@ async def totals_for_range(
     days = totals_filter.days
     admission = totals_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         owner = owner_of(admission)
@@ -97,7 +97,7 @@ async def highlights_for_range(
     days = range_filter.days
     admission = range_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
-        refusal = await refusal_of(connection, admission, "read")
+        refusal = await refusal_of(connection, admission, "read", starts_on=plans_start_of(request))
         if refusal is not None:
             return refusal
         owner = owner_of(admission)

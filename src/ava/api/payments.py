@@ -35,6 +35,7 @@ from ava.api.shared import (
     SERVICE_UNAVAILABLE,
     AvaState,
     CallerKey,
+    plans_start_of,
     refusal_of,
     refused_read,
     state_of,
@@ -90,7 +91,7 @@ async def _refusal(
     """A 404 while plans are off on the person's day; then the gates every route has. Name
     `use=` at each call: the Freeze sweep reads it there."""
     await require_plans_on(request, connection, admission.user_id)
-    return await refusal_of(connection, admission, use)
+    return await refusal_of(connection, admission, use, starts_on=plans_start_of(request))
 
 
 @router.get("", response_model=MyPlanRequestResponse)
@@ -135,7 +136,7 @@ async def sign_up_for_plan(
     can_pay = state_of(request).payments.account is not None
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), use="record"
+            request, connection, Admission(caller_key, None, user_id, None), use="pay"
         )
         if refusal is not None:
             return refusal
@@ -172,7 +173,7 @@ async def send_proof(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, None)
     async with state.engine.connect() as connection:
-        refusal = await _refusal(request, connection, admission, use="record")
+        refusal = await _refusal(request, connection, admission, use="pay")
     if refusal is not None:
         return refusal
     # One byte past the limit, so an oversized upload is refused without reading it all.
@@ -200,7 +201,7 @@ async def activate_plan(
     starts_on = state_of(request).payments.starts_on
     async with state_of(request).engine.begin() as connection:
         refusal = await _refusal(
-            request, connection, Admission(caller_key, None, user_id, None), use="record"
+            request, connection, Admission(caller_key, None, user_id, None), use="pay"
         )
         if refusal is not None:
             return refusal

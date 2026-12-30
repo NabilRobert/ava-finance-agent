@@ -32,7 +32,7 @@ from ava.payments.periods import Standing, first_day_from, last_day_after, last_
 from ava.payments.proofs import ProofShown, proofs_of
 from ava.payments.requests import PlanRequest, request_from, requests_with_days, settle_started
 from ava.payments.vocabulary import UNPAID_STATES
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.people.shown_names import ShownName, shown_name
 from ava.plans.catalog import PlanName
 from ava.plans.plan_on import plan_on

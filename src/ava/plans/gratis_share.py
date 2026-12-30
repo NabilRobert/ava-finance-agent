@@ -29,7 +29,7 @@ from ava.limits.budget import (
 )
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
-from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.admission import plan_that_applies
 from ava.plans.catalog import PLANS, PlanName
 from ava.plans.plan_on import GRACE, PlanToday, last_day_of_month_from

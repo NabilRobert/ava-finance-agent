@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import Language
 from ava.agreement.registration import StaleAgreementError
 from ava.api.agreement import stale_agreement
-from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
+from ava.api.shared import AvaState, CallerKey, plans_start_of, refusal_of, state_of
 from ava.api.whatsapp_models import (
     BlockedChatResponse,
     ChatPersonResponse,
@@ -124,7 +124,10 @@ async def new_code(
         raise _whatsapp_off()
     async with state.engine.begin() as connection:
         refusal = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
         if refusal is not None and not await _is_first_chat(state, connection, user_id):
             return refusal

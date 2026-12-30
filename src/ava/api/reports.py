@@ -29,7 +29,7 @@ from ava.api.report_models import (
     ReportChangeBody,
     ReportSentResponse,
 )
-from ava.api.shared import CallerKey, ReportsSetup, refusal_of, state_of
+from ava.api.shared import CallerKey, ReportsSetup, plans_start_of, refusal_of, state_of
 from ava.reports.alert import ReportAlert, tell_admin
 from ava.reports.inbox import (
     InboxFilter,
@@ -94,7 +94,10 @@ async def send(
     report = NewReport(user_id, body.kind, body.text, body.channel, body.page)
     async with state_of(request).engine.begin() as connection:
         refused = await refusal_of(
-            connection, Admission(caller_key, None, user_id, None), "correct"
+            connection,
+            Admission(caller_key, None, user_id, None),
+            "correct",
+            starts_on=plans_start_of(request),
         )
         if refused is not None:
             return refused
