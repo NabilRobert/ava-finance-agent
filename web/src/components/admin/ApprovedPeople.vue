@@ -73,7 +73,9 @@ function confirm(note: string): void {
         <span class="text-[15px] font-bold text-ink">
           {{ person.display_name ?? person.who }}
         </span>
-        <span v-if="person.username" data-test="approved-username">{{ handle(person.username) }}</span>
+        <span v-if="person.username" class="wraps-anywhere" data-test="approved-username">{{
+          handle(person.username)
+        }}</span>
         <span v-if="person.is_you" class="rounded-[10px] bg-sunk px-2 py-px text-xs font-bold">{{
           $t('admin.you')
         }}</span>
@@ -101,22 +103,26 @@ function confirm(note: string): void {
           data-test="test-user-badge"
           >{{ $t('adminPeople.testUser') }}</span
         >
-        <span
-          class="ml-auto"
-          :class="{ 'font-bold text-plum-ink': owesAgreement(person, requiredVersion) }"
-          data-test="agreement-version"
-        >
-          {{
-            person.agreement_version ? $t('admin.agreed', { version: person.agreement_version }) : $t('admin.notAgreed')
-          }}
+        <!-- Together, so the button never wraps to the left, where its menu would open off a phone. -->
+        <span class="ml-auto flex items-center gap-x-2">
+          <span
+            :class="{ 'font-bold text-plum-ink': owesAgreement(person, requiredVersion) }"
+            data-test="agreement-version"
+          >
+            {{
+              person.agreement_version
+                ? $t('admin.agreed', { version: person.agreement_version })
+                : $t('admin.notAgreed')
+            }}
+          </span>
+          <PersonActions
+            v-if="actionsFor(person).length"
+            :who="person.display_name ?? person.who"
+            :actions="actionsFor(person)"
+            :busy="busyId === person.user_id"
+            @choose="(action) => (asking = { person, action })"
+          />
         </span>
-        <PersonActions
-          v-if="actionsFor(person).length"
-          :who="person.display_name ?? person.who"
-          :actions="actionsFor(person)"
-          :busy="busyId === person.user_id"
-          @choose="(action) => (asking = { person, action })"
-        />
       </span>
       <span class="truncate font-mono text-[11px] md:text-xs">{{ person.user_id }}</span>
       <span>

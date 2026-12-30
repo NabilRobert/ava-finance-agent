@@ -40,6 +40,10 @@ async def _post_as(web: Web, path: str, body: Mapping[str, bool | str] | None = 
     return response.status_code
 
 
+async def _delete_as(web: Web, path: str) -> int:
+    return (await web.browser.delete(path, headers=web.change_headers())).status_code
+
+
 async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web) -> None:
     user_id = await _signed_in(web)
     business_id = uuid.uuid4()  # refused before Ava is asked, so no business need exist
@@ -59,19 +63,43 @@ async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web) -> Non
                 headers=web.change_headers(),
             )
         ).status_code,
+        (await web.browser.get("/api/admin/free-month-list")).status_code,
+        await _post_as(web, "/api/admin/free-month-list/removals", {"identifier": "123"}),
         await _post_as(web, f"/api/admin/approvals/businesses/{business_id}", approve),
         await _post_as(web, f"/api/admin/people/{user_id}/block"),
         await _post_as(web, f"/api/admin/people/{user_id}/unblock"),
         await _post_as(web, f"/api/admin/people/{user_id}/deletion"),
-        (
-            await web.browser.delete(
-                f"/api/admin/people/{user_id}/deletion", headers=web.change_headers()
-            )
-        ).status_code,
+        await _delete_as(web, f"/api/admin/people/{user_id}/deletion"),
+        await _post_as(web, f"/api/admin/people/{user_id}/test-user"),
+        await _delete_as(web, f"/api/admin/people/{user_id}/test-user"),
     ]
     assert is_admin is False
     assert statuses == [FORBIDDEN] * len(statuses)
     assert (await web.browser.get("/api/businesses")).json()["businesses"] == []
+
+
+async def _is_test_user(admin: Web, user_id: str) -> bool:
+    people = (await admin.browser.get("/api/admin/people")).json()["people"]
+    [is_test_user] = [each["is_test_user"] for each in people if each["user_id"] == user_id]
+    return is_test_user
+
+
+async def test_the_admin_makes_someone_a_test_user_and_ends_it_and_nobody_is_told(
+    web: Web, admin: Web
+) -> None:
+    user_id = await _signed_in(web)
+    path = f"/api/admin/people/{user_id}/test-user"
+    admin.told.clear()
+    made, is_marked = await _post_as(admin, path), await _is_test_user(admin, user_id)
+    ended, is_still_marked = await _delete_as(admin, path), await _is_test_user(admin, user_id)
+    assert (made, is_marked, ended, is_still_marked) == (200, True, 200, False)
+    assert admin.told == []
+
+
+async def test_the_admins_own_account_is_never_made_a_test_user(admin: Web) -> None:
+    found = await admin.ava.get(f"/v1/people/telegram/{ADMIN_TELEGRAM_ID}", headers=headers())
+    path = f"/api/admin/people/{found.json()['user_id']}/test-user"
+    assert (await _post_as(admin, path), await _delete_as(admin, path)) == (409, 409)
 
 
 async def test_the_admin_blocks_someone_and_their_session_ends(web: Web, admin: Web) -> None:
@@ -108,3 +136,15 @@ async def test_the_console_counts_the_blocked_list_and_removes_by_id(admin: Web)
         headers=admin.change_headers(),
     )
     assert (counted.json(), removed.json()) == ({"count": 0}, {"removed": 0})
+
+
+async def test_the_console_counts_the_free_month_list_and_removes_by_id(admin: Web) -> None:
+    counted = await admin.browser.get("/api/admin/free-month-list")
+    removed = await admin.browser.post(
+        "/api/admin/free-month-list/removals",
+        json={"identifier": "+62 812 0000 0000"},
+        headers=admin.change_headers(),
+    )
+    assert counted.json() == {"count": 0}
+    answered = removed.json()
+    assert (answered["removed"], answered["account"]) == (0, "none")

@@ -6,25 +6,26 @@
 // admin's Telegram account can open it; the server checks that, not this page. The people
 // list carries blocked people too, filterable, with each row's safety tools (D91).
 import { Activity as ActivityIcon, Check, Clock } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { WEEK_HOURS, loadActivity, type Activity } from '@/lib/activity'
-import {
-  PEOPLE_FILTERS,
-  isShown,
-  loadBlockedCount,
-  removeFromBlockedList,
-  sendAction,
-  type PeopleFilter,
-  type SafetyAction,
-} from '@/lib/adminPeople'
+import { PEOPLE_FILTERS, isShown, sendAction, type PeopleFilter, type SafetyAction } from '@/lib/adminPeople'
 import { useApprovals } from '@/lib/approvals'
 import { failureMessage } from '@/lib/failure'
+import {
+  giveFreeMonthAgain,
+  removeFromBlockedList,
+  useFingerprintList,
+  type RemovalResult,
+} from '@/lib/fingerprintList'
+import { dayWithYear } from '@/lib/month'
+import { ownPlan } from '@/lib/ownPlan'
+import type { Lang } from '@/lib/preferences'
 import { isPhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
 import ActivityStats from '@/components/admin/ActivityStats.vue'
 import ApprovedPeople from '@/components/admin/ApprovedPeople.vue'
-import BlockedList from '@/components/admin/BlockedList.vue'
+import FingerprintList from '@/components/admin/FingerprintList.vue'
 import GraderRates from '@/components/admin/GraderRates.vue'
 import PendingHero from '@/components/admin/PendingHero.vue'
 import ApprovalList from '@/components/admin/ApprovalList.vue'
@@ -34,7 +35,7 @@ import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 const emit = defineEmits<{ decided: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const approvals = useApprovals(() => emit('decided'))
 const { waiting, approved, rows: shown, pendingCount, busyPath, failed, celebrateKey } = approvals
 const problem = ref('')
@@ -61,27 +62,17 @@ async function act(userId: string, action: SafetyAction, reason?: string): Promi
     actingOn.value = ''
   }
 }
-const blocked = ref({ count: null as number | null, busy: false, removed: null as number | null, problem: '' })
-
-async function loadBlocked(): Promise<void> {
-  try {
-    blocked.value.count = await loadBlockedCount()
-  } catch (error) {
-    blocked.value.problem = failureMessage(error)
-  }
+const blocked = useFingerprintList('/api/admin/blocked-list', removeFromBlockedList)
+const freeMonths = useFingerprintList('/api/admin/free-month-list', giveFreeMonthAgain)
+function resultText(list: 'blockedList' | 'freeMonthList', result: RemovalResult | null): string {
+  if (!result) return ''
+  const date = result.day ? dayWithYear(result.day, locale.value as Lang) : ''
+  return t(`${list}.${result.outcome}`, { date })
 }
-
-async function removeBlocked(identifier: string): Promise<void> {
-  blocked.value = { ...blocked.value, busy: true, removed: null, problem: '' }
-  try {
-    blocked.value.removed = await removeFromBlockedList(identifier)
-    await loadBlocked()
-  } catch (error) {
-    blocked.value.problem = failureMessage(error)
-  } finally {
-    blocked.value.busy = false
-  }
-}
+// Nobody's free month is counted while plans are off. The shell reads the plan, maybe after
+// this page opens (lib/ownPlan.ts).
+const arePlansOn = computed(() => ownPlan.today !== null)
+watch(arePlansOn, (areOn) => (areOn ? freeMonths.load() : undefined), { immediate: true })
 // The admin's own account can be waiting too: they still review everyone else (D23).
 const isSelfWaiting = computed(() => session.me?.status === 'pending')
 
@@ -110,7 +101,7 @@ async function loadWeek(): Promise<void> {
   }
 }
 
-onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
+onMounted(() => Promise.all([load(), loadWeek(), blocked.load()]))
 </script>
 
 <template>
@@ -204,12 +195,26 @@ onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
           />
         </template>
       </section>
-      <BlockedList
-        :count="blocked.count"
-        :busy="blocked.busy"
-        :removed="blocked.removed"
-        :problem="blocked.problem"
-        @remove="removeBlocked"
+      <FingerprintList
+        test-id="blocked"
+        :title="$t('blockedList.title')"
+        :count="blocked.state.count === null ? null : $t('blockedList.count', blocked.state.count)"
+        :note="$t('blockedList.note')"
+        :busy="blocked.state.busy"
+        :result="resultText('blockedList', blocked.state.result)"
+        :problem="blocked.state.problem"
+        @remove="blocked.remove"
+      />
+      <FingerprintList
+        v-if="arePlansOn"
+        test-id="free-month"
+        :title="$t('freeMonthList.title')"
+        :count="freeMonths.state.count === null ? null : $t('freeMonthList.count', freeMonths.state.count)"
+        :note="$t('freeMonthList.note')"
+        :busy="freeMonths.state.busy"
+        :result="resultText('freeMonthList', freeMonths.state.result)"
+        :problem="freeMonths.state.problem"
+        @remove="freeMonths.remove"
       />
     </div>
   </div>

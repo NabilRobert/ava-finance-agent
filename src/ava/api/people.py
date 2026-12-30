@@ -296,7 +296,9 @@ async def decide_new_business(
         return _decided(await decide_business(connection, business_id, body.approve))
 
 
-class BlockedListRemoval(BaseModel):
+class TypedIdentifier(BaseModel):
+    """What the admin typed to take someone off the blocked or the free-month list."""
+
     # A Telegram id, a phone with its country code, a WhatsApp id (D91) or an email (bug 86),
     # so up to an email's cap.
     identifier: str = Field(min_length=1, max_length=MAX_EMAIL_TYPED)
@@ -310,7 +312,7 @@ async def blocked_list(request: Request) -> CountResponse:
 
 
 @admin_router.post("/blocked-list/removals")
-async def remove_from_blocked_list(request: Request, body: BlockedListRemoval) -> RemovedResponse:
+async def remove_from_blocked_list(request: Request, body: TypedIdentifier) -> RemovedResponse:
     """Lets the account the typed id names sign up again. What was typed is never logged."""
     state = state_of(request)
     key = blocked_list_key(state.keys.master_key)

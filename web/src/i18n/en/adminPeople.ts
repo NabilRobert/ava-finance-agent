@@ -1,5 +1,5 @@
 // English, the admin's people list and safety tools (D91; AdminPage.vue, ApprovedPeople.vue,
-// PersonActions.vue, BlockedList.vue). {days} and {blockDays} come from Ava’s graces.
+// PersonActions.vue, FingerprintList.vue). {days} and {blockDays} come from Ava’s graces.
 export default {
   adminPeople: {
     heading: 'People ({n})',
@@ -18,6 +18,8 @@ export default {
       undo: 'Undo deletion',
       freeze: 'Freeze',
       unfreeze: 'Unfreeze',
+      testUser: 'Make a test user',
+      endTestUser: 'End test user status',
     },
     confirm: {
       block:
@@ -30,6 +32,10 @@ export default {
       freeze:
         'Freeze {who}’s account, as they asked? Yosan stops recording and answering for them until you unfreeze it. Their data is kept, and they’re told.',
       unfreeze: 'Unfreeze {who}’s account? Yosan records and answers for them again, and they’re told.',
+      testUser:
+        'Make {who} a test user? Yosan is free for them, and their account isn’t frozen or deleted for not paying.',
+      endTestUser:
+        'End {who}’s test user status? After that they pay like everyone else. If their free month is over, their account can be frozen at once.',
     },
     typeToConfirm: 'Type {word} to confirm',
     frozen: 'Frozen',
@@ -40,15 +46,30 @@ export default {
     reason: 'Reason (only you see it)',
     reasonTooLong: 'The reason can be at most {max} characters',
   },
-  blockedList: {
-    title: 'Blocked list',
+  // Said on both cards below.
+  fingerprintList: {
     loading: 'Counting…',
-    count:
-      'No deleted blocked account is kept from signing up. | 1 deleted blocked account can’t sign up again. | {n} deleted blocked accounts can’t sign up again.',
     label: 'Telegram id, phone (with 62…), WhatsApp id or email',
     remove: 'Remove',
+  },
+  blockedList: {
+    title: 'Blocked list',
+    count:
+      'No deleted blocked account is kept from signing up. | 1 deleted blocked account can’t sign up again. | {n} deleted blocked accounts can’t sign up again.',
     note: 'Entries are fingerprints, so they can’t be listed: type the id or email to let that account sign up again.',
     removed: 'Removed: that account can sign up again.',
     noMatch: 'No entry matches that id or email.',
+  },
+  freeMonthList: {
+    title: 'Free month list',
+    count:
+      'No identifier has used its free month. | 1 identifier has used its free month. | {n} identifiers have used their free month.',
+    note: 'Entries are fingerprints, so they can’t be listed: type the id, number or email to give that person a free month again. If they have no account yet, only what you type is removed.',
+    removed: 'Removed from the list.',
+    until: 'Removed: their free month now runs until {date}.',
+    over: 'Removed from the list, but their free month was over on {date}. If needed, make them a test user.',
+    canSignUp: 'Removed: if that person signs up, they get a free month.',
+    paid: 'Removed from the list. That person has already paid, so their days stay as they are.',
+    noMatch: 'No entry matches that id, number or email.',
   },
 }

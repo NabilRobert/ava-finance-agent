@@ -10,8 +10,8 @@
   extra days and the freeze are explained on the Paket page.
 
 Every read leaves out a reminder that stopped being true after it was written: a renewal
-was paid (a later paid period) or now waits for the admin. A person paused or waiting to
-be deleted gets none.
+was paid (a later paid period) or now waits for the admin. A test user (D161), or a person
+paused or waiting to be deleted, gets none.
 """
 
 import uuid
@@ -176,12 +176,15 @@ def still_true_reminders(
     now: datetime,
 ) -> Select[uuid.UUID, ReminderKind, date, bool, date | None]:
     """Reminders whose person, kind and end are still true: no renewal paid or waiting for
-    the admin since, and a person let in, neither paused nor waiting to be deleted."""
+    the admin since, and a person let in who has to pay, neither paused nor waiting to be
+    deleted."""
     renewed = exists().where(
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day > plan_reminders.c.ends_on,
     )
     waiting = proof_waits(plan_reminders.c.user_id, _day_of_person(now))
+    # The reminder's end was a cut free month, which the admin has since given back (D161).
+    cut_undone = plan_reminders.c.is_free_month_used & users.c.free_month_ends_on.is_(None)
     start_holds = exists().where(
         paid_periods.c.user_id == plan_reminders.c.user_id,
         paid_periods.c.last_day == plan_reminders.c.ends_on,
@@ -203,6 +206,8 @@ def still_true_reminders(
             plan_reminders.c.kind.not_in(PLAN_STARTS) & ~waiting
             | plan_reminders.c.kind.in_(PLAN_STARTS) & start_holds,
             users.c.approval_status == ApprovalStatus.APPROVED,
+            users.c.is_test_user.is_(False),  # made one since it was written (D161)
+            ~cut_undone,
             not_pending(OwnerKind.USER, users.c.user_id),
             not_frozen(users.c.user_id),
         )

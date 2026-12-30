@@ -176,6 +176,9 @@ users = Table(
     # D160: a returning person's free month ended this day, the day before their identifier
     # matched the free-month list (plans/free_month_list.py). None: a full month.
     Column("free_month_ends_on", Date, nullable=True),
+    # D161: the admin gave them their free month (plans/free_month_again.py), so no identifier
+    # they connect later cuts it, whatever the free-month list says.
+    Column("is_free_month_given", Boolean, nullable=False, server_default=false()),
     # A Freeze or Unfreeze a WhatsApp-only person hasn't heard of, since when (D117): set
     # while what they were last told is no longer true. None when nothing is owed.
     Column("freeze_notice_due_at", DateTime(timezone=True), nullable=True),

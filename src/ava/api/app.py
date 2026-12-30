@@ -49,6 +49,7 @@ from ava.api.entry_fixes import router as entry_fixes_router
 from ava.api.entry_totals import router as entry_totals_router
 from ava.api.exports import router as exports_router
 from ava.api.feedback import router as feedback_router
+from ava.api.free_month_list import router as free_month_list_router
 from ava.api.health import router as health_router
 from ava.api.holding_deletion import router as holding_deletion_router
 from ava.api.holding_edits import router as holding_edits_router
@@ -63,6 +64,7 @@ from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
 from ava.api.people_telegram import router as people_telegram_router
+from ava.api.people_test_user import router as people_test_user_router
 from ava.api.plan import router as plan_router
 from ava.api.plan_question_counts import router as plan_question_counts_router
 from ava.api.plan_reminders import router as plan_reminders_router
@@ -183,6 +185,8 @@ ROUTERS = (
     contact_number_router,
     username_notices_router,
     people_list_router,
+    people_test_user_router,
+    free_month_list_router,
     admin_router,
     activity_router,
     entry_fixes_router,

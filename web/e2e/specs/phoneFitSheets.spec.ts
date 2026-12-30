@@ -13,6 +13,7 @@ import { say } from '../support/words'
 const SHEETS_TIMEOUT_MS = 180_000
 const [NARROW] = PHONE_SIZES
 const LARGEST_TEXT = TEXT_SCALES[TEXT_SCALES.length - 1]
+const SHORT_NAME = 'Contoh Satu' // leaves room beside it for the version, not for the button too
 const RECEIPT_ID = 'e2e-stand-in-receipt'
 // A tall receipt photo, wider than the screen, as a phone camera takes it.
 const RECEIPT_PICTURE =
@@ -80,6 +81,60 @@ async function standInForPayment(page: Page): Promise<void> {
   )
 }
 
+// The admin's list: two people with the longest name and everything a row can say, one who can be
+// made a test user and one whose status can be ended (D161), and one with a short name.
+async function standInForPeople(page: Page): Promise<void> {
+  const person = {
+    user_id: '3f2a6c00-0000-4000-8000-000000000001',
+    who: '3f2a6c',
+    joined_at: '2026-12-01T09:00:00Z',
+    agreement_version: 1,
+    has_telegram: false,
+    is_you: false,
+    display_name: LONG.name,
+    username: 'contoh_nama_yang_panjang_sekali',
+    status: 'approved',
+    delete_after: null,
+    deletion_requested_by: null,
+    frozen_at: null,
+    frozen_reason: null,
+    is_test_user: false,
+    unpaid_frozen_on: '2026-12-04',
+    unpaid_deleted_on: '2027-01-03',
+  }
+  const noDays = { unpaid_frozen_on: null, unpaid_deleted_on: null }
+  const testUser = {
+    ...person,
+    ...noDays,
+    user_id: person.user_id.replace(/1$/, '2'),
+    who: '7b1d9e',
+    is_test_user: true,
+  }
+  // The button once went to the row's left end here, and its menu opened off the screen.
+  const shortNamed = {
+    ...person,
+    ...noDays,
+    user_id: person.user_id.replace(/1$/, '3'),
+    who: '5c8e20',
+    display_name: SHORT_NAME,
+    username: null,
+  }
+  const list = { people: [person, testUser, shortNamed], required_version: 11, grace_days: 3, block_grace_days: 7 }
+  await page.route(
+    (url) => url.pathname === '/api/admin/people',
+    (route) => route.fulfill({ json: list }),
+  )
+}
+
+// The longest answer the free-month card gives: a month that is over already.
+async function standInForLateRemoval(page: Page): Promise<void> {
+  await page.route('**/api/admin/free-month-list/removals', (route) =>
+    route.fulfill({
+      json: { removed: 2, account: 'changed', free_month_ends_on: '2026-11-04', is_free_month_over: true },
+    }),
+  )
+}
+
 async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path)
   await settle(page)
@@ -112,6 +167,30 @@ test.describe(`a phone at ${NARROW.width}×${NARROW.height}, text ${Math.round(L
     await standInForPayment(page)
     await openPage(page, '/admin/payments')
     await fits('Dikembalikan, confirm', () => page.getByTestId('payment-returned').click())
+
+    await standInForPeople(page)
+    for (const { who, action } of [
+      { who: '3f2a6c', action: 'testUser' },
+      { who: '7b1d9e', action: 'endTestUser' },
+    ]) {
+      await openPage(page, '/admin')
+      const row = page.getByTestId(`person-${who}`)
+      await fits(`${action}, the menu`, () => row.getByTestId('person-actions').click())
+      await fits(`${action}, confirm`, () => row.getByTestId(`action-${action}`).click())
+    }
+
+    await openPage(page, '/admin')
+    const shortRow = page.getByTestId('person-5c8e20')
+    await fits('the menu beside a short name', () => shortRow.getByTestId('person-actions').click())
+
+    await standInForLateRemoval(page)
+    await openPage(page, '/admin')
+    const removeFromList = async () => {
+      await page.getByTestId('free-month-typed').fill(LONG.email)
+      await page.getByTestId('free-month-remove').click()
+      await expect(page.getByTestId('free-month-list').getByRole('status')).toBeVisible()
+    }
+    await expectFits(page, 'free month list, a removal', testInfo, removeFromList, 'app')
 
     await openPage(page, '/account')
     await fits('sign out everywhere, confirm', () => page.getByTestId('sign-out-all').click())
