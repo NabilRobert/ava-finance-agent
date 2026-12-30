@@ -537,6 +537,17 @@ letting people in are refused there too, bug 180, but a day's notice keeps it fr
 would have gone, which is a way to check the job before switching it on. Only the `jobs`
 service reads it, at each run.
 
+**Deploy the deletions job before the start day.** It keeps the day it sees in the table
+`kept_start_day` and deletes nobody once the setting says another one
+([guide](guide/unpaid-deletion.md)). First deployed more than 7 days after plans started, it
+can't tell the right day from a mistyped one: it deletes nobody and tells the admin. Check the
+day in `.env` first. Only if it is right, set the row by hand, with the owner's login and your
+own start day in place of this one:
+
+```bash
+docker compose -f compose.prod.yaml exec -T db psql -U ava_owner -d ava -c "INSERT INTO kept_start_day (is_kept, day) VALUES (true, '2027-01-15') ON CONFLICT (is_kept) DO UPDATE SET day = excluded.day, told_about = NULL"
+```
+
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that
 swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while

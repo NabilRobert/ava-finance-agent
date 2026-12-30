@@ -65,6 +65,10 @@ the setting has to say the same day, also after it was emptied for a while. A da
 already more than 7 days past when the job first saw it isn't believed. Freezing isn't
 covered: putting the day back undoes it.
 
+So the job has to be deployed before plans start, or at most 7 days after. Later than that it
+doubts the right day too, deletes nobody and tells the admin, and the row in `kept_start_day`
+is set by hand: [deploy.md](../deploy.md#plans) has the command.
+
 ## Two caps, one run at a time
 
 At most `MAX_UNPAID_DELETIONS_PER_DAY` (2) unpaid accounts go a day, the longest overdue

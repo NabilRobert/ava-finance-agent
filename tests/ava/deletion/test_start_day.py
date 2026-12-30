@@ -2,15 +2,17 @@
 and once that day has passed the setting has to say the same. Made-up people, warned on 31 March
 2027 and due on 7 April, in a throwaway database."""
 
+import re
 from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 
 from ava.deletion.unpaid_job import UnpaidRun
 
-from ...conftest import Databases
+from ...conftest import REPO_ROOT, Databases
 from ...support.unpaid import DELETED_ON, STARTS_ON, unpaid_person, use_core_plans
 from ...support.unpaid_runs import Runs
 
@@ -125,7 +127,21 @@ async def test_a_first_day_long_past_deletes_nobody_until_it_is_put_right(
     for _ in range(2):
         assert await runs.on(DELETED_ON, starts_on=WRONG_YEAR) == NOBODY
     assert await runs.has(user_id)
-    assert len(runs.heard) == 1 and "check the year" in runs.heard[0]
+    assert len(runs.heard) == 1 and "If the day is wrong, correct it" in runs.heard[0]
+
+
+async def test_the_command_in_the_deploy_notes_makes_a_right_day_believed(
+    databases: Databases, runs: Runs
+) -> None:
+    await unpaid_person(databases)
+    assert await runs.on(DELETED_ON) == NOBODY  # first deployed two months after the start
+    assert "kept_start_day" in runs.heard[0] and "docs/deploy.md" in runs.heard[0]
+    notes = (REPO_ROOT / "docs" / "deploy.md").read_text()
+    commands = re.findall(r'"(INSERT INTO kept_start_day [^"]+)"', notes)
+    by_hand = re.sub(r"'\d{4}-\d\d-\d\d'", f"'{STARTS_ON}'", commands[0])
+    async with databases.owner.begin() as connection:
+        await connection.execute(text(by_hand))
+    assert (await runs.on(DELETED_ON)).deleted == 1
 
 
 @pytest.mark.parametrize(("days_late", "is_believed"), [(0, True), (7, True), (8, False)])

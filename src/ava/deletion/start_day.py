@@ -10,6 +10,8 @@ database (`kept_start_day`):
 - a day long past that the job never saw coming, such as a mistyped year, isn't believed.
 
 While the setting is wrong no account is deleted, and the admin is told once what to put back.
+A job first deployed long after plans started doubts the right day too: the row is then set by
+hand (docs/deploy.md, Plans).
 Freezing isn't covered: putting the day back undoes it.
 """
 
@@ -40,7 +42,9 @@ def changed_day_alert(kept: date, setting: date) -> str:
 def unbelievable_day_alert(setting: date) -> str:
     return (
         f"⚠️ AVA_PLANS_START_ON says {setting}, a day that was long past when Yosan first saw it."
-        " No account is deleted for not paying until it says the right day: check the year."
+        " No account is deleted for not paying for now. If the day is wrong, correct it. If it is"
+        " right, set the row in kept_start_day to it by hand, with the owner's login:"
+        " docs/deploy.md, Plans, has the command."
     )
 
 
