@@ -16,7 +16,7 @@ from bot.report_lines import EN as REPORT_EN
 from ..conftest import Databases
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.fake_telegram import last_buttons
-from ..support.plan_answer_lines import opening
+from ..support.plan_answer_lines import opening, shows_case
 from ..support.rule_switching import switch_off
 
 
@@ -40,6 +40,21 @@ async def test_a_complaint_is_pointed_to_lapor_plans_on_or_off(
         assert talk.seen()[-1] == _line("broken")
         await talk.person.say("the answer is wrong")
         assert talk.seen()[-1] == _line("wrong")
+
+
+@pytest.mark.parametrize("is_paying", [False, True])
+async def test_cant_open_the_website_gets_the_web_access_line_where_plans_apply(
+    databases: Databases, tmp_path: Path, is_paying: bool
+) -> None:
+    """Bug 258: the web-access line where plans apply, else the complaint line."""
+    async with talk_to_bot(databases, tmp_path, is_reports_on=True, is_paying=is_paying) as talk:
+        await talk.agree_and_set_up()
+        await talk.person.say("the website won't open")
+        said = talk.seen()[-1]
+        await talk.person.say("yosan is down")
+        assert talk.seen()[-1] == _line("broken")
+    is_web_line = shows_case(said, "en", "web_access/find_page")
+    assert (is_web_line, said == _line("broken")) == (is_paying, not is_paying)
 
 
 async def test_with_its_rule_off_the_plan_reader_takes_it_as_before(

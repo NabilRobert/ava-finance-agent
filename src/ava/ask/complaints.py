@@ -21,6 +21,7 @@ from ava.ask.phrase_matching import has_phrase, phrase_table
 from ava.ask.plain_tokens import LATIN_SUFFIXES, normalized
 from ava.ask.role_words import RoleFile, load_phrases, phrase_lines, read_roles, spaced
 from ava.metadata.code_rules import CodeRule
+from ava.parsing.plan_questions import PlanTopic, read_plan_message
 
 type ComplaintKind = Literal["broken", "wrong", "unhappy"]
 type ComplaintRole = Literal[
@@ -83,6 +84,9 @@ def read_complaint(text: str) -> ComplaintKind | None:
     return "unhappy" if _is_unhappy(roles) else None
 
 
+FIND_PAGE: Final = "find_page"  # plan_question_words/*/web_access.txt: [find_page]
+
+
 def complaint_to_answer(
     text: str, *, is_reports_on: bool, rules_off: Collection[CodeRule]
 ) -> ComplaintKind | None:
@@ -94,6 +98,19 @@ def complaint_to_answer(
     if kind_line_for(text) is not None:
         return None
     return read_complaint(text)
+
+
+def asks_to_open_the_web(text: str) -> bool:
+    """Whether a message asks how to reach the web ("websitenya gak bisa dibuka"): where plans
+    apply, the plan reader's web-access line answers that better than the complaint line, which
+    stays for Yosan being down (bug 258). Both chats and Ask ask here."""
+    message = read_plan_message(text)
+    if message is None:
+        return False
+    for question in message.questions:
+        if question.topic == PlanTopic.WEB_ACCESS and FIND_PAGE in question.details:
+            return True
+    return False
 
 
 def _in_one_spelling(plain: str) -> str:

@@ -3,6 +3,7 @@ an edit to the open draft, a number picking an amount, a holding (D119), an entr
 question for Ask.
 """
 
+from ava.ask.complaints import asks_to_open_the_web
 from ava.ask.kind_line import kind_line_for, kind_line_text
 from bot.report_lines import question_too_long, report_lines_in
 from bot.typo_lines import GuessedCommand, typo_question
@@ -66,9 +67,11 @@ async def draft_or_question(
     draft = await drafts.draft_from(context, user_id, message)
     if draft.get("status") == "not_an_entry":
         is_complaint = draft.get("is_complaint") is True
-        # Never a plan's: the kind line's message (D156) and a complaint (D158). Ask answers both.
+        # Never a plan's: the kind line's message (D156) and a complaint (D158), unless it asks
+        # how to reach the web (bug 258). Ask answers the rest.
+        is_plan_free = is_complaint and not asks_to_open_the_web(message.text)
         about_plan = None
-        if not is_complaint and kind_line_for(message.text) is None:
+        if not is_plan_free and kind_line_for(message.text) is None:
             about_plan = await plan_messages.reply_about_plan(context, user_id, message, voice)
         if about_plan is not None:  # "paket", "sudah transfer" (D134)
             return about_plan

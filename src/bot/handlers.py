@@ -24,6 +24,7 @@ from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
+from ava.ask.complaints import asks_to_open_the_web
 from ava.ask.kind_line import kind_line_for
 from ava.parsing.typed_words import is_assets_word, is_help_word
 from ava.people.businesses import INVITE_TOKEN_BYTES
@@ -167,7 +168,8 @@ async def entry_from_text(
     draft = await context.client.draft(user_id, text, CHANNEL)
     settle_waiting_photo(context, user_id, draft, None)
     if draft.get("status") == "not_an_entry":
-        is_complaint = draft.get("is_complaint") is True
+        # A complaint that asks how to reach the web may get the plan's line (bug 258).
+        is_complaint = draft.get("is_complaint") is True and not asks_to_open_the_web(text)
         if is_complaint and waiting == "report":
             await message.answer(report_lines_for(message.from_user).still_waiting)
             return
