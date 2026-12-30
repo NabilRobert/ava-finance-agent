@@ -6340,6 +6340,16 @@ How to split money ("gaji 8jt idealnya dibagi gimana") and a money choice beside
 ("duit 5jt bagusnya ditaro mana") are no longer drafted; both go to the model, as the same
 words with no number do.
 
+**Decided, the kind line reads other spellings, then the scope closes.** When the first
+reading finds no harm or stress, the kind line reads the message once more with its spelling
+folded (`kind_line.py: folded`): a run of one letter as one ("akuu pengen matii") and 4, 1, 0
+and 3 between two letters as a, i, o and e ("pengen m4ti"). A word that is an amount
+("rp1jt") keeps its digits, and the amounts are read from the message as written. New kinds:
+death as better, hating one's life, a life over, nobody would miss me, sleep with no waking
+("pengen tidur ga bangun2"). Two innocent messages still get the line and are left, since
+telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and the joke
+"buat apa hidup kalo ga jajan haha". No more words before the sealed set is scored.
+
 **Considered and rejected.**
 - Refusing a task word alone ("bikinin dong"): in a follow-up it can ask for Yosan's own work.
 - Acting on the grader alone: "mending beli yang kecil" in a spending tip has advice's shape.

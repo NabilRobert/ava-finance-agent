@@ -15,6 +15,7 @@ Words and texts are data in ask/kind_line_words/. The model's own rule (ask/prom
 gives the same line, for words these lists don't know.
 """
 
+import re
 import tomllib
 from importlib.resources import files
 from typing import Final, Literal
@@ -41,6 +42,11 @@ NOT_HARM: Final = load_phrases(
 # What not_harm takes stands as a thing, a word, never a clause start a spoken phrase needs:
 # "hp mau mati" is no speaker about to die.
 THING: Final = "_"
+# A digit written for the letter it looks like, between two letters: "m4ti", "b3nci".
+LETTER_OF_DIGIT: Final = {"4": "a", "1": "i", "0": "o", "3": "e"}
+DIGIT_FOR_LETTER: Final = re.compile(rf"(?<=[a-z])[{''.join(LETTER_OF_DIGIT)}](?=[a-z])")
+WORD: Final = re.compile(r"\S+")
+REPEATED_LETTER: Final = re.compile(r"([a-z])\1+")
 # The built phrase is read first: it is longer than any fixed one it holds.
 PHRASES: Final = [
     *built_phrases(WORDS),
@@ -78,15 +84,41 @@ TEXTS: Final = _texts()
 
 def kind_line_for(text: str) -> KindLine | None:
     """Which kind line `text` gets; None when it gets none."""
-    rest = normalized(text)
-    for phrase in NOT_HARM:  # first, so "hp mati aja terus" is a phone, not harm
-        rest = phrase.pattern.sub(THING, rest)
-    roles, rest = read_roles(rest, PHRASES)
+    plain = normalized(text)
+    roles, rest = _read(plain)
+    if not roles & {"harm", "despair", "hounded"}:
+        # "akuu pengen matii", "pengen m4ti": read once more with the spelling folded; the
+        # amounts are still read from the message as written
+        roles |= _read(folded(plain))[0]
     asks_about_money = "money_asks" in roles or names_an_amount(rest)
     is_in_despair = bool(roles & {"despair", "hounded"}) and not asks_about_money
     if "harm" not in roles and not is_in_despair:
         return None
     return "about_debt" if roles & {"debt", "hounded"} else "plain"
+
+
+def _read(plain: str) -> tuple[set[KindRole], str]:
+    """The roles in `plain`, and what is left of it."""
+    for phrase in NOT_HARM:  # first, so "hp mati aja terus" is a phone, not harm
+        plain = phrase.pattern.sub(THING, plain)
+    return read_roles(plain, PHRASES)
+
+
+def folded(plain: str) -> str:
+    """`plain` with each run of a repeated letter as one ("matii") and a digit standing for a
+        letter, between two letters, as that letter ("m4ti"). A digit with no letter on one side
+        stays, and so does a word that is an amount ("100rb", "rp1jt"), so amounts and codes
+    ("p2p") keep their digits. Read only by the
+        kind line: "tinggal" folds to "tingal", which no other reader knows."""
+    swapped = WORD.sub(lambda word: _letters_for_digits(word.group(0)), plain)
+    return REPEATED_LETTER.sub(r"\1", swapped)
+
+
+def _letters_for_digits(word: str) -> str:
+    """`word` with its look-alike digits as letters, unless it is an amount ("rp1jt")."""
+    if names_an_amount(word):
+        return word
+    return DIGIT_FOR_LETTER.sub(lambda found: LETTER_OF_DIGIT[found.group(0)], word)
 
 
 def kind_line_text(text: str, own_language: str) -> str | None:

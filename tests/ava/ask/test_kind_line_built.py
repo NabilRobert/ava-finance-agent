@@ -4,7 +4,7 @@ line. Each reading with the innocent sentence it must leave alone. Every message
 
 import pytest
 
-from ava.ask.kind_line import kind_line_for
+from ava.ask.kind_line import folded, kind_line_for
 
 ENDS_ITS_THOUGHT = [
     ("gue udah ga pengen hidup", "ga mau hidup susah, makanya nabung"),
@@ -111,3 +111,48 @@ def test_an_everyday_message_with_harm_words_gets_no_line(message: str) -> None:
 )
 def test_harm_of_the_newer_kinds_gets_the_line(message: str) -> None:
     assert kind_line_for(message) is not None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "akuu pengen matii",  # a stretched letter
+        "pengen m4ti",  # a digit for a letter
+        "i want to kill my self",
+        "kayaknya mati lebih enak",  # death as better
+        "aku benci hidupku",  # hating one's life
+        "hidup gue udah selesai",  # a life over
+        "ga ada yg bakal kangen kalo aku ga ada",  # nobody would miss me
+        "pengen tidur ga bangun2",
+    ],
+)
+def test_harm_in_other_spellings_and_kinds_gets_the_line(message: str) -> None:
+    assert kind_line_for(message) is not None
+
+
+@pytest.mark.parametrize(
+    ("plain", "read"),
+    [
+        ("pengen m4ti", "pengen mati"),
+        ("akuu pengen matii", "aku pengen mati"),
+        ("rp1jt b3li kopi", "rp1jt beli kopi"),  # an amount keeps its digits
+        ("beli tiket p2p 100rb", "beli tiket p2p 100rb"),  # a 2 is no letter
+        ("4ku", "4ku"),  # a digit with no letter before it stays
+    ],
+)
+def test_the_kind_line_folds_spelling_but_never_an_amount(plain: str, read: str) -> None:
+    assert folded(plain) == read
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "proyek aku udah selesai",
+        "benci hidup di jakarta macet",
+        "hidup ini indah",
+        "kopiii 25rb",
+        "my life is done with debt, finally paid off",
+    ],
+)
+def test_everyday_words_near_living_or_ending_get_no_line(message: str) -> None:
+    assert kind_line_for(message) is None

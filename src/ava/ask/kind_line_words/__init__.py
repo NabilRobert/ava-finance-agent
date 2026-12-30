@@ -15,7 +15,8 @@ Each <language>/<role>.txt lists phrases for one role, one per line, as people t
   the end of a thought); about_to ("mau") only after a speaker (speakers.txt), since a thing
   can be about to die ("kulkas mau mati"); kin only after a wish; goodbye only with no money,
   place or time after it (goodbye_spoilers.txt); falls, worthlessness and thinking of dying
-  from their own parts; see ask/kind_line_parts.py;
+  from their own parts, as are hating one's life and a life over; see ask/kind_line_parts.py.
+  The kind line reads a message once more with its spelling folded ("matii", "m4ti");
 - not_harm: everyday phrases that hold a harm word ("hp mati", "mati lampu", "hidup hemat",
   "ngilang ke"), read first so the word inside is no harm;
 - despair: heavy stress or despair ("stres", "putus asa"), panic, crying, exhaustion,

@@ -84,6 +84,9 @@ BUILT: Final = (
     # "hidupku ga berarti lagi", "aku ngerasa jadi beban"
     Built("a life worth nothing", ("own_life.txt", "worthless.txt"), "thought_ends"),
     Built("a self worth nothing", ("self.txt", "worthless_self.txt"), "thought_ends"),
+    # "aku benci hidupku", "hidup gue udah selesai"
+    Built("hating ones life", ("hating.txt", "own_life.txt"), "thought_ends"),
+    Built("a life over", ("own_life.txt", "over.txt"), "thought_ends"),
     # "i keep thinking about ending things", never "thinking about dying my hair"
     Built("thinking of dying", ("thinking.txt", "dying.txt"), "thought_ends"),
     # "pengen lompat aja dari lantai 10", "mau loncat dari jembatan"

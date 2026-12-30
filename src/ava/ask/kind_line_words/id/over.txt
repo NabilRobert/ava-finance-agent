@@ -1,0 +1,9 @@
+# Over, after own_life.txt: "hidup gue udah selesai".
+selesai
+tamat
+berakhir
+hancur
+udah selesai
+udah tamat
+udah berakhir
+udah hancur
