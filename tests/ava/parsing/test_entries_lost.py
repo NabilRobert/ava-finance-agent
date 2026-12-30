@@ -130,6 +130,8 @@ def test_foreign_digits_with_no_amount_are_still_asked_about() -> None:
         "komisi 1jt dapet 2 bulan",  # a span is paid for, never what came with a purchase
         "jaga toko 300rb dapet 3 hari",  # a span, though "toko" names a shop
         "ngajar 200rb dapet 2 liter minyak",  # nothing bought before the price
+        "beras 50rb dapet 5 kg",  # a quantity but no data size: may be wages in kind
+        "jaga toko 50rb dapet 5 kg",
     ],
 )
 def test_dapet_beside_money_received_stays_income(message: str) -> None:

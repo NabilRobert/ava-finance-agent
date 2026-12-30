@@ -860,7 +860,7 @@ them, it reports what it finds.
 - **Change when a total beside a price each wins:** `src/ava/parsing/per_item_total.py` (a
   count times the price each must make the amount after "total" or "jadi", `TOTAL_WORDS` in
   `keywords.py`); when "dapet" names what came with a purchase, `without_got_counts` in
-  `priced_clause.py` (only a quantity from `QUANTITY_WORDS`, after something bought); rows in
+  `priced_clause.py` (only a data size from `DATA_SIZE_WORDS`, after something bought); rows in
   `tests/ava/parsing/test_entries_lost.py`.
 - **Change which values or balances ask "spending, or something you own?":** `VALUE_WORDS`
   (anywhere) and `VALUE_BEFORE_AN_AMOUNT` (right before the amount) in
