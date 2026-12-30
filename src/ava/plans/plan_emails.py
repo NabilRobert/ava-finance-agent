@@ -35,9 +35,16 @@ from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.payments.vocabulary import RequestState
 from ava.people.freezing import not_frozen
 from ava.plans.reminder_kinds import ReminderKind
-from ava.plans.reminder_reads import gratis_on, owed_today, still_true_reminders
+from ava.plans.reminder_reads import owed_today, still_true_reminders
+from ava.plans.unpaid import unpaid_dates
 from ava.request.gates import not_pending
-from ava.signin.email_sender import EmailSender, PlanEmail, PlanEmailKind, SendingRefused
+from ava.signin.email_sender import (
+    EmailSender,
+    PlanEmail,
+    PlanEmailDays,
+    PlanEmailKind,
+    SendingRefused,
+)
 
 log: Final = logging.getLogger("ava.plans.plan_emails")
 DAILY_PLAN_EMAILS: Final = 50  # of Resend's 100 a day; sign-in codes need the rest
@@ -50,7 +57,11 @@ STILL_APPROVED: Final = (RequestState.APPROVED, RequestState.ACTIVE)
 EMAIL_KINDS: Final[dict[ReminderKind, PlanEmailKind]] = {
     ReminderKind.ENDS_SOON: "ends_soon",
     ReminderKind.LAST_DAY: "last_day",
-    ReminderKind.ON_GRATIS: "on_gratis",
+    ReminderKind.EXTRA_DAY: "extra_day",
+    ReminderKind.LAST_EXTRA_DAY: "last_extra_day",
+    ReminderKind.BEFORE_DELETION: "before_deletion",
+    ReminderKind.PLAN_STARTED: "plan_started",
+    ReminderKind.ACTIVE_AGAIN: "active_again",
 }
 
 
@@ -122,7 +133,7 @@ def _reminders_query(now: datetime) -> Select[uuid.UUID, ReminderKind, date, str
         .join(account_emails, account_emails.c.user_id == users.c.user_id)
         .where(
             plan_reminders.c.emailed_at.is_(None),
-            # Only kinds with an email's words: D160's new kinds get theirs with its core.
+            # Not on_gratis: old rows only, and there is no free plan to tell of (D160).
             plan_reminders.c.kind.in_(EMAIL_KINDS),
             owed_today(now),
             _may_email(users.c.user_id),
@@ -135,19 +146,15 @@ async def _reminders_due(connection: AsyncConnection, now: datetime) -> list[Due
     due: list[DueEmail] = []
     for row in await connection.execute(_reminders_query(now)):
         kind: ReminderKind = row.kind
-        day = _reminder_day(kind, row.ends_on)
-        email = PlanEmail(row.email, language_of(row.language), EMAIL_KINDS[kind], day)
+        days = _reminder_days(row.ends_on)
+        email = PlanEmail(row.email, language_of(row.language), EMAIL_KINDS[kind], days)
         due.append(DueEmail(email, ReminderClaim(row.user_id, kind, row.ends_on)))
     return due
 
 
-def _reminder_day(kind: ReminderKind, ends_on: date) -> date | None:
-    """The day the reminder's words name (PlanEmail.day)."""
-    if kind == ReminderKind.ENDS_SOON:
-        return ends_on
-    if kind == ReminderKind.LAST_DAY:
-        return gratis_on(ends_on)
-    return None
+def _reminder_days(ends_on: date) -> PlanEmailDays:
+    unpaid = unpaid_dates(ends_on)
+    return PlanEmailDays(ends_on, unpaid.frozen_on, unpaid.deleted_on)
 
 
 def _approvals_query(now: datetime) -> Select[uuid.UUID, str, str]:
