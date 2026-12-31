@@ -23,7 +23,7 @@ import {
   unpaidFreeze,
   type SafetyAction,
 } from '@/lib/adminPeople'
-import { dayWithYear } from '@/lib/month'
+import { dayWithYear, momentDay } from '@/lib/month'
 import { handle } from '@/lib/person'
 import type { Lang } from '@/lib/preferences'
 import type { ApprovedPerson } from '@/lib/types'
@@ -41,7 +41,9 @@ const emit = defineEmits<{ act: [userId: string, action: SafetyAction, reason?: 
 const { locale, t } = useI18n()
 const asking = ref<{ person: ApprovedPerson; action: SafetyAction } | null>(null)
 
-const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value as Lang)
+// unpaidFreeze gives days; the person's times are moments, whose day is the reader's.
+const day = (isoDate: string): string => dayWithYear(isoDate, locale.value as Lang)
+const dayOf = (moment: string): string => momentDay(moment, locale.value as Lang)
 
 function unpaidLine(person: ApprovedPerson): string {
   const days = unpaidFreeze(person)
@@ -129,15 +131,15 @@ function confirm(note: string): void {
       </span>
       <span class="truncate font-mono text-[11px] md:text-xs">{{ person.user_id }}</span>
       <span>
-        {{ $t('admin.joined', { when: day(person.joined_at) }) }}
+        {{ $t('admin.joined', { when: dayOf(person.joined_at) }) }}
         <template v-if="!person.has_telegram"> · {{ $t('admin.webOnly') }}</template>
       </span>
       <span v-if="person.delete_after" class="font-semibold text-neg" data-test="deleted-after">
-        {{ $t('adminPeople.deletedAfter', { when: day(person.delete_after) }) }}
+        {{ $t('adminPeople.deletedAfter', { when: dayOf(person.delete_after) }) }}
       </span>
       <span v-if="isTheirOwnDeletion(person)" data-test="they-asked">{{ $t('adminPeople.theyAsked') }}</span>
       <span v-if="person.frozen_at" data-test="frozen-since">
-        {{ $t('adminPeople.frozenSince', { when: day(person.frozen_at) }) }}
+        {{ $t('adminPeople.frozenSince', { when: dayOf(person.frozen_at) }) }}
         <template v-if="person.frozen_reason"> · {{ person.frozen_reason }}</template>
       </span>
       <span v-if="unpaidLine(person)" class="font-semibold text-neg" data-test="unpaid-since">

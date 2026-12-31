@@ -50,7 +50,8 @@ async def test_a_frozen_person_gets_no_daily_summary(databases: Databases) -> No
     other = await _summary_person(databases)
     await _freeze(databases.owner, frozen)
     async with databases.app.begin() as connection:
-        due = {each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE)}
+        found = await due_summaries(connection, JAKARTA_SECOND_MINUTE, starts_on=None)
+    due = {each.user_id for each in found}
     assert other in due
     assert frozen not in due
 
@@ -82,4 +83,4 @@ async def test_a_frozen_whatsapp_person_gets_no_first_message_summary(
     await spent_on(databases.owner, user_id, now.date() - timedelta(days=1))
     await _freeze(databases.owner, user_id)
     async with databases.app.begin() as connection:
-        assert await first_message_summary(connection, user_id, now) is None
+        assert await first_message_summary(connection, user_id, now, starts_on=None) is None

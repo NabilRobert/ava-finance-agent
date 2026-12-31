@@ -27,6 +27,7 @@ from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, EntryDirection, OwnerKind
 from ava.offered_languages import handed_out_language
 from ava.people.freezing import not_frozen
+from ava.plans.plan_on import is_frozen_for_not_paying
 from ava.request.gates import not_pending
 
 NOON = time(12)
@@ -132,10 +133,15 @@ def covered_day(local_now: datetime, at: time) -> date | None:
 
 
 async def due_summaries(
-    connection: AsyncConnection, now: datetime, limit: int = DUE_PER_REQUEST
+    connection: AsyncConnection,
+    now: datetime,
+    limit: int = DUE_PER_REQUEST,
+    *,
+    starts_on: date | None,
 ) -> list[DaySummary]:
     """Up to `limit` of those whose time has come and whose latest day hasn't been summed up
-    yet, in the same order every time, so the ones not yet marked sent come first again."""
+    yet, in the same order every time, so the ones not yet marked sent come first again.
+    `starts_on` is the plans' start (AVA_PLANS_START_ON); None: plans off."""
     people = await connection.execute(
         select(
             users.c.user_id,
@@ -159,8 +165,11 @@ async def due_summaries(
         day = covered_day(now.astimezone(ZoneInfo(person.time_zone)), person.summary_time)
         if day is None or (person.summary_sent_for is not None and day <= person.summary_sent_for):
             continue
-        if await has_accepted(connection, person.user_id):  # nothing is read before (D35)
-            due.append(await summary_of(connection, SummaryPerson.of(person), day))
+        if not await has_accepted(connection, person.user_id):  # nothing is read before (D35)
+            continue
+        if await is_frozen_for_not_paying(connection, person.user_id, now, starts_on):
+            continue
+        due.append(await summary_of(connection, SummaryPerson.of(person), day))
         if len(due) == limit:
             break
     return due

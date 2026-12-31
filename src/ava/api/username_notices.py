@@ -13,7 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from ava.api.shared import state_of
+from ava.api.shared import plans_start_of, state_of
 from ava.people.username_notices import due_on_telegram, mark_asked
 
 router = APIRouter()
@@ -38,7 +38,9 @@ class AskedResponse(BaseModel):
 @router.get("/v1/username-notices/telegram")
 async def telegram_username_notices(request: Request) -> list[TelegramUsernameNoticeResponse]:
     async with state_of(request).engine.connect() as connection:
-        owed = await due_on_telegram(connection, datetime.now(UTC))
+        owed = await due_on_telegram(
+            connection, datetime.now(UTC), starts_on=plans_start_of(request)
+        )
     return [
         TelegramUsernameNoticeResponse(
             user_id=str(each.user_id),

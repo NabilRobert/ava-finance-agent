@@ -86,6 +86,7 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   await expect(page.getByTestId('proof-check-photo')).toBeVisible() // the slip itself, before it goes
   await page.getByTestId('proof-send').click()
   await expect(page.getByText(say('plan.proofSent.note', { ...checkDays }))).toBeVisible()
+  await expect(page.getByTestId('proof-check')).toHaveCount(0) // sent: nothing left to ask (bug 299)
 }
 
 async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Promise<void> {
@@ -221,6 +222,24 @@ test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, y
     await page.getByTestId('back-to-more').click()
     await expect(page).toHaveURL(/\/more$/)
   }
+})
+
+// The step is a few screens above Daftar on a phone, so the page has to go there (bug 300).
+test('on a phone, signing up leads up to where to pay', async ({ browser, stack, yosan }) => {
+  const context = await phoneContext(browser, stack.web, PHONE, 1)
+  const page = await context.newPage()
+  const person = yosan.newPerson()
+  await yosan.emailAccount(person, PASSWORD)
+  await signInByPassword(page, person.email)
+  await page.goto('/plan')
+  await page.getByTestId('plan-sign-up-button').click()
+  await page.getByTestId('confirm').click()
+  await page.getByTestId('contact-number-input').fill(TYPED_CONTACT)
+  await page.getByTestId('contact-number-save').click()
+  const heading = page.getByRole('heading', { name: say('plan.waiting.title') })
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport()
+  await context.close()
 })
 
 test('with large text, the number box opens clear of the bottom bar', async ({ browser, stack, yosan }) => {

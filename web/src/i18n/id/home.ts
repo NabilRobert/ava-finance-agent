@@ -42,7 +42,7 @@ export default {
     noMonths: 'Per bulan: belum ada catatan',
     compare: '{month} sejauh ini {change} dari {prev} di tanggal yang sama.',
     thriftier: '{pct}% lebih hemat',
-    spendier: '{pct}% lebih boros',
+    spendier: '{pct}% lebih banyak',
     allCategories: 'Semua kategori',
     business: {
       label: '{month} · laba bersih',

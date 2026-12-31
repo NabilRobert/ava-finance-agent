@@ -125,4 +125,4 @@ async def test_the_whatsapp_question_is_never_owed_to_someone_on_telegram(
 ) -> None:
     user_id = await _ready(databases)
     async with databases.app.connect() as connection:
-        assert await owed_on_whatsapp(connection, user_id, NOW) is None
+        assert await owed_on_whatsapp(connection, user_id, NOW, starts_on=None) is None

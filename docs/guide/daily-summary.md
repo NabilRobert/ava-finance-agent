@@ -20,6 +20,8 @@ flowchart LR
    (`users.summary_time`, default 00:01) has come in their own time zone.
    `covered_day` decides the day: a time before noon covers the day before, a time
    from noon on covers the day so far. `users.summary_sent_for` makes it go once.
+   Nobody frozen gets one: neither by the admin (`not_frozen`) nor for not paying
+   (`src/ava/plans/plan_on.py: is_frozen_for_not_paying`, D160). WhatsApp's is the same.
 3. **The numbers** (`summary_of`, shared with WhatsApp's first-message summary): the person's own entries of that day, scoped with
    `scope_to`: totals per currency, the entry count and the top 3 spending categories.
    The index `ledger_entries_user_day` (migration 0042) finds that day's rows without

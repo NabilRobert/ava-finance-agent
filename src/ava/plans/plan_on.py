@@ -70,6 +70,11 @@ class PlanToday:
     def is_payment_waiting(self) -> bool:
         return self.payment_waiting is not None
 
+    @property
+    def is_frozen_for_not_paying(self) -> bool:
+        """D160: no longer while a payment waits, though the plan is still unpaid."""
+        return self.reason == "unpaid" and not self.is_payment_waiting
+
 
 def last_day_of_month_from(first_day: date) -> date:
     """The last day of one month that starts on `first_day`: the day before the same day of
@@ -127,6 +132,15 @@ async def plan_on(
         is_free_month_used=is_used,
         free_month_ends_on=free_month[1],
     )
+
+
+async def is_frozen_for_not_paying(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
+) -> bool:
+    """For what Yosan would send by itself: nothing goes to a frozen account but what is about
+    its plan (D160). The admin's Freeze is `not_frozen` (people/freezing.py)."""
+    plan = await plan_on(connection, user_id, now, starts_on)
+    return plan is not None and plan.is_frozen_for_not_paying
 
 
 def _free_month_end(first_day: date, used_on: date | None) -> date:

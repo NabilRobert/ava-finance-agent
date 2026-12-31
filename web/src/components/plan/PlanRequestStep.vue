@@ -9,7 +9,7 @@
 // new proof. Approved: the code (PlanCodeCard). Frozen: look and cancel only. The page reads
 // Ava again after each action and hands the step back down. Yosan can't write first on WhatsApp,
 // so someone with no other chat gets "sudah bayar" to send once a proof is in (D160).
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
@@ -66,6 +66,7 @@ const heading = computed(() => {
   const key = HEADINGS[props.step]
   return key ? t(key) : ''
 })
+const headingLine = ref<HTMLElement | null>(null)
 const amount = computed(() => (props.request ? formatMoney(props.request.amount_minor, props.request.currency) : ''))
 const paySteps = computed(() => [
   { title: t('plan.steps.transfer', { amount: amount.value }) },
@@ -109,6 +110,14 @@ const proofFor = computed(() => {
   return t('plan.proof.check.forWhat', { amount: amount.value, length: lengthText(months) })
 })
 const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.proof.upload') : t('plan.proof.addMore')))
+
+// For a step that came from a press elsewhere on the page: read out from its heading, with
+// what to do under it on screen.
+function bringIntoView(): void {
+  headingLine.value?.focus({ preventScroll: true })
+  headingLine.value?.scrollIntoView?.({ block: 'start' }) // ?. : jsdom has no scrollIntoView
+}
+defineExpose({ bringIntoView })
 </script>
 
 <template>
@@ -119,7 +128,7 @@ const proofLabel = computed(() => (props.step === 'waiting_payment' ? t('plan.pr
     class="card flex flex-col gap-3.5 rounded-3xl p-[18px] md:p-6"
     :data-test="`plan-step-${step}`"
   >
-    <h2 v-if="heading" class="m-0 text-xl">{{ heading }}</h2>
+    <h2 v-if="heading" ref="headingLine" tabindex="-1" class="m-0 scroll-mt-6 text-xl outline-none">{{ heading }}</h2>
     <NoteBox v-if="step === 'frozen'" kind="lock" :text="$t('plan.frozen')" />
     <p v-else-if="step === 'cannot_pay'" class="m-0 text-[15px]">{{ $t('plan.cannotPay.note') }}</p>
     <template v-if="step === 'waiting_payment' && request">

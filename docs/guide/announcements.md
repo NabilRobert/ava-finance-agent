@@ -19,7 +19,9 @@ flowchart LR
 3. **Publish.** Terbitkan sends the draft's `updated_at` as the preview showed it.
    `src/ava/bell/publishing.py: publish` refuses a draft changed since, then, in one
    transaction, marks it published and, for big and maintenance, queues one chat delivery
-   per owed person (`src/ava/bell/owed.py`). If anything fails, nothing is kept.
+   per owed person (`src/ava/bell/owed.py`). People frozen for not paying are left out, of
+   the preview's counts too (`frozen_for_not_paying`, D160); their bell still lists it. If
+   anything fails, nothing is kept.
 4. **The bell.** Everyone's next `/api/bell` lists it
    (`src/ava/bell/reading.py: bell_of`), from when they joined, plus any maintenance still
    running; `web/src/components/bell/BellAnnouncement.vue` draws it.
@@ -30,7 +32,8 @@ flowchart LR
    saying to slow down, or refusing the bot itself, gives the message back and ends the
    round; a network failure mid-send keeps the claim and ends it too
    (`src/bot/delivery.py: deliver` sorts the answer). Someone frozen or deleting
-   since, or a taken-down one, can't be claimed.
+   since, or a taken-down one, can't be claimed. Someone frozen for not paying gets it once
+   they have paid, if it is still up.
 6. **WhatsApp.** Yosan never writes first there, so the person's next message brings it
    (`src/whatsapp/due_notices.py: _announcements`), and the reply's receipt marks it told.
 7. **Take down.** Turunkan (`src/ava/bell/publishing.py: take_down`) takes it out of the

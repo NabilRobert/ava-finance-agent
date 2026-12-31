@@ -4,7 +4,7 @@
 // it (none of it for a test user, who pays nothing), the number the operator may reach them on (D153), the refund line, and their own payments (Riwayat pembayaran), read again with the
 // rest. It is in the menu only while plans are on (lib/pages.ts); if Ava still says they're off (a 404), the page goes home. Everything shown
 // comes from Ava (lib/planPage.ts), and each action reads it again.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
@@ -70,9 +70,19 @@ const waitingFor = computed(() => {
   return t('plan.contactNumber.waitingFor', { length: lengthText(choice.months), amount })
 })
 
+// Daftar sits far down a phone's page and the step it opens is at the top, so the page goes
+// there (bug 300); also when Ava says a request was already open, as Daftar is gone then too.
+const requestStep = ref<InstanceType<typeof PlanRequestStep> | null>(null)
+async function openRequest(months: number): Promise<boolean> {
+  const isOpened = await page.signUp(months)
+  await nextTick()
+  if (step.value !== 'choose') requestStep.value?.bringIntoView()
+  return isOpened
+}
+
 function signUp(months: number): void {
   if (view.value?.contact_number === null) waitingMonths.value = months
-  else void page.signUp(months)
+  else void openRequest(months)
 }
 
 // The number is saved: on with the length they had pressed. A sign-up that fails says why
@@ -80,7 +90,7 @@ function signUp(months: number): void {
 async function goOn(): Promise<void> {
   const months = waitingMonths.value
   waitingMonths.value = null
-  if (months !== null && !(await page.signUp(months))) await page.load()
+  if (months !== null && !(await openRequest(months))) await page.load()
 }
 
 // Each action reads Ava again (a new view), and the history with it: a proof sent shows there.
@@ -111,6 +121,7 @@ onMounted(async () => {
       <PlanStanding :plan="summary" :limits="ownLimits" :paid="paidNow" />
       <StatusToast v-if="doneText" :text="doneText" />
       <PlanRequestStep
+        ref="requestStep"
         :step="step"
         :request="view.request"
         :pay-to="view.pay_to"

@@ -37,7 +37,8 @@ flowchart LR
    runs (paid, or the free month) extends: `PlanSignUp.vue` says Perpanjang and asks first
    (ConfirmBox), with until when the plan runs and the days the new length would give. The
    extra days and an account frozen for not paying sign up with no question. `POST /api/plan/request` opens the request only
-   after that; Ava fixes the amount.
+   after that; Ava fixes the amount. The step it opens is at the top of the page,
+   far above on a phone, so `PlanPage.vue: openRequest` brings it into view, its heading in focus.
 5. **Paying.** The waiting step lists the four steps and shows where to pay
    (`PayToCard.vue`): the amount in large text, the bank, the account number and the
    account name, with copy buttons. `ProofUpload.vue` takes a photo or PDF, but never sends
@@ -45,7 +46,8 @@ flowchart LR
    link to open it) and asks "Ini bukti transfer yang benar?", with Ya, kirim, Ganti file and
    Batal. Only Ya, kirim sends it to `POST /api/plan/request/proofs`; the web passes the file
    on with `src/ava_client/__init__.py: AvaClient.send_file`. The preview's object URL lives
-   in `web/src/lib/filePreview.ts: useFilePreview`, freed on change, send and leaving.
+   in `web/src/lib/filePreview.ts: useFilePreview`, freed on change, send and leaving. The
+   question closes as soon as Ava has the file, before the page reads again (`planPage.ts: send`).
 6. **Approved.** `PlanCodeCard.vue` puts Aktifkan first (`POST /api/plan/request/activation`,
    always with a null code). For someone whose WhatsApp is connected (`GET /api/whatsapp`'s
    `connected_at`), it then shows "PAKET 12345" with Salin, which copies the whole message,

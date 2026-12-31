@@ -32,7 +32,7 @@ from ava.api.announcements_models import (
     preview_shown,
 )
 from ava.api.people import admin_only
-from ava.api.shared import state_of
+from ava.api.shared import plans_start_of, state_of
 from ava.bell.announcement_rows import Announcement
 from ava.bell.deliveries import ToldCounts, told_counts
 from ava.bell.drafts import (
@@ -130,7 +130,9 @@ async def announcement_preview(
     now = datetime.now(UTC)
     try:
         async with state_of(request).engine.begin() as connection:
-            preview = await preview_of(connection, announcement_id)
+            preview = await preview_of(
+                connection, announcement_id, now, starts_on=plans_start_of(request)
+            )
             counts = await told_counts(connection, [announcement_id])
     except AnnouncementProblemError as problem:
         return _refused(problem)
@@ -145,7 +147,9 @@ async def publish_announcement(
     try:
         # One transaction: the published time and every delivery, or nothing (D142).
         async with state_of(request).engine.begin() as connection:
-            published = await publish(connection, announcement_id, body.updated_at, now)
+            published = await publish(
+                connection, announcement_id, body.updated_at, now, starts_on=plans_start_of(request)
+            )
     except AnnouncementProblemError as problem:
         return _refused(problem)
     log.info("the admin published announcement %s", announcement_id)

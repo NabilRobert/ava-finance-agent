@@ -7,7 +7,7 @@ import { Check, Copy, LoaderCircle } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, postJson } from '@/lib/api'
-import { shortDate } from '@/lib/month'
+import { localIsoDate, shortDate } from '@/lib/month'
 
 const INVITE_DAYS = 7 // src/ava/people/businesses.py: INVITE_LIFETIME
 const DAY_MS = 86_400_000
@@ -20,9 +20,7 @@ const isMaking = ref(false)
 const isCopied = ref(false)
 const field = ref<HTMLInputElement | null>(null)
 const fieldId = computed(() => `invite-${props.businessId}`)
-const validUntil = computed(() =>
-  shortDate(new Date(Date.now() + INVITE_DAYS * DAY_MS).toISOString().slice(0, 10), locale.value),
-)
+const validUntil = computed(() => shortDate(localIsoDate(new Date(Date.now() + INVITE_DAYS * DAY_MS)), locale.value))
 
 // A business made after plans started can't invite yet (D131); anything else is the network.
 function inviteProblem(error: unknown): string {
