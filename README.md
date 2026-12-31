@@ -6,7 +6,7 @@
 
 **A money notebook you fill in by chat.**
 
-[What it does](#what-it-does) · [How it works](#how-it-works) · [Run it](#run-it) · [Where things are](#where-things-are) · [Guide](docs/guide.md)
+[What it does](#what-it-does) · [How it works](#how-it-works) · [Run it](#run-it) · [Where things are](#where-things-are) · [Guide](docs/guide.md) · [Licence](#licence)
 
 </div>
 
@@ -17,9 +17,8 @@ English, for one person's money or a small business's.
 ![Home: what is left this month, where the money went and the latest entries](docs/images/yosan-home.webp)
 
 > [!NOTE]
-> In the code, Yosan is called `ava`. The source is available but not open source: the
-> [licence](LICENSE) allows noncommercial use only, and commercial use needs permission from
-> [Nabil Robert](https://github.com/NabilRobert). Versions from before this licence stay under MIT.
+> In the code, Yosan is called `ava`. The source is available for noncommercial use; see
+> [Licence](#licence).
 
 ## What it does
 
@@ -142,3 +141,11 @@ Before changing anything, read [CONTRIBUTING.md](CONTRIBUTING.md).
   code, with a glossary and "where to change things".
 - [The plan and its decisions](docs/planning/README.md): why it is built this way.
 - [The marts in BigQuery](docs/bigquery.md): the same numbers in its free sandbox.
+
+## Licence
+
+Copyright (c) 2026 [Nabil Robert](https://github.com/NabilRobert).
+
+Source available, not open source: [PolyForm Noncommercial 1.0.0](LICENSE). You may read, run
+and change it for any noncommercial purpose, such as study or a hobby project. Commercial use
+needs the author's permission. Versions published before this licence was added stay under MIT.
