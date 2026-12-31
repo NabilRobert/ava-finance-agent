@@ -14,7 +14,11 @@ const BUTTONS = ['choose-sign-in', 'choose-sign-up', 'chat-on-whatsapp']
 // on the Account page has it. A new person always meets FF4.
 const MATCHED_STYLES: Style[] = ['ff4', 'mot', 'ddo']
 const TESTED_LANGS: Lang[] = ['id', 'en']
-const MOST_MOVED_PX = 3
+const IN_PLACE_PX = 3
+const ONE_LINE_PX = 32 // the tallest headline line on this screen
+// The stand-in is sized on Arial, which iPhones, Macs and Windows have. CI's Linux draws it in
+// Liberation Sans, a hair different, so a sentence that just fits one line can take two there.
+const MOST_MOVED_PX = process.platform === 'linux' ? ONE_LINE_PX : IN_PLACE_PX
 const REAL_FONT = '400 15px "Plus Jakarta Sans"' // body text, on every theme's first screen
 
 /** Holds every font file back until the returned function is called. */
