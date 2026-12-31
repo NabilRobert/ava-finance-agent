@@ -99,7 +99,7 @@ def main() -> int:
             failed += 1
     if failed:
         print(
-            "Fix the message (README, 'How changes land') and commit again.",
+            "Fix the message (see CONTRIBUTING.md) and commit again.",
             file=sys.stderr,
         )
         return 1
