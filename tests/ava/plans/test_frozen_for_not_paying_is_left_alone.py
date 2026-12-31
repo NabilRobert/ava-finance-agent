@@ -1,6 +1,7 @@
 """An account frozen for not paying is sent nothing by itself but what is about its plan
-(D160, bug 297): no daily summary, on Telegram or with WhatsApp's first reply. The lost
-sheet's notice is in tests/whatsapp/test_whatsapp_lost_sheet_notice.py."""
+(D160, bug 297): no daily summary, on Telegram or with WhatsApp's first reply, and no question
+for a username, which signing up to pay asks for anyway. The lost sheet's notice is in
+tests/whatsapp/test_whatsapp_lost_sheet_notice.py."""
 
 from collections.abc import AsyncGenerator
 from dataclasses import replace
@@ -22,6 +23,7 @@ from ...support.payments import (
     add_payer,
     add_telegram,
     add_whatsapp,
+    add_yosan_username,
     with_a_proof,
 )
 from ...support.plans import add_paid_period
@@ -104,3 +106,36 @@ async def test_the_summary_still_comes_in_the_extra_days(
         await _paid_until_yesterday(databases, payer)
     assert await _is_due_on_telegram(ava, on_telegram)
     assert await _comes_on_whatsapp(ava, on_whatsapp)
+
+
+async def _has_no_username(databases: Databases, payer: Payer) -> None:
+    await add_yosan_username(databases, payer.user_id, None)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users)
+            .where(users.c.user_id == payer.user_id)
+            .values(setup_done_at=datetime.now(UTC))
+        )
+
+
+async def _asked_for_a_username(
+    ava: httpx.AsyncClient, on_telegram: Payer, on_whatsapp: Payer
+) -> tuple[bool, bool]:
+    owed = (await ava.get("/v1/username-notices/telegram", headers=headers())).json()
+    path = f"/v1/people/{on_whatsapp.user_id}/whatsapp/notices"
+    notices = (await ava.get(path, headers=headers())).json()
+    is_on_telegram = str(on_telegram.user_id) in [each["user_id"] for each in owed]
+    return is_on_telegram, notices["username"] is not None
+
+
+async def test_neither_chat_asks_them_for_a_username_but_both_do_in_the_extra_days(
+    databases: Databases, ava: httpx.AsyncClient
+) -> None:
+    on_telegram = await _unpaid_on_telegram(databases)
+    on_whatsapp = await _unpaid_on_whatsapp(databases)
+    for payer in (on_telegram, on_whatsapp):
+        await _has_no_username(databases, payer)
+    assert await _asked_for_a_username(ava, on_telegram, on_whatsapp) == (False, False)
+    for payer in (on_telegram, on_whatsapp):
+        await _paid_until_yesterday(databases, payer)
+    assert await _asked_for_a_username(ava, on_telegram, on_whatsapp) == (True, True)

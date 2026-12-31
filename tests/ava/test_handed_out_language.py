@@ -96,7 +96,7 @@ async def _username_question(databases: Databases, user_id: uuid.UUID) -> str | 
             update(users).where(users.c.user_id == user_id).values(setup_done_at=NOW)
         )
     async with databases.app.connect() as connection:
-        due = await due_on_telegram(connection, NOW)
+        due = await due_on_telegram(connection, NOW, starts_on=None)
     return next(each.language for each in due if each.user_id == user_id)
 
 

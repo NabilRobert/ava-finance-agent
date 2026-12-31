@@ -217,8 +217,9 @@ Someone whose Pribadi is ending hears it on their own clock, once a day (D137, D
 each of the 3 days before the last day (`ends_soon`), on the last day (`last_day`), on the
 first two extra days (`extra_day`) and on the third (`last_extra_day`: it freezes tomorrow).
 While frozen there is only the last warning before the deletion (`before_deletion`,
-[its own guide](unpaid-deletion.md#the-last-warning)); the daily summary and a lost sheet's
-notice stop too, by asking `plan_on.py: is_frozen_for_not_paying` (bug 297). Gratis's "now on Gratis" kind went with
+[its own guide](unpaid-deletion.md#the-last-warning)); the daily summary, a lost sheet's
+notice and the username question stop too, by asking `plan_on.py: is_frozen_for_not_paying`
+(bug 297). Gratis's "now on Gratis" kind went with
 0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
 from 08:00 on its first day. `active_again` is said only by the approval, and only when this
