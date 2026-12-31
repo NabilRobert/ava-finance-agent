@@ -276,7 +276,9 @@ async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
 @router.get("/v1/people/{user_id}/whatsapp/summary", response_model=WhatsAppSummaryResponse)
 async def summary(request: Request, user_id: uuid.UUID) -> WhatsAppSummaryResponse:
     async with state_of(request).engine.begin() as connection:
-        due = await first_message_summary(connection, user_id, datetime.now(UTC))
+        due = await first_message_summary(
+            connection, user_id, datetime.now(UTC), starts_on=plans_start_of(request)
+        )
     return WhatsAppSummaryResponse(summary=due.as_json() if due else None)
 
 

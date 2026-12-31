@@ -59,7 +59,9 @@ def _unknown_person() -> HTTPException:
 async def due(request: Request) -> DueSummariesResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
-        summaries = await due_summaries(connection, datetime.now(UTC))
+        summaries = await due_summaries(
+            connection, datetime.now(UTC), starts_on=plans_start_of(request)
+        )
     shown = [DaySummaryResponse.model_validate(summary.as_json()) for summary in summaries]
     return DueSummariesResponse(summaries=shown)
 

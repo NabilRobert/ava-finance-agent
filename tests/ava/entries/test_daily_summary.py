@@ -11,6 +11,7 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import ledger_entries, users
 from ava.entries.daily_summary import (
+    DUE_PER_REQUEST,
     DaySummary,
     covered_day,
     due_summaries,
@@ -56,9 +57,11 @@ async def _entry(databases: Databases, user_id: uuid.UUID | None, **values: obje
         await connection.execute(ledger_entries.insert().values(**(row | values)))
 
 
-async def _due(databases: Databases, now: datetime = JAKARTA_SECOND_MINUTE) -> list[DaySummary]:
+async def _due(
+    databases: Databases, now: datetime = JAKARTA_SECOND_MINUTE, limit: int = DUE_PER_REQUEST
+) -> list[DaySummary]:
     async with databases.app.begin() as connection:
-        return await due_summaries(connection, now)
+        return await due_summaries(connection, now, limit, starts_on=None)
 
 
 def test_a_morning_time_covers_the_day_before_and_an_evening_time_the_same_day() -> None:
@@ -107,12 +110,12 @@ async def test_due_summaries_come_a_page_at_a_time_in_the_same_order(
     databases: Databases,
 ) -> None:
     people = sorted([await _person(databases) for _ in range(3)])
+    first = [each.user_id for each in await _due(databases, limit=2)]
+    again = [each.user_id for each in await _due(databases, limit=2)]
     async with databases.app.begin() as connection:
-        first = [each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE, 2)]
-        again = [each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE, 2)]
         for user_id in first:
             await mark_sent(connection, user_id, YESTERDAY)
-        rest = [each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE, 2)]
+    rest = [each.user_id for each in await _due(databases, limit=2)]
     assert first == again == people[:2]
     assert rest == people[2:]
 

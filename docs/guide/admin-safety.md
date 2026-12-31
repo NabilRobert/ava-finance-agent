@@ -290,7 +290,8 @@ sequenceDiagram
   `refusal_of` or `check_people`. If it becomes allowed, add it to `CORRECTIONS` in
   `tests/ava/request/test_freeze_sweep.py`.
 - To make another job skip frozen people, add `not_frozen(<user id column>)` to its
-  query (`src/ava/people/freezing.py`).
+  query (`src/ava/people/freezing.py`). That is the admin's Freeze only: for someone frozen for
+  not paying (D160), ask `src/ava/plans/plan_on.py: is_frozen_for_not_paying` as well.
 - To change which web pages close, edit `CLOSED_WHILE_FROZEN` in `web/src/lib/pages.ts`.
 - To change the reason limit, change `FROZEN_REASON_MAX` (`src/ava/content/tables.py`),
   `MAX_REASON_CHARS` (`src/web/routes/freezing.py`), `MAX_FREEZE_REASON`

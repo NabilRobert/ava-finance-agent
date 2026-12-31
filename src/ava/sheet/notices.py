@@ -10,13 +10,14 @@ told there (`ava/sheet/retry.py`) and never sent twice.
 Someone with only WhatsApp is told with their next reply instead (D120), through the notices
 route (ava/api/whatsapp_notices.py): `owed_lost_sheet` reads, `mark_told` marks.
 
-Only people Yosan may write to are listed: approved, on Telegram, and not waiting out a
-deletion. Nothing here reads the sheet's id.
+Only people Yosan may write to are listed: approved, on Telegram, not frozen, and not waiting
+out a deletion. One frozen for not paying (D160) is told once the account is open again.
+Nothing here reads the sheet's id.
 """
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -28,6 +29,7 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.offered_languages import handed_out_language
 from ava.people.freezing import not_frozen
+from ava.plans.plan_on import is_frozen_for_not_paying
 from ava.request.gates import not_pending
 
 
@@ -49,8 +51,11 @@ class LostSheet:
         }
 
 
-async def lost_to_tell(connection: AsyncConnection) -> list[LostSheet]:
-    """Every loss not told yet, oldest first, for people the bot can reach."""
+async def lost_to_tell(
+    connection: AsyncConnection, now: datetime, *, starts_on: date | None
+) -> list[LostSheet]:
+    """Every loss not told yet, oldest first, for people the bot can reach. `starts_on` is the
+    plans' start (AVA_PLANS_START_ON); None: plans off."""
     listed = func.lost_sheets_to_tell().table_valued("user_id", "lost_at", "lost_reason")
     losses = (await connection.execute(select(listed))).all()
     if not losses:
@@ -70,6 +75,8 @@ async def lost_to_tell(connection: AsyncConnection) -> list[LostSheet]:
         person = people.get(loss.user_id)
         if person is None:
             continue
+        if await is_frozen_for_not_paying(connection, loss.user_id, now, starts_on):
+            continue
         found.append(
             LostSheet(
                 user_id=loss.user_id,
@@ -88,8 +95,11 @@ class OwedLoss:
     reason: str | None  # as LostSheet.lost_reason
 
 
-async def owed_lost_sheet(connection: AsyncConnection, user_id: uuid.UUID) -> OwedLoss | None:
-    """The person's own loss, not told yet; None when there is none, or while frozen (D102).
+async def owed_lost_sheet(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, *, starts_on: date | None
+) -> OwedLoss | None:
+    """The person's own loss, not told yet; None when there is none, or while frozen (D102,
+    D160).
     Asked only for someone without Telegram (whatsapp/reply.py): the bot tells the others."""
     await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
     lost, told = sheet_connections.c.lost_at, sheet_connections.c.lost_told_at
@@ -103,7 +113,9 @@ async def owed_lost_sheet(connection: AsyncConnection, user_id: uuid.UUID) -> Ow
         )
     )
     row = found.first()
-    return None if row is None else OwedLoss(row.lost_at, row.lost_reason)
+    if row is None or await is_frozen_for_not_paying(connection, user_id, now, starts_on):
+        return None
+    return OwedLoss(row.lost_at, row.lost_reason)
 
 
 async def mark_told(connection: AsyncConnection, user_id: uuid.UUID, lost_at: datetime) -> bool:

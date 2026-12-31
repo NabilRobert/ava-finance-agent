@@ -21,6 +21,7 @@ from ava.metadata.vocabulary import ApprovalStatus
 from ava.offered_languages import handed_out_language
 from ava.parsing.amount import Currency
 from ava.people.setup import TIME_ZONES, TimeZoneCode, is_zone_code
+from ava.plans.plan_on import is_frozen_for_not_paying
 from ava.request.gates import is_pending_deletion
 from ava.whatsapp.terms import has_current_terms
 
@@ -74,11 +75,12 @@ def _zone_code(zone: str) -> TimeZoneCode | None:
 
 
 async def first_message_summary(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, *, starts_on: date | None
 ) -> DaySummary | None:
     """Yesterday's summary, once, for a WhatsApp-only person who wants it; None otherwise,
-    and none for a day before they joined (someone who signed up in the chat today). The
-    service sends it and marks it sent, as the bot does with Telegram's."""
+    none for a day before they joined (someone who signed up in the chat today), and none
+    while frozen for not paying (D160; `starts_on` None: plans off). The service sends it and
+    marks it sent, as the bot does with Telegram's."""
     person = (
         await connection.execute(
             select(
@@ -107,5 +109,7 @@ async def first_message_summary(
     if person.summary_sent_for is not None and person.summary_sent_for >= yesterday:
         return None
     if not await has_accepted(connection, user_id):
+        return None
+    if await is_frozen_for_not_paying(connection, user_id, now, starts_on):
         return None
     return replace(await summary_of(connection, person, yesterday), is_today=False)

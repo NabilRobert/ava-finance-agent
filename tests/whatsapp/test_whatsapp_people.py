@@ -52,7 +52,7 @@ async def test_a_recycled_number_with_a_new_lid_reaches_nothing(databases: Datab
 
 async def _summary(engine: AsyncEngine, user_id: uuid.UUID, now: datetime) -> DaySummaryJson | None:
     async with engine.begin() as connection:
-        found = await first_message_summary(connection, user_id, now)
+        found = await first_message_summary(connection, user_id, now, starts_on=None)
     return found.as_json() if found else None
 
 

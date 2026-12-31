@@ -189,7 +189,9 @@ async def retry(
 @router.get("/v1/sheet/lost", response_model=LostSheetsResponse)
 async def lost(request: Request) -> LostSheetsResponse:
     async with state_of(request).engine.begin() as connection:
-        losses = await lost_to_tell(connection)
+        losses = await lost_to_tell(
+            connection, datetime.now(UTC), starts_on=plans_start_of(request)
+        )
     sheets = [LostSheetResponse.model_validate(loss.as_json()) for loss in losses]
     return LostSheetsResponse(sheets=sheets)
 

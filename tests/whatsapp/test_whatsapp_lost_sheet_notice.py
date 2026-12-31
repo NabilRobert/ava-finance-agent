@@ -2,6 +2,7 @@
 (D62, D120). Someone with Telegram is told there."""
 
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,12 +13,15 @@ from whatsapp.sheet_lines import SHEET_LINES
 
 from ..conftest import Databases
 from ..support.ava_client import headers
+from ..support.payments import STARTS_ON, switch_plans
+from ..support.plans import move_join_day
 from ..support.sheet_api_client import SHEET_ID
 from ..support.sheet_fakes import EDITOR
 from ..support.whatsapp_sheet import SheetChat, sheet_chat
 from ..support.whatsapp_talk import talk
 
 LOST = SHEET_LINES["id"].lost_not_found
+LONG_UNPAID = datetime(2026, 10, 2, tzinfo=UTC)  # joined then, their free month is long over
 
 
 @pytest.fixture
@@ -80,6 +84,17 @@ async def test_while_frozen_it_waits_until_they_are_unpaused(owner: SheetChat) -
     assert (LOST in paused, LOST in await owner.say("bantuan")) == (False, True)
 
 
+async def test_while_frozen_for_not_paying_it_waits_until_the_account_opens(
+    databases: Databases, owner: SheetChat
+) -> None:
+    await move_join_day(databases, owner.user_id, LONG_UNPAID)
+    assert owner.chat.ava_app is not None
+    switch_plans(owner.chat.ava_app, is_on=True)
+    unpaid = await owner.say("bantuan")
+    await move_join_day(databases, owner.user_id, datetime.now(UTC))  # in their free month
+    assert (LOST in unpaid, LOST in await owner.say("bantuan")) == (False, True)
+
+
 async def test_while_assets_are_closed_it_waits_unmarked(
     databases: Databases, owner: SheetChat
 ) -> None:
@@ -105,6 +120,15 @@ async def test_someone_with_telegram_is_told_there_instead(databases: Databases)
         await both.lose_sheet()
         heard = await both.say("bantuan")
         async with databases.app.begin() as connection:
-            for_the_bot = await lost_to_tell(connection)
+            for_the_bot = await lost_to_tell(connection, datetime.now(UTC), starts_on=None)
     assert LOST not in heard
     assert [loss.telegram_user_id for loss in for_the_bot] == [6565]
+
+
+async def test_the_bot_tells_nobody_frozen_for_not_paying(databases: Databases) -> None:
+    async with sheet_chat(databases, telegram_user_id=6565) as unpaid:
+        await unpaid.connect_sheet()
+        await unpaid.lose_sheet()
+        await move_join_day(databases, unpaid.user_id, LONG_UNPAID)
+        async with databases.app.begin() as connection:
+            assert not await lost_to_tell(connection, datetime.now(UTC), starts_on=STARTS_ON)

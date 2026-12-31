@@ -115,7 +115,7 @@ async def test_no_daily_summary_goes_to_someone_waiting_to_be_deleted(
     async with ava_client(databases.app) as client:
         await _ask_to_delete(client, "user", me)
     async with databases.app.begin() as connection:
-        due = await due_summaries(connection, JAKARTA_SECOND_MINUTE)
+        due = await due_summaries(connection, JAKARTA_SECOND_MINUTE, starts_on=None)
     assert me not in {summary.user_id for summary in due}
 
 

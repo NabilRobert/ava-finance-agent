@@ -75,7 +75,8 @@ async def unfreeze_person(
 def not_frozen(user_id: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
     """For the daily jobs' queries, beside `not_pending`: the person isn't frozen. The
     lookup is aliased, so a query already reading `users` doesn't compare its own column
-    with itself (which would leave out everyone once anyone is frozen)."""
+    with itself (which would leave out everyone once anyone is frozen). Being frozen for not
+    paying is another rule (plans/plan_on.py: is_frozen_for_not_paying)."""
     frozen = users.alias("frozen_users")
     return ~exists().where(frozen.c.user_id == user_id, frozen.c.frozen_at.is_not(None))
 
