@@ -155,10 +155,14 @@ The other journeys have sign-up on, so they open on the choice: this screen scro
 
 ## The fonts journey
 
-`web/e2e/specs/signInFonts.spec.ts` holds the font files back, as a slow connection does,
-measures the first screen's buttons at four phone sizes, lets the fonts through and measures
-again: no button may move by more than 3px (bug 294). It runs in English and Indonesian, in
-every theme but DUN, whose headline can't be matched (`web/src/stand-in-fonts.css` says why).
+`web/e2e/specs/signInFonts.spec.ts` holds the font files back, as a slow connection does, and
+checks three things on the first sign-in screen, at four phone sizes, in English and Indonesian:
+
+- let through one by one, no button moves once it can be tapped (bugs 294 and 301), in every
+  theme, and in FF4 with larger text too;
+- when the fonts never come, the buttons show after 3 seconds, and work;
+- fonts that come later than that move the buttons by one line at most. Not in DUN, whose
+  headline can't be matched (`web/src/stand-in-fonts.css` says why).
 
 ## Where to change things
 
