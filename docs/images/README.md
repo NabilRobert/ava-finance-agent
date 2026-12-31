@@ -7,8 +7,8 @@ one made-up person, "Rani". The computer's clock was set to 28 December 2026, so
 nearly full. Plans were off, as they are live. Desktop pictures are 1280 px wide at 1.5625x;
 phone pictures are a 390x844 screen.
 
-The dashboard's pictures are from 2026-12-08: `docker compose up`'s synthetic week. Since then
-the reliability page has gained a table of price freshness, which its picture doesn't show.
+The dashboard's pictures were taken the same day from `docker compose up`, which makes a
+synthetic week (1 to 7 December 2026) with one hour of ten times the requests.
 
 WebP, about 150 KB each at most.
 
