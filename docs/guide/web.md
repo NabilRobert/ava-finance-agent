@@ -280,8 +280,11 @@ flowchart TD
    default) and light or dark (`data-theme`;
    `web/src/lib/preferences.ts`). Each theme has its fonts (display, label,
    wordmark). Until they arrive, words show in stand-ins made from the device's
-   own Arial or Roboto, scaled to take the same room, so nothing jumps under a
-   finger (`web/src/stand-in-fonts.css`; DUN's headlines alone may gain a line).
+   own Arial or Roboto, scaled to take about the same room (`web/src/stand-in-fonts.css`).
+   A sentence can still take a line more or less, so the first sign-in screen shows its
+   words at once and its buttons only when the fonts are in, 3 seconds at most
+   (`web/src/lib/fontsArrived.ts: useFontsArrived`), so they don't move under a finger.
+   Fonts slower than that may still move them by a line.
    Each theme also has its tile, drawn as inline SVG: the page sits on the tile and
    the brand card (`bg-pattern-brand`, `web/src/pattern.css`) on a stronger
    copy. Buttons are `btn` with `btn-primary`, `btn-plum`, `btn-quiet` or

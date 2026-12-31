@@ -8,7 +8,10 @@
 // Above the buttons, WhatYosanIs says in a few lines what Yosan is, for someone new, and
 // SignUpPrice the price (D160); below
 // them, while Yosan has a WhatsApp number, "Chat on WhatsApp" signs them up in the chat.
+// The words can take another line when the fonts arrive, so the buttons keep their room but
+// show only then (bug 301), or after 3 seconds without the fonts.
 import { LogIn, UserPlus } from 'lucide-vue-next'
+import { useFontsArrived } from '@/lib/fontsArrived'
 import type { SignInWay } from '@/lib/signInWay'
 import ChatOnWhatsApp from './ChatOnWhatsApp.vue'
 import SignUpPrice from './SignUpPrice.vue'
@@ -19,6 +22,8 @@ type ChosenWay = Exclude<SignInWay, 'choose'>
 
 defineProps<{ whatsappGreeting: string | null }>() // null: Yosan has no WhatsApp number
 const emit = defineEmits<{ choose: [way: ChosenWay] }>()
+
+const haveFontsArrived = useFontsArrived()
 
 const OPTIONS = [
   { way: 'sign-in', label: 'email.way.signIn', icon: LogIn },
@@ -32,7 +37,7 @@ const OPTIONS = [
       <WhatYosanIs :has-whatsapp="whatsappGreeting !== null" />
       <SignUpPrice is-short />
     </div>
-    <div class="flex flex-col gap-3.5" data-test="sign-in-choice">
+    <div class="flex flex-col gap-3.5" :class="{ invisible: !haveFontsArrived }" data-test="sign-in-choice">
       <button
         v-for="option in OPTIONS"
         :key="option.way"
