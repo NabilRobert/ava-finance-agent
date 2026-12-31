@@ -45,7 +45,8 @@ flowchart LR
    link to open it) and asks "Ini bukti transfer yang benar?", with Ya, kirim, Ganti file and
    Batal. Only Ya, kirim sends it to `POST /api/plan/request/proofs`; the web passes the file
    on with `src/ava_client/__init__.py: AvaClient.send_file`. The preview's object URL lives
-   in `web/src/lib/filePreview.ts: useFilePreview`, freed on change, send and leaving.
+   in `web/src/lib/filePreview.ts: useFilePreview`, freed on change, send and leaving. The
+   question closes as soon as Ava has the file, before the page reads again (`planPage.ts: send`).
 6. **Approved.** `PlanCodeCard.vue` puts Aktifkan first (`POST /api/plan/request/activation`,
    always with a null code). For someone whose WhatsApp is connected (`GET /api/whatsapp`'s
    `connected_at`), it then shows "PAKET 12345" with Salin, which copies the whole message,

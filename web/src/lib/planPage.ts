@@ -117,9 +117,15 @@ export function usePlanPage() {
     return isDone
   }
 
+  // Let go as soon as Ava has the file, before the request is read again: ProofUpload closes
+  // when the send ends with nothing left to retry (bug 299).
   async function send(file: File): Promise<void> {
     unsentProof.value = file
-    if (await actAndSay('proof', () => sendProof(file), 'proof')) unsentProof.value = null
+    const sendAndLetGo = async (): Promise<void> => {
+      await sendProof(file)
+      unsentProof.value = null
+    }
+    await actAndSay('proof', sendAndLetGo, 'proof')
   }
 
   return {

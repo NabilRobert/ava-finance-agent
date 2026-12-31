@@ -86,6 +86,7 @@ async function signUpAndSendProof(page: Page): Promise<void> {
   await expect(page.getByTestId('proof-check-photo')).toBeVisible() // the slip itself, before it goes
   await page.getByTestId('proof-send').click()
   await expect(page.getByText(say('plan.proofSent.note', { ...checkDays }))).toBeVisible()
+  await expect(page.getByTestId('proof-check')).toHaveCount(0) // sent: nothing left to ask (bug 299)
 }
 
 async function approveAsAdmin(page: Page, yosan: Yosan, payerName: string): Promise<void> {
