@@ -112,6 +112,16 @@ function noteTops(buttons: string[]): void {
   requestAnimationFrame(look)
 }
 
+/** Waits until every button's place was noted once more, now the fonts are in: a slow machine
+ * can be asked for its notes before it has drawn the buttons at all. */
+async function lastPlacesNoted(page: Page): Promise<void> {
+  const notesBefore = await page.evaluate(() => Object.values(window.seenTops).map((tops) => tops.length))
+  await page.waitForFunction(
+    (before) => Object.values(window.seenTops).every((tops, index) => tops.length > before[index]!),
+    notesBefore,
+  )
+}
+
 for (const { style, textScale } of LOOKS) {
   for (const lang of TESTED_LANGS) {
     const name = `${style}, ${lang}, text ${Math.round(textScale * 100)}%`
@@ -125,9 +135,9 @@ for (const { style, textScale } of LOOKS) {
         letFontsThrough()
         await expect(page.getByTestId('choose-sign-in')).toBeVisible()
         await fontsAreIn(page)
+        await lastPlacesNoted(page)
         for (const [button, tops] of Object.entries(await page.evaluate(() => window.seenTops))) {
           const place = `${size.width}x${size.height} ${button}`
-          expect(tops.length, `${place} was seen`).toBeGreaterThan(0)
           expect(Math.max(...tops) - Math.min(...tops), `${place} moved`).toBeLessThanOrEqual(SAME_PLACE_PX)
         }
         await page.context().close()
