@@ -19,6 +19,7 @@ from ava_client.holdings import DraftAnswer, Holdings
 from bot.asset_cards import fixed_kind_labels, holding_card, own_amount
 from bot.asset_lines import ASSET_LINES, AssetLines
 from bot.holding_answers import (
+    left_out_text,
     not_drafted_line,
     read_as_holding,
     refusal_before_asking,
@@ -125,6 +126,10 @@ async def draft_holding(turn: AssetTurn, text: str) -> list[str] | None:
         shown = [_ask_which(turn, draft)]
     else:
         shown = [await show_holding(turn, draft)]
+    others = [without_formatting_marks(each) for each in draft["left_out"]]
+    left_out = left_out_text(others, turn.lines)
+    if left_out is not None:
+        shown.append(left_out)
     if turn.message.has_media:
         shown.append(turn.lines.photo_not_kept)
     return await replaced_draft.noted(turn.context, turn.user_id, older, shown, turn.voice)

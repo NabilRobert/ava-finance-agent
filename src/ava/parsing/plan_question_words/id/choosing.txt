@@ -1,0 +1,35 @@
+# Words that compare two lengths of the plan ("lebih hemat mana 3 bulan atau 12 bulan"), read
+# by plan_question_lengths.py. Only beside two lengths: alone they stay what the topic files
+# say, or unknown, since "mending beli apa" is not about the plan.
+hemat
+hemat mana
+lebih hemat
+lebih hemat mana
+paling hemat
+murah
+murah mana
+lebih murah
+lebih murah mana
+paling murah
+irit
+lebih irit
+lebih untung
+lebih untung mana
+paling untung
+mending
+mending mana
+mending yang mana
+mending yg mana
+mendingan
+mendingan mana
+mending ambil
+mending pilih
+bagusan
+bagusan mana
+enakan
+lebih baik
+lebih bagus
+beda
+bedanya
+bedanya apa
+pilih

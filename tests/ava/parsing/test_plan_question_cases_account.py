@@ -5,7 +5,12 @@ Indonesian first, as most people write it. Every sentence is made up."""
 
 import pytest
 
-from ava.parsing.plan_questions import PlanQuestion, PlanTopic, read_plan_question
+from ava.parsing.plan_questions import (
+    PlanQuestion,
+    PlanTopic,
+    read_plan_message,
+    read_plan_question,
+)
 
 T = PlanTopic
 
@@ -35,6 +40,10 @@ ONE_ACCOUNT: list[tuple[str, tuple[str, ...]]] = [
     ("udah bayar tapi masih gratis", ("paid_not_active",)),
     ("paketnya berlaku di wa juga?", ("all_chats",)),
     ("ganti nomor wa gimana paketnya", ("new_number",)),
+    ("cara hapus nomor hp gimana", ("contact_number",)),
+    ("nomorku bisa dihapus ga", ("contact_number",)),
+    ("ganti nomor kontak dimana", ("contact_number",)),
+    ("how do i remove my phone number", ("contact_number",)),
     ("paid but still free", ("paid_not_active",)),
     ("does my plan work on whatsapp too", ("all_chats",)),
     ("払ったのに無料です", ("paid_not_active",)),
@@ -100,3 +109,10 @@ def test_a_question_about_the_account_is_read_with_its_case(
     text: str, topic: PlanTopic, details: tuple[str, ...]
 ) -> None:
     assert read_plan_question(text) == PlanQuestion(topic, None, details)
+
+
+@pytest.mark.parametrize(
+    "message", ["hapus nomor rekening", "akun ini bisa dihapus ga", "hapus kontak mama"]
+)
+def test_removing_something_else_is_not_about_the_contact_number(message: str) -> None:
+    assert read_plan_message(message) is None

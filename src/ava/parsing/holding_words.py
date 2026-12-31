@@ -101,6 +101,12 @@ YEN_WORDS = ("yen", "円")
 
 # A message starting with this is always a holding (D55).
 ALWAYS_A_HOLDING = ("aset", "asset", "資産")
+# Banks people keep savings at. Beside "tabungan bca 5jt", "mandiri 3jt" is savings too; alone
+# it is no holding word, as money sent through a bank names it as well.
+BANKS = (
+    "bca", "mandiri", "bni", "bri", "bsi", "btn", "cimb", "danamon", "permata", "ocbc",
+    "panin", "maybank", "jago", "jenius", "seabank", "blu", "neo", "superbank", "allo",
+)  # fmt: skip
 # "I have ...": a holding whose kind the person picks if no other word gives it.
 HAVE_WORDS = ("punya", "i have", "持っている")
 # What may stand before the holding word of a message that is nothing but a holding:

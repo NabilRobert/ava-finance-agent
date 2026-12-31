@@ -258,9 +258,12 @@ class HoldingChoiceResponse(BaseModel):
 
 
 class HoldingDraftReadResponse(HoldingDraftResponse):
-    """POST /v1/holdings/drafts: the draft, and the holdings to pick from when several match."""
+    """POST /v1/holdings/drafts: the draft, the holdings to pick from when several
+    match, and what else the message named."""
 
     which_holding: list[HoldingChoiceResponse]  # empty unless several holdings match
+    # The message's other holdings, each to be sent on its own: a draft holds one.
+    left_out: list[str] = []
 
 
 class DraftNotReadResponse(BaseModel):

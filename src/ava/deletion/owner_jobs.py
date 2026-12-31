@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.bell.retention import forget_old_deliveries, forget_old_notices
 from ava.database.engines import make_engine
+from ava.deletion.after_restore import postpone_waiting_deletions
 from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.one_run import only_deletions_run
 from ava.deletion.owners import (
@@ -182,14 +183,24 @@ async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> Purg
         await engine.dispose()
 
 
-async def run_reapply(settings: AvaSettings, is_confirmed: bool) -> tuple[ReapplyPlan, int]:
-    """The plan, and how many it deleted again: none unless confirmed."""
+@dataclass(frozen=True)
+class ReapplyRun:
+    """What `ava deletions-reapply` found and did: only the plan unless confirmed."""
+
+    plan: ReapplyPlan
+    deleted: int = 0
+    postponed: int = 0  # deletions that wait, moved to the full grace from now (bug 295)
+
+
+async def run_reapply(settings: AvaSettings, is_confirmed: bool) -> ReapplyRun:
     engine = make_engine(_owner_url(settings))
     try:
         plan = await plan_reapply(engine, settings.deletion_list)
         if not is_confirmed:
-            return plan, 0
+            return ReapplyRun(plan)
+        postponed = await postpone_waiting_deletions(engine, plan, datetime.now(UTC))
         files = FileStore(settings.files_dir)
-        return plan, await reapply_deleted(engine, plan, files, _deletion_lists(settings))
+        deleted = await reapply_deleted(engine, plan, files, _deletion_lists(settings))
+        return ReapplyRun(plan, deleted, postponed)
     finally:
         await engine.dispose()

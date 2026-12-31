@@ -89,6 +89,19 @@ async def test_a_card_number_is_refused_in_the_same_words(chats: BothChats, text
     assert await chats.say(text) == (LINES["en"].sensitive, LINES["en"].sensitive)
 
 
+@pytest.mark.parametrize("other", ["dana darurat 10jt", "kopi 25rb"])
+async def test_a_holding_and_more_in_one_message_drafts_it_and_names_the_rest(
+    chats: BothChats, other: str
+) -> None:
+    telegram_note, whatsapp_note = await chats.say(f"tabungan bca 5jt, {other}")
+    drafted = ("owned", "savings", "tabungan bca", "IDR", 5_000_000)
+    assert await drafted_holdings(chats.databases, chats.telegram_user) == [drafted]
+    assert await drafted_holdings(chats.databases, chats.whatsapp_user) == [drafted]
+    left_out = f"{EN.others_left_out}\n“{other}”"
+    assert telegram_note == left_out
+    assert left_out in whatsapp_note
+
+
 async def test_buying_gold_asks_the_same_question_and_becomes_the_same_holding(
     chats: BothChats,
 ) -> None:

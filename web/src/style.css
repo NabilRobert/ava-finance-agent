@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './stand-in-fonts.css';
 @import './motion.css';
 @import './chart-motion.css';
 @import './interaction.css';
@@ -30,9 +31,12 @@
 @theme {
   /* The page's side padding on a phone (AppShell's header and main): px-page-side. */
   --spacing-page-side: 1.25rem;
-  /* Plus Jakarta Sans has no Japanese: a Japanese sans follows it (D41). */
-  --font-sans: 'Plus Jakarta Sans', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Alfa Slab One', var(--font-sans); /* headings, big amounts */
+  /* A stand-in shows while the real font loads (stand-in-fonts.css). Neither has Japanese: a
+     Japanese sans follows them (D41). */
+  --font-sans:
+    'Plus Jakarta Sans', 'Body Stand-in', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display: 'Alfa Slab One', 'Headline Stand-in', var(--font-sans); /* headings, big amounts */
   --font-label: 'Oswald', var(--font-sans); /* the small capitals */
   --font-mark: 'Bangers', var(--font-sans); /* the "Yosan" wordmark */
   --color-brand: #2d3a7a; /* primary buttons, the active page, the month card */

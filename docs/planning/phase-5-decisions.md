@@ -6517,6 +6517,9 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
   also when nobody on its list came back. The deletion job and Yosan's start notice a restore
   too: `pg_restore` makes every table anew, so the table's id is no longer the one its row kept.
   The setting still stays off until the payments since the backup are checked by hand.
+- **Every other deletion that waits gets its 3 days again** with the same command (bug 295), as
+  an Undo since the backup is gone too and nobody can tell which requests still stand. Never an
+  earlier day, and one the deletion list shows was carried out is not waiting.
 - **An approval opens a frozen account at once,** with no code to send first: an approved
   request holds off the freeze like a waiting proof. Its paid days begin 3 days later by
   themselves, or with the code, as before, so nobody loses a paid day to the wait.

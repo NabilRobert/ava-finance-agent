@@ -18,7 +18,7 @@ from ava.payments.contact_number import contact_number_of, remove_number, save_n
 from ava.payments.requests import sign_up
 from ava.payments.setup import PaymentsSetup
 from ava.plans.catalog import PlanName
-from ava.plans.plan_on import GRACE
+from ava.plans.plan_on import GRACE, plan_on
 
 from ...conftest import Databases
 from ...support.ava_client import admin_headers, headers
@@ -170,6 +170,20 @@ async def test_it_stays_through_the_grace_after_a_paid_plan(databases: Databases
     last_noon = datetime.combine(last_paid, NOW.timetz())
     assert not await _can_remove(databases, payer, last_noon + GRACE)
     assert await _can_remove(databases, payer, last_noon + GRACE + timedelta(days=1))
+
+
+async def test_someone_who_never_paid_may_remove_it_in_the_grace_after_the_free_month(
+    databases: Databases,
+) -> None:
+    payer = await add_payer(databases, joined=NOW)
+    async with databases.app.begin() as connection:
+        free_month = await plan_on(connection, payer.user_id, NOW, STARTS_ON)
+        assert free_month is not None and free_month.ends_on is not None
+        in_the_grace = datetime.combine(free_month.ends_on, NOW.timetz()) + GRACE
+        plan = await plan_on(connection, payer.user_id, in_the_grace, STARTS_ON)
+        assert plan is not None and plan.reason == "grace"
+        assert await remove_number(connection, payer.user_id, in_the_grace, STARTS_ON)
+    assert await _kept(databases) == 0
 
 
 async def test_another_person_never_gets_it(databases: Databases) -> None:

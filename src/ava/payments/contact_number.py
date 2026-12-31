@@ -19,6 +19,7 @@ from ava.payments.periods import standing_of
 from ava.payments.requests import newest_request, settle_started, take_turn
 from ava.payments.vocabulary import OPEN_STATES
 from ava.people.phone_numbers import NumberProblem, read_number
+from ava.plans.plan_on import GRACE
 
 
 @dataclass(frozen=True)
@@ -71,14 +72,12 @@ async def _is_paying(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
 ) -> bool:
     """A request open, paid days left, or the grace after them. The free month is no paid
-    plan."""
+    plan, so neither is the grace after it (bug 292)."""
     await settle_started(connection, now, user_id)
     if await newest_request(connection, user_id, OPEN_STATES) is not None:
         return True
     standing = await standing_of(connection, user_id, now, starts_on)
-    if standing.paid_until is not None and standing.paid_until >= standing.today:
-        return True
-    return standing.plan is not None and standing.plan.reason in ("paid", "grace")
+    return standing.paid_until is not None and standing.today <= standing.paid_until + GRACE
 
 
 async def save_number(

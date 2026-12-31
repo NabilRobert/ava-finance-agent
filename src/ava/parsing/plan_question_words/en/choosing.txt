@@ -1,0 +1,14 @@
+# Words that compare two lengths of the plan ("which is cheaper, 3 months or 12 months").
+# Only beside two lengths: see id/choosing.txt.
+cheaper
+cheapest
+better
+better value
+best value
+better deal
+best deal
+which is cheaper
+which is better
+difference
+compared to
+than
