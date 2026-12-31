@@ -9,7 +9,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { receiptFailureMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
-import { shortDate } from '@/lib/month'
+import { localIsoDate, shortDate } from '@/lib/month'
 import {
   MAX_RECEIPTS,
   attachReceipts,
@@ -195,7 +195,7 @@ function swiped(event: TouchEvent): void {
             $t('receipt.meta', {
               kind: kindOf(shown),
               size: fileSize(shown.size_bytes, lang),
-              date: shortDate(shown.created_at.slice(0, 10), lang),
+              date: shortDate(localIsoDate(new Date(shown.created_at)), lang),
             })
           }}</span>
           <span class="flex gap-3.5">

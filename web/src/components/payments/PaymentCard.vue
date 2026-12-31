@@ -8,7 +8,7 @@
 import { shownNameLine } from '@/lib/shownNames'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dayWithYear } from '@/lib/month'
+import { dayWithYear, momentDay } from '@/lib/month'
 import { formatMoney } from '@/lib/money'
 import { adminProofsBase, type PaymentAction, type PaymentItem, type Standing } from '@/lib/payments'
 import { lengthText, planTitle, type RequestState } from '@/lib/plan'
@@ -39,7 +39,9 @@ const props = defineProps<{ item: PaymentItem; busy: boolean }>()
 defineEmits<{ act: [action: PaymentAction, reason: string] }>()
 const { t, locale } = useI18n()
 
-const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value as Lang)
+// first_day, active_until and starts_by are days; the times are moments, whose day is the reader's.
+const day = (isoDate: string): string => dayWithYear(isoDate, locale.value as Lang)
+const dayOf = (moment: string): string => momentDay(moment, locale.value as Lang)
 
 // Ava gives every active request its first paid day; without one, "Mulai" would have no date,
 // so the badge says only that it is active.
@@ -58,11 +60,11 @@ const badge = computed(() => {
 
 const details = computed<string[]>(() => {
   const { request } = props.item
-  const lines = [t('payments.signedUp', { date: day(request.created_at) })]
+  const lines = [t('payments.signedUp', { date: dayOf(request.created_at) })]
   if (request.active_until) lines.push(t('payments.activeUntil', { date: day(request.active_until) }))
   if (request.starts_by) lines.push(t('payments.startsBy', { date: day(request.starts_by) }))
   if (request.reject_reason) lines.push(t('payments.reason', { reason: request.reject_reason }))
-  if (request.returned_at) lines.push(t('payments.returnedOn', { date: day(request.returned_at) }))
+  if (request.returned_at) lines.push(t('payments.returnedOn', { date: dayOf(request.returned_at) }))
   if (props.item.plan_now) lines.push(t('payments.planNow', { plan: planTitle(props.item.plan_now) }))
   return lines
 })
