@@ -25,7 +25,7 @@ async def _published(databases: Databases, admin_id: uuid.UUID) -> uuid.UUID:
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
         draft = await create_draft(connection, choice, admin_id, now)
-        await publish(connection, draft.announcement_id, draft.updated_at, now)
+        await publish(connection, draft.announcement_id, draft.updated_at, now, starts_on=None)
     return draft.announcement_id
 
 

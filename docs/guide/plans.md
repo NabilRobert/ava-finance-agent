@@ -218,9 +218,10 @@ each of the 3 days before the last day (`ends_soon`), on the last day (`last_day
 first two extra days (`extra_day`) and on the third (`last_extra_day`: it freezes tomorrow).
 While frozen there is only the last warning before the deletion (`before_deletion`,
 [its own guide](unpaid-deletion.md#the-last-warning)); the daily summary, a lost sheet's
-notice and the username question stop too, by asking `plan_on.py: is_frozen_for_not_paying`
-(bug 297). Gratis's "now on Gratis" kind went with
-0097. A plan that begins says so (`plan_started`, or `active_again` after a
+notice, the username question and [announcements](announcements.md) stop too, by asking
+`plan_on.py: is_frozen_for_not_paying` (bug 297). Each check costs about 5 ms per frozen
+person, so 200 of them add about a second to each every-minute request. Gratis's "now on
+Gratis" kind went with 0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
 from 08:00 on its first day. `active_again` is said only by the approval, and only when this
 try began on or after the first frozen day: its earliest proof since the last decision, or

@@ -11,7 +11,7 @@ the bell, and a second copy would be worse than none.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import ColumnElement, and_, update
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -21,6 +21,7 @@ from ava.bell.owed import is_owed
 from ava.bell.vocabulary import ChatChannel, DeliveryOutcome
 from ava.content.bell_tables import announcement_deliveries, announcements
 from ava.content.tables import users
+from ava.plans.plan_on import is_frozen_for_not_paying
 
 
 def _row(announcement_id: uuid.UUID, user_id: uuid.UUID) -> ColumnElement[bool]:
@@ -32,10 +33,16 @@ def _row(announcement_id: uuid.UUID, user_id: uuid.UUID) -> ColumnElement[bool]:
 
 
 async def claim(
-    connection: AsyncConnection, announcement_id: uuid.UUID, user_id: uuid.UUID, now: datetime
+    connection: AsyncConnection,
+    announcement_id: uuid.UUID,
+    user_id: uuid.UUID,
+    now: datetime,
+    *,
+    starts_on: date | None,
 ) -> bool:
     """Marks the row sent if it still waits and is still owed (the announcement live, the
-    person not frozen, blocked or deleting); False: don't send it."""
+    person not frozen, blocked or deleting); False: don't send it. `starts_on` is the plans'
+    start (AVA_PLANS_START_ON); None: plans off."""
     claimed = await connection.execute(
         update(announcement_deliveries)
         .where(
@@ -49,7 +56,13 @@ async def claim(
         )
         .values(told_at=now, outcome=DeliveryOutcome.SENT.value)
     )
-    return claimed.rowcount == 1
+    if claimed.rowcount != 1:
+        return False
+    # Asked only now, as someone deleted since has no plan to read.
+    if await is_frozen_for_not_paying(connection, user_id, now, starts_on):
+        await give_back(connection, announcement_id, user_id)
+        return False
+    return True
 
 
 async def mark_gone(

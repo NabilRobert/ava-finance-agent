@@ -85,7 +85,9 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
             connection, user_id, datetime.now(UTC), starts_on=starts_on
         )
         ending = await _owed_plan_reminder(connection, user_id, starts_on)
-        announcements = await whatsapp_owed(connection, user_id, datetime.now(UTC))
+        announcements = await whatsapp_owed(
+            connection, user_id, datetime.now(UTC), starts_on=starts_on
+        )
         username = await owed_on_whatsapp(
             connection, user_id, datetime.now(UTC), starts_on=starts_on
         )

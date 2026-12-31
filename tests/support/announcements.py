@@ -1,7 +1,7 @@
 """Made-up announcements and the people they reach, for the Pengumuman tests (D142)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal, TypedDict
 
 import httpx
@@ -14,8 +14,10 @@ from ava.content.tables import users
 from ..conftest import Databases
 from .ava_client import admin_headers
 from .payments import add_payer, add_telegram, add_whatsapp
+from .plans import add_paid_period
 
 ANNOUNCEMENTS = "/v1/admin/announcements"
+DAYS_AROUND = timedelta(days=15)  # the paid month runs this far to both sides of today
 type Chat = Literal["telegram", "whatsapp", "none"]
 
 
@@ -58,9 +60,13 @@ async def owed_person(
     *,
     version: int = CURRENT_VERSION,
     language: str = "id",
+    is_paid: bool = True,
 ) -> uuid.UUID:
-    """Someone owed announcements: let in, accepted agreement `version`, on `chat`."""
+    """Someone owed announcements: let in, accepted agreement `version`, on `chat`. Not
+    `is_paid`: their free month and extra days are over, so they are frozen for not paying."""
     person = (await add_payer(databases)).user_id
+    if is_paid:
+        await pay_for_a_month(databases, person)
     await add_telegram(databases, person, "Rina Contoh", version)
     async with databases.owner.begin() as connection:
         await connection.execute(
@@ -73,6 +79,11 @@ async def owed_person(
     if chat == "whatsapp":
         await add_whatsapp(databases, person)
     return person
+
+
+async def pay_for_a_month(databases: Databases, user_id: uuid.UUID) -> None:
+    today = datetime.now(UTC).date()
+    await add_paid_period(databases, user_id, today - DAYS_AROUND, today + DAYS_AROUND)
 
 
 async def draft(

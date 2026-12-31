@@ -18,7 +18,7 @@ from ava.content.tables import users
 from ...conftest import Databases
 from ...support.announcements import ANNOUNCEMENTS, freeze, owed_person, published, written
 from ...support.ava_client import admin_headers, headers
-from ...support.payments import paying_ava
+from ...support.payments import STARTS_ON, paying_ava
 
 
 async def _publish(databases: Databases, admin: uuid.UUID, body: dict[str, object]) -> uuid.UUID:
@@ -32,10 +32,10 @@ async def test_telegram_gets_each_person_once_after_being_claimed(databases: Dat
     announcement_id = await _publish(databases, admin, written("big"))
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
-        due = await telegram_due(connection, now)
-        first = await claim(connection, announcement_id, admin, now)
-        second = await claim(connection, announcement_id, admin, now)
-        due_after = await telegram_due(connection, now)
+        due = await telegram_due(connection, now, starts_on=STARTS_ON)
+        first = await claim(connection, announcement_id, admin, now, starts_on=STARTS_ON)
+        second = await claim(connection, announcement_id, admin, now, starts_on=STARTS_ON)
+        due_after = await telegram_due(connection, now, starts_on=STARTS_ON)
     assert [item.user_id for item in due] == [admin]
     assert (first, second, due_after) == (True, False, [])
 
@@ -45,7 +45,18 @@ async def test_someone_frozen_since_publishing_cant_be_claimed(databases: Databa
     announcement_id = await _publish(databases, admin, written("big"))
     await freeze(databases, admin)
     async with databases.app.begin() as connection:
-        is_claimed = await claim(connection, announcement_id, admin, datetime.now(UTC))
+        is_claimed = await claim(
+            connection, announcement_id, admin, datetime.now(UTC), starts_on=STARTS_ON
+        )
+    assert is_claimed is False
+
+
+async def test_someone_deleted_since_publishing_cant_be_claimed(databases: Databases) -> None:
+    admin = await owed_person(databases)
+    announcement_id = await _publish(databases, admin, written("big"))
+    now, nobody = datetime.now(UTC), uuid.uuid4()
+    async with databases.app.begin() as connection:
+        is_claimed = await claim(connection, announcement_id, nobody, now, starts_on=STARTS_ON)
     assert is_claimed is False
 
 
@@ -55,7 +66,10 @@ async def test_a_reader_gets_their_language_or_the_fallback(databases: Databases
     english_reader = await owed_person(databases, language="en")
     await _publish(databases, admin, written("big", english=True))
     async with databases.app.begin() as connection:
-        due = {item.user_id: item for item in await telegram_due(connection, datetime.now(UTC))}
+        due = {
+            item.user_id: item
+            for item in await telegram_due(connection, datetime.now(UTC), starts_on=STARTS_ON)
+        }
     assert (due[admin].language, due[admin].text.title) == ("ja", "New feature")
     assert due[english_reader].text.title == "New feature"
 
@@ -65,7 +79,7 @@ async def test_someone_frozen_since_publishing_is_not_sent_it(databases: Databas
     await _publish(databases, admin, written("big"))
     await freeze(databases, frozen)
     async with databases.app.begin() as connection:
-        due = await telegram_due(connection, datetime.now(UTC))
+        due = await telegram_due(connection, datetime.now(UTC), starts_on=STARTS_ON)
     assert [item.user_id for item in due] == [admin]
 
 
@@ -75,7 +89,7 @@ async def test_a_taken_down_one_sends_no_more(databases: Databases) -> None:
     async with paying_ava(databases) as ava:
         await ava.post(f"{ANNOUNCEMENTS}/{announcement_id}/take-down", headers=admin_headers())
     async with databases.app.begin() as connection:
-        assert await telegram_due(connection, datetime.now(UTC)) == []
+        assert await telegram_due(connection, datetime.now(UTC), starts_on=STARTS_ON) == []
 
 
 async def test_whatsapp_holds_it_for_the_persons_next_reply(databases: Databases) -> None:
@@ -83,8 +97,8 @@ async def test_whatsapp_holds_it_for_the_persons_next_reply(databases: Databases
     on_whatsapp = await owed_person(databases, "whatsapp")
     await _publish(databases, admin, written("big"))
     async with databases.app.begin() as connection:
-        owed = await whatsapp_owed(connection, on_whatsapp, datetime.now(UTC))
-        on_telegram = await whatsapp_owed(connection, admin, datetime.now(UTC))
+        owed = await whatsapp_owed(connection, on_whatsapp, datetime.now(UTC), starts_on=STARTS_ON)
+        on_telegram = await whatsapp_owed(connection, admin, datetime.now(UTC), starts_on=STARTS_ON)
     assert [item.text.title for item in owed] == ["Fitur baru"]
     assert on_telegram == []
 

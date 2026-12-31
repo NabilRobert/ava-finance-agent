@@ -70,7 +70,7 @@ async def test_a_question_whose_notices_cant_be_read_is_answered_and_they_stay_o
     async with databases.app.begin() as connection:
         choice = DraftChoice(kind=AnnouncementKind.BIG, texts=texts, ends_at=None)
         draft = await create_draft(connection, choice, user_id, now)
-        await publish(connection, draft.announcement_id, draft.updated_at, now)
+        await publish(connection, draft.announcement_id, draft.updated_at, now, starts_on=None)
     async with talk(databases.app) as chat:
         fail_next(1)
         first = await chat.say(lid, "bantuan")

@@ -17,7 +17,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from ava.api.shared import state_of
+from ava.api.shared import plans_start_of, state_of
 from ava.bell.deliveries import ChatAnnouncement, telegram_due
 from ava.bell.telegram_claims import claim, give_back, mark_gone
 from ava.bell.vocabulary import AnnouncementKind, TextLanguage
@@ -69,7 +69,7 @@ def chat_shown(item: ChatAnnouncement) -> ChatAnnouncementResponse:
 @router.get("/telegram")
 async def telegram_announcements(request: Request) -> list[TelegramAnnouncementResponse]:
     async with state_of(request).engine.connect() as connection:
-        due = await telegram_due(connection, datetime.now(UTC))
+        due = await telegram_due(connection, datetime.now(UTC), starts_on=plans_start_of(request))
     shown: list[TelegramAnnouncementResponse] = []
     for item in due:
         if item.telegram_user_id is None:  # telegram_due reads only those with Telegram
@@ -87,7 +87,13 @@ async def telegram_announcements(request: Request) -> list[TelegramAnnouncementR
 @router.post("/claim")
 async def announcement_claim(request: Request, body: ClaimBody) -> ClaimResponse:
     async with state_of(request).engine.begin() as connection:
-        is_claimed = await claim(connection, body.announcement_id, body.user_id, datetime.now(UTC))
+        is_claimed = await claim(
+            connection,
+            body.announcement_id,
+            body.user_id,
+            datetime.now(UTC),
+            starts_on=plans_start_of(request),
+        )
     return ClaimResponse(is_claimed=is_claimed)
 
 
