@@ -43,9 +43,11 @@ export interface PlanToday {
   // included; null for a test user.
   ends_on: string | null
   free_month_ends_on: string | null // the free month's own last day; null for a test user
-  // The first day frozen for not paying, and the day the account is deleted, if nothing more
-  // is paid (D160); past while unpaid. Null for a test user, or while nothing ends.
+  // The first day frozen for not paying, if nothing more is paid (D160); past while unpaid.
+  // Null for a test user.
   frozen_on: string | null
+  // The day the account is then deleted. Null for a test user too, and while unpaid when Ava
+  // has no day to name (the deletion is held, say): the words then leave it out.
   deleted_on: string | null
   // Bug 276: 'check', a proof the admin has yet to look at; 'start', approved and its days
   // still to come. Either stops the freeze and the deletion, also if unpaid. Null: nothing waits.
@@ -64,7 +66,8 @@ export interface PlanReminder {
   kind: ReminderKind
   ends_on: string // the plan's last day, on the person's clock
   frozen_on: string // the first day frozen for not paying, if nothing more is paid
-  deleted_on: string // the day the account and its data are deleted
+  // The day the account and its data are deleted; null only for a kind that doesn't name it.
+  deleted_on: string | null
 }
 
 export interface WorkingDays {

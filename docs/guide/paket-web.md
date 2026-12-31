@@ -90,7 +90,8 @@ flowchart LR
 
 After the free month or a paid plan come 3 extra days. Then the account is frozen until a
 payment is approved, and 30 days later it is deleted. Ava works out both days
-(`src/ava/plans/unpaid.py`); the web only prints `frozen_on` and `deleted_on`.
+(`src/ava/plans/named_days.py`); the web only prints `frozen_on` and `deleted_on`. When Ava has
+no day to name, `deleted_on` is null and the banner says the same without a date.
 
 ```mermaid
 flowchart LR

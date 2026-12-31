@@ -33,7 +33,7 @@ from ava.plans.unpaid import FROZEN_FOR
 from ava.signin.web_signin import SIGNIN_LIFETIME
 from ava_client.payments import MyPlanRequestJson, PlanJson, PlanRequestJson
 from bot.language import Language
-from bot.plan_lines import check_days, written_day
+from bot.plan_lines import check_days, on_deletion_day, written_day
 from bot.plan_texts import PlanTexts
 from bot.replies import money
 
@@ -116,6 +116,7 @@ def _plan_values(facts: AnswerFacts) -> dict[str, str]:
         values["frozen_on"] = written_day(plan["frozen_on"], language)
     if plan["deleted_on"] is not None:
         values["deleted_on"] = written_day(plan["deleted_on"], language)
+    values["on_deletion_day"] = on_deletion_day(plan["deleted_on"], language)
     choices = facts.mine["choices"]
     if choices:
         values["next_day"] = written_day(choices[0]["first_day"], language)

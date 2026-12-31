@@ -102,7 +102,8 @@ Two cron jobs on the server, both in `ops/backup/` and set up as in
   (D133), and deleted accounts' payment records ten years after the approval (D145).
 - **`export_deletions.sh`, daily:** `ava purge-deletions` deletes the owners
   whose 3-day grace period is over, at most two a day, with one Telegram alert
-  to the admin for each (rule 8); then the deletion list is merged into the backup folder, so
+  to the admin for each (rule 8), then, with `AVA_UNPAID_DELETION_ON=true`, at most two
+  accounts unpaid for 30 days ([guide](guide/unpaid-deletion.md), D160); then the deletion list is merged into the backup folder, so
   a restore can't bring anyone back (rule 9).
 
 Both run in the `jobs` service, the one app container with the owner's login
@@ -113,6 +114,8 @@ delete a person; the alerts need `TELEGRAM_BOT_TOKEN` and
 ```bash
 docker compose -f compose.prod.yaml run --rm jobs ava purge-deletions
 ```
+
+Only one `purge-deletions` runs at a time: a second one says so, deletes nothing and fails.
 
 ## Every 6 hours: prices (D53)
 
@@ -129,8 +132,8 @@ At 35 past, away from the hourly pipeline run at 5 past. Every fetch is kept; wh
 sources of a half fail, the last prices stay and the admin gets one alert until a fetch
 works again. It exits 1 then, so cron's mail shows it too.
 
-After restoring a backup, always run `ava deletions-reapply` the same way
-(docs/backups.md, "Restoring for real").
+After restoring a backup, always run `ava deletions-reapply` the same way, then again with
+`--yes`, also when nobody came back (docs/backups.md, "Restoring for real").
 
 ## Updating
 
@@ -529,6 +532,33 @@ at start-up and says how to write it. Set it last, after the bank details were c
 on the admin page's Pembayaran section. Type it at least one day ahead, never as today: a business made earlier the same day could already have a link or a join request. (Joining and
 letting people in are refused there too, bug 180, but a day's notice keeps it from mattering.)
 
+**`AVA_UNPAID_DELETION_ON=true`** lets the daily job delete accounts unpaid for 30 days
+(D160). Unset, nobody is deleted for not paying: the admin hears once for each account that
+would have gone, which is a way to check the job before switching it on. The `jobs`
+service reads it at each run. Yosan's API reads it when it starts, only to stop repeating the last
+warning while it is off, so restart `ava` after a change:
+`docker compose -f compose.prod.yaml up -d --no-deps ava`.
+
+**Deploy the deletions job before the start day.** It keeps the day it sees in the table
+`kept_start_day` and deletes nobody once the setting says another one
+([guide](guide/unpaid-deletion.md)). If it first sees the day more than 33 days late (the 3
+extra days and the 30 frozen ones), it can't tell the right day from a mistyped one: it
+deletes nobody and tells the admin. If the day in `.env` is wrong, correct it there. Only if it
+is right, set the row by hand, with the owner's login and your own start day in place of this
+one:
+
+```bash
+docker compose -f compose.prod.yaml exec -T db psql -U ava_owner -d ava -c "INSERT INTO kept_start_day (is_kept, day) VALUES (true, '2027-01-15') ON CONFLICT (is_kept) DO UPDATE SET day = excluded.day, told_about = NULL"
+```
+
+**To move the start before it has come,** type today or a later day, and before the night the jobs
+run (02:45, [backups.md](backups.md)). If the job sees the new day only after it has passed, it takes it for a mistake. Then
+empty the setting for one night and set the day again.
+
+The same goes for a wrong day the job believed, such as one typed a month too early and seen
+after it had passed: the job then asks for the wrong day back. Set the row by hand to the right
+day, with the command above.
+
 **Once the day has passed, never change it.** To turn plans off, empty it. To turn them on
 again, put the same day back. A later day would hand everyone a new free month that
 swallows days already paid, so paid days that fell in the gap are given back by hand. Receipts sent while
@@ -544,9 +574,13 @@ people have joined:** going up again would mark them test users too. 0096 delete
 still say Gratis, and stops, changing nothing, if a kept payment for Gratis holds money: sort
 that payment out by hand, then run it again. 0097 adds the free-month list and fills the day each older
 reminder was owed. The deletion job needs `AVA_MASTER_KEY`, as the blocked list does, or a
-deleted account leaves no fingerprint and could have a second free month. 0099, in the release
-after, lets the admin's page take someone off that list, and adds a mark on the person for a free
-month the admin gave (D161).
+deleted account leaves no fingerprint and could have a second free month. Nobody is deleted for
+not paying without it.
+
+**The two releases after it:** 0099 (D161) lets the admin's page take someone off that list, and
+adds a mark on the person for a free month the admin gave. Then 0098 (D160) adds the tables of
+the deletion for not paying. It runs after 0099 although its number is lower, so
+`alembic history` lists 0097, 0099, 0098.
 
 ## Languages
 

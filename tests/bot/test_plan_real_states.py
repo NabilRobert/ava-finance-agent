@@ -13,7 +13,8 @@ from sqlalchemy import update
 from ava.content.tables import users
 from ava.people.default_zone import DEFAULT_TIME_ZONE
 from ava.plans.plan_on import last_day_of_month_from
-from ava.plans.unpaid import NOTICE_AFTER_A_DECISION, unpaid_dates
+from ava.plans.unpaid import unpaid_dates
+from ava.plans.unpaid_decision import NOTICE
 from bot.plan_answers import nothing_to_pay
 from bot.plan_chat import opened_text
 from bot.plan_lines import PLAN_LINES, written_day
@@ -162,7 +163,7 @@ async def test_not_paying_after_a_proof_was_turned_down_names_the_moved_deletion
 ) -> None:
     await move_join_day(talk.databases, await talk.user_id(), PAST_THE_FREE_MONTH)
     await person.is_rejected()
-    moved = written_day((_today() + NOTICE_AFTER_A_DECISION).isoformat(), "en")
+    moved = written_day((_today() + NOTICE).isoformat(), "en")
     assert moved in await _asks(talk, NOT_PAYING)
 
 

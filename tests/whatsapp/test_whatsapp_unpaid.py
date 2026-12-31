@@ -13,6 +13,7 @@ from bot.plan_lines import PLAN_LINES
 
 from ..conftest import Databases
 from ..support.plan_chats import PayingPerson
+from ..support.unpaid_refusal import UNPAID_REFUSAL
 from ..support.whatsapp_people import connected_person
 from ..support.whatsapp_plan import PAID, PlanTalk
 from ..support.whatsapp_talk import talk
@@ -22,8 +23,7 @@ ID = PLAN_LINES["id"]
 
 
 async def _refuses(*_: object, **__: object) -> JsonObject:
-    days: JsonObject = {"frozen_on": "2027-03-08", "deleted_on": "2027-04-07"}
-    return {"status": "refused", "reason": "unpaid", **days}
+    return UNPAID_REFUSAL
 
 
 @pytest.fixture

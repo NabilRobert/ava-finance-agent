@@ -19,7 +19,8 @@ class NoticeKind(StrEnum):
     """What a notice tells. Values each kind carries are listed beside it."""
 
     # D141, payments (WhatsApp session): {"request_id", "plan", "months", "starts_by",
-    # "active_until"}; rejected adds {"reason"}.
+    # "active_until"}; rejected adds {"reason"}. Rejected and undone add {"deleted_on"} while the
+    # account is frozen for not paying (D160).
     PAYMENT_APPROVED = "payment_approved"
     PAYMENT_REJECTED = "payment_rejected"
     PAYMENT_UNDONE = "payment_undone"

@@ -170,6 +170,8 @@ class PlanNoticeResponse(BaseModel):
     reason: str | None  # the admin's own words; None unless rejected
     active_until: date | None  # the last paid day; None once rejected or undone
     starts_by: date | None  # when it starts without the code; None unless approved
+    # None unless rejected or undone while the account is frozen for not paying (D160).
+    deleted_on: date | None
 
 
 class ReturnedPaymentResponse(BaseModel):

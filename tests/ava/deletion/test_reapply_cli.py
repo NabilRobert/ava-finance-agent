@@ -1,6 +1,6 @@
 """`ava deletions-reapply` without --yes after a restore: it stops, exit 1, when anyone or
 anyone's deleted holdings came back, so the restore drill can trust its exit code; with
-nothing back it exits 0."""
+nothing back it exits 0. Either way it says what --yes does to everyone's wait (bug 293)."""
 
 import uuid
 from datetime import UTC, datetime
@@ -38,3 +38,18 @@ def test_a_look_that_finds_someone_back_stops(monkeypatch: pytest.MonkeyPatch) -
 
 def test_a_look_that_finds_nothing_back_passes(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _look(monkeypatch, ReapplyPlan(listed=1, restored=[], unexpected=[])) == 0
+
+
+@pytest.mark.parametrize(
+    ("arguments", "said"), [([], cli.RUN_WITH_YES), (["--yes"], cli.WAIT_STARTED_OVER)]
+)
+def test_with_nobody_back_it_says_whether_everyones_wait_started_over(
+    monkeypatch: pytest.MonkeyPatch, arguments: list[str], said: str
+) -> None:
+    async def planned(_settings: AvaSettings, is_confirmed: bool) -> tuple[ReapplyPlan, int]:
+        assert is_confirmed == ("--yes" in arguments)
+        return ReapplyPlan(listed=0, restored=[], unexpected=[]), 0
+
+    monkeypatch.setattr(cli, "run_reapply", planned)
+    result = CliRunner().invoke(cli.app, ["deletions-reapply", *arguments])
+    assert result.stdout.splitlines()[-1] == said

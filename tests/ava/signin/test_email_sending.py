@@ -52,8 +52,8 @@ class LockProbe:
     async def send_welcome(self, email: WelcomeEmail) -> None:
         """Not used here: these tests only ask for codes."""
 
-    async def send_plan(self, email: PlanEmail) -> None:
-        """Not used here: these tests only ask for codes."""
+    async def send_plan(self, email: PlanEmail) -> bool:
+        raise NotImplementedError("Not used here: these tests only ask for codes")
 
 
 def _delivered_then_timed_out(delivered: list[str]) -> httpx.MockTransport:

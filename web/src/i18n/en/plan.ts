@@ -28,10 +28,12 @@ export default {
       proof_waiting: 'Your time ended {date}.',
       approved: 'Your payment is approved, and your account is open.',
       unpaid:
-        'Your account has been frozen since {frozen} because it isn’t paid for. If it still isn’t paid, the account and all its data are deleted on {deleted}.',
+        'Your account has been frozen since {frozen} because it isn’t paid for. If it still isn’t paid, the account and all its data are deleted{onDeletionDay}.',
       test_user:
         'Yosan is free for you, with everything in Pribadi and its limits. There is nothing to pay, and your account will never be frozen or deleted over a payment.',
     },
+    // Follows "deleted" in standingNote.unpaid; nothing when no day can be named (D160).
+    onDeletionDay: ' on {day}',
     ifUnpaid:
       'If it isn’t paid, your account is frozen from {frozen}, and the account and all its data are deleted on {deleted}.',
     proofWaiting: 'Your proof of payment is being checked. Until then your account won’t be frozen or deleted.',

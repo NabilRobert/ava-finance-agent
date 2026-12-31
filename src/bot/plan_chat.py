@@ -30,8 +30,16 @@ from ava_client.payments import (
     Refused,
 )
 from ava_client.whatsapp_notices import PlanNoticeJson
+from bot.frozen_lines import still_frozen
 from bot.language import Language
-from bot.plan_lines import PLAN_LINES, PlanLines, approved_lines, rejected_text, written_day
+from bot.plan_lines import (
+    PLAN_LINES,
+    PlanLines,
+    approved_lines,
+    on_deletion_day,
+    rejected_text,
+    written_day,
+)
 from bot.plan_standing import (
     do_paid_days_follow,
     has_paid_days,
@@ -221,7 +229,7 @@ def _plan_line(chat: PlanChat, plan: PlanJson) -> str:
         day=chat.day(ends_on),
         grace_end=chat.day(grace_end),
         frozen_on=chat.day(plan["frozen_on"]),
-        deleted_on=chat.day(plan["deleted_on"]),
+        on_deletion_day=on_deletion_day(plan["deleted_on"], chat.language),
     )
 
 
@@ -263,9 +271,10 @@ def plan_notice(notice: PlanNoticeJson, language: Language, support_email: str |
     if notice["state"] == "approved" and notice["code"] is not None:
         return approved_lines(language, notice["code"], notice["starts_by"], notice["active_until"])
     if notice["state"] == "rejected":
-        return [rejected_text(language, notice["reason"] or "", support_email)]
+        refused = rejected_text(language, notice["reason"] or "", support_email)
+        return [refused, *still_frozen(language, "whatsapp", notice["deleted_on"])]
     if notice["state"] == "undone":
-        return [lines.undone]
+        return [lines.undone, *still_frozen(language, "whatsapp", notice["deleted_on"])]
     return [lines.active.format(day=written_day(notice["active_until"], language))]
 
 

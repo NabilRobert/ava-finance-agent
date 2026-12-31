@@ -5,6 +5,7 @@ import asyncio
 import logging
 import uuid
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -16,6 +17,7 @@ from ava.content.plan_tables import paid_periods
 from ava.payments import decisions
 from ava.payments.admin_filters import admins_day
 from ava.payments.vocabulary import RequestState
+from ava.plans.unpaid_decision import NOTICE
 
 from ...conftest import Databases
 from ...support.ava_client import headers
@@ -34,6 +36,7 @@ from ...support.payments import (
     send_code,
     send_proof,
 )
+from ...support.plans import JAKARTA
 
 REASON = "Fotonya buram"
 
@@ -290,7 +293,9 @@ async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
     assert kinds[1:3] == ["payment_approved", "plan_active_again"]
     notices = [each for each in every_notice if each["kind"] != "plan_active_again"]
     about = {"request_id": request_id, "plan": "pribadi", "months": 1}
-    no_days = {"starts_by": None, "active_until": None}
+    # Long frozen, so each refusal gives 7 more days on their own calendar (Jakarta's).
+    deleted_on = (datetime.now(ZoneInfo(JAKARTA)).date() + NOTICE).isoformat()
+    no_days = {"starts_by": None, "active_until": None, "deleted_on": deleted_on}
     assert [(each["kind"], each["values"]) for each in notices] == [
         ("payment_rejected", {**about, **no_days, "reason": REASON}),
         (
@@ -305,6 +310,22 @@ async def test_each_decision_is_on_the_persons_bell_once_and_never_the_code(
         ("payment_returned", {**about, "returned_on": admins_day(datetime.now(UTC)).isoformat()}),
     ]
     assert approved["code"] not in response.text
+
+
+@pytest.mark.parametrize("action", ["reject", "undo"])
+async def test_a_refused_payment_names_no_deletion_day_while_the_account_isnt_frozen(
+    databases: Databases, action: str
+) -> None:
+    payer = await add_payer(databases, joined=datetime.now(UTC))  # in the free month
+    async with paying_ava(databases) as client:
+        request_id = await _with_a_proof(client, payer)
+        if action == "undo":
+            await decide(client, request_id, "approve")
+        body = {"reason": REASON} if action == "reject" else None
+        done = (await decide(client, request_id, action, body)).json()
+        bell = await client.get(f"/v1/people/{payer.user_id}/bell", headers=headers())
+    assert done["deleted_on"] is None
+    assert "deleted_on" not in bell.json()["notices"][0]["values"]
 
 
 async def test_the_admins_actions_need_the_admins_key(databases: Databases) -> None:

@@ -41,6 +41,7 @@ from ava.api.chat_connect import router as chat_connect_router
 from ava.api.code_reports import router as code_reports_router
 from ava.api.contact_number import router as contact_number_router
 from ava.api.currency import router as currency_router
+from ava.api.deletion_day import router as deletion_day_router
 from ava.api.deletions import router as deletions_router
 from ava.api.email import router as email_router
 from ava.api.email_signup import router as email_signup_router
@@ -169,6 +170,7 @@ async def ask_question(
 ROUTERS = (
     router,
     languages_router,
+    deletion_day_router,
     deletions_router,
     people_telegram_router,
     entries_router,
@@ -255,7 +257,12 @@ def create_app(
         async with (
             heartbeat(database_check(database)),
             queue_running(database, sheet),
-            reminders_running(database, settings.plans_start_on, email_sender),
+            reminders_running(
+                database,
+                settings.plans_start_on,
+                email_sender,
+                is_deletion_on=settings.unpaid_deletion_on,
+            ),
         ):
             yield
         await finish_judging()  # judgements still running need the database (D33)

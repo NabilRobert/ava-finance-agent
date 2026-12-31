@@ -16,6 +16,7 @@ from bot.plan_lines import written_day
 from bot.telegram_plan_lines import approved_text
 
 from ..conftest import Databases
+from ..support.payments import STARTS_ON
 from ..support.plan_web import SIGN_UP, TELEGRAM_ID, PlanPage, plan_page
 from ..support.plans import move_join_day
 from ..support.web_harness import ADMIN_TELEGRAM_ID, web_for
@@ -90,6 +91,6 @@ async def test_an_opened_account_hears_it_once_on_telegram_and_once_by_email(
         told, request = await _approve(page, await _signs_up(page))
     assert told == [(TELEGRAM_ID, opened_text("id", request["first_day"], request["active_until"]))]
     sender = FakeEmailSender()
-    await send_plan_emails(databases.app, sender, datetime.now(UTC))
+    await send_plan_emails(databases.app, sender, STARTS_ON, datetime.now(UTC))
     address = f"{page.payer.user_id.hex}@example.test"
     assert [email.kind for email in sender.planned if email.to == address] == ["active_again"]

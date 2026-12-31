@@ -84,8 +84,8 @@ meet the same share (`entries/categories.py: _guess`); past it an entry goes in 
   look at; `start`: approved, its days still to come on the person's own today, whatever the
   request reads, as nothing settles it to active until a page is read; bug 277), which holds
   off both. A proof turned down, an approval undone or a request cancelled after its proof
-  moves the deletion to at least a week after that decision (`plans/unpaid.py:
-  deletion_day`; the one rule is `plan_on.py: turned_down_at`, bug 278).
+  (`plan_on.py: turned_down_at`, bug 278) moves the deletion to at least a week after that
+  decision (`plans/unpaid_decision.py: unpaid_decision`).
 
 An approval while frozen opens the account at once, with no code: an approved request holds
 off the freeze like a waiting proof. Its paid days begin by themselves 3 days later, or on
@@ -129,7 +129,7 @@ flowchart LR
     D -->|yes| E[Extra days at once]
 ```
 
-1. The daily purge deletes someone (`deletion/owners.py: _delete_owner`). Just before, it
+1. The daily purge deletes someone (`deletion/owners.py: delete_owner_in`). Just before, it
    calls `plans/free_month_list.py: keep_free_month_used`: if plans are on and they are not a
    test user, each identifier (Telegram id, WhatsApp id, phone, email's key) is kept as a
    keyed fingerprint in `free_month_fingerprints`, with the list's own key
@@ -200,7 +200,7 @@ new people yet. Deleting a business gives none of its use back.
 - The days until freezing and deleting: `GRACE_DAYS` and `FROZEN_FOR` in `src/ava/plans/unpaid.py`.
 - When a reminder is owed: `OWED_FROM` and `ENDS_SOON_DAYS` in `src/ava/plans/reminders.py`.
 - When a plan's start is told: `src/ava/plans/plan_starts.py`.
-- The week after a proof turned down: `NOTICE_AFTER_A_DECISION` in `src/ava/plans/unpaid.py`.
+- The week after a proof turned down: `NOTICE` in `src/ava/plans/unpaid_decision.py`.
 - A reminder's words: `src/bot/ending_lines.py` for the chats, `src/ava/plans/plan_email_words.py`
   for the emails, the web's `i18n/*` for the pop-up.
 - How many plan emails a day: `DAILY_PLAN_EMAILS` in `src/ava/plans/plan_emails.py`.
@@ -216,8 +216,9 @@ and every plan's numbers from the catalogue.
 Someone whose Pribadi is ending hears it on their own clock, once a day (D137, D160): on
 each of the 3 days before the last day (`ends_soon`), on the last day (`last_day`), on the
 first two extra days (`extra_day`) and on the third (`last_extra_day`: it freezes tomorrow).
-Nothing while frozen: the last warning before the deletion (`before_deletion`) goes out only
-with the job that deletes. Gratis's "now on Gratis" kind went with 0097. A plan that begins says so (`plan_started`, or `active_again` after a
+While frozen there is only the last warning before the deletion (`before_deletion`,
+[its own guide](unpaid-deletion.md#the-last-warning)). Gratis's "now on Gratis" kind went with
+0097. A plan that begins says so (`plan_started`, or `active_again` after a
 freeze, `plans/plan_starts.py`): at once when an approval or a code starts it today, else
 from 08:00 on its first day. `active_again` is said only by the approval, and only when this
 try began on or after the first frozen day: its earliest proof since the last decision, or

@@ -123,7 +123,7 @@ class PayingPerson:
         now = datetime.now(UTC)
         request = await with_a_proof(self.databases, self.payer, now)
         async with self.databases.app.begin() as connection:
-            await reject(connection, request.request_id, REASON, now)
+            await reject(connection, request.request_id, REASON, now, STARTS_ON)
 
     async def is_approved_after(self, request: PlanRequest) -> None:
         """The admin approves a request the chat already holds."""

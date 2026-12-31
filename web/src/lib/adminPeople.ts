@@ -59,11 +59,11 @@ export function isTheirOwnDeletion(person: ApprovedPerson): boolean {
   return person.deletion_requested_by === 'person'
 }
 
-// Frozen for not paying (D160): since when, and the day the account is deleted. Null before the
-// first frozen day, as Ava sends the days ahead of time.
+// Frozen for not paying (D160): since when, and the day the account is deleted, if
+// one is set. Null before the first frozen day, as Ava sends the days ahead of time.
 export function unpaidFreeze(person: ApprovedPerson): UnpaidDays | null {
   const { unpaid_frozen_on: frozenOn, unpaid_deleted_on: deletedOn } = person
-  if (!frozenOn || !deletedOn || frozenOn > localIsoDate()) return null
+  if (!frozenOn || frozenOn > localIsoDate()) return null
   return { frozenOn, deletedOn }
 }
 

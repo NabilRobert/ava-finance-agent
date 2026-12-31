@@ -17,6 +17,7 @@ export default {
       title: 'Yang baru di Yosan',
       note: 'Pembaruan {date}: lihat apa saja yang berubah.',
     },
+    still_frozen: 'Akunmu dibekukan. Kalau belum dibayar, akunmu dihapus pada {deleted_on}.',
     kinds: {
       payment_approved: {
         title: 'Pembayaran disetujui',

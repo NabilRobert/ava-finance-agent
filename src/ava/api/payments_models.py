@@ -168,6 +168,7 @@ class DecisionResponse(BaseModel):
     request: PlanRequestResponse
     telegram_user_id: int | None  # None: no Telegram, or nothing new to tell
     language: str | None  # None: the default language
+    deleted_on: date | None  # a rejection or an undo while frozen for not paying (D160)
     is_opened: bool  # an approval opened the frozen account: open now, nothing to press (D160)
 
 

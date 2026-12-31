@@ -21,6 +21,7 @@ from ava.content.payment_tables import payment_requests
 from ava.payments.admin_filters import admins_day
 from ava.payments.requests import request_from, requests_with_days, settle_started
 from ava.payments.vocabulary import RequestState, is_code_live
+from ava.plans.named_days import deletion_day_if_frozen
 
 type ToldState = Literal["approved", "rejected", "undone", "active"]
 TOLD_STATES: Final = (
@@ -38,6 +39,9 @@ class PlanNotice:
     reason: str | None  # None unless rejected
     active_until: date | None  # None once rejected or undone
     starts_by: date | None  # when it starts without the code; None unless approved
+    # The deletion day as it is now. None unless rejected or undone while the account is frozen
+    # for not paying (D160).
+    deleted_on: date | None
     due_at: datetime  # names the notice, so marking it told touches no newer one
 
 
@@ -49,7 +53,7 @@ class ReturnNotice:
 
 
 async def owed_plan_notice(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, starts_on: date | None
 ) -> PlanNotice | None:
     """The newest decision they haven't heard of; None when they have."""
     await settle_started(connection, now, user_id)  # approved, or begun since?
@@ -70,12 +74,17 @@ async def owed_plan_notice(
         return None
     request = request_from(row)
     is_approved = is_code_live(request.state)
+    is_refused = request.state in (RequestState.REJECTED, RequestState.UNDONE)
+    deleted_on = (
+        await deletion_day_if_frozen(connection, user_id, now, starts_on) if is_refused else None
+    )
     return PlanNotice(
         state=cast("ToldState", request.state.value),  # one of TOLD_STATES, by the query
         code=request.code if is_approved else None,
         starts_by=request.starts_by if is_approved else None,
         reason=request.reject_reason,
         active_until=request.last_day,
+        deleted_on=deleted_on,
         due_at=row.whatsapp_notice_due_at,
     )
 
