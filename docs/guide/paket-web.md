@@ -37,7 +37,8 @@ flowchart LR
    runs (paid, or the free month) extends: `PlanSignUp.vue` says Perpanjang and asks first
    (ConfirmBox), with until when the plan runs and the days the new length would give. The
    extra days and an account frozen for not paying sign up with no question. `POST /api/plan/request` opens the request only
-   after that; Ava fixes the amount.
+   after that; Ava fixes the amount. The step it opens is at the top of the page,
+   far above on a phone, so `PlanPage.vue: openRequest` brings it into view, its heading in focus.
 5. **Paying.** The waiting step lists the four steps and shows where to pay
    (`PayToCard.vue`): the amount in large text, the bank, the account number and the
    account name, with copy buttons. `ProofUpload.vue` takes a photo or PDF, but never sends

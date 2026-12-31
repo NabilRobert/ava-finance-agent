@@ -224,6 +224,24 @@ test('on a phone, Paket and Pembayaran each lead back to More', async ({ page, y
   }
 })
 
+// The step is a few screens above Daftar on a phone, so the page has to go there (bug 300).
+test('on a phone, signing up leads up to where to pay', async ({ browser, stack, yosan }) => {
+  const context = await phoneContext(browser, stack.web, PHONE, 1)
+  const page = await context.newPage()
+  const person = yosan.newPerson()
+  await yosan.emailAccount(person, PASSWORD)
+  await signInByPassword(page, person.email)
+  await page.goto('/plan')
+  await page.getByTestId('plan-sign-up-button').click()
+  await page.getByTestId('confirm').click()
+  await page.getByTestId('contact-number-input').fill(TYPED_CONTACT)
+  await page.getByTestId('contact-number-save').click()
+  const heading = page.getByRole('heading', { name: say('plan.waiting.title') })
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport()
+  await context.close()
+})
+
 test('with large text, the number box opens clear of the bottom bar', async ({ browser, stack, yosan }) => {
   const context = await phoneContext(browser, stack.web, SMALL_PHONE, LARGEST_TEXT)
   const page = await context.newPage()
