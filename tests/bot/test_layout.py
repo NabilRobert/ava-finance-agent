@@ -1,7 +1,7 @@
 """How the bot lays out its cards and notices, checked as the HTML Telegram would draw."""
 
 import time
-from datetime import date
+from datetime import UTC, date, datetime
 from itertools import pairwise
 
 import pytest
@@ -17,7 +17,7 @@ from bot.lines_id import ID
 from bot.lines_ja import JA
 from bot.replies import LINES
 
-from ..support.bot_clock import pin_bot_today
+from ..support.bot_clock import pin_bot_clock, pin_bot_today
 
 TODAY = date(2026, 12, 6)
 # Cards show the day relative to the real today, so their tests build the label the same way.
@@ -122,6 +122,26 @@ def test_a_name_that_looks_like_html_is_shown_as_written() -> None:
 def test_a_day_this_year_has_no_year_and_an_earlier_one_does() -> None:
     assert layout.day_label("2026-12-06", EN, TODAY) == "Sun 6 Dec"
     assert layout.day_label("2025-01-31", EN, TODAY) == "Fri 31 Jan 2025"
+
+
+@pytest.mark.parametrize(
+    ("moment", "last_day_of_2026", "first_day_of_2027"),
+    [
+        (datetime(2026, 12, 31, 16, 59, tzinfo=UTC), "31 Dec", "1 Jan 2027"),  # 23:59 in Jakarta
+        (datetime(2026, 12, 31, 17, 0, tzinfo=UTC), "31 Dec 2026", "1 Jan"),  # midnight there
+    ],
+)
+def test_the_year_changes_at_midnight_in_jakarta_not_on_the_server(
+    monkeypatch: pytest.MonkeyPatch,
+    moment: datetime,
+    last_day_of_2026: str,
+    first_day_of_2027: str,
+) -> None:
+    pin_bot_clock(monkeypatch, moment)
+    for day, shown in (("2026-12-31", last_day_of_2026), ("2027-01-01", first_day_of_2027)):
+        card_row = _lines_of(layout.draft_card(_draft(occurred_on=day), EN))[1]
+        assert card_row.split() == ["kopi", *shown.split(), "Rp35.000"]
+        assert layout.day_label(day, EN).endswith(f" {shown}")
 
 
 def test_a_day_reads_in_indonesian_and_japanese_order() -> None:

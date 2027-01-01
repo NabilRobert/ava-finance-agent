@@ -18,10 +18,11 @@ aiogram's formatting nodes and sent as text plus entities, so an entry named
 
 import re
 from collections.abc import Mapping
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
+from ava.people.default_zone import default_day
 from ava_client import json_object
 from bot.card_entry import CardEntry, card_entry_of
 from bot.cell import box, hanging, refitted
@@ -51,15 +52,20 @@ def day_label(iso_day: str, lines: Lines, today: date | None = None) -> str:
     label = lines.date_pattern.format(
         weekday=lines.weekdays[day.weekday()], day=day.day, month=lines.months[day.month - 1]
     )
-    this_year = (today or date.today()).year
-    return label if day.year == this_year else f"{label} {day.year}"
+    return label if _is_this_year(day, today) else f"{label} {day.year}"
 
 
 def short_day(iso_day: str, lines: Lines, today: date | None = None) -> str:
     """The day in a box's Date column: "7 Dec", "12/7"; with the year if not this year."""
     day = date.fromisoformat(iso_day[:10])
-    is_this_year = day.year == (today or date.today()).year
-    return short_date(day.day, day.month, None if is_this_year else day.year, lines)
+    return short_date(day.day, day.month, None if _is_this_year(day, today) else day.year, lines)
+
+
+def _is_this_year(day: date, today: date | None) -> bool:
+    """`today` None is today in Jakarta, never the server's: on 1 January the server (UTC)
+    stays in last year until 07:00 there (bug 304). The bot isn't told each person's zone,
+    so in WITA, WIT and Japan the year changes an hour or two late."""
+    return day.year == (today or default_day(datetime.now(UTC))).year
 
 
 def short_date(day: int, month: int, year: int | None, lines: Lines) -> str:

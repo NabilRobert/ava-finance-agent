@@ -56,6 +56,8 @@ for it. A question Yosan won't answer because of its language gets
    "Save it?" in bold, then the box (see step 4): the entry on one line, its
    name, date and time and amount in the same columns as an answer's list of entries
    (a long name carries on to the next line), then Spent or Income and the category.
+   Cards and notices leave out the year of a day in the current year, by Jakarta's date
+   (`src/ava/people/default_zone.py: default_day`), not the server's.
    **The day and time** are the ones the message writes ("tgl 16 dec", "kemarin",
    "jam 19.30"; see "Inside the rules" below), else the person's today and now
    (`drafts.py: _when`, `owners.py: owner_now`).
