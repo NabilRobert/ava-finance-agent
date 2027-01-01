@@ -4,6 +4,7 @@
 A line is one holding on a day:
 - priced (foreign currency, gold, silver): its quantity times the last price on or before
   the day;
+- a loan: its typed value less the payments made since (D162), never below zero;
 - typed: its value, grown by the person's own yearly rate if they set one (compounded
   once a month from the last typed value, marked as an estimate), then times the rate
   into the home currency if it's in another one.
@@ -20,7 +21,7 @@ answer for its kind (their own kind's switch, or a fixed kind's), else LIQUID_KI
 
 import calendar
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
@@ -75,6 +76,15 @@ def is_liquid_kind_name(name: str) -> bool:
 
 
 @dataclass(frozen=True)
+class LoanPayment:
+    """A payment that lowers a loan (D162)."""
+
+    on_day: date
+    amount_minor: int  # in the loan's unit
+    typed_position: int  # which of the loan's `amounts` it is taken from
+
+
+@dataclass(frozen=True)
 class Holding:
     """One holding as stored: its dated amounts, oldest first."""
 
@@ -101,6 +111,23 @@ class Holding:
     is_liquid_chosen: bool | None = None
     # The person's own note (A6), for the drawer and the export; Ask never sends it.
     description: str | None = None
+    # A loan's payments, oldest first (D162); always empty for anything owned.
+    payments: list[LoanPayment] = field(default_factory=list[LoanPayment])
+
+
+@dataclass(frozen=True)
+class AmountUsed:
+    """What a holding's line is worked out from on a day: the last typed amount, and for a
+    loan the payments made from it by then."""
+
+    typed_on: date
+    typed_minor: int
+    payments: list[LoanPayment]
+
+    @property
+    def left_minor(self) -> int:
+        """Never below zero: more paid than was owed leaves a loan paid off."""
+        return max(0, self.typed_minor - sum(payment.amount_minor for payment in self.payments))
 
 
 @dataclass(frozen=True)
@@ -156,9 +183,24 @@ def is_liquid(holding: Holding) -> bool:
     return holding.custom_kind_id is None and holding.kind in LIQUID_KINDS
 
 
-def _amount_on(holding: Holding, day: date) -> tuple[date, int] | None:
-    earlier = [amount for amount in holding.amounts if amount[0] <= day]
-    return earlier[-1] if earlier else None
+def _amount_on(holding: Holding, day: date) -> AmountUsed | None:
+    typed_count = sum(1 for on_day, _amount in holding.amounts if on_day <= day)
+    if typed_count == 0:
+        return None
+    position = typed_count - 1
+    typed_on, typed_minor = holding.amounts[position]
+    payments = [
+        payment
+        for payment in holding.payments
+        if payment.typed_position == position and payment.on_day <= day
+    ]
+    return AmountUsed(typed_on, typed_minor, payments)
+
+
+def newest_amount(holding: Holding) -> int | None:
+    """Its last amount, less a loan's payments since; None with no amount."""
+    newest = _amount_on(holding, date.max)
+    return None if newest is None else newest.left_minor
 
 
 def _counts_on(holding: Holding, day: date) -> bool:
@@ -181,18 +223,30 @@ def grown(value: Decimal, yearly_rate_bps: int, months: int) -> Decimal:
     return value * monthly**months
 
 
+def _grown_left(amount: AmountUsed, unit: str, yearly_rate_bps: int, day: date) -> Decimal:
+    """What is left with the person's yearly rate: the typed amount and each payment grow from
+    their own day, so a payment stops the growth of the part it paid."""
+    left = grown(
+        whole_units(amount.typed_minor, unit),
+        yearly_rate_bps,
+        months_between(amount.typed_on, day),
+    )
+    for payment in amount.payments:
+        paid = whole_units(payment.amount_minor, unit)
+        left -= grown(paid, yearly_rate_bps, months_between(payment.on_day, day))
+    return max(Decimal(0), left)
+
+
 def _is_stale(price: Price | None, day: date) -> bool:
     return price is not None and (day - price.fetched_at.date()).days > STALE_AFTER_DAYS
 
 
-def _line(
-    holding: Holding, amount: tuple[date, int], book: PriceBook, home: str, day: date
-) -> Line:
-    on_day, amount_minor = amount
+def _line(holding: Holding, amount: AmountUsed, book: PriceBook, home: str, day: date) -> Line:
+    on_day, amount_minor = amount.typed_on, amount.left_minor
     in_unit = whole_units(amount_minor, holding.unit)
     is_estimate = not is_priced(holding.kind) and bool(holding.yearly_rate_bps)
     if is_estimate and holding.yearly_rate_bps is not None:
-        in_unit = grown(in_unit, holding.yearly_rate_bps, months_between(on_day, day))
+        in_unit = _grown_left(amount, holding.unit, holding.yearly_rate_bps, day)
     price = None if holding.unit == home else book(holding.unit, home, day)
     if holding.unit != home and price is None:
         return Line(holding, amount_minor, None, None, is_estimate, False, on_day)

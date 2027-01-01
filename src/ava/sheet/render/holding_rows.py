@@ -14,7 +14,7 @@ from decimal import Decimal
 
 from ava.holdings.asset_units import METAL_OF_KIND, METALS, whole_units
 from ava.holdings.kind_names import FIXED_KIND_NAMES
-from ava.holdings.worth import Holding, Line
+from ava.holdings.worth import Holding, Line, newest_amount
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.render.cells import (
     Cell,
@@ -76,9 +76,9 @@ def _amount_pattern(unit: str, amount: Decimal, home: str) -> str:
 
 def _amount(holding: Holding, line: Line | None, home: str) -> Cell:
     """Today's amount; for a holding that no longer counts, its last one."""
-    if line is None and not holding.amounts:
+    amount_minor = line.amount_minor if line else newest_amount(holding)
+    if amount_minor is None:
         return Cell(None)
-    amount_minor = line.amount_minor if line else holding.amounts[-1][1]
     amount = whole_units(amount_minor, holding.unit)
     return Cell(amount, _amount_pattern(holding.unit, amount, home))
 

@@ -6610,3 +6610,26 @@ must first tell a payment from a debt.
   switched in a later part.
 - Any debt word beating any other kind: "rumah kpr 500jt" may be the house, so only the
   phrases that name the loan count.
+
+### D162, part 2: what is left of a loan
+
+**Decided.**
+- **Each payment is remembered, and what is left is worked out when read,** as net worth is (D54):
+  the last typed amount less the payments made since. `loan_payments` (0100) holds the entry, the
+  loan, the day and by how much the loan goes down.
+- **One sum for every place:** `worth.py`. The card that updates a loan had its own query for the
+  amount before, so it uses the sum now too.
+- **A new typed amount starts the count again.** A payment dated before it doesn't lower it. On the
+  same day, the one saved later counts last.
+- **Never below zero.**
+- **With a yearly rate,** the typed amount and each payment grow from their own day, so a payment
+  stops the growth of the part it paid. It stays an estimate.
+- **The payment goes with its entry,** whoever deletes it and from where, so the loan goes back up.
+  Deleting the loan keeps the entries: the money was still spent.
+- **The export's history has a row for the day of each payment.**
+
+**Considered and rejected.**
+- Writing a new amount on each payment: changing or deleting an entry would then have to find and
+  undo the right one, and a mistake would stay.
+- Growing what is left from the day of the last payment: whole months are counted, so someone
+  paying every few weeks would never see it grow.

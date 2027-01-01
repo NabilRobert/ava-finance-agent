@@ -29,11 +29,12 @@ from ava.api.holding_models import (
     HoldingDraftResponse,
     RecordedAnswer,
 )
-from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
+from ava.content.asset_tables import holding_drafts, holdings
 from ava.holdings.custom_holding_kinds import LIST_NAME, CustomKind, kind_rows
 from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.holdings.kind_choice import CUSTOM_KIND, kind_name
-from ava.holdings.worth_store import is_switched_on
+from ava.holdings.worth import newest_amount
+from ava.holdings.worth_store import is_switched_on, load_holdings
 from ava.limits.rate_limits import PersonLimits
 from ava.lists.own_lists import take_turn
 from ava.metadata.vocabulary import (
@@ -123,13 +124,13 @@ async def kept_on_update(
     return {} if row is None else _kept(row)
 
 
-async def latest_amount(connection: AsyncConnection, holding_id: uuid.UUID) -> int | None:
-    return await connection.scalar(
-        select(holding_amounts.c.amount_minor)
-        .where(holding_amounts.c.holding_id == holding_id)
-        .order_by(holding_amounts.c.on_day.desc(), holding_amounts.c.created_at.desc())
-        .limit(1)
-    )
+async def _amount_now(
+    connection: AsyncConnection, user_id: uuid.UUID, holding_id: uuid.UUID
+) -> int | None:
+    """What the card shows beside the new amount: for a loan, what is left after its payments.
+    None when no such holding is theirs."""
+    found = await load_holdings(connection, user_id, only=holding_id)
+    return newest_amount(found[0]) if found else None
 
 
 def _draft_row(
@@ -157,7 +158,11 @@ async def shown_holding_draft(
     changes: HoldingDraftChanges = row.get("changes") or {}
     merged: HoldingDraft = {**row, **changes}
     holding_id = merged.get("holding_id")
-    previous = await latest_amount(connection, uuid.UUID(str(holding_id))) if holding_id else None
+    previous = (
+        await _amount_now(connection, merged["user_id"], uuid.UUID(str(holding_id)))
+        if holding_id
+        else None
+    )
     needs: list[NeededField] = [
         field for field in NEEDED_BEFORE_SAVING if merged.get(field) is None
     ]

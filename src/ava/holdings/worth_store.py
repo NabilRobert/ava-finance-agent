@@ -21,7 +21,16 @@ from ava.content.asset_tables import (
     kind_liquidity,
     prices,
 )
-from ava.holdings.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
+from ava.holdings.loan_payments import TypedAt, payments_by_loan
+from ava.holdings.worth import (
+    Holding,
+    LoanPayment,
+    Price,
+    PriceBook,
+    Worth,
+    worth_history,
+    worth_on,
+)
 from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide
 
 
@@ -58,7 +67,9 @@ def _kind_answer(row: RowMapping) -> bool | None:
     return row["fixed_kind_is_liquid"]
 
 
-def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
+def _holding(
+    row: RowMapping, amounts: list[tuple[date, int]], payments: list[LoanPayment]
+) -> Holding:
     return Holding(
         holding_id=row["holding_id"],
         side=HoldingSide(row["side"]),
@@ -77,14 +88,15 @@ def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
         is_kind_liquid=_kind_answer(row),
         is_liquid_chosen=row["is_liquid"],
         description=row["description"],
+        payments=payments,
     )
 
 
 async def load_holdings(
     connection: AsyncConnection, user_id: uuid.UUID, only: uuid.UUID | None = None
 ) -> list[Holding]:
-    """The person's holdings with their dated amounts, and the name of each one's custom
-    kind (D61); just the one holding when `only`."""
+    """The person's holdings with their dated amounts, a loan's payments (D162), and the name
+    of each one's custom kind (D61); just the one holding when `only`."""
     owned = holdings.c.user_id == user_id
     dated_owned = holding_amounts.c.user_id == user_id
     if only is not None:
@@ -106,15 +118,24 @@ async def load_holdings(
     rows = (await connection.execute(found.select_from(with_kinds).where(owned))).mappings().all()
     dated = await connection.execute(
         select(
-            holding_amounts.c.holding_id, holding_amounts.c.on_day, holding_amounts.c.amount_minor
+            holding_amounts.c.holding_id,
+            holding_amounts.c.on_day,
+            holding_amounts.c.amount_minor,
+            holding_amounts.c.created_at,
         )
         .where(dated_owned)
         .order_by(holding_amounts.c.on_day, holding_amounts.c.created_at)
     )
     amounts: dict[uuid.UUID, list[tuple[date, int]]] = {}
-    for holding_id, on_day, amount_minor in dated:
+    typed: dict[uuid.UUID, list[TypedAt]] = {}
+    for holding_id, on_day, amount_minor, created_at in dated:
         amounts.setdefault(holding_id, []).append((on_day, amount_minor))
-    return [_holding(row, amounts.get(row["holding_id"], [])) for row in rows]
+        typed.setdefault(holding_id, []).append((on_day, created_at))
+    payments = await payments_by_loan(connection, user_id, typed)
+    return [
+        _holding(row, amounts.get(row["holding_id"], []), payments.get(row["holding_id"], []))
+        for row in rows
+    ]
 
 
 async def load_price_book(connection: AsyncConnection, units: set[str], home: str) -> PriceBook:

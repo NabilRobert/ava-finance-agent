@@ -147,9 +147,12 @@ def _history_row(line: Line, on_day: str, home: str) -> tuple[str, ...]:
 
 
 def _history_rows(holding: Holding, book: PriceBook, home: str) -> list[tuple[str, ...]]:
-    """Each dated amount, valued on its own day, as /aset would have shown it then."""
+    """Each dated amount and loan payment, valued on its own day, as /aset would have shown it
+    then."""
     rows: list[tuple[str, ...]] = []
-    for on_day in sorted({day for day, _amount in holding.amounts}):  # a day's latest amount
+    days = {day for day, _amount in holding.amounts}  # one row a day, its latest amount
+    days |= {payment.on_day for payment in holding.payments}
+    for on_day in sorted(days):
         lines = worth_on([holding], book, home, on_day).lines
         rows.extend(_history_row(line, on_day.isoformat(), home) for line in lines)
     return rows

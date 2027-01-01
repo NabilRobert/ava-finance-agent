@@ -66,7 +66,17 @@ def test_savings_meant_for_an_instalment_are_still_savings() -> None:
     assert isinstance(read, HoldingRead) and read.kind == HoldingKind.SAVINGS
 
 
-def test_a_kind_the_person_named_after_an_instalment_is_still_their_kind() -> None:
-    own_kinds = (("Dana Cicilan", HoldingSide.OWNED),)
-    read = read_holding("dana cicilan 5jt", own_kinds=own_kinds)
-    assert isinstance(read, HoldingRead) and read.custom_kind == "Dana Cicilan"
+@pytest.mark.parametrize(
+    ("kind_name", "side"),
+    [
+        ("Dana Cicilan", HoldingSide.OWNED),
+        ("Angsuran", HoldingSide.OWED),
+        ("Instalment", HoldingSide.OWED),
+        ("Installment", HoldingSide.OWED),
+    ],
+)
+def test_a_kind_the_person_named_after_an_instalment_is_still_their_kind(
+    kind_name: str, side: HoldingSide
+) -> None:
+    read = read_holding(f"{kind_name} 5jt", own_kinds=((kind_name, side),))
+    assert isinstance(read, HoldingRead) and read.custom_kind == kind_name

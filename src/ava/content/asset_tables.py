@@ -154,6 +154,35 @@ Index("holding_amounts_by_day", holding_amounts.c.holding_id, holding_amounts.c.
 # A person's history, newest day first (migration 0043).
 Index("holding_amounts_owner_day", holding_amounts.c.user_id, holding_amounts.c.on_day)
 
+# A payment that lowers a loan (D162, migration 0100): which spending entry, which loan and by
+# how much, which may differ from what was spent. What is left is never stored:
+# src/ava/holdings/worth.py takes the payments from the last typed amount. Deleting the entry
+# or the loan deletes the payment too.
+loan_payments = Table(
+    "loan_payments",
+    metadata,
+    Column(
+        "entry_id",
+        Uuid,
+        ForeignKey("ledger_entries.entry_id", ondelete="CASCADE"),
+        primary_key=True,  # an entry pays at most one loan
+    ),
+    Column(
+        "holding_id",
+        Uuid,
+        ForeignKey("holdings.holding_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    _owner(),
+    Column("on_day", Date, nullable=False),
+    Column("amount_minor", BigInteger, nullable=False),  # in the loan's unit
+    # Beside a typed amount of the same day, the later one counts last.
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("amount_minor > 0", name="loan_payment_is_positive"),
+)
+Index("loan_payments_by_day", loan_payments.c.holding_id, loan_payments.c.on_day)
+Index("loan_payments_owner", loan_payments.c.user_id)
+
 holding_drafts = Table(
     "holding_drafts",
     metadata,

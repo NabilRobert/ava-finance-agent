@@ -9,13 +9,21 @@ from decimal import Decimal
 from sqlalchemy import update
 
 from ava.ask.answer_cache import AskedIn, CacheKey, cache_key
-from ava.content.asset_tables import custom_holding_kinds
+from ava.content.asset_tables import custom_holding_kinds, loan_payments
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
-from ...support.holding_fixtures import NOW, add_gold, add_price, add_stocks, switch_assets
+from ...support.holding_fixtures import (
+    NOW,
+    add_gold,
+    add_loan,
+    add_price,
+    add_stocks,
+    pay_loan,
+    switch_assets,
+)
 
 TODAY = date(2026, 12, 14)
 QUESTION = "What is my net worth?"
@@ -39,6 +47,17 @@ async def test_a_new_holding_gives_the_question_a_new_key(databases: Databases) 
     before = await _key(databases, user_id)
     async with databases.owner.begin() as connection:
         await add_gold(connection, user_id, 5_000)
+    assert await _key(databases, user_id) != before
+
+
+async def test_a_changed_loan_payment_gives_the_question_a_new_key(databases: Databases) -> None:
+    user_id = await _person_with_assets_on(databases)
+    async with databases.owner.begin() as connection:
+        loan = await add_loan(connection, user_id, 15_000_000)
+        await pay_loan(connection, user_id, loan, 1_200_000, TODAY)
+    before = await _key(databases, user_id)
+    async with databases.owner.begin() as connection:  # only the payment, not its entry
+        await connection.execute(update(loan_payments).values(amount_minor=1_000_000))
     assert await _key(databases, user_id) != before
 
 

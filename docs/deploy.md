@@ -582,6 +582,10 @@ adds a mark on the person for a free month the admin gave. Then 0098 (D160) adds
 the deletion for not paying. It runs after 0099 although its number is lower, so
 `alembic history` lists 0097, 0099, 0098.
 
+**After those:** 0100 (D162) adds the table of loan payments, empty: entries saved before it never
+lowered a loan, and still don't. Taking it down drops the payments, so loans read as last typed;
+the entries stay.
+
 ## Languages
 
 Yosan offers Indonesian and English. Japanese is switched off, not deleted (D154):
