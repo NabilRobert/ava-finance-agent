@@ -43,6 +43,7 @@ from ava.api.contact_number import router as contact_number_router
 from ava.api.currency import router as currency_router
 from ava.api.deletion_day import router as deletion_day_router
 from ava.api.deletions import router as deletions_router
+from ava.api.draft_as_debt import router as draft_as_debt_router
 from ava.api.email import router as email_router
 from ava.api.email_signup import router as email_signup_router
 from ava.api.entries import router as entries_router
@@ -174,6 +175,7 @@ ROUTERS = (
     deletions_router,
     people_telegram_router,
     entries_router,
+    draft_as_debt_router,
     entry_totals_router,
     saved_entries_router,
     categories_router,

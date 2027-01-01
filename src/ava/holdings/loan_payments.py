@@ -8,13 +8,14 @@ dated before the first typed amount lowers nothing.
 import bisect
 import uuid
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.asset_tables import loan_payments
-from ava.holdings.worth import LoanPayment
+from ava.holdings.worth import Holding, LoanPayment, newest_amount
 
 # When an amount was typed: its day, then the moment it was saved.
 type TypedAt = tuple[date, datetime]
@@ -43,3 +44,11 @@ async def payments_by_loan(
             payment = LoanPayment(on_day, amount_minor, typed_position=typed_before - 1)
             payments.setdefault(holding_id, []).append(payment)
     return payments
+
+
+def left_after(loan: Holding, on_day: date, amount_minor: int) -> int:
+    """What would be left of the loan after one more payment, made on `on_day` and saved now.
+    The same as before when the last amount was typed for a later day."""
+    typed_before = sum(1 for typed_on, _amount in loan.amounts if typed_on <= on_day)
+    payment = LoanPayment(on_day, amount_minor, typed_position=typed_before - 1)
+    return newest_amount(replace(loan, payments=[*loan.payments, payment])) or 0

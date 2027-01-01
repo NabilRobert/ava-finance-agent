@@ -20,6 +20,7 @@ answer for its kind (their own kind's switch, or a fixed kind's), else LIQUID_KI
 """
 
 import calendar
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -88,7 +89,7 @@ class LoanPayment:
 class Holding:
     """One holding as stored: its dated amounts, oldest first."""
 
-    holding_id: object
+    holding_id: uuid.UUID
     side: HoldingSide
     kind: HoldingKind
     name: str

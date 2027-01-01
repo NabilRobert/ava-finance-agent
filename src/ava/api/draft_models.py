@@ -21,6 +21,33 @@ class ResponseModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class PaidLoanResponse(ResponseModel):
+    """The loan a draft pays (D162): what is left now, and once the draft is saved."""
+
+    holding_id: str
+    name: str
+    before_minor: int  # in the draft's currency, as the two below
+    lowered_by_minor: int  # the whole payment, unless the person chose another amount
+    after_minor: int
+    # The day its amount was typed, when that is after the payment, so the loan stays as it is.
+    typed_later_on: str | None  # "2026-12-16"
+
+
+class LoanChoiceResponse(ResponseModel):
+    """One of the loans a payment may be for (D162)."""
+
+    holding_id: str
+    name: str
+    left_minor: int  # in the draft's currency
+
+
+class OtherCurrencyLoanResponse(ResponseModel):
+    """The loan a payment fits but can't lower, being in another currency (D162)."""
+
+    name: str
+    currency: str  # the loan's
+
+
 class ShownDraftResponse(ResponseModel):
     """A draft as the front ends show it, with its ✅ / ✏️ buttons: the answer to a change."""
 
@@ -36,6 +63,11 @@ class ShownDraftResponse(ResponseModel):
     occurred_on: str  # "2026-12-16"
     occurred_time: str | None  # "19:30"; None on drafts from before migration 0028
     is_changed: bool  # the person changed it since Yosan read it
+    loan: PaidLoanResponse | None = None  # None: it pays none of the person's loans
+    # Several loans fit: the person picks one (`loan_id`), or neither, before it can be saved.
+    loan_choices: list[LoanChoiceResponse] | None = None  # None: nothing to pick
+    # None: no loan, or several, in another currency than the payment.
+    loan_in_other_currency: OtherCurrencyLoanResponse | None = None
 
 
 class DraftResponse(ShownDraftResponse):
@@ -84,6 +116,13 @@ class FailedResponse(ResponseModel):
     detail: str
 
 
+class LoweredLoanResponse(ResponseModel):
+    """The loan a saved entry lowered (D162)."""
+
+    name: str
+    left_minor: int  # what is left of it, in the entry's currency
+
+
 class SavedEntryResponse(ResponseModel):
     """The confirm's answer once the entry is kept."""
 
@@ -99,6 +138,9 @@ class SavedEntryResponse(ResponseModel):
     category: str | None
     saved_at: str  # in the person's own time zone, to the minute
     tip: ChatTip | None = None  # a tip the chat adds under the save (D152); None for most
+    loan: LoweredLoanResponse | None = None  # None: the save lowered no loan
+    # True: the loan its draft showed was gone by then, so only the spending was saved.
+    is_loan_left_alone: bool | None = None
 
 
 class GoneEntry(ResponseModel):

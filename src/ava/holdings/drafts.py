@@ -196,7 +196,7 @@ def _guessed_kind(read: HoldingRead, own: list[CustomKind]) -> HoldingDraftChang
     return {CUSTOM_KIND: str(found[0])} if found else None
 
 
-async def _store(
+async def store_holding_draft(
     connection: AsyncConnection, recorder: Recorder, row: HoldingDraft
 ) -> HoldingDraftResponse:
     with recorder.step(StepKind.STORE):
@@ -248,7 +248,7 @@ async def _read(
     holding_id = matches[0].holding_id if len(matches) == 1 else None
     row = _draft_row(read, request.admission, today, holding_id)
     changes = matches[0].kept if holding_id else _guessed_kind(read, own)
-    shown = await _store(connection, recorder, {**row, "changes": changes})
+    shown = await store_holding_draft(connection, recorder, {**row, "changes": changes})
     choices = [
         HoldingChoiceResponse(holding_id=str(match.holding_id), name=match.name)
         for match in matches

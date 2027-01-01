@@ -4,12 +4,14 @@
 goes down. It belongs to one person, behind row-level security as `holdings` is (0031), and it
 goes with its entry, its loan or its person (the foreign keys cascade).
 
+`entry_drafts.loan_ids`: the loans a draft's name fits, kept until the draft is saved.
+
 Two triggers, as on `holding_amounts`: a payment makes cached answers old (0035) and the
 person's Google Sheet due (0038). Both also fire when a cascade deletes the row.
 
 Nothing is filled in: entries saved before this never lowered a loan, and still don't.
 
-Down drops the table, so loans read as last typed again. The entries stay.
+Down drops both, so loans read as last typed again. The entries stay.
 
 Written by hand.
 
@@ -21,6 +23,7 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "0100"
 down_revision: str | None = "0098"
@@ -65,7 +68,9 @@ def upgrade() -> None:
             f"CREATE TRIGGER {trigger} AFTER INSERT OR UPDATE OR DELETE ON loan_payments "
             f"FOR EACH ROW EXECUTE FUNCTION {function}()"
         )
+    op.add_column("entry_drafts", sa.Column("loan_ids", postgresql.JSONB(), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("entry_drafts", "loan_ids")
     op.drop_table("loan_payments")

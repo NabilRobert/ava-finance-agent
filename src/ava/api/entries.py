@@ -62,7 +62,12 @@ from ava.request.request_fields import (
 )
 
 # A confirm that can't go ahead, as HTTP.
-CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
+CONFIRM_PROBLEM_STATUS = {
+    "draft_not_found": 404,
+    "choose_amount": 409,
+    "choose_loan": 409,
+    "amount_out_of_range": 422,
+}
 CHANGE_PROBLEM_STATUS = {"draft_not_found": 404}  # the rest are refused values: 422
 UNPROCESSABLE = 422
 MAX_LISTED_ENTRIES = 200  # one page of the web's list
@@ -270,6 +275,9 @@ async def change(
         body.occurred_on,
         body.occurred_time,
         body.direction,
+        body.loan_id,
+        body.loan_amount_minor,
+        body.leaves_loan_alone,
     )
     try:
         async with state.engine.begin() as connection:

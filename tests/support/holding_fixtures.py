@@ -81,13 +81,17 @@ async def add_stocks(
 
 
 async def add_loan(
-    connection: AsyncConnection, user_id: uuid.UUID, rupiah: int, on: date = date(2026, 12, 1)
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    rupiah: int,
+    on: date = date(2026, 12, 1),
+    name: str = "motor",
 ) -> uuid.UUID:
-    """A debt "motor" typed on a day; NOW is when it was written."""
+    """A debt typed on a day; NOW is when it was written."""
     holding_id = uuid.uuid4()
     await connection.execute(
         holdings.insert().values(
-            holding_id=holding_id, user_id=user_id, side="owed", kind="loan", name="motor",
+            holding_id=holding_id, user_id=user_id, side="owed", kind="loan", name=name,
             unit="IDR", added_on=on, created_at=NOW,
         )
     )  # fmt: skip

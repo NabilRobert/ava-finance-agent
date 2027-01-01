@@ -76,6 +76,10 @@ class DraftChangeFields(BaseModel):
     occurred_on: BoundedDay | None = None
     occurred_time: time | None = None
     direction: EntryDirection | None = None  # flipped on the card; the category follows
+    loan_id: uuid.UUID | None = None  # D162: the loan it pays, one of the draft's loan_choices
+    # D162: how much the loan on the draft goes down, when it isn't the whole payment.
+    loan_amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
+    leaves_loan_alone: bool | None = None  # True: save only the spending; False: undo that
 
 
 class EntryChangeFields(BaseModel):

@@ -378,6 +378,10 @@ entry_drafts = Table(
     Column("source", _source(), nullable=True),  # D63: carried to the entry
     # D123: the category is the model's guess, so keeping it teaches Yosan (migration 0075).
     Column("is_category_guessed", Boolean, nullable=False, server_default=false()),
+    # D162: the loans the draft's name fits, as ids (migration 0100). One is lowered when the
+    # draft is saved; of several, the person picks. No foreign key: a loan deleted meanwhile
+    # keeps its id here, so saving can say it was left alone.
+    Column("loan_ids", JSONB, nullable=True),
     # Each owner's drafts, as ledger_entries' policy reads them (migration 0043).
     Index("entry_drafts_user", "user_id", "business_id"),
     Index("entry_drafts_business", "business_id"),

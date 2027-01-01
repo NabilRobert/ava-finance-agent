@@ -6633,3 +6633,46 @@ must first tell a payment from a debt.
   undo the right one, and a mistake would stay.
 - Growing what is left from the day of the last payment: whole months are counted, so someone
   paying every few weeks would never see it grow.
+
+### D162, part 3: the draft shows the loan, one ✅ saves both
+
+**Decided.**
+- **A payment finds its loan by name.** Both names lose the words that only say "a loan", "this
+  month" or "I"; what is left must be the same, or one must say more than the other. "cicilan
+  motor" finds "Utang Motor" and "Motor Beat". A payment that names nothing ("cicilan bulan ini")
+  could be any loan.
+- **A message must say it was paid** ("bayar", "cicilan"): "utang ke budi 500rb" is a new debt and
+  never lowers the one already owed to Budi, as part 1 decided. An entry's name drops "bayar", so
+  this is read from the message; the web's form and a rename go by the name.
+- **Interest, fines, fees and "sisa …" lower nothing** ("bunga pinjaman bank", "denda cicilan").
+- **"Budi bayar utang", "dibayar" and "terima cicilan" find none:** someone else pays.
+- **The draft remembers the loans its name fits** (`entry_drafts.loan_ids`, 0100), and the ✅ lowers
+  one of those and no other. A new name looks for the loan again; any other change keeps it and shows
+  the new amount left.
+- **The entry and its payment are saved in one transaction,** or neither is.
+- **The loan is gone by the ✅** (closed, deleted, assets off): the spending is still saved, and the
+  answer says the loan was left alone (`is_loan_left_alone`).
+- **Several loans fit: the person picks one,** or only the spending. The ✅ waits for the answer
+  (`choose_loan`), as it does for an unclear amount. A loan closed meanwhile isn't offered; the
+  last one left is still asked about, as it may not be the one.
+- **Another currency than the loan's is only spending,** and the draft names the loan that stays
+  (`loan_in_other_currency`) when just one fits.
+- **A payment dated before the loan's typed amount** leaves it as typed, and the draft gives the day
+  it was typed (`typed_later_on`).
+- **A business's entry is only spending.**
+- **The loan goes down by the whole payment unless the person types another amount,** for a loan
+  written down without its interest. The spending keeps its full amount. The typed amount stays
+  when the spending's amount changes, and is dropped when a new name finds another loan.
+- **"Only the spending"** leaves the loan as it is, can be undone, and stays when the name is fixed.
+  The answer then doesn't say the loan was left alone: the person asked for it.
+- **"This is a new debt" swaps the draft** for a draft of that debt (`/as-debt`), in one transaction.
+  No spending is saved, as nothing was paid, and the debt still waits for its own ✅. It is always a
+  new debt, even beside a loan of the same name.
+- **Both wait in the draft's `changes`,** with its other changes. Nothing touches the loan until
+  the ✅, so a dropped draft leaves it as it was.
+
+**Considered and rejected.**
+- Looking the loan up again at the ✅: someone who drafts a payment, then adds the loan with that
+  payment already taken off, would have it taken off twice.
+- A foreign key for the draft's loans: deleting the loan would empty it, and the answer could no
+  longer say that the loan was left alone.

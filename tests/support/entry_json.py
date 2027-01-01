@@ -9,6 +9,39 @@ ava_client's TypedDicts once it mirrors the entry answers.
 from typing import NotRequired, TypedDict
 
 
+class PaidLoanJson(TypedDict):
+    """The loan a draft pays (PaidLoanResponse)."""
+
+    holding_id: str
+    name: str
+    before_minor: int
+    lowered_by_minor: int
+    after_minor: int
+    typed_later_on: str | None
+
+
+class LoanChoiceJson(TypedDict):
+    """One of the loans a payment may be for (LoanChoiceResponse)."""
+
+    holding_id: str
+    name: str
+    left_minor: int
+
+
+class OtherCurrencyLoanJson(TypedDict):
+    """A loan a payment can't lower (OtherCurrencyLoanResponse)."""
+
+    name: str
+    currency: str
+
+
+class LoweredLoanJson(TypedDict):
+    """The loan a saved entry lowered (LoweredLoanResponse)."""
+
+    name: str
+    left_minor: int
+
+
 class EntryDraftJson(TypedDict):
     """A new draft, from a message or the web's form (DraftResponse).
 
@@ -34,6 +67,9 @@ class EntryDraftJson(TypedDict):
     # A named bare amount only: True when its photo waited in the front end's memory.
     photo_was_waiting: NotRequired[bool | None]
     why: NotRequired[str | None]  # an unreadable message only: what made it so
+    loan: NotRequired[PaidLoanJson | None]  # only when it pays one of the person's loans
+    loan_choices: NotRequired[list[LoanChoiceJson] | None]  # only while several fit
+    loan_in_other_currency: NotRequired[OtherCurrencyLoanJson | None]
 
 
 class SavedEntryJson(TypedDict):
@@ -51,6 +87,8 @@ class SavedEntryJson(TypedDict):
     category: str | None
     saved_at: str
     tip: str | None  # a tip the chat adds under the save (D152)
+    loan: NotRequired[LoweredLoanJson | None]  # only when the save lowered one
+    is_loan_left_alone: NotRequired[bool | None]  # the draft's loan was gone by the save
 
 
 class ReceiptJson(TypedDict):

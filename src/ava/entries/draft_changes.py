@@ -23,6 +23,7 @@ from ava.database.owner_scope import scope_to
 from ava.entries.categories import Entry as CategoryEntry
 from ava.entries.categories import category_without_model
 from ava.entries.custom_categories import choices_for
+from ava.entries.draft_loan import LoanChoice, LoanOnDraft, Payment, find_loans, loan_on_draft
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency
@@ -41,6 +42,9 @@ class StoredChanges(TypedDict, total=False):
     occurred_on: str  # "2026-12-16"
     occurred_time: str  # "19:30:00"
     direction: str  # "spending" or "income"
+    loan_id: str  # which of several loans it pays (D162)
+    loan_amount_minor: int  # how much the loan it pays goes down (D162), not the whole payment
+    leaves_loan_alone: bool  # True: only the spending is saved, whatever loan it fits
     # Only while a bare amount waits for its name (D112, name_wait.py), never a change:
     # "25rb" was read as rupiah with no mark, so a yen-home person confirms it once named.
     is_currency_implied: bool
@@ -60,6 +64,9 @@ class DraftChange:
     occurred_on: date | None = None
     occurred_time: time | None = None
     direction: EntryDirection | None = None  # spending or income, flipped on the card
+    loan_id: uuid.UUID | None = None  # the loan picked, when several fit (D162)
+    loan_amount_minor: int | None = None  # how much the loan goes down (D162)
+    leaves_loan_alone: bool | None = None  # True: only the spending; False: undoes that
 
     def as_json(self) -> StoredChanges:
         """The fields given, as the `changes` column keeps them (dates as ISO text)."""
@@ -76,13 +83,20 @@ class DraftChange:
             stored["occurred_time"] = self.occurred_time.isoformat()
         if self.direction is not None:
             stored["direction"] = self.direction
+        if self.loan_id is not None:
+            stored["loan_id"] = str(self.loan_id)
+            stored["leaves_loan_alone"] = False  # picking a loan undoes "only the spending"
+        if self.loan_amount_minor is not None:
+            stored["loan_amount_minor"] = self.loan_amount_minor
+        if self.leaves_loan_alone is not None:
+            stored["leaves_loan_alone"] = self.leaves_loan_alone
         return stored
 
     @classmethod
     def from_json(cls, stored: StoredChanges | None) -> "DraftChange":
         stored = stored or {}
         day, clock = stored.get("occurred_on"), stored.get("occurred_time")
-        direction = stored.get("direction")
+        direction, loan_id = stored.get("direction"), stored.get("loan_id")
         return cls(
             transaction_name=stored.get("transaction_name"),
             amount_minor=stored.get("amount_minor"),
@@ -90,6 +104,9 @@ class DraftChange:
             occurred_on=date.fromisoformat(day) if day else None,
             occurred_time=time.fromisoformat(clock) if clock else None,
             direction=EntryDirection(direction) if direction else None,
+            loan_id=uuid.UUID(loan_id) if loan_id else None,
+            loan_amount_minor=stored.get("loan_amount_minor"),
+            leaves_loan_alone=stored.get("leaves_loan_alone"),
         )
 
 
@@ -111,6 +128,18 @@ class DraftRow:
     source: ChatChannel | None  # where it was written (D63); None: not said
     changes: StoredChanges | None = None  # None until the person changes something
     is_category_guessed: bool = False  # the model's guess: kept, it is learned (D123)
+    loan_ids: list[str] | None = None  # the loans its name fits (D162); None: made before those
+
+    @property
+    def loan_choice(self) -> LoanChoice:
+        """Those loans, with what the person chose about them."""
+        change = DraftChange.from_json(self.changes)
+        return LoanChoice(
+            [uuid.UUID(loan_id) for loan_id in self.loan_ids or []],
+            change.loan_id,
+            change.loan_amount_minor,
+            change.leaves_loan_alone or False,
+        )
 
     @classmethod
     def of(cls, row: RowMapping) -> "DraftRow":
@@ -129,11 +158,12 @@ class DraftRow:
             source=row["source"],
             changes=row["changes"],
             is_category_guessed=row.get("is_category_guessed", False),
+            loan_ids=row.get("loan_ids"),
         )
 
 
-class ShownDraft(TypedDict):
-    """A draft as the front ends show it, with its ✅ / ✏️ buttons."""
+class ShownDraft(LoanOnDraft):
+    """A draft as the front ends show it, with its ✅ / ✏️ buttons and the loan it pays."""
 
     status: Literal["draft", "choose_amount"]  # choose_amount: no amount is sure yet
     draft_id: str
@@ -157,6 +187,8 @@ class ShownDraft(TypedDict):
 type DraftProblem = Literal[
     "draft_not_found",
     "choose_amount",
+    "choose_loan",  # it fits several loans, and none is picked yet (D162)
+    "unknown_loan",  # a loan the draft never offered
     "amount_out_of_range",
     "unknown_category",
 ]
@@ -170,7 +202,7 @@ class DraftChangeError(Exception):
         self.status: DraftProblem = status
 
 
-def _with_changes(draft: DraftRow) -> DraftRow:
+def with_changes(draft: DraftRow) -> DraftRow:
     """The draft as it reads now: as read, with the person's changes on top."""
     change = DraftChange.from_json(draft.changes)
     current = draft
@@ -203,8 +235,8 @@ def shown_draft(row: RowMapping, category_choices: Sequence[str]) -> dict[str, J
 
 def draft_view(draft: DraftRow, category_choices: Sequence[str]) -> ShownDraft:
     """A draft as the front end shows it, for the ✅ / ✏️ buttons, changes included, with the
-    categories it may move to (the built-ins and the owner's own, `draft_as_shown`)."""
-    current = _with_changes(draft)
+    categories it may move to (the built-ins and the owner's own, `present_draft`)."""
+    current = with_changes(draft)
     clock = current.occurred_time
     return {
         "status": "draft" if current.amount_minor is not None else "choose_amount",
@@ -224,18 +256,29 @@ def draft_view(draft: DraftRow, category_choices: Sequence[str]) -> ShownDraft:
 
 
 async def draft_as_shown(connection: AsyncConnection, owner: Owner, draft: DraftRow) -> ShownDraft:
-    """The draft as shown, offering the owner's own categories beside the built-ins (D60)."""
-    direction = EntryDirection(_with_changes(draft).direction)
-    return draft_view(draft, await choices_for(connection, owner, direction))
+    """The draft as shown, offering the owner's own categories beside the built-ins (D60) and
+    the loan it pays (D162)."""
+    current = with_changes(draft)
+    direction = EntryDirection(current.direction)
+    shown = draft_view(draft, await choices_for(connection, owner, direction))
+    payment = Payment(
+        current.transaction_name,
+        current.amount_minor,
+        current.currency,
+        direction,
+        current.occurred_on,
+        draft.loan_choice,
+    )
+    return {**shown, **await loan_on_draft(connection, owner, payment)}
 
 
 def check_change(draft: DraftRow, change: DraftChange, choices: Sequence[str]) -> None:
     """Refuses what saving would refuse, so a draft never shows what ✅ can't keep. A
     name's length, blanks and card numbers are the request's to refuse (EntryName)."""
-    amount = change.amount_minor
     most = MAX_ENTRY_BY_CURRENCY[Currency(draft.currency)]
-    if amount is not None and not 0 < amount <= most:
-        raise DraftChangeError("amount_out_of_range")
+    for amount in (change.amount_minor, change.loan_amount_minor):
+        if amount is not None and not 0 < amount <= most:
+            raise DraftChangeError("amount_out_of_range")
     if change.category is not None and change.category not in choices:
         raise DraftChangeError("unknown_category")
 
@@ -246,7 +289,7 @@ async def _refiled(
     """A flipped direction takes a category of its own side, unless the change names one:
     the owner's taught words, own categories, else the word lists (no model: the person is
     waiting)."""
-    current = _with_changes(draft)
+    current = with_changes(draft)
     if change.direction is None or change.direction == current.direction:
         return change
     if change.category is not None:
@@ -277,10 +320,27 @@ def owns_draft(admission: Admission) -> tuple[ColumnElement[bool], ColumnElement
     )
 
 
-async def change_draft(
-    connection: AsyncConnection, admission: Admission, draft_id: uuid.UUID, change: DraftChange
-) -> ShownDraft:
-    """Keeps the change on the draft and returns the draft as it now reads."""
+def _without_stale_loan(before: DraftRow, after: DraftRow, change: DraftChange) -> DraftRow:
+    """The changed draft without what was chosen for a loan it no longer pays."""
+    if change.transaction_name is not None and change.loan_id is None:
+        after = _without(after, "loan_id")  # picked for the name before
+    is_same_loan = after.loan_choice.loan_id == before.loan_choice.loan_id
+    if not is_same_loan and change.loan_amount_minor is None:
+        after = _without(after, "loan_amount_minor")
+    return after
+
+
+def _without(draft: DraftRow, field: Literal["loan_id", "loan_amount_minor"]) -> DraftRow:
+    """The draft with one of the person's changes taken back."""
+    changes: StoredChanges = {**(draft.changes or {})}
+    changes.pop(field, None)
+    return replace(draft, changes=changes)
+
+
+async def locked_draft(
+    connection: AsyncConnection, admission: Admission, draft_id: uuid.UUID
+) -> DraftRow:
+    """The person's draft, held until the transaction ends; refused when it's gone or not theirs."""
     # Like discarding: the route checks the gates but scopes no rows, so this scopes them.
     await scope_to(connection, owner_of(admission), admission.user_id)
     row = (
@@ -298,15 +358,30 @@ async def change_draft(
     )
     if row is None:
         raise DraftChangeError("draft_not_found")
-    draft = DraftRow.of(row)
+    return DraftRow.of(row)
+
+
+async def change_draft(
+    connection: AsyncConnection, admission: Admission, draft_id: uuid.UUID, change: DraftChange
+) -> ShownDraft:
+    """Keeps the change on the draft and returns the draft as it now reads."""
+    draft = await locked_draft(connection, admission, draft_id)
     change = await _refiled(connection, admission, draft, change)
     owner = owner_of(admission)
     # The category is checked against the side the draft ends on, flipped or not.
-    direction = change.direction or EntryDirection(_with_changes(draft).direction)
+    direction = change.direction or EntryDirection(with_changes(draft).direction)
     check_change(draft, change, await choices_for(connection, owner, direction))
     waiting: StoredChanges = draft.changes or {}
-    changes: StoredChanges = {**waiting, **change.as_json()}
+    loan_ids = draft.loan_ids
+    if change.transaction_name is not None:  # a new name may pay another loan, or none
+        loan_ids = await find_loans(connection, owner, change.transaction_name, draft.currency)
+    if change.loan_id is not None and str(change.loan_id) not in (loan_ids or []):
+        raise DraftChangeError("unknown_loan")
+    changed = replace(draft, changes={**waiting, **change.as_json()}, loan_ids=loan_ids)
+    changed = _without_stale_loan(draft, changed, change)
     await connection.execute(
-        update(entry_drafts).where(entry_drafts.c.draft_id == draft_id).values(changes=changes)
+        update(entry_drafts)
+        .where(entry_drafts.c.draft_id == draft_id)
+        .values(changes=changed.changes, loan_ids=loan_ids)
     )
-    return await draft_as_shown(connection, owner, replace(draft, changes=changes))
+    return await draft_as_shown(connection, owner, changed)

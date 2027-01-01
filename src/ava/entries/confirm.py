@@ -10,7 +10,7 @@ request is graded (D33): was it kept as Ava read it, with the category she chose
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from typing import Literal, NamedTuple, TypedDict
+from typing import Literal, NamedTuple
 
 from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -29,6 +29,7 @@ from ava.entries.draft_changes import (
     named_condition,
     owns_draft,
 )
+from ava.entries.draft_loan import LoanOutcome, Payment, loan_on_draft, lower_loan
 from ava.entries.taught_words import learn_kept_guess, remember_category
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind
@@ -95,8 +96,8 @@ def _final_amount(draft: DraftRow, corrections: Corrections) -> int:
     return amount
 
 
-class SavedEntry(TypedDict):
-    """The confirm's answer once the entry is kept."""
+class SavedEntry(LoanOutcome):
+    """The confirm's answer once the entry is kept, with what it did to a loan (D162)."""
 
     status: Literal["saved"]
     entry_id: str
@@ -188,8 +189,19 @@ async def _save_entry(
         ),
         corrections.occurred_time or draft.occurred_time,
     )
+    payment = Payment(
+        final.transaction_name,
+        final.amount_minor,
+        draft.currency,
+        direction,
+        final.occurred_on,
+        draft.loan_choice,
+    )
+    if "loan_choices" in await loan_on_draft(connection, owner_of(admission), payment):
+        raise DraftProblemError("choose_loan")
     with recorder.step(StepKind.STORE):
         entry_id, saved_at = await _store_entry(connection, admission, draft, (final, direction))
+        loan_outcome = await lower_loan(connection, owner_of(admission), payment, entry_id)
     zone = await person_zone(connection, admission.user_id)
     as_read = (
         draft.transaction_name,
@@ -220,6 +232,7 @@ async def _save_entry(
                 admission.user_id, admission.business_id, corrections.any(), request.offered_tips
             ),
         ),
+        **loan_outcome,
     }
 
 
