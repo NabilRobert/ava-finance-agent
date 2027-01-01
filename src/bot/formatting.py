@@ -18,7 +18,6 @@ a list line or table row, an unclosed `**`.
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
 from typing import Literal
 
 from aiogram.utils.formatting import Bold, Code, Italic, Strikethrough, Text
@@ -30,7 +29,7 @@ from bot import replies
 from bot.cell import box, hanging, refitted, width
 from bot.cjk_emphasis import use_cjk_friendly_emphasis
 from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
-from bot.layout import short_day
+from bot.layout import short_date
 from bot.lines import Lines
 from bot.message_size import boxed_within_limit, fits
 
@@ -160,10 +159,10 @@ def _with_own_day(row: list[str], lines: Lines) -> list[str]:
     month = table_month_number(match["month"]) if match is not None else None
     if match is None or month is None:
         return row
-    # No year means this year (Yosan adds it otherwise), so short_day leaves it off.
-    year = int(match["year"]) if match["year"] else date.today().year
-    day = date(year, month, int(match["day"]))
-    return [row[0], short_day(day.isoformat(), lines), row[2]]
+    # Kept as written, never made a real date: "29 Feb" may not exist this year, and the
+    # server's year isn't the person's in the first hours of 1 January (bugs 304 and 305).
+    year = int(match["year"]) if match["year"] else None
+    return [row[0], short_date(int(match["day"]), month, year, lines), row[2]]
 
 
 def _closing(tokens: list[Token], start: int) -> int:

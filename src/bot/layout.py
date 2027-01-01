@@ -58,10 +58,16 @@ def day_label(iso_day: str, lines: Lines, today: date | None = None) -> str:
 def short_day(iso_day: str, lines: Lines, today: date | None = None) -> str:
     """The day in a box's Date column: "7 Dec", "12/7"; with the year if not this year."""
     day = date.fromisoformat(iso_day[:10])
-    month = lines.months[day.month - 1]
-    if day.year == (today or date.today()).year:
-        return lines.short_date_pattern.format(day=day.day, month=month)
-    return lines.short_date_with_year_pattern.format(day=day.day, month=month, year=day.year)
+    is_this_year = day.year == (today or date.today()).year
+    return short_date(day.day, day.month, None if is_this_year else day.year, lines)
+
+
+def short_date(day: int, month: int, year: int | None, lines: Lines) -> str:
+    """A day and month as the person's language writes them short; `year` None leaves it out."""
+    name = lines.months[month - 1]
+    if year is None:
+        return lines.short_date_pattern.format(day=day, month=name)
+    return lines.short_date_with_year_pattern.format(day=day, month=name, year=year)
 
 
 def _kind_and_category(entry: CardEntry, lines: Lines) -> str:
