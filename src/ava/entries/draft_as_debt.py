@@ -15,7 +15,8 @@ from ava.api.holding_models import HoldingDraftReadResponse, RecordedAnswer
 from ava.ask.chat import mark_draft
 from ava.content.chat_tables import DraftOutcome
 from ava.entries.confirm import discard_draft
-from ava.entries.draft_changes import locked_draft, with_changes
+from ava.entries.draft_changes import locked_draft
+from ava.entries.draft_row import with_changes
 from ava.holdings.drafts import assets_on_or_refuse, store_holding_draft
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, RequestKind
 from ava.request.gates import Admission

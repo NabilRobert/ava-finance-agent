@@ -31,14 +31,9 @@ from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import (
-    AWAITING_NAME,
-    DraftRow,
-    ShownDraft,
-    StoredChanges,
-    draft_as_shown,
-)
+from ava.entries.draft_changes import ShownDraft, draft_as_shown
 from ava.entries.draft_loan import find_loans, find_loans_in
+from ava.entries.draft_row import AWAITING_NAME, DraftRow, StoredChanges
 from ava.entries.instead_of_entry import asks_instead_of_entry
 from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting, wait_changes
 from ava.entries.question_check import is_plain_question

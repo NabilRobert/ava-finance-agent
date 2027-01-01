@@ -42,15 +42,9 @@ from ava.ask.router import has_fixed_reply
 from ava.content.tables import entry_drafts, idempotency_keys
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import (
-    AWAITING_NAME,
-    DraftRow,
-    ShownDraft,
-    StoredChanges,
-    draft_as_shown,
-    owns_draft,
-)
+from ava.entries.draft_changes import ShownDraft, draft_as_shown
 from ava.entries.draft_loan import find_loans_in
+from ava.entries.draft_row import AWAITING_NAME, DraftRow, StoredChanges, owns_draft
 from ava.lists.own_lists import take_turn
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import Currency

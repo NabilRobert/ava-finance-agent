@@ -30,7 +30,7 @@ to 5 on WhatsApp.
    no words left (`parsed.description == ""`). First it asks
    `ava/entries/name_wait.py: reply_to_waiting` whether anything is waiting; nothing is.
 3. **The amount waits for its name.** `drafts.py: _wait_for_name` stores the draft with no
-   name (`draft_changes.py: AWAITING_NAME`) and no model call, noting whether its currency
+   name (`draft_row.py: AWAITING_NAME`) and no model call, noting whether its currency
    was typed (`changes.is_currency_implied`), and answers `{"status": "needs_name"}`.
    Step 2 already dropped any older wait, so a person has at most one.
 4. **The front end asks.** `bot/replies.py: name_question` builds the line from the

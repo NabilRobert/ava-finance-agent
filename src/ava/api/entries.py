@@ -46,7 +46,8 @@ from ava.content.chat_tables import ChatChannel, DraftOutcome
 from ava.entries.categories import Categorising
 from ava.entries.chat_tip_kinds import OfferedTips
 from ava.entries.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
-from ava.entries.draft_changes import DraftChange, DraftChangeError, change_draft
+from ava.entries.draft_changes import DraftChangeError, change_draft
+from ava.entries.draft_row import DraftChange
 from ava.entries.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
 from ava.entries.receipts import receipts_for
 from ava.entries.search import EntryQuery, EntrySearch, find_entries, monthly_totals

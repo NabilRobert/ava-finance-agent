@@ -22,14 +22,9 @@ from ava.entries.chat_tip_kinds import ChatTip
 from ava.entries.chat_tips import SavedMoment, tip_after_save
 from ava.entries.corrections import Corrections
 from ava.entries.custom_categories import choices_for
-from ava.entries.draft_changes import (
-    DraftChange,
-    DraftProblem,
-    DraftRow,
-    named_condition,
-    owns_draft,
-)
+from ava.entries.draft_changes import DraftProblem
 from ava.entries.draft_loan import LoanOutcome, Payment, loan_on_draft, lower_loan
+from ava.entries.draft_row import DraftChange, DraftRow, named_condition, owns_draft
 from ava.entries.taught_words import learn_kept_guess, remember_category
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind

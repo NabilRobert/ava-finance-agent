@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import func, select
 
 from ava.content.tables import entry_drafts
-from ava.entries.draft_changes import AWAITING_NAME
+from ava.entries.draft_row import AWAITING_NAME
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

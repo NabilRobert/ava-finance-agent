@@ -4170,7 +4170,7 @@ fixed replies too, grading code's own words.
   itself, and two bare amounts at once leave one wait. After 10 minutes (`NAME_WAIT`) the
   wait is closed at the person's next message. As a draft row it has drafts' row security
   and deletion. A waiting draft can't be saved or changed, and the admin's activity
-  doesn't list it (`draft_changes.py: named_condition`). It keeps whether its currency was
+  doesn't list it (`draft_row.py: named_condition`). It keeps whether its currency was
   typed (`changes.is_currency_implied`), so a yen-home person who wrote "Rp 50rb" isn't
   asked to confirm rupiah again once it is named.
 - **The front ends keep no wait of their own.** WhatsApp asks Ava to end a wait when
