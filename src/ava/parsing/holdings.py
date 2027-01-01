@@ -3,7 +3,8 @@ the server. Only for people with assets switched on; everyone else's messages ne
 
 A message is a holding when it starts with "aset", or has a holding word (src/ava/parsing/
 holding_words.py): a kind ("emas", "hutang", "tanah"), a foreign currency ("dolar") or
-"punya" (I have). Money going out for one ("bensin motor", "bayar cicilan") stays an entry.
+"punya" (I have). Money going out for one ("bensin motor", "cicilan motor 1,2jt") stays an
+entry; parsing/instalments.py tells a payment from what is still owed.
 Buying or selling one ("beli emas 2jt") could be either, so the person picks (ASK_KIND).
 
 What it reads: the kind, any foreign currency, the name the card shows, and the amount
@@ -49,6 +50,7 @@ from ava.parsing.holding_words import (
     VALUE_WORDS,
     YEN_WORDS,
 )
+from ava.parsing.instalments import pays_an_instalment
 from ava.parsing.money_numbers import SERIES_PLACE, amounts_that_could_be_money, word_next_to
 from ava.parsing.name_matching import fold_name
 from ava.parsing.starter_words import starter_category
@@ -213,6 +215,18 @@ def _states_a_value(body: str) -> bool:
     return _has_any(body, VALUE_WORDS) or not words_before.isdisjoint(VALUE_BEFORE_AN_AMOUNT)
 
 
+def _is_a_payment(body: str, found: KindFound | None) -> bool:
+    """ "cicilan motor 1,2jt" is a payment (D162), and so is one of a series, "cicilan kulkas ke
+    3 dari 12" (bug 247). Savings for one ("tabungan buat cicilan rumah 5jt"), a person's own
+    kind named after one ("Dana Cicilan") and "punya cicilan motor 15jt" are still holdings."""
+    if SERIES_PLACE.search(body) is not None:
+        return True
+    is_savings = found is not None and found.kind is HoldingKind.SAVINGS
+    if is_savings or _has_any(body, HAVE_WORDS):
+        return False
+    return pays_an_instalment(_without_name(body, found))
+
+
 def read_holding(
     text: str, home: str = "IDR", own_kinds: OwnKinds = ()
 ) -> HoldingRead | Literal["ask_kind"] | None:
@@ -223,13 +237,12 @@ def read_holding(
     is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
     body = " ".join(words[1:]) if is_plain else cleaned
     is_question = "?" in body or (bool(words) and words[0] in QUESTION_WORDS)
-    # One of a series is a payment made, no debt held: "cicilan kulkas ke 3 dari 12" (bug 247).
-    is_a_payment = SERIES_PLACE.search(body) is not None
-    if not is_plain and (is_question or is_a_payment or _has_any(body, SPENDING_WORDS)):
-        return None
     has_have = _has_any(body, HAVE_WORDS)
     kinds_read = own_kinds if is_plain else _not_spending(own_kinds)
     found = _kind_of(body, kinds_read, is_plain or has_have)
+    is_an_entry = _has_any(body, SPENDING_WORDS) or _is_a_payment(body, found)
+    if not is_plain and (is_question or is_an_entry):
+        return None
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
         return ASK_KIND if _states_a_value(body) else None

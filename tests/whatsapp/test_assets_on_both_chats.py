@@ -36,14 +36,20 @@ HOLDINGS: Final[list[tuple[str, DraftedHolding]]] = [
     ("silver 100 gram", ("owned", "silver", "silver", "XAG", 100_000)),
     ("rumah 2m", ("owned", "property", "rumah", "IDR", 2_000_000_000)),
     ("hutang budi 100rb", ("owed", "loan", "hutang budi", "IDR", 100_000)),
-    ("cicilan rumah 3jt", ("owed", "loan", "cicilan rumah", "IDR", 3_000_000)),
+    ("sisa cicilan rumah 3jt", ("owed", "loan", "sisa cicilan rumah", "IDR", 3_000_000)),
     ("kpr 5jt", ("owed", "loan", "kpr", "IDR", 5_000_000)),
     ("tabungan $500", ("owned", "savings", "tabungan", "USD", 50_000)),
     ("tabungan ¥50000", ("owned", "savings", "tabungan", "JPY", 50_000)),
     ("aset BBCA 30jt", ("owned", None, "BBCA", "IDR", 30_000_000)),
     ("aset mobil", ("owned", "vehicle", "mobil", "IDR", None)),
 ]
-SPENDING: Final = ["kopi 35rb", "bensin motor 20rb", "bayar listrik 300rb"]
+SPENDING: Final = [
+    "kopi 35rb",
+    "bensin motor 20rb",
+    "bayar listrik 300rb",
+    "cicilan rumah 3jt",  # one instalment paid, no debt (D162)
+    "nyicil motor 1,2jt",  # bug 302: was a motorbike owned
+]
 
 
 @pytest.fixture

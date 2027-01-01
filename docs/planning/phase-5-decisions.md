@@ -6586,3 +6586,27 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - Keeping whose fingerprint it is, to find all of a deleted person's: the list would then link
   the chats and email of someone who asked to be deleted.
 - Taking old reminders out of the bell: it is a record of what was said, and each has its date.
+
+## D162: loan payments, part 1: the word decides (settled 2027-01-01, amends D55)
+
+With assets on, "cicilan motor 1,2jt" was drafted as a debt of Rp1.200.000, and "nyicil" and
+"angsuran" as a motorbike owned (bug 302). Loans are to go down when they are paid, so Yosan
+must first tell a payment from a debt.
+
+**Decided.**
+- **An instalment word and an amount is a payment,** so it stays an entry: cicilan, nyicil,
+  cicil, dicicil, angsuran, and instalment in English (`parsing/instalments.py`).
+- **utang or pinjaman and an amount is a debt,** as before.
+- **What is left is a debt with either word:** "sisa cicilan motor 13,8jt". So are "tinggal",
+  "punya cicilan ..." and "aset cicilan ...".
+- **A loan for a home is the loan, not the home:** "kpr rumah 300jt", "utang apartemen 300jt".
+- **Savings for an instalment stay savings,** and so does a person's own kind named after one.
+- **With no amount nothing changes for "cicilan motor":** the card asks for the amount owed.
+- **Beside a harm stem the AI still reads it,** never a draft (bug 225). Now also after "bayar".
+- By code only. One holdout message ("cicilan laptop 6jt") was relabelled, as the rule changed.
+
+**Considered and rejected.**
+- Asking each time which was meant: the word says it nearly always, and the draft can be
+  switched in a later part.
+- Any debt word beating any other kind: "rumah kpr 500jt" may be the house, so only the
+  phrases that name the loan count.

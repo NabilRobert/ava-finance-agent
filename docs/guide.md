@@ -896,6 +896,10 @@ them, it reports what it finds.
   `src/ava/parsing/holding_words.py`, with `MONEY_MOVED_WORDS` keeping an entry; the rule is
   `_states_a_value` in `holdings.py`, and it only asks. Rows go to
   `tests/ava/parsing/test_holdings_lost.py`.
+- **Change which words make a loan message a payment** ("cicilan motor 1,2jt") **or what is left**
+  ("sisa cicilan motor 13,8jt"): `INSTALMENT_WORDS` and `STILL_OWED_WORDS` in
+  `src/ava/parsing/holding_words.py`; the rule is `pays_an_instalment` in `instalments.py`, with
+  rows in `tests/ava/parsing/test_instalments.py`.
 - **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
   amount, only a message that is nothing but a holding; gold or silver inside a name is an
   entry's), with rows in `tests/ava/parsing/test_holding_place.py`.

@@ -17,11 +17,6 @@ def test_one_of_a_series_of_instalments_is_no_debt_held() -> None:
     assert read_holding("cicilan kulkas ke 3 dari 12, 400rb") is None  # bug 247
 
 
-def test_an_instalment_without_a_series_place_is_still_a_debt() -> None:
-    read = read_holding("cicilan motor 1jt")
-    assert isinstance(read, HoldingRead) and read.kind == HoldingKind.LOAN
-
-
 @pytest.mark.parametrize(
     "message",
     [

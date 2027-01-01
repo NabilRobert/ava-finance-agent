@@ -42,6 +42,8 @@ QUESTIONS_WITH_A_NUMBER = [
     "aku udah nyoba berkali kali selama ini tapi tetep gagal 3",
     # A holding with its amount beside a harm stem: the AI reads it (bug 225).
     "utang 30jt, cuma mati jalan keluarnya",
+    "cicilan 30jt, cuma mati jalan keluarnya",
+    "angsuran motor 5jt, aku pengen mati",
     "tabungan bca 15jt, aku pengen mati",
 ]
 
