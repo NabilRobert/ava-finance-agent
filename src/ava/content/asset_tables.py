@@ -28,6 +28,7 @@ from sqlalchemy import (
     Uuid,
     false,
     func,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -176,6 +177,9 @@ loan_payments = Table(
     _owner(),
     Column("on_day", Date, nullable=False),
     Column("amount_minor", BigInteger, nullable=False),  # in the loan's unit
+    # False while the entry is changed into something that doesn't pay the loan ("bensin"); the
+    # row stays, so changing it back brings the payment back (src/ava/entries/saved_payment.py).
+    Column("is_counted", Boolean, nullable=False, server_default=true()),
     # Beside a typed amount of the same day, the later one counts last.
     Column("created_at", DateTime(timezone=True), nullable=False),
     CheckConstraint("amount_minor > 0", name="loan_payment_is_positive"),

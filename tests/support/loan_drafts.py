@@ -48,6 +48,23 @@ async def confirm(
     return (await client.post(path, json=body, headers=headers())).json()
 
 
+async def saved_payment(client: httpx.AsyncClient, user_id: uuid.UUID, **on_draft: object) -> str:
+    """The id of a saved "cicilan motor" of Rp1.200.000, with these choices made on its draft."""
+    draft = await draft_from(client, user_id, "cicilan motor 1,2jt")
+    if on_draft:
+        await change_draft(client, user_id, draft["draft_id"], **on_draft)
+    saved = await confirm(client, user_id, draft["draft_id"], occurred_on=PAID_ON.isoformat())
+    return saved["entry_id"]
+
+
+async def change_saved(
+    client: httpx.AsyncClient, user_id: uuid.UUID, entry_id: str, **fields: object
+) -> None:
+    body = {"user_id": str(user_id), **fields}
+    answer = await client.patch(f"/v1/entries/{entry_id}", json=body, headers=headers())
+    assert answer.status_code == 200
+
+
 async def owed(databases: Databases, user_id: uuid.UUID) -> int:
     async with databases.app.connect() as connection:
         await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id))

@@ -6676,3 +6676,20 @@ must first tell a payment from a debt.
   payment already taken off, would have it taken off twice.
 - A foreign key for the draft's loans: deleting the loan would empty it, and the answer could no
   longer say that the loan was left alone.
+
+### D162, part 4: the loan follows a payment that is changed or deleted
+
+- **The entry's new day and amount go to its payment**, in the same transaction, for the person's own
+  edits and the operator's fixes alike (both use `change_entry`). An amount chosen for the loan alone
+  stays as chosen.
+- **Renamed to something that doesn't fit the loan** ("bensin", "cicilan hp"), it stops being a
+  payment and the loan goes back up; "cicilan motor januari" still is one. The check is the draft's
+  own (`loans_paid_by`). Renaming the loan takes no payment away.
+- **Changing it back brings the payment back:** its row stays, marked as not counted. An entry that
+  never paid a loan doesn't become a payment by a rename: the loan may already be typed without it.
+- **Turned into money in, it stops being a payment too, until it is turned back.** Deleting the entry deletes the payment (the
+  foreign key cascades), so the loan goes back up.
+- **Both changes are shown first** (`/loan-preview`). The server makes the real change inside a
+  savepoint, reads the loan, and undoes it, so the preview can't disagree with the save and the
+  web, Telegram and WhatsApp share one answer. Rejected: working it out in the browser, a second
+  copy of the rules.

@@ -576,6 +576,9 @@ them, it reports what it finds.
 - **Change what a payment's draft says about its loan (D162):** `loan_on_draft` in
   `src/ava/entries/draft_loan.py`. The swap to a new debt's draft is
   `src/ava/entries/draft_as_debt.py`.
+- **Change what happens to a loan when its saved payment is edited (D162):** `move_with_entry` in
+  `src/ava/entries/saved_payment.py`. What the person sees before confirming comes from
+  `preview_loan` in `src/ava/entries/payment_preview.py`.
 - **Change which payments lower a loan (D162):** which typed amount a payment is taken from is
   `payments_by_loan` in `src/ava/holdings/loan_payments.py`; the sum, with a yearly rate too, is
   `AmountUsed` and `_grown_left` in `src/ava/holdings/worth.py`. Cases go to

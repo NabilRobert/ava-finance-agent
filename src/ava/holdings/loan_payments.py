@@ -2,7 +2,8 @@
 
 Each payment is taken from one typed amount: the last one written down before it, by day and
 then by the moment it was saved. So typing a new amount starts the count again, and a payment
-dated before the first typed amount lowers nothing.
+dated before the first typed amount lowers nothing. Neither does one that isn't counted now,
+its entry having been changed into something else (entries/saved_payment.py).
 """
 
 import bisect
@@ -34,7 +35,7 @@ async def payments_by_loan(
             loan_payments.c.amount_minor,
             loan_payments.c.created_at,
         )
-        .where(loan_payments.c.user_id == user_id)
+        .where(loan_payments.c.user_id == user_id, loan_payments.c.is_counted)
         .order_by(loan_payments.c.on_day, loan_payments.c.created_at)
     )
     payments: dict[uuid.UUID, list[LoanPayment]] = {}

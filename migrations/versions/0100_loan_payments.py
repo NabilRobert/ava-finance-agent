@@ -1,8 +1,10 @@
 """A payment lowers the loan it was for (D162).
 
 `loan_payments`: one row per spending entry that pays a loan, with the day and how much the loan
-goes down. It belongs to one person, behind row-level security as `holdings` is (0031), and it
-goes with its entry, its loan or its person (the foreign keys cascade).
+goes down. `is_counted` turns false while the entry is changed into something that pays no loan,
+so changing it back brings the payment back. It belongs to one person, behind row-level security
+as `holdings` is (0031), and it goes with its entry, its loan or its person (the foreign keys
+cascade).
 
 `entry_drafts.loan_ids`: the loans a draft's name fits, kept until the draft is saved.
 
@@ -55,6 +57,7 @@ def upgrade() -> None:
         _cascading("user_id", "users.user_id"),
         sa.Column("on_day", sa.Date(), nullable=False),
         sa.Column("amount_minor", sa.BigInteger(), nullable=False),
+        sa.Column("is_counted", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("amount_minor > 0", name="loan_payment_is_positive"),
     )
