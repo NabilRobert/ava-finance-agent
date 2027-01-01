@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
+import pytest
 from pydantic import TypeAdapter
 from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
@@ -26,9 +27,11 @@ from ava.metadata.vocabulary import OwnerKind
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers
+from ...support.recipe_people import pin_clock
 from ...support.scripted_model import found_entries, scripted_model, services_with
 
-DECEMBER = EntryQuery(date(2026, 12, 1), date(2026, 12, 31))
+DECEMBER_ENDS = date(2026, 12, 31)
+DECEMBER = EntryQuery(date(2026, 12, 1), DECEMBER_ENDS)
 DECEMBER_ARGS: dict[str, object] = {"date_from": "2026-12-01", "date_to": "2026-12-31"}
 # The walkthrough's month: Tagihan is two big bills, Makan is many small meals and coffees.
 LISTRIK = 461_000
@@ -145,6 +148,12 @@ async def test_lainnya_is_ranked_by_its_total_with_the_entries_of_no_category(
     assert list(per_category.items()) == [("Lainnya", 600_000), ("Makan", 500_000)]
 
 
+@pytest.fixture
+def in_december(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The person asks on the walkthrough month's last day, so "this month" is that month."""
+    pin_clock(monkeypatch, DECEMBER_ENDS)
+
+
 # pydantic-ai types a tool's result as any JSON-like value, so it is checked here once.
 _CATEGORY_TOTALS = TypeAdapter(CategoryTotals)
 
@@ -206,6 +215,7 @@ async def _answer(
     return answered
 
 
+@pytest.mark.usefixtures("in_december")
 async def test_spending_on_a_category_is_its_whole_total(databases: Databases) -> None:
     makan_args = {**DECEMBER_ARGS, "category": "Makan"}
 
@@ -222,6 +232,7 @@ async def test_spending_on_a_category_is_its_whole_total(databases: Databases) -
     assert answered.categories_seen == {"Makan"}  # the tool searched the category only
 
 
+@pytest.mark.usefixtures("in_december")
 async def test_the_answer_counts_every_entry_its_total_covers(databases: Databases) -> None:
     makan_args = {**DECEMBER_ARGS, "category": "Makan"}
 
@@ -232,6 +243,7 @@ async def test_the_answer_counts_every_entry_its_total_covers(databases: Databas
     assert answered.kept_count == MAKAN_ENTRIES
 
 
+@pytest.mark.usefixtures("in_december")
 async def test_the_biggest_category_is_given_with_its_whole_total(databases: Databases) -> None:
     answered = await _answer(
         databases, "Biggest category this month?", DECEMBER_ARGS, lambda totals: next(iter(totals))
