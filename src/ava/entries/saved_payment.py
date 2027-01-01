@@ -32,14 +32,12 @@ async def move_with_entry(
     # no payment away.
     if (after.transaction_name, after.direction) != (before.transaction_name, before.direction):
         is_counted = await _pays(connection, after, payment.user_id, payment.holding_id)
-    # An amount the person chose for the loan, other than the spending's, stays.
-    followed_the_entry = payment.amount_minor == before.amount_minor
     await connection.execute(
         update(loan_payments)
         .where(its_payment)
         .values(
             on_day=after.occurred_on,
-            amount_minor=after.amount_minor if followed_the_entry else payment.amount_minor,
+            amount_minor=payment.amount_minor if payment.is_amount_chosen else after.amount_minor,
             is_counted=is_counted,
         )
     )

@@ -19,6 +19,9 @@ LOAN_WORDS: Final = frozenset(INSTALMENT_WORDS).union(
 )
 # These say which loan too: "kpr" is never the motorbike's.
 SAYS_WHICH_LOAN: Final = frozenset({"kpr", "paylater"})
+# A KPR is a home's loan, so "cicilan rumah" pays the one named "KPR".
+HOME_LOAN: Final = "kpr"
+HOME: Final = "rumah"
 PAY_WORDS: Final = frozenset(
     "bayar byr lunasi lunasin balikin kembaliin pay paid repay repaid".split()
 )
@@ -32,13 +35,24 @@ NOT_A_REPAYMENT: Final = frozenset(
     "bunga denda biaya admin asuransi dp interest fee fees fine".split()
 ).union(STILL_OWED_WORDS)
 # Who pays, when, and which instalment: nothing about what the loan is for.
+# Written without "nya", which _words_of takes off: "akhirnya" is "akhir".
 FILLERS: Final = frozenset(
     "aku saya gue gua gw i my udah sudah udh already barusan tadi kemarin just"
     " ini itu lagi the this for to of ke dari buat untuk di yang yg sama"
-    " bulan bln bulanan month monthly minggu week tahun year x kali".split()
-) | frozenset(MONTHS)
-# A word, or the number of an instalment ("3", "1/12").
-_WORD: Final = re.compile(r"[^\W\d_][\w']*|\d+")
+    " bulan bln bulanan month monthly minggu week tahun year x kali"
+    " habis abis baru bru barusan akhir alhamdulillah finally"
+    " hari malam malem pagi siang sore today yesterday morning afternoon evening night"
+    " senin selasa rabu kamis jumat sabtu ahad"
+    " monday tuesday wednesday thursday friday saturday sunday".split()
+)
+# Months that are people's names too: "utang april" may be owed to April.
+MONTHS_AND_NAMES: Final = frozenset("april mei may juni june juli".split())
+# Beside one of these, such a name is the month: "cicilan april", "utang bulan april".
+SAYS_A_MONTH: Final = frozenset(INSTALMENT_WORDS).union("bulan bln month".split())
+# Two words that name one thing: a hospital's bill is about no house.
+HOSPITAL: Final = "rumah sakit"
+# The hospital, a word, or the number of an instalment ("3", "1/12").
+_WORD: Final = re.compile(rf"\b{HOSPITAL}\b|[^\W\d_][\w']*|\d+")
 
 
 def _words_of(name: str) -> list[str]:
@@ -47,8 +61,15 @@ def _words_of(name: str) -> list[str]:
 
 
 def _subject(words: list[str]) -> frozenset[str]:
-    no_subject = (LOAN_WORDS - SAYS_WHICH_LOAN) | PAY_WORDS | FILLERS
-    return frozenset(word for word in words if word not in no_subject and not word.isdigit())
+    """With no other word to say what the loan is for, "utang april" is owed to April."""
+    only_months = MONTHS.keys() - MONTHS_AND_NAMES
+    no_subject = (LOAN_WORDS - SAYS_WHICH_LOAN) | PAY_WORDS | FILLERS | only_months
+    named = {word for word in words if word not in no_subject and not word.isdigit()}
+    if HOME_LOAN in named:
+        named.add(HOME)
+    without_months = named - MONTHS_AND_NAMES
+    is_a_month = bool(without_months) or not SAYS_A_MONTH.isdisjoint(words)
+    return frozenset(without_months if is_a_month else named)
 
 
 def _someone_else_pays(words: list[str]) -> bool:

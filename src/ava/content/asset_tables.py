@@ -177,6 +177,8 @@ loan_payments = Table(
     _owner(),
     Column("on_day", Date, nullable=False),
     Column("amount_minor", BigInteger, nullable=False),  # in the loan's unit
+    # True: the person typed this amount for the loan, so it stays when the spending changes.
+    Column("is_amount_chosen", Boolean, nullable=False, server_default=false()),
     # False while the entry is changed into something that doesn't pay the loan ("bensin"); the
     # row stays, so changing it back brings the payment back (src/ava/entries/saved_payment.py).
     Column("is_counted", Boolean, nullable=False, server_default=true()),

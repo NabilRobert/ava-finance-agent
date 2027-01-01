@@ -585,6 +585,8 @@ the deletion for not paying. It runs after 0099 although its number is lower, so
 **After those:** 0100 (D162) adds the table of loan payments, empty: entries saved before it never
 lowered a loan, and still don't. Taking it down drops the payments, so loans read as last typed;
 the entries stay.
+**Don't deploy it before Telegram, WhatsApp and the web show the loan** (D162, the next release):
+until then a payment lowers its loan without saying so, and one that fits two loans can't be saved.
 
 ## Languages
 

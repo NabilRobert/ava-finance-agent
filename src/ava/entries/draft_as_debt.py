@@ -20,6 +20,7 @@ from ava.entries.draft_row import with_changes
 from ava.holdings.drafts import assets_on_or_refuse, store_holding_draft
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, RequestKind
 from ava.request.gates import Admission
+from ava.request.owners import owner_now
 from ava.request.recorded import Gate, recorded_request
 from ava.request.recording import Recorder
 
@@ -44,7 +45,8 @@ async def _swap(
             "unit": draft.currency,
             "amount_minor": draft.amount_minor,  # None: the debt's card asks for it
             "amount_choices": None,
-            "on_day": draft.occurred_on,
+            # The payment's day says nothing of the debt's: its confirm saves that day (AS13).
+            "on_day": (await owner_now(connection, admission.user_id)).date(),
         },
     )
     answer = HoldingDraftReadResponse(**shown.model_dump(), which_holding=[])

@@ -4,6 +4,7 @@
 import pytest
 
 from ava.metadata.vocabulary import HoldingSide
+from ava.parsing.holdings import read_holding
 from ava.parsing.several_holdings import separate_holdings
 
 
@@ -45,6 +46,32 @@ def test_each_holding_with_its_amount_is_a_message_of_its_own(
 )
 def test_an_entry_after_a_holding_is_a_message_of_its_own(message: str, parts: list[str]) -> None:
     assert separate_holdings(message, "IDR", ()) == parts
+
+
+@pytest.mark.parametrize(
+    ("message", "parts"),
+    [
+        ("cicilan motor 1,2jt, tabungan 5jt", ["tabungan 5jt", "cicilan motor 1,2jt"]),
+        ("cicilan motor 1,2jt dan emas 10 gram", ["emas 10 gram", "cicilan motor 1,2jt"]),
+        ("emas 10 gram, nyicil laptop 500rb", ["emas 10 gram", "nyicil laptop 500rb"]),
+    ],
+)
+def test_a_payment_beside_a_holding_is_a_message_of_its_own(message: str, parts: list[str]) -> None:
+    """The holding is drafted, so it comes first; the chats say to send the payment alone."""
+    assert read_holding(message) is not None  # or the chats would take it all as one entry
+    assert separate_holdings(message, "IDR", ()) == parts
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "cicilan motor 500rb, mobil 1jt",  # two payments, no car owned
+        "cicilan motor 500rb dan laptop 300rb",
+        "cicilan motor, 1,2jt",
+    ],
+)
+def test_payments_side_by_side_are_no_holding(message: str) -> None:
+    assert read_holding(message) is None
 
 
 @pytest.mark.parametrize(

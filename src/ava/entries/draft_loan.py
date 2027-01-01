@@ -225,6 +225,7 @@ async def lower_loan(
             user_id=owner.owner_id,
             on_day=payment.occurred_on,
             amount_minor=payment.lowers_by,
+            is_amount_chosen=payment.loan.amount_minor is not None,
             created_at=datetime.now(UTC),
         )
     )

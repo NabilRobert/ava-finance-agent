@@ -57,6 +57,7 @@ def upgrade() -> None:
         _cascading("user_id", "users.user_id"),
         sa.Column("on_day", sa.Date(), nullable=False),
         sa.Column("amount_minor", sa.BigInteger(), nullable=False),
+        sa.Column("is_amount_chosen", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("is_counted", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("amount_minor > 0", name="loan_payment_is_positive"),

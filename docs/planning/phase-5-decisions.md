@@ -6603,6 +6603,8 @@ must first tell a payment from a debt.
 - **Savings for an instalment stay savings,** and so does a person's own kind named after one.
 - **With no amount nothing changes for "cicilan motor":** the card asks for the amount owed.
 - **Beside a harm stem the AI still reads it,** never a draft (bug 225). Now also after "bayar".
+- **A payment beside a holding** ("cicilan motor 1,2jt, tabungan 5jt") is split: the holding is
+  drafted, and the chats say to send the payment on its own.
 - By code only. One holdout message ("cicilan laptop 6jt") was relabelled, as the rule changed.
 
 **Considered and rejected.**
@@ -6640,7 +6642,9 @@ must first tell a payment from a debt.
 - **A payment finds its loan by name.** Both names lose the words that only say "a loan", "this
   month" or "I"; what is left must be the same, or one must say more than the other. "cicilan
   motor" finds "Utang Motor" and "Motor Beat". A payment that names nothing ("cicilan bulan ini")
-  could be any loan.
+  could be any loan. A KPR is a home's loan, so "cicilan rumah" finds "KPR". April, Mei, Juni
+  and Juli are people when nothing else says otherwise: "bayar utang april" pays April, not the
+  motorbike. "rumah sakit" is a hospital, so its bill is about no house.
 - **A message must say it was paid** ("bayar", "cicilan"): "utang ke budi 500rb" is a new debt and
   never lowers the one already owed to Budi, as part 1 decided. An entry's name drops "bayar", so
   this is read from the message; the web's form and a rename go by the name.
@@ -6681,7 +6685,7 @@ must first tell a payment from a debt.
 
 - **The entry's new day and amount go to its payment**, in the same transaction, for the person's own
   edits and the operator's fixes alike (both use `change_entry`). An amount chosen for the loan alone
-  stays as chosen.
+  stays as chosen (`is_amount_chosen`), even if the spending equalled it for a while.
 - **Renamed to something that doesn't fit the loan** ("bensin", "cicilan hp"), it stops being a
   payment and the loan goes back up; "cicilan motor januari" still is one. The check is the draft's
   own (`loans_paid_by`). Renaming the loan takes no payment away.

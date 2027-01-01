@@ -57,6 +57,18 @@ async def test_confirming_the_debt_adds_it_and_saves_no_spending(databases: Data
     assert await _entries_saved(databases) == 0
 
 
+async def test_the_debts_card_shows_today_as_any_new_debts_does(databases: Databases) -> None:
+    """Its confirm saves the day of the confirm (AS13), never the payment's."""
+    me, _loan = await person_owing(databases)
+    message = {"user_id": str(me), "text": "utang budi 1jt"}
+    async with ava_client(databases.app) as client:
+        draft = await draft_from(client, me, PAYMENT)
+        await change_draft(client, me, draft["draft_id"], occurred_on="2026-12-20")
+        debt = (await _as_debt(client, me, draft["draft_id"])).json()
+        typed = await client.post("/v1/holdings/drafts", json=message, headers=headers())
+    assert debt["on_day"] == typed.json()["on_day"]
+
+
 async def test_the_ask_thread_no_longer_shows_the_payment_as_waiting(databases: Databases) -> None:
     me, _loan = await person_owing(databases)
     message = {"user_id": str(me), "text": PAYMENT, "channel": "web"}

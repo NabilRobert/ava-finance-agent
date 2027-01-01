@@ -35,6 +35,10 @@ MAX_NAME_WORDS: Final = 3
 # A mark that starts another clause: "ayahku baru wafat, rumah jadi sepi". A dot or comma
 # inside a number ("10.000.000", "1,5jt") is none.
 CLAUSE_MARK: Final = re.compile(r"[,;.!?](?:\s|$)|\n")
+# What stands between two things in one message: "tabungan bca 5jt dan emas 10 gram".
+BETWEEN_PARTS: Final = re.compile(
+    rf"{CLAUSE_MARK.pattern}|\s(?:dan|sama|and|&|\+)\s", re.IGNORECASE
+)
 # Words that are part of an amount, not of the name: "10 gram", "2 jt", "$ 300".
 AMOUNT_WORDS: Final = frozenset(
     {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "million", "rb", "ribu", "k", "m",

@@ -38,6 +38,17 @@ async def test_an_amount_chosen_for_the_loan_stays_when_the_spending_changes(
     assert await owed(databases, me) == OWED - 1_000_000
 
 
+async def test_a_chosen_amount_stays_even_after_the_spending_once_equalled_it(
+    databases: Databases,
+) -> None:
+    me, _loan = await person_owing(databases)
+    async with ava_client(databases.app) as client:
+        entry_id = await saved_payment(client, me, loan_amount_minor=1_000_000)
+        await change_saved(client, me, entry_id, amount_minor=1_000_000)
+        await change_saved(client, me, entry_id, amount_minor=1_500_000)
+    assert await owed(databases, me) == OWED - 1_000_000
+
+
 @pytest.mark.parametrize(
     ("days_from_typed", "left"),
     [(-1, OWED), (1, OWED - 1_200_000)],

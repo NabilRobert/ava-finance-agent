@@ -28,6 +28,7 @@ from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.amount import clean_text
 from ava.parsing.holding_amounts import read_amount
 from ava.parsing.holding_place import (
+    BETWEEN_PARTS,
     WEIGHED_KINDS,
     holding_words,
     is_amount_word,
@@ -58,6 +59,8 @@ from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
 MAX_NAME_CHARS = 200  # the holdings.name column
+# What a loan is often for: "cicilan motor 500rb, mobil 1jt" pays two, and no car is owned.
+PAID_OFF_KINDS: Final = frozenset({HoldingKind.VEHICLE, HoldingKind.PROPERTY})
 _GLUED_AMOUNT = re.compile(r"\d[\d.,]*[a-z]*$", re.IGNORECASE)  # "5jt" at a word's end
 
 
@@ -227,6 +230,19 @@ def _is_a_payment(body: str, found: KindFound | None) -> bool:
     return pays_an_instalment(_without_name(body, found))
 
 
+def _has_a_holding_beside(text: str, home: str, own_kinds: OwnKinds) -> bool:
+    """Whether a payment's message names a holding with its amount too: "cicilan motor 1,2jt,
+    emas 10 gram". It is then read as a holding, for several_holdings.py to split."""
+    parts = BETWEEN_PARTS.split(text)
+    reads = [read_holding(part, home, own_kinds) for part in parts] if len(parts) > 1 else []
+    return any(
+        isinstance(read, HoldingRead)
+        and read.amount_minor is not None
+        and read.kind not in PAID_OFF_KINDS
+        for read in reads
+    )
+
+
 def read_holding(
     text: str, home: str = "IDR", own_kinds: OwnKinds = ()
 ) -> HoldingRead | Literal["ask_kind"] | None:
@@ -240,7 +256,9 @@ def read_holding(
     has_have = _has_any(body, HAVE_WORDS)
     kinds_read = own_kinds if is_plain else _not_spending(own_kinds)
     found = _kind_of(body, kinds_read, is_plain or has_have)
-    is_an_entry = _has_any(body, SPENDING_WORDS) or _is_a_payment(body, found)
+    is_an_entry = _has_any(body, SPENDING_WORDS) or (
+        _is_a_payment(body, found) and not _has_a_holding_beside(text, home, own_kinds)
+    )
     if not is_plain and (is_question or is_an_entry):
         return None
     currency = _currency_of(body, is_plain or has_have)
