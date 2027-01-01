@@ -8,7 +8,7 @@ from ava.ask.answer_tables import MAX_TABLE_ROWS, TableFiller
 
 from ...conftest import Databases
 from ...support.ava_client import add_person
-from ...support.recipe_people import ask, note
+from ...support.recipe_people import ask, note, pin_clock
 from ...support.scripted_model import scripted_model, services_with
 from .test_ask import MARCH, _add_entry, _ask  # pyright: ignore[reportPrivateUsage]
 
@@ -101,8 +101,9 @@ def test_a_yen_entry_is_written_in_yen() -> None:
 
 
 async def test_an_answer_with_the_marker_arrives_filled_in_and_grounded(
-    databases: Databases,
+    databases: Databases, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    pin_clock(monkeypatch, TODAY)  # the person's own day decides which year goes unwritten
     user_id = await add_person(databases.app)
     entry_id = await _add_entry(databases, user_id)
     model = scripted_model(MARCH, lambda _results: "**Rp350.000** in March.\n\n[[entries]]")

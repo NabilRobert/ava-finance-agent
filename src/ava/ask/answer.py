@@ -322,7 +322,8 @@ async def _generate_once(
                 # Tool calls happen while the stream opens, so the opening is bounded too.
                 run = await deadline.wait(stack.enter_async_context(streaming))
                 # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
-                filler = TableFiller(prepared.deps.pulled_rows, prepared.deps.language)
+                deps = prepared.deps
+                filler = TableFiller(deps.pulled_rows, deps.language, deps.today)
                 deltas = deadline.each(run.stream_text(delta=True))
                 try:
                     async for delta in deltas:
