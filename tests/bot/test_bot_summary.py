@@ -2,6 +2,7 @@
 once-a-minute loop and /summary. Ava's side is in test_daily_summary.py."""
 
 import asyncio
+from datetime import date
 from pathlib import Path
 from typing import TypedDict, Unpack, cast
 
@@ -22,10 +23,12 @@ from bot.lines_en import EN
 from bot.replies import LINES
 
 from ..conftest import Databases
+from ..support.bot_clock import pin_bot_today
 from ..support.bot_conversation import Conversation, talk_to_bot
 from ..support.fake_telegram import last_buttons
 
 BLOCKED_CHAT = 13
+THE_NEXT_DAY = date(2026, 12, 8)  # a day after the usual summary's, in the same year
 
 
 class SummaryChanges(TypedDict, total=False):
@@ -91,7 +94,10 @@ def test_the_summary_fits_the_box_in_every_language(language: Language) -> None:
     assert box_problems(message) == []
 
 
-def test_the_summary_shows_the_totals_the_count_and_the_top_categories() -> None:
+def test_the_summary_shows_the_totals_the_count_and_the_top_categories(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pin_bot_today(monkeypatch, THE_NEXT_DAY)
     text = summary_message(_summary(), EN).as_kwargs()["text"]
     assert text.startswith("Yesterday · Mon 7 Dec\n")
     for piece in ("Spent", "Rp185.000", "Income", "Rp2.500.000", "Entries", "Top spending"):
@@ -100,7 +106,8 @@ def test_the_summary_shows_the_totals_the_count_and_the_top_categories() -> None
     assert text.endswith(EN.summary_footer)
 
 
-def test_a_day_with_nothing_noted_gets_a_short_nudge() -> None:
+def test_a_day_with_nothing_noted_gets_a_short_nudge(monkeypatch: pytest.MonkeyPatch) -> None:
+    pin_bot_today(monkeypatch, THE_NEXT_DAY)
     message = summary_message(_summary(entry_count=0, totals=[], top_spending=[]), EN)
     assert message.as_kwargs()["text"] == (
         f"Yesterday · Mon 7 Dec\n{EN.summary_nothing}\n\n{EN.summary_footer}"

@@ -161,21 +161,21 @@ describe('Wawasan compared with a year ago', () => {
     page.unmount()
   })
 
-  it("loads the chart's span a year earlier once the switch is on", async () => {
+  it("loads the chart's span a year earlier once the switch is on, also on a leap day", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2028-02-29T12:00:00'))
     const page = mount(InsightsPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
     const before = vi.mocked(entries.loadTotals).mock.calls.length
     const yearAgo = page.findAll('[role=radio]').find((option) => option.text() === 'Year by year')
     await yearAgo!.trigger('click')
     await flushPromises()
+    vi.useRealTimers()
     const asked = vi
       .mocked(entries.loadTotals)
       .mock.calls.slice(before)
       .map((call) => call[1])
-    const chartRange = vi.mocked(entries.loadTotals).mock.calls[0]![1]
-    expect(asked).toContainEqual({
-      from: `${Number(chartRange.from.slice(0, 4)) - 1}${chartRange.from.slice(4)}`,
-      to: `${Number(chartRange.to.slice(0, 4)) - 1}${chartRange.to.slice(4)}`,
-    })
+    expect(asked).toContainEqual({ from: '2026-03-01', to: '2027-02-28' }) // 2027 has no 29 February
+    page.unmount()
   })
 })

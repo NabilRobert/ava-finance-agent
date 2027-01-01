@@ -17,6 +17,8 @@ from bot.lines_id import ID
 from bot.lines_ja import JA
 from bot.replies import LINES
 
+from ..support.bot_clock import pin_bot_today
+
 TODAY = date(2026, 12, 6)
 # Cards show the day relative to the real today, so their tests build the label the same way.
 DAY = date.today().isoformat()
@@ -150,7 +152,8 @@ def test_the_delete_question_tells_a_payer_the_record_stays(lines: Lines) -> Non
     assert "10" in lines.delete_keeps_payments
 
 
-def test_a_pending_deletion_names_the_day_in_bold() -> None:
+def test_a_pending_deletion_names_the_day_in_bold(monkeypatch: pytest.MonkeyPatch) -> None:
+    pin_bot_today(monkeypatch, TODAY)
     notice = layout.deletion_pending("2026-12-09T10:00:00+00:00", EN).as_html()
     assert "deleted after <b>Wed 9 Dec</b>.\nSend /undo" in notice
 
