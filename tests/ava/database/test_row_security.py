@@ -38,6 +38,7 @@ CONTENT_TABLES = (
     "holdings",
     "kind_liquidity",
     "ledger_entries",
+    "loan_payments",
     "owner_data_versions",
     "owner_keys",
     "sheet_connections",

@@ -31,13 +31,9 @@ from ava.content.tables import entry_drafts
 from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import (
-    AWAITING_NAME,
-    DraftRow,
-    ShownDraft,
-    StoredChanges,
-    draft_as_shown,
-)
+from ava.entries.draft_changes import ShownDraft, draft_as_shown
+from ava.entries.draft_loan import find_loans, find_loans_in
+from ava.entries.draft_row import AWAITING_NAME, DraftRow, StoredChanges
 from ava.entries.instead_of_entry import asks_instead_of_entry
 from ava.entries.name_wait import NextMessage, WaitNote, reply_to_waiting, wait_changes
 from ava.entries.question_check import is_plain_question
@@ -126,6 +122,7 @@ class NewDraft(TypedDict):
     occurred_on: date
     occurred_time: time
     source: ChatChannel | None  # where it was written (D63); None: not said
+    loan_ids: list[str]  # the loans its name fits (D162)
     changes: NotRequired[StoredChanges]  # a waiting draft's own flags only (name_wait.py)
 
 
@@ -166,6 +163,7 @@ def _draft_row(
         "occurred_on": occurred_on,
         "occurred_time": occurred_time,
         "source": source,
+        "loan_ids": [],
     }
 
 
@@ -231,6 +229,13 @@ async def _read_message(
         chosen = await choose_category(connection, recorder, entry, categorising)
         filing = Filing(direction, chosen.category, chosen.is_guess)
     row = _draft_row(parsed, request.admission, now, filing, request.source)
+    row["loan_ids"] = await find_loans_in(
+        connection,
+        owner_of(request.admission),
+        request.text,
+        row["transaction_name"],
+        row["currency"],
+    )
     shown = await _store(connection, recorder, row)
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
@@ -305,6 +310,7 @@ async def _store(connection: AsyncConnection, recorder: Recorder, row: NewDraft)
         occurred_on=row["occurred_on"],
         occurred_time=row["occurred_time"],
         source=row["source"],
+        loan_ids=row["loan_ids"],
     )
     return await draft_as_shown(connection, owner_for(row["user_id"], row["business_id"]), draft)
 
@@ -319,6 +325,7 @@ async def _store_form(
     await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
     chosen = await choose_category(connection, recorder, entry, categorising)
+    currency = request.currency or await owner_home_currency(connection, request.admission)
     row: NewDraft = {
         "draft_id": uuid.uuid4(),
         "user_id": request.admission.user_id,
@@ -326,7 +333,7 @@ async def _store_form(
         "transaction_name": request.transaction_name,
         "amount_minor": request.amount_minor,
         "amount_choices": None,
-        "currency": request.currency or await owner_home_currency(connection, request.admission),
+        "currency": currency,
         "direction": request.direction,
         "category": chosen.category,
         "is_category_guessed": chosen.is_guess,
@@ -334,6 +341,9 @@ async def _store_form(
         "occurred_time": request.occurred_time
         or to_the_minute(await owner_now(connection, request.admission.user_id)),
         "source": ChatChannel.WEB,  # only the web has the form (D63)
+        "loan_ids": await find_loans(
+            connection, owner_of(request.admission), request.transaction_name, currency
+        ),
     }
     return await _store(connection, recorder, row)
 

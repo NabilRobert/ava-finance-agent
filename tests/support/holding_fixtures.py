@@ -15,8 +15,10 @@ from ava.content.asset_tables import (
     holding_amounts,
     holding_deletions,
     holdings,
+    loan_payments,
     prices,
 )
+from ava.content.tables import ledger_entries
 from ava.settings import AvaSettings
 
 NOW = datetime(2026, 12, 13, tzinfo=UTC)
@@ -76,6 +78,66 @@ async def add_stocks(
         )
     )  # fmt: skip
     return kind_id
+
+
+async def add_loan(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    rupiah: int,
+    on: date = date(2026, 12, 1),
+    name: str = "motor",
+) -> uuid.UUID:
+    """A debt typed on a day; NOW is when it was written."""
+    holding_id = uuid.uuid4()
+    await connection.execute(
+        holdings.insert().values(
+            holding_id=holding_id, user_id=user_id, side="owed", kind="loan", name=name,
+            unit="IDR", added_on=on, created_at=NOW,
+        )
+    )  # fmt: skip
+    await type_amount(connection, user_id, holding_id, rupiah, on)
+    return holding_id
+
+
+async def type_amount(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    holding_id: uuid.UUID,
+    rupiah: int,
+    on: date,
+    at: datetime = NOW,
+) -> None:
+    await connection.execute(
+        holding_amounts.insert().values(
+            amount_id=uuid.uuid4(), holding_id=holding_id, user_id=user_id, on_day=on,
+            amount_minor=rupiah, request_id=uuid.uuid4(), created_at=at,
+        )
+    )  # fmt: skip
+
+
+async def pay_loan(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    holding_id: uuid.UUID,
+    rupiah: int,
+    on: date,
+    at: datetime = NOW + timedelta(hours=1),
+) -> uuid.UUID:
+    """A spending entry and the payment it makes; returns the entry's id."""
+    entry_id = uuid.uuid4()
+    await connection.execute(
+        ledger_entries.insert().values(
+            entry_id=entry_id, user_id=user_id, transaction_name="cicilan motor",
+            amount_minor=rupiah, currency="IDR", occurred_on=on,
+        )
+    )  # fmt: skip
+    await connection.execute(
+        loan_payments.insert().values(
+            entry_id=entry_id, holding_id=holding_id, user_id=user_id, on_day=on,
+            amount_minor=rupiah, created_at=at,
+        )
+    )  # fmt: skip
+    return entry_id
 
 
 async def switch_assets(

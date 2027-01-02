@@ -22,11 +22,27 @@ HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
             "utang",
             "pinjaman",
             "cicilan",
+            "angsuran",
+            "sisa nyicil",
             "kredit",
             "paylater",
             "kpr",
             "debt",
             "loan",
+            "instalment",
+            "installment",
+            # What a loan is for may be the longer word ("rumah", "apartemen", "house"), so
+            # these phrases say the loan is meant, not the home (bug 302).
+            "kpr rumah",
+            "kpr apartemen",
+            "utang apartemen",
+            "hutang apartemen",
+            "pinjaman apartemen",
+            "kredit apartemen",
+            "cicilan apartemen",
+            "angsuran apartemen",
+            "house loan",
+            "apartment loan",
             "借金",
             "ローン",
         ),
@@ -143,3 +159,10 @@ SPENDING_WORDS = (
     "bayar", "bensin", "servis", "service", "parkir", "cuci", "topup", "top up", "isi",
     "sewa", "tol", "ganti", "pay", "paid", "支払",
 )  # fmt: skip
+# Paying one month of a loan: beside an amount, an entry and no holding (D162).
+INSTALMENT_WORDS = (
+    "cicilan", "nyicil", "cicil", "dicicil", "angsuran", "instalment", "instalments",
+    "installment", "installments",
+)  # fmt: skip
+# Beside an instalment word, these say the amount is what is left to pay: a debt.
+STILL_OWED_WORDS = ("sisa", "tinggal", "utang cicilan", "hutang cicilan", "remaining", "left")

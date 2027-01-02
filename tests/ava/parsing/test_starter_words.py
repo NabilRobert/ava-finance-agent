@@ -219,6 +219,9 @@ def test_a_word_inside_a_place_is_not_what_was_bought() -> None:
 
 # Spending words before D123 too, so a person's own kind named like one was already hidden.
 SPENDING_BEFORE_THE_LISTS = {"motor", "mobil", "cicilan"}
+# Both on purpose, as "cicilan" is: an amount beside one is a payment, "sisa angsuran" a debt
+# (D162). An own kind with such a name is still read (test_instalments.py).
+PAYMENT_OR_DEBT = {"angsuran", "instalment", "installment"}
 
 
 def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
@@ -228,7 +231,7 @@ def test_no_new_starter_phrase_is_also_a_holding_kind_word() -> None:
     for _, _, words in (*HOLDING_KINDS, *PLAIN_HOLDING_KINDS):
         holding_words.update(fold_name(word) for word in words)
     clashes = holding_words & set(ALL_STARTER_PHRASES)
-    assert clashes <= SPENDING_BEFORE_THE_LISTS
+    assert clashes <= SPENDING_BEFORE_THE_LISTS | PAYMENT_OR_DEBT
 
 
 @pytest.mark.parametrize(

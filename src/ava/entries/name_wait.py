@@ -40,17 +40,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ask.router import has_fixed_reply
 from ava.content.tables import entry_drafts, idempotency_keys
-from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import (
-    AWAITING_NAME,
-    DraftRow,
-    ShownDraft,
-    StoredChanges,
-    draft_as_shown,
-    owns_draft,
-)
+from ava.entries.draft_changes import ShownDraft, draft_as_shown
+from ava.entries.draft_loan import find_loans_in
+from ava.entries.draft_row import AWAITING_NAME, DraftRow, StoredChanges, owns_draft
 from ava.lists.own_lists import take_turn
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.parsing.amount import Currency
@@ -247,8 +241,9 @@ async def _named(
     categorising: Categorising,
 ) -> ShownDraft:
     admission, reading = naming.message.admission, naming.reading
+    owner, name = owner_of(admission), name_from(reading.description)
     direction = _side_of(reading, naming.message.picked)
-    entry = CategoryEntry(owner_of(admission), reading.description, direction)
+    entry = CategoryEntry(owner, reading.description, direction)
     chosen = await choose_category(connection, recorder, entry, categorising)
     occurred_on, occurred_time = await _when_named(connection, admission, waiting, reading)
     # The draft now belongs to this request, the one that made it whole: its grades follow.
@@ -256,16 +251,18 @@ async def _named(
     named = replace(
         waiting,
         request_id=recorder.request_id,
-        transaction_name=name_from(reading.description),
+        transaction_name=name,
         direction=direction,
         category=chosen.category,
         is_category_guessed=chosen.is_guess,
         occurred_on=occurred_on,
         occurred_time=occurred_time,
         changes=None,
+        loan_ids=await find_loans_in(
+            connection, owner, naming.message.text, name, waiting.currency
+        ),
     )
     await _store_name(connection, recorder, named)
-    owner = owner_for(admission.user_id, admission.business_id)
     shown = await draft_as_shown(connection, owner, named)
     answer: ShownDraft = {
         **shown,
@@ -290,6 +287,7 @@ async def _store_name(connection: AsyncConnection, recorder: Recorder, named: Dr
                 is_category_guessed=named.is_category_guessed,
                 occurred_on=named.occurred_on,
                 occurred_time=named.occurred_time,
+                loan_ids=named.loan_ids,
                 changes=null(),  # SQL NULL, as on a draft nobody changed
             )
         )

@@ -7,12 +7,13 @@ amount and every other is one too, or an entry: "tabungan budi dan ani 5jt" is o
 and "tabungan bca 5jt, buat nikah" too.
 """
 
-import re
 from typing import Final
 
-from ava.parsing.holding_place import CLAUSE_MARK
+from ava.parsing.amount import clean_text
+from ava.parsing.holding_place import BETWEEN_PARTS
 from ava.parsing.holding_words import ALWAYS_A_HOLDING, BANKS
 from ava.parsing.holdings import HoldingRead, OwnKinds, read_holding
+from ava.parsing.instalments import pays_an_instalment
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY, OTHER_INCOME_CATEGORY
 from ava.parsing.message import read_message
 
@@ -20,13 +21,14 @@ from ava.parsing.message import read_message
 SAVINGS_LEADS: Final = frozenset({"tabungan", "deposito", "saldo", "rekening", "savings"})
 # "emas 10 gram, dari gaji 5jt": what follows tells of the holding, so it is no entry.
 TELLS_OF_THE_HOLDING: Final = frozenset({"dari", "buat", "untuk", "from", "for"})
-_BETWEEN: Final = re.compile(rf"{CLAUSE_MARK.pattern}|\s(?:dan|sama|and|&|\+)\s", re.IGNORECASE)
 
 
 def separate_holdings(text: str, home: str, own_kinds: OwnKinds) -> list[str]:
     """The message of each holding and entry in `text`, the drafted holding first, or `text`
     alone when it is about one holding."""
-    first, *others = [part.strip() for part in _BETWEEN.split(text) if part.strip()] or [text]
+    first, *others = [part.strip() for part in BETWEEN_PARTS.split(text) if part.strip()] or [text]
+    if others and pays_an_instalment(clean_text(first)):  # a payment is no holding to draft
+        first, others = others[0], [first, *others[1:]]
     lead = first.split()[0].rstrip(":") if first else ""
     if not others or not _is_whole(first, home, own_kinds):
         return [text]
@@ -59,8 +61,10 @@ def _is_whole(part: str, home: str, own_kinds: OwnKinds) -> bool:
 
 
 def _is_an_entry(part: str) -> bool:
-    """Whether `part` is money spent or earned on something Yosan knows a category for ("kopi
-    25rb", "gaji 10jt"). Without one it may be the holding's own: "beli 14jt", "bunga 50rb"."""
+    """Whether `part` pays an instalment, or is money spent or earned on something Yosan knows a
+    category for ("kopi 25rb", "gaji 10jt"). Without one it may be the holding's own: "beli 14jt", "bunga 50rb"."""
+    if pays_an_instalment(clean_text(part)):
+        return True
     read = read_message(part)
     if read is None or part.split()[0].lower() in TELLS_OF_THE_HOLDING:
         return False

@@ -100,6 +100,24 @@ class EntryChangedResponse(BaseModel):
     entry: EntryResponse
 
 
+class LoanEffectResponse(BaseModel):
+    """The loan an entry pays, as it is and as a change to the entry would leave it (D162)."""
+
+    holding_id: uuid.UUID
+    name: str
+    currency: str  # the loan's, which is also the entry's
+    before_minor: int
+    after_minor: int  # the same as before when the change does nothing to the loan
+    is_closed: bool  # a closed loan stays closed: only its history changes
+
+
+class LoanPreviewResponse(BaseModel):
+    """What changing or deleting an entry would do to its loan. Nothing was saved."""
+
+    status: Literal["previewed"] = "previewed"
+    loan: LoanEffectResponse | None  # None: the entry pays no loan, or assets are off
+
+
 class FieldChangeResponse(BaseModel):
     """One field the admin fixed: its value before and after. An amount stays a number;
     a day or a time is text."""

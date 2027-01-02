@@ -7,7 +7,7 @@ Corrections sent with the ✅ win over the changes already waiting on the draft
 from dataclasses import dataclass
 from datetime import date, time
 
-from ava.entries.draft_changes import DraftChange
+from ava.entries.draft_row import DraftChange
 from ava.metadata.vocabulary import EntryDirection
 
 

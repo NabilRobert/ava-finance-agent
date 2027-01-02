@@ -4170,7 +4170,7 @@ fixed replies too, grading code's own words.
   itself, and two bare amounts at once leave one wait. After 10 minutes (`NAME_WAIT`) the
   wait is closed at the person's next message. As a draft row it has drafts' row security
   and deletion. A waiting draft can't be saved or changed, and the admin's activity
-  doesn't list it (`draft_changes.py: named_condition`). It keeps whether its currency was
+  doesn't list it (`draft_row.py: named_condition`). It keeps whether its currency was
   typed (`changes.is_currency_implied`), so a yen-home person who wrote "Rp 50rb" isn't
   asked to confirm rupiah again once it is named.
 - **The front ends keep no wait of their own.** WhatsApp asks Ava to end a wait when
@@ -6586,3 +6586,114 @@ telling them apart would cost real ones: "mau hilang rasanya sinyal di sini" and
 - Keeping whose fingerprint it is, to find all of a deleted person's: the list would then link
   the chats and email of someone who asked to be deleted.
 - Taking old reminders out of the bell: it is a record of what was said, and each has its date.
+
+## D162: loan payments, part 1: the word decides (settled 2027-01-01, amends D55)
+
+With assets on, "cicilan motor 1,2jt" was drafted as a debt of Rp1.200.000, and "nyicil" and
+"angsuran" as a motorbike owned (bug 302). Loans are to go down when they are paid, so Yosan
+must first tell a payment from a debt.
+
+**Decided.**
+- **An instalment word and an amount is a payment,** so it stays an entry: cicilan, nyicil,
+  cicil, dicicil, angsuran, and instalment in English (`parsing/instalments.py`).
+- **utang or pinjaman and an amount is a debt,** as before.
+- **What is left is a debt with either word:** "sisa cicilan motor 13,8jt". So are "tinggal",
+  "punya cicilan ..." and "aset cicilan ...".
+- **A loan for a home is the loan, not the home:** "kpr rumah 300jt", "utang apartemen 300jt".
+- **Savings for an instalment stay savings,** and so does a person's own kind named after one.
+- **With no amount nothing changes for "cicilan motor":** the card asks for the amount owed.
+- **Beside a harm stem the AI still reads it,** never a draft (bug 225). Now also after "bayar".
+- **A payment beside a holding** ("cicilan motor 1,2jt, tabungan 5jt") is split: the holding is
+  drafted, and the chats say to send the payment on its own.
+- By code only. One holdout message ("cicilan laptop 6jt") was relabelled, as the rule changed.
+
+**Considered and rejected.**
+- Asking each time which was meant: the word says it nearly always, and the draft can be
+  switched in a later part.
+- Any debt word beating any other kind: "rumah kpr 500jt" may be the house, so only the
+  phrases that name the loan count.
+
+### D162, part 2: what is left of a loan
+
+**Decided.**
+- **Each payment is remembered, and what is left is worked out when read,** as net worth is (D54):
+  the last typed amount less the payments made since. `loan_payments` (0100) holds the entry, the
+  loan, the day and by how much the loan goes down.
+- **One sum for every place:** `worth.py`. The card that updates a loan had its own query for the
+  amount before, so it uses the sum now too.
+- **A new typed amount starts the count again.** A payment dated before it doesn't lower it. On the
+  same day, the one saved later counts last.
+- **Never below zero.**
+- **With a yearly rate,** the typed amount and each payment grow from their own day, so a payment
+  stops the growth of the part it paid. It stays an estimate.
+- **The payment goes with its entry,** whoever deletes it and from where, so the loan goes back up.
+  Deleting the loan keeps the entries: the money was still spent.
+- **The export's history has a row for the day of each payment.**
+
+**Considered and rejected.**
+- Writing a new amount on each payment: changing or deleting an entry would then have to find and
+  undo the right one, and a mistake would stay.
+- Growing what is left from the day of the last payment: whole months are counted, so someone
+  paying every few weeks would never see it grow.
+
+### D162, part 3: the draft shows the loan, one ✅ saves both
+
+**Decided.**
+- **A payment finds its loan by name.** Both names lose the words that only say "a loan", "this
+  month" or "I"; what is left must be the same, or one must say more than the other. "cicilan
+  motor" finds "Utang Motor" and "Motor Beat". A payment that names nothing ("cicilan bulan ini")
+  could be any loan. A KPR is a home's loan, so "cicilan rumah" finds "KPR". April, Mei, Juni
+  and Juli are people when nothing else says otherwise: "bayar utang april" pays April, not the
+  motorbike. "rumah sakit" is a hospital, so its bill is about no house.
+- **A message must say it was paid** ("bayar", "cicilan"): "utang ke budi 500rb" is a new debt and
+  never lowers the one already owed to Budi, as part 1 decided. An entry's name drops "bayar", so
+  this is read from the message; the web's form and a rename go by the name.
+- **Interest, fines, fees and "sisa …" lower nothing** ("bunga pinjaman bank", "denda cicilan").
+- **"Budi bayar utang", "dibayar" and "terima cicilan" find none:** someone else pays.
+- **The draft remembers the loans its name fits** (`entry_drafts.loan_ids`, 0100), and the ✅ lowers
+  one of those and no other. A new name looks for the loan again; any other change keeps it and shows
+  the new amount left.
+- **The entry and its payment are saved in one transaction,** or neither is.
+- **The loan is gone by the ✅** (closed, deleted, assets off): the spending is still saved, and the
+  answer says the loan was left alone (`is_loan_left_alone`).
+- **Several loans fit: the person picks one,** or only the spending. The ✅ waits for the answer
+  (`choose_loan`), as it does for an unclear amount. A loan closed meanwhile isn't offered; the
+  last one left is still asked about, as it may not be the one.
+- **Another currency than the loan's is only spending,** and the draft names the loan that stays
+  (`loan_in_other_currency`) when just one fits.
+- **A payment dated before the loan's typed amount** leaves it as typed, and the draft gives the day
+  it was typed (`typed_later_on`).
+- **A business's entry is only spending.**
+- **The loan goes down by the whole payment unless the person types another amount,** for a loan
+  written down without its interest. The spending keeps its full amount. The typed amount stays
+  when the spending's amount changes, and is dropped when a new name finds another loan.
+- **"Only the spending"** leaves the loan as it is, can be undone, and stays when the name is fixed.
+  The answer then doesn't say the loan was left alone: the person asked for it.
+- **"This is a new debt" swaps the draft** for a draft of that debt (`/as-debt`), in one transaction.
+  No spending is saved, as nothing was paid, and the debt still waits for its own ✅. It is always a
+  new debt, even beside a loan of the same name.
+- **Both wait in the draft's `changes`,** with its other changes. Nothing touches the loan until
+  the ✅, so a dropped draft leaves it as it was.
+
+**Considered and rejected.**
+- Looking the loan up again at the ✅: someone who drafts a payment, then adds the loan with that
+  payment already taken off, would have it taken off twice.
+- A foreign key for the draft's loans: deleting the loan would empty it, and the answer could no
+  longer say that the loan was left alone.
+
+### D162, part 4: the loan follows a payment that is changed or deleted
+
+- **The entry's new day and amount go to its payment**, in the same transaction, for the person's own
+  edits and the operator's fixes alike (both use `change_entry`). An amount chosen for the loan alone
+  stays as chosen (`is_amount_chosen`), even if the spending equalled it for a while.
+- **Renamed to something that doesn't fit the loan** ("bensin", "cicilan hp"), it stops being a
+  payment and the loan goes back up; "cicilan motor januari" still is one. The check is the draft's
+  own (`loans_paid_by`). Renaming the loan takes no payment away.
+- **Changing it back brings the payment back:** its row stays, marked as not counted. An entry that
+  never paid a loan doesn't become a payment by a rename: the loan may already be typed without it.
+- **Turned into money in, it stops being a payment too, until it is turned back.** Deleting the entry deletes the payment (the
+  foreign key cascades), so the loan goes back up.
+- **Both changes are shown first** (`/loan-preview`). The server makes the real change inside a
+  savepoint, reads the loan, and undoes it, so the preview can't disagree with the save and the
+  web, Telegram and WhatsApp share one answer. Rejected: working it out in the browser, a second
+  copy of the rules.

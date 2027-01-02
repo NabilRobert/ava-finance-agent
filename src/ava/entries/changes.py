@@ -4,7 +4,8 @@ Only the owner's own entries: every statement is filtered by the owner, so anoth
 person's entry id finds nothing. A changed category can teach Ava the entry's words
 (D31), as a draft's change does. Deleting an entry deletes its receipts too: their rows
 go here, and the caller removes their files once the transaction has committed.
-The answer cache notices both through the triggers on these tables (D24).
+A loan the entry pays follows both (D162), and the answer cache notices both through the
+triggers on these tables (D24).
 """
 
 import uuid
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.api.ledger_models import EntryResponse
 from ava.content.tables import attachments, ledger_entries
 from ava.entries.custom_categories import choices_for
+from ava.entries.saved_payment import move_with_entry
 from ava.entries.search import ENTRY_COLUMNS, owned_by
 from ava.entries.taught_words import remember_category
 from ava.metadata.records import Owner
@@ -107,7 +109,9 @@ async def change_entry(
     changed = await connection.execute(
         select(*ENTRY_COLUMNS).where(ledger_entries.c.entry_id == entry_id)
     )
-    return EntryResponse.model_validate(changed.one(), from_attributes=True)
+    after = EntryResponse.model_validate(changed.one(), from_attributes=True)
+    await move_with_entry(connection, current, after)
+    return after
 
 
 async def delete_entry(

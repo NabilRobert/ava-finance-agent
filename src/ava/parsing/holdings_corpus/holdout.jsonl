@@ -46,5 +46,5 @@
 {"text": "ローン ¥3000000", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "JPY", "amount": 3000000}
 {"text": "現金 ¥80000", "outcome": "holding", "side": "owned", "kind": "cash", "unit": "JPY", "amount": 80000}
 {"text": "perak", "outcome": "holding", "side": "owned", "kind": "silver", "unit": "XAG", "amount": null}
-{"text": "cicilan laptop 6jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 6000000}
+{"text": "cicilan laptop 6jt", "outcome": "not_holding", "note": "relabelled by D162: one instalment paid is spending"}
 {"text": "parkir motor 2rb", "outcome": "not_holding"}

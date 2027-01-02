@@ -352,6 +352,8 @@ them, it reports what it finds.
 | Price fetch row (`price_fetches`) | One metadata row per half (currencies, metals) of each fetch: the source, whether the backup served it, whether it worked. It names no one; the ingest loads it like the other metadata tables | `src/ava/metadata/tables.py`, `transform/models/staging/stg_price_fetches.sql` |
 | Price freshness | The share of a day the latest worked price of a group was at most 6 hours old; a day is measured until midnight or the warehouse's newest row, so a stopped fetch job shows as stale prices | `transform/models/marts/mart_price_freshness.sql` |
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/holdings/worth.py`, `src/ava/holdings/worth_store.py` |
+| Loan payment | A spending entry that lowers a loan (D162): which entry, which loan, the day and by how much. What is left is the last typed amount less the payments since, worked out when read, never stored | `loan_payments` in `src/ava/content/asset_tables.py`, `src/ava/holdings/loan_payments.py` |
+| Loan a draft pays | The open loan a payment's name fits ("cicilan motor" finds "Utang Motor"); when several fit, the person picks one before the ✅. The draft shows what is left now and after, and its ✅ lowers only that loan, by the whole payment or the amount the person typed, or not at all when they want only the spending (D162) | `src/ava/entries/draft_loan.py`, `src/ava/holdings/loan_match.py`, `entry_drafts.loan_ids` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so whoever switches on reads the current one. People already on stay on and hear of a new version in What's new (D51; v2 in D121) | `src/ava/notices/assets.py` |
 | Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55). Not saved or dropped within 7 days, it's deleted (D127) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py`, `src/ava/deletion/retention.py` |
@@ -567,6 +569,20 @@ them, it reports what it finds.
   (`web/src/lib/categories.ts`). Account's section is
   `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
   `QuickAddCategory.vue`.
+- **Change which loan a payment's name finds (D162):** the words that don't say what a loan is for
+  ("bulan ini", "aku"), and the ones that say someone else pays, are in
+  `src/ava/parsing/loan_subjects.py`; how two names are compared is `loans_paid_by` in
+  `src/ava/holdings/loan_match.py`. Add each new phrase to `tests/ava/holdings/test_loan_match.py`.
+- **Change what a payment's draft says about its loan (D162):** `loan_on_draft` in
+  `src/ava/entries/draft_loan.py`. The swap to a new debt's draft is
+  `src/ava/entries/draft_as_debt.py`.
+- **Change what happens to a loan when its saved payment is edited (D162):** `move_with_entry` in
+  `src/ava/entries/saved_payment.py`. What the person sees before confirming comes from
+  `preview_loan` in `src/ava/entries/payment_preview.py`.
+- **Change which payments lower a loan (D162):** which typed amount a payment is taken from is
+  `payments_by_loan` in `src/ava/holdings/loan_payments.py`; the sum, with a yearly rate too, is
+  `AmountUsed` and `_grown_left` in `src/ava/holdings/worth.py`. Cases go to
+  `tests/ava/holdings/test_loan_payments.py`, and `test_loan_payments_stored.py` beside it.
 - **Change which fixed kinds count as liquid (D95):** `LIQUID_KINDS` in
   `src/ava/holdings/worth.py`, and its cases in `tests/ava/holdings/test_liquid_assets.py`.
   Which own kind names start liquid (D108) is `LIQUID_KIND_NAMES` beside it, with its cases
@@ -896,6 +912,10 @@ them, it reports what it finds.
   `src/ava/parsing/holding_words.py`, with `MONEY_MOVED_WORDS` keeping an entry; the rule is
   `_states_a_value` in `holdings.py`, and it only asks. Rows go to
   `tests/ava/parsing/test_holdings_lost.py`.
+- **Change which words make a loan message a payment** ("cicilan motor 1,2jt") **or what is left**
+  ("sisa cicilan motor 13,8jt"): `INSTALMENT_WORDS` and `STILL_OWED_WORDS` in
+  `src/ava/parsing/holding_words.py`; the rule is `pays_an_instalment` in `instalments.py`, with
+  rows in `tests/ava/parsing/test_instalments.py`.
 - **Change when a holding word takes a message:** `src/ava/parsing/holding_place.py` (with no
   amount, only a message that is nothing but a holding; gold or silver inside a name is an
   entry's), with rows in `tests/ava/parsing/test_holding_place.py`.

@@ -66,7 +66,11 @@
 {"text": "emas", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": null}
 {"text": "hutang", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": null}
 {"text": "dipinjam rina 300rb", "outcome": "holding", "side": "owned", "kind": "owed_to_me", "unit": "IDR", "amount": 300000}
-{"text": "cicilan hp 4jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 4000000, "note": "what's left to pay on the phone"}
+{"text": "cicilan hp 4jt", "outcome": "not_holding", "note": "one instalment paid is spending (D162)"}
+{"text": "nyicil motor 1,2jt", "outcome": "not_holding", "note": "one instalment paid, no motorbike owned (bug 302)"}
+{"text": "sisa cicilan hp 4jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 4000000, "note": "what's left to pay on the phone"}
+{"text": "sisa angsuran motor 13,8jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 13800000, "note": "what's left, no motorbike owned (bug 302)"}
+{"text": "kpr rumah 300jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 300000000, "note": "the loan, not the house (bug 302)"}
 {"text": "kredit mobil 120jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 120000000}
 {"text": "dana darurat 10jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 10000000, "note": "an emergency fund, not the Dana wallet"}
 {"text": "harga emas hari ini?", "outcome": "not_holding", "note": "a question, for Ask"}

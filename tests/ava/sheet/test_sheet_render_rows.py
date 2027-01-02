@@ -10,7 +10,7 @@ from typing import TypedDict, Unpack
 import pytest
 
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
-from ava.holdings.worth import Holding, Price, PriceBook, Worth, worth_on
+from ava.holdings.worth import Holding, LoanPayment, Price, PriceBook, Worth, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.google_json import JsonValue, Request
 from ava.sheet.render import render_update
@@ -41,7 +41,7 @@ from .test_sheet_render_grid import (
     view_of,
 )
 
-NAME, VALUE, PRICE, PRICE_DAY, ADDED, NOTE = 1, 6, 7, 8, 12, 14
+NAME, AMOUNT, VALUE, PRICE, PRICE_DAY, ADDED, NOTE = 1, 4, 6, 7, 8, 12, 14
 ID_WORDS = WORDS[SheetLanguage.ID]
 
 
@@ -126,6 +126,19 @@ def test_a_yen_homes_rupiah_rate_keeps_its_decimals() -> None:
 def test_a_closed_holding_has_a_blank_value() -> None:
     closed = holding(HoldingKind.SAVINGS, "IDR", 5, name="Deposito", closed_on=date(2026, 6, 1))
     assert VALUE not in _row([closed], "Deposito")
+
+
+def test_a_closed_loan_shows_what_was_left_after_its_payments() -> None:
+    paid = LoanPayment(date(2026, 5, 1), 1_200_000, typed_position=0)
+    closed = holding(
+        HoldingKind.LOAN,
+        "IDR",
+        1_500_000,
+        name="Motor",
+        closed_on=date(2026, 6, 1),
+        payments=[paid],
+    )
+    assert _row([closed], "Motor")[AMOUNT] == {"numberValue": 300_000}  # not 1,500,000
 
 
 def test_a_closed_holding_is_grey_and_italic() -> None:

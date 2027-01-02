@@ -41,7 +41,8 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import entry_drafts, ledger_entries, users
 from ava.entries.custom_categories import built_in_for
-from ava.entries.draft_changes import named_condition, shown_draft
+from ava.entries.draft_changes import shown_draft
+from ava.entries.draft_row import named_condition
 from ava.entries.search import ENTRY_COLUMNS
 from ava.metadata.tables import request_channels, requests
 from ava.metadata.vocabulary import (

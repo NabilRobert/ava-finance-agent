@@ -27,6 +27,7 @@ from ava.ask.saving_tips import asks_for_saving_tips_beside_an_amount
 from ava.entries.small_number import is_a_small_number_in_a_long_message
 from ava.parsing.amount import clean_text, find_amounts, without_amounts
 from ava.parsing.holdings import HoldingRead, read_holding
+from ava.parsing.instalments import pays_an_instalment
 
 type AskingRole = Literal["asks", "how_to", "asks_how"]
 
@@ -64,11 +65,11 @@ def asks_instead_of_entry(text: str) -> bool:
 
 
 def _is_a_holding_beside_harm(text: str) -> bool:
-    """A holding with its amount beside a harm stem ("utang 30jt, cuma mati jalan keluarnya"):
-    the AI reads it, never a draft (bug 225, as bot/holding_answers.py)."""
+    """A holding or an instalment with its amount beside a harm stem ("utang 30jt, cuma mati
+    jalan keluarnya"): the AI reads it, never a draft (bug 225, as bot/holding_answers.py)."""
     read = read_holding(text)
     has_amount = isinstance(read, HoldingRead) and read.amount_minor is not None
-    return has_amount and has_harm_stem(text)
+    return (has_amount or pays_an_instalment(clean_text(text))) and has_harm_stem(text)
 
 
 def _asks_beside_a_number(text: str) -> bool:

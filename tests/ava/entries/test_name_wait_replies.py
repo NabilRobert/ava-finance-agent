@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from ava.content.tables import entry_drafts, users
-from ava.entries.draft_changes import AWAITING_NAME
+from ava.entries.draft_row import AWAITING_NAME
 from ava.parsing.amount import Currency
 
 from ...conftest import Databases
